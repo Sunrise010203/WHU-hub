@@ -1,0 +1,125 @@
+import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
+const screenshots = 'docs/evidence/screenshots';
+fs.mkdirSync(screenshots, { recursive: true });
+test.beforeEach(async ({ browser }, info) => { info.annotations.push({ type: 'browser-version', description: browser.version() }); });
+async function login(page: Page) {
+  await page.goto('/');
+  await expect(page.getByText('示例环境 · 非正式服务', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '进入示例工作台' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('林同学');
+}
+async function code(page: Page) {
+  await login(page);
+  await page.goto('/repo/1');
+  await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.get('ref')).toMatch(/^[a-f0-9]{40}$/);
+}
+test('explicit demo login, usable home, native action and logout', async ({ page }) => {
+  await page.goto('/');
+  await page.screenshot({ path: `${screenshots}/01-login.png`, fullPage: true });
+  await login(page);
+  await page.screenshot({ path: `${screenshots}/02-workbench.png`, fullPage: true });
+  await page.getByRole('button', { name: '创建项目', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: '示例环境说明' })).toBeVisible();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('dialog').getByRole('link', { name: '了解协作流程' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: '关闭说明' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: '退出登录' }).click();
+  await expect(page.getByRole('button', { name: '进入示例工作台' })).toBeVisible();
+});
+test('project search, empty state and share list', async ({ page }) => {
+  await login(page);
+  await page.goto('/projects');
+  const search = page.getByRole('searchbox', { name: '搜索项目名称' });
+  await search.fill('remote-sensing');
+  await expect(page.locator('.repo-card')).toHaveCount(1);
+  await expect(page.locator('.repo-card')).toContainText('remote-sensing-lab');
+  await search.fill('nothing-matches-this');
+  await expect(page.locator('.repo-card')).toHaveCount(0);
+  await expect(page.locator('.state-card')).toBeVisible();
+  await page.goto('/explore');
+  await expect(page.locator('.repo-card')).toHaveCount(5);
+  await expect(page.locator('.repo-card .visibility.private')).toHaveCount(0);
+  await page.screenshot({ path: `${screenshots}/03-campus-projects.png`, fullPage: true });
+});
+test('tree expansion, 20 file switches, commit URL and history', async ({ page }) => {
+  await code(page);
+  await page.getByRole('button', { name: 'src', exact: true }).click();
+  const files = ['main.py', 'index.ts'];
+  for (let i = 0; i < 20; i++) await page.getByRole('button', { name: files[i % 2], exact: true }).click();
+  await expect(page.getByLabel('index.ts 文件内容')).toBeVisible();
+  await expect(page.locator('.file-tree .tree-item.selected')).toHaveText('index.ts');
+  await expect(page).toHaveURL(/path=src%2Findex.ts/);
+  await page.getByRole('button', { name: 'main.py', exact: true }).click();
+  await expect(page.getByLabel('main.py 文件内容')).toContainText('mean_temperature');
+  await page.goBack();
+  await expect(page.getByLabel('index.ts 文件内容')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'src', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await page.goForward();
+  await expect(page.getByLabel('main.py 文件内容')).toBeVisible();
+  await page.getByRole('link', { name: '第 10 行永久链接', exact: true }).click();
+  await expect(page).toHaveURL(/#L10$/);
+  await page.screenshot({ path: `${screenshots}/04-code-browser.png`, fullPage: true });
+});
+test('branch switch uses one immutable commit and keeps version content', async ({ page }) => {
+  await code(page);
+  const original = new URL(page.url()).searchParams.get('ref');
+  await page.getByRole('combobox', { name: '选择分支' }).selectOption('develop');
+  await expect(page.getByLabel('README.md 文件内容')).toContainText('开发分支');
+  const next = new URL(page.url()).searchParams.get('ref');
+  expect(next).toMatch(/^[a-f0-9]{40}$/); expect(next).not.toBe(original);
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: '选择分支' })).toHaveValue('develop');
+  await expect(page.getByLabel('README.md 文件内容')).toContainText('开发分支');
+});
+test('Unicode and space filenames, binary download state', async ({ page }) => {
+  await code(page);
+  await page.getByRole('button', { name: 'docs', exact: true }).click();
+  await page.getByRole('button', { name: '贡献指南.md', exact: true }).click();
+  await expect(page.getByLabel('贡献指南.md 文件内容')).toContainText('尊重每一位贡献者');
+  await page.getByRole('button', { name: 'design notes.md', exact: true }).click();
+  await expect(page.getByLabel('design notes.md 文件内容')).toContainText('可追溯');
+  await page.getByRole('button', { name: 'sample.bin', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '这个文件适合下载查看' })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: '下载文件', exact: true }).last().click();
+  expect((await download).suggestedFilename()).toBe('sample.bin');
+});
+test('logout changes identity and clears cached private data', async ({ page }) => {
+  await login(page); await page.goto('/repo/3');
+  await expect(page.getByRole('heading', { name: 'my-research-notes' })).toBeVisible();
+  await page.getByRole('button', { name: '退出登录' }).click();
+  await page.getByRole('button', { name: '陈同学', exact: true }).click();
+  await page.goto('/repo/3');
+  await expect(page.getByRole('alert')).toContainText('没有访问权限');
+  await expect(page.locator('.code-content')).toHaveCount(0);
+});
+test('network errors provide recovery and do not display pretend data', async ({ page }) => {
+  await login(page);
+  await page.route('**/api/portal/v1/repos?**', route => route.abort());
+  await page.goto('/projects');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('.repo-card')).toHaveCount(0);
+  await page.unroute('**/api/portal/v1/repos?**');
+  await page.getByRole('button', { name: '重新尝试', exact: true }).click();
+  await expect(page.locator('.repo-card')).toHaveCount(5);
+});
+test('mobile pages readable, navigation drawer and code area fit viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+  await page.screenshot({ path: `${screenshots}/05-mobile-home.png`, fullPage: true });
+  await page.getByRole('button', { name: '打开导航' }).click();
+  await page.getByRole('link', { name: '我的项目', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('我的项目');
+  await page.goto('/repo/1');
+  await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
+  await expect(page.locator('.file-tree')).toHaveCount(0);
+  expect(await page.getByLabel('README.md 文件内容').evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(300);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+  await page.screenshot({ path: `${screenshots}/06-mobile-code.png`, fullPage: true });
+});

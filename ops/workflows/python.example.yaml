@@ -1,0 +1,28 @@
+# 待隔离环境验证；不是已启用的工作流。
+name: Python tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: luojia-python-reviewed
+    timeout-minutes: 15
+    steps:
+      - name: Read exact revision
+        env:
+          JOB_TOKEN: ${{ github.token }}
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          git init .
+          auth_header="$(printf 'x-access-token:%s' "$JOB_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraHeader=Authorization: Basic $auth_header" fetch --depth=1 "$SOURCE_URL" "$SOURCE_SHA"
+          unset auth_header JOB_TOKEN
+          git checkout --detach FETCH_HEAD
+      - name: Install locked dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes -r requirements-test.lock
+      - name: Run tests
+        run: .venv/bin/python -m pytest

@@ -1,0 +1,48 @@
+# 可选的本地 Gitea + PostgreSQL 样例，尚未作为正式部署验收。
+# 在本目录准备 .env.compose；镜像必须是团队核验过的固定版本或摘要。
+# docker compose --env-file .env.compose -f compose.yaml config
+# docker compose --env-file .env.compose -f compose.yaml up -d
+name: luojia-forge-dev
+services:
+  db:
+    image: ${POSTGRES_IMAGE:?请设置已核验的固定PostgreSQL版本或镜像摘要}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gitea
+      POSTGRES_USER: gitea
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请填写独立开发数据库密码}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U gitea -d gitea]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  gitea:
+    image: ${GITEA_IMAGE:?请设置已核验的固定Gitea版本或镜像摘要}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3180:3000'
+      - '127.0.0.1:3222:22'
+    environment:
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: ${POSTGRES_PASSWORD}
+      GITEA__server__ROOT_URL: http://127.0.0.1:3180/
+      GITEA__server__DOMAIN: 127.0.0.1
+      GITEA__server__SSH_DOMAIN: 127.0.0.1
+      GITEA__server__SSH_PORT: '3222'
+      GITEA__service__DISABLE_REGISTRATION: 'true'
+      GITEA__service__REQUIRE_SIGNIN_VIEW: 'true'
+      GITEA__repository__DEFAULT_PRIVATE: private
+      GITEA__actions__ENABLED: 'false'
+    volumes:
+      - gitea_data:/data
+volumes:
+  postgres_data:
+  gitea_data:

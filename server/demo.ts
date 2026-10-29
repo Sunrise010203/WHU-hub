@@ -1,0 +1,94 @@
+import { createHash } from 'node:crypto';
+import type { Repository, TreeEntry, User } from '../shared/contracts';
+import { fileResponse, missing, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+
+export const DEMO_USERS: Record<string, User> = {
+  lin: { id: 1, login: 'lin', name: '林同学' },
+  zhou: { id: 2, login: 'zhou', name: '周老师' },
+  chen: { id: 3, login: 'chen', name: '陈同学' },
+};
+interface Fixture { repo: Repository; members: Set<string>; branches: Record<string, string>; files: Record<string, Record<string, Buffer>> }
+const sha = (text: string) => createHash('sha1').update(text).digest('hex');
+const readme = (name: string, description: string) => `# ${name}\n\n${description}\n\n> 这是珞珈代码平台的本地演示项目，内容为示例，不包含真实教学或科研数据。\n\n## 开始使用\n\n1. 阅读项目说明与贡献约定。\n2. 在本地创建分支并提交修改。\n3. 发起修改审核，与团队共同完善项目。\n\n## 项目结构\n\n- \`src/\`：核心代码\n- \`docs/\`：项目文档\n- \`tests/\`：测试示例\n\n## 贡献\n\n欢迎提出问题、补充文档和分享思路。引用他人的成果时，请保留出处。\n`;
+const python = `"""珞珈课堂 · 课程实验示例。"""\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Observation:\n    station: str\n    temperature: float\n\n\ndef mean_temperature(records: list[Observation]) -> float:\n    """计算观测温度均值；空输入必须明确处理。"""\n    if not records:\n        raise ValueError("至少需要一条观测记录")\n    return sum(item.temperature for item in records) / len(records)\n\n\nif __name__ == "__main__":\n    samples = [Observation("珞珈山", 22.5), Observation("东湖", 21.7)]\n    print(f"平均温度：{mean_temperature(samples):.1f} °C")\n`;
+const typescript = `export interface CampusPlace {\n  id: string;\n  name: string;\n  category: 'library' | 'teaching' | 'landscape';\n}\n\nexport const places: CampusPlace[] = [\n  { id: 'old-library', name: '老图书馆', category: 'library' },\n  { id: 'luojia-hill', name: '珞珈山', category: 'landscape' },\n];\n\n/** 按名称查找校园地点，不改变原始列表。 */\nexport function searchPlaces(query: string): CampusPlace[] {\n  const keyword = query.trim().toLocaleLowerCase();\n  return places.filter(place =>\n    place.name.toLocaleLowerCase().includes(keyword),\n  );\n}\n`;
+export class DemoAdapter implements RepositoryAdapter {
+  private fixtures = new Map<number, Fixture>();
+  constructor() {
+    const seeds: Array<[string, string, string, string[], boolean, string[]]> = [
+      ['luojia-campus-guide', '把校园的知识与故事，写成每个人都能参与的开源地图。', 'TypeScript', ['lin', 'zhou'], true, ['校园共创', '数字人文']],
+      ['remote-sensing-lab', '面向遥感影像理解的课程实验与可复现研究记录。', 'Python', ['lin', 'zhou'], false, ['遥感科学', '课程实验']],
+      ['my-research-notes', '从问题出发，整理个人研究想法、阅读笔记与实验结果。', 'Markdown', ['lin'], false, ['科研笔记']],
+      ['digital-humanities', '用数据整理地方文献，让历史资料成为可以探索的知识。', 'Python', ['zhou', 'chen'], true, ['数字人文', '文献整理']],
+      ['algorithms-classroom', '以清晰的实现与测试，记录数据结构和算法的学习过程。', 'Python', ['lin', 'chen'], true, ['教学资源', '算法']],
+      ['east-lake-observation', '从东湖的日常观测开始，学习数据记录、整理与可视化。', 'Python', ['zhou'], true, ['生态观察', '数据可视化']],
+      ['open-course-notes', '一份可以共同维护的学习笔记：把理解写下来，让知识流动。', 'Markdown', ['chen', 'lin'], true, ['知识分享', '课程笔记']],
+      ['smart-library', '探索图书检索与阅读推荐，连接读者、文献和学科。', 'TypeScript', ['zhou', 'chen'], false, ['信息服务', '课程项目']],
+    ];
+    seeds.forEach(([name, description, lang, members, campus, topics], index) => {
+      const id = index + 1;
+      const base = {
+        'README.md': Buffer.from(readme(name, description)),
+        '.gitignore': Buffer.from('node_modules/\n.venv/\n.env\n__pycache__/\n'),
+        'docs/贡献指南.md': Buffer.from('# 贡献指南\n\n请在提交前说明问题、解决方式与验证结果。\n\n尊重每一位贡献者，也尊重数据和文献的来源。\n'),
+        'docs/design notes.md': Buffer.from('# Design notes\n\n先定义问题，再选择工具；让协作过程可理解、可追溯。\n'),
+        'docs/sample.bin': Buffer.from([0, 1, 2, 3, 255]),
+        'src/main.py': Buffer.from(python),
+        'src/index.ts': Buffer.from(typescript),
+        'src/data/places.json': Buffer.from(JSON.stringify([{ name: '珞珈山', type: 'landscape' }, { name: '老图书馆', type: 'library' }], null, 2)),
+        'tests/test_main.py': Buffer.from('from src.main import Observation, mean_temperature\n\ndef test_mean_temperature():\n    assert mean_temperature([Observation("珞珈山", 20), Observation("东湖", 22)]) == 21\n'),
+        'package.json': Buffer.from(JSON.stringify({ name, private: true, scripts: { test: 'node --test' } }, null, 2)),
+      };
+      const mainSha = sha(`${name}:main:1`), developSha = sha(`${name}:develop:2`);
+      this.fixtures.set(id, {
+        repo: { id, owner: 'luojia-lab', name, description, visibility: campus ? 'campus' : 'private', language: lang, updatedAt: `2026-10-${25 - index}T08:00:00.000Z`, stars: [28, 16, 0, 42, 35, 19, 24, 7][index], defaultBranch: 'main', htmlUrl: '', topics, permissions: { read: true, write: false, admin: false } },
+        members: new Set(members), branches: { main: mainSha, develop: developSha }, files: { [mainSha]: base, [developSha]: { ...base, 'README.md': Buffer.from(readme(name, description) + '\n## 开发分支\n\n这里记录下一阶段的尝试。\n') } },
+      });
+    });
+  }
+  async currentUser(identity: Identity) {
+    const user = DEMO_USERS[identity.user.login];
+    if (!user) throw missing();
+    return { ...user };
+  }
+  private authorized(identity: Identity, id: number): Fixture {
+    const fixture = this.fixtures.get(id);
+    if (!fixture || (!fixture.members.has(identity.user.login) && fixture.repo.visibility !== 'campus')) throw missing();
+    return fixture;
+  }
+  async repo(identity: Identity, id: number) {
+    const fixture = this.authorized(identity, id);
+    return { ...fixture.repo, permissions: { read: true, write: fixture.members.has(identity.user.login), admin: fixture.members.values().next().value === identity.user.login } };
+  }
+  async list(identity: Identity, options: ListOptions) {
+    const fixtures = [...this.fixtures.values()].filter(f => options.scope === 'campus' ? f.repo.visibility === 'campus' : f.members.has(identity.user.login));
+    const matched = fixtures.filter(f => `${f.repo.name} ${f.repo.description} ${f.repo.topics.join(' ')}`.toLocaleLowerCase().includes(options.query.toLocaleLowerCase()));
+    const items = await Promise.all(matched.slice((options.page - 1) * options.limit, options.page * options.limit).map(f => this.repo(identity, f.repo.id)));
+    return { items, total: matched.length, page: options.page, pageSize: options.limit };
+  }
+  async tree(identity: Identity, id: number, ref: string, path: string) {
+    const fixture = this.authorized(identity, id), commitSha = fixture.branches[ref] ?? ref;
+    const files = fixture.files[commitSha];
+    if (!files || (path && !Object.keys(files).some(p => p.startsWith(path + '/')))) throw missing();
+    const prefix = path ? path + '/' : '', entries = new Map<string, TreeEntry>();
+    for (const [filepath, contents] of Object.entries(files)) {
+      if (!filepath.startsWith(prefix)) continue;
+      const remainder = filepath.slice(prefix.length), name = remainder.split('/')[0], dir = remainder.includes('/');
+      entries.set(name, { name, path: prefix + name, type: dir ? 'dir' : 'file', size: dir ? 0 : contents.byteLength });
+    }
+    return { commitSha, ref, path, entries: [...entries.values()].sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir') || a.name.localeCompare(b.name)), branches: Object.keys(fixture.branches) };
+  }
+  async file(identity: Identity, id: number, commit: string, path: string) {
+    const fixture = this.authorized(identity, id), content = fixture.files[commit]?.[path];
+    if (!content) throw missing();
+    return fileResponse(path, commit, content, content.byteLength, `/api/portal/v1/repos/${id}/download?commit=${commit}&path=${encodeURIComponent(path)}`);
+  }
+  async download(identity: Identity, id: number, commit: string, path: string) {
+    const fixture = this.authorized(identity, id), content = fixture.files[commit]?.[path];
+    if (!content) throw missing();
+    return content;
+  }
+  // Test-only controls: deliberately not exposed as HTTP mutation routes.
+  revokeMember(id: number, login: string) { this.fixtures.get(id)?.members.delete(login); }
+  setVisibility(id: number, visibility: Repository['visibility']) { const fixture = this.fixtures.get(id); if (fixture) fixture.repo.visibility = visibility; }
+}

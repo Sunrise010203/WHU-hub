@@ -1,0 +1,165 @@
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import cookie from '@fastify/cookie';
+import serveStatic from '@fastify/static';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { MeResponse } from '../shared/contracts';
+import { DemoAdapter, DEMO_USERS } from './demo';
+import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
+
+export interface Config { mode: 'demo' | 'gitea'; host: string; port: number; portalOrigin: string; giteaUrl: string; clientId: string; clientSecret: string; production: boolean }
+const loopback = (value: string) => ['127.0.0.1', 'localhost', '::1', '[::1]', '::ffff:127.0.0.1'].includes(value);
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const production = env.NODE_ENV === 'production';
+  const mode = env.MODE || 'demo';
+  if (!['demo', 'gitea'].includes(mode)) throw new Error('MODE must be demo or gitea');
+  if (production && mode === 'demo') throw new Error('Demo mode is forbidden in production');
+  const host = env.HOST || '127.0.0.1', port = Number(env.PORT || 4181);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a valid port');
+  if (mode === 'demo' && !loopback(host)) throw new Error('Demo mode must bind to loopback');
+  const portalOrigin = env.PORTAL_ORIGIN || 'http://127.0.0.1:4180';
+  const portal = new URL(portalOrigin);
+  if (portal.origin !== portalOrigin || portal.username || portal.password || !['http:', 'https:'].includes(portal.protocol)) throw new Error('PORTAL_ORIGIN must be an HTTP(S) origin without a path');
+  if (mode === 'demo' && !loopback(portal.hostname)) throw new Error('Demo portal must use a loopback origin');
+  if (production && (!env.PORTAL_ORIGIN || portal.protocol !== 'https:')) throw new Error('Production requires an explicit HTTPS PORTAL_ORIGIN');
+  const giteaUrl = (env.GITEA_URL || '').replace(/\/+$/, '');
+  if (mode === 'gitea') {
+    if (!giteaUrl || !env.GITEA_CLIENT_ID || !env.GITEA_CLIENT_SECRET) throw new Error('Gitea mode requires GITEA_URL, GITEA_CLIENT_ID and GITEA_CLIENT_SECRET');
+    const url = new URL(giteaUrl);
+    if (url.username || url.password || url.search || url.hash || url.pathname !== '/' || !['https:', 'http:'].includes(url.protocol)) throw new Error('GITEA_URL must be an HTTP(S) origin');
+    if (url.protocol !== 'https:' && !loopback(url.hostname)) throw new Error('Non-loopback Gitea requires HTTPS');
+    if (production && url.protocol !== 'https:') throw new Error('Production Gitea requires HTTPS');
+  }
+  return { mode: mode as Config['mode'], host, port, portalOrigin, giteaUrl: mode === 'gitea' ? giteaUrl : '', clientId: env.GITEA_CLIENT_ID || '', clientSecret: env.GITEA_CLIENT_SECRET || '', production };
+}
+interface Session { id: string; csrf: string; expiresAt: number; identity?: Identity; oauth?: { state: string; verifier: string; expiresAt: number } }
+interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; staticRoot?: string | false }
+const sessionTTL = 8 * 60 * 60 * 1000;
+const token = () => randomBytes(32).toString('base64url');
+const equal = (a: unknown, b: string) => typeof a === 'string' && Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const integer = (value: unknown, fallback: number, max: number) => {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || Number(value) > max) throw new PortalError(400, 'INVALID_QUERY', '分页参数无效。');
+  return Number(value);
+};
+
+export async function createApp(options: AppOptions = {}) {
+  const config = loadConfig(options.env);
+  const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false, requestTimeout: 30_000 });
+  const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
+  const sessions = new Map<string, Session>();
+  const requestSessions = new WeakMap<FastifyRequest, Session>();
+  const cookieName = config.production ? '__Host-luojia_session' : `luojia_session_${config.port}`;
+  await app.register(cookie);
+  let lastSweep = 0;
+  const setCookie = (reply: FastifyReply, session: Session) => reply.setCookie(cookieName, session.id, { httpOnly: true, secure: config.production || config.portalOrigin.startsWith('https:'), sameSite: 'lax', path: '/', maxAge: sessionTTL / 1000 });
+  const newSession = (reply: FastifyReply, identity?: Identity) => {
+    if (sessions.size >= 20_000) throw new PortalError(503, 'SESSION_CAPACITY', '当前登录人数较多，请稍后重试。');
+    const session: Session = { id: token(), csrf: token(), expiresAt: Date.now() + sessionTTL, identity };
+    sessions.set(session.id, session); setCookie(reply, session); return session;
+  };
+  const rotate = (request: FastifyRequest, reply: FastifyReply, identity?: Identity) => {
+    const old = requestSessions.get(request); if (old) sessions.delete(old.id);
+    const fresh = newSession(reply, identity); requestSessions.set(request, fresh); return fresh;
+  };
+  const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
+  const me = (session: Session): MeResponse => ({ user: session.identity?.user || null, mode: config.mode, giteaUrl: config.giteaUrl, csrfToken: session.csrf });
+  const requireUser = async (request: FastifyRequest): Promise<Identity> => {
+    const session = sessionFor(request);
+    if (!session.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再访问项目。');
+    try { session.identity.user = await adapter.currentUser(session.identity); return session.identity; }
+    catch (error) { if (error instanceof PortalError && error.status === 401) session.identity = undefined; throw error; }
+  };
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer').header('X-Frame-Options', 'DENY');
+    reply.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+    if (config.production) reply.header('Strict-Transport-Security', 'max-age=31536000');
+    if (config.mode === 'demo' && (!loopback(request.ip) || !loopback(request.hostname))) throw new PortalError(403, 'DEMO_LOCAL_ONLY', '演示模式只允许在本机访问。');
+    if (!request.url.startsWith('/api/') && !request.url.startsWith('/auth/')) return;
+    reply.header('Cache-Control', 'no-store, private').header('Vary', 'Cookie');
+    const now = Date.now();
+    if (now - lastSweep > 60_000) { for (const [id, item] of sessions) if (item.expiresAt <= now) sessions.delete(id); lastSweep = now; }
+    const existing = sessions.get(request.cookies[cookieName] || '');
+    if (existing && existing.expiresAt <= now) sessions.delete(existing.id);
+    const session = existing && existing.expiresAt > now ? existing : newSession(reply);
+    requestSessions.set(request, session);
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+      if (request.headers.origin !== config.portalOrigin || !equal(request.headers['x-csrf-token'], session.csrf)) throw new PortalError(403, 'CSRF_REJECTED', '页面状态已更新，请刷新页面后重试。');
+    }
+  });
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof PortalError) return reply.code(error.status).send({ error: { code: error.code, message: error.message } });
+    const known = error as { statusCode?: number };
+    if (known.statusCode && known.statusCode >= 400 && known.statusCode < 500) return reply.code(known.statusCode).send({ error: { code: 'INVALID_REQUEST', message: '请求格式无效，请检查后重试。' } });
+    return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: '服务暂时无法完成请求，请稍后重试。' } });
+  });
+  app.get('/health', async () => ({ status: 'ok', mode: config.mode, service: 'luojia-forge', version: '0.1.0', production: config.production }));
+  app.get('/api/portal/v1/me', async request => {
+    const session = sessionFor(request);
+    if (session.identity) {
+      try { session.identity.user = await adapter.currentUser(session.identity); }
+      catch (error) { if (error instanceof PortalError && error.status === 401) session.identity = undefined; else throw error; }
+    }
+    return me(session);
+  });
+  app.post('/auth/demo', async (request, reply) => {
+    if (config.mode !== 'demo') throw missing();
+    const login = (request.body as { login?: unknown })?.login;
+    if (typeof login !== 'string' || !Object.hasOwn(DEMO_USERS, login)) throw new PortalError(400, 'INVALID_DEMO_USER', '请选择一个有效的演示身份。');
+    return me(rotate(request, reply, { user: { ...DEMO_USERS[login] } }));
+  });
+  app.post('/auth/logout', async (request, reply) => me(rotate(request, reply)));
+  app.get('/auth/login', async (request, reply) => {
+    if (config.mode !== 'gitea') return reply.redirect('/login');
+    const session = sessionFor(request), state = token(), verifier = token();
+    session.oauth = { state, verifier, expiresAt: Date.now() + 10 * 60 * 1000 };
+    const query = new URLSearchParams({ client_id: config.clientId, redirect_uri: `${config.portalOrigin}/auth/callback`, response_type: 'code', state, scope: OAUTH_SCOPE_STRING, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' });
+    return reply.redirect(`${config.giteaUrl}/login/oauth/authorize?${query}`);
+  });
+  app.get('/auth/callback', async (request, reply) => {
+    if (!(adapter instanceof GiteaAdapter)) throw missing();
+    const session = sessionFor(request), oauth = session.oauth;
+    delete session.oauth;
+    const query = request.query as { state?: unknown; code?: unknown; error?: unknown };
+    if (!oauth || oauth.expiresAt < Date.now() || !equal(query.state, oauth.state) || typeof query.code !== 'string' || query.code.length > 2048 || !query.code || query.error) throw new PortalError(400, 'INVALID_OAUTH_STATE', '登录请求已失效，请从登录页面重新开始。');
+    const identity = await adapter.exchange(query.code, oauth.verifier);
+    rotate(request, reply, identity);
+    return reply.redirect('/');
+  });
+  app.get('/api/portal/v1/repos', async request => {
+    const identity = await requireUser(request), query = request.query as Record<string, unknown>;
+    const scope = query.scope ?? 'mine';
+    if (scope !== 'mine' && scope !== 'campus') throw new PortalError(400, 'INVALID_SCOPE', '项目列表范围无效。');
+    if (query.query !== undefined && (typeof query.query !== 'string' || query.query.length > 200)) throw new PortalError(400, 'INVALID_QUERY', '搜索内容过长或格式无效。');
+    return adapter.list(identity, { scope, query: (query.query as string || '').trim(), page: integer(query.page, 1, 10_000), limit: integer(query.limit, 12, 50) });
+  });
+  const repoId = (request: FastifyRequest) => integer((request.params as { id: string }).id, 0, Number.MAX_SAFE_INTEGER);
+  app.get('/api/portal/v1/repos/:id', async request => adapter.repo(await requireUser(request), repoId(request)));
+  app.get('/api/portal/v1/repos/:id/tree', async request => {
+    const identity = await requireUser(request), query = request.query as Record<string, unknown>;
+    return adapter.tree(identity, repoId(request), validRef(query.ref ?? 'main'), validPath(query.path ?? ''));
+  });
+  app.get('/api/portal/v1/repos/:id/file', async request => {
+    const identity = await requireUser(request), query = request.query as Record<string, unknown>;
+    return adapter.file(identity, repoId(request), validCommit(query.commit), validPath(query.path, false));
+  });
+  app.get('/api/portal/v1/repos/:id/download', async (request, reply) => {
+    const identity = await requireUser(request);
+    if (!(adapter instanceof DemoAdapter)) throw missing();
+    const query = request.query as Record<string, unknown>, path = validPath(query.path, false);
+    const data = await adapter.download(identity, repoId(request), validCommit(query.commit), path);
+    return reply.header('Content-Disposition', `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(path.split('/').pop()!)}`).type('application/octet-stream').send(data);
+  });
+  const staticRoot = options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url));
+  if (staticRoot && existsSync(staticRoot)) {
+    await app.register(serveStatic, { root: staticRoot, wildcard: false, index: false });
+    app.setNotFoundHandler((request, reply) => {
+      if (request.method === 'GET' && !request.url.startsWith('/api/') && !request.url.startsWith('/auth/')) return reply.sendFile('index.html');
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: '页面或接口不存在。' } });
+    });
+  }
+  app.addHook('onClose', async () => { sessions.clear(); });
+  return app;
+}

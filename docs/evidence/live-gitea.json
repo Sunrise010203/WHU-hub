@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-10-26T16:28:01.945Z",
+  "gitea": "28.2.0",
+  "storage": "isolated local SQLite (not production PostgreSQL)",
+  "checks": [
+    {
+      "name": "private repository: owner and collaborator readable; nonmember refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native read token refuses repository mutation",
+      "status": "PASS"
+    },
+    {
+      "name": "mine list includes owned and collaborative repositories",
+      "status": "PASS"
+    },
+    {
+      "name": "tree, immutable commit file, Unicode paths",
+      "status": "PASS"
+    },
+    {
+      "name": "share and revoke immediately change nonmember reads",
+      "status": "PASS"
+    },
+    {
+      "name": "issue, branch, pull request, review and merge on real Gitea",
+      "status": "PASS"
+    },
+    {
+      "name": "Git HTTP clone, commit and push",
+      "status": "PASS"
+    },
+    {
+      "name": "collaborator removal revokes next request",
+      "status": "PASS"
+    },
+    {
+      "name": "disabled account cannot reuse an existing read token",
+      "status": "PASS"
+    },
+    {
+      "name": "empty repository has explicit state without a fabricated commit",
+      "status": "PASS"
+    }
+  ]
+}
