@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowDownToLine, Check, ChevronDown, ChevronUp, Clipboard, FileCode2, Search, WrapText, X } from 'lucide-react';
+import type { BundledLanguage } from 'shiki';
+import type { FileResponse } from '../shared/contracts';
+
+const sizeLabel = (size: number) => size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
+
+function Highlight({ text, query }: { text: string; query: string }) {
+  if (!query) return <>{text || ' '}</>;
+  const parts = []; let start = 0; let index;
+  const lower = text.toLowerCase(), needle = query.toLowerCase();
+  while ((index = lower.indexOf(needle, start)) !== -1) {
+    parts.push(text.slice(start, index), <mark key={index}>{text.slice(index, index + query.length)}</mark>);
+    start = index + query.length;
+  }
+  parts.push(text.slice(start));
+  return <>{parts}</>;
+}
+
+export default function FileViewer({ file }: { file: FileResponse }) {
+  const location = useLocation(), navigate = useNavigate();
+  const [tokens, setTokens] = useState<Array<Array<{ content: string; color?: string }>> | null>(null);
+  const [copied, setCopied] = useState(false), [copyFailed, setCopyFailed] = useState(false);
+  const [query, setQuery] = useState(''), [matchIndex, setMatchIndex] = useState(0);
+  const [lineInput, setLineInput] = useState(''), [lineError, setLineError] = useState('');
+  const [wrap, setWrap] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null), searchRef = useRef<HTMLInputElement>(null), lineRef = useRef<HTMLInputElement>(null);
+  const text = file.content || '', preview = file.content !== null && !file.binary && !file.truncated;
+  const storageKey = `code-scroll:${file.commitSha}:${file.path}`;
+  const lines = useMemo(() => text.split('\n'), [text]);
+  const matches = useMemo(() => query ? lines.flatMap((line, index) => line.toLowerCase().includes(query.toLowerCase()) ? [index + 1] : []) : [], [lines, query]);
+  const activeIndex = matches.length ? matchIndex % matches.length : 0;
+  const scrollToLine = useCallback((line: number) => {
+    const container = scrollRef.current, row = document.getElementById(`L${line}`);
+    if (!container || !row) return;
+    container.scrollTop += row.getBoundingClientRect().top - container.getBoundingClientRect().top - (container.clientHeight - row.getBoundingClientRect().height) / 2;
+  }, []);
+
+  useEffect(() => {
+    let disposed = false; setTokens(null);
+    if (!preview || text.length > 100_000) return;
+    const langMap: Record<string, BundledLanguage | 'text'> = { python: 'python', typescript: 'typescript', javascript: 'javascript', tsx: 'tsx', jsx: 'jsx', markdown: 'markdown', json: 'json', yaml: 'yaml', css: 'css', html: 'html', go: 'go', rust: 'rust', shell: 'bash', bash: 'bash', text: 'text', plaintext: 'text', dockerfile: 'dockerfile' };
+    import('shiki').then(({ codeToTokens }) => codeToTokens(text, { lang: langMap[file.language.toLowerCase()] || 'text', theme: 'github-light' })).then(result => { if (!disposed) setTokens(result.tokens); }).catch(() => {});
+    return () => { disposed = true; };
+  }, [file.language, preview, text]);
+  useEffect(() => {
+    const element = scrollRef.current; if (!element) return;
+    try { element.scrollTop = Number(sessionStorage.getItem(storageKey) || 0); } catch {}
+    const save = () => { try { sessionStorage.setItem(storageKey, String(element.scrollTop)); } catch {} };
+    element.addEventListener('scroll', save); return () => element.removeEventListener('scroll', save);
+  }, [storageKey]);
+  useEffect(() => {
+    if (!/^#L\d+$/.test(location.hash)) return;
+    const timer = setTimeout(() => scrollToLine(Number(location.hash.slice(2))), 50);
+    return () => clearTimeout(timer);
+  }, [location.hash, scrollToLine]);
+  useEffect(() => {
+    if (matches.length) scrollToLine(matches[activeIndex]);
+  }, [matches, activeIndex, scrollToLine]);
+  const goToLine = (line: number) => {
+    navigate({ pathname: location.pathname, search: location.search, hash: `#L${line}` });
+    scrollToLine(line);
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setCopyFailed(false); setCopied(true); setTimeout(() => setCopied(false), 1800); }
+    catch { setCopyFailed(true); }
+  };
+  return <section className="file-panel" onKeyDown={event => {
+    if (!preview || !(event.ctrlKey || event.metaKey)) return;
+    if (event.key.toLowerCase() === 'f') { event.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
+    if (event.key.toLowerCase() === 'g') { event.preventDefault(); lineRef.current?.focus(); lineRef.current?.select(); }
+  }}>
+    <header className="file-toolbar"><div><FileCode2 size={16} /><strong title={file.name}>{file.name}</strong><span>{sizeLabel(file.size)}</span>{preview && <span>{lines.length} 行</span>}</div><div>{preview && <button className="icon-button" onClick={copy} aria-label="复制文件内容" title={copied ? '已复制' : '复制文件内容'}>{copied ? <Check size={16} /> : <Clipboard size={16} />}</button>}<a className="icon-button" href={file.downloadUrl} download aria-label="下载文件" title="下载文件"><ArrowDownToLine size={17} /></a></div></header>
+    {copied && <p className="reader-notice" role="status">文件内容已复制</p>}
+    {copyFailed && <p className="inline-error" role="alert">浏览器不允许复制，请手动选择文本或下载文件。</p>}
+    {preview && <div className="reader-tools">
+      <form className="reader-search" role="search" aria-label="在当前文件中查找" onSubmit={event => { event.preventDefault(); if (matches.length) { const next = (activeIndex + 1) % matches.length; goToLine(matches[next]); setMatchIndex(next); } }}>
+        <Search size={15} /><input ref={searchRef} type="search" aria-label="查找文件内容" placeholder="查找当前文件…" value={query} onChange={event => { setQuery(event.target.value); setMatchIndex(0); }} onKeyDown={event => { if (event.key === 'Escape') { setQuery(''); scrollRef.current?.focus(); } }} />
+        <span className="reader-match-count" role="status">{query ? matches.length ? `匹配行 ${activeIndex + 1}/${matches.length}` : '没有匹配内容' : 'Ctrl+F'}</span>
+        <button className="icon-button" type="button" aria-label="上一个匹配行" disabled={!matches.length} onClick={() => setMatchIndex((activeIndex - 1 + matches.length) % matches.length)}><ChevronUp size={15} /></button>
+        <button className="icon-button" type="button" aria-label="下一个匹配行" disabled={!matches.length} onClick={() => setMatchIndex(activeIndex + 1)}><ChevronDown size={15} /></button>
+        {query && <button className="icon-button" type="button" aria-label="清空文件查找" onClick={() => { setQuery(''); searchRef.current?.focus(); }}><X size={14} /></button>}
+      </form>
+      <div className="reader-line-tools"><form className="reader-goto" onSubmit={event => { event.preventDefault(); const line = Number(lineInput); if (!/^\d+$/.test(lineInput) || !Number.isSafeInteger(line) || line < 1 || line > lines.length) { setLineError(`请输入 1 到 ${lines.length} 之间的行号。`); return; } setLineError(''); goToLine(line); }}><input ref={lineRef} aria-label="跳转行号" inputMode="numeric" placeholder="行号" value={lineInput} onChange={event => { setLineInput(event.target.value); setLineError(''); }} /><button type="submit" className="reader-goto-button">跳转</button></form><button className="reader-wrap" aria-pressed={wrap} onClick={() => setWrap(!wrap)}><WrapText size={15} />自动换行</button></div>
+    </div>}
+    {lineError && <p className="inline-error" role="alert">{lineError}</p>}
+    {!preview ? <div className="state-card"><FileCode2 size={30} /><h3>{file.binary ? '这个文件适合下载查看' : '文件较大，已暂停预览'}</h3><p>{file.binary ? '非文本文件不会在代码阅读区直接打开。' : '为保持阅读流畅，请下载后在本地打开。'}</p><a className="button secondary" href={file.downloadUrl} download><ArrowDownToLine size={16} />下载文件</a></div> : <div ref={scrollRef} className={`code-scroll ${wrap ? 'code-wrap' : ''}`} tabIndex={0} aria-label={`${file.name} 文件内容`}><pre className="code-content"><code>{lines.map((line, index) => <span className={`code-line ${query && matches[activeIndex] === index + 1 ? 'search-current-line' : ''}`} id={`L${index + 1}`} key={index}><a className="line-number" href={`#L${index + 1}`} aria-label={`第 ${index + 1} 行永久链接`}>{index + 1}</a><span className="line-content">{query ? <Highlight text={line} query={query} /> : tokens?.[index] ? tokens[index].map((token, n) => <span key={n} style={{ color: token.color }}>{token.content || ' '}</span>) : line || ' '}</span></span>)}</code></pre></div>}
+    <footer className="file-footer"><span>{file.language || '纯文本'}</span><span>UTF-8 <i>·</i> 只读浏览</span></footer>
+  </section>;
+}

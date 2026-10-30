@@ -102,7 +102,10 @@
     "version": "1.64.1",
     "workers": 1,
     "webServer": {
-      "command": "npm run dev",
+      "command": "node scripts/test-server.mjs",
+      "env": {
+        "CI": "true"
+      },
       "url": "http://127.0.0.1:4180",
       "reuseExistingServer": true,
       "timeout": 45000
@@ -136,12 +139,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2135,
+                  "duration": 812,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:31:51.521Z",
+                  "startTime": "2026-10-30T03:31:15.661Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -180,12 +183,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2165,
+                  "duration": 1129,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:31:53.837Z",
+                  "startTime": "2026-10-30T03:31:16.657Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -224,12 +227,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2265,
+                  "duration": 1463,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:31:56.010Z",
+                  "startTime": "2026-10-30T03:31:17.794Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -268,12 +271,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1411,
+                  "duration": 641,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:31:58.281Z",
+                  "startTime": "2026-10-30T03:31:19.262Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -312,12 +315,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1276,
+                  "duration": 724,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:31:59.699Z",
+                  "startTime": "2026-10-30T03:31:19.909Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -356,12 +359,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1295,
+                  "duration": 569,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:32:00.981Z",
+                  "startTime": "2026-10-30T03:31:20.639Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -400,12 +403,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1071,
+                  "duration": 451,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:32:02.283Z",
+                  "startTime": "2026-10-30T03:31:21.214Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -444,12 +447,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1562,
+                  "duration": 978,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T16:32:03.361Z",
+                  "startTime": "2026-10-30T03:31:21.670Z",
                   "annotations": [
                     {
                       "type": "browser-version",
@@ -466,15 +469,103 @@
           "file": "portal.spec.ts",
           "line": 111,
           "column": 1
+        },
+        {
+          "title": "file search, line jump, wrapping and copy preserve the fixed version",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "browser-version",
+                  "description": "154.0.4258.53"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1039,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-30T03:31:22.654Z",
+                  "annotations": [
+                    {
+                      "type": "browser-version",
+                      "description": "154.0.4258.53"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "291f6c0e7fe47579f0c2-59eaa3b474e883749dcb",
+          "file": "portal.spec.ts",
+          "line": 127,
+          "column": 1
+        },
+        {
+          "title": "375px reading tools stay within the viewport and wrap long lines",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [
+                {
+                  "type": "browser-version",
+                  "description": "154.0.4258.53"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 583,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-30T03:31:23.698Z",
+                  "annotations": [
+                    {
+                      "type": "browser-version",
+                      "description": "154.0.4258.53"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "291f6c0e7fe47579f0c2-74188c4c60dc0b9a0db3",
+          "file": "portal.spec.ts",
+          "line": 171,
+          "column": 1
         }
       ]
     }
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-26T16:31:51.212Z",
-    "duration": 13989.227,
-    "expected": 8,
+    "startTime": "2026-10-30T03:31:13.383Z",
+    "duration": 11426.196,
+    "expected": 10,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

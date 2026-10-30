@@ -23,3 +23,4 @@ const child = spawn(process.execPath, [path.join(root, 'node_modules/tsx/dist/cl
 console.log('真实 Gitea 联调门户：http://127.0.0.1:4280（仅本机；学校统一登录未接入）。');
 process.on('SIGINT', () => child.kill()); process.on('SIGTERM', () => child.kill());
 child.on('exit', code => { process.exitCode = code ?? 0; });
+child.on('error', () => { console.error('平台服务未能启动，请检查 Node.js 和项目依赖。'); process.exitCode = 1; });

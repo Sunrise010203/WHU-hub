@@ -1,6 +1,6 @@
 # 验收事实与证据记录
 
-更新：2026-10-27（Asia/Shanghai）。版本0.1.0。本机Windows、Node.js 26.4.0、Microsoft Edge 154.0.4258.53、Gitea 28.2.0。只使用新建虚构账号。
+更新：2026-10-30（Asia/Shanghai）。版本0.2.0。本机Windows、Node.js 26.4.0、Microsoft Edge 154.0.4258.53、Gitea 28.2.0。只使用新建虚构账号。
 
 PASS为表内限定场景实际通过；PARTIAL为部分通过；NOT_RUN为未执行；BLOCKED为缺少外部条件。正式环境单独验收。
 
@@ -11,14 +11,14 @@ PASS为表内限定场景实际通过；PARTIAL为部分通过；NOT_RUN为未�
 | D01 | 依赖安装 | PASS | 锁文件及实际安装完成 |
 | D02 | 类型与构建 | PASS | npm run build成功，包含前后端、共享类型和测试 |
 | D03 | 服务端测试 | PASS | npm test：10项通过 |
-| D04 | 浏览器测试 | PASS | 8项通过，0跳过与不稳定；evidence/browser-tests.json |
+| D04 | 浏览器测试 | PASS | 10项通过，0跳过与不稳定；evidence/browser-tests.json |
 | U01 | 桌面主要页面 | PASS | 1440px截图及约1280px内嵌浏览器查看；evidence/screenshots |
-| U02 | 手机页面 | PARTIAL | 390px首页、导航与代码阅读通过；375px未单独执行 |
+| U02 | 手机页面 | PASS | 390px主要页面与375px代码阅读工具通过；自动换行后阅读区无横向溢出 |
 | U03 | 键盘与缩放 | PARTIAL | 弹窗焦点、Tab循环和Escape通过；完整遍历与200%缩放待人工验收 |
 | U04 | 空态与失败 | PASS | 空搜索、网络失败不显示假数据，重试成功；加载组件已提供 |
 | U05 | 快速文件切换 | PASS | 连续20次后URL、选择项和内容一致 |
 | U06 | 版本一致 | PASS | 分支解析为固定提交，刷新后版本与文件一致 |
-| U07 | 行号复制历史 | PARTIAL | 行链接、前进后退与目录保持通过；剪贴板内容未单独自动断言 |
+| U07 | 行号复制历史 | PASS | 行链接、前进后退与目录保持通过；已读取并断言文件原文和固定版本链接的剪贴板内容，Windows换行归一比较 |
 | U08 | 文件边界 | PARTIAL | 中文、空格、二进制下载、服务端大小/行数预算通过；更多长名大目录待扩展 |
 | U09 | 原生衔接 | PASS | 主题、原创标志、中文术语、讨论链接与双向导航；截图08及live-browser-tests.json |
 | U10 | 官方视觉签收 | BLOCKED | 品牌色已核实；智慧珞珈登录后规范与校方签收待取得 |
@@ -64,3 +64,11 @@ PASS为表内限定场景实际通过；PARTIAL为部分通过；NOT_RUN为未�
 已执行：npm run build、npm test、npm run test:e2e、npm run verify:gitea、npm run test:live、npm run verify:load。
 
 真实Gitea检查10项通过；真实OAuth浏览器1项通过。JSON报告和脱敏截图保存在evidence目录。本地恢复由本任务实例停服后执行scripts/verify-restore.mjs，原实例已重新启动。恢复样例未填充LFS与附件，不代替正式备份验收。运行方法见operations.md。
+
+## 0.2.0 本轮补充
+
+2026-10-30重新通过类型与构建、10项服务端测试、10项浏览器测试、1项真实OAuth浏览器测试。代码阅读新增当前文件查找、匹配行导航、行号校验与跳转、自动换行，375px无溢出已实测。截图09、10记录新功能。
+
+一键真实协作在已有Windows测试环境启动成功，重复启动复用服务。npm run verify:startup的3项检查验证重复启动、成员权限与默认分支提交保持；evidence/local-startup.json记录结果。首次干净电脑下载初始化、关闭可见启动窗口行为尚未实测。
+
+早期开发服务器在Windows浏览器测试子进程中启动超时；浏览器测试现改为自行构建并启动完整静态页面与接口，冷启动后全套10项通过。既有Gitea权限/恢复/容量证据保留原执行日期，未宣称本轮重新执行正式环境验收。

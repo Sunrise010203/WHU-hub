@@ -95,7 +95,7 @@ export async function createApp(options: AppOptions = {}) {
     if (known.statusCode && known.statusCode >= 400 && known.statusCode < 500) return reply.code(known.statusCode).send({ error: { code: 'INVALID_REQUEST', message: '请求格式无效，请检查后重试。' } });
     return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: '服务暂时无法完成请求，请稍后重试。' } });
   });
-  app.get('/health', async () => ({ status: 'ok', mode: config.mode, service: 'luojia-forge', version: '0.1.0', production: config.production }));
+  app.get('/health', async () => ({ status: 'ok', mode: config.mode, service: 'luojia-forge', version: '0.2.0', production: config.production }));
   app.get('/api/portal/v1/me', async request => {
     const session = sessionFor(request);
     if (session.identity) {

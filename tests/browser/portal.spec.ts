@@ -123,3 +123,60 @@ test('mobile pages readable, navigation drawer and code area fit viewport', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   await page.screenshot({ path: `${screenshots}/06-mobile-code.png`, fullPage: true });
 });
+
+test('file search, line jump, wrapping and copy preserve the fixed version', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await code(page);
+  await page.getByRole('button', { name: 'src', exact: true }).click();
+  await page.getByRole('button', { name: 'main.py', exact: true }).click();
+  const originalRef = new URL(page.url()).searchParams.get('ref');
+  const search = page.getByRole('searchbox', { name: '查找文件内容' });
+  await search.fill('temperature');
+  await expect(page.locator('.reader-match-count')).toContainText('匹配行');
+  await expect(page.locator('.line-content mark').first()).toBeVisible();
+  const firstMatch = await page.locator('.search-current-line').getAttribute('id');
+  await page.getByRole('button', { name: '下一个匹配行' }).click();
+  await expect(page.locator('.search-current-line')).not.toHaveAttribute('id', firstMatch!);
+  await page.getByRole('button', { name: '上一个匹配行' }).click();
+  await expect(page.locator('.search-current-line')).toHaveAttribute('id', firstMatch!);
+  await search.fill('not-present-anywhere');
+  await expect(page.locator('.reader-match-count')).toHaveText('没有匹配内容');
+  await expect(page.getByRole('button', { name: '下一个匹配行' })).toBeDisabled();
+  await page.getByRole('button', { name: '清空文件查找' }).click();
+  await page.getByRole('textbox', { name: '跳转行号' }).fill('999999');
+  await page.getByRole('button', { name: '跳转', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('请输入 1 到');
+  await page.getByRole('textbox', { name: '跳转行号' }).fill('10');
+  await page.getByRole('button', { name: '跳转', exact: true }).click();
+  await expect(page).toHaveURL(/#L10$/);
+  expect(new URL(page.url()).searchParams.get('ref')).toBe(originalRef);
+  await page.getByRole('button', { name: '自动换行' }).click();
+  await expect(page.getByRole('button', { name: '自动换行' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '复制文件内容' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '文件内容已复制' })).toBeVisible();
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  const params = new URL(page.url()).searchParams;
+  const response = await page.request.get(`/api/portal/v1/repos/1/file?${new URLSearchParams({ commit: params.get('ref')!, path: params.get('path')! })}`);
+  // Windows clipboard uses CRLF. Compare text after normalizing platform line endings.
+  expect(clipboard.replace(/\r\n/g, '\n')).toBe((await response.json()).content.replace(/\r\n/g, '\n'));
+  await page.getByRole('button', { name: '固定版本链接', exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  await page.getByLabel('main.py 文件内容').focus();
+  await page.keyboard.press('Control+f');
+  await expect(search).toBeFocused();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: `${screenshots}/09-reader-tools.png`, fullPage: true });
+});
+
+test('375px reading tools stay within the viewport and wrap long lines', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await code(page);
+  await page.getByRole('button', { name: '自动换行' }).click();
+  const content = page.getByLabel('README.md 文件内容');
+  expect(await content.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+  await page.getByRole('searchbox', { name: '查找文件内容' }).fill('珞珈');
+  await expect(page.locator('.reader-match-count')).toContainText('匹配行');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: `${screenshots}/10-reader-mobile-375.png`, fullPage: true });
+});

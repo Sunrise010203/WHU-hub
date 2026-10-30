@@ -23,13 +23,14 @@ for (const [login, full_name] of [['lin', '林同学'], ['zhou', '周同学'], [
 }
 const repos = await api('/user/repos?limit=50', secrets.users.lin);
 let repo = repos.find(r => r.name === 'luojia-campus-guide');
+const createdRepo = !repo;
 if (!repo) {
   repo = await api('/user/repos', secrets.users.lin, 'POST', { name: 'luojia-campus-guide', description: '校园协作指南 · 新建本地 Gitea 真实接口验证项目', private: true, auto_init: true, default_branch: 'main', readme: 'Default' });
   for (const [name, content] of Object.entries({ 'src/main.py': '# 珞珈代码 · 校园协作示例\n\ndef greeting(name: str) -> str:\n    return f"你好，{name}！欢迎来到珞珈。"\n\nif __name__ == "__main__":\n    print(greeting("同学"))\n', 'docs/设计 说明.md': '# 设计说明\n\n珞珈蓝与珞珈绿，保持代码阅读区简洁。\n', '.gitignore': '__pycache__/\n.env\n' })) {
     await api(`/repos/lin/${repo.name}/contents/${name.split('/').map(encodeURIComponent).join('/')}`, secrets.users.lin, 'POST', { content: Buffer.from(content).toString('base64'), message: `添加 ${name}` });
   }
 }
-await api(`/repos/lin/${repo.name}/collaborators/zhou`, secrets.users.lin, 'PUT', { permission: 'write' });
+if (createdRepo) await api(`/repos/lin/${repo.name}/collaborators/zhou`, secrets.users.lin, 'PUT', { permission: 'write' });
 secrets.repo = { id: repo.id, owner: 'lin', name: repo.name };
 if (!secrets.oauth) {
   const app = await api('/user/applications/oauth2', secrets.admin, 'POST', { name: '珞珈代码门户 · 本地验证', redirect_uris: ['http://127.0.0.1:4180/auth/callback'], confidential_client: true });

@@ -1,6 +1,6 @@
 {
   "name": "luojia-forge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,9 @@
     "test:live": "playwright test --config playwright.live.config.ts",
     "verify:gitea": "tsx scripts/verify-gitea.ts",
     "verify:load": "node scripts/load-test.mjs",
-    "dev:gitea": "node scripts/live-portal.mjs"
+    "dev:gitea": "node scripts/live-portal.mjs",
+    "dev:collaboration": "node scripts/start-collaboration.mjs",
+    "verify:startup": "node scripts/verify-startup.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.3",
