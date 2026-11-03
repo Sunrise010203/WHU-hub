@@ -14,3 +14,8 @@ export interface FileResponse {
   content: string | null; truncated: boolean; binary: boolean; downloadUrl: string;
 }
 export interface ApiError { error: { code: string; message: string } }
+export const AI_MAX_FILE_BYTES = 32 * 1024;
+export const AI_MAX_QUESTION_CHARS = 2000;
+export interface AiStatus { configured: boolean; providerOrigin?: string; model?: string }
+export interface AiQuestion { commit: string; path: string; question: string; consent: true }
+export interface AiAnswer { answer: string; path: string; commitSha: string }

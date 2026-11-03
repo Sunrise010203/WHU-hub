@@ -1,0 +1,184 @@
+import { test, expect, type Page } from '@playwright/test';
+
+async function visitFile(page: Page, configured = true) {
+  await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: configured ? { configured: true, providerOrigin: 'https://model.example', model: 'test-model' } : { configured: false } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: '进入示例工作台' }).click();
+  await page.goto('/repo/1');
+  await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
+}
+async function openFile(page: Page, configured = true) {
+  await visitFile(page, configured);
+  await page.getByRole('button', { name: '打开 AI 文件助手', exact: true }).click();
+}
+const consent = (page: Page) => page.getByRole('checkbox', { name: /我同意将问题和当前文件内容发送至/ });
+const send = (page: Page) => page.getByRole('button', { name: '发送问题', exact: true });
+
+test('unconfigured file assistant explains setup and never sends a question', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/portal/v1/repos/*/assistant', route => { calls++; return route.fulfill({ status: 503, json: {} }); });
+  await openFile(page, false);
+  await expect(page.getByText('AI 助手尚未配置', { exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toBeDisabled();
+  await expect(send(page)).toBeDisabled();
+  expect(calls).toBe(0);
+});
+
+test('assistant renders safe Markdown with lists, tables and code blocks (mock model)', async ({ page }, info) => {
+  let calls = 0, imageCalls = 0;
+  await page.route('https://tracking.example/**', route => { imageCalls++; return route.abort(); });
+  await page.route('**/api/portal/v1/repos/*/assistant', async route => {
+    calls++;
+    const body = route.request().postDataJSON();
+    const params = new URL(page.url()).searchParams;
+    expect(body).toEqual({ commit: params.get('ref'), path: 'README.md', question: '解释这段代码', consent: true });
+    const answer = '## 文件说明\n\n**只读分析**，使用 `greeting()`。\n\n- 第一项\n- 第二项\n\n> 需要人工核实\n\n```ts\nconst greeting = "你好";\n```\n\n| 项目 | 说明 |\n| --- | --- |\n| 权限 | 只读 |\n\n~~旧方案~~\n\n[文档](https://example.com/docs) [危险链接](javascript:alert(1))\n\n![外部图片](https://tracking.example/pixel.png)\n\n<img src=x onerror="window.aiInjected=true"><script>window.aiInjected=true</script>';
+    await route.fulfill({ json: { answer, path: body.path, commitSha: body.commit } });
+  });
+  await openFile(page);
+  await page.getByRole('button', { name: '解释这段代码', exact: true }).click();
+  await expect(send(page)).toBeDisabled();
+  expect(calls).toBe(0);
+  await expect(page.getByText('https://model.example', { exact: true })).toBeVisible();
+  await consent(page).check();
+  await send(page).click();
+  await expect(page.locator('.ai-answer h2')).toHaveText('文件说明');
+  await expect(page.locator('.ai-answer strong')).toHaveText('只读分析');
+  await expect(page.locator('.ai-answer li')).toHaveCount(2);
+  await expect(page.locator('.ai-answer blockquote')).toContainText('需要人工核实');
+  await expect(page.locator('.ai-answer pre code')).toContainText('const greeting');
+  await expect(page.locator('.ai-answer table th')).toHaveCount(2);
+  await expect(page.locator('.ai-answer del')).toHaveText('旧方案');
+  await expect(page.locator('.ai-answer a')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: '文档', exact: true })).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(page.getByRole('link', { name: '危险链接', exact: true })).toHaveCount(0);
+  await expect(page.locator('.ai-answer img')).toHaveCount(0);
+  await expect(page.locator('.ai-answer script')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { aiInjected?: boolean }).aiInjected)).toBeUndefined();
+  expect(calls).toBe(1);
+  expect(imageCalls).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('assistant-desktop-mock.png'), fullPage: true });
+});
+
+test('failed AI request retains the question and supports explicit retry (mock model)', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/portal/v1/repos/*/assistant', route => {
+    calls++;
+    return route.fulfill(calls === 1 ? { status: 502, json: { error: { message: '模型暂时不可用，请重试。' } } } : { json: { answer: '重试成功（模拟）。', path: 'README.md', commitSha: 'a'.repeat(40) } });
+  });
+  await openFile(page);
+  await page.getByRole('textbox', { name: '向 AI 提问' }).fill('有哪些潜在问题？');
+  await consent(page).check(); await send(page).click();
+  await expect(page.locator('.ai-assistant [role="alert"]')).toContainText('模型暂时不可用');
+  await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toHaveValue('有哪些潜在问题？');
+  await send(page).click();
+  await expect(page.locator('.ai-answer')).toHaveText('重试成功（模拟）。');
+  expect(calls).toBe(2);
+});
+
+test('switching file or version clears answers and requires new consent (mock model)', async ({ page }) => {
+  await page.route('**/api/portal/v1/repos/*/assistant', route => route.fulfill({ json: { answer: '旧文件模拟回答', path: 'README.md', commitSha: 'a'.repeat(40) } }));
+  await openFile(page);
+  await page.getByRole('textbox', { name: '向 AI 提问' }).fill('说明当前文件');
+  await consent(page).check(); await send(page).click();
+  await expect(page.locator('.ai-answer')).toHaveText('旧文件模拟回答');
+  await page.getByRole('button', { name: 'src', exact: true }).click();
+  await page.getByRole('button', { name: 'main.py', exact: true }).click();
+  await expect(page.getByLabel('main.py 文件内容')).toBeVisible();
+  await page.getByRole('button', { name: '打开 AI 文件助手', exact: true }).click();
+  await expect(page.locator('.ai-context')).toContainText('src/main.py');
+  await expect(page.locator('.ai-answer')).toHaveCount(0);
+  await expect(consent(page)).not.toBeChecked();
+  await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toHaveValue('');
+  await consent(page).check();
+  await page.getByLabel('选择分支').selectOption('develop');
+  await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
+  await page.getByRole('button', { name: '打开 AI 文件助手', exact: true }).click();
+  await expect(consent(page)).not.toBeChecked();
+});
+
+test('375px assistant wraps questions, metadata and model text (mock model)', async ({ page }, info) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route('**/api/portal/v1/repos/*/assistant', route => route.fulfill({ json: { answer: '这是模拟回答。\n\n```ts\n' + 'long_text_without_spaces_'.repeat(40) + '\n```\n\n| 很长的列名 | 第二列 |\n| --- | --- |\n| ' + 'table_value_'.repeat(30) + ' | 测试 |', path: 'README.md', commitSha: 'a'.repeat(40) } }));
+  await openFile(page);
+  await page.getByRole('textbox', { name: '向 AI 提问' }).fill('解释当前文件的用途');
+  await consent(page).check(); await send(page).click();
+  await expect(page.locator('.ai-answer')).toContainText('这是模拟回答');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('assistant-mobile-mock.png'), fullPage: true });
+});
+
+test('AI status errors provide a retry instead of an enabled send button', async ({ page }) => {
+  await openFile(page);
+  await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ status: 503, json: {} }));
+  await page.reload();
+  await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
+  await page.getByRole('button', { name: '打开 AI 文件助手', exact: true }).click();
+  await expect(page.locator('.ai-assistant [role="alert"]')).toContainText('无法读取 AI 配置');
+  await expect(send(page)).toBeDisabled();
+  await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: { configured: true, providerOrigin: 'https://model.example', model: 'test-model' } }));
+  await page.getByRole('button', { name: '重试配置' }).click();
+  await expect(page.getByText('https://model.example', { exact: true })).toBeVisible();
+});
+
+test('assistant is opt-in and docks to the page right without covering desktop code', async ({ page }) => {
+  await visitFile(page);
+  const trigger = page.getByRole('button', { name: '打开 AI 文件助手', exact: true });
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.ai-assistant')).toHaveCount(0);
+  const before = await page.locator('.main-shell').boundingBox();
+  await trigger.click();
+  const panel = page.getByRole('complementary', { name: 'AI 文件助手', exact: true });
+  await expect(panel).toBeVisible();
+  const bounds = await panel.boundingBox(), main = await page.locator('.main-shell').boundingBox();
+  expect(bounds!.x + bounds!.width).toBe(1440);
+  expect(bounds!.y).toBe(0); expect(bounds!.height).toBe(1000);
+  expect(main!.x + main!.width).toBeLessThanOrEqual(bounds!.x + 1);
+  expect(main!.width).toBeLessThan(before!.width);
+  await page.getByRole('button', { name: '关闭 AI 文件助手', exact: true }).click();
+  await expect(panel).toHaveCount(0); await expect(trigger).toBeFocused();
+  const after = await page.locator('.main-shell').boundingBox();
+  expect(after!.width).toBe(before!.width);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await trigger.click();
+  await expect(panel).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+  await page.getByRole('button', { name: '关闭 AI 文件助手', exact: true }).click();
+  await page.getByRole('link', { name: '我的项目', exact: true }).click();
+  await expect(trigger).toHaveCount(0);
+});
+
+test('closing and reopening preserves this file conversation but Escape closes the panel (mock model)', async ({ page }) => {
+  await page.route('**/api/portal/v1/repos/*/assistant', route => route.fulfill({ json: { answer: '**保留当前问答**', path: 'README.md', commitSha: 'a'.repeat(40) } }));
+  await openFile(page);
+  await page.getByRole('textbox', { name: '向 AI 提问' }).fill('解释');
+  await consent(page).check(); await send(page).click();
+  await expect(page.locator('.ai-answer strong')).toHaveText('保留当前问答');
+  await page.getByRole('button', { name: '关闭 AI 文件助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 文件助手', exact: true }).click();
+  await expect(page.locator('.ai-answer strong')).toHaveText('保留当前问答');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.ai-assistant')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '打开 AI 文件助手', exact: true })).toBeFocused();
+});
+
+test('mobile drawer traps focus, closes and restores the underlying page', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openFile(page);
+  const panel = page.getByRole('dialog', { name: 'AI 文件助手', exact: true });
+  await expect(panel).toHaveAttribute('aria-modal', 'true');
+  await expect(page.locator('.main-shell')).toHaveAttribute('inert', '');
+  await page.getByRole('textbox', { name: '向 AI 提问' }).fill('解释当前文件');
+  await consent(page).check();
+  const close = page.getByRole('button', { name: '关闭 AI 文件助手', exact: true });
+  await close.focus(); await page.keyboard.press('Shift+Tab');
+  await expect(send(page)).toBeFocused();
+  await page.keyboard.press('Tab'); await expect(close).toBeFocused();
+  const box = await panel.boundingBox(); expect(box!.width).toBe(375);
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('.main-shell')).not.toHaveAttribute('inert', '');
+  await expect(page.getByRole('button', { name: '打开 AI 文件助手', exact: true })).toBeFocused();
+});
