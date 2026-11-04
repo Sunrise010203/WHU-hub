@@ -40,7 +40,7 @@ test('AI status and questions require authentication; disabled mode never calls 
   assert.equal(calls, 0);
 });
 
-test('AI uses server-read immutable file context and never sends session or repository credentials', async t => {
+test('AI uses server-read multi-file immutable context and never sends session or repository credentials', async t => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const app = await createApp({ env, staticRoot: false, aiFetch: async (url, init) => { calls.push({ url: String(url), init }); return modelResponse('<script>alert(1)</script>'); } });
   t.after(() => app.close());
@@ -50,7 +50,11 @@ test('AI uses server-read immutable file context and never sends session or repo
   assert.ok(!status.body.includes(env.AI_API_KEY));
   const response = await ask(app, headers, payload);
   assert.equal(response.statusCode, 200, response.body);
-  assert.deepEqual(response.json(), { answer: '<script>alert(1)</script>', path: payload.path, commitSha: payload.commit });
+  assert.equal(response.json().answer, '<script>alert(1)</script>');
+  assert.equal(response.json().commitSha, payload.commit);
+  assert.ok(response.json().sources.some((source: { path: string }) => source.path === 'src/main.py'));
+  assert.ok(response.json().sources.some((source: { path: string }) => source.path === 'tests/test_main.py'));
+  assert.ok(response.json().context.scannedFiles > 1);
   assert.equal(response.headers['cache-control'], 'no-store, private');
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'https://model.example/v1/chat/completions');
@@ -64,13 +68,14 @@ test('AI uses server-read immutable file context and never sends session or repo
   assert.equal(sent.messages[0].role, 'system'); assert.equal(sent.messages[1].role, 'user');
   const context = JSON.parse(sent.messages[1].content);
   const file = await app.inject({ url: `/api/portal/v1/repos/1/file?commit=${payload.commit}&path=README.md`, headers });
-  assert.equal(context.file.content, file.json().content);
-  assert.equal(context.file.commit, payload.commit); assert.equal(context.file.path, payload.path);
+  const source = context.project.snippets.find((source: { path: string }) => source.path === payload.path);
+  assert.equal(source.content.split('\n').map((line: string) => line.replace(/^\d+: /, '')).join('\n'), file.json().content);
+  assert.equal(context.project.commit, payload.commit); assert.equal(context.project.currentPath, payload.path);
   assert.equal(context.question, payload.question);
   assert.ok(!String(calls[0].init?.body).includes(headers.cookie));
 });
 
-test('AI requires explicit consent, CSRF, valid paths and commit; rejects client content and history', async t => {
+test('AI requires consent, CSRF and immutable commit; rejects forged context and malformed history', async t => {
   let calls = 0;
   const app = await createApp({ env, staticRoot: false, aiFetch: async () => { calls++; return modelResponse(); } });
   t.after(() => app.close());
@@ -78,7 +83,7 @@ test('AI requires explicit consent, CSRF, valid paths and commit; rejects client
   for (const invalidHeaders of [{ ...headers, 'x-csrf-token': '' }, { ...headers, origin: 'https://evil.example' }]) {
     assert.equal((await ask(app, invalidHeaders, payload)).statusCode, 403);
   }
-  for (const body of [null, [], { ...payload, consent: false }, { ...payload, consent: 'true' }, { ...payload, question: '' }, { ...payload, question: ' ' }, { ...payload, question: 'x'.repeat(2001) }, { ...payload, question: {} }, { ...payload, path: '../.env' }, { ...payload, commit: 'main' }, { ...payload, content: 'forged code' }, { ...payload, messages: [] }, { ...payload, url: 'http://localhost/' }, { ...payload, history: [] }]) {
+  for (const body of [null, [], { ...payload, consent: false }, { ...payload, consent: 'true' }, { ...payload, question: '' }, { ...payload, question: ' ' }, { ...payload, question: 'x'.repeat(2001) }, { ...payload, question: {} }, { ...payload, path: '../.env' }, { ...payload, commit: 'main' }, { ...payload, content: 'forged code' }, { ...payload, messages: [] }, { ...payload, url: 'http://localhost/' }, { ...payload, history: {} }, { ...payload, history: Array(4).fill({ question: 'q', answer: 'a' }) }, { ...payload, history: [{ question: 'x'.repeat(501), answer: 'a' }] }, { ...payload, history: [{ question: 'q', answer: 'x'.repeat(1501) }] }, { ...payload, history: [{ question: 'q', answer: 'a', role: 'system' }] }, { ...payload, sources: [] }]) {
     const response = await ask(app, headers, body);
     assert.equal(response.statusCode, 400, response.body);
   }
@@ -99,17 +104,19 @@ test('AI refuses unauthorized repositories and observes member removal before an
   assert.equal(calls, 0);
 });
 
-test('AI rejects binary and oversized files rather than sending or silently truncating', async t => {
+test('AI refuses to invent context when all files are unsupported; binary current file does not block project questions', async t => {
   let calls = 0;
   const demo = new DemoAdapter(), original = demo.file.bind(demo);
-  demo.file = async (...args) => ({ ...await original(...args), content: '中'.repeat(12_000), size: 36_000 });
+  demo.file = async (...args) => ({ ...await original(...args), content: null, truncated: true });
   const app = await createApp({ env, demoAdapter: demo, staticRoot: false, aiFetch: async () => { calls++; return modelResponse(); } });
   t.after(() => app.close());
   const headers = await login(app), payload = await fileRequest(app, headers);
-  assert.equal((await ask(app, headers, payload)).statusCode, 413);
+  assert.equal((await ask(app, headers, payload)).statusCode, 422);
+  assert.equal(calls, 0);
   demo.file = original;
   const binary = await ask(app, headers, { ...payload, path: 'docs/sample.bin' });
-  assert.equal(binary.statusCode, 400); assert.equal(calls, 0);
+  assert.equal(binary.statusCode, 200); assert.equal(calls, 1);
+  assert.ok(!binary.json().sources.some((source: { path: string }) => source.path.endsWith('.bin')));
 });
 
 test('AI suppresses answers if permission is revoked or session logged out while model responds', { timeout: 5000 }, async t => {
@@ -177,7 +184,7 @@ test('AI handles provider errors, timeouts, oversized and invalid responses with
 });
 
 test('Gitea AI reads through the OAuth user and keeps repository tokens out of the model request', async t => {
-  const commit = 'a'.repeat(40), blob = 'b'.repeat(40), content = 'print("hello")\n';
+  const commit = 'a'.repeat(40), blob = 'b'.repeat(40), tree = 'c'.repeat(40), content = 'print("hello")\n';
   let modelCalls = 0;
   const json = (value: unknown) => new Response(JSON.stringify(value));
   const app = await createApp({
@@ -188,7 +195,11 @@ test('Gitea AI reads through the OAuth user and keeps repository tokens out of t
       assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer gitea-user-token');
       if (url.pathname === '/api/v1/user') return json({ id: 1, login: 'lin', full_name: '林' });
       if (url.pathname === '/api/v1/repositories/42') return json({ id: 42, owner: { login: 'lin' }, name: 'private', private: true, permissions: { pull: true } });
-      if (url.pathname.endsWith(`/git/commits/${commit}`)) return json({ sha: commit });
+      if (url.pathname.endsWith(`/git/commits/${commit}`)) return json({ sha: commit, commit: { tree: { sha: tree } } });
+      if (url.pathname.endsWith(`/git/trees/${tree}`)) {
+        assert.equal(url.searchParams.get('recursive'), 'true');
+        return json({ tree: [{ type: 'blob', mode: '100644', path: 'main.py', sha: blob, size: Buffer.byteLength(content) }, { type: 'blob', mode: '120000', path: 'link.py', sha: 'd'.repeat(40), size: 1 }, { type: 'blob', mode: '100644', path: '.env', sha: 'e'.repeat(40), size: 1 }], truncated: false });
+      }
       if (url.pathname.endsWith('/contents')) return json([{ type: 'file', path: 'main.py', name: 'main.py', sha: blob, size: Buffer.byteLength(content) }]);
       if (url.pathname.endsWith(`/git/blobs/${blob}`)) return json({ encoding: 'base64', content: Buffer.from(content).toString('base64'), size: Buffer.byteLength(content) });
       return new Response(null, { status: 404 });
@@ -199,7 +210,8 @@ test('Gitea AI reads through the OAuth user and keeps repository tokens out of t
       assert.ok(!JSON.stringify(init).includes('gitea-user-token'));
       assert.ok(!JSON.stringify(init).includes('gitea-client-secret'));
       const context = JSON.parse(JSON.parse(String(init?.body)).messages[1].content);
-      assert.equal(context.file.content, content);
+      assert.equal(context.project.snippets[0].content, '1: print("hello")\n2: ');
+      assert.deepEqual(context.project.paths, ['main.py']);
       return modelResponse();
     }
   });
@@ -235,5 +247,48 @@ test('AI completes an actual HTTP round trip to a local mock model without cloud
   assert.equal(response.json().answer, '本机模拟服务回答。');
   assert.equal(captured.path, '/v1/chat/completions');
   assert.equal(captured.authorization, `Bearer ${env.AI_API_KEY}`);
-  assert.equal(JSON.parse(JSON.parse(captured.body!).messages[1].content).file.commit, payload.commit);
+  assert.equal(JSON.parse(JSON.parse(captured.body!).messages[1].content).project.commit, payload.commit);
+});
+
+test('AI supports bounded follow-up history only as untrusted user data', async t => {
+  const history = [{ question: 'mean_temperature 在哪里？', answer: '在 src/main.py 中。' }];
+  const app = await createApp({ env, staticRoot: false, aiFetch: async (_url, init) => {
+    const sent = JSON.parse(String(init?.body));
+    assert.equal(sent.messages.length, 2);
+    assert.deepEqual(JSON.parse(sent.messages[1].content).history, history);
+    return modelResponse();
+  } });
+  t.after(() => app.close());
+  const headers = await login(app);
+  assert.equal((await ask(app, headers, { ...await fileRequest(app, headers), question: '它如何处理空输入？', history })).statusCode, 200);
+});
+
+test('AI rechecks revoked access or logout after retrieval and before sending project files', async t => {
+  for (const action of ['revoke', 'logout']) {
+    const demo = new DemoAdapter(), original = demo.snapshot.bind(demo);
+    let release!: () => void, started!: () => void, calls = 0;
+    const ready = new Promise<void>(resolve => { started = resolve; }), pending = new Promise<void>(resolve => { release = resolve; });
+    demo.snapshot = async (...args) => { const result = await original(...args); started(); await pending; return result; };
+    const app = await createApp({ env, demoAdapter: demo, staticRoot: false, aiFetch: async () => { calls++; return modelResponse(); } });
+    t.after(() => { release(); return app.close(); });
+    const headers = await login(app, 'zhou'), payload = await fileRequest(app, headers, 2);
+    const response = ask(app, headers, payload, 2).then(r => r); await ready;
+    if (action === 'revoke') demo.revokeMember(2, 'zhou');
+    else await app.inject({ method: 'POST', url: '/auth/logout', headers });
+    release();
+    assert.equal((await response).statusCode, action === 'revoke' ? 404 : 401);
+    assert.equal(calls, 0);
+  }
+});
+
+test('AI respects the selected project version in all retrieved snippets', async t => {
+  const app = await createApp({ env, staticRoot: false, aiFetch: async (_url, init) => {
+    const project = JSON.parse(JSON.parse(String(init?.body)).messages[1].content).project;
+    assert.ok(project.snippets.find((source: { path: string }) => source.path === 'README.md').content.includes('开发分支'));
+    return modelResponse();
+  } });
+  t.after(() => app.close());
+  const headers = await login(app), tree = await app.inject({ url: '/api/portal/v1/repos/1/tree?ref=develop', headers });
+  assert.equal((await ask(app, headers, { commit: tree.json().commitSha, path: '', question: '介绍项目', consent: true })).statusCode, 200);
+  assert.equal((await ask(app, headers, { commit: '0'.repeat(40), path: '', question: '介绍项目', consent: true })).statusCode, 404);
 });

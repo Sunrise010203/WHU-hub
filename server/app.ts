@@ -5,10 +5,17 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { MeResponse } from '../shared/contracts';
-import { AI_MAX_FILE_BYTES, AI_MAX_QUESTION_CHARS } from '../shared/contracts';
-import { answerFileQuestion, loadAiConfig } from './ai';
+import { AI_MAX_QUESTION_CHARS } from '../shared/contracts';
+import { answerProjectQuestion, loadAiConfig, validateAiHistory } from './ai';
+import { buildProjectContext, withinDeadline } from './project-context';
 import { DemoAdapter, DEMO_USERS } from './demo';
 import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { createAiBudget } from './ai-budget';
+import { aiCollaborationRoutes } from './ai-collaboration-routes';
+import { securityRoutes } from './security-routes';
+import { agentRoutes } from './agent-routes';
+import { operationsRoutes } from './operations';
+import { collaborationRoutes } from './collaboration-routes';
 import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 
 export interface Config { mode: 'demo' | 'gitea'; host: string; port: number; portalOrigin: string; giteaUrl: string; clientId: string; clientSecret: string; production: boolean }
@@ -37,7 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return { mode: mode as Config['mode'], host, port, portalOrigin, giteaUrl: mode === 'gitea' ? giteaUrl : '', clientId: env.GITEA_CLIENT_ID || '', clientSecret: env.GITEA_CLIENT_SECRET || '', production };
 }
 interface Session { id: string; csrf: string; expiresAt: number; identity?: Identity; oauth?: { state: string; verifier: string; expiresAt: number } }
-interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; staticRoot?: string | false }
+interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; securityFetch?: typeof fetch; verifierFetch?: typeof fetch; staticRoot?: string | false }
 const sessionTTL = 8 * 60 * 60 * 1000;
 const token = () => randomBytes(32).toString('base64url');
 const equal = (a: unknown, b: string) => typeof a === 'string' && Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -53,7 +60,7 @@ export async function createApp(options: AppOptions = {}) {
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false, requestTimeout: 30_000 });
   const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
   const sessions = new Map<string, Session>();
-  const aiBudgets = new Map<number, { expiresAt: number; calls: number; busy: boolean }>();
+  const aiBudgets = createAiBudget();
   const requestSessions = new WeakMap<FastifyRequest, Session>();
   const cookieName = config.production ? '__Host-luojia_session' : `luojia_session_${config.port}`;
   await app.register(cookie);
@@ -100,6 +107,7 @@ export async function createApp(options: AppOptions = {}) {
     return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: '服务暂时无法完成请求，请稍后重试。' } });
   });
   app.get('/health', async () => ({ status: 'ok', mode: config.mode, service: 'luojia-forge', version: '0.2.0', production: config.production }));
+  operationsRoutes(app, { env: options.env ?? process.env, giteaUrl: config.giteaUrl, fetcher: options.fetch });
   app.get('/api/portal/v1/me', async request => {
     const session = sessionFor(request);
     if (session.identity) {
@@ -144,29 +152,31 @@ export async function createApp(options: AppOptions = {}) {
     await requireUser(request);
     return aiConfig ? { configured: true, providerOrigin: new URL(aiConfig.baseUrl).origin, model: aiConfig.model } : { configured: false };
   });
-  app.post('/api/portal/v1/repos/:id/assistant', async request => {
+  app.post('/api/portal/v1/repos/:id/assistant', { bodyLimit: 32 * 1024 }, async request => {
     const identity = await requireUser(request), id = repoId(request);
     if (!aiConfig) throw new PortalError(503, 'AI_NOT_CONFIGURED', 'AI 助手尚未配置，请联系管理员设置模型服务。');
     const body = request.body as Record<string, unknown> | null;
-    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['commit', 'path', 'question', 'consent'].includes(key))) throw new PortalError(400, 'INVALID_AI_QUESTION', '请仅提供文件版本、路径、问题和发送确认。');
-    if (body.consent !== true) throw new PortalError(400, 'AI_CONSENT_REQUIRED', '请先确认同意将问题与当前文件内容发送至模型服务。');
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['commit', 'path', 'question', 'consent', 'history'].includes(key))) throw new PortalError(400, 'INVALID_AI_QUESTION', '请仅提供项目版本、当前路径、问题、最近对话和发送确认。');
+    if (body.consent !== true) throw new PortalError(400, 'AI_CONSENT_REQUIRED', '请先确认同意将问题、最近对话与项目相关代码发送至模型服务。');
     if (typeof body.question !== 'string' || !body.question.trim() || body.question.length > AI_MAX_QUESTION_CHARS) throw new PortalError(400, 'INVALID_AI_QUESTION', '请输入 1 到 2000 字符的问题。');
-    const file = await adapter.file(identity, id, validCommit(body.commit), validPath(body.path, false));
-    if (file.binary || file.truncated || file.content === null) throw new PortalError(400, 'AI_FILE_UNSUPPORTED', 'AI 助手仅支持完整的文本文件，不发送二进制或已截断文件。');
-    if (file.size > AI_MAX_FILE_BYTES || Buffer.byteLength(file.content, 'utf8') > AI_MAX_FILE_BYTES) throw new PortalError(413, 'AI_FILE_TOO_LARGE', '当前文件超过 32 KiB，暂不发送给模型服务。');
-    const now = Date.now();
-    for (const [userId, budget] of aiBudgets) if (!budget.busy && budget.expiresAt <= now) aiBudgets.delete(userId);
-    let budget = aiBudgets.get(identity.user.id);
-    if (budget?.busy || (budget && budget.calls >= 5)) throw new PortalError(429, 'AI_RATE_LIMIT', '每个账号每分钟最多提问 5 次，且同时只能有 1 个请求，请稍后再试。');
-    if (!budget) { budget = { expiresAt: now + 60_000, calls: 0, busy: false }; aiBudgets.set(identity.user.id, budget); }
-    budget.calls++; budget.busy = true;
-    try {
-      const answer = await answerFileQuestion(aiConfig, file, body.question.trim(), options.aiFetch);
+    const commit = validCommit(body.commit), path = validPath(body.path ?? ''), history = validateAiHistory(body.history);
+    const verifyAccess = async () => {
       await requireUser(request);
       await adapter.repo(identity, id);
-      if (!sessions.has(sessionFor(request).id)) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
-      return { answer, path: file.path, commitSha: file.commitSha };
-    } finally { budget.busy = false; }
+      if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    };
+    await verifyAccess();
+    const release = aiBudgets.acquire(identity.user.id);
+    try {
+      const signal = AbortSignal.timeout(30_000);
+      const snapshot = await withinDeadline(adapter.snapshot(identity, id, commit), signal);
+      const project = await buildProjectContext(snapshot, commit, path, [body.question, ...history.map(turn => turn.question)].join('\n'), signal);
+      if (!project.snippets.length) throw new PortalError(422, 'AI_NO_CONTEXT', '项目中没有可用于回答的安全文本片段，可能为空或文件均被排除/超过预算。');
+      await verifyAccess();
+      const answer = await answerProjectQuestion(aiConfig, project, body.question.trim(), history, options.aiFetch);
+      await verifyAccess();
+      return { answer, path: project.currentPath || '', commitSha: commit, sources: project.snippets.map(({ content: _, ...source }) => source), context: project.report };
+    } finally { release(); }
   });
   app.get('/api/portal/v1/repos/:id', async request => adapter.repo(await requireUser(request), repoId(request)));
   app.get('/api/portal/v1/repos/:id/tree', async request => {
@@ -183,6 +193,22 @@ export async function createApp(options: AppOptions = {}) {
     const query = request.query as Record<string, unknown>, path = validPath(query.path, false);
     const data = await adapter.download(identity, repoId(request), validCommit(query.commit), path);
     return reply.header('Content-Disposition', `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(path.split('/').pop()!)}`).type('application/octet-stream').send(data);
+  });
+  const securityAccess = async (request: FastifyRequest, id: number) => {
+    const identity = await requireUser(request), repo = await adapter.repo(identity, id);
+    if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return { identity, repo };
+  };
+  const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
+  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard);
+  agentRoutes(app, adapter, collaboration, { env: options.env ?? process.env, ai: aiConfig, budget: aiBudgets, aiFetch: options.aiFetch, verifierFetch: options.verifierFetch, access: securityAccess,
+    audit: (repo, event, actor, sha, task) => security.store.audit(repo, event, actor, sha, null, task) });
+  aiCollaborationRoutes(app, adapter, collaboration, { config: aiConfig, budget: aiBudgets, fetcher: options.aiFetch,
+    access: async (request, id) => {
+      const identity = await requireUser(request), repo = await adapter.repo(identity, id);
+      if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      return { identity, repo };
+    }
   });
   const staticRoot = options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url));
   if (staticRoot && existsSync(staticRoot)) {

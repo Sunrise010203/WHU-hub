@@ -1,4 +1,4 @@
-import type { FileResponse, Repository, RepoPage, TreeResponse, User } from '../shared/contracts';
+import type { FileResponse, Repository, RepoPage, TreeEntry, TreeResponse, User } from '../shared/contracts';
 
 export class PortalError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -6,12 +6,14 @@ export class PortalError extends Error {
 export const missing = () => new PortalError(404, 'NOT_FOUND', '项目或文件不存在，或你没有访问权限。');
 export interface Identity { user: User; accessToken?: string; tokenExpiresAt?: number }
 export interface ListOptions { scope: 'mine' | 'campus'; query: string; page: number; limit: number }
+export interface ProjectSnapshot { entries: TreeEntry[]; truncated: boolean; readFile(path: string): Promise<FileResponse> }
 export interface RepositoryAdapter {
   currentUser(identity: Identity): Promise<User>;
   list(identity: Identity, options: ListOptions): Promise<RepoPage>;
   repo(identity: Identity, id: number): Promise<Repository>;
   tree(identity: Identity, id: number, ref: string, path: string): Promise<TreeResponse>;
   file(identity: Identity, id: number, commit: string, path: string): Promise<FileResponse>;
+  snapshot(identity: Identity, id: number, commit: string): Promise<ProjectSnapshot>;
 }
 export const MAX_FILE_BYTES = 1024 * 1024;
 export const MAX_FILE_LINES = 20_000;

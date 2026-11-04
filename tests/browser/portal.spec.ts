@@ -15,19 +15,15 @@ async function code(page: Page) {
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get('ref')).toMatch(/^[a-f0-9]{40}$/);
 }
-test('explicit demo login, usable home, native action and logout', async ({ page }) => {
+test('explicit demo login, usable home, create entry and logout', async ({ page }) => {
   await page.goto('/');
   await page.screenshot({ path: `${screenshots}/01-login.png`, fullPage: true });
   await login(page);
   await page.screenshot({ path: `${screenshots}/02-workbench.png`, fullPage: true });
-  await page.getByRole('button', { name: '创建项目', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: '示例环境说明' })).toBeVisible();
-  await page.keyboard.press('Shift+Tab');
-  await expect(page.getByRole('dialog').getByRole('link', { name: '了解协作流程' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: '关闭说明' })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link', { name: '创建项目', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '创建项目', exact: true })).toBeVisible();
+  await expect(page.getByLabel('可见范围')).toHaveValue('private');
+  await page.getByRole('link', { name: '取消', exact: true }).click();
   await page.getByRole('button', { name: '退出登录' }).click();
   await expect(page.getByRole('button', { name: '进入示例工作台' })).toBeVisible();
 });
@@ -100,13 +96,14 @@ test('logout changes identity and clears cached private data', async ({ page }) 
 });
 test('network errors provide recovery and do not display pretend data', async ({ page }) => {
   await login(page);
+  const expected = (await (await page.request.get('/api/portal/v1/repos?scope=mine&page=1&limit=12')).json()).items.length;
   await page.route('**/api/portal/v1/repos?**', route => route.abort());
   await page.goto('/projects');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('.repo-card')).toHaveCount(0);
   await page.unroute('**/api/portal/v1/repos?**');
   await page.getByRole('button', { name: '重新尝试', exact: true }).click();
-  await expect(page.locator('.repo-card')).toHaveCount(5);
+  await expect(page.locator('.repo-card')).toHaveCount(expected);
 });
 test('mobile pages readable, navigation drawer and code area fit viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

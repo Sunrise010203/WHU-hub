@@ -1,12 +1,12 @@
 import type { Repository, User } from '../shared/contracts';
-import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, validPath, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
 
-export const OAUTH_SCOPES = ['read:user', 'read:repository', 'read:organization'] as const;
+export const OAUTH_SCOPES = ['write:user', 'write:repository', 'write:issue', 'read:organization'] as const;
 export const OAUTH_SCOPE_STRING = OAUTH_SCOPES.join(' ');
 export function validateScopes(scope: unknown): void {
   const values = typeof scope === 'string' ? scope.trim().split(/\s+/) : [];
   if (values.length !== OAUTH_SCOPES.length || new Set(values).size !== OAUTH_SCOPES.length || values.some(s => !OAUTH_SCOPES.includes(s as typeof OAUTH_SCOPES[number]))) {
-    throw new PortalError(502, 'UNSAFE_OAUTH_SCOPE', 'Gitea 未确认所需的只读授权范围，登录已停止。请检查版本与 OAuth 配置。');
+    throw new PortalError(502, 'UNSAFE_OAUTH_SCOPE', 'Gitea 未确认所需的协作授权范围，登录已停止。请重新授权并检查 OAuth 配置。');
   }
 }
 export interface GiteaConfig { giteaUrl: string; clientId: string; clientSecret: string; portalOrigin: string }
@@ -16,16 +16,18 @@ const encodePath = (value: string) => value.split('/').map(encodeURIComponent).j
 export class GiteaAdapter implements RepositoryAdapter {
   constructor(readonly config: GiteaConfig, private fetcher: typeof fetch = fetch) {}
   private address(path: string) { return `${this.config.giteaUrl}${path}`; }
-  async request<T>(path: string, identity?: Identity, init: RequestInit = {}): Promise<{ data: T; headers: Headers }> {
+  async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers }> {
     try {
       const headers = new Headers(init.headers);
-      headers.set('Accept', 'application/json');
+      headers.set('Accept', format === 'json' ? 'application/json' : format === 'text' ? 'text/plain' : 'application/octet-stream');
       if (identity?.accessToken) headers.set('Authorization', `Bearer ${identity.accessToken}`);
       const response = await this.fetcher(this.address(path), { ...init, headers, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
       if (response.status >= 300 && response.status < 400) throw new PortalError(502, 'UPSTREAM_REDIRECT', '代码服务返回了意外跳转，请检查服务地址。');
       if (response.status === 401) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
       if ([403, 404].includes(response.status)) throw missing();
       if (response.status === 429) throw new PortalError(503, 'UPSTREAM_BUSY', '代码服务暂时繁忙，请稍后重试。');
+      if ([405, 409].includes(response.status)) throw new PortalError(409, 'COLLABORATION_CONFLICT', '当前状态不允许此操作，可能存在冲突、检查未通过或分支保护。请刷新后检查。');
+      if ([400, 422].includes(response.status)) throw new PortalError(422, 'UPSTREAM_VALIDATION', '代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。');
       if (!response.ok) throw new PortalError(502, 'UPSTREAM_ERROR', '代码服务暂时无法完成请求，请稍后重试。');
       // Bound the decoded body as well as the advertised size. No arbitrary URLs or redirects are followed.
       if (Number(response.headers.get('content-length')) > 4 * MAX_FILE_BYTES) { await response.body?.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
@@ -39,7 +41,8 @@ export class GiteaAdapter implements RepositoryAdapter {
           chunks.push(chunk.value);
         }
       }
-      return { data: JSON.parse(Buffer.concat(chunks).toString('utf8')) as T, headers: response.headers };
+      const bytes = Buffer.concat(chunks), body = bytes.toString('utf8');
+      return { data: (format === 'bytes' ? bytes : format === 'text' ? body : body ? JSON.parse(body) : null) as T, headers: response.headers };
     } catch (error) {
       if (error instanceof PortalError) throw error;
       throw new PortalError(502, 'UPSTREAM_UNAVAILABLE', '暂时无法连接代码服务，请稍后重试。');
@@ -142,5 +145,27 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (data.encoding !== 'base64' || typeof data.content !== 'string') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件内容。');
     const bytes = Buffer.from(data.content, 'base64');
     return fileResponse(path, commit, bytes, Math.max(bytes.byteLength, entry.size, data.size || 0), downloadUrl);
+  }
+  async snapshot(identity: Identity, id: number, commit: string) {
+    const repo = await this.repo(identity, id);
+    const { data: version } = await this.request<{ sha: string; commit: { tree: { sha: string } } }>(`${this.repoPath(repo)}/git/commits/${validCommit(commit)}`, identity);
+    if (version.sha !== commit) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的提交版本。');
+    const { data } = await this.request<{ tree: Array<{ path: string; type: string; mode: string; sha: string; size?: number }>; truncated?: boolean; total_count?: number }>(`${this.repoPath(repo)}/git/trees/${validCommit(version.commit?.tree?.sha)}?recursive=true&per_page=1000&page=1`, identity);
+    if (!Array.isArray(data.tree)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。');
+    const blobs = new Map(data.tree.slice(0, 1000).filter(entry => entry.type === 'blob' && ['100644', '100755'].includes(entry.mode)).map(entry => [validPath(entry.path, false), entry]));
+    return {
+      entries: data.tree.slice(0, 1000).map(entry => ({ path: validPath(entry.path, false), name: entry.path.split('/').pop()!, type: (entry.mode === '120000' ? 'symlink' : entry.type === 'tree' ? 'dir' : entry.type === 'commit' ? 'submodule' : blobs.has(entry.path) ? 'file' : 'symlink') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 })),
+      truncated: data.truncated === true || (data.total_count || 0) > data.tree.length || data.tree.length > 1000,
+      readFile: async (path: string) => {
+        const entry = blobs.get(path);
+        if (!entry) throw missing();
+        const downloadUrl = `${repo.htmlUrl}/raw/commit/${commit}/${encodePath(path)}`;
+        if ((entry.size || 0) > MAX_FILE_BYTES) return fileResponse(path, commit, null, entry.size!, downloadUrl);
+        const { data } = await this.request<{ content: string; encoding: string; size: number }>(`${this.repoPath(repo)}/git/blobs/${validCommit(entry.sha)}`, identity);
+        if (data.encoding !== 'base64' || typeof data.content !== 'string') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件内容。');
+        const bytes = Buffer.from(data.content, 'base64');
+        return fileResponse(path, commit, bytes, Math.max(bytes.byteLength, entry.size || 0, data.size || 0), downloadUrl);
+      }
+    };
   }
 }

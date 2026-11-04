@@ -103,7 +103,7 @@ test('demo refuses production, remote binding, remote Host and remote clients', 
 const giteaConfig = { giteaUrl: 'http://127.0.0.1:3180', clientId: 'test-client', clientSecret: 'test-secret', portalOrigin: origin };
 const giteaEnv = { MODE: 'gitea', NODE_ENV: 'test', GITEA_URL: giteaConfig.giteaUrl, GITEA_CLIENT_ID: giteaConfig.clientId, GITEA_CLIENT_SECRET: giteaConfig.clientSecret, PORTAL_ORIGIN: origin };
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
-test('OAuth requests only known read scopes, uses PKCE, and consumes state once', async t => {
+test('OAuth requests only known collaboration scopes, uses PKCE, and consumes state once', async t => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const fakeFetch: typeof fetch = async (input, init) => {
     calls.push({ url: String(input), init });

@@ -1,0 +1,32 @@
+# Single portal instance; Gitea is deployed separately with HTTPS and its own backup policy.
+# Environment file contains ONLY production portal variables. See production.env.example.
+name: luojia-forge-production
+services:
+  portal:
+    image: ${PORTAL_IMAGE:?Provide approved digest-pinned portal image}
+    env_file: ${PORTAL_ENV_FILE:?Provide absolute protected production environment file}
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4181
+    user: '1000:1000'
+    read_only: true
+    init: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: 1.5
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m
+    volumes:
+      - ${PORTAL_DATA_DIR:?Provide dedicated protected data directory}:/data
+    ports:
+      - '127.0.0.1:4181:4181'
+    stop_grace_period: 110s
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4181/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 4s
+      retries: 3

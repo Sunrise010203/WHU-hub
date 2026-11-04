@@ -1,5 +1,26 @@
 # 验收事实与证据记录
 
+## 2026-11-04 增量验收
+
+下表记录最新阶段 1–6 开发增量，后续 2026-10-30 表格保留为历史基线，不代表当前测试数量、OAuth 授权范围或功能上限。
+
+| 检查 | 结果 | 限定范围 |
+|---|---|---|
+| 服务端自动测试 | PASS · 89 项 | 权限、上下文、AI 协作、安全门禁、受控 Agent、运维探针和离线恢复 |
+| 浏览器自动测试 | PASS · 43 项 | 桌面/移动端、按需助手、Markdown、协作、安全页面与人工确认流程；模型/Agent 响应模拟 |
+| 独立 Gitea 联调 | PASS · 12 组 | 新建隔离实例和虚构账号，实际 OAuth、协作、保护分支与签名事件；Agent 实际提交新增/修改/删除文件到新分支并创建 PR，目标主分支未变 |
+| 类型检查与生产构建 | PASS | `npm run build` |
+| 生产 Compose 配置 | PASS | 使用示例变量执行语法校验；不代表构建镜像或部署服务 |
+| 备份/恢复工具 | PASS · 临时夹具 | 文件校验、损坏/穿越/链接/覆盖拒绝；临时 SQLite 恢复可查询且 `integrity_check=ok` |
+| 实际模型、OSV 与隔离执行 | NOT_RUN | 联调使用显式模拟响应；没有付费模型请求或 Docker 项目代码执行 |
+| 生产部署、真实数据灾难恢复与学校登录 | BLOCKED | 尚需服务器、DNS/TLS、认证配置、独立沙箱和正式验收 |
+
+原始本机增量报告位于开发机仓库外的 `E:/WHU-hub/review-20261104-phase56/`，不随 Git 分发；仓库中的旧 `docs/evidence` 文件保留历史版本，不能当成上述最新原始报告。可通过 `npm test`、`npm run build`、`npm run test:e2e` 复验；Windows 独立 Gitea 联调使用 `npm run verify:collaboration`，需要已安装的测试 Gitea 二进制和空闲测试端口，不读取原有凭据。不要在正式数据目录运行开发验收脚本。
+
+功能与配置：[Coding Agent](coding-agent.md)、[自动化安全](automation-security.md)、[部署运维](production-operations.md)。
+
+## 2026-10-30 历史基线
+
 更新：2026-10-30（Asia/Shanghai）。版本0.2.0。本机Windows、Node.js 26.4.0、Microsoft Edge 154.0.4258.53、Gitea 28.2.0。只使用新建虚构账号。
 
 PASS为表内限定场景实际通过；PARTIAL为部分通过；NOT_RUN为未执行；BLOCKED为缺少外部条件。正式环境单独验收。

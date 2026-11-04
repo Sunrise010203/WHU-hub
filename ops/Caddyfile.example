@@ -1,0 +1,11 @@
+# Deploy Caddy on the portal host; replace both example domain and email.
+{
+    email admin@example.edu
+}
+forge.example.edu {
+    encode zstd gzip
+    # Scrape private metrics over loopback/VPN, never expose through the public proxy.
+    @metrics path /metrics
+    respond @metrics 404
+    reverse_proxy 127.0.0.1:4181
+}

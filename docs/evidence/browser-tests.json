@@ -1,12 +1,12 @@
 {
   "config": {
     "argv": [
-      "C:\\Program Files\\nodejs\\node.exe",
-      "D:\\Lenovo\\Documents\\ChatGPT\\AI代码平台\\luojia-forge\\node_modules\\@playwright\\test\\cli.js",
+      "E:\\node.js\\node.exe",
+      "E:\\WHU-hub\\repository\\node_modules\\@playwright\\test\\cli.js",
       "test"
     ],
-    "configFile": "D:\\Lenovo\\Documents\\ChatGPT\\AI代码平台\\luojia-forge\\playwright.config.ts",
-    "rootDir": "D:/Lenovo/Documents/ChatGPT/AI代码平台/luojia-forge/tests/browser",
+    "configFile": "E:\\WHU-hub\\repository\\playwright.config.ts",
+    "rootDir": "E:/WHU-hub/repository/tests/browser",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -22,7 +22,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "D:/Lenovo/Documents/ChatGPT/AI代码平台/luojia-forge/test-results",
+        "outputDir": "E:/WHU-hub/repository/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -30,7 +30,7 @@
         },
         "id": "desktop",
         "name": "desktop",
-        "testDir": "D:/Lenovo/Documents/ChatGPT/AI代码平台/luojia-forge/tests/browser",
+        "testDir": "E:/WHU-hub/repository/tests/browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -42,15 +42,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "D:\\Lenovo\\Documents\\ChatGPT\\AI代码平台\\luojia-forge\\test-results",
+        "outputDir": "E:\\WHU-hub\\repository\\test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "desktop",
-        "testDir": "D:\\Lenovo\\Documents\\ChatGPT\\AI代码平台\\luojia-forge\\tests\\browser",
-        "snapshotDir": "D:\\Lenovo\\Documents\\ChatGPT\\AI代码平台\\luojia-forge\\tests\\browser",
+        "testDir": "E:\\WHU-hub\\repository\\tests\\browser",
+        "snapshotDir": "E:\\WHU-hub\\repository\\tests\\browser",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 35000,
@@ -113,6 +113,218 @@
   },
   "suites": [
     {
+      "title": "assistant.spec.ts",
+      "file": "assistant.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "unconfigured file assistant explains setup and never sends a question",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2546,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-03T11:07:21.366Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7b892f05db9a15b76833-21cf906fb1b2b359991b",
+          "file": "assistant.spec.ts",
+          "line": 14,
+          "column": 1
+        },
+        {
+          "title": "assistant requires consent, pins the file and renders answers as text (mock model)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1830,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-03T11:07:24.466Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7b892f05db9a15b76833-49c4ab6c22c75878a0ac",
+          "file": "assistant.spec.ts",
+          "line": 24,
+          "column": 1
+        },
+        {
+          "title": "failed AI request retains the question and supports explicit retry (mock model)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2002,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-03T11:07:26.305Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7b892f05db9a15b76833-96c1d3cc12b85473c448",
+          "file": "assistant.spec.ts",
+          "line": 48,
+          "column": 1
+        },
+        {
+          "title": "switching file or version clears answers and requires new consent (mock model)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2429,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-03T11:07:28.316Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7b892f05db9a15b76833-5523ef6d76f1125cf1ff",
+          "file": "assistant.spec.ts",
+          "line": 64,
+          "column": 1
+        },
+        {
+          "title": "375px assistant wraps questions, metadata and model text (mock model)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1680,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-03T11:07:30.752Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7b892f05db9a15b76833-f48026e7bb1bf4f77161",
+          "file": "assistant.spec.ts",
+          "line": 85,
+          "column": 1
+        },
+        {
+          "title": "AI status errors provide a retry instead of an enabled send button",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2109,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-03T11:07:32.440Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7b892f05db9a15b76833-4771a261214e7c1405ac",
+          "file": "assistant.spec.ts",
+          "line": 97,
+          "column": 1
+        }
+      ]
+    },
+    {
       "title": "portal.spec.ts",
       "file": "portal.spec.ts",
       "column": 0,
@@ -128,7 +340,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -139,16 +351,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 812,
+                  "duration": 1849,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:15.661Z",
+                  "startTime": "2026-11-03T11:07:34.574Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -172,7 +384,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -183,16 +395,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1129,
+                  "duration": 2125,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:16.657Z",
+                  "startTime": "2026-11-03T11:07:36.430Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -216,7 +428,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -227,16 +439,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1463,
+                  "duration": 2757,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:17.794Z",
+                  "startTime": "2026-11-03T11:07:38.561Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -260,7 +472,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -271,16 +483,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 641,
+                  "duration": 2225,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:19.262Z",
+                  "startTime": "2026-11-03T11:07:41.324Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -304,7 +516,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -315,16 +527,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 724,
+                  "duration": 2168,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:19.909Z",
+                  "startTime": "2026-11-03T11:07:43.556Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -348,7 +560,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -359,16 +571,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 569,
+                  "duration": 1770,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:20.639Z",
+                  "startTime": "2026-11-03T11:07:45.732Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -392,7 +604,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -403,16 +615,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 451,
+                  "duration": 4035,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:21.214Z",
+                  "startTime": "2026-11-03T11:07:47.508Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -436,7 +648,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -447,16 +659,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 978,
+                  "duration": 2067,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:21.670Z",
+                  "startTime": "2026-11-03T11:07:51.550Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -480,7 +692,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -491,16 +703,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1039,
+                  "duration": 2003,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:22.654Z",
+                  "startTime": "2026-11-03T11:07:53.624Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -524,7 +736,7 @@
               "annotations": [
                 {
                   "type": "browser-version",
-                  "description": "154.0.4258.53"
+                  "description": "156.0.4314.58"
                 }
               ],
               "expectedStatus": "passed",
@@ -535,16 +747,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 583,
+                  "duration": 1907,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-30T03:31:23.698Z",
+                  "startTime": "2026-11-03T11:07:55.633Z",
                   "annotations": [
                     {
                       "type": "browser-version",
-                      "description": "154.0.4258.53"
+                      "description": "156.0.4314.58"
                     }
                   ],
                   "attachments": []
@@ -563,9 +775,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-30T03:31:13.383Z",
-    "duration": 11426.196,
-    "expected": 10,
+    "startTime": "2026-11-03T11:07:20.940Z",
+    "duration": 37425.75,
+    "expected": 16,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

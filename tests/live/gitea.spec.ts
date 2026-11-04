@@ -19,14 +19,9 @@ test('real OAuth authorization, private repository reading and portal logout', a
   await expect(page.getByLabel('main.py 文件内容')).toContainText('def greeting');
   await expect(page.locator('.line-content span[style]')).not.toHaveCount(0);
   await page.screenshot({ path: 'docs/evidence/screenshots/07-real-gitea-code.png', fullPage: true });
-  const nativeLink = await page.getByRole('link', { name: '问题讨论', exact: true }).getAttribute('href');
-  expect(nativeLink).toBe(`http://127.0.0.1:3180/lin/${credentials.repo.name}/issues`);
   await page.getByRole('link', { name: '问题讨论', exact: true }).click();
-  await expect(page).toHaveURL(nativeLink!);
-  await expect(page.locator('link[href*="theme-luojia"]')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: '珞珈代码工作台', exact: true })).toHaveAttribute('href', 'http://127.0.0.1:4280/');
-  await expect(page.getByRole('link', { name: '返回代码阅读', exact: true })).toHaveAttribute('href', `http://127.0.0.1:4280/repo/${credentials.repo.id}`);
-  await page.screenshot({ path: 'docs/evidence/screenshots/08-native-gitea-theme.png', fullPage: true });
+  await expect(page).toHaveURL(`http://127.0.0.1:4280/repo/${credentials.repo.id}/issues`);
+  await expect(page.getByRole('link', { name: '新建 Issue', exact: true })).toBeVisible();
   await page.goto('http://127.0.0.1:4280/');
   await page.getByRole('button', { name: '退出登录' }).click();
   await expect(page.getByRole('link', { name: '登录代码平台', exact: true })).toBeVisible();

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { Repository, TreeEntry, User } from '../shared/contracts';
-import { fileResponse, missing, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+import type { Member, RepoInput, Repository, RepoSettings, TreeEntry, User } from '../shared/contracts';
+import { fileResponse, missing, PortalError, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
 
 export const DEMO_USERS: Record<string, User> = {
   lin: { id: 1, login: 'lin', name: '林同学' },
@@ -14,6 +14,7 @@ const python = `"""珞珈课堂 · 课程实验示例。"""\nfrom dataclasses im
 const typescript = `export interface CampusPlace {\n  id: string;\n  name: string;\n  category: 'library' | 'teaching' | 'landscape';\n}\n\nexport const places: CampusPlace[] = [\n  { id: 'old-library', name: '老图书馆', category: 'library' },\n  { id: 'luojia-hill', name: '珞珈山', category: 'landscape' },\n];\n\n/** 按名称查找校园地点，不改变原始列表。 */\nexport function searchPlaces(query: string): CampusPlace[] {\n  const keyword = query.trim().toLocaleLowerCase();\n  return places.filter(place =>\n    place.name.toLocaleLowerCase().includes(keyword),\n  );\n}\n`;
 export class DemoAdapter implements RepositoryAdapter {
   private fixtures = new Map<number, Fixture>();
+  private memberRoles = new Map<string, Member['permission']>();
   constructor() {
     const seeds: Array<[string, string, string, string[], boolean, string[]]> = [
       ['luojia-campus-guide', '把校园的知识与故事，写成每个人都能参与的开源地图。', 'TypeScript', ['lin', 'zhou'], true, ['校园共创', '数字人文']],
@@ -58,7 +59,9 @@ export class DemoAdapter implements RepositoryAdapter {
   }
   async repo(identity: Identity, id: number) {
     const fixture = this.authorized(identity, id);
-    return { ...fixture.repo, permissions: { read: true, write: fixture.members.has(identity.user.login), admin: fixture.members.values().next().value === identity.user.login } };
+    const owner = fixture.members.values().next().value === identity.user.login;
+    const role = this.memberRoles.get(`${id}:${identity.user.login}`) || 'write';
+    return { ...fixture.repo, permissions: { read: true, write: owner || (fixture.members.has(identity.user.login) && role !== 'read'), admin: owner || (fixture.members.has(identity.user.login) && role === 'admin') } };
   }
   async list(identity: Identity, options: ListOptions) {
     const fixtures = [...this.fixtures.values()].filter(f => options.scope === 'campus' ? f.repo.visibility === 'campus' : f.members.has(identity.user.login));
@@ -83,10 +86,50 @@ export class DemoAdapter implements RepositoryAdapter {
     if (!content) throw missing();
     return fileResponse(path, commit, content, content.byteLength, `/api/portal/v1/repos/${id}/download?commit=${commit}&path=${encodeURIComponent(path)}`);
   }
+  async snapshot(identity: Identity, id: number, commit: string) {
+    const files = this.authorized(identity, id).files[commit];
+    if (!files) throw missing();
+    const paths = Object.keys(files).sort();
+    return {
+      entries: paths.slice(0, 1000).map(path => ({ path, name: path.split('/').pop()!, type: 'file' as const, size: files[path].byteLength })),
+      truncated: paths.length > 1000,
+      readFile: (path: string) => this.file(identity, id, commit, path)
+    };
+  }
   async download(identity: Identity, id: number, commit: string, path: string) {
     const fixture = this.authorized(identity, id), content = fixture.files[commit]?.[path];
     if (!content) throw missing();
     return content;
+  }
+  async createRepository(identity: Identity, input: RepoInput) {
+    if ([...this.fixtures.values()].some(f => f.repo.owner === identity.user.login && f.repo.name.toLowerCase() === input.name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
+    const id = Math.max(0, ...this.fixtures.keys()) + 1, commit = sha(`${id}:${input.name}:initial`);
+    this.fixtures.set(id, { repo: { ...input, id, owner: identity.user.login, language: 'Markdown', updatedAt: new Date().toISOString(), stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], permissions: { read: true, write: true, admin: true } }, members: new Set([identity.user.login]), branches: { main: commit }, files: { [commit]: { 'README.md': Buffer.from(readme(input.name, input.description)) } } });
+    return this.repo(identity, id);
+  }
+  async settings(identity: Identity, id: number, input: RepoSettings) {
+    const fixture = this.authorized(identity, id);
+    if (!fixture.branches[input.defaultBranch]) throw new PortalError(422, 'INVALID_BRANCH', '默认分支不存在。');
+    if ([...this.fixtures.values()].some(f => f.repo.id !== id && f.repo.owner === fixture.repo.owner && f.repo.name.toLowerCase() === input.name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
+    Object.assign(fixture.repo, input, { updatedAt: new Date().toISOString() });
+    return this.repo(identity, id);
+  }
+  async members(identity: Identity, id: number): Promise<Member[]> {
+    return [...this.authorized(identity, id).members].map((login, index) => ({ user: { ...DEMO_USERS[login] }, permission: index === 0 ? 'admin' : this.memberRoles.get(`${id}:${login}`) || 'write', owner: index === 0 }));
+  }
+  async setMember(identity: Identity, id: number, login: string, permission: Member['permission'] | null) {
+    const fixture = this.authorized(identity, id);
+    if (!DEMO_USERS[login]) throw missing();
+    if (fixture.members.values().next().value === login) throw new PortalError(409, 'OWNER_IMMUTABLE', '不能修改项目所有者权限。');
+    if (permission) { fixture.members.add(login); this.memberRoles.set(`${id}:${login}`, permission); }
+    else { fixture.members.delete(login); this.memberRoles.delete(`${id}:${login}`); }
+  }
+  async branchHeads(identity: Identity, id: number) { return { ...this.authorized(identity, id).branches }; }
+  async mergeBranch(identity: Identity, id: number, base: string, head: string) {
+    const fixture = this.authorized(identity, id);
+    if (!fixture.branches[base] || !fixture.branches[head]) throw missing();
+    // Demonstration only: existing fixture branches differ solely in README.
+    fixture.branches[base] = fixture.branches[head];
   }
   // Test-only controls: deliberately not exposed as HTTP mutation routes.
   revokeMember(id: number, login: string) { this.fixtures.get(id)?.members.delete(login); }
