@@ -1,0 +1,1 @@
+{{if .Repository}}<a class="item" href="__PORTAL_ORIGIN__/repo/{{.Repository.ID}}">返回代码阅读</a>{{end}}

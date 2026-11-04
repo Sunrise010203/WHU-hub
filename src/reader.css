@@ -1,0 +1,22 @@
+.reader-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid #e5e9e2; background: #fafbf8; }
+.reader-search { display: flex; align-items: center; gap: 5px; flex: 1 1 290px; min-width: 0; color: #586b5e; }
+.reader-search input { border: 0; background: transparent; outline-offset: 3px; min-width: 60px; flex: 1; width: 100%; font: inherit; font-size: 12px; }
+.reader-match-count { font-size: 11px; white-space: nowrap; }
+.reader-line-tools { display: flex; align-items: center; gap: 12px; }
+.reader-goto { display: flex; border: 1px solid #d9e0d5; border-radius: 5px; background: white; overflow: hidden; }
+.reader-goto input { width: 55px; border: 0; padding: 6px 8px; font: inherit; font-size: 12px; }
+.reader-goto-button, .reader-wrap { background: transparent; border: 0; font: inherit; font-size: 12px; color: #115740; cursor: pointer; }
+.reader-goto-button { border-left: 1px solid #e5e9e2; padding: 5px 8px; }
+.reader-wrap { display: flex; align-items: center; gap: 5px; padding: 7px; border-radius: 5px; }
+.reader-wrap[aria-pressed="true"] { background: #e5eee4; }
+.reader-notice { font-size: 12px; color: #115740; margin: 8px 14px; }
+.code-line.search-current-line { background: #fff6db; }
+.line-content mark { background: #f9dc8d; color: #302912; border-radius: 2px; }
+.code-scroll.code-wrap .code-content { min-width: 0; width: 100%; }
+.code-scroll.code-wrap .code-content > code { min-width: 0; }
+.code-wrap .code-line { width: 100%; }
+.code-wrap .line-content { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.file-toolbar > div:first-child { min-width: 0; }
+.file-toolbar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.local-mode-note { margin: 15px 0; padding: 12px; background: #f2f6ed; border-radius: 8px; color: #3e5747; font-size: 12px; line-height: 1.8; }
+@media (max-width: 640px) { .reader-tools { padding: 10px; gap: 8px; } .reader-search { flex-basis: 100%; } .reader-line-tools { width: 100%; justify-content: space-between; } .reader-search .icon-button { width: 25px; min-width: 25px; } .reader-match-count { font-size: 10px; } }

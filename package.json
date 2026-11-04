@@ -1,0 +1,51 @@
+{
+  "name": "luojia-forge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --host 127.0.0.1 --port 4180 --strictPort",
+    "dev:server": "tsx watch server/index.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/index.ts",
+    "test": "tsx --test server/**/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:live": "playwright test --config playwright.live.config.ts",
+    "verify:gitea": "tsx scripts/verify-gitea.ts",
+    "verify:collaboration": "tsx scripts/verify-collaboration.ts",
+    "ops:preflight": "tsx scripts/production-preflight.ts",
+    "ops:backup": "tsx scripts/offline-backup.ts backup",
+    "ops:restore": "tsx scripts/offline-backup.ts restore",
+    "agent:verifier": "tsx ops/agent-verifier.ts",
+    "verify:load": "node scripts/load-test.mjs",
+    "dev:gitea": "node scripts/live-portal.mjs",
+    "dev:collaboration": "node scripts/start-collaboration.mjs",
+    "verify:startup": "node scripts/verify-startup.mjs"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.3",
+    "@fastify/static": "10.1.7",
+    "@tanstack/react-query": "5.105.0",
+    "dotenv": "18.0.9",
+    "fastify": "5.12.7",
+    "lucide-react": "1.61.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "react-router-dom": "7.18.4",
+    "remark-gfm": "4.0.1",
+    "shiki": "4.5.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

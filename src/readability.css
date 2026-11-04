@@ -1,0 +1,33 @@
+/* Reading sizes override decorative microtype, especially on narrow screens. */
+:root { --muted: #586b5e; }
+.page-heading p, .section-heading p, .repo-card > p, .repo-owner,
+.repo-meta, .list-description, .file-footer, .code-footnote,
+.sidebar-campus, .sidebar-quote > span, .user-meta small,
+.page-footer, .eyebrow, .section-kicker { color: #586b5e; }
+.visibility, .environment-badge { color: #4e614f; }
+.nav-item, .nav-item svg, .nav-label { color: #5c6c5e; }
+.skip-link:focus:not(:focus-visible) { top: -60px; }
+.repo-card > p { font-size: 13px; }
+.repo-meta, .repo-owner, .sidebar-campus { font-size: 11px; }
+.visibility, .environment-badge { font-size: 11px; }
+.code-content { font-size: 13px; }
+.line-number { font-size: 11px; }
+.section-heading p, .page-heading p { font-size: 13px; }
+@media (max-width: 640px) {
+  .page-heading p, .hero-copy p, .repo-card > p, .repo-card.compact > p,
+  .repo-description, .help-intro p, .help-step p, .permission-note p,
+  .design-section > p, .type-sample p, .guide-card p { font-size: 13px; }
+  .repo-card.compact > p { min-height: 24px; }
+  .eyebrow, .section-heading p, .repo-card .repo-meta,
+  .repo-card.compact .repo-meta, .repo-card .repo-owner,
+  .repo-card.compact .repo-owner, .file-toolbar,
+  .file-breadcrumb, .code-footnote, .list-description { font-size: 11px; }
+  .repository-nav > .selected, .repo-nav-button { font-size: 12px; }
+  .repository-nav { gap: 17px; }
+  .repository-heading > .button, .page-heading > .button { font-size: 12px; }
+  .branch-selector select { font-size: 12px; }
+  .code-content { font-size: 12px; }
+  .line-number { font-size: 11px; }
+  .repo-card .visibility, .repo-card.compact .visibility { font-size: 10px; }
+  .login-small, .demo-note, .login-copy > p { font-size: 12px; }
+}

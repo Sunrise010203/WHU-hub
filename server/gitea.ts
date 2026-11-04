@@ -1,0 +1,171 @@
+import type { Repository, User } from '../shared/contracts';
+import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, validPath, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+
+export const OAUTH_SCOPES = ['write:user', 'write:repository', 'write:issue', 'read:organization'] as const;
+export const OAUTH_SCOPE_STRING = OAUTH_SCOPES.join(' ');
+export function validateScopes(scope: unknown): void {
+  const values = typeof scope === 'string' ? scope.trim().split(/\s+/) : [];
+  if (values.length !== OAUTH_SCOPES.length || new Set(values).size !== OAUTH_SCOPES.length || values.some(s => !OAUTH_SCOPES.includes(s as typeof OAUTH_SCOPES[number]))) {
+    throw new PortalError(502, 'UNSAFE_OAUTH_SCOPE', 'Gitea 未确认所需的协作授权范围，登录已停止。请重新授权并检查 OAuth 配置。');
+  }
+}
+export interface GiteaConfig { giteaUrl: string; clientId: string; clientSecret: string; portalOrigin: string }
+type GiteaRepo = { id: number; owner: { login: string }; name: string; description?: string; private: boolean; language?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
+interface GiteaContent { name: string; path: string; type: string; size: number; sha: string }
+const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
+export class GiteaAdapter implements RepositoryAdapter {
+  constructor(readonly config: GiteaConfig, private fetcher: typeof fetch = fetch) {}
+  private address(path: string) { return `${this.config.giteaUrl}${path}`; }
+  async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers }> {
+    try {
+      const headers = new Headers(init.headers);
+      headers.set('Accept', format === 'json' ? 'application/json' : format === 'text' ? 'text/plain' : 'application/octet-stream');
+      if (identity?.accessToken) headers.set('Authorization', `Bearer ${identity.accessToken}`);
+      const response = await this.fetcher(this.address(path), { ...init, headers, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+      if (response.status >= 300 && response.status < 400) throw new PortalError(502, 'UPSTREAM_REDIRECT', '代码服务返回了意外跳转，请检查服务地址。');
+      if (response.status === 401) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      if ([403, 404].includes(response.status)) throw missing();
+      if (response.status === 429) throw new PortalError(503, 'UPSTREAM_BUSY', '代码服务暂时繁忙，请稍后重试。');
+      if ([405, 409].includes(response.status)) throw new PortalError(409, 'COLLABORATION_CONFLICT', '当前状态不允许此操作，可能存在冲突、检查未通过或分支保护。请刷新后检查。');
+      if ([400, 422].includes(response.status)) throw new PortalError(422, 'UPSTREAM_VALIDATION', '代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。');
+      if (!response.ok) throw new PortalError(502, 'UPSTREAM_ERROR', '代码服务暂时无法完成请求，请稍后重试。');
+      // Bound the decoded body as well as the advertised size. No arbitrary URLs or redirects are followed.
+      if (Number(response.headers.get('content-length')) > 4 * MAX_FILE_BYTES) { await response.body?.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
+      const reader = response.body?.getReader();
+      let size = 0; const chunks: Uint8Array[] = [];
+      if (reader) {
+        while (true) {
+          const chunk = await reader.read(); if (chunk.done) break;
+          size += chunk.value.byteLength;
+          if (size > 4 * MAX_FILE_BYTES) { await reader.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
+          chunks.push(chunk.value);
+        }
+      }
+      const bytes = Buffer.concat(chunks), body = bytes.toString('utf8');
+      return { data: (format === 'bytes' ? bytes : format === 'text' ? body : body ? JSON.parse(body) : null) as T, headers: response.headers };
+    } catch (error) {
+      if (error instanceof PortalError) throw error;
+      throw new PortalError(502, 'UPSTREAM_UNAVAILABLE', '暂时无法连接代码服务，请稍后重试。');
+    }
+  }
+  async exchange(code: string, verifier: string): Promise<Identity> {
+    // REQUIRE_SIGNIN_VIEW intentionally blocks anonymous API requests, including
+    // /api/v1/version. Validate the returned grant, not an anonymous version probe.
+    const body = new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: this.config.clientId, client_secret: this.config.clientSecret, redirect_uri: `${this.config.portalOrigin}/auth/callback` });
+    const { data: token } = await this.request<{ access_token: string; expires_in: number; token_type: string; scope?: string }>('/login/oauth/access_token', undefined, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    if (!token.access_token || token.token_type?.toLowerCase() !== 'bearer' || !Number.isFinite(token.expires_in) || token.expires_in <= 0) throw new PortalError(502, 'INVALID_OAUTH_TOKEN', '代码服务返回了无效的登录凭据。');
+    if (token.scope !== undefined) validateScopes(token.scope);
+    else {
+      // Some versions omit scope in token response; introspection must affirm the actual scope.
+      const credentials = Buffer.from(`${this.config.clientId}:${this.config.clientSecret}`).toString('base64');
+      const { data } = await this.request<{ active: boolean; scope?: string }>('/login/oauth/introspect', undefined, { method: 'POST', headers: { Authorization: `Basic ${credentials}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: token.access_token, token_type_hint: 'access_token' }) });
+      if (data.active !== true) throw new PortalError(401, 'SESSION_EXPIRED', '授权已失效，请重新登录。');
+      validateScopes(data.scope);
+    }
+    const identity: Identity = { user: { id: 0, login: '', name: '' }, accessToken: token.access_token, tokenExpiresAt: Date.now() + token.expires_in * 1000 };
+    identity.user = await this.currentUser(identity);
+    return identity;
+  }
+  async currentUser(identity: Identity): Promise<User> {
+    if (!identity.accessToken || (identity.tokenExpiresAt && identity.tokenExpiresAt <= Date.now())) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    let data: { id: number; login: string; full_name?: string; active?: boolean; prohibit_login?: boolean };
+    try { ({ data } = await this.request<typeof data>('/api/v1/user', identity)); }
+    catch (error) { if (error instanceof PortalError && error.status === 404) throw new PortalError(401, 'ACCOUNT_DISABLED', '账号或授权已失效，请重新登录或联系管理员。'); throw error; }
+    if (!data.id || !data.login || data.active === false || data.prohibit_login === true) throw new PortalError(401, 'ACCOUNT_DISABLED', '账号无法使用，请联系管理员。');
+    return { id: data.id, login: data.login, name: data.full_name || data.login };
+  }
+  private mapRepo(data: GiteaRepo): Repository {
+    return { id: data.id, owner: data.owner.login, name: data.name, description: data.description || '', visibility: data.private ? 'private' : 'campus', language: data.language || 'Text', updatedAt: data.updated_at || '', stars: data.stars_count || 0, defaultBranch: data.default_branch || 'main', htmlUrl: `${this.config.giteaUrl}/${encodeURIComponent(data.owner.login)}/${encodeURIComponent(data.name)}`, topics: data.topics || [], permissions: { read: true, write: data.permissions?.push === true, admin: data.permissions?.admin === true } };
+  }
+  async repo(identity: Identity, id: number): Promise<Repository> {
+    // Revalidate authorization on every request; no application-level permission cache.
+    const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
+    if (data.permissions?.pull === false) throw missing();
+    return { ...this.mapRepo(data), empty: data.empty === true };
+  }
+  async list(identity: Identity, options: ListOptions) {
+    const query = new URLSearchParams({ q: options.query, includeDesc: 'true', page: String(options.page), limit: String(options.limit), sort: 'updated', order: 'desc' });
+    if (options.scope === 'campus') { query.set('private', 'false'); query.set('is_private', 'false'); }
+    else { query.set('uid', String(identity.user.id)); query.set('exclusive', 'false'); }
+    const { data, headers } = await this.request<{ data: GiteaRepo[]; ok?: boolean }>(`/api/v1/repos/search?${query}`, identity);
+    if (!Array.isArray(data.data)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目列表。');
+    // Do not trust a list response as authorization for future repository/file requests.
+    const checked = await Promise.all(data.data.map(async item => {
+      try { const repo = await this.repo(identity, item.id); return options.scope === 'campus' && repo.visibility !== 'campus' ? null : repo; }
+      catch (error) { if (error instanceof PortalError && error.status === 404) return null; throw error; }
+    }));
+    const items = checked.filter((repo): repo is Repository => repo !== null);
+    const count = Number(headers.get('x-total-count'));
+    return { items, total: Number.isFinite(count) && headers.has('x-total-count') ? count : (options.page - 1) * options.limit + items.length, page: options.page, pageSize: options.limit };
+  }
+  private repoPath(repo: Repository) { return `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`; }
+  private async branches(identity: Identity, repo: Repository) {
+    const result: string[] = [];
+    for (let page = 1; page <= 100; page++) {
+      const { data, headers } = await this.request<Array<{ name: string }>>(`${this.repoPath(repo)}/branches?page=${page}&limit=50`, identity);
+      if (!Array.isArray(data)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的版本列表。');
+      result.push(...data.map(branch => branch.name));
+      if (data.length === 0 || !headers.get('link')?.includes('rel="next"')) return result;
+    }
+    throw new PortalError(422, 'TOO_MANY_BRANCHES', '分支数量过多，请在代码服务中查看。');
+  }
+  private async contents(identity: Identity, repo: Repository, commit: string, path: string) {
+    const { data } = await this.request<GiteaContent[] | GiteaContent>(`${this.repoPath(repo)}/contents${path ? '/' + encodePath(path) : ''}?ref=${commit}`, identity);
+    if (!Array.isArray(data)) throw missing();
+    if (data.length > 5000) throw new PortalError(413, 'DIRECTORY_TOO_LARGE', '目录过大，请在代码服务中查看。');
+    return data;
+  }
+  async tree(identity: Identity, id: number, ref: string, path: string) {
+    const repo = await this.repo(identity, id);
+    if (repo.empty) throw new PortalError(409, 'EMPTY_REPOSITORY', '项目还没有代码，请先在协作空间创建或上传文件。');
+    let commitSha: string;
+    if (/^[a-f0-9]{40}$/i.test(ref)) {
+      const { data } = await this.request<{ sha: string }>(`${this.repoPath(repo)}/git/commits/${ref}`, identity);
+      commitSha = validCommit(data.sha);
+    } else {
+      const { data } = await this.request<{ commit: { id: string } }>(`${this.repoPath(repo)}/branches/${encodeURIComponent(ref)}`, identity);
+      commitSha = validCommit(data.commit?.id);
+    }
+    const [contents, branches] = await Promise.all([this.contents(identity, repo, commitSha, path), this.branches(identity, repo)]);
+    const entries = contents.map(entry => ({ name: entry.name, path: entry.path, type: (['dir', 'symlink', 'submodule'].includes(entry.type) ? entry.type : 'file') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 }));
+    entries.sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir') || a.name.localeCompare(b.name));
+    return { commitSha, ref, path, entries, branches };
+  }
+  async file(identity: Identity, id: number, commit: string, path: string) {
+    const repo = await this.repo(identity, id);
+    // Validate it is a commit in this repository before resolving its tree.
+    await this.request(`${this.repoPath(repo)}/git/commits/${commit}`, identity);
+    const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    const entries = await this.contents(identity, repo, commit, parent);
+    const entry = entries.find(candidate => candidate.path === path);
+    if (!entry || entry.type !== 'file') throw missing();
+    const downloadUrl = `${repo.htmlUrl}/raw/commit/${commit}/${encodePath(path)}`;
+    if (entry.size > MAX_FILE_BYTES) return fileResponse(path, commit, null, entry.size, downloadUrl);
+    const { data } = await this.request<{ content: string; encoding: string; size: number }>(`${this.repoPath(repo)}/git/blobs/${validCommit(entry.sha)}`, identity);
+    if (data.encoding !== 'base64' || typeof data.content !== 'string') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件内容。');
+    const bytes = Buffer.from(data.content, 'base64');
+    return fileResponse(path, commit, bytes, Math.max(bytes.byteLength, entry.size, data.size || 0), downloadUrl);
+  }
+  async snapshot(identity: Identity, id: number, commit: string) {
+    const repo = await this.repo(identity, id);
+    const { data: version } = await this.request<{ sha: string; commit: { tree: { sha: string } } }>(`${this.repoPath(repo)}/git/commits/${validCommit(commit)}`, identity);
+    if (version.sha !== commit) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的提交版本。');
+    const { data } = await this.request<{ tree: Array<{ path: string; type: string; mode: string; sha: string; size?: number }>; truncated?: boolean; total_count?: number }>(`${this.repoPath(repo)}/git/trees/${validCommit(version.commit?.tree?.sha)}?recursive=true&per_page=1000&page=1`, identity);
+    if (!Array.isArray(data.tree)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。');
+    const blobs = new Map(data.tree.slice(0, 1000).filter(entry => entry.type === 'blob' && ['100644', '100755'].includes(entry.mode)).map(entry => [validPath(entry.path, false), entry]));
+    return {
+      entries: data.tree.slice(0, 1000).map(entry => ({ path: validPath(entry.path, false), name: entry.path.split('/').pop()!, type: (entry.mode === '120000' ? 'symlink' : entry.type === 'tree' ? 'dir' : entry.type === 'commit' ? 'submodule' : blobs.has(entry.path) ? 'file' : 'symlink') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 })),
+      truncated: data.truncated === true || (data.total_count || 0) > data.tree.length || data.tree.length > 1000,
+      readFile: async (path: string) => {
+        const entry = blobs.get(path);
+        if (!entry) throw missing();
+        const downloadUrl = `${repo.htmlUrl}/raw/commit/${commit}/${encodePath(path)}`;
+        if ((entry.size || 0) > MAX_FILE_BYTES) return fileResponse(path, commit, null, entry.size!, downloadUrl);
+        const { data } = await this.request<{ content: string; encoding: string; size: number }>(`${this.repoPath(repo)}/git/blobs/${validCommit(entry.sha)}`, identity);
+        if (data.encoding !== 'base64' || typeof data.content !== 'string') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件内容。');
+        const bytes = Buffer.from(data.content, 'base64');
+        return fileResponse(path, commit, bytes, Math.max(bytes.byteLength, entry.size || 0, data.size || 0), downloadUrl);
+      }
+    };
+  }
+}

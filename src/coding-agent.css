@@ -1,0 +1,5 @@
+.agent-diff { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1rem; margin-top: 1rem; }
+.agent-diff pre { max-height: 28rem; overflow: auto; padding: .8rem; background: var(--surface-subtle, #f5f7f6); font-size: .8rem; tab-size: 2; white-space: pre; }
+.agent-diff h4 { margin: 0; }
+.agent-hash { overflow-wrap: anywhere; }
+@media(max-width: 720px) { .agent-diff { grid-template-columns: minmax(0,1fr); } }

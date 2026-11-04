@@ -1,0 +1,110 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { Member, RepoInput, RepoSettings, Repository, PullRequest } from '../shared/contracts';
+import { DemoAdapter } from './demo';
+import { GiteaAdapter } from './gitea';
+import { DemoCollaboration, GiteaCollaboration, type Kind, type MergeMethod, type ReviewEvent } from './collaboration';
+import { PortalError, validCommit, validRef, type Identity } from './domain';
+
+const invalid = () => new PortalError(400, 'INVALID_COLLABORATION', '请求内容无效，请检查必填项、长度或分支。');
+function text(value: unknown, max: number, empty = false): string {
+  if (typeof value !== 'string' || value.length > max || (!empty && !value.trim()) || /\x00/.test(value)) throw invalid();
+  return value.trim();
+}
+function body(request: FastifyRequest, keys: string[]): Record<string, unknown> {
+  const value = request.body;
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) throw invalid();
+  return value as Record<string, unknown>;
+}
+function number(value: unknown, max = Number.MAX_SAFE_INTEGER) {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) > max) throw invalid();
+  return Number(value);
+}
+function repoInput(value: Record<string, unknown>): RepoInput {
+  const name = text(value.name, 100), description = text(value.description ?? '', 2000, true);
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name.endsWith('.git') || !['private', 'campus'].includes(String(value.visibility))) throw invalid();
+  return { name, description, visibility: value.visibility as RepoInput['visibility'] };
+}
+export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, mergeGuard?: (identity: Identity, repo: Repository, sha: string, branch: string) => Promise<void>) {
+  const service = adapter instanceof GiteaAdapter ? new GiteaCollaboration(adapter) : new DemoCollaboration(adapter);
+  const root = '/api/portal/v1/repos', writes = { bodyLimit: 48 * 1024 };
+  const params = (request: FastifyRequest) => request.params as Record<string, string>;
+  const query = (request: FastifyRequest) => request.query as Record<string, string>;
+  const page = (request: FastifyRequest) => number(query(request).page ?? '1', 10000);
+  async function access(request: FastifyRequest, role?: 'write' | 'admin') {
+    const identity = await requireUser(request), repo = await adapter.repo(identity, number(params(request).id));
+    if (role && !repo.permissions[role]) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要项目写入或管理员权限。');
+    return { identity, repo };
+  }
+  app.post(root, writes, async request => service.create(await requireUser(request), repoInput(body(request, ['name', 'description', 'visibility']))));
+  app.patch(`${root}/:id/settings`, writes, async request => {
+    const { identity, repo } = await access(request, 'admin'), value = body(request, ['name', 'description', 'visibility', 'defaultBranch']);
+    const input: RepoSettings = { ...repoInput(value), defaultBranch: validRef(value.defaultBranch) };
+    return service.settings(identity, repo, input);
+  });
+  app.get(`${root}/:id/branches`, async request => { const { identity, repo } = await access(request); return { items: await service.branches(identity, repo) }; });
+  app.get(`${root}/:id/members`, async request => { const { identity, repo } = await access(request, 'admin'); return service.members(identity, repo, page(request)); });
+  for (const method of ['PUT', 'DELETE'] as const) app.route({ method, url: `${root}/:id/members/:login`, ...writes, handler: async request => {
+    const { identity, repo } = await access(request, 'admin'), login = text(params(request).login, 100);
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(login)) throw invalid();
+    let permission: Member['permission'] | null = null;
+    if (method === 'PUT') {
+      const value = body(request, ['permission']);
+      if (!['read', 'write', 'admin'].includes(String(value.permission))) throw invalid();
+      permission = value.permission as Member['permission'];
+    }
+    await service.setMember(identity, repo, login, permission); return { ok: true };
+  } });
+  for (const kind of ['issues', 'pulls'] as Kind[]) {
+    const path = `${root}/:id/${kind}`;
+    app.get(path, async request => {
+      const { identity, repo } = await access(request), state = query(request).state || 'open';
+      if (!['open', 'closed', 'all'].includes(state)) throw invalid();
+      return service.list(identity, repo, kind, state, page(request));
+    });
+    app.post(path, writes, async request => {
+      const { identity, repo } = await access(request, kind === 'pulls' ? 'write' : undefined);
+      const value = body(request, kind === 'pulls' ? ['title', 'body', 'base', 'head'] : ['title', 'body']);
+      const input = { title: text(value.title, 200), body: text(value.body ?? '', 10000, true), ...(kind === 'pulls' ? { base: validRef(value.base), head: validRef(value.head) } : {}) };
+      if (kind === 'pulls' && input.base === input.head) throw invalid();
+      return service.open(identity, repo, kind, input);
+    });
+    app.get(`${path}/:number`, async request => { const { identity, repo } = await access(request); return service.detail(identity, repo, kind, number(params(request).number)); });
+    app.patch(`${path}/:number`, writes, async request => {
+      const { identity, repo } = await access(request), index = number(params(request).number), value = body(request, ['state']);
+      if (!['open', 'closed'].includes(String(value.state))) throw invalid();
+      const item = await service.detail(identity, repo, kind, index);
+      if (!repo.permissions.write && item.author.id !== identity.user.id) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '只有作者或项目写入成员可以更改状态。');
+      return service.state(identity, repo, kind, index, value.state as string);
+    });
+    app.get(`${path}/:number/comments`, async request => {
+      const { identity, repo } = await access(request), index = number(params(request).number);
+      await service.detail(identity, repo, kind, index); return service.comments(identity, repo, index, page(request));
+    });
+    app.post(`${path}/:number/comments`, writes, async request => {
+      const { identity, repo } = await access(request), index = number(params(request).number), value = body(request, ['body']);
+      await service.detail(identity, repo, kind, index); return service.comment(identity, repo, index, text(value.body, 10000));
+    });
+  }
+  app.get(`${root}/:id/pulls/:number/diff`, async request => { const { identity, repo } = await access(request); return service.diff(identity, repo, number(params(request).number), validCommit(query(request).head), validCommit(query(request).base)); });
+  app.get(`${root}/:id/pulls/:number/reviews`, async request => {
+    const { identity, repo } = await access(request), index = number(params(request).number);
+    await service.detail(identity, repo, 'pulls', index); return service.reviews(identity, repo, index, page(request));
+  });
+  app.post(`${root}/:id/pulls/:number/reviews`, writes, async request => {
+    const { identity, repo } = await access(request), value = body(request, ['event', 'body', 'commit']);
+    if (!['APPROVED', 'REQUEST_CHANGES', 'COMMENT'].includes(String(value.event))) throw invalid();
+    return service.review(identity, repo, number(params(request).number), value.event as ReviewEvent, text(value.body ?? '', 10000, value.event === 'APPROVED'), validCommit(value.commit));
+  });
+  app.post(`${root}/:id/pulls/:number/merge`, writes, async request => {
+    const { identity, repo } = await access(request, 'write'), value = body(request, ['method', 'head']);
+    if (!['merge', 'squash', 'rebase'].includes(String(value.method))) throw invalid();
+    const pull = await service.detail(identity, repo, 'pulls', number(params(request).number)) as PullRequest;
+    if (mergeGuard) await mergeGuard(identity, repo, validCommit(value.head), pull.base);
+    await service.merge(identity, repo, number(params(request).number), value.method as MergeMethod, validCommit(value.head));
+    return { ok: true };
+  });
+  app.get(`${root}/:id/commits`, async request => {
+    const { identity, repo } = await access(request); return service.commits(identity, repo, validRef(query(request).ref || repo.defaultBranch), page(request));
+  });
+  return service;
+}

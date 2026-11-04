@@ -1,0 +1,402 @@
+[
+  {
+    "path": ".env.example",
+    "bytes": 236,
+    "sha256": "e96751fc9441eec8c0b7e19cf992c092eff910792ec90bca981bb41da60b51e6"
+  },
+  {
+    "path": ".gitignore",
+    "bytes": 122,
+    "sha256": "cb6002fbe2a93ff85576d84004f147d95f9c6ee840db764baf9f799be9291c4d"
+  },
+  {
+    "path": "README.md",
+    "bytes": 6680,
+    "sha256": "032f7566e9b2d98203f0be5fe7d847133ad5e43f377f5aeefe78902d8a73a429"
+  },
+  {
+    "path": "docs/API.md",
+    "bytes": 5025,
+    "sha256": "8ba0bc0dbe6bc01b3911a8f73a1e9c90fe043f1994f15dacc9ad3cc1a3037e0b"
+  },
+  {
+    "path": "docs/acceptance.md",
+    "bytes": 6114,
+    "sha256": "2018552c4e29121e422d25a8d527099d8205506501ce1b7c6288dc0bdebf110e"
+  },
+  {
+    "path": "docs/delivery.md",
+    "bytes": 5781,
+    "sha256": "0008a1804c03fb3f677158f76aaf88d2f237430f92792f26c60a93828086543b"
+  },
+  {
+    "path": "docs/design.md",
+    "bytes": 5459,
+    "sha256": "5223ceaf1f2f6b60491b9fbfe91d952f4a8f52f077f307a1c51a649b7b24433b"
+  },
+  {
+    "path": "docs/evidence/browser-tests.json",
+    "bytes": 17237,
+    "sha256": "d42d09de7a005ed8b50160b42d2c73ff6dd5e1f51593cb655b518da5458e1b58"
+  },
+  {
+    "path": "docs/evidence/live-browser-tests.json",
+    "bytes": 4499,
+    "sha256": "cfe128cbb890eb09b4ac4528d3e22e6a57c58f84d00ed1b1ab310195aa46f7e2"
+  },
+  {
+    "path": "docs/evidence/live-gitea.json",
+    "bytes": 1199,
+    "sha256": "b31c7435725a5d02b0ad1e5d982ea73abe4bb9a5ae9db9dc6ec6a1988c047cfb"
+  },
+  {
+    "path": "docs/evidence/local-load.json",
+    "bytes": 616,
+    "sha256": "8f00bb549b43b2c934e6b7e397cfc0576444ce7d3e65154a4788e79d657a8369"
+  },
+  {
+    "path": "docs/evidence/local-restore.json",
+    "bytes": 710,
+    "sha256": "9f1f8d18f4a05c037aae7035a1ad16160bf443d39e82037e6ce853f339a80f9c"
+  },
+  {
+    "path": "docs/evidence/local-startup.json",
+    "bytes": 607,
+    "sha256": "fb8f30f12448ea4ec511766cc231d441f81fb5792fe66537b9abb0b9e070ee71"
+  },
+  {
+    "path": "docs/evidence/screenshots/01-login.png",
+    "bytes": 87776,
+    "sha256": "831b694ad4485568f2961b85889cfbf045106c2ea2a94019be8c8b463f7e7fd0"
+  },
+  {
+    "path": "docs/evidence/screenshots/02-workbench.png",
+    "bytes": 156923,
+    "sha256": "c166534e104f04126e7f5317b6ce2312062fc64a7f44c9bd33da1548e517d90c"
+  },
+  {
+    "path": "docs/evidence/screenshots/03-campus-projects.png",
+    "bytes": 95532,
+    "sha256": "d1ffdd942d561d2b1ba93ab47fb7c40b0dfdaa3030e505bafaffe29f36ebdf07"
+  },
+  {
+    "path": "docs/evidence/screenshots/04-code-browser.png",
+    "bytes": 119991,
+    "sha256": "25ab1d36274f99f84f62e46b8f112b3e49f47903adae6905f24edb5bc0f26bbe"
+  },
+  {
+    "path": "docs/evidence/screenshots/05-mobile-home.png",
+    "bytes": 113137,
+    "sha256": "1efcc3c9e9ac86cdb87dc4eb818ded03ab450863e784fd2aef63cb5a630d5f1c"
+  },
+  {
+    "path": "docs/evidence/screenshots/06-mobile-code.png",
+    "bytes": 53013,
+    "sha256": "8a3d057a824a19d911466087b725b78c2f22633f3d19c25451b98a8589a7f3e5"
+  },
+  {
+    "path": "docs/evidence/screenshots/07-real-gitea-code.png",
+    "bytes": 93327,
+    "sha256": "9125af4662ef28bfd8d5c5ed7a98ae2802b8339ac83cfd003648b0b3355ba7ea"
+  },
+  {
+    "path": "docs/evidence/screenshots/08-native-gitea-theme.png",
+    "bytes": 51641,
+    "sha256": "e9823f6b2215ca179e992a45609c158a60816d8de97abbe7b4fe5dadf00cd794"
+  },
+  {
+    "path": "docs/evidence/screenshots/09-reader-tools.png",
+    "bytes": 120505,
+    "sha256": "d81ca153cdbeb363f027178292a8595b9e5c9fa7ef8562ca629538c4fdcd3bc1"
+  },
+  {
+    "path": "docs/evidence/screenshots/10-reader-mobile-375.png",
+    "bytes": 51538,
+    "sha256": "22373dce2b8918d14b34e1102605805cd1dce348fb01dcf90655ff483a32b6b2"
+  },
+  {
+    "path": "docs/operations.md",
+    "bytes": 10723,
+    "sha256": "162d9c3c9539e5be2d392086402ef3eb40299eff4555a7afafaf304a274dd96b"
+  },
+  {
+    "path": "docs/progress-20261030.md",
+    "bytes": 2381,
+    "sha256": "9aa81dab9a853acb37fcb322caf77ba48b0a8cf29b78efce42260bef64ea8efb"
+  },
+  {
+    "path": "docs/tasks.csv",
+    "bytes": 3857,
+    "sha256": "4025184b6656fc4f95d34807e633c40b86205fa2bdc7a2167aed40bcbd65063e"
+  },
+  {
+    "path": "docs/team-plan.md",
+    "bytes": 6402,
+    "sha256": "05871d444e8e09c2c803f71ae3527bf2f2b5898219a5514da7f0eafbeee74ed5"
+  },
+  {
+    "path": "docs/user-guide.md",
+    "bytes": 5825,
+    "sha256": "5394f0be4f644cf061dff33bb1a4dca1ff2d2bf0d83daae05dbdc7dffdbe48c2"
+  },
+  {
+    "path": "index.html",
+    "bytes": 514,
+    "sha256": "a6c92bb8c49105316052491a6a4cfc65737647c7ba8f52f8d0234cabe61cb0d1"
+  },
+  {
+    "path": "ops/compose.yaml",
+    "bytes": 1704,
+    "sha256": "a0396327cc593bb57ca42c65205e22fbe574b212386d5c0e85b2b381be0a87ef"
+  },
+  {
+    "path": "ops/gitea-custom/README.md",
+    "bytes": 1175,
+    "sha256": "2189da6d9d1a738b77e321f2116b8aa509217dc314cb1e5630b271860c0bce63"
+  },
+  {
+    "path": "ops/gitea-custom/options/locale/locale_zh-CN.ini",
+    "bytes": 159,
+    "sha256": "ffd9ce5359bcc82d0b022ac7552173d442fb7b856546c5252b95565c4c0d7806"
+  },
+  {
+    "path": "ops/gitea-custom/public/assets/css/theme-luojia.css",
+    "bytes": 1543,
+    "sha256": "2b1d553ab32017364228792d121cae4cb308e320c759a14fb4d96bdbf7ccab5c"
+  },
+  {
+    "path": "ops/gitea-custom/public/assets/img/logo.svg",
+    "bytes": 370,
+    "sha256": "02e0d70a5f9be664346ff054cdcd09301465457cabf7b3931892293c3030e670"
+  },
+  {
+    "path": "ops/gitea-custom/templates/custom/extra_links.tmpl.example",
+    "bytes": 68,
+    "sha256": "4cad9ba77fd38b9cdb040a4f6dfe03f9dafbb75d2b10fb446a6f7fb1c8661331"
+  },
+  {
+    "path": "ops/gitea-custom/templates/custom/extra_tabs.tmpl.example",
+    "bytes": 113,
+    "sha256": "49bd2d01d17796adb8b81c79e5a4e29ebf0d38106b8b7e22b71284adba1dfdb8"
+  },
+  {
+    "path": "ops/workflows/README.md",
+    "bytes": 1956,
+    "sha256": "3427c1f4c0c227b42d75808ae5c40dc33be45e658675a68a9116ab0494b37a78"
+  },
+  {
+    "path": "ops/workflows/node.example.yaml",
+    "bytes": 835,
+    "sha256": "52e3693acd36ddda2fecd89818ed9995a1d2fd9d764ea210e0d595282b22920f"
+  },
+  {
+    "path": "ops/workflows/python.example.yaml",
+    "bytes": 968,
+    "sha256": "ffd52e8e90a4277837713512e5febd879b553d46b7558cc090ae48c05ce3b78e"
+  },
+  {
+    "path": "package-lock.json",
+    "bytes": 116103,
+    "sha256": "db6115e0f134190ade9662e471410dcfff2e13278a6ac8fea943c224bc48703e"
+  },
+  {
+    "path": "package.json",
+    "bytes": 1334,
+    "sha256": "297e5d930db3fd99bee8aced01440cd96a6de1c390c1881b8fa05f19e89bbe9d"
+  },
+  {
+    "path": "playwright.config.ts",
+    "bytes": 779,
+    "sha256": "608c840fa3413f21dcf341b910e867542a21fa70668e0e25f036786d0796f4bf"
+  },
+  {
+    "path": "playwright.live.config.ts",
+    "bytes": 480,
+    "sha256": "abbf65d70cd30d80253f4319e8e2bd56fe38bda22bc60efceeed888667b0c71f"
+  },
+  {
+    "path": "public/favicon.svg",
+    "bytes": 370,
+    "sha256": "02e0d70a5f9be664346ff054cdcd09301465457cabf7b3931892293c3030e670"
+  },
+  {
+    "path": "public/luojia-landscape.svg",
+    "bytes": 1990,
+    "sha256": "dfe340d46068c50e818ed84d0c3bd49d8a1703a4cf5239b6f935b2f7ca466955"
+  },
+  {
+    "path": "scripts/apply-local-theme.mjs",
+    "bytes": 951,
+    "sha256": "eb62826766d47048011b4a95bd0170de1e7258be189503c94a55ee3ee6ef1918"
+  },
+  {
+    "path": "scripts/dev.mjs",
+    "bytes": 1430,
+    "sha256": "bdea41f871fe9602b8d0c0be08bab4109bab487ad12373c1a4869685f68de175"
+  },
+  {
+    "path": "scripts/download-gitea.ps1",
+    "bytes": 917,
+    "sha256": "cacfbda1a8e2cd6cb35be6e8df9c806ffc0cdddc4454837c861eb5c21fd086ae"
+  },
+  {
+    "path": "scripts/live-portal.mjs",
+    "bytes": 2098,
+    "sha256": "3b5598e5b692e9ccd99efd3f0f6f1daf3c120a1b3ce111f6f7f2dd4c4900a075"
+  },
+  {
+    "path": "scripts/load-test.mjs",
+    "bytes": 3204,
+    "sha256": "b3676d0e07a31d328e462aa318a35209794dd07a9f9c68ddb38e88771cd6b768"
+  },
+  {
+    "path": "scripts/native-gitea.mjs",
+    "bytes": 5419,
+    "sha256": "af8578e9bc91ebc37f983984bcb7bba271ee0b1d0ec0d203f413e8b2f7f7e2d5"
+  },
+  {
+    "path": "scripts/seed-native.mjs",
+    "bytes": 3815,
+    "sha256": "53c62e21bf62810e2911a97b80d67f1bcdb72a5cbc8a5fd26dd382f42ec04067"
+  },
+  {
+    "path": "scripts/show-local-accounts.mjs",
+    "bytes": 813,
+    "sha256": "b578f1332240e282601def9e8f2fafdd92a3a807774bb9cae26bb9e8b725561e"
+  },
+  {
+    "path": "scripts/start-collaboration.mjs",
+    "bytes": 5903,
+    "sha256": "4792274660e712a44c521467a4470d6c1ce033ef3e6e675f1196c9577b0af44f"
+  },
+  {
+    "path": "scripts/start-local.mjs",
+    "bytes": 1809,
+    "sha256": "dd8c05f6356bbc874ed2c29ebf1c833a61053c3ff2ff7abac75894ff28b27d7e"
+  },
+  {
+    "path": "scripts/test-server.mjs",
+    "bytes": 1056,
+    "sha256": "491af21281dc8d36ec0b5a273a22b276f42025a3ad1c1987185a3a01e0c5539c"
+  },
+  {
+    "path": "scripts/verify-gitea.ts",
+    "bytes": 8460,
+    "sha256": "fc9208feef3e063e0992d0ef58437652b5521fd2af096edafad5621fe72a8fbc"
+  },
+  {
+    "path": "scripts/verify-restore.mjs",
+    "bytes": 6738,
+    "sha256": "e3eb52f3976e32030e0fe449c2ee0fceb8b16af95eea5dbbd8c83d693c673007"
+  },
+  {
+    "path": "scripts/verify-startup.mjs",
+    "bytes": 2584,
+    "sha256": "6766d812db6e9f2b942571427b04c290398544cdb81d974b1c5461b6723534ee"
+  },
+  {
+    "path": "server/app.test.ts",
+    "bytes": 13539,
+    "sha256": "dc1ef2ef006b7ec8802d1abba5b0ed5056cda2adcb255c819fd47c16befb401b"
+  },
+  {
+    "path": "server/app.ts",
+    "bytes": 13311,
+    "sha256": "5bb95efed751705d91df6c6c881006f8e376bc81c450e5be01f9c4d0ddeae20e"
+  },
+  {
+    "path": "server/demo.ts",
+    "bytes": 9273,
+    "sha256": "806554be983b5a163590afb3285ac43429e9350f7504a40fe6703e12a2c5f348"
+  },
+  {
+    "path": "server/domain.ts",
+    "bytes": 3142,
+    "sha256": "7f780780eea06ad98d5f4e4376d94a7e40f605a646b0599889016336d350bb58"
+  },
+  {
+    "path": "server/gitea.ts",
+    "bytes": 12948,
+    "sha256": "c8df68520f2e82b8af70f717b5cafdd6b81279b59c724f956c5e9a95d6b40d84"
+  },
+  {
+    "path": "server/index.ts",
+    "bytes": 484,
+    "sha256": "145190b13f5204c6b4768aa8ad2f911b6b4c17cf3f1c43b6e296c96183f5f002"
+  },
+  {
+    "path": "shared/contracts.ts",
+    "bytes": 1132,
+    "sha256": "df94933116eb2628ac0e33580812e6b8228e116c16b311545512a6d1db7b8898"
+  },
+  {
+    "path": "src/App.tsx",
+    "bytes": 37537,
+    "sha256": "73d7c05c83708bde1cd9c877dbc1c5c8de1d3d4e0eb70012b4cdb402f879ffe6"
+  },
+  {
+    "path": "src/FileViewer.tsx",
+    "bytes": 9093,
+    "sha256": "3e38c42c82d571b1e8b24efea82c7dd626ccaa14617f46d8295d91fb88209bfe"
+  },
+  {
+    "path": "src/main.tsx",
+    "bytes": 607,
+    "sha256": "2281eb51d2b0bf96f41092443f9dc65f3d1eb1fd42ea586422ba12ce15abae2e"
+  },
+  {
+    "path": "src/readability.css",
+    "bytes": 1766,
+    "sha256": "0f18dcb38f16f6ceed5fca9585624367c8905530510ee1ba0cd5c9cc8657fb47"
+  },
+  {
+    "path": "src/reader.css",
+    "bytes": 2175,
+    "sha256": "7f9a62cb92e0ebff54454310da797601c05031157f3dcbb21b1cad0baa7075a3"
+  },
+  {
+    "path": "src/styles.css",
+    "bytes": 37851,
+    "sha256": "894ddd8b9c85bfe8792c822d43e7c12da1ae42233b2d55dcabafc11507f2d3b7"
+  },
+  {
+    "path": "tests/browser/portal.spec.ts",
+    "bytes": 11735,
+    "sha256": "2ee1730b43a09da9c6b14cf8f51d3548c475d3e2826cd1dc101976a0d4a867d8"
+  },
+  {
+    "path": "tests/live/gitea.spec.ts",
+    "bytes": 2742,
+    "sha256": "b02bd57b94e1662b9a3f677ea889b8e54f911a5e97dd391749d28aae7a2be003"
+  },
+  {
+    "path": "tsconfig.json",
+    "bytes": 500,
+    "sha256": "ba1fba6e36518b02f58fa2aa0b9c8c2a0dd770145d93dc0c6243817f2483c2ed"
+  },
+  {
+    "path": "vite.config.ts",
+    "bytes": 375,
+    "sha256": "7bfdb13c0c3a6401dee5c4b0b0c861fd997d99ff3de222cae55ec81a172be241"
+  },
+  {
+    "path": "双击启动真实协作.cmd",
+    "bytes": 374,
+    "sha256": "b13160fb4c520281c90283d1939a8af3d8dd412aa1e8764f787f80907ed8f7f6"
+  },
+  {
+    "path": "双击启动网站.cmd",
+    "bytes": 389,
+    "sha256": "27ebb8e8479a41aa8dbe2197830eea489e1ca5f927906e256f6c27343680a3c8"
+  },
+  {
+    "path": "启动平台.ps1",
+    "bytes": 442,
+    "sha256": "d55b610babf82e8dd32f1afdbb692e13119e4fdd66cb88074cd020e7b96a4718"
+  },
+  {
+    "path": "查看本机测试账号.cmd",
+    "bytes": 158,
+    "sha256": "342ddc4f76e271a0aa67bff3535c1318df07a4165f54b5327e3be555860fcfd1"
+  }
+]

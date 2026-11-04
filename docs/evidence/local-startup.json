@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-10-30T03:31:29.871Z",
+  "version": "0.2.0",
+  "scope": "Existing Windows local Gitea test environment only",
+  "checks": [
+    {
+      "name": "Repeat startup reuses existing service",
+      "status": "PASS"
+    },
+    {
+      "name": "Resume preparation preserves collaborator permissions",
+      "status": "PASS"
+    },
+    {
+      "name": "Resume preparation preserves default branch commit",
+      "status": "PASS"
+    }
+  ],
+  "notRun": [
+    "Clean Windows first-time download and initialization",
+    "Closing the visible launcher window",
+    "Formal school deployment"
+  ]
+}

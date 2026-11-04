@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-10-26T16:20:16.595Z",
+  "status": "PASS",
+  "environment": "isolated local Windows Gitea 28.2.0 + SQLite; offline full copy, independent recovery port",
+  "originalStoppedDuringCopy": true,
+  "sha256VerifiedFiles": 75,
+  "copiedBytes": 2379225,
+  "elapsedSeconds": 3.068,
+  "checks": [
+    "account login via authenticated API",
+    "private visibility preserved",
+    "source content readable",
+    "Issue and merged PR preserved",
+    "Git hooks regenerated for recovery directory",
+    "HTTP Git clone, commit and push"
+  ],
+  "exclusions": [
+    "production PostgreSQL",
+    "LFS and attachments not populated in fixture",
+    "formal production RPO/RTO",
+    "school identity"
+  ]
+}

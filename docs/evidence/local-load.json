@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-26T16:16:38.292Z",
+  "environment": "Windows local demo adapter, loopback HTTP; 8 small fixture repositories",
+  "scope": "API read paths only, one shared demo identity; excludes real Gitea, 10000-file repositories, browser rendering, Git transfer and CI",
+  "hardware": {
+    "logicalCpus": 32,
+    "cpu": "Intel(R) Core(TM) i9-14900HX",
+    "totalRamGiB": 16
+  },
+  "clients": 200,
+  "thinkTimeMs": 5000,
+  "requests": 1000,
+  "errors": 0,
+  "durationSeconds": 25.07,
+  "requestsPerSecond": 39.88,
+  "p50Ms": 5.16,
+  "p95Ms": 20.4,
+  "maximumMs": 31.24,
+  "productionCapacityVerified": false
+}

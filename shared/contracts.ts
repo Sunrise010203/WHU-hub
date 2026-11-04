@@ -1,0 +1,84 @@
+export interface User { id: number; login: string; name: string; avatarUrl?: string }
+export interface Repository {
+  id: number; owner: string; name: string; description: string;
+  visibility: 'private' | 'campus'; language: string; updatedAt: string;
+  stars: number; defaultBranch: string; htmlUrl: string; topics: string[];
+  permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
+}
+export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
+export interface MeResponse { user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string }
+export interface TreeEntry { name: string; path: string; type: 'file' | 'dir' | 'symlink' | 'submodule'; size: number }
+export interface TreeResponse { commitSha: string; ref: string; path: string; entries: TreeEntry[]; branches: string[] }
+export interface FileResponse {
+  commitSha: string; path: string; name: string; size: number; language: string;
+  content: string | null; truncated: boolean; binary: boolean; downloadUrl: string;
+}
+export interface ApiError { error: { code: string; message: string } }
+export interface PageResult<T> { items: T[]; page: number; hasMore: boolean }
+export interface RepoInput { name: string; description: string; visibility: Repository['visibility'] }
+export interface RepoSettings extends RepoInput { defaultBranch: string }
+export interface Member { user: User; permission: 'read' | 'write' | 'admin'; owner: boolean }
+export interface Discussion { number: number; title: string; body: string; state: 'open' | 'closed'; author: User; createdAt: string; updatedAt: string }
+export interface PullRequest extends Discussion { base: string; head: string; headSha: string; baseSha: string; merged: boolean; mergeable: boolean | null }
+export interface Comment { id: number; body: string; author: User; createdAt: string }
+export interface Review extends Comment { state: string; commitSha: string }
+export interface Commit { sha: string; message: string; author: string; createdAt: string }
+export interface DiffResponse { text: string }
+export const AI_MAX_QUESTION_CHARS = 2000;
+export const AI_MAX_HISTORY_TURNS = 3;
+export interface AiTurn { question: string; answer: string }
+export interface AiStatus { configured: boolean; providerOrigin?: string; model?: string }
+export interface AiQuestion { commit: string; path: string; question: string; consent: true; history?: AiTurn[] }
+export interface AiSource { path: string; startLine: number; endLine: number }
+export interface AiContextReport {
+  listedFiles: number; scannedFiles: number; scannedBytes: number; excludedFiles: number;
+  omittedFiles: number; contextFiles: number; limited: boolean; reasons: string[];
+}
+export interface AiAnswer { answer: string; path: string; commitSha: string; sources: AiSource[]; context: AiContextReport }
+export type CollaborationTask = 'issue-analysis' | 'pr-summary' | 'pr-review' | 'build-diagnosis';
+export type CollaborationQuestion = { consent: true; question?: string } & (
+  { task: 'issue-analysis'; number: number; updatedAt: string } |
+  { task: 'pr-summary' | 'pr-review'; number: number; head: string; base: string } |
+  { task: 'build-diagnosis'; source: 'manual'; log: string } |
+  { task: 'build-diagnosis'; source: 'gitea'; run: number; job: number; logHash: string }
+);
+export interface BuildLog {
+  source: 'manual' | 'gitea'; hash: string; text: string; totalLines: number; redactions: number;
+  run?: number; job?: number; name?: string; commitSha?: string; status?: string;
+}
+export interface CollaborationSource {
+  kind: 'code' | 'issue' | 'comment' | 'diff' | 'log'; path?: string; number?: number;
+  startLine?: number; endLine?: number; commitSha?: string;
+}
+export interface CollaborationAnswer {
+  answer: string; task: CollaborationTask; commitSha?: string; contextHash: string; generatedAt: string;
+  sources: CollaborationSource[]; warnings: string[]; log?: Omit<BuildLog, 'text'>;
+  issue?: { number: number; updatedAt: string }; pull?: { number: number; headSha: string; baseSha: string };
+}
+export type CheckState = 'pending' | 'success' | 'failure' | 'error' | 'unknown';
+export interface CommitCheck { context: string; state: CheckState; description: string; creator: string; updatedAt: string; targetUrl?: string }
+export interface CheckSummary { commitSha: string; state: CheckState; checks: CommitCheck[]; limited: boolean }
+export interface ProtectionInput { branch: string; contexts: string[]; approvals: number; expected: string | null }
+export interface BranchProtection { branch: string; contexts: string[]; approvals: number; revision: string; advanced: boolean; enforced: boolean }
+export interface MergeGate { commitSha: string; required: string[]; missing: string[]; blocked: boolean; warnings: string[]; summary: CheckSummary }
+export interface SecurityFinding { rule: string; path: string; line: number }
+export interface DependencyFinding { name: string; version: string; ecosystem: string; ids: string[] }
+export interface SecurityReport {
+  commitSha: string; scannedFiles: number; scannedBytes: number;
+  secrets: { state: CheckState; findings: SecurityFinding[]; warnings: string[] };
+  dependencies: { state: CheckState; packages: number; findings: DependencyFinding[]; warnings: string[] };
+}
+export interface SecurityJob { id: number; repoId: number; commitSha: string; state: string; attempts: number; createdAt: string; finishedAt?: string; error?: string; report?: SecurityReport }
+export interface AuditEvent { id: number; event: string; actor: string; commitSha: string; jobId: number | null; createdAt: string; detail: string }
+export interface AutomationInfo { configured: boolean; allowed: boolean; persistent: boolean; dependencyQueries: boolean; receiver: string }
+export interface AutomationHook { id: number; active: boolean; managed: boolean; events: string[] }
+export interface AgentChange { path: string; before: string | null; after: string | null }
+export interface AgentTask {
+  id: string; repoId: number; userId: number; createdAt: string; base: string; baseSha: string;
+  instruction: string; summary: string; changes: AgentChange[]; digest: string;
+  state: 'proposed' | 'verifying' | 'verified' | 'failed' | 'publishing' | 'published' | 'publish-uncertain';
+  verification?: { passed: boolean; profile: string; checkedAt: string; message: string };
+  branch: string; pullNumber?: number; error?: string;
+}
+export interface AgentInfo { enabled: boolean; verifier: boolean; profile: string; modelOrigin?: string; verifierOrigin?: string }
+export type AgentTaskSummary = Pick<AgentTask, 'id' | 'instruction' | 'state' | 'createdAt' | 'digest'>;

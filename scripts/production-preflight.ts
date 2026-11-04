@@ -1,0 +1,28 @@
+import { isAbsolute, relative, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { loadConfig } from '../server/app';
+import { loadAiConfig } from '../server/ai';
+import { loadAgentConfig } from '../server/agent-routes';
+
+export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name: string; ok: boolean }[] } {
+  const checks: { name: string; ok: boolean }[] = [];
+  const check = (name: string, test: () => boolean) => { let ok = false; try { ok = test(); } catch { /* never echo configuration values or thrown errors */ } checks.push({ name, ok }); };
+  const persistent = (path: string | undefined) => !!path && isAbsolute(path) && (() => { const p = relative('/data', path); return !!p && p !== '..' && !p.startsWith(`..${sep}`) && !isAbsolute(p); })();
+  check('Production Gitea mode and explicit HTTPS origins/OAuth configuration', () => env.NODE_ENV === 'production' && env.MODE === 'gitea' && loadConfig(env).production && (env.GITEA_CLIENT_SECRET || '').length >= 24);
+  check('Portal security database stored under dedicated /data mount', () => persistent(env.SECURITY_DB_PATH));
+  check('Independent 32+ character metrics token', () => (env.METRICS_TOKEN || '').length >= 32 && env.METRICS_TOKEN !== env.GITEA_CLIENT_SECRET && env.METRICS_TOKEN !== env.AI_API_KEY);
+  check('Explicit maintenance setting', () => ['true', 'false'].includes(env.MAINTENANCE_MODE || ''));
+  check('Valid optional AI configuration', () => { loadAiConfig(env); return true; });
+  check('Immutable portal image reference', () => /^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$/i.test(env.PORTAL_IMAGE || ''));
+  check('Explicit Coding Agent enable/disable and isolated verifier configuration', () => {
+    if (env.AGENT_ENABLED === 'false') return true;
+    const config = loadAgentConfig(env);
+    return env.AGENT_ENABLED === 'true' && !!config?.verifier && !!loadAiConfig(env) && persistent(env.AGENT_DB_PATH) && env.AGENT_DB_PATH !== env.SECURITY_DB_PATH && !/^([a-f0-9])\1{63}$/i.test(env.AGENT_ENCRYPTION_KEY || '') && new Set([env.AGENT_VERIFIER_TOKEN, env.METRICS_TOKEN, env.AI_API_KEY, env.GITEA_CLIENT_SECRET]).size === 4;
+  });
+  check('Automation disabled explicitly or configured with durable audit', () => !env.AUTOMATION_TOKEN && !env.AUTOMATION_WEBHOOK_SECRET && !env.AUTOMATION_REPO_IDS || !!env.AUTOMATION_TOKEN && (env.AUTOMATION_WEBHOOK_SECRET || '').length >= 32 && /^[1-9]\d*(?:,[1-9]\d*)*$/.test(env.AUTOMATION_REPO_IDS || '') && persistent(env.SECURITY_DB_PATH));
+  return { ok: checks.every(check => check.ok), checks };
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // Only process environment; no dotenv loading, config file reads, network or secret output.
+  const result = preflight(process.env); console.log(JSON.stringify(result, null, 2)); if (!result.ok) process.exitCode = 1;
+}
