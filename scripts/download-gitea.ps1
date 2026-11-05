@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $runtimeDir = Join-Path $taskRoot '.runtime\native-gitea'
 New-Item -ItemType Directory -Path $runtimeDir -Force | Out-Null

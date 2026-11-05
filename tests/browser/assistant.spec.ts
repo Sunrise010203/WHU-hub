@@ -155,6 +155,49 @@ test('assistant is opt-in and docks to the page right without covering desktop c
   await expect(trigger).toHaveCount(0);
 });
 
+test('AI panel resizes with the pointer, remembers width and keeps the editor usable', async ({ page }) => {
+  await openFile(page);
+  const input = page.getByRole('textbox', { name: '向 AI 提问' });
+  await input.fill('调整面板时保留这个问题');
+  const handle = page.getByRole('separator', { name: '调整 AI 协作面板宽度', exact: true });
+  const panel = page.locator('.ai-assistant');
+  const bounds = (await handle.boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  await page.mouse.move(x, 160);
+  await page.mouse.down();
+  await page.mouse.move(x - 140, 160, { steps: 10 });
+  await expect(handle).toHaveAttribute('aria-valuenow', '520');
+  await expect(input).toBeFocused();
+  await page.mouse.up();
+  await expect(input).toHaveValue('调整面板时保留这个问题');
+  expect(await page.evaluate(() => localStorage.getItem('luojia:assistant-width'))).toBe('520');
+  const panelBounds = (await panel.boundingBox())!;
+  const mainBounds = (await page.locator('.main-shell').boundingBox())!;
+  expect(panelBounds.width).toBe(520);
+  expect(mainBounds.x + mainBounds.width).toBeLessThanOrEqual(panelBounds.x + 1);
+  await page.setViewportSize({ width: 1200, height: 1000 });
+  await expect(handle).toHaveAttribute('aria-valuenow', '320');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(handle).toHaveAttribute('aria-valuenow', '520');
+  await page.reload();
+  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await expect(handle).toHaveAttribute('aria-valuenow', '520');
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(handle).toHaveAttribute('aria-valuenow', '536');
+  await handle.dblclick();
+  await expect(handle).toHaveAttribute('aria-valuenow', '380');
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.getByRole('button', { name: '重置布局', exact: true }).click();
+  await expect(handle).toHaveAttribute('aria-valuenow', '380');
+  expect(await page.evaluate(() => localStorage.getItem('luojia:assistant-width'))).toBeNull();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(handle).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'AI 项目助手', exact: true })).toBeVisible();
+  expect((await panel.boundingBox())!.width).toBe(375);
+});
+
 test('closing and reopening preserves this file conversation but Escape closes the panel (mock model)', async ({ page }) => {
   await page.route('**/api/portal/v1/repos/*/assistant', route => route.fulfill({ json: mockAnswer('**保留当前问答**') }));
   await openFile(page);

@@ -1,0 +1,79 @@
+.collaboration-guide {
+  margin-bottom: 32px;
+  border: 1px solid #dce6df;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.collaboration-guide-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 24px;
+  background: #f3f7f3 url('/luojia-landscape.svg') right -20px center / 280px auto no-repeat;
+}
+
+.collaboration-guide-heading h2 { margin: 0 0 7px; color: var(--navy); font-size: 19px; font-weight: 600; }
+.collaboration-guide-heading p { margin: 0; color: #52675b; font-size: 13px; line-height: 1.7; }
+.collaboration-guide-heading .text-link { flex-shrink: 0; padding: 8px 10px; border-radius: 5px; background: #f3f7f3; font-size: 12px; }
+
+.collaboration-guide-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 12px;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.collaboration-guide-steps button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #52675b;
+  font-size: 13px;
+  text-align: left;
+}
+
+.collaboration-guide-steps button:hover { background: #f3f7f3; color: var(--green); }
+.collaboration-guide-steps button[aria-pressed="true"] { border-color: #c4d9cc; background: #eaf3ed; color: var(--green); font-weight: 600; }
+.collaboration-step-number { display: grid; place-items: center; width: 21px; height: 21px; flex-shrink: 0; border: 1px solid #c8d5cc; border-radius: 50%; font-size: 11px; }
+.collaboration-guide-steps button[aria-pressed="true"] .collaboration-step-number { border-color: var(--green); background: var(--green); color: #fff; }
+
+.collaboration-guide-detail { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 23px 24px; }
+.collaboration-guide-detail > div { min-width: 0; max-width: 660px; }
+.collaboration-guide-detail h3 { margin: 0 0 8px; color: #213d30; font-size: 16px; font-weight: 600; }
+.collaboration-guide-detail p { margin: 0; color: #52675b; font-size: 13px; line-height: 1.85; }
+.collaboration-guide-note { display: flex; align-items: flex-start; gap: 6px; margin-top: 11px; color: #52675b; font-size: 12px; line-height: 1.7; }
+.collaboration-guide-note svg { flex-shrink: 0; margin-top: 3px; }
+.collaboration-guide-detail > .button { flex-shrink: 0; min-height: 42px; font-size: 13px; }
+.empty-project-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
+.empty-project-actions .text-link { font-size: 13px; }
+.collaboration-guide button:focus-visible, .collaboration-guide a:focus-visible { outline: 3px solid #002554; outline-offset: 3px; }
+
+@media (max-width: 960px) {
+  .collaboration-guide-heading { background-image: none; }
+  .collaboration-guide-detail { align-items: flex-start; flex-direction: column; gap: 18px; }
+  .collaboration-guide-steps button { gap: 7px; }
+  .collaboration-guide-steps button > svg { display: none; }
+}
+
+@media (max-width: 540px) {
+  .collaboration-guide { margin-bottom: 26px; }
+  .collaboration-guide-heading { align-items: flex-start; flex-direction: column; gap: 10px; padding: 20px; }
+  .collaboration-guide-heading h2 { font-size: 18px; }
+  .collaboration-guide-heading .text-link { padding: 0; }
+  .collaboration-guide-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .collaboration-guide-steps button { justify-content: flex-start; padding-left: 13px; }
+  .collaboration-guide-detail { padding: 20px; }
+  .collaboration-guide-detail > .button { width: 100%; justify-content: center; white-space: normal; text-align: center; }
+}
