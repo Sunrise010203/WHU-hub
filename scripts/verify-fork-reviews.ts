@@ -1,0 +1,82 @@
+// Real OAuth GET acceptance only. Native POSTs below create disposable fixtures, never product review submissions.
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
+import type { ForkPullReviews } from '../shared/contracts';
+import type { GiteaAdapter } from '../server/gitea';
+import type { GiteaCollaboration } from '../server/collaboration';
+import type { Identity } from '../server/domain';
+
+export async function verifyForkReviews(page: Page, portal: string, adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, contributor: Identity, password: string, work: string) {
+  const checks: string[] = [], snapshots: Record<string, unknown> = {};
+  const send = async (root: string, suffix: string, actor: Identity, body?: unknown) => (await adapter.request<any>(root + suffix, actor, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).data;
+  const rootOf = (repo: { owner: string; name: string }) => `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
+  const browser = page.context().browser(); assert.ok(browser); const context = await browser.newContext();
+  try {
+    const reader = await context.newPage(); await reader.goto(`${portal}/auth/login`);
+    await reader.getByRole('textbox', { name: /用户名或邮箱|Username or Email/ }).fill(contributor.user.login);
+    await reader.getByLabel(/^(密码|Password)$/).fill(password); await reader.getByRole('button', { name: /^(登录|Sign In)$/ }).click();
+    const authorize = reader.getByRole('button', { name: /授权|Authorize/ }); await Promise.race([reader.waitForURL(`${portal}/`), authorize.waitFor()]);
+    if (new URL(reader.url()).origin !== portal) await authorize.click(); await reader.waitForURL(`${portal}/`);
+    const me = await (await reader.request.get(`${portal}/api/portal/v1/me`)).json(); assert.equal(me.user.id, contributor.user.id);
+    assert.equal((await (await page.request.get(`${portal}/api/portal/v1/me`)).json()).user.id, owner.user.id);
+    const repo = await service.create(owner, { name: 'isolated-oauth-reviews', description: 'Disposable OAuth review list', visibility: 'private' }), root = rootOf(repo);
+    await service.setMember(owner, repo, contributor.user.login, 'read');
+    const fork = await adapter.repo(contributor, (await send(root, '/forks', contributor, { name: 'isolated-oauth-reviews-source' })).id), source = rootOf(fork);
+    const changed = await send(source, '/contents/contribution.txt', contributor, { branch: 'main', message: 'Review list fixture', content: Buffer.from('private contribution\n').toString('base64') });
+    const pull = await send(root, '/pulls', contributor, { title: 'Review list OAuth', base: 'main', head: `${fork.owner}:main`, allow_maintainer_edit: false });
+    const base = pull.base.sha, head = changed.commit.sha, native = `/pulls/${pull.number}/reviews`;
+    snapshots.fixture = { repoId: repo.id, forkId: fork.id, number: pull.number, baseSha: base, headSha: head };
+    const approve = await send(root, native, owner, { event: 'APPROVED', body: 'PRIVATE-REVIEW-SENTINEL', commit_id: head });
+    await send(root, native, owner, { event: 'REQUEST_CHANGES', body: 'Changes fixture', commit_id: head });
+    await send(root, native, contributor, { event: 'COMMENT', body: 'Read-only fixture', commit_id: head });
+    const pullRoot = `${portal}/api/portal/v1/repos/${repo.id}/pulls/${pull.number}`, endpoint = (sha = head, page = 1) => `${pullRoot}/fork-reviews?headRepoId=${fork.id}&base=${base}&head=${sha}&page=${page}`;
+    const denied = await page.request.get(endpoint()); assert.equal(denied.status(), 404); assert.ok(!(await denied.text()).includes('PRIVATE-REVIEW-SENTINEL'));
+    checks.push('upstream owner cannot read reviews without independent access to the private source');
+    const first = await reader.request.get(endpoint()); assert.equal(first.status(), 200, await first.text()); const initial = await first.json() as ForkPullReviews;
+    assert.equal(initial.context.headRepoId, fork.id); assert.equal(initial.context.baseRepoId, repo.id); assert.equal(initial.context.headSha, head); assert.equal(initial.context.baseSha, base);
+    assert.deepEqual(new Set(initial.items.map(r => r.state)), new Set(['APPROVED', 'REQUEST_CHANGES', 'COMMENT']));
+    assert.equal(initial.items.find(r => r.id === approve.id)?.body, 'PRIVATE-REVIEW-SENTINEL'); assert.equal(initial.items.find(r => r.state === 'COMMENT')?.official, false);
+    assert.ok(initial.items.every(r => r.commitSha === head && r.headMatches && typeof r.dismissed === 'boolean' && typeof r.stale === 'boolean'));
+    assert.equal(first.headers()['cache-control'], 'no-store, private'); assert.equal((await adapter.repo(contributor, repo.id)).permissions.write, false);
+    checks.push('read-only contributor OAuth receives three native events with exact context and unguessed lifecycle flags');
+    await service.setMember(contributor, fork, owner.user.login, 'read');
+    const ownerRead = await page.request.get(endpoint()); assert.equal(ownerRead.status(), 200); assert.deepEqual(await ownerRead.json(), initial);
+    await send(root, `${native}/${approve.id}/dismissals`, owner, { message: 'Disposable list lifecycle' });
+    const dismissed = await (await reader.request.get(endpoint())).json() as ForkPullReviews;
+    assert.equal(dismissed.items.find(r => r.id === approve.id)?.dismissed, true); assert.equal(dismissed.items.find(r => r.id === approve.id)?.state, 'APPROVED');
+    checks.push('explicit source-read grant enables owner OAuth and native dismissal remains distinct from event/head equality');
+    for (let i = 0; i < 20; i++) await send(root, native, owner, { event: 'COMMENT', body: `Pagination fixture ${i}`, commit_id: head });
+    const p1 = await (await reader.request.get(endpoint())).json() as ForkPullReviews, p2 = await (await reader.request.get(endpoint(head, 2))).json() as ForkPullReviews;
+    assert.equal(p1.items.length, 20); assert.equal(p1.hasMore, true); assert.equal(p2.items.length, 3); assert.equal(p2.hasMore, false);
+    assert.equal(new Set([...p1.items, ...p2.items].map(r => r.id)).size, 23); assert.equal((await (await reader.request.get(endpoint(head, 3))).json()).items.length, 0);
+    assert.equal((await reader.request.get(endpoint() + '&head=' + head)).status(), 400); assert.equal((await reader.request.get(endpoint().replace(`headRepoId=${fork.id}`, 'headRepoId=999999'))).status(), 409);
+    checks.push('twenty-item pagination, empty page, duplicate queries and wrong source IDs behave without totals or partial pages');
+    const moved = await send(source, '/contents/later.txt', contributor, { branch: 'main', message: 'Advance review head', content: Buffer.from('later\n').toString('base64') }), nextHead = moved.commit.sha;
+    assert.equal((await reader.request.get(endpoint())).status(), 409);
+    const currentResponse = await reader.request.get(endpoint(nextHead)); assert.equal(currentResponse.status(), 200, await currentResponse.text()); const current = await currentResponse.json() as ForkPullReviews;
+    assert.equal(current.context.headSha, nextHead); assert.ok(current.items.every(r => r.commitSha === head && !r.headMatches));
+    snapshots.historicalReview = current.items.find(r => r.id === approve.id); snapshots.currentHead = nextHead;
+    checks.push('head advance rejects stale context while current listing retains old review commits without inferring stale or validity');
+    const pending = await send(root, native, contributor, { event: 'PENDING', body: 'HIDDEN-PENDING-REVIEW-SENTINEL', commit_id: nextHead });
+    const pendingPage = await reader.request.get(endpoint(nextHead, 2)); assert.equal(pendingPage.status(), 422); assert.ok(!(await pendingPage.text()).includes('SENTINEL'));
+    const before = await send(root, `${native}?page=2&limit=20`, contributor);
+    const blocked = await reader.request.post(`${pullRoot}/fork-reviews`, { headers: { Origin: portal, 'X-CSRF-Token': me.csrfToken }, data: { headRepoId: fork.id, base, head: nextHead, event: 'COMMENT', body: 'MUST-NOT-PUBLISH' } });
+    assert.equal(blocked.status(), 422); assert.equal((await send(root, `${native}/${pending.id}`, contributor)).state, 'PENDING');
+    const after = await send(root, `${native}?page=2&limit=20`, contributor); assert.deepEqual(after.map((r: any) => r.id), before.map((r: any) => r.id));
+    checks.push('pending page is wholly rejected and both enabled flags still cannot submit, publish a draft or add a review');
+    assert.equal((await reader.request.get(`${pullRoot}/reviews`)).status(), 422);
+    assert.equal((await reader.request.post(`${pullRoot}/merge`, { headers: { Origin: portal, 'X-CSRF-Token': me.csrfToken }, data: { method: 'merge', head: nextHead } })).status(), 403);
+    const ownerMe = await (await page.request.get(`${portal}/api/portal/v1/me`)).json();
+    assert.equal((await page.request.post(`${pullRoot}/merge`, { headers: { Origin: portal, 'X-CSRF-Token': ownerMe.csrfToken }, data: { method: 'merge', head: nextHead } })).status(), 422);
+    assert.equal((await send(root, '/branches/main', owner)).commit.id, base); assert.equal((await send(source, '/branches/main', contributor)).commit.id, nextHead); assert.equal((await send(root, `/pulls/${pull.number}`, contributor)).merged, false);
+    checks.push('legacy review and merge remain blocked; product reads preserve branch tips and open PR');
+    await service.setMember(contributor, fork, owner.user.login, null); const lostSource = await page.request.get(endpoint(nextHead)); assert.equal(lostSource.status(), 404); assert.ok(!(await lostSource.text()).includes('PRIVATE-REVIEW-SENTINEL'));
+    await service.setMember(owner, repo, contributor.user.login, null); assert.equal((await reader.request.get(endpoint(nextHead))).status(), 404); assert.equal((await adapter.repo(contributor, fork.id)).id, fork.id);
+    checks.push('source or target revocation denies next request and leaves retained Fork intact');
+    return `B portal Fork reviews: ${checks.length} real OAuth checks (dual reads, lifecycle, pagination, historical head, draft refusal and revocation; native writes NO_GO)`;
+  } finally {
+    await context.close(); writeFileSync(path.join(work, 'portal-fork-reviews-report.json'), JSON.stringify({ timestamp: new Date().toISOString(), isolated: true, realOAuth: true, realGitea: true, checks, snapshots, nativeWriteDecision: 'NO_GO', portalReviewWritesImplemented: false, bothFlagsEnabledToTestFailClosed: true, frontendImplemented: false, modelOrRunnerUsed: false }, null, 2));
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "notProductionData": true,
+  "unreadPage": {
+    "items": [
+      { "id": 71, "repoId": 10, "kind": "issue", "number": 4, "title": "Synthetic Issue", "state": "open", "unread": true, "updatedAt": "2026-11-07T00:00:00Z" },
+      { "id": 72, "repoId": 10, "kind": "pull", "number": 8, "title": "Synthetic PR", "state": "merged", "unread": true, "updatedAt": "2026-11-07T00:00:01Z" }
+    ],
+    "page": 1,
+    "hasMore": false
+  },
+  "emptyPage": { "items": [], "page": 2, "hasMore": false },
+  "reauthorization": { "error": { "code": "NOTIFICATION_REAUTH_REQUIRED", "message": "读取通知需要重新登录并明确授权通知只读权限。" } },
+  "hiddenOrRevoked": { "error": { "code": "NOT_FOUND", "message": "项目或文件不存在，或你没有访问权限。" } },
+  "changed": { "error": { "code": "NOTIFICATION_CONTEXT_CHANGED", "message": "通知或访问上下文已变化，请刷新后核对。" } },
+  "noTotalOrNativeUrls": true,
+  "notificationWriteApi": false
+}

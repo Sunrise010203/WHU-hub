@@ -1,0 +1,57 @@
+{
+  "scope": "Synthetic contract examples; not production data",
+  "prefix": "/api/portal/v1/repos/10",
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/subscription",
+      "status": 200,
+      "response": {
+        "state": "none"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/subscription",
+      "request": {
+        "state": "watching"
+      },
+      "status": 200,
+      "response": {
+        "state": "watching"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/subscription",
+      "status": 200,
+      "response": {
+        "state": "none"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/issues/1/subscription",
+      "status": 200,
+      "response": {
+        "subscribed": false
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/issues/1/subscription",
+      "status": 200,
+      "response": {
+        "subscribed": true
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/issues/1/subscription",
+      "status": 200,
+      "response": {
+        "subscribed": false
+      }
+    }
+  ]
+}

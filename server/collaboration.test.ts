@@ -96,7 +96,7 @@ const config = { giteaUrl: 'http://127.0.0.1:3180', clientId: 'client', clientSe
 const identity = { user: { id: 1, login: 'lin', name: '林' }, accessToken: 'user-token' };
 const repo = { id: 1, owner: 'lin', name: 'repo', description: '', visibility: 'private' as const, language: '', updatedAt: '', stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], permissions: { read: true, write: true, admin: true } };
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
-const upstreamPull = { number: 1, title: 'PR', body: '', state: 'open', user: { id: 1, login: 'lin' }, created_at: '', updated_at: '', head: { ref: 'develop', sha: head }, base: { ref: 'main', sha: base }, merged: false, mergeable: true };
+const upstreamPull = { number: 1, title: 'PR', body: '', state: 'open', user: { id: 1, login: 'lin' }, created_at: '', updated_at: '', head: { ref: 'develop', sha: head, repo: { id: 1 } }, base: { ref: 'main', sha: base, repo: { id: 1 } }, merged: false, mergeable: true };
 test('Gitea writes carry user credentials, safe merge options, exact scope and handle 204 and raw diff', async () => {
   const calls: Array<{ path: string; method: string; body?: Record<string, unknown> }> = [];
   const adapter = new GiteaAdapter(config, async (url, init) => {

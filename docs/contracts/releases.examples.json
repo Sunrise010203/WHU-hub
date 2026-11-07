@@ -1,0 +1,34 @@
+{
+  "kind": "SYNTHETIC_CONTRACT_EXAMPLES_NOT_PRODUCTION",
+  "featureFlagDefault": { "WEB_RELEASES_ENABLED": false },
+  "draftRequest": {
+    "tagName": "v1/设计",
+    "tagObjectSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "name": "演示版本",
+    "body": "合成说明\n\t不是生产数据\n",
+    "prerelease": false
+  },
+  "draftCreated201": {
+    "id": 101,
+    "name": "演示版本",
+    "body": "合成说明\n\t不是生产数据\n",
+    "draft": true,
+    "prerelease": false,
+    "author": { "id": 2, "login": "fixture-writer", "name": "合成成员" },
+    "tag": {
+      "name": "v1/设计",
+      "objectSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "emptyPublishedList200": { "items": [], "page": 1, "hasMore": false },
+  "annotatedTagObservation": {
+    "name": "v2/附注",
+    "objectSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "uncertain409": { "error": { "code": "RELEASE_WRITE_UNCERTAIN", "message": "草稿可能已创建，请重新读取核对，不要自动重试。" } },
+  "tagUnavailable409": { "error": { "code": "RELEASE_TAG_UNAVAILABLE", "message": "标签已不存在或不可验证，不返回部分页。" } },
+  "excluded": ["editing", "publishing", "deletion", "asset upload/download", "tag creation/movement/deletion"]
+}

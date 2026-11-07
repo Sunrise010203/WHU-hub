@@ -1,0 +1,397 @@
+{
+  "date": "2026-11-06",
+  "scope": "TWO_STATE_WATCH_AND_ISSUE_SELF_SUBSCRIPTIONS_6_ENDPOINTS",
+  "status": "IMPLEMENTED_ISOLATED_VERIFIED_REVIEW_PENDING",
+  "approval": "User explicitly approved two-state Watch plus Issue self subscriptions with 可以 按这个方案进行. Historical three-state NO_GO is not rewritten.",
+  "deliveredEndpoints": 6,
+  "productImplemented": true,
+  "frontendImplemented": false,
+  "productionEnabled": false,
+  "bOverallComplete": false,
+  "f10OverallComplete": false,
+  "independentReview": {
+    "A": "PENDING",
+    "C": "PENDING"
+  },
+  "approvedDesign": "docs/superpowers/specs/2026-11-06-subscriptions-v2-design.md",
+  "implementationPlan": "docs/plans/2026-11-06-subscriptions-v2-backend.md",
+  "finalFixture": ".runtime/phase2-isolated-1793962540044",
+  "nativeVersion": "28.2.0",
+  "verification": {
+    "serviceBaseline": {
+      "passed": 244,
+      "failed": 0,
+      "skipped": 0
+    },
+    "serviceFinal": {
+      "passed": 277,
+      "failed": 0,
+      "skipped": 0,
+      "newSubscriptionTests": 33,
+      "command": "npm test",
+      "log": "server-tests-frozen.log"
+    },
+    "auxiliaryFinal": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "existingForkSyncLabelHelpers": 21,
+      "historicalSubscriptionProbeAssertions": 7,
+      "log": "auxiliary-tests-frozen.log"
+    },
+    "build": {
+      "status": "PASS",
+      "command": "npm run build",
+      "includes": [
+        "tsc --noEmit including scripts",
+        "vite build"
+      ],
+      "log": "build-frozen.log"
+    },
+    "completeIntegration": {
+      "status": "PASS",
+      "command": "npm run verify:collaboration",
+      "passedGroups": 26,
+      "existingGroupsPreserved": 24,
+      "largeDiffFixtureFiles": 1006,
+      "nativeNewSubgroups": 4,
+      "realOAuthNewSubgroups": 6,
+      "subgroupsAreInternalTo26": true,
+      "log": "full-integration-frozen.log"
+    },
+    "independent43TestBrowserSuite": {
+      "status": "NOT_RUN",
+      "reason": "Fixed output locations would overwrite historical screenshots/evidence; existing UI plus real OAuth ran in the full isolated harness."
+    },
+    "realModelsOSVRunnerOrProjectExecution": false,
+    "modelOSVAndVerifier": "FIXTURE_MOCKS_ONLY"
+  },
+  "native": {
+    "completed": true,
+    "decision": "GO",
+    "checks": [
+      "two-state read-only member Watch and exact absent404 body; owner unchanged",
+      "Issue self subscribe201/unsubscribe201 and repeated200 preserve owner",
+      "archived repositories retain read-only personal preferences without content changes",
+      "revocation denies all six operations; absent and revoked404 need independent authorization"
+    ],
+    "observations": {
+      "version": "28.2.0",
+      "memberPermissions": {
+        "read": true,
+        "write": false,
+        "admin": false
+      },
+      "absentWatch": {
+        "status": 404,
+        "data": {
+          "message": "not found",
+          "url": "http://127.0.0.1:4580/api/swagger"
+        }
+      },
+      "revoked": [
+        {
+          "method": "GET",
+          "status": 404,
+          "message": "not found"
+        },
+        {
+          "method": "PUT",
+          "status": 404,
+          "message": "not found"
+        },
+        {
+          "method": "DELETE",
+          "status": 404,
+          "message": "not found"
+        },
+        {
+          "method": "GET",
+          "status": 404,
+          "message": "not found"
+        },
+        {
+          "method": "PUT",
+          "status": 404,
+          "message": "not found"
+        },
+        {
+          "method": "DELETE",
+          "status": 404,
+          "message": "not found"
+        }
+      ],
+      "absentAndRevokedShareMessage": true
+    },
+    "scopes": [
+      "write:user",
+      "write:repository",
+      "write:issue",
+      "read:organization"
+    ],
+    "scope": "SUBSCRIPTIONS_V2_NATIVE_ONLY",
+    "productionEnabled": false
+  },
+  "portalOAuth": {
+    "completed": true,
+    "realOAuth": true,
+    "realGitea": true,
+    "checks": [
+      "three Watch endpoints with true OAuth read-only member, exact none404 decoding, repeat operations and owner isolation",
+      "three Issue subscription endpoints with first201/repeat200 native writes, verified readbacks and owner isolation",
+      "anonymous, CSRF, other-user fields, ignored state, unknown query and foreign repository are rejected",
+      "real native PR aliases are refused on all three Issue subscription routes",
+      "archived repository personal changes succeed without changing Issue content or owner preferences",
+      "revoked OAuth identity is denied every next subscription operation, including Watch GET instead of fake none"
+    ],
+    "ids": {
+      "repoId": 31,
+      "number": 1,
+      "pullNumber": 2
+    },
+    "endpointCount": 6,
+    "productionEnabled": false,
+    "frontendImplemented": false,
+    "modelOrRunnerUsed": false
+  },
+  "completeIntegration": {
+    "passed": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+      "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+      "B fixed Fork Diff: 6 native capability checks (full-SHA three-dot semantics, binary markers, immutable bytes, completeness and revocation)",
+      "B Fork reviews: 8 native capability checks; read=GO, write=NO_GO (no portal review writes)",
+      "B issue metadata native contracts: 4 groups; bounded labels/assignees/milestones GO",
+      "B two-state subscriptions: 4 native groups GO; old ignored-state NO_GO unchanged",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+      "B portal Forks: 11 real OAuth checks (private Fork/readiness, names/races, dual-repo PR, strict consumers, metadata audit and revocation; NO UI/sync/delete/automatic merge)",
+      "B portal fixed Fork Diff: 6 real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)",
+      "B portal Fork reviews: 8 real OAuth checks (dual reads, lifecycle, pagination, historical head, draft refusal and revocation; native writes NO_GO)",
+      "B issue metadata: 8 real OAuth groups covering all 14 endpoints",
+      "B two-state subscriptions: 6 real OAuth groups covering six endpoints",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ],
+    "giteaPort": 4580,
+    "isolated": true,
+    "scope": "COMPLETE_INTEGRATION"
+  },
+  "testedSourceSha256": {
+    "server/subscriptions.ts": "76dd40a957e16576fe54500fe7801224e213ae4e5f3b0fdeb004779ad74e65ce",
+    "server/subscription-routes.ts": "a25428ec8fcd6bfd1b682aaab323fb715886c126efabc7f2ba822d851723d454",
+    "server/subscriptions.test.ts": "1527edb030d63f9de1d7d930c58845b11fb0881d12190bd08f8cbf7b526d42e1",
+    "server/gitea.ts": "59acfd4f8844c677bcda3c27a70021c5a609a74888a7a86f2568ef01e094ff21",
+    "server/app.ts": "ade3f04990b8438114880cf6db5de3230f4eb4ab5b71c82c6dfa0266a823b60c",
+    "shared/contracts.ts": "a8f63d859436247101d66e2ea9398665ac5d0f6c0bd30a5d0c5d449d61d29cdb",
+    ".env.example": "fd3117aed0e6d0eb957d42ff92f2d316ea8f73d895c94f266b8a3ef56d8e5fd2",
+    "scripts/verify-subscription-v2-capabilities.ts": "877d83333c9c5e029e76ab92c5c533bdcf4fe49f3e800eff46d6d573c0904fe0",
+    "scripts/verify-subscriptions.ts": "157a98f504fa29b125af32add150465d8eee30dfd4d3edfa11b06fbefb036de2",
+    "scripts/verify-collaboration.ts": "67456bf33cdf82e90c84f21813f4843c28b8e7a585b2cc7bc7f5fad24dcd464e"
+  },
+  "integrity": {
+    "baselineFiles": 348,
+    "expectedBaselineChanges": [
+      ".env.example",
+      "docs/API.md",
+      "docs/backend-b-completion-ledger.md",
+      "scripts/verify-collaboration.ts",
+      "server/app.ts",
+      "server/gitea.ts",
+      "shared/contracts.ts"
+    ],
+    "testedSourceFiles": 10,
+    "testedSourceHashesMatch": true,
+    "historicalEvidenceUnchanged": 19,
+    "historicalScreenshotsUnchanged": 186,
+    "default24GroupHarnessPreservation": {
+      "oldDefault24GroupsPreserved": true,
+      "comparison": "EXACT_BASELINE_SHA256_AFTER_REVERSING_ONLY_THIS_BATCH_ADDITIONS",
+      "baselineSha256": "094085295b6e4e6c99a698df3daeb5d1e84e584afb2ef7510751e8cb69d85851"
+    },
+    "ports": {
+      "checkedPorts": [
+        4180,
+        4480,
+        4580
+      ],
+      "listenersAfterCleanup": []
+    }
+  },
+  "history": [
+    {
+      "fixture": ".runtime/phase2-isolated-1793961029468",
+      "status": "INCOMPLETE_PROBE_EXPECTATION_ERROR",
+      "reason": "Probe initially expected absent and revoked Watch404 messages to differ; both are not found. Corrected only the probe and validated independent repository authorization in a fresh fixture.",
+      "log": "native-gate.log"
+    },
+    {
+      "fixture": ".runtime/phase2-isolated-1793961097887",
+      "status": "QUICK_NATIVE_4_GROUP_GO",
+      "log": "native-gate-confirmed.log"
+    },
+    {
+      "fixture": ".runtime/phase2-isolated-1793961511655",
+      "status": "FIRST_FULL_26_GROUP_PASS_SUPERSEDED",
+      "reason": "Later found Fastify ignores GET body parsing; added a failing regression, explicit header rejection and a real OAuth negative check, then reran all tests/build/full integration on frozen final sources.",
+      "log": "full-integration-final.log"
+    },
+    {
+      "fixture": ".runtime/phase2-isolated-1793962540044",
+      "status": "FINAL_FROZEN_SOURCE_26_GROUP_PASS",
+      "log": "full-integration-frozen.log"
+    }
+  ],
+  "developmentFailuresPreserved": [
+    {
+      "log": "service-red.log",
+      "reason": "Expected missing-implementation failure before product code."
+    },
+    {
+      "log": "service-first.log",
+      "reason": "Final-revocation fixture accidentally denied the native write itself; changed fixture to simulate a successful write followed by revocation, not product authorization bypass."
+    },
+    {
+      "log": "build-first.log",
+      "reason": "Test payload unknown type selected the wrong Fastify inject overload; corrected test fixture typing."
+    },
+    {
+      "log": "get-body-red.log",
+      "reason": "Actual GET body was ignored by Fastify parsing and accepted; fixed route header rejection, tested 33 service cases and final OAuth GET-with-body rejection."
+    }
+  ],
+  "artifacts": {
+    "externalDirectory": "E:/WHU-hub/review-20261106-b-subscriptions-v2",
+    "reports": {
+      "final-integrity.json": {
+        "sha256": "b22810628b3c2f184d18e4aa9cd0ec632ca2fd3cf7b85488b60a659bc49132c0"
+      },
+      "final-port-check.json": {
+        "sha256": "e5e34485d8372f7a560f9517532c360b2cd555a7de86e3231098859be1b750b8"
+      },
+      "final-portal-subscriptions-v2-report.json": {
+        "sha256": "5dc6317b05c1893ea4d7aa284a35fa6d7f70f0ac6e0a65949e8555b72583f6c6"
+      },
+      "final-report.json": {
+        "sha256": "369a43465142ed166f3aebe33684cd7bbb79002a9e442572784d237326d32128"
+      },
+      "final-subscription-v2-capabilities.json": {
+        "sha256": "b67d13f9a77eed0aa4ebeec6afd656d676190000de0799e7849c8b45aa2b56c8"
+      },
+      "first-full-portal-subscriptions-v2-report.json": {
+        "sha256": "5dc6317b05c1893ea4d7aa284a35fa6d7f70f0ac6e0a65949e8555b72583f6c6"
+      },
+      "first-full-report.json": {
+        "sha256": "369a43465142ed166f3aebe33684cd7bbb79002a9e442572784d237326d32128"
+      },
+      "first-full-subscription-v2-capabilities.json": {
+        "sha256": "b67d13f9a77eed0aa4ebeec6afd656d676190000de0799e7849c8b45aa2b56c8"
+      },
+      "harness-preservation.json": {
+        "sha256": "636d5ec491f3961720f57c3ad12ae2e0c8fd2030f4726e408cbe02fd91d9e14b"
+      },
+      "integrity-before-integration-completion.json": {
+        "sha256": "b41a3dba1db47ec2bad5f5631a755464eb90f41beed0ee877023eccdc0ef3402"
+      },
+      "quick-confirmed-subscription-v2-capabilities.json": {
+        "sha256": "b67d13f9a77eed0aa4ebeec6afd656d676190000de0799e7849c8b45aa2b56c8"
+      },
+      "quick-first-subscription-v2-capabilities.json": {
+        "sha256": "74b8b80f54493b678cfa133758539bbd396a45fd28fe06a3f1ed762cd98578b4"
+      },
+      "tested-sources-first.json": {
+        "sha256": "a873a70d32177017abd835a746e2ac9c5a31748f259931a42a716ad1eae5a202"
+      },
+      "tested-sources.json": {
+        "sha256": "3f3721eb42bea13336f969b707edb0a9fa947b5f171259e9254074be2ef96cd1"
+      }
+    },
+    "logs": {
+      "auxiliary-tests-final.log": {
+        "sha256": "55473492a6cc4a1f1f8b87b5d35917a67ec3c68d63a1fcac37a5ba4d1782c973"
+      },
+      "auxiliary-tests-frozen.log": {
+        "sha256": "d906794d0d602f75d4199a92e65e41f7c03cfe668fde44893a4f6db425d69a4e"
+      },
+      "baseline-tests.log": {
+        "sha256": "e8b270f7931311a594c3dc77e819c3e6c7dba59ae8423c6f5cbe876f10adbf02"
+      },
+      "build-final.log": {
+        "sha256": "56951b0b813881732c5dfd9683d626a76ebeabd991e7514f398b80acb5b74634"
+      },
+      "build-first.log": {
+        "sha256": "f31c43b65a608a201b2bd9a18588280c47bc50608cbac775d4b30e1b32563127"
+      },
+      "build-frozen.log": {
+        "sha256": "bb63f7126ce9ac639720cc895db6674a4269a89b60e13cb5faaafac309e4c297"
+      },
+      "build-second.log": {
+        "sha256": "b6ca9186b8c58410e9a6247d63f005fdbd4564575cbce72810db97a0bf4b6c08"
+      },
+      "full-integration-final.log": {
+        "sha256": "44323cd284f5c9e2312e222e80c7249a1f703f98ddbfe32a9201c79190b2ebf7"
+      },
+      "full-integration-frozen.log": {
+        "sha256": "74befe7cedc7c42fe4bb3d18f711807e3bddc3475e068367ddc874b6896f50af"
+      },
+      "get-body-red.log": {
+        "sha256": "ec04fb6383c54b004393d199f1286acd99a2f671aa6136a2f8d9c593f6eaef65"
+      },
+      "native-gate-confirmed.log": {
+        "sha256": "71622d2140164bc281f74d2049065c0290fad2885096bbaaa58d31c06dc9d7dc"
+      },
+      "native-gate.log": {
+        "sha256": "afabe963fd7175a1e1bdafab274a9044cd531bcaff1da0a5a96863b77e7bbf3a"
+      },
+      "server-tests-final.log": {
+        "sha256": "177f7718298c2ef10e3325e164850541d44ec45c7aeea7cd38ad6dbd5ec57d17"
+      },
+      "server-tests-first.log": {
+        "sha256": "ed0d1b0fc254d105ac6bb508a2436120e433be420181f3d6630eeb0140bff5ee"
+      },
+      "server-tests-frozen.log": {
+        "sha256": "cecf4aae50483e26fbe82a8a58c77f99e3fb28952a7706ca35ae2fd2dbcfdd27"
+      },
+      "service-first.log": {
+        "sha256": "b9ef9251a955708f6885532d5c6742ae3982ade3742b0665fc02c261688b16b4"
+      },
+      "service-get-body-fixed.log": {
+        "sha256": "90d660ba3796fa4aeb332b9256bb1fdef79d34f9bd950a07e578760422a2fb33"
+      },
+      "service-red.log": {
+        "sha256": "1161f2545bf65b80543fe1884473a6b1a495595ff54133cc95ac81e7fe806d28"
+      },
+      "service-second.log": {
+        "sha256": "abc57d74dde7bf25274b7d1abaefc5948df89337677ba243eae10d907fd47a36"
+      }
+    }
+  },
+  "safety": {
+    "defaultFlag": "WEB_SUBSCRIPTIONS_ENABLED=false",
+    "existingMetadataFlagsRemainFalse": true,
+    "actualEnvReadOrEdited": false,
+    "oldCredentialsInstancesOrDatabasesUsed": false,
+    "productOAuthScopesExpanded": false,
+    "historicalEvidenceOrScreenshotsOverwritten": false,
+    "gitStagedCommittedOrPushed": false,
+    "deployed": false
+  },
+  "limitations": [
+    "Two-state Watch only; ignored input rejected. The historical ignored-write NO_GO remains unchanged.",
+    "Native absent and revoked Watch404 share the exact body; only the dedicated fixed Watch GET can preserve raw404, and none requires matching tested structure plus independent current identity/repository authorization before and after. Raw403 is never empty and ordinary request error handling is unchanged.",
+    "Native version28.2.0 and loopback isolated configuration tested; upstream/schema/ROOT_URL changes require revalidation before enabling.",
+    "Personal preference writes require read, not write, including archived repositories. No other-user subscription list or control is exposed.",
+    "No cross-request authorization/name/preference transaction or optimistic lock. One native mutation per request; uncertain outcomes may have executed, no automatic retry, compensation or claimed rollback.",
+    "No notification inbox, unread/read markers, mail/push/mention generation, ignored writing, custom preferences or frontend were delivered. F10 and B overall remain incomplete."
+  ]
+}

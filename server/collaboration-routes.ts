@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Member, RepoInput, RepoSettings, Repository, PullRequest } from '../shared/contracts';
 import { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
-import { DemoCollaboration, GiteaCollaboration, type Kind, type MergeMethod, type ReviewEvent } from './collaboration';
+import { DemoCollaboration, GiteaCollaboration, requireSameRepoPull, type Kind, type MergeMethod, type ReviewEvent } from './collaboration';
 import { PortalError, validCommit, validRef, type Identity } from './domain';
 
 const invalid = () => new PortalError(400, 'INVALID_COLLABORATION', '请求内容无效，请检查必填项、长度或分支。');
@@ -24,7 +24,7 @@ function repoInput(value: Record<string, unknown>): RepoInput {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name.endsWith('.git') || !['private', 'campus'].includes(String(value.visibility))) throw invalid();
   return { name, description, visibility: value.visibility as RepoInput['visibility'] };
 }
-export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, mergeGuard?: (identity: Identity, repo: Repository, sha: string, branch: string) => Promise<void>) {
+export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, mergeGuard?: (identity: Identity, repo: Repository, sha: string, branch: string) => Promise<void>, verifySession?: (request: FastifyRequest) => Promise<void>) {
   const service = adapter instanceof GiteaAdapter ? new GiteaCollaboration(adapter) : new DemoCollaboration(adapter);
   const root = '/api/portal/v1/repos', writes = { bodyLimit: 48 * 1024 };
   const params = (request: FastifyRequest) => request.params as Record<string, string>;
@@ -59,7 +59,9 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
     app.get(path, async request => {
       const { identity, repo } = await access(request), state = query(request).state || 'open';
       if (!['open', 'closed', 'all'].includes(state)) throw invalid();
-      return service.list(identity, repo, kind, state, page(request));
+      const result = await service.list(identity, repo, kind, state, page(request));
+      if (result.items.some(item => 'headRepoId' in item && item.headRepoId !== (item as PullRequest).baseRepoId)) await verifySession?.(request);
+      return result;
     });
     app.post(path, writes, async request => {
       const { identity, repo } = await access(request, kind === 'pulls' ? 'write' : undefined);
@@ -68,7 +70,11 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
       if (kind === 'pulls' && input.base === input.head) throw invalid();
       return service.open(identity, repo, kind, input);
     });
-    app.get(`${path}/:number`, async request => { const { identity, repo } = await access(request); return service.detail(identity, repo, kind, number(params(request).number)); });
+    app.get(`${path}/:number`, async request => {
+      const { identity, repo } = await access(request), item = await service.detail(identity, repo, kind, number(params(request).number));
+      if ('headRepoId' in item && item.headRepoId !== (item as PullRequest).baseRepoId) await verifySession?.(request);
+      return item;
+    });
     app.patch(`${path}/:number`, writes, async request => {
       const { identity, repo } = await access(request), index = number(params(request).number), value = body(request, ['state']);
       if (!['open', 'closed'].includes(String(value.state))) throw invalid();
@@ -99,6 +105,7 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
     const { identity, repo } = await access(request, 'write'), value = body(request, ['method', 'head']);
     if (!['merge', 'squash', 'rebase'].includes(String(value.method))) throw invalid();
     const pull = await service.detail(identity, repo, 'pulls', number(params(request).number)) as PullRequest;
+    requireSameRepoPull(pull, repo.id);
     if (mergeGuard) await mergeGuard(identity, repo, validCommit(value.head), pull.base);
     await service.merge(identity, repo, number(params(request).number), value.method as MergeMethod, validCommit(value.head));
     return { ok: true };

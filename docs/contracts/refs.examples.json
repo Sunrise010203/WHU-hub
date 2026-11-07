@@ -1,0 +1,44 @@
+{
+  "status": "IMPLEMENTED_OPT_IN_BACKEND",
+  "date": "2026-11-05",
+  "note": "Synthetic UI examples for implemented backend routes; POST defaults OFF and requires approved Gitea environment with WEB_REFS_ENABLED=true. SHA values are placeholders. No frontend, production or independent peer approval implied.",
+  "list": {
+    "method": "GET",
+    "path": "/api/portal/v1/repos/123/refs?kind=tag&page=1",
+    "status": 200,
+    "body": {
+      "items": [
+        { "kind": "tag", "name": "v0/baseline", "commitSha": "1111111111111111111111111111111111111111", "objectSha": "1111111111111111111111111111111111111111" },
+        { "kind": "tag", "name": "v1/设计", "commitSha": "1111111111111111111111111111111111111111", "objectSha": "2222222222222222222222222222222222222222" }
+      ],
+      "page": 1,
+      "hasMore": false
+    }
+  },
+  "resolve": {
+    "method": "GET",
+    "path": "/api/portal/v1/repos/123/refs/resolve?kind=branch&name=same-name",
+    "status": 200,
+    "body": { "kind": "branch", "name": "same-name", "commitSha": "3333333333333333333333333333333333333333", "objectSha": "3333333333333333333333333333333333333333" },
+    "note": "A tag named same-name may separately point at a different commit; always supply kind."
+  },
+  "create": {
+    "method": "POST",
+    "path": "/api/portal/v1/repos/123/refs",
+    "request": { "kind": "tag", "name": "v1.0.0", "baseBranch": "main", "baseSha": "1111111111111111111111111111111111111111", "message": "First internal version" },
+    "cases": [
+      { "name": "annotated-tag-created", "status": 201, "body": { "kind": "tag", "name": "v1.0.0", "baseSha": "1111111111111111111111111111111111111111", "commitSha": "1111111111111111111111111111111111111111", "objectSha": "2222222222222222222222222222222222222222" } },
+      { "name": "invalid-input", "status": 400, "body": { "error": { "code": "INVALID_REF_REQUEST", "message": "版本参数或名称无效。" } } },
+      { "name": "login-required", "status": 401, "body": { "error": { "code": "LOGIN_REQUIRED", "message": "请先登录。" } } },
+      { "name": "read-only", "status": 403, "body": { "error": { "code": "INSUFFICIENT_PERMISSION", "message": "此操作需要项目写入权限。" } } },
+      { "name": "revoked-or-missing", "status": 404, "body": { "error": { "code": "NOT_FOUND", "message": "项目不存在或无权访问。" } } },
+      { "name": "stale-base", "status": 409, "body": { "error": { "code": "STALE_BASE", "message": "基线版本已变化，请刷新并重新确认。" } } },
+      { "name": "existing-name", "status": 409, "body": { "error": { "code": "REF_EXISTS", "message": "该类型的版本名称已存在，请先核对。" } } },
+      { "name": "explicit-conflict", "status": 409, "body": { "error": { "code": "REF_CONFLICT", "message": "版本创建冲突，请核对目标。" } } },
+      { "name": "body-limit", "status": 413, "body": { "error": { "code": "INVALID_REQUEST", "message": "请求内容超过限制。" } } },
+      { "name": "unsupported-target", "status": 422, "body": { "error": { "code": "UNSUPPORTED_REF", "message": "不支持此仓库状态或版本对象。" } } },
+      { "name": "default-off-or-demo", "status": 503, "body": { "error": { "code": "REF_WRITE_DISABLED", "message": "当前环境未开放版本创建。" } } },
+      { "name": "create-outcome-unknown", "status": 503, "body": { "error": { "code": "WRITE_OUTCOME_UNKNOWN", "message": "请核对同一目标，不要自动重试、更名重发或清理。" } } }
+    ]
+  }
+}

@@ -3,20 +3,27 @@ import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, validP
 
 export const OAUTH_SCOPES = ['write:user', 'write:repository', 'write:issue', 'read:organization'] as const;
 export const OAUTH_SCOPE_STRING = OAUTH_SCOPES.join(' ');
-export function validateScopes(scope: unknown): void {
+export function validateScopes(scope: unknown, expected: readonly string[] = OAUTH_SCOPES): void {
   const values = typeof scope === 'string' ? scope.trim().split(/\s+/) : [];
-  if (values.length !== OAUTH_SCOPES.length || new Set(values).size !== OAUTH_SCOPES.length || values.some(s => !OAUTH_SCOPES.includes(s as typeof OAUTH_SCOPES[number]))) {
+  if (values.length !== expected.length || new Set(values).size !== expected.length || values.some(s => !expected.includes(s))) {
     throw new PortalError(502, 'UNSAFE_OAUTH_SCOPE', 'Gitea 未确认所需的协作授权范围，登录已停止。请重新授权并检查 OAuth 配置。');
   }
 }
 export interface GiteaConfig { giteaUrl: string; clientId: string; clientSecret: string; portalOrigin: string }
-type GiteaRepo = { id: number; owner: { login: string }; name: string; description?: string; private: boolean; language?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
+type GiteaRepo = { id: number; owner: { id?: number; login: string }; name: string; description?: string; private: boolean; language?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_pull_requests?: boolean; has_releases?: boolean; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
 interface GiteaContent { name: string; path: string; type: string; size: number; sha: string }
 const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
 export class GiteaAdapter implements RepositoryAdapter {
   constructor(readonly config: GiteaConfig, private fetcher: typeof fetch = fetch) {}
   private address(path: string) { return `${this.config.giteaUrl}${path}`; }
-  async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers }> {
+  async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers; status: number }> {
+    return this.requestUpstream<T>(path, identity, init, format);
+  }
+  // Only this fixed GET can return a raw404 candidate;403 and all ordinary requests still fail closed.
+  async readRepositoryWatch(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>) {
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/subscription`, identity, {}, 'json', true);
+  }
+  private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false): Promise<{ data: T; headers: Headers; status: number }> {
     try {
       const headers = new Headers(init.headers);
       headers.set('Accept', format === 'json' ? 'application/json' : format === 'text' ? 'text/plain' : 'application/octet-stream');
@@ -24,11 +31,11 @@ export class GiteaAdapter implements RepositoryAdapter {
       const response = await this.fetcher(this.address(path), { ...init, headers, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
       if (response.status >= 300 && response.status < 400) throw new PortalError(502, 'UPSTREAM_REDIRECT', '代码服务返回了意外跳转，请检查服务地址。');
       if (response.status === 401) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
-      if ([403, 404].includes(response.status)) throw missing();
+      if (response.status === 403 || (response.status === 404 && !watchMissing)) throw missing();
       if (response.status === 429) throw new PortalError(503, 'UPSTREAM_BUSY', '代码服务暂时繁忙，请稍后重试。');
-      if ([405, 409].includes(response.status)) throw new PortalError(409, 'COLLABORATION_CONFLICT', '当前状态不允许此操作，可能存在冲突、检查未通过或分支保护。请刷新后检查。');
+      if ([405, 409].includes(response.status)) throw new PortalError(409, 'COLLABORATION_CONFLICT', '当前状态不允许此操作，可能存在冲突、检查未通过或分支保护。请刷新后检查。', response.status);
       if ([400, 422].includes(response.status)) throw new PortalError(422, 'UPSTREAM_VALIDATION', '代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。');
-      if (!response.ok) throw new PortalError(502, 'UPSTREAM_ERROR', '代码服务暂时无法完成请求，请稍后重试。');
+      if (!response.ok && !(watchMissing && response.status === 404)) throw new PortalError(502, 'UPSTREAM_ERROR', '代码服务暂时无法完成请求，请稍后重试。');
       // Bound the decoded body as well as the advertised size. No arbitrary URLs or redirects are followed.
       if (Number(response.headers.get('content-length')) > 4 * MAX_FILE_BYTES) { await response.body?.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
       const reader = response.body?.getReader();
@@ -42,27 +49,27 @@ export class GiteaAdapter implements RepositoryAdapter {
         }
       }
       const bytes = Buffer.concat(chunks), body = bytes.toString('utf8');
-      return { data: (format === 'bytes' ? bytes : format === 'text' ? body : body ? JSON.parse(body) : null) as T, headers: response.headers };
+      return { data: (format === 'bytes' ? bytes : format === 'text' ? body : body ? JSON.parse(body) : null) as T, headers: response.headers, status: response.status };
     } catch (error) {
       if (error instanceof PortalError) throw error;
       throw new PortalError(502, 'UPSTREAM_UNAVAILABLE', '暂时无法连接代码服务，请稍后重试。');
     }
   }
-  async exchange(code: string, verifier: string): Promise<Identity> {
+  async exchange(code: string, verifier: string, expected: readonly string[] = OAUTH_SCOPES): Promise<Identity> {
     // REQUIRE_SIGNIN_VIEW intentionally blocks anonymous API requests, including
     // /api/v1/version. Validate the returned grant, not an anonymous version probe.
     const body = new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: this.config.clientId, client_secret: this.config.clientSecret, redirect_uri: `${this.config.portalOrigin}/auth/callback` });
     const { data: token } = await this.request<{ access_token: string; expires_in: number; token_type: string; scope?: string }>('/login/oauth/access_token', undefined, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
     if (!token.access_token || token.token_type?.toLowerCase() !== 'bearer' || !Number.isFinite(token.expires_in) || token.expires_in <= 0) throw new PortalError(502, 'INVALID_OAUTH_TOKEN', '代码服务返回了无效的登录凭据。');
-    if (token.scope !== undefined) validateScopes(token.scope);
+    if (token.scope !== undefined) validateScopes(token.scope, expected);
     else {
       // Some versions omit scope in token response; introspection must affirm the actual scope.
       const credentials = Buffer.from(`${this.config.clientId}:${this.config.clientSecret}`).toString('base64');
       const { data } = await this.request<{ active: boolean; scope?: string }>('/login/oauth/introspect', undefined, { method: 'POST', headers: { Authorization: `Basic ${credentials}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: token.access_token, token_type_hint: 'access_token' }) });
       if (data.active !== true) throw new PortalError(401, 'SESSION_EXPIRED', '授权已失效，请重新登录。');
-      validateScopes(data.scope);
+      validateScopes(data.scope, expected);
     }
-    const identity: Identity = { user: { id: 0, login: '', name: '' }, accessToken: token.access_token, tokenExpiresAt: Date.now() + token.expires_in * 1000 };
+    const identity: Identity = { user: { id: 0, login: '', name: '' }, accessToken: token.access_token, tokenExpiresAt: Date.now() + token.expires_in * 1000, oauthScopes: [...expected] };
     identity.user = await this.currentUser(identity);
     return identity;
   }
@@ -75,13 +82,15 @@ export class GiteaAdapter implements RepositoryAdapter {
     return { id: data.id, login: data.login, name: data.full_name || data.login };
   }
   private mapRepo(data: GiteaRepo): Repository {
+    if (!data || !data.owner || typeof data.owner.login !== 'string' || !data.owner.login || Buffer.from(data.owner.login).toString('utf8') !== data.owner.login || typeof data.name !== 'string' || !data.name || Buffer.from(data.name).toString('utf8') !== data.name) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目名称或所有者。');
+    if (typeof data.private !== 'boolean') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目可见性。');
     return { id: data.id, owner: data.owner.login, name: data.name, description: data.description || '', visibility: data.private ? 'private' : 'campus', language: data.language || 'Text', updatedAt: data.updated_at || '', stars: data.stars_count || 0, defaultBranch: data.default_branch || 'main', htmlUrl: `${this.config.giteaUrl}/${encodeURIComponent(data.owner.login)}/${encodeURIComponent(data.name)}`, topics: data.topics || [], permissions: { read: true, write: data.permissions?.push === true, admin: data.permissions?.admin === true } };
   }
   async repo(identity: Identity, id: number): Promise<Repository> {
     // Revalidate authorization on every request; no application-level permission cache.
     const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
     if (data.permissions?.pull === false) throw missing();
-    return { ...this.mapRepo(data), empty: data.empty === true };
+    return { ...this.mapRepo(data), empty: data.empty === true, ownerId: data.owner.id, fork: data.fork, parentId: data.parent?.id, archived: data.archived, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases };
   }
   async list(identity: Identity, options: ListOptions) {
     const query = new URLSearchParams({ q: options.query, includeDesc: 'true', page: String(options.page), limit: String(options.limit), sort: 'updated', order: 'desc' });

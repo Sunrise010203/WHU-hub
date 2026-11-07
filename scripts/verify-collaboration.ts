@@ -14,6 +14,28 @@ import { createApp } from '../server/app';
 import { chromium } from '@playwright/test';
 import { verifySecurity } from './verify-security';
 import { verifyAgent } from './verify-agent';
+import { verifyRepositoryCapabilities } from './verify-repository-capabilities';
+import { verifyWebChanges } from './verify-web-changes';
+import { verifyRefCapabilities } from './verify-ref-capabilities';
+import { verifyRefs } from './verify-refs';
+import { verifyForkCapabilities } from './verify-fork-capabilities';
+import { verifyForks } from './verify-forks';
+import { verifyForkDiffCapabilities } from './verify-fork-diff-capabilities';
+import { verifyForkDiff } from './verify-fork-diff';
+import { verifyForkReviewCapabilities } from './verify-fork-review-capabilities';
+import { verifyForkReviews } from './verify-fork-reviews';
+import { verifyForkSyncCapabilities } from './verify-fork-sync-capabilities';
+import { verifyIssueLabelCapabilities } from './verify-issue-label-capabilities';
+import { verifyIssueLabelBoundaries } from './verify-issue-label-boundaries';
+import { verifyIssueMetadataCapabilities } from './verify-issue-metadata-capabilities';
+import { verifyIssueMetadata } from './verify-issue-metadata';
+import { verifySubscriptionCapabilities } from './verify-subscription-capabilities';
+import { verifySubscriptionV2Capabilities } from './verify-subscription-v2-capabilities';
+import { verifySubscriptions } from './verify-subscriptions';
+import { verifyReleaseCapabilities } from './verify-release-capabilities';
+import { verifyReleases } from './verify-releases';
+import { verifyNotificationCapabilities, NOTIFICATION_PROBE_SCOPES } from './verify-notification-capabilities';
+import { verifyOrganizationCapabilities } from './verify-organization-capabilities';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const exe = path.join(root, '.runtime/native-gitea/gitea-28.2.0-windows-amd64.exe');
@@ -35,12 +57,12 @@ function cli(args: string[]) {
 }
 cli(['migrate']);
 const passwords = new Map<string, string>();
-for (const login of ['sandbox-alice', 'sandbox-bob', 'sandbox-scanner']) {
+for (const login of ['sandbox-alice', 'sandbox-bob', 'sandbox-scanner', ...((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? ['sandbox-org-provisioner'] : [])]) {
   const password = randomBytes(24).toString('base64url') + 'Aa1!'; passwords.set(login, password);
   cli(['admin', 'user', 'create', '--username', login, '--password', password, '--email', `${login}@example.invalid`, '--must-change-password=false']);
 }
-function identity(login: string, scopes: readonly string[] = OAUTH_SCOPES): Identity {
-  const accessToken = cli(['admin', 'user', 'generate-access-token', '--username', login, '--token-name', 'isolated-verifier', '--scopes', scopes.join(','), '--raw']).split(/\r?\n/).at(-1)!;
+function identity(login: string, scopes: readonly string[] = OAUTH_SCOPES, tokenName = 'isolated-verifier'): Identity {
+  const accessToken = cli(['admin', 'user', 'generate-access-token', '--username', login, '--token-name', tokenName, '--scopes', scopes.join(','), '--raw']).split(/\r?\n/).at(-1)!;
   return { user: { id: 0, login, name: login }, accessToken };
 }
 const alice = identity('sandbox-alice'), bob = identity('sandbox-bob');
@@ -55,6 +77,35 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
+  if ((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal'))) {
+    const provisioner = identity('sandbox-org-provisioner', ['write:user', 'write:repository', 'write:issue', 'write:organization'], 'isolated-org-read-fixture-provisioner');
+    provisioner.user = await adapter.currentUser(provisioner);
+    const outsider = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-org-read-outsider'); outsider.user = await adapter.currentUser(outsider);
+    report.push(await verifyOrganizationCapabilities(adapter, alice, bob, outsider, provisioner, passwords, work, process.argv.includes('--organizations-portal')));
+  } else if (process.argv.includes('--notifications-gate') || process.argv.includes('--notifications-portal')) {
+    const ownerRead = identity(alice.user.login, NOTIFICATION_PROBE_SCOPES, 'isolated-notification-read');
+    const memberRead = identity(bob.user.login, NOTIFICATION_PROBE_SCOPES, 'isolated-notification-read');
+    report.push(await verifyNotificationCapabilities(adapter, service, alice, bob, ownerRead, memberRead, passwords, work, process.argv.includes('--notifications-portal')));
+  } else if (process.argv.includes('--releases-gate')) {
+    report.push(await verifyReleaseCapabilities(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--subscriptions-v2-gate')) {
+    report.push(await verifySubscriptionV2Capabilities(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--subscriptions-gate')) {
+    report.push(await verifySubscriptionCapabilities(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-metadata-gate')) {
+    report.push(await verifyIssueMetadataCapabilities(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-label-boundaries')) {
+    const provisioner = identity(alice.user.login, ['write:user', 'write:repository', 'write:issue', 'write:organization'], 'isolated-org-provisioner');
+    provisioner.user = alice.user;
+    report.push(await verifyIssueLabelBoundaries(adapter, service, alice, bob, provisioner, work));
+  } else if (process.argv.includes('--issue-label-gate')) {
+    report.push(await verifyIssueLabelCapabilities(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--fork-sync-gate')) {
+    report.push(await verifyForkSyncCapabilities(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--fork-review-gate')) {
+    scanner.user = await adapter.currentUser(scanner);
+    report.push(await verifyForkReviewCapabilities(adapter, service, alice, bob, scanner, work));
+  } else {
   const repo = await service.create(alice, { name: 'isolated-phase2', description: '新建隔离数据，仅验证协作', visibility: 'private' });
   const schemaResponse = await fetch(`${origin}/swagger.v1.json`);
   if (schemaResponse.ok) writeFileSync(path.join(work, 'swagger.json'), await schemaResponse.text());
@@ -122,8 +173,18 @@ try {
   await seed('/branches', { new_branch_name: 'ai-review', old_branch_name: 'main' });
   await seed('/contents/ai-context.ts', { branch: 'ai-review', message: 'AI fixture source', content: Buffer.from('export const phaseThree = 3;\n').toString('base64') });
   const aiPull = await service.open(alice, repo, 'pulls', { title: 'Phase three real AI context', body: 'AI integration fixture', base: 'main', head: 'ai-review' }) as PullRequest;
+  report.push(await verifyRepositoryCapabilities(adapter, service, alice, bob, work));
+  report.push(await verifyRefCapabilities(adapter, service, alice, bob, work));
+  report.push(await verifyForkCapabilities(adapter, service, alice, bob, scanner, work));
+  report.push(await verifyForkDiffCapabilities(adapter, service, alice, bob, work));
+  scanner.user = await adapter.currentUser(scanner);
+  report.push(await verifyForkReviewCapabilities(adapter, service, alice, bob, scanner, work));
+  report.push(await verifyIssueMetadataCapabilities(adapter, service, alice, bob, work));
+  report.push(await verifySubscriptionV2Capabilities(adapter, service, alice, bob, work));
+  report.push(await verifyReleaseCapabilities(adapter, service, alice, bob, work, true));
   const securityRepo = await service.create(alice, { name: 'isolated-phase4', description: 'Disposable security test', visibility: 'private' });
   const agentRepo = await service.create(alice, { name: 'isolated-phase5', description: 'Disposable agent test; mock verification only', visibility: 'private' });
+  const webRepo = await service.create(alice, { name: 'isolated-web-changes', description: 'Disposable real portal web-write test', visibility: 'private' });
   await service.setMember(alice, securityRepo, scanner.user.login, 'write');
   await step('real OAuth + exact scopes + portal UI create/Issue/comment/history', async () => {
     const portalOrigin = 'http://127.0.0.1:4480';
@@ -131,6 +192,7 @@ try {
     const contexts: Array<Record<string, any>> = [];
     const portal = await createApp({ fetch: async (url, init) => {
       const result = await fetch(url, init);
+      if (result.status >= 400 && init?.method === 'POST' && String(url).includes('/isolated-web-changes/')) console.log('Web fixture native write status:', new URL(String(url)).pathname, result.status);
       if (result.status >= 400 && String(url).includes('/isolated-phase5/')) console.log('Agent fixture upstream diagnostic:', init?.method || 'GET', new URL(String(url)).pathname, result.status, (await result.clone().json().catch(() => ({}))).message);
       return result;
     }, verifierFetch: async (url, init) => {
@@ -151,7 +213,7 @@ try {
       const data = JSON.parse(JSON.parse(sent).messages[1].content); contexts.push(data);
       if (data.allowedPaths) return Response.json({ choices: [{ message: { content: JSON.stringify({ summary: '隔离模拟多文件提案；验证器也是显式模拟。', changes: [{ path: 'src/value.js', content: 'export const value = 2;\n' }, { path: 'src/extra.js', content: 'export const extra = true;\n' }, { path: 'old.txt', content: null }] }) } }] });
       return Response.json({ choices: [{ message: { content: '## 隔离模拟分析\n真实 Gitea 上下文，模型响应为模拟，需人工核验。' } }] });
-    }, env: { MODE: 'gitea', HOST: '127.0.0.1', PORT: '4480', PORTAL_ORIGIN: portalOrigin, GITEA_URL: origin, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, NODE_ENV: 'test', AI_BASE_URL: 'https://mock.invalid/v1', AI_MODEL: 'isolated-mock-only', AI_API_KEY: 'isolated-fake-key', SECURITY_DB_PATH: path.join(work, 'security.sqlite'), AUTOMATION_TOKEN: scanner.accessToken, AUTOMATION_WEBHOOK_SECRET: randomBytes(32).toString('hex'), AUTOMATION_REPO_IDS: String(securityRepo.id), SECURITY_OSV_ENABLED: 'true', AGENT_ENABLED: 'true', AGENT_DB_PATH: path.join(work, 'agent.sqlite'), AGENT_ENCRYPTION_KEY: randomBytes(32).toString('hex'), AGENT_VERIFIER_URL: 'https://sandbox.invalid/verify', AGENT_VERIFIER_TOKEN: randomBytes(32).toString('hex') } });
+    }, env: { MODE: 'gitea', HOST: '127.0.0.1', PORT: '4480', PORTAL_ORIGIN: portalOrigin, GITEA_URL: origin, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, NODE_ENV: 'test', WEB_WRITE_ENABLED: 'true', WEB_REFS_ENABLED: 'true', WEB_FORKS_ENABLED: 'true', WEB_FORK_DIFF_ENABLED: 'true', WEB_FORK_REVIEWS_ENABLED: 'true', WEB_FORK_REVIEW_WRITE_ENABLED: 'true', WEB_ISSUE_LABELS_ENABLED: 'true', WEB_ISSUE_ASSIGNEES_ENABLED: 'true', WEB_ISSUE_MILESTONES_ENABLED: 'true', WEB_SUBSCRIPTIONS_ENABLED: 'true', WEB_RELEASES_ENABLED: 'true', AI_BASE_URL: 'https://mock.invalid/v1', AI_MODEL: 'isolated-mock-only', AI_API_KEY: 'isolated-fake-key', SECURITY_DB_PATH: path.join(work, 'security.sqlite'), AUTOMATION_TOKEN: scanner.accessToken, AUTOMATION_WEBHOOK_SECRET: randomBytes(32).toString('hex'), AUTOMATION_REPO_IDS: String(securityRepo.id), SECURITY_OSV_ENABLED: 'true', AGENT_ENABLED: 'true', AGENT_DB_PATH: path.join(work, 'agent.sqlite'), AGENT_ENCRYPTION_KEY: randomBytes(32).toString('hex'), AGENT_VERIFIER_URL: 'https://sandbox.invalid/verify', AGENT_VERIFIER_TOKEN: randomBytes(32).toString('hex') } });
     let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
     try {
       await portal.listen({ host: '127.0.0.1', port: 4480 });
@@ -218,6 +280,14 @@ try {
       await page.getByRole('link', { name: '提交历史', exact: true }).click();
       await page.locator('.collab-list a').first().waitFor();
       assert.ok(page.url().startsWith(portalOrigin));
+      report.push(await verifyWebChanges(page, portalOrigin, webRepo, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+      report.push(await verifyRefs(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+      report.push(await verifyForks(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+      report.push(await verifyForkDiff(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+      report.push(await verifyForkReviews(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+      report.push(await verifyIssueMetadata(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+      report.push(await verifySubscriptions(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+      report.push(await verifyReleases(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
       report.push(await verifySecurity(page, portalOrigin, securityRepo, adapter, service, alice, work));
       // Shared per-user AI/verification budget: let the phase3 fixture window expire.
       await new Promise(resolve => setTimeout(resolve, 61_000));
@@ -226,8 +296,9 @@ try {
       await page.getByRole('link', { name: '登录代码平台', exact: true }).waitFor();
     } finally { await browser?.close(); await portal.close(); }
   });
-  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true }, null, 2));
-  console.log(`隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
+  }
+  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
+  console.log(((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
 } finally {
   // Only the child created above is stopped. Existing portal/Gitea processes are untouched.
   child.kill();

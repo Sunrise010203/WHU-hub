@@ -28,11 +28,23 @@ const pageSize = 20;
 const pageOf = <T>(items: T[], page: number): PageResult<T> => ({ items, page, hasMore: items.length === pageSize });
 type UpUser = { id: number; login: string; full_name?: string };
 type UpIssue = { number: number; title: string; body?: string; state: string; user: UpUser; created_at: string; updated_at: string; pull_request?: unknown };
-type UpPull = UpIssue & { base: { ref: string; sha: string }; head: { ref: string; sha: string }; merged: boolean; mergeable?: boolean };
+type UpPull = UpIssue & { base: { ref: string; sha: string; repo?: { id: number }; repo_id?: number }; head: { ref: string; sha: string; repo?: { id: number }; repo_id?: number }; merged: boolean; mergeable?: boolean };
 type UpComment = { id: number; body?: string; user: UpUser; created_at?: string; submitted_at?: string; state?: string; commit_id?: string };
 const user = (u: UpUser): User => ({ id: u.id, login: u.login, name: u.full_name || u.login });
 const issue = (x: UpIssue): Discussion => ({ number: x.number, title: x.title, body: x.body || '', state: x.state === 'open' ? 'open' : 'closed', author: user(x.user), createdAt: x.created_at, updatedAt: x.updated_at });
-const pull = (x: UpPull): PullRequest => ({ ...issue(x), base: x.base.ref, head: x.head.ref, baseSha: x.base.sha, headSha: x.head.sha, merged: x.merged, mergeable: typeof x.mergeable === 'boolean' ? x.mergeable : null });
+export function mapPull(raw: unknown): PullRequest {
+  const invalid = () => new PortalError(502, 'INVALID_PULL_RESPONSE', '代码服务返回了无效的 PR 身份或版本。');
+  const id = (value: unknown): number => { if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) throw invalid(); return value; };
+  const x = raw as UpPull;
+  const repoId = (ref: UpPull['base']) => { const value = id(ref?.repo?.id ?? ref?.repo_id); if (ref?.repo_id !== undefined && id(ref.repo_id) !== value) throw invalid(); return value; };
+  if (!x || typeof x.title !== 'string' || x.body !== undefined && typeof x.body !== 'string' || typeof x.user?.login !== 'string' || typeof x.base?.ref !== 'string' || typeof x.head?.ref !== 'string' || !['open', 'closed'].includes(x.state) || typeof x.merged !== 'boolean') throw invalid();
+  let baseSha: string, headSha: string; try { baseSha = validCommit(x.base.sha); headSha = validCommit(x.head.sha); } catch { throw invalid(); }
+  id(x.number); id(x.user.id);
+  return { ...issue(x), baseRepoId: repoId(x.base), headRepoId: repoId(x.head), base: x.base.ref, head: x.head.ref, baseSha, headSha, merged: x.merged, mergeable: typeof x.mergeable === 'boolean' ? x.mergeable : null };
+}
+export function requireSameRepoPull(pull: PullRequest, id: number): void {
+  if (pull.baseRepoId !== id || pull.headRepoId !== id) throw new PortalError(422, 'UNSUPPORTED_FORK_PULL', '跨 Fork PR 的 Diff、审核、合并及 AI 上下文尚未安全适配，请使用原生代码服务。');
+}
 const comment = (x: UpComment): Comment => ({ id: x.id, body: x.body || '', author: user(x.user), createdAt: x.created_at || x.submitted_at || '' });
 const review = (x: UpComment): Review => ({ ...comment(x), state: x.state || '', commitSha: x.commit_id || '' });
 const conflict = () => new PortalError(409, 'STALE_PULL', 'PR 已变化或当前不能合并，请刷新并重新检查差异与审核结果。');
@@ -46,6 +58,16 @@ export class GiteaCollaboration implements Collaboration {
   private path(repo: Repository) { return `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`; }
   private async send<T>(identity: Identity, path: string, method = 'GET', data?: unknown) {
     return (await this.adapter.request<T>(path, identity, { method, ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) })).data;
+  }
+  private async checkedPull(identity: Identity, repo: Repository, raw: unknown): Promise<PullRequest> {
+    const value = mapPull(raw);
+    if (value.baseRepoId !== repo.id) throw new PortalError(502, 'INVALID_PULL_RESPONSE', 'PR 目标仓库身份不一致。');
+    if (value.headRepoId !== repo.id) {
+      const source = await this.adapter.repo(identity, value.headRepoId), target = await this.adapter.repo(identity, repo.id), latest = await this.adapter.repo(identity, value.headRepoId);
+      if (!source.permissions.read || !latest.permissions.read || !target.permissions.read) throw missing();
+      if (source.id !== value.headRepoId || latest.id !== source.id || source.owner !== latest.owner || source.name !== latest.name || target.id !== repo.id || target.owner !== repo.owner || target.name !== repo.name) throw conflict();
+    }
+    return value;
   }
   async create(identity: Identity, input: RepoInput) {
     const data = await this.send<{ id: number }>(identity, '/api/v1/user/repos', 'POST', { name: input.name, description: input.description, private: input.visibility === 'private', auto_init: true, default_branch: 'main' });
@@ -73,20 +95,22 @@ export class GiteaCollaboration implements Collaboration {
   }
   async list(identity: Identity, repo: Repository, kind: Kind, state: string, page: number) {
     const data = await this.send<UpPull[]>(identity, `${this.path(repo)}/${kind}?${new URLSearchParams({ state, page: String(page), limit: String(pageSize), ...(kind === 'issues' ? { type: 'issues' } : {}) })}`);
-    return pageOf(data.map(x => kind === 'pulls' ? pull(x) : issue(x)), page);
+    return pageOf(await Promise.all(data.map(x => kind === 'pulls' ? this.checkedPull(identity, repo, x) : issue(x))), page);
   }
   async detail(identity: Identity, repo: Repository, kind: Kind, number: number) {
     const data = await this.send<UpPull>(identity, `${this.path(repo)}/${kind}/${number}`);
     if (kind === 'issues' && data.pull_request) throw missing();
-    return kind === 'pulls' ? pull(data) : issue(data);
+    return kind === 'pulls' ? this.checkedPull(identity, repo, data) : issue(data);
   }
   async open(identity: Identity, repo: Repository, kind: Kind, input: { title: string; body: string; base?: string; head?: string }) {
     const data = await this.send<UpPull>(identity, `${this.path(repo)}/${kind}`, 'POST', input);
-    return kind === 'pulls' ? pull(data) : issue(data);
+    if (kind !== 'pulls') return issue(data);
+    const value = await this.checkedPull(identity, repo, data); requireSameRepoPull(value, repo.id); return value;
   }
   async state(identity: Identity, repo: Repository, kind: Kind, number: number, state: string) {
+    if (kind === 'pulls') requireSameRepoPull(await this.detail(identity, repo, kind, number) as PullRequest, repo.id);
     const data = await this.send<UpPull>(identity, `${this.path(repo)}/${kind}/${number}`, 'PATCH', { state });
-    return kind === 'pulls' ? pull(data) : issue(data);
+    return kind === 'pulls' ? this.checkedPull(identity, repo, data) : issue(data);
   }
   async comments(identity: Identity, repo: Repository, number: number, page: number) {
     return pageOf((await this.send<UpComment[]>(identity, `${this.path(repo)}/issues/${number}/comments?page=${page}&limit=${pageSize}`)).map(comment), page);
@@ -95,6 +119,7 @@ export class GiteaCollaboration implements Collaboration {
   async diff(identity: Identity, repo: Repository, number: number, head: string, base: string) {
     const verify = async () => {
       const current = await this.detail(identity, repo, 'pulls', number) as PullRequest;
+      requireSameRepoPull(current, repo.id);
       if (current.headSha !== head || current.baseSha !== base) throw conflict();
     };
     await verify();
@@ -103,15 +128,18 @@ export class GiteaCollaboration implements Collaboration {
     return boundedDiff(data);
   }
   async reviews(identity: Identity, repo: Repository, number: number, page: number) {
+    requireSameRepoPull(await this.detail(identity, repo, 'pulls', number) as PullRequest, repo.id);
     return pageOf((await this.send<UpComment[]>(identity, `${this.path(repo)}/pulls/${number}/reviews?page=${page}&limit=${pageSize}`)).map(review), page);
   }
   async review(identity: Identity, repo: Repository, number: number, event: ReviewEvent, body: string, commit: string) {
     const current = await this.detail(identity, repo, 'pulls', number) as PullRequest;
+    requireSameRepoPull(current, repo.id);
     if (current.headSha !== commit || current.state !== 'open' || current.merged) throw conflict();
     return review(await this.send<UpComment>(identity, `${this.path(repo)}/pulls/${number}/reviews`, 'POST', { event, body, commit_id: commit }));
   }
   async merge(identity: Identity, repo: Repository, number: number, method: MergeMethod, head: string) {
     const current = await this.detail(identity, repo, 'pulls', number) as PullRequest;
+    requireSameRepoPull(current, repo.id);
     if (current.headSha !== head || current.state !== 'open' || current.merged || current.mergeable === false) throw conflict();
     // Gitea checks head_commit_id atomically; never force or queue a merge.
     await this.send(identity, `${this.path(repo)}/pulls/${number}/merge`, 'POST', { Do: method, head_commit_id: head, force_merge: false, merge_when_checks_succeed: false });
@@ -149,7 +177,7 @@ export class DemoCollaboration implements Collaboration {
       const heads = await this.adapter.branchHeads(identity, repo.id);
       if (!heads[input.base!] || !heads[input.head!] || heads[input.base!] === heads[input.head!]) throw new PortalError(422, 'NO_DIFF', '请选择存在且具有不同提交的分支。');
       if (all.some(x => x.kind === 'pulls' && x.value.state === 'open' && (x.value as PullRequest).base === input.base && (x.value as PullRequest).head === input.head)) throw conflict();
-      result = { ...value, base: input.base!, head: input.head!, baseSha: heads[input.base!], headSha: heads[input.head!], merged: false, mergeable: true };
+      result = { ...value, baseRepoId: repo.id, headRepoId: repo.id, base: input.base!, head: input.head!, baseSha: heads[input.base!], headSha: heads[input.head!], merged: false, mergeable: true };
     }
     all.push({ kind, value: result }); this.discussions.set(repo.id, all); return { ...result };
   }

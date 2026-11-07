@@ -1,0 +1,1269 @@
+{
+  "date": "2026-11-06",
+  "batch": 11,
+  "scope": "ISSUE_LABEL_BOUNDARIES_ONLY",
+  "workGroupsCompleted": 3,
+  "nativeObservationChecks": 6,
+  "inputSamples": 14,
+  "productDecision": "NO_GO_FROM_APPROVED_PAGINATION_GATE",
+  "productImplemented": false,
+  "bOverallComplete": false,
+  "productionEnabled": false,
+  "finalFixture": ".runtime/phase2-isolated-1793947261159",
+  "history": [
+    {
+      "fixture": ".runtime/phase2-isolated-1793947034800",
+      "status": "FAILED_BEFORE_PROBE",
+      "cause": "duplicate disposable token name",
+      "log": "native-boundaries-first.log"
+    },
+    {
+      "fixture": ".runtime/phase2-isolated-1793947076497",
+      "status": "PARTIAL_NOT_ACCEPTANCE",
+      "cause": "fixture script incorrectly expected unchanged portal scopes to create an organization repository; actual HTTP403",
+      "log": "native-boundaries-second.log"
+    },
+    {
+      "fixture": ".runtime/phase2-isolated-1793947164526",
+      "status": "OBSERVATIONS_COMPLETED",
+      "log": "native-boundaries-third.log"
+    }
+  ],
+  "verification": {
+    "serviceTests": {
+      "passed": 213,
+      "failed": 0,
+      "skipped": 0
+    },
+    "auxiliaryTests": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "newBoundaryTests": 6,
+      "existingLabelTests": 9,
+      "existingSyncProbeTests": 6
+    },
+    "build": "PASS",
+    "completeIntegration": "NOT_RUN",
+    "newOAuthAcceptance": "NOT_RUN",
+    "independentBrowserSuite": "NOT_RUN",
+    "paginationReprobe": "NOT_RUN_CARRIED_FROM_UNCHANGED_BATCH10_EVIDENCE"
+  },
+  "credentialBoundary": {
+    "productScopesChanged": false,
+    "fixtureOrgProvisionerOnly": true,
+    "adminTokensUsed": false
+  },
+  "native": {
+    "scope": "ISSUE_LABEL_BOUNDARIES_ONLY",
+    "probeCompleted": true,
+    "productDecision": "NO_GO_FROM_APPROVED_PAGINATION_GATE",
+    "productImplemented": false,
+    "productionEnabled": false,
+    "checks": [
+      "scoped exclusive labels: slash and double-colon investigated separately",
+      "archived label flag/list/attachment observed without treating flags as ordinary labels",
+      "organization shared label provenance and unchanged portal-scope limitations",
+      "native issue label routes also address PRs; existing ordinary-Issue service rejects them",
+      "name/description UTF-8 byte boundaries, color formats and duplicate names observed",
+      "archived repository label writes checked against actual post-operation state"
+    ],
+    "observations": {
+      "version": "28.2.0",
+      "credentialBoundary": {
+        "productScopesChanged": false,
+        "orgProvisioner": "fresh owner-only fixture token with write:organization; never used in product routes"
+      },
+      "repoId": 1,
+      "scopedExclusive": [
+        {
+          "syntax": "slash",
+          "labelIds": [
+            2,
+            3
+          ],
+          "addFirst": {
+            "status": 200,
+            "httpSuccess": true,
+            "addedIds": [
+              2
+            ],
+            "removedIds": [],
+            "targetPresent": true
+          },
+          "addSecond": {
+            "status": 200,
+            "httpSuccess": true,
+            "addedIds": [
+              3
+            ],
+            "removedIds": [
+              2
+            ],
+            "targetPresent": true
+          },
+          "afterIds": [
+            1,
+            3
+          ],
+          "firstReplaced": true,
+          "nonExclusiveId": 4,
+          "addNonExclusive": {
+            "status": 200,
+            "httpSuccess": true,
+            "addedIds": [
+              4
+            ],
+            "removedIds": [],
+            "targetPresent": true
+          },
+          "afterNonExclusiveIds": [
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "syntax": "double-colon",
+          "labelIds": [
+            5,
+            6
+          ],
+          "addFirst": {
+            "status": 200,
+            "httpSuccess": true,
+            "addedIds": [
+              5
+            ],
+            "removedIds": [],
+            "targetPresent": true
+          },
+          "addSecond": {
+            "status": 200,
+            "httpSuccess": true,
+            "addedIds": [
+              6
+            ],
+            "removedIds": [],
+            "targetPresent": true
+          },
+          "afterIds": [
+            1,
+            5,
+            6
+          ],
+          "firstReplaced": false,
+          "nonExclusiveId": 7,
+          "addNonExclusive": {
+            "status": 200,
+            "httpSuccess": true,
+            "addedIds": [
+              7
+            ],
+            "removedIds": [],
+            "targetPresent": true
+          },
+          "afterNonExclusiveIds": [
+            1,
+            5,
+            6,
+            7
+          ]
+        }
+      ],
+      "archivedLabel": {
+        "labelId": 8,
+        "listedByDefault": true,
+        "detailArchived": true,
+        "add": {
+          "status": 200,
+          "httpSuccess": true,
+          "addedIds": [
+            8
+          ],
+          "removedIds": [],
+          "targetPresent": true
+        },
+        "remove": {
+          "status": 204,
+          "httpSuccess": true,
+          "addedIds": [],
+          "removedIds": [
+            8
+          ],
+          "targetPresent": false
+        }
+      },
+      "organization": {
+        "orgId": 4,
+        "repoId": 2,
+        "sharedLabelId": 9,
+        "normalScopeOrgRepoCreateStatus": 403,
+        "normalScopeOrgLabelCreateStatus": 403,
+        "normalScopeOrgLabelListStatus": 200,
+        "repositoryLabelIds": [],
+        "sharedInRepositoryList": false,
+        "sharedLookupStatus": 404,
+        "attachment": {
+          "status": 200,
+          "httpSuccess": true,
+          "addedIds": [
+            9
+          ],
+          "removedIds": [],
+          "targetPresent": true
+        },
+        "outsideLookupStatus": 404,
+        "outsideAttachment": {
+          "status": 200,
+          "httpSuccess": true,
+          "addedIds": [],
+          "removedIds": [],
+          "targetPresent": false
+        },
+        "nonMemberReadStatus": 404
+      },
+      "pullNumber": {
+        "number": 4,
+        "nativeIssueContainsPullMetadata": true,
+        "ordinaryIssueServiceStatus": 404,
+        "nativeLabelAttachment": {
+          "status": 200,
+          "httpSuccess": true,
+          "addedIds": [
+            1
+          ],
+          "removedIds": [],
+          "targetPresent": true
+        }
+      },
+      "inputCases": [
+        {
+          "case": "ascii-approved-boundary",
+          "status": 201,
+          "submittedNameBytes": 50,
+          "submittedDescriptionBytes": 200,
+          "addedIds": [
+            10
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 50,
+          "returnedDescriptionBytes": 200,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "unicode-approved-boundary",
+          "status": 201,
+          "submittedNameBytes": 50,
+          "submittedDescriptionBytes": 200,
+          "addedIds": [
+            11
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 50,
+          "returnedDescriptionBytes": 200,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "aabbcc"
+        },
+        {
+          "case": "beyond-portal-name-boundary",
+          "status": 201,
+          "submittedNameBytes": 51,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            12
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 51,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "beyond-portal-description-boundary",
+          "status": 201,
+          "submittedNameBytes": 15,
+          "submittedDescriptionBytes": 201,
+          "addedIds": [
+            13
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 15,
+          "returnedDescriptionBytes": 201,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "blank-name",
+          "status": 422,
+          "submittedNameBytes": 0,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [],
+          "removedIds": []
+        },
+        {
+          "case": "whitespace-name",
+          "status": 201,
+          "submittedNameBytes": 3,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            14
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 3,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "padded-name",
+          "status": 201,
+          "submittedNameBytes": 13,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            15
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 13,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "control-in-name",
+          "status": 201,
+          "submittedNameBytes": 12,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            16
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 12,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "control-in-description",
+          "status": 201,
+          "submittedNameBytes": 19,
+          "submittedDescriptionBytes": 3,
+          "addedIds": [
+            17
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 19,
+          "returnedDescriptionBytes": 3,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "hash-color",
+          "status": 201,
+          "submittedNameBytes": 10,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            18
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 10,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "invalid-color",
+          "status": 422,
+          "submittedNameBytes": 13,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [],
+          "removedIds": []
+        },
+        {
+          "case": "short-color",
+          "status": 201,
+          "submittedNameBytes": 11,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            19
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 11,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "aabbcc"
+        },
+        {
+          "case": "duplicate-initial",
+          "status": 201,
+          "submittedNameBytes": 14,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            20
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 14,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        },
+        {
+          "case": "duplicate-repeated",
+          "status": 201,
+          "submittedNameBytes": 14,
+          "submittedDescriptionBytes": 0,
+          "addedIds": [
+            21
+          ],
+          "removedIds": [],
+          "returnedNameBytes": 14,
+          "returnedDescriptionBytes": 0,
+          "namePreserved": true,
+          "descriptionPreserved": true,
+          "normalizedColor": "00aabb"
+        }
+      ],
+      "archivedRepository": {
+        "archived": true,
+        "createStatus": 201,
+        "createdIds": [
+          23
+        ],
+        "add": {
+          "status": 423,
+          "httpSuccess": false,
+          "addedIds": [],
+          "removedIds": [],
+          "targetPresent": false
+        },
+        "remove": {
+          "status": 423,
+          "httpSuccess": false,
+          "addedIds": [],
+          "removedIds": [],
+          "targetPresent": true
+        },
+        "finalIssueLabelIds": [
+          1
+        ]
+      }
+    },
+    "traffic": [
+      {
+        "method": "GET",
+        "path": "/api/v1/version",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/2/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/3/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels/8",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels/8",
+        "status": 204,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgs",
+        "status": 201,
+        "credential": "fixture-org-provisioner"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgs/isolated-label-org/repos",
+        "status": 403,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgs/isolated-label-org/repos",
+        "status": 201,
+        "credential": "fixture-org-provisioner"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgs/isolated-label-org/labels",
+        "status": 201,
+        "credential": "fixture-org-provisioner"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgs/isolated-label-org/labels",
+        "status": 403,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgs/isolated-label-org/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/isolated-label-org/shared-label-target/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/isolated-label-org/shared-label-target/labels/9",
+        "status": 404,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/isolated-label-org/shared-label-target/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/isolated-label-org/shared-label-target/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/isolated-label-org/shared-label-target/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels/9",
+        "status": 404,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/isolated-label-org/shared-label-target/labels",
+        "status": 404,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/branches",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/contents/label-probe.txt",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/4",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/4/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/4/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/4/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 422,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 422,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels",
+        "status": 201,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/labels?limit=100&page=1",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 423,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels/1",
+        "status": 423,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/repos/sandbox-alice/isolated-label-boundaries/issues/1/labels",
+        "status": 200,
+        "credential": "unchanged-portal-scopes"
+      }
+    ],
+    "notRun": [
+      "product routes/service tests",
+      "new OAuth acceptance",
+      "full integration",
+      "browser suite"
+    ]
+  },
+  "testedSourcesSha256": {
+    "scripts/issue-label-boundary-probe.ts": "a602590c35e49b733ca0041e1b58b635aeeb3dbea3b5f5372cdab68b4aeeefc7",
+    "scripts/issue-label-boundary-probe.test.ts": "e13e046ad7d097ce29a746ba01dfe4edb713481206876b99a0b6df495e160f50",
+    "scripts/verify-issue-label-boundaries.ts": "b5a482baaa07587aa489b28ded795ebeef302bbaa96f22ad7f246d74d9eee794",
+    "scripts/verify-collaboration.ts": "59b1c295a7223ccb01a9a8945d49e9c2a4cabd4c33744c21826e8e7ce147f94a"
+  },
+  "integrity": {
+    "baselineFiles": 286,
+    "unchangedFiles": 285,
+    "intentionalChange": [
+      "scripts/verify-collaboration.ts"
+    ],
+    "defaultHarnessRecoveredToBaseline": true,
+    "testedSourcesUnchanged": true,
+    "preserved": {
+      "server/": 45,
+      "shared/": 1,
+      "docs/evidence/": 16,
+      "docs/backend": 12,
+      "docs/superpowers/specs/": 3,
+      "historicalScreenshots": 186
+    }
+  },
+  "ports": {
+    "4180": "NO_LISTENER",
+    "4480": "NO_LISTENER",
+    "4580": "NO_LISTENER"
+  },
+  "reviews": {
+    "A": "PENDING",
+    "C": "PENDING",
+    "productionApproval": "PENDING"
+  },
+  "externalLogs": "E:\\WHU-hub\\review-20261106-b-label-boundaries",
+  "logs": [
+    "probe-red.log",
+    "probe-green.log",
+    "native-boundaries-first.log",
+    "native-boundaries-second.log",
+    "native-boundaries-third.log",
+    "native-boundaries-final.log",
+    "native-boundaries-report.json",
+    "native-partial-report.json",
+    "native-harness-report.json",
+    "failure-history.json",
+    "server-tests-final.log",
+    "auxiliary-tests-final.log",
+    "build-first.log",
+    "build-final.log",
+    "baseline-fingerprints.json",
+    "tested-sources.json",
+    "integrity-checks.json"
+  ]
+}

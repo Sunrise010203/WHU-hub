@@ -1,0 +1,183 @@
+{
+  "date": "2026-11-05",
+  "role": "B",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "scope": "P2 branch/tag native capability verification and draft contract only",
+  "status": "DRAFT_NATIVE_VERIFIED",
+  "changedThisBatch": [
+    "scripts/verify-ref-capabilities.ts",
+    "scripts/verify-collaboration.ts (one import and one call)",
+    "docs/backend-refs-contract.md",
+    "docs/contracts/refs.examples.json",
+    "docs/plans/2026-11-05-ref-capability-verification.md",
+    "docs/evidence/backend-ref-capabilities-20261105.json",
+    "docs/backend-web-changes.md (next-step link only)"
+  ],
+  "verification": {
+    "serverPassed": 109,
+    "serverFailed": 0,
+    "serverSkipped": 0,
+    "newServerTests": 0,
+    "typecheckAndBuild": "PASS",
+    "isolatedIntegrationGroups": 15,
+    "newNativeRefChecks": 12,
+    "previousNativeChecks": 11,
+    "existingWebPortalChecks": 6,
+    "browserSuite": "NOT_RERUN_THIS_BATCH; no frontend/product changes; existing OAuth browser flow still ran inside isolated integration",
+    "integrationChecks": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ],
+    "fixtureCreateCases": 12
+  },
+  "nativeRefs": {
+    "startedAt": "2026-11-05T04:56:02.869Z",
+    "finishedAt": "2026-11-05T04:56:24.104Z",
+    "giteaVersion": "28.2.0",
+    "isolated": true,
+    "scope": "Native API probes only; fresh CLI PATs with existing OAuth scopes, no new portal endpoints/UI, no model/Runner/project execution",
+    "baseline": "79ee0f838b1778f56095303ce8594c2b2ad30e13",
+    "advanced": "cafe5793be37313a09761df38fe4e0dc8681e923",
+    "annotatedId": "5d1dd45edc101800a4c8f91512262c39c651c5f6",
+    "checks": [
+      {
+        "name": "schema identifies fixed-ref creation fields and no documented conditional deletion parameter",
+        "status": "PASS"
+      },
+      {
+        "name": "Unicode slash branch is created at the exact old commit after main advances",
+        "status": "PASS"
+      },
+      {
+        "name": "lightweight tag exposes the fixed target commit as both ref object and commit SHA",
+        "status": "PASS"
+      },
+      {
+        "name": "annotated Unicode tag has a distinct tag object SHA and a peeled fixed commit SHA",
+        "status": "PASS"
+      },
+      {
+        "name": "same short name can identify different branch and tag commits; explicit namespaces disambiguate",
+        "status": "PASS"
+      },
+      {
+        "name": "duplicate branch and lightweight/annotated tag creation never moves an existing ref",
+        "status": "PASS"
+      },
+      {
+        "name": "simultaneous same-name branches with different targets have one winner and no overwrite",
+        "status": "PASS"
+      },
+      {
+        "name": "simultaneous same-name tags with different targets have one winner and no overwrite",
+        "status": "PASS"
+      },
+      {
+        "name": "branch and tag pagination covers a static ref set without duplicates or missing names",
+        "status": "PASS"
+      },
+      {
+        "name": "read-only member can read private refs but cannot create branches or tags",
+        "status": "PASS"
+      },
+      {
+        "name": "ordinary writer cannot create branch or tag names denied by native protection rules",
+        "status": "PASS"
+      },
+      {
+        "name": "revocation blocks the next private branch/tag list and detail reads",
+        "status": "PASS"
+      }
+    ],
+    "statuses": {
+      "duplicate": [
+        409,
+        409,
+        409
+      ],
+      "concurrentBranch": [
+        500,
+        201
+      ],
+      "concurrentTag": [
+        201,
+        500
+      ],
+      "readOnly": [
+        403,
+        403
+      ],
+      "protectedWriter": [
+        500,
+        422
+      ],
+      "revokedRead": [
+        404,
+        404,
+        404,
+        404
+      ]
+    },
+    "observations": [
+      "CreateBranchRepoOption: new_branch_name, old_branch_name, old_ref_name; CreateTagOption: message, tag_name, target.",
+      "Branch/tag DELETE schema has path parameters only, no documented expected-SHA/CAS. No delete/rename/force-update is executed or proposed in the first portal slice; absence from schema alone is not a proof of runtime semantics.",
+      "Annotated Tag.id is a tag object SHA, not a file-reading commit SHA. Portal must expose separate objectSha/commitSha and use the peeled commit for code/PR context.",
+      "Branches and tags have separate namespaces. A short name is not sufficient for a typed ref selection; never pass a tag object ID or ambiguous short ref as a commit SHA.",
+      "Concurrent native errors are reported as observed, not rewritten to conflict; each race also requires exactly one success and final ref equal to that request's target. No retry or cleanup.",
+      "Pagination is verified on static fixtures only, not a consistent multi-page snapshot under concurrent ref changes. Existing portal GET branches remains its historical name-only list.",
+      "Protection checks use an ordinary write collaborator, not a repository owner/site admin. Administrative rule changes and every Git transport remain separate verification requirements.",
+      "Revocation coverage here is native ref lists/details, not SSH/HTTPS Git, archives, raw downloads or retained fork policy. Tokens are fresh CLI PATs with existing OAuth scopes, not a new portal OAuth acceptance flow."
+    ]
+  },
+  "developmentHistory": [
+    {
+      "log": "red-probe.log",
+      "result": "Expected ERR_MODULE_NOT_FOUND before native probe implementation; this is an import check, not new product route test coverage"
+    },
+    {
+      "log": "gitea-integration.log",
+      "report": "b-ref-capabilities-attempt1.json",
+      "result": "First native run stopped at tag-protection setup: empty allowlists rejected by existing adapter as 422; first 10 checks passed, protection check failed, revocation was not reached"
+    },
+    {
+      "log": "gitea-integration-retry.log",
+      "report": "b-ref-capabilities.json",
+      "result": "Owner-only tag allowlist accepted and read back; ordinary writer denied and refs absent; all 12 new checks and all 15 integration groups passed without weakening assertions"
+    }
+  ],
+  "boundaries": {
+    "productServerChangesThisBatch": "NONE",
+    "newPortalRefEndpoints": "NOT_IMPLEMENTED",
+    "sharedRefTypesAndWebRefsFlag": "DRAFT_ONLY_NOT_REGISTERED",
+    "existingWebWriteFlag": "DEFAULT_FALSE_UNCHANGED; enabled only in isolated integration as before",
+    "deleteRenameForceUpdate": "NOT_RUN; no such portal feature included in draft",
+    "protectionFixture": "Fresh private repo; tag rule owner-only allowlist, ordinary write collaborator is not allowed",
+    "nativeProbeIdentity": "Fresh CLI PATs using existing OAuth scope set; not new ref-route OAuth acceptance",
+    "pagination": "Static fixtures only; no multi-page snapshot promise under concurrency",
+    "sourceBranch": "Advanced once for fixture setup, then verified unchanged by ref operations",
+    "modelsOSVVerifier": "MOCKED in inherited integration groups; NOT_USED by new native ref probes",
+    "runnerAndProjectCodeExecution": "NOT_RUN",
+    "existingCredentialsProjectDataAndEnvFiles": "NOT_USED_OR_MODIFIED",
+    "transportAndForkRevocation": "SSH/Git/raw/archive/retained forks NOT_VERIFIED by these new ref checks",
+    "schoolSSO": "NOT_RUN",
+    "peerReviewA": "PENDING",
+    "peerReviewC": "PENDING",
+    "productionDeployment": "NOT_RUN",
+    "commitsAndPushes": "NOT_RUN"
+  },
+  "rawArtifacts": "E:\\WHU-hub\\review-20261105-b-refs",
+  "isolatedData": "E:\\WHU-hub\\repository\\.runtime\\phase2-isolated-1793854460979"
+}

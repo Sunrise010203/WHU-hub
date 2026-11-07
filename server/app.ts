@@ -9,13 +9,25 @@ import { AI_MAX_QUESTION_CHARS } from '../shared/contracts';
 import { answerProjectQuestion, loadAiConfig, validateAiHistory } from './ai';
 import { buildProjectContext, withinDeadline } from './project-context';
 import { DemoAdapter, DEMO_USERS } from './demo';
-import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { GiteaAdapter, OAUTH_SCOPES } from './gitea';
 import { createAiBudget } from './ai-budget';
 import { aiCollaborationRoutes } from './ai-collaboration-routes';
 import { securityRoutes } from './security-routes';
 import { agentRoutes } from './agent-routes';
 import { operationsRoutes } from './operations';
 import { collaborationRoutes } from './collaboration-routes';
+import { webChangeRoutes } from './web-change-routes';
+import { refRoutes } from './ref-routes';
+import { forkRoutes } from './fork-routes';
+import { forkDiffRoutes } from './fork-diff-routes';
+import { forkReviewRoutes } from './fork-review-routes';
+import { issueMetadataRoutes } from './issue-metadata-routes';
+import { subscriptionRoutes } from './subscription-routes';
+import { releaseRoutes } from './release-routes';
+import { notificationRoutes } from './notification-routes';
+import { notificationFlag, NOTIFICATION_SCOPES } from './notifications';
+import { organizationRoutes } from './organization-routes';
+import { organizationReadFlag } from './organizations';
 import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 
 export interface Config { mode: 'demo' | 'gitea'; host: string; port: number; portalOrigin: string; giteaUrl: string; clientId: string; clientSecret: string; production: boolean }
@@ -43,7 +55,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return { mode: mode as Config['mode'], host, port, portalOrigin, giteaUrl: mode === 'gitea' ? giteaUrl : '', clientId: env.GITEA_CLIENT_ID || '', clientSecret: env.GITEA_CLIENT_SECRET || '', production };
 }
-interface Session { id: string; csrf: string; expiresAt: number; identity?: Identity; oauth?: { state: string; verifier: string; expiresAt: number } }
+interface Session { id: string; csrf: string; expiresAt: number; identity?: Identity; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[] } }
 interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; securityFetch?: typeof fetch; verifierFetch?: typeof fetch; staticRoot?: string | false }
 const sessionTTL = 8 * 60 * 60 * 1000;
 const token = () => randomBytes(32).toString('base64url');
@@ -56,6 +68,8 @@ const integer = (value: unknown, fallback: number, max: number) => {
 
 export async function createApp(options: AppOptions = {}) {
   const config = loadConfig(options.env);
+  const notificationsEnabled = notificationFlag(options.env ?? process.env);
+  const organizationReadEnabled = organizationReadFlag(options.env ?? process.env);
   const aiConfig = loadAiConfig(options.env ?? process.env);
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false, requestTimeout: 30_000 });
   const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
@@ -126,8 +140,9 @@ export async function createApp(options: AppOptions = {}) {
   app.get('/auth/login', async (request, reply) => {
     if (config.mode !== 'gitea') return reply.redirect('/login');
     const session = sessionFor(request), state = token(), verifier = token();
-    session.oauth = { state, verifier, expiresAt: Date.now() + 10 * 60 * 1000 };
-    const query = new URLSearchParams({ client_id: config.clientId, redirect_uri: `${config.portalOrigin}/auth/callback`, response_type: 'code', state, scope: OAUTH_SCOPE_STRING, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' });
+    const scopes = [...(notificationsEnabled ? NOTIFICATION_SCOPES : OAUTH_SCOPES)];
+    session.oauth = { state, verifier, expiresAt: Date.now() + 10 * 60 * 1000, scopes };
+    const query = new URLSearchParams({ client_id: config.clientId, redirect_uri: `${config.portalOrigin}/auth/callback`, response_type: 'code', state, scope: scopes.join(' '), code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' });
     return reply.redirect(`${config.giteaUrl}/login/oauth/authorize?${query}`);
   });
   app.get('/auth/callback', async (request, reply) => {
@@ -136,7 +151,7 @@ export async function createApp(options: AppOptions = {}) {
     delete session.oauth;
     const query = request.query as { state?: unknown; code?: unknown; error?: unknown };
     if (!oauth || oauth.expiresAt < Date.now() || !equal(query.state, oauth.state) || typeof query.code !== 'string' || query.code.length > 2048 || !query.code || query.error) throw new PortalError(400, 'INVALID_OAUTH_STATE', '登录请求已失效，请从登录页面重新开始。');
-    const identity = await adapter.exchange(query.code, oauth.verifier);
+    const identity = await adapter.exchange(query.code, oauth.verifier, oauth.scopes);
     rotate(request, reply, identity);
     return reply.redirect('/');
   });
@@ -195,12 +210,38 @@ export async function createApp(options: AppOptions = {}) {
     return reply.header('Content-Disposition', `attachment; filename="download"; filename*=UTF-8''${encodeURIComponent(path.split('/').pop()!)}`).type('application/octet-stream').send(data);
   });
   const securityAccess = async (request: FastifyRequest, id: number) => {
+    const initial = sessionFor(request);
+    if (!initial || !sessions.has(initial.id) || initial.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     const identity = await requireUser(request), repo = await adapter.repo(identity, id);
     if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return { identity, repo };
   };
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
-  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard);
+  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); });
+  webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
+  refRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
+  forkRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
+  forkDiffRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
+  forkReviewRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
+  issueMetadataRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  subscriptionRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  releaseRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  notificationRoutes(app, adapter, { enabled: notificationsEnabled, access: securityAccess, current: async request => {
+    const identity = await requireUser(request), session = sessionFor(request);
+    if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return identity;
+  } });
+  organizationRoutes(app, adapter, { enabled: organizationReadEnabled, current: async request => {
+    const identity = await requireUser(request), session = sessionFor(request);
+    if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return identity;
+  } });
   agentRoutes(app, adapter, collaboration, { env: options.env ?? process.env, ai: aiConfig, budget: aiBudgets, aiFetch: options.aiFetch, verifierFetch: options.verifierFetch, access: securityAccess,
     audit: (repo, event, actor, sha, task) => security.store.audit(repo, event, actor, sha, null, task) });
   aiCollaborationRoutes(app, adapter, collaboration, { config: aiConfig, budget: aiBudgets, fetcher: options.aiFetch,
