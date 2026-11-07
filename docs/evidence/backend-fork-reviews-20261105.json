@@ -1,0 +1,369 @@
+{
+  "date": "2026-11-05",
+  "recordedAt": "2026-11-05T18:49:28.9196950+08:00",
+  "role": "B: backend/Git/data",
+  "status": "IMPLEMENTED_READ_ONLY_OPT_IN_BACKEND",
+  "notAClaim": "Not a complete review/merge workflow, full B delivery, GitHub parity or production approval",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "uncommitted": true,
+  "endpoint": "GET /api/portal/v1/repos/:id/pulls/:number/fork-reviews?headRepoId=<ID>&base=<fullSHA>&head=<fullSHA>[&page=<page>]",
+  "readFlag": {
+    "default": false,
+    "name": "WEB_FORK_REVIEWS_ENABLED",
+    "enabledOnlyInFreshIsolatedPortal": true
+  },
+  "reservedWriteFlag": {
+    "default": false,
+    "name": "WEB_FORK_REVIEW_WRITE_ENABLED",
+    "canEnableWrites": false,
+    "bothTrueStillRejects": true
+  },
+  "testedSourcesSha256": {
+    "server/fork-reviews.ts": "ef6585e475a20c14bb59c773c632f4ab78c7b554201d30bfb513a86919661466",
+    "server/fork-review-routes.ts": "4f662ba6da3022c60ee2907b745ad493ed3b5321995a559667e6a99dbf18d26f",
+    "server/fork-reviews.test.ts": "575e62cd0ca7708144ffd3b5f24d0a1a4eabebc0a8f35bf57bd62151168c0635",
+    "server/app.ts": "5a8d8080ef899bddeb4fab3ec83b35bb48f0441e0aca847021c37a5a25b124dd",
+    "shared/contracts.ts": "dace99761506a9d413c3d3c395118c0f3127fe2242a76d5f63f180dafa694a08",
+    ".env.example": "653a2c153462b69270013867cfd604eed80c225f467cf025a41f04c690662aee",
+    "scripts/verify-collaboration.ts": "235e3be0a0aa99c112f60eec888f592a043cc2505c997050e848d289394052ad",
+    "scripts/verify-fork-review-capabilities.ts": "b41001421c51d79add6b3b003c666541ddd84ac104f36248944063cfb60c332b",
+    "scripts/verify-fork-reviews.ts": "4b89ab5e4d1fd1e288ac21a45eaf4b6af503b26a4eafc694c7240f33d4ffceb9",
+    "server/collaboration.ts": "8eb5729007c2f498f131303ab741f68e0eab1fb9bc84e343c2a834c18fb83043",
+    "server/collaboration-routes.ts": "1e3306c893284e73a549bfdbafd601b64a091a43744898dcf42bf4910c59487d",
+    "server/gitea.ts": "54f2b7a7f4b2968ad709da601dec333050f3b88802e893c55a29a2406533d810",
+    "server/fork-diff.ts": "70dce5d13d2baf01d61b5b36061e6c919e47886af504b4ba13a9140d45663e33"
+  },
+  "verification": {
+    "historicalScreenshotsUnchanged": [
+      {
+        "name": "01-login.png",
+        "sha256": "ce06180848f54b5fab1392de8b2645f5e996e02799a359b6f4aea0bd36fb788d"
+      },
+      {
+        "name": "02-workbench.png",
+        "sha256": "40b633e42cbd8d3a31b74c7a36db5eefbc580aad59791781333dfbc2a34fb47d"
+      },
+      {
+        "name": "03-campus-projects.png",
+        "sha256": "3ab24cf4f24262d871ecca366a60a9976f7bed4f382dad9bf90fc6a979ea00c6"
+      },
+      {
+        "name": "04-code-browser.png",
+        "sha256": "3ad6ebc0d0e14135e18639284430afb2e6a2761f4fd1452765aae8fdd9be0da7"
+      },
+      {
+        "name": "05-mobile-home.png",
+        "sha256": "b70327e7dfebd56d48d31deb9d4c4cf9553141eedaf3205ad3fd5302029195cd"
+      },
+      {
+        "name": "06-mobile-code.png",
+        "sha256": "eb0301803b3ff9baad418c999e18b21e087ddae9f8cf7ba5b3dade679c9a062a"
+      },
+      {
+        "name": "09-reader-tools.png",
+        "sha256": "f9936c876d37a0a36419bd379a1c27f8d4629793bea9fb4892a054075da17ea8"
+      },
+      {
+        "name": "10-reader-mobile-375.png",
+        "sha256": "9381200ac28e2ed4d8c3f93c66d659f13c3871dff0993685bfe930116cecf2c0"
+      }
+    ],
+    "newNativeCapabilityChecks": 8,
+    "syntheticExamplesValidated": 8,
+    "harnessPorts": {
+      "ports": [
+        4180,
+        4480,
+        4580
+      ],
+      "listenersAfterCleanup": 0
+    },
+    "previousIntegrationGroupsRetained": 20,
+    "integrationExitCode": 0,
+    "sourceHashesUnchanged": true,
+    "completeIsolatedIntegrationGroups": 22,
+    "typecheckAndBuild": "PASS",
+    "newRealOAuthChecks": 8,
+    "whitespaceJsonMarkdownLocalLinks": "PASS",
+    "standaloneBrowserSuite": "NOT_RERUN; real browser OAuth and inherited UI flow ran in complete integration, historical43 are NOT counted as new",
+    "serviceTestsSkipped": 0,
+    "serviceTestsFailed": 0,
+    "newServiceTests": 26,
+    "integrationChecks": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+      "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+      "B fixed Fork Diff: 6 native capability checks (full-SHA three-dot semantics, binary markers, immutable bytes, completeness and revocation)",
+      "B Fork reviews: 8 native capability checks; read=GO, write=NO_GO (no portal review writes)",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+      "B portal Forks: 11 real OAuth checks (private Fork/readiness, names/races, dual-repo PR, strict consumers, metadata audit and revocation; NO UI/sync/delete/automatic merge)",
+      "B portal fixed Fork Diff: 6 real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)",
+      "B portal Fork reviews: 8 real OAuth checks (dual reads, lifecycle, pagination, historical head, draft refusal and revocation; native writes NO_GO)",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ],
+    "previousServiceTests": 187,
+    "serviceTestsPassed": 213
+  },
+  "nativeCapability": {
+    "timestamp": "2026-11-05T10:41:22.966Z",
+    "isolated": true,
+    "readDecision": "GO",
+    "writeDecision": "NO_GO",
+    "checks": [
+      "current native schema declares review lifecycle fields and POST200",
+      "submitted events preserve explicit head and complete native lifecycle fields",
+      "native review detail is scoped to its PR rather than just a review ID",
+      "dismiss/undismiss are observed flags and do not replace the original event or commit",
+      "twenty-item native pagination includes read-only users and has no silent cap in the fixture",
+      "new head retains historical commit IDs; stale/official are observations, not inferred approval counts",
+      "pending reviews are distinguishable; existing line draft is tested before any portal write decision",
+      "revocation denies next native list while the retained source Fork is not deleted"
+    ],
+    "observations": {
+      "version": "28.2.0",
+      "fixture": {
+        "repoId": 10,
+        "forkId": 11,
+        "pullNumber": 1,
+        "baseSha": "be624375e0438551f476e56ce51db6bbef4db4b2",
+        "headSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae"
+      },
+      "initial": [
+        {
+          "id": 3,
+          "actorId": 1,
+          "state": "APPROVED",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:40:58+08:00",
+          "updatedAt": "2026-11-05T18:40:58+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": true,
+          "commentsCount": 0
+        },
+        {
+          "id": 4,
+          "actorId": 1,
+          "state": "REQUEST_CHANGES",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:40:59+08:00",
+          "updatedAt": "2026-11-05T18:40:59+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": true,
+          "commentsCount": 0
+        },
+        {
+          "id": 5,
+          "actorId": 3,
+          "state": "COMMENT",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:40:59+08:00",
+          "updatedAt": "2026-11-05T18:40:59+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": false,
+          "commentsCount": 0
+        }
+      ],
+      "authorSelfApproveStatus": 422,
+      "readerApproveStatus": 200,
+      "wrongPullDetailStatus": 404,
+      "lifecycle": [
+        {
+          "id": 3,
+          "actorId": 1,
+          "state": "APPROVED",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:40:58+08:00",
+          "updatedAt": "2026-11-05T18:40:59+08:00",
+          "dismissed": true,
+          "stale": false,
+          "official": false,
+          "commentsCount": 0
+        },
+        {
+          "id": 3,
+          "actorId": 1,
+          "state": "APPROVED",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:40:58+08:00",
+          "updatedAt": "2026-11-05T18:41:08+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": false,
+          "commentsCount": 0
+        }
+      ],
+      "pagination": {
+        "first": 20,
+        "second": 5
+      },
+      "movedHead": {
+        "currentHead": "ed39d09eee4015dc0f83fccadd829945bd4eb36a",
+        "oldReview": {
+          "id": 3,
+          "actorId": 1,
+          "state": "APPROVED",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:40:58+08:00",
+          "updatedAt": "2026-11-05T18:41:08+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": false,
+          "commentsCount": 0
+        },
+        "explicitOldCommitReview": {
+          "id": 28,
+          "actorId": 1,
+          "state": "COMMENT",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:41:21+08:00",
+          "updatedAt": "2026-11-05T18:41:21+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": false,
+          "commentsCount": 0
+        }
+      },
+      "pendingVisibleToAuthor": true,
+      "draftIsolation": {
+        "pendingBefore": {
+          "id": 29,
+          "actorId": 2,
+          "state": "PENDING",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:41:22+08:00",
+          "updatedAt": "2026-11-05T18:41:22+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": false,
+          "commentsCount": 1
+        },
+        "created": {
+          "id": 29,
+          "actorId": 2,
+          "state": "COMMENT",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:41:22+08:00",
+          "updatedAt": "2026-11-05T18:41:22+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": false,
+          "commentsCount": 1
+        },
+        "pendingAfter": {
+          "id": 29,
+          "actorId": 2,
+          "state": "COMMENT",
+          "commitSha": "e7bd4029271f28de20da62325eb67de8b1caa0ae",
+          "submittedAt": "2026-11-05T18:41:22+08:00",
+          "updatedAt": "2026-11-05T18:41:22+08:00",
+          "dismissed": false,
+          "stale": false,
+          "official": false,
+          "commentsCount": 1
+        },
+        "reusedId": true,
+        "hiddenCommentsPublished": true
+      },
+      "writeReason": "NO_GO: native create reused/submitted an existing pending review or its unseen line comments."
+    },
+    "modelOrRunnerUsed": false,
+    "scope": "Fresh native fixture only; NOT portal/OAuth acceptance"
+  },
+  "realOAuthAcceptance": {
+    "timestamp": "2026-11-05T10:45:32.394Z",
+    "isolated": true,
+    "realOAuth": true,
+    "realGitea": true,
+    "checks": [
+      "upstream owner cannot read reviews without independent access to the private source",
+      "read-only contributor OAuth receives three native events with exact context and unguessed lifecycle flags",
+      "explicit source-read grant enables owner OAuth and native dismissal remains distinct from event/head equality",
+      "twenty-item pagination, empty page, duplicate queries and wrong source IDs behave without totals or partial pages",
+      "head advance rejects stale context while current listing retains old review commits without inferring stale or validity",
+      "pending page is wholly rejected and both enabled flags still cannot submit, publish a draft or add a review",
+      "legacy review and merge remain blocked; product reads preserve branch tips and open PR",
+      "source or target revocation denies next request and leaves retained Fork intact"
+    ],
+    "snapshots": {
+      "fixture": {
+        "repoId": 24,
+        "forkId": 25,
+        "number": 1,
+        "baseSha": "ecaf9c2dbbb4c16adea4b72ec5a2ab4936d42856",
+        "headSha": "df82efe24b18037a305e554198da38333a4b3afc"
+      },
+      "historicalReview": {
+        "id": 30,
+        "author": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "name": "sandbox-alice"
+        },
+        "body": "PRIVATE-REVIEW-SENTINEL",
+        "state": "APPROVED",
+        "commitSha": "df82efe24b18037a305e554198da38333a4b3afc",
+        "submittedAt": "2026-11-05T18:45:00+08:00",
+        "updatedAt": "2026-11-05T18:45:01+08:00",
+        "dismissed": true,
+        "stale": true,
+        "official": false,
+        "commentsCount": 0,
+        "headMatches": false
+      },
+      "currentHead": "54659e6b474eb16c1ee7793c2631e1612b95895e"
+    },
+    "nativeWriteDecision": "NO_GO",
+    "portalReviewWritesImplemented": false,
+    "bothFlagsEnabledToTestFailClosed": true,
+    "frontendImplemented": false,
+    "modelOrRunnerUsed": false
+  },
+  "fixture": {
+    "credentialsConfigOrDatabaseCopied": false,
+    "logDirectory": "E:\\WHU-hub\\review-20261105-b-fork-reviews-backend",
+    "finalLog": "gitea-integration-final.log",
+    "firstNativeGate": ".runtime/phase2-isolated-1793873788078",
+    "copiedFromFinalFixture": [
+      "report.json",
+      "b-fork-review-capabilities.json",
+      "portal-fork-reviews-report.json"
+    ],
+    "interruptedNotAcceptance": ".runtime/phase2-isolated-1793874339665",
+    "final": ".runtime/phase2-isolated-1793874672084"
+  },
+  "retainedHistory": [
+    "reviews-red-tests.log: missing implementation module; NOT feature acceptance",
+    "reviews-first-tests.log:21/22; anonymous request hit global CSRF403 before login; test corrected with valid anonymous CSRF",
+    "build-initial.log: test flags union type rejected; fixed fixture typing without product weakening",
+    "gitea-integration-stopped-before-oauth-role-fix.log: manually stopped before new OAuth case; read-only legacy merge expectation corrected403, owner422; reran entirely fresh"
+  ],
+  "boundaries": {
+    "currentScope": "Open unmerged root/direct personal-Fork PR; source owner must equal native PR author; both repos readable with exact current branches/commits",
+    "noFrontendImplementation": true,
+    "noActualEnvOrExistingCredentialsDatabaseAccess": true,
+    "noModelRunnerOrProjectExecutionInNewChecks": true,
+    "noProductionEnablement": true,
+    "noMergeOrDraftOperationsImplemented": true,
+    "independentCReview": "PENDING",
+    "getOnlyProductNativeTraffic": true,
+    "productionApproval": "PENDING",
+    "independentAReview": "PENDING",
+    "noCommitPushDeployment": true,
+    "existingFullHarnessMocks": "AI/OSV/verifier remain explicit mocks, not real CI/model execution"
+  }
+}

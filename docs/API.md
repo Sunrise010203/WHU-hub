@@ -134,6 +134,8 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 | `GITEA_CLIENT_ID` | 空 | Gitea OAuth 应用 ID |
 | `GITEA_CLIENT_SECRET` | 空 | 只存服务器秘密配置 |
 | `NODE_ENV` | `development` | `production` 禁止 demo，并要求正式 HTTPS URL |
+| `WEB_WRITE_ENABLED` | `false` | 实验性网页文本提交；仅 `MODE=gitea` 且显式 `true` 可写，待独立评审后启用 |
+| `WEB_REFS_ENABLED` | `false` | 仅开启真实分支/标签新建；读取不受影响，不开启文件写入/删除/覆盖 |
 
 更多正式运行限制见 [operations.md](operations.md)。
 # Coding Agent 与运维增量
@@ -152,3 +154,150 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 任务状态：`proposed → verifying → verified/failed → publishing → published/publish-uncertain`。重启验证任务变 failed，重启发布任务变 publish-uncertain；不确定发布只能人工核对，不自动覆盖/重试。功能禁用/验证器缺失返回 503；审核/版本/状态冲突 409；不安全快照或无受支持测试 422（验证过程中错误也可能落为 failed 任务，需检查 state 而非仅 HTTP 200）。Demo 模式禁止发布真实分支。
 
 运维：`GET /health` 为 liveness，`GET /ready` 为 readiness（503 表示不可就绪），`GET /metrics` 需独立 Bearer `METRICS_TOKEN`，未授权返回404。维护模式阻止新写请求，不是后台任务暂停或停机备份证明。详见部署与运维文档。
+
+## B 增量：网页文本提交（默认关闭）
+
+`POST /api/portal/v1/repos/:id/changes`，需当前登录、项目写权限、同源 Origin、`X-CSRF-Token`、`MODE=gitea` 与 `WEB_WRITE_ENABLED=true`。未开启或 Demo 返回 503 `WEB_WRITE_DISABLED`。本轮不提供前端编辑器，不改现有环境配置，不自动创建/合并 PR。
+
+- 输入 `WebChangeRequest`：`{baseBranch,baseSha:<完整40位SHA>,newBranch,message,files}`。
+- `files` 为 1–8 个 `{operation:"create"|"update",path,content:<原始UTF-8文本>}` 或 `{operation:"delete",path}`；拒绝未知字段/身份伪造/命令/强推参数。
+- 单个旧/新文本各 48 KiB，旧内容累计读取/新内容累计各 192 KiB；完整目录少于 1000 项；HTTP JSON 体最多 1 MiB。中文/空格与 BOM/CRLF 支持，拒绝链接/子模块、危险路径、大小写别名及受限 CI 配置路径。
+- 从固定 SHA 创建**全新分支**，以服务端解析的旧 blob SHA 做一次原子多文件提交，再复核父版本、完整树和当前 head；不写 base 或现存分支。
+- 成功 `201 WebChangeResult`：`{branch,baseSha,commitSha,files:[{operation,path}]}`，不返回编辑正文或凭据。后续可使用已有 PR 接口。
+- `409 STALE_BASE / BRANCH_EXISTS / WRITE_CONFLICT`：刷新/核对，不能覆盖；`422 NO_CHANGES / UNSUPPORTED_EDIT`：空改动或范围不支持；`413 CHANGE_TOO_LARGE` 为文件预算，HTTP 体预算沿用 `413 INVALID_REQUEST`。
+- 一旦文件写入调用发生，任何错误/超时/异常校验都保守返回 `503 WRITE_OUTCOME_UNKNOWN`，不要自动重发、更换分支补发或自动删除远程结果。创建后的授权拒绝也可能留下空分支。
+- 审计记录 `web.change.started/created/uncertain` 和安全元数据；不保存文件正文。审计是否持久化沿用 `SECURITY_DB_PATH`；没有新增持久幂等任务或多实例锁。
+
+详细契约、并发边界和 A/C 交接见 [网页写入契约](backend-web-write-contract.md) 与 [B 第二批交付](backend-web-changes.md)。
+
+## B 增量：带类型的分支与标签（新建默认关闭）
+
+- `GET /api/portal/v1/repos/:id/refs?kind=branch|tag&page=1`：需本人登录及项目读取权限，每页固定 20，返回 `PageResult<RepositoryRef>`。满页的 hasMore 是下一页提示，不保证分页快照。
+- `GET /api/portal/v1/repos/:id/refs/resolve?kind=branch|tag&name=<编码名称>`：精确解析指定命名空间，返回 `{kind,name,commitSha,objectSha}`。附注标签最多解析 4 层；读取代码始终使用 commitSha，不能用 tag object SHA。
+- `POST /api/portal/v1/repos/:id/refs`：需项目写权限、Origin/CSRF、非维护模式、真实 Gitea 及独立 `WEB_REFS_ENABLED=true`，默认关闭，Demo 永不新建。
+- 输入 `RefCreateRequest`：`{kind,name,baseBranch,baseSha,message?}`；message 仅 tag 可选，空/未传为轻量，非空为附注。名称最多 256 字符，消息最多 2000 字符，JSON 体最多 16 KiB；拒绝未知字段、身份/签名伪造、force 和危险名称。
+- 新建只绑定完整基线提交 SHA、不能覆盖现存 ref；成功 `201 RefCreateResult` 为读取模型加 baseSha。已有 `/branches` 仍返回原来的名称数组。
+- `400 INVALID_REF_REQUEST`、`409 STALE_BASE / REF_EXISTS / REF_CONFLICT`、`422 UNSUPPORTED_REF`、`502 INVALID_REF_RESPONSE`；未启用 `503 REF_WRITE_DISABLED`，创建调用后不确定则 `503 WRITE_OUTCOME_UNKNOWN`。无自动重试、更名补发或清理。
+- 不支持删除/重命名/移动/强推/Release/签名标签；新 ref 可能触发已有原生 CI/Webhook，启用前须由 C 复核信任与隔离。
+
+详见 [分支/标签契约](backend-refs-contract.md) 和 [B 第四批交付](backend-refs.md)。
+
+## B 增量：个人 Fork / 跨 Fork PR（写入默认关闭）
+
+- `POST /api/portal/v1/repos/:id/forks`：输入 `{name}`，当前用户个人空间创建直接Fork；需可读非空、非归档原始仓库，不能Fork自己的仓库。JSON上限16 KiB；不收 owner/organization/private/URL。返回202 `{sourceRepoId,forkRepoId,state:"accepted"}`，不代表克隆就绪。
+- `GET /api/portal/v1/repos/:id/forks/:forkId`：先验证上游访问，再验证本人所有、直接父子关系及可见性；不收查询参数。200 pending仅限明确empty的目标；200 ready增加defaultBranch/headSha，均通过分支、commit和最终权限验证。403/404不被当作pending或已删除。
+- `POST /api/portal/v1/repos/:id/fork-pulls`：输入 `{title,body?,baseBranch,baseSha,headRepoId,headBranch,headSha}`；JSON上限48 KiB。标题200/正文10000字符，分支256字符、严格NFC名称，两个SHA完整40位。目标至少可读，源必须是本人可写的直接Fork且可见性一致；允许跨仓库同名分支。
+- 两个写入均需真实Gitea、登录、Origin/CSRF、非维护模式及独立 `WEB_FORKS_ENABLED=true`。默认关闭；Demo不模拟持久写入，状态读取422。原有 `/pulls` 的目标write要求及通用validRef不放宽。
+- PR成功201含明确 `baseRepoId/headRepoId`，原有同仓库PR也补充这两个字段；原生ID缺失或不一致不猜测。Fork复制和PR均不保证固定全局快照，PR会继续跟踪源分支。
+- `400 INVALID_FORK_REQUEST`、`404 NOT_FOUND`（含关系隐藏）、`409 FORK_CONFLICT / FORK_PULL_CONFLICT / STALE_FORK_PULL`、`422 UNSUPPORTED_FORK`；默认关闭 `503 FORK_WRITE_DISABLED`，状态变化 `503 FORK_STATE_UNCONFIRMED`。发送写入后无法确认统一 `503 WRITE_OUTCOME_UNKNOWN`，可能已创建，不自动重试/采用/删除。
+- 跨Fork PR元数据读取检查两仓库可读及最终会话；旧通用Diff/审核、状态更改、合并与AI PR分析明确422 `UNSUPPORTED_FORK_PULL`，不误用目标仓库读取源head，不启用Agent跨仓发布。新增独立只读入口见下文。
+- 撤权不等于删除个人私有Fork或收回旧内容；全部传输/同步渠道与私有副本保留仍须C独立评审。无组织/多层Fork、强制同步、删除或自动合并。
+- 相同actor/双仓库/双分支的PR创建在当前门户adapter/进程内防重入，并发直接409，不排队/重试。这不是跨实例或外部写入的全局锁；多实例去重必须另行评审。
+
+详见 [Fork契约](backend-forks-contract.md)、[B第六批交付](backend-forks.md) 及 [本批证据](evidence/backend-forks-20261105.json)。
+
+## B 增量：跨 Fork 固定版本 Diff（独立读取，默认关闭）
+
+- `GET /api/portal/v1/repos/:id/pulls/:number/fork-diff?headRepoId=<ID>&base=<完整40位SHA>&head=<完整40位SHA>`：返回 `ForkPullDiff`，包含PR编号、双仓库ID、双分支、双SHA、`comparison:'three-dot'`及text；严格拒绝额外/重复查询字段。
+- 独立 `WEB_FORK_DIFF_ENABLED=false`；只处理当前开放、未合并、同可见性的直接Fork PR。双方均可读即可，不要求write或本人拥有源；上游所有者也必须获得源读取授权。
+- base commit在目标、head commit在源验证，双分支/PR版本前后核对；使用完整SHA三点比较，不回退可变PR Diff，不执行任何原生写入、模型或Runner。最终再次校验双仓库与会话。
+- 200绑定内容身份；400非法输入，401未登录/注销，404双仓库授权/关系隐藏，409 `STALE_FORK_DIFF`，413超限且无部分内容，422 `UNSUPPORTED_FORK_DIFF`，502无效原生响应，503 `FORK_DIFF_DISABLED`或暂态服务故障。
+- 1MiB/20000行限制、严格UTF-8、raw Diff/hunk校验和原生4MiB流式上限；binary只显示变更标记，不返回可应用binary patch。no-store/private；原生升级后需重跑完整性门禁。
+- 旧 `/diff` 跨Fork仍422，审核/合并/状态更改/AI/Agent限制不变。详见 [固定Diff契约](backend-fork-diff-contract.md)、[第七批交付](backend-fork-diff.md)。
+
+## B 增量：跨 Fork 审核列表（只读，默认关闭）
+
+- `GET /api/portal/v1/repos/:id/pulls/:number/fork-reviews?headRepoId=<ID>&base=<完整40位SHA>&head=<完整40位SHA>[&page=1]`：返回 `ForkPullReviews`，含当前PR `context`、`items/page/hasMore`；固定limit20，page1–10000，拒绝未知/重复参数。
+- 独立 `WEB_FORK_REVIEWS_ENABLED=false`。双方仓库均需即时可读，不要求write或读取者拥有源；源为直接同可见性Fork，且owner ID/login等于PR作者；只支持开放未合并PR及精确存在的双分支/对象。目标所有者未获源访问仍404。
+- 每项保留原生commit、state、dismissed/stale/official/commentsCount、提交/更新时间；headMatches仅为SHA相等，不代表有效批准或可合并。历史记录不补写当前base SHA，hasMore不是总数/分页快照。
+- PENDING/REQUEST_REVIEW/团队记录整页422；畸形字段、缺少布尔状态、无效时间或重复ID整体502，不过滤/截断后展示。不读取行评论，不返回原生URL，不执行原生写入或模型。读取前后复核版本、关系、权限，最终校验会话；no-store/private。
+- 400 `INVALID_FORK_REVIEW_REQUEST`、401未登录/注销、404双仓库/关系隐藏、409 `STALE_FORK_REVIEW`、422 `UNSUPPORTED_FORK_REVIEW`、502 `INVALID_FORK_REVIEW_RESPONSE`；适配器4MiB/10秒预算及502/503故障均无部分页，未开启为503 `FORK_REVIEWS_DISABLED`。
+- **原生草稿隔离实测NO_GO：不实现审核提交。** 保留 `WEB_FORK_REVIEW_WRITE_ENABLED=false`；新POST `/fork-reviews` 在列表开关关时503 `FORK_REVIEWS_DISABLED`，写入开关关时503 `FORK_REVIEW_WRITE_DISABLED`，两开关均开也422 `UNSUPPORTED_FORK_REVIEW`，零原生审核请求。POST沿用登录/Origin/CSRF/维护模式和48KiB限制；候选写入body契约没有开放。
+- 旧 `/reviews`、合并/状态更改/AI/Agent限制不变，没有UI或生产启用。详见 [第八批交付](backend-fork-reviews.md)、[设计与NO_GO边界](superpowers/specs/2026-11-05-fork-review-design.md)及[合成示例](contracts/fork-reviews.examples.json)。
+
+## B 增量：Issue 标签、负责人、基础里程碑（独立默认关闭）
+
+前缀`/api/portal/v1/repos/:id`，14接口及类型/错误详见[完整契约](backend-issue-metadata.md)与[合成示例](contracts/issue-metadata.examples.json)。
+
+- 标签：GET/POST `/labels`、GET/POST `/issues/:number/labels`、DELETE `/issues/:number/labels/:labelId`。
+- 负责人：GET `/assignees`、GET/POST `/issues/:number/assignees`、DELETE `/issues/:number/assignees/:userId`。
+- 里程碑：GET/POST `/milestones`、PATCH `/milestones/:milestoneId`（仅state）、GET/PUT `/issues/:number/milestone`（PUT的milestoneId=null明确清除）。
+- 三个开关`WEB_ISSUE_LABELS_ENABLED`、`WEB_ISSUE_ASSIGNEES_ENABLED`、`WEB_ISSUE_MILESTONES_ENABLED`默认false，分别控制整个模块；demo不模拟真实持久化。
+- 原生不分页的集合返回`{items,complete:true}`：Issue标签≤200、仓库可分配用户≤500、Issue负责人≤50，不接受page/limit。仓库标签/里程碑原生分页固定20，拒绝未知或重复字段。4MiB响应、16KiB请求预算，超限无部分结果。
+- 元数据GET及其自动HEAD入口、DELETE均不接受正文；非空Content-Length或Transfer-Encoding也会在仓库/元数据访问前拒绝为400 `INVALID_ISSUE_METADATA`，不依赖框架是否解析正文。普通无正文请求及Content-Length: 0保持可用。
+- 只读作者不能写；归档及PR编号拒绝；标签/里程碑验证当前仓库来源，负责人使用稳定ID并核对原生login写入结果。所有读写最后复核当前授权/会话，保留高级标签读取属性，不开放高级标签写入或组织scope扩权。
+- 新增共享类型`BoundedList<T>`、`IssueLabel`、`IssueMilestone`及创建输入。不改变旧Discussion/PR契约。创建标签/里程碑201，其余成功200。
+- 不确定写入409 `METADATA_WRITE_UNCERTAIN`，可能已执行，必须重新读取核对，不自动重试/回滚。其它主要错误为400/401/403/404/409/413/422/502/503；各错误语义见完整契约。
+- 本批没有UI或生产启用，不代表F08或B全部职责完成；旧标签分页方案NO_GO证据、Fork同步/审核写入NO_GO保持原样。
+
+## B 增量：本人两态Watch / Issue订阅（默认关闭）
+
+- GET/PUT/DELETE `/api/portal/v1/repos/:id/subscription`：GET返回`{state:'none'|'watching'}`；PUT仅接受`{state:'watching'}`，DELETE明确取消。成功均200。
+- GET/PUT/DELETE `/api/portal/v1/repos/:id/issues/:number/subscription`：返回`{subscribed:boolean}`；PUT/DELETE无正文，分别订阅/取消。只支持普通Issue，不接受PR编号或他人身份。
+- 独立`WEB_SUBSCRIPTIONS_ENABLED=false`；当前read即可调整本人偏好，归档允许；不要求write、不扩大scope，demo不模拟真实订阅。未知/重复query、ignored、他人字段和多余正文拒绝，4KiB请求/4MiB响应预算。
+- 专用Watch GET仅在精确原生404结构和前后当前授权均验证后输出none，真实403不当空状态；普通适配器403/404隐藏行为不变。原生Watch ignored状态422，畸形/冲突状态502，不输出原生URL/私有正文。
+- 单次原生变更、回读与最后会话/身份/权限复核，私有ID/动作审计。不确定写入409 `SUBSCRIPTION_WRITE_UNCERTAIN`，可能已执行，需重读核对、不自动重试/回滚。
+- 详见[完整契约](backend-subscriptions-v2.md)、[合成示例](contracts/subscriptions-v2.examples.json)。原三态NO_GO保留；不代表通知投递、F10/B整体完成，无UI或生产启用。
+
+A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对接说明](backend-a-integration-20261106.md)。这是后端契约交接，不表示A已经接入元数据或订阅UI。
+
+网页提交、refs、Fork、元数据/订阅的集中UI对接，以及独立安全复核、审计/恢复和环境启用条件，见[B→A/C任务与验收清单](backend-ac-handoff.md)。新实例真实OAuth回归的最新结果见[复验证据](evidence/backend-real-oauth-handoff-20261106.json)，不是生产启用许可。
+
+## B 增量：Release读取与已有标签草稿（默认关闭）
+
+- GET `/api/portal/v1/repos/:id/releases?view=published&page=1`：view仅published/drafts，固定20项，返回`PageResult<RepositoryRelease>`，满页保守hasMore，不返回假total或过滤混合页。
+- GET `/api/portal/v1/repos/:id/releases/:releaseId`：按仓库作用域详情，禁止query/正文。
+- POST `/api/portal/v1/repos/:id/releases`：显式完整`{tagName,tagObjectSha,commitSha,name,body,prerelease}`；只能基于已有tag创建draft:true，成功201。拒绝客户端draft/target_commitish/author/URL/assets/force及未知字段，64KiB请求预算。
+- 三接口独立`WEB_RELEASES_ENABLED=false`，严格true/false，关闭503，demo显式开启仍422。所有操作要求当前read；draft列表/创建还要write，read-only草稿详情404。归档允许读但不能创建；原生`has_releases`必须明确true，否则关闭/失败，不依赖原生创建API自动阻止。
+- GET/自动HEAD不接受正文或Transfer-Encoding，允许Content-Length:0。ID/page必须规范安全正整数，page≤10000，未知/重复query拒绝。
+- 返回字段只有id/name/body/draft/prerelease/author/tag；tag含name/objectSha/commitSha，为核验时观察值，不是永久SHA锁。精确验证tag对象及commit；历史缺tag409，不伪造SHA或返回部分页；无原生URL/附件透传。
+- 原生POST最多一次，强制draft:true；读回、标签/最终权限和私有审计全部通过才返回201。已测原生重复409仍须最后复核当前会话/身份/仓库/write/非归档，全部通过才为RELEASE_CONFLICT，失败为RELEASE_WRITE_UNCERTAIN；其余发出POST后的异常也保守409 RELEASE_WRITE_UNCERTAIN，不重试/回滚/更名重发/清理。详细恢复方式及容量/错误见[完整契约](backend-releases.md)和[合成示例](contracts/releases.examples.json)。
+- 名称/正文/作者显示名拒绝C1 U+0080–009F；正文仅保留Tab/LF/CR这三种控制字符。read-only访问原生标为draft:true的畸形/错ID草稿仍统一404，解析私有字段前完成隐藏检查。畸形仓库/owner Unicode在路径编码前以502拒绝，不暴露内部500。
+- 没有编辑、发布、删除、附件或下载入口；未扩OAuth scope、未接入Release UI或生产启用。原生发布会带出并发新增正文/附件的风险仍在，不能把该3接口当F18/B全量完成。A/C待办AB09/BC09记录在[集中清单](backend-ac-handoff.md)。
+
+## B 增量：本人通知只读收件箱（默认关闭）
+
+- GET `/api/portal/v1/notifications?view=unread&page=1`：view仅unread/all，默认unread；page规范1–10000，固定20。返回`PageResult<PortalNotification>`，仅id/repoId/kind/number/title/state/unread/updatedAt，无总数、原生URL或正文。
+- `WEB_NOTIFICATIONS_ENABLED=false`；关闭时原四scope不变，开启环境的新登录精确增加用户批准的`read:notification`，不含写通知权限。期望grant绑定登录state，callback精确核验/必要时introspection；旧/未核验grant仅通知入口403要求重新授权，不自动扩权或注销。
+- 当前read即可，归档允许。Issue/PR当前标题/状态通过固定本仓库Issue入口及明确PR元数据核验，避免原生归档`/pulls`404；不是从拒绝请求回退到旧缓存。本人线程固定GET验证归属，输出前复核全部仓库/subject/当前会话；repository:null或任何失权整页404，不返回部分内容。
+- 未知/重复query、GET/HEAD正文/Transfer-Encoding拒绝；允许Content-Length:0。严格UTF-8/JSON，4MiB/10秒上游限制；满页hasMore保守，无稳定跨页快照/去重承诺；无缓存，private/no-store。
+- 没有通知详情/总数/标已读/固定/批量/删除/偏好/投递接口，不支持Commit/Repository类型，不新增通知UI。主要错误400 INVALID_NOTIFICATION_REQUEST、403 NOTIFICATION_REAUTH_REQUIRED、404 NOT_FOUND、409 NOTIFICATION_CONTEXT_CHANGED、413超限、422不支持、502畸形上游、503 NOTIFICATIONS_DISABLED；401沿用会话错误。
+- 完整契约、原生限制和恢复见[通知交付](backend-notifications.md)与[合成示例](contracts/notifications.examples.json)。A/C非作者评审及AB10/BC10签收仍待完成，不能将本切片当F10/B全量完成。
+
+## B 增量：本人组织/团队清单（默认关闭）
+
+- GET `/api/portal/v1/orgs?page=1`返回`PageResult<PersonalOrganization>`，仅id/login/name；GET `/api/portal/v1/teams?page=1`返回`PageResult<PersonalTeam>`，仅id/orgId/name。只读本人当前资格，不是组织全局目录、人员或有效仓库权限。
+- `WEB_ORGANIZATION_READ_ENABLED=false`，严格true/false；不增加产品OAuth scope，普通四项/通知明确开启时五项均保留精确核验。独立fixture-only组织写权限只用于用户批准的全新虚构隔离夹具，不进入产品会话。
+- 固定limit20，page规范1–10000；未知/重复query、GET/HEAD正文/Transfer-Encoding拒绝，Content-Length:0允许。两次固定本人同页读取核对ID集合/投影及团队所属组织，最后当前身份/会话复核；变化409，畸形/重复/超限整页失败，无部分数据、URL、邮箱、permission/units、总数或跨页快照。
+- private/no-store、Vary Cookie，4MiB/10秒单次上游限制。没有组织/团队详情、管理/邀请/退出/人员/仓库绑定接口，没有UI/生产启用。owner本人团队不代表所有可管理团队，不能凭列表赋予权限。
+- 主要错误400 INVALID_ORGANIZATION_REQUEST、401会话失效、404 NOT_FOUND、409 ORGANIZATION_CONTEXT_CHANGED、413超限、422 UNSUPPORTED_ORGANIZATION_READ（demo）、502 INVALID_ORGANIZATION_RESPONSE、503 ORGANIZATION_READ_DISABLED/UPSTREAM_BUSY。原生拒绝/故障不变空列表。
+- 详见[完整契约与实际原生语义](backend-organizations.md)、[合成示例](contracts/organizations.examples.json)及AB11/BC11[交接清单](backend-ac-handoff.md)；作者测试不替代A/C签收，也不代表F14/B全量完成。
+## 双模式后端增量（2026-11-07）
+
+- `GET /api/portal/v1/workspace/repos`：共享工作台聚合；scope/query/page/limit，limit最高20。返回 `WorkspaceRepositories`，含默认分支最新提交、管理员协作者头像预览、首批 open PR、场景与可见性锁。非管理员 collaborators=null；空仓库无伪造提交。两种 UI 模式权限完全一致。
+- `POST /api/portal/v1/repos` 可选 scenario=`coursework|research|personal|open-source`；coursework强制private，并以Gitea topic持久化；settings不能变更场景，课程锁拒绝campus（403 COURSEWORK_VISIBILITY_LOCKED）。具备原生topic修改权限的用户仍可移除标记，不代表不可撤销的全平台锁。多步创建失败503 REPOSITORY_OUTCOME_UNKNOWN，不自动重试。
+- `GET /api/portal/v1/repos/:id/auto-pr` → `{branch,draftSha,pull,state:'none'|'open'|'orphaned'|'closed',appendSupported:boolean}`。
+- `POST /api/portal/v1/repos/:id/auto-pr` 输入 `{baseBranch,baseSha,draftSha,message,files}`；首次draftSha=null、默认分支完整SHA，message最多200字符，文件预算同changes。当前用户创建固定 `auto-pr/<login>` 分支、原子多文件提交、PR；201 `{change,pull,appendSupported:boolean}`。需Gitea模式且WEB_WRITE_ENABLED和AUTO_PR_ENABLED均true（默认关闭）。
+- 追加默认503 AUTO_PR_APPEND_UNAVAILABLE；额外开启AUTO_PR_APPEND_ENABLED=true，且验证原生v2 fetch filter与Git运行时后，可在同一open PR/固定分支追加。GET的appendSupported会按当前权限/项目/运行时求值；布尔值不是写入必然成功的保证。可选AUTO_PR_GIT_PATH须运维配置绝对路径。
+- 追加请求baseSha为当前默认分支SHA、draftSha为当前草稿SHA；以draftSha为唯一父节点构造快进提交，当前用户OAuth Git explicit lease做原生整分支CAS；201的change.baseSha是**前一个草稿SHA**。不调用contents API假装CAS，不生成新PR。
+- 旧SHA409 STALE_BASE/STALE_DRAFT；PR变化409 AUTO_PR_CHANGED；原生保护/权限/ref明确拒绝409 GIT_WRITE_REJECTED（并发ref竞争也可能是此码）；无变化422 NO_CHANGES。推送后断连、超时、复核/审计失败503 WRITE_OUTCOME_UNKNOWN，可能已写入，禁止自动重试/回滚/删分支。PR关闭和Git更新没有跨系统事务保证。
+- 普通上传遇到孤立/已关闭/合并历史409 AUTO_PR_RECOVERY_REQUIRED；首次PR创建不确定503 AUTO_PR_OUTCOME_UNKNOWN。不会覆盖已有历史、创建后缀分支或自动重发；恢复须用户明确调用独立入口，不静默触发。
+- `POST /api/portal/v1/repos/:id/auto-pr/reopen` 严格输入 `{number,baseBranch,baseSha,draftSha,confirm:true}`，8KiB、无query。用户明确确认后只重新打开本人的同仓库 closed、未合并自动PR，200返回现有AutoPrState；同编号、同草稿、不写Git ref/文件/新PR，保留评论和审核。沿用WEB_WRITE_ENABLED/AUTO_PR_ENABLED和会话/CSRF/维护/写权限，不依赖Git或追加开关。
+- 普通上传仍拒绝closed历史，不自动reopen。重复已打开/目标变化409 AUTO_PR_CHANGED，旧SHA409，merged/孤立/删除草稿409 AUTO_PR_RECOVERY_REQUIRED；PATCH开始后故障/读回/审计失败503 AUTO_PR_REOPEN_OUTCOME_UNKNOWN，不重试/回关。原生状态PATCH没有SHA CAS：读回检测不是锁，不能保证捕捉所有状态往返变化；不会覆盖任何文件或提交。
+- `POST /api/portal/v1/repos/:id/auto-pr/cycle` 严格 `{number,baseBranch,baseSha,draftSha:string|null,message,files,confirm:true}`，1MiB、无query；仅本人最新已合并审核，沿用三个既有写入/追加开关。核对原生已审核PR ref、当前main和草稿；基于main树建立新周期并创建新PR，固定分支不变。已有草稿通过main树双父桥接＋单父内容提交保留历史，一次显式lease快进；已删除的已合并分支以expected-absent lease创建，父为main。不重置或删分支。201 AutoPrResult的change.baseSha为main，不一定是直接父节点；新PR随后可正常追加。原生额外草稿提交拒绝，不会隐藏未审核工作。
+- `POST /api/portal/v1/repos/:id/auto-pr/recover` 严格 `{baseBranch,baseSha,draftSha,title,confirm:true}`，8KiB、无query；仅没有任何对应历史PR的本人孤立草稿。只创建PR，201 AutoPrState，同SHA、不移动refs，不依赖Git/追加开关。已有历史不创建替代PR。两入口都复核授权/状态/heads；重复/旧SHA409，发送后的不确定PR结果503 AUTO_PR_OUTCOME_UNKNOWN，不重试/回滚。cycle Git发送后故障仍为503 WRITE_OUTCOME_UNKNOWN；已写但未创建PR需原生核对，不再上传。
+- 自动历史按最大PR编号选择；Gitea删除分支后的`head.ref=refs/pull/<n>/head`须精确原生label才能规范化，仍保留closed历史。原生历史head.sha跟随复用分支，cycle另核对保留的原生PR ref；保留旧merged状态/评论/审核/ref/提交，不承诺动态head.sha不变。删除未合并分支仍不自动恢复。Git lease不是PR元数据CAS，不承诺跨Git/PR事务或跨实例互斥。
+- `changes` 新增归档项目显式422 REPOSITORY_READ_ONLY。其它CSRF、会话、只读、原生保护及维护边界不变。不是通用二进制上传，不代表C的秘密扫描/LFS配额已完成。
+
+完整联调说明：[backend-dual-mode.md](backend-dual-mode.md)；状态夹具：[dual-mode.examples.json](contracts/dual-mode.examples.json)。
+
+## 项目克隆信息与文档图片
+
+以下路径均位于 `/api/portal/v1`，需要登录，并在返回前重新核对项目读权限。`commit` 必须是完整 SHA。
+
+| 方法/路径 | 作用与限制 |
+| --- | --- |
+| `GET /repos/:id/access?commit=SHA` | 返回 `available,commitSha,httpUrl?,sshUrl?,archiveUrl?,nativeLoginRequired?,reason?`。真实 Gitea 版本和项目地址必须匹配当前授权项目及已配置服务；不返回 token。ZIP URL 固定提交，指向 Gitea 原生页面，由其执行下载鉴权。样例环境返回 `available:false` 及原因。 |
+| `GET /repos/:id/image?commit=SHA&path=PATH` | 读取当前用户有权访问的固定版本图片。仅 PNG/JPEG/GIF/WebP，校验文件类型、大小和内容签名，最大 1 MiB，拒绝符号链接及 SVG。返回正确图片 MIME、`Cache-Control: no-store, private` 与 `X-Content-Type-Options: nosniff`。 |
+
+未登录返回 401，权限被撤销或项目不可读返回 404；无效版本或路径沿用参数校验错误，超限图片为 413，格式不支持为 422，上游地址/文件元数据异常为 502。门户没有整库 ZIP 字节代理接口。文档中的外部图片不会自动访问；库内相对图片使用上述受权限保护的图片接口。

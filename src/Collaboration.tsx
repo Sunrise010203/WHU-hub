@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Code2, GitCommitHorizontal, GitPullRequest, MessageSquare, ShieldCheck, Users } from 'lucide-react';
+import { Code2, GitCommitHorizontal, GitPullRequest, MessageSquare, ShieldCheck, Upload, Users } from 'lucide-react';
 import type { Comment, Commit, DiffResponse, Discussion, MeResponse, Member, PageResult, PullRequest, RepoInput, Repository, RepoSettings, Review, MergeGate } from '../shared/contracts';
 import SecurityPage, { PullChecks } from './Security';
 import CodingAgent from './CodingAgent';
@@ -38,7 +38,7 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
   const root = `/repo/${repo.id}`, { mode } = useDisplayMode(), location = useLocation();
   const items = [
     { to: root, label: '代码', icon: Code2, end: true },
-    ...(repo.permissions.write ? [{ to: `${root}/upload`, label: '上传代码', icon: Code2 }] : []),
+    ...(repo.permissions.write ? [{ to: `${root}/upload`, label: '上传代码', icon: Upload }] : []),
     { to: `${root}/issues`, label: '问题讨论', icon: MessageSquare },
     { to: `${root}/pulls`, label: '修改审核', icon: GitPullRequest },
     { to: `${root}/commits`, label: '提交历史', icon: GitCommitHorizontal },
@@ -47,7 +47,8 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
     ...(repo.permissions.write ? [{ to: `${root}/agent`, label: 'Coding Agent', icon: Code2 }] : []),
     ...(repo.permissions.admin ? [{ to: `${root}/members`, label: '成员管理', icon: Users }, { to: `${root}/settings`, label: '项目设置', icon: ShieldCheck }] : [])
   ];
-  const render = ({ to, label, icon: Icon, end }: typeof items[number]) => <NavLink key={to} to={to} end={end} className={({ isActive }) => isActive ? 'selected' : 'repo-nav-button'} onClick={event => { const details = event.currentTarget.closest('details'); if (details) details.open = false; }}><Icon size={16} />{label}</NavLink>;
+  const terms: Record<string, string> = { '代码': 'Code', '上传代码': 'Upload files', '问题讨论': 'Issues', '修改审核': 'Pull Requests', '提交历史': 'Commits' };
+  const render = ({ to, label, icon: Icon, end }: typeof items[number]) => <NavLink key={to} to={to} end={end} title={mode === 'professional' && terms[label] ? `${label} · ${terms[label]}` : undefined} className={({ isActive }) => isActive ? 'selected' : 'repo-nav-button'} onClick={event => { const details = event.currentTarget.closest('details'); if (details) details.open = false; }}><Icon size={16} />{label}</NavLink>;
   const main = items.filter(item => [root, `${root}/upload`, `${root}/issues`, `${root}/pulls`].includes(item.to));
   const more = items.filter(item => !main.includes(item)), current = more.find(item => location.pathname.startsWith(item.to));
   return <nav className={`repository-nav ${mode === 'light' ? 'repository-nav-light' : ''}`} aria-label="项目导航">{mode === 'professional' ? items.map(render) : <>{main.map(render)}<details className="repo-nav-more" onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}><summary>{current ? `更多 · ${current.label}` : '更多'}</summary><div className="repo-more-links">{more.map(render)}</div></details></>}</nav>;

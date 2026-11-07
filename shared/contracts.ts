@@ -7,6 +7,7 @@ export interface Repository {
   ownerId?: number; fork?: boolean; parentId?: number; archived?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean;
 }
 export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
+export interface RepositoryAccess { available: boolean; commitSha: string; httpUrl?: string; sshUrl?: string; archiveUrl?: string; reason?: string; nativeLoginRequired?: boolean }
 export interface MeResponse { user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string }
 export interface PortalNotification {
   id: number; repoId: number; kind: 'issue' | 'pull'; number: number; title: string;
@@ -74,6 +75,8 @@ export interface AutoPrState {
 }
 export interface AutoPrRequest { baseBranch: string; baseSha: string; draftSha: string | null; message: string; files: WebChange[] }
 export interface AutoPrReopenRequest { number: number; baseBranch: string; baseSha: string; draftSha: string; confirm: true }
+export interface AutoPrRecoverRequest { baseBranch: string; baseSha: string; draftSha: string; title: string; confirm: true }
+export interface AutoPrCycleRequest extends AutoPrRequest { number: number; confirm: true }
 export interface AutoPrResult { change: WebChangeResult; pull: PullRequest; appendSupported: boolean }
 export const AI_MAX_QUESTION_CHARS = 2000;
 export const AI_MAX_HISTORY_TURNS = 3;

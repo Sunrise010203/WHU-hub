@@ -1,0 +1,170 @@
+{
+  "scope": "Synthetic contract examples, not production data",
+  "prefix": "/api/portal/v1/repos/10",
+  "label": {
+    "id": 42,
+    "name": "bug",
+    "color": "00aabb",
+    "description": "",
+    "exclusive": false,
+    "archived": false
+  },
+  "milestone": {
+    "id": 8,
+    "title": "Version 1",
+    "description": "",
+    "state": "closed",
+    "openIssues": 1,
+    "closedIssues": 0
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/labels?page=1",
+      "response": {
+        "items": [],
+        "page": 1,
+        "hasMore": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/labels",
+      "body": {
+        "name": "bug",
+        "color": "00aabb"
+      },
+      "status": 201,
+      "responseType": "IssueLabel"
+    },
+    {
+      "method": "GET",
+      "path": "/issues/1/labels",
+      "response": {
+        "items": [],
+        "complete": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/issues/1/labels",
+      "body": {
+        "labelId": 42
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/issues/1/labels/42",
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/assignees",
+      "response": {
+        "items": [
+          {
+            "id": 7,
+            "login": "member",
+            "name": "Member"
+          }
+        ],
+        "complete": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/issues/1/assignees",
+      "response": {
+        "items": [],
+        "complete": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/issues/1/assignees",
+      "body": {
+        "userId": 7
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/issues/1/assignees/7",
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/milestones?state=all&page=1",
+      "response": {
+        "items": [],
+        "page": 1,
+        "hasMore": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/milestones",
+      "body": {
+        "title": "Version 1"
+      },
+      "status": 201,
+      "responseType": "IssueMilestone"
+    },
+    {
+      "method": "PATCH",
+      "path": "/milestones/8",
+      "body": {
+        "state": "closed"
+      },
+      "responseType": "IssueMilestone"
+    },
+    {
+      "method": "GET",
+      "path": "/issues/1/milestone",
+      "response": {
+        "milestone": null
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/issues/1/milestone",
+      "body": {
+        "milestoneId": 8
+      },
+      "response": {
+        "ok": true
+      }
+    }
+  ],
+  "clearMilestone": {
+    "method": "PUT",
+    "path": "/issues/1/milestone",
+    "body": {
+      "milestoneId": null
+    },
+    "response": {
+      "ok": true
+    }
+  },
+  "uncertainWrite": {
+    "status": 409,
+    "error": {
+      "code": "METADATA_WRITE_UNCERTAIN",
+      "meaning": "May already have executed. Re-read; do not blindly retry."
+    }
+  },
+  "unsupportedPagination": {
+    "method": "GET",
+    "path": "/issues/1/labels?page=1",
+    "status": 400
+  }
+}

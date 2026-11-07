@@ -61,27 +61,14 @@ test('mode preference is isolated by account and sample upload stays explicit', 
   await expect(page.getByRole('radio', { name: '轻量模式' })).toHaveAttribute('aria-checked', 'true');
 });
 
-test('light cards respect member-list rights and member failures are recoverable', async ({ page }) => {
-  const calls: string[] = [];
-  page.on('request', request => { if (/\/repos\/\d+\/members/.test(request.url())) calls.push(request.url()); });
-  const { items } = await (await page.request.get('/api/portal/v1/repos?scope=mine&limit=6')).json();
-  const admin = items.find((repo: any) => repo.permissions.admin);
-  expect(admin).toBeTruthy();
-  await page.goto('/projects');
-  await page.route(`**/repos/${admin.id}/members?*`, route => route.fulfill({ status: 503, json: { error: { message: '模拟成员读取失败' } } }));
+test('aggregate cards respect member rights and recover from failed reads without false zeros', async ({ page }) => {
   await page.getByRole('radio', { name: '轻量模式' }).click();
-  const card = page.locator('.repository-card').filter({ has: page.locator(`h3 a[href='/repo/${admin.id}']`) });
-  await expect(card).toContainText('成员暂不可用');
-  await page.unroute(`**/repos/${admin.id}/members?*`);
-  await card.getByRole('button', { name: '重试', exact: true }).click();
-  await expect(card).not.toContainText('成员暂不可用');
-  for (const repo of items.filter((repo: any) => !repo.permissions.admin)) expect(calls.some(url => url.includes(`/repos/${repo.id}/members?`))).toBeFalsy();
-  for (const repo of items.filter((repo: any) => !repo.permissions.write)) {
-    const readonly = page.locator('.repository-card').filter({ has: page.locator(`h3 a[href='/repo/${repo.id}']`) });
-    await expect(readonly.getByRole('link', { name: '上传代码', exact: true })).toHaveCount(0);
-  }
-  await card.getByRole('link', { name: '审核修改' }).click();
-  await expect(page).toHaveURL(new RegExp(`/repo/${admin.id}/pulls$`));
+  await expect(page.locator('.restricted-members').first()).toBeVisible();
+  await page.route('**/api/portal/v1/workspace/repos?*', route => route.fulfill({ status: 503, json: { error: { message: '模拟聚合读取失败' } } }));
+  await page.reload(); await expect(page.getByRole('button', { name: '重新尝试' }).first()).toBeVisible(); await expect(page.locator('.repository-card')).toHaveCount(0);
+  await page.unroute('**/api/portal/v1/workspace/repos?*'); await page.getByRole('button', { name: '重新尝试' }).first().click();
+  await expect(page.locator('.repository-card')).not.toHaveCount(0);
+  await page.locator('.repository-card').first().getByRole('link', { name: '查看审核', exact: true }).click(); await expect(page).toHaveURL(/\/pulls$/);
 });
 
 test('mobile modes and terminology are reachable without overflow', async ({ page }) => {

@@ -1,6 +1,6 @@
 # B → A/C：轻量/专业双模式后端交接
 
-日期：2026-11-07。**增量后端交付，不是全部 B 任务完成或生产启用。** 不修改前端、部署、已有 .env 或历史 Gitea。接口不接受 UI 模式作为权限依据。
+日期：2026-11-07。**本文件限定双模式分工书的 B 后端、文本写入及明确恢复，不代表整个 GitHub 对标路线完成、A/C 签收或生产启用。** 不修改前端、部署、已有 .env 或历史 Gitea。接口不接受 UI 模式作为权限依据。
 
 ## 1. 工作台统一聚合（B-01）
 
@@ -35,7 +35,7 @@
 
 - 固定 branch=`auto-pr/<当前登录名>`；`draftSha` 当前完整 SHA 或 null；`pull` 原 PullRequest 或 null。
 - state=`none|open|orphaned|closed`；`appendSupported:boolean`。默认 false；仅追加开关打开、当前项目可写、原生 Git v2 支持 filter 且本机 Git 可用时返回 true。closed/orphaned、只读、归档、空仓库或禁用 PR 均 false；这不是未来写入必然成功的保证。
-- 读取最多500条 PR记录，超出拒绝，不在截断结果上判断“无 PR”；身份冲突、多个 open PR 或分支/PR SHA 不一致返回409。
+- 读取最多500条 PR记录，超出拒绝，不在截断结果上判断“无 PR”；身份冲突、多个 open PR 或分支/PR SHA 不一致返回409。无 open 时选择编号最大的历史 PR，不依赖更新时间排序。原生删除分支后 `head.ref` 可能变成 `refs/pull/<number>/head`，只有其原生 label 精确等于本人固定分支时才规范化；仍保留 closed 历史，不能误判 none 后隐式重开新周期。
 
 `POST /repos/:id/auto-pr`：
 
@@ -48,7 +48,7 @@
 - 首次成功201 `{change:WebChangeResult,pull:PullRequest,appendSupported:boolean}`：固定分支、一次原子多文件提交、当前用户创建同仓库 PR，核对父提交/目录/PR/SHA/授权。不会自动合并。
 - 旧草稿 SHA：409 `STALE_DRAFT`；旧默认分支 SHA：409 `STALE_BASE`（首次及追加流程）。
 - 已有 open PR 且 SHA 匹配：默认仍是503 `AUTO_PR_APPEND_UNAVAILABLE`；额外启用 `AUTO_PR_APPEND_ENABLED=true` 并满足安全前提后允许同分支、同 PR 追加，**不新建后缀分支**。
-- 上传遇到孤立分支、已关闭/合并历史仍是409 `AUTO_PR_RECOVERY_REQUIRED`，不会静默重新打开、删除、重置或新建后缀分支。关闭但未合并且草稿仍存在时，可另行明确确认调用下述 reopen 接口；其它恢复仍需原生核对。
+- 上传遇到孤立分支、已关闭/合并历史仍是409 `AUTO_PR_RECOVERY_REQUIRED`，不会静默重新打开、删除、重置或新建后缀分支。关闭未合并走独立 reopen，已合并新周期和首次孤立恢复走下面独立 cycle/recover；不支持的情况仍需原生核对。
 - PR阶段超时/返回不一致：503 `AUTO_PR_OUTCOME_UNKNOWN`；文件可能已成功提交，PR也可能已创建。重新 GET 状态并人工核对，禁止盲目重发。审计只记身份、仓库、分支、SHA，不记代码。
 
 ### 安全追加的 SHA 与失败语义
@@ -81,7 +81,26 @@
 - 浅层 blobless fetch 后仅 plumbing 写 index/tree/commit；保留文本预算和完整树预算。单命令30秒、bare 会话累计60秒、stdout+stderr 2MiB上限，超限终止进程树；临时目录仅清理本次生成路径。过滤回退警告立即终止。预算不等价于容器级磁盘/网络配额，生产隔离仍属 C。
 - 原生授权、receive-pack 分支保护为最终裁决；不借用管理员/PAT/服务账号写入。能力布尔值不表示可绕过保护。
 
-**仍未覆盖：** 合并后的新周期、关闭后的静默重启、孤立分支恢复，以及 A 的交互、C 的生产部署/隔离。contents API 的 blob SHA 仍不是整分支 CAS；本次只对新 Git lease 路径开放，不改为先读 head 再调用 contents。
+**明确禁止/不自动处理：** 关闭后的静默重启、删除未合并分支的自动恢复、隐藏原生新增草稿提交、未知结果自动重发/回滚，以及 A 的交互、C 的生产部署/隔离。contents API 的 blob SHA 仍不是整分支 CAS；仅对 Git lease 路径开放已有分支写入，不改为先读 head 再调用 contents。
+
+### 已合并后的明确新周期
+
+`POST /repos/:id/auto-pr/cycle`，严格输入 `{number,baseBranch,baseSha,draftSha,message,files,confirm:true}`，无 query、1MiB。201 返回现有 `AutoPrResult`。需现有三个写入/自动 PR/安全追加开关和 Git/filter 前提，无新开关。
+
+- number 必须是本人固定分支上编号最大的、closed 且 merged 的原审核；baseSha 是当前 main，draftSha 是当前固定分支 SHA，分支确已删除时显式 null。参数、文件/文本/路径/树预算与普通网页写入一致。旧 SHA409、状态/身份/编号变化409 AUTO_PR_CHANGED；未合并409 AUTO_PR_RECOVERY_REQUIRED；前提不足503 AUTO_PR_APPEND_UNAVAILABLE。
+- 原生历史 PR 的 `head.sha` 会跟随复用分支，不能证明已审核版本。服务额外读取 `refs/pull/<number>/head`：已有草稿必须精确等于该原生已审核提交；外部新增草稿提交即使提供最新 SHA 仍拒绝，避免把未合并工作藏在 main 树下。缺少原生证明不降级。
+- 新周期取当前 main 文件树加本次修改，保留 main 的其他文件。已有草稿不等于 main 时生成**一个 main 树基线桥接提交（父：旧草稿、main）＋一个单父普通内容提交**，一次 SHA lease push 后才创建新 PR。主分支不变，旧历史仍可达，无 force 改写。内容不能放进 merge commit，否则原生 rebase 可能跳过修改；真实验收核对 merge/squash/rebase 后完整树。
+- 已删除的已合并分支用 expected-absent lease 创建，仅一个以 main 为父的内容提交；并发重建不能覆盖赢家。已有草稿恰等于 main 也只需一个内容提交。`change.baseSha` 始终为用户确认的 main SHA，**不一定是新内容提交的直接父节点**；直接父节点可能是内部桥接提交。
+- 新审核编号变化、固定分支不变，随后普通上传继续追加到新审核。旧审核仍 merged/closed，评论/审核/原生历史 PR ref 和提交保留；不承诺历史 API 的动态 head.sha 展示不变。
+- Git 推送后失败503 WRITE_OUTCOME_UNKNOWN；已推送、但 PR 阶段（含中间复核）失败503 AUTO_PR_OUTCOME_UNKNOWN。不重试、不删除分支、不回滚或重开旧 PR；GET 后人工核对。单个 Git ref 有真实 lease，PR 创建没有 SHA CAS，没有跨原生客户端/多实例的事务保证。推送成功但没有新 PR 时，需原生创建审核，不再次 cycle 上传。
+
+### 首次孤立草稿的明确审核恢复
+
+`POST /repos/:id/auto-pr/recover`，严格输入 `{baseBranch,baseSha,draftSha,title,confirm:true}`，无 query、8KiB、标题1–200字符单行。201 返回现有 `AutoPrState`，同草稿 SHA、state=open。仅限本人固定分支已存在、没有任何对应历史 PR 的 orphaned；已有历史必须走 reopen/cycle 或原生处理。
+
+唯一原生写入是当前用户的一个 PR POST，不提交文件、不移动/创建/删除分支，不依赖 Git CLI 或追加开关。双 SHA/当前授权/项目身份在审计前后及 POST 前核验，POST 后独立读取列表、detail、heads 和授权。重复确认409 AUTO_PR_CHANGED；任何 POST 开始后的故障503 AUTO_PR_OUTCOME_UNKNOWN，不重试/回滚/补偿。native PR POST 本身没有 expected-SHA CAS，不能把预读当锁。
+
+新增审计：auto-pr.recover.started/completed/uncertain；cycle 的 started/created/uncertain 为 Git 阶段，review-started/completed 为审核阶段，仅包含身份、仓库、SHA、分支/编号元数据。A 必须由用户明确触发这些恢复操作，不得通过轮询或失败处理自动发送。夹具区分 merged、merged+draftDeleted、cycle、recover 和未知结果；不是新增 UI。
 
 ## 5. A 的状态夹具 / C 的剩余边界
 
@@ -92,6 +111,8 @@
 ## 6. 验证命令
 
 `npm test`、`npm run build`、`npm run test:e2e`、`npm run verify:collaboration`。
+
+`npm run verify:collaboration -- --auto-pr-lifecycle-portal` 运行真实 OAuth/Git 生命周期切片，scope=`AUTO_PR_LIFECYCLE_PORTAL_ONLY`；区别已应用 native PR POST 的测试层丢回复与实际 Git receive-pack 断连。最终结果及未签收边界见 `docs/evidence/2026-11-07-b-auto-pr-lifecycle.md`。
 
 可用 `npm run verify:collaboration -- --auto-pr-reopen-portal` 运行真实 OAuth 重新打开切片（scope=`AUTO_PR_REOPEN_PORTAL_ONLY`）；其中响应丢失为测试传输层丢弃已应用的真实原生 PATCH 回复，不冒充真实 TCP 断连。新增验证记录见 `docs/evidence/2026-11-07-b-auto-pr-reopen.md`。
 

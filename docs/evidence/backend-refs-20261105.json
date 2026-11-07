@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-05",
+  "role": "B",
+  "scope": "F04/P2 typed ref read and create backend slice; not full P2/GitHub parity",
+  "status": "IMPLEMENTED_OPT_IN_BACKEND",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "uncommitted": true,
+  "endpoints": [
+    "GET /api/portal/v1/repos/:id/refs?kind=branch|tag&page=1",
+    "GET /api/portal/v1/repos/:id/refs/resolve?kind=branch|tag&name=...",
+    "POST /api/portal/v1/repos/:id/refs"
+  ],
+  "createDefaultEnabled": false,
+  "testedSourcesSha256": {
+    "server/refs.ts": "cd943ff8dde596fdebdc067e9c441ed6da9ea44b4cf2abe831aefe86cf87c32f",
+    "server/ref-routes.ts": "7fb13f41a42a9cc227811f6e4693f470c724ae2dd0ff4f61893be764efc6c458",
+    "server/refs.test.ts": "42d627036abb38f3b363255196b9d33c749b7accea9686092c16731e8450bc93",
+    "server/app.ts": "d7f81d4e5c1b00a133eba76aa19ee3053ae3092cddceb4726f571a76a5ebee7d",
+    "shared/contracts.ts": "67052cbd98bce31d0d55fc7fea10251b223096aac640e0f7bec762560447f928",
+    "scripts/verify-refs.ts": "97f26d359210a8345cb4396ae7afb5b31ea267b0a5a4f51f4b979bc8ad2d0fce",
+    "scripts/verify-collaboration.ts": "fc7448ad1cdbbfbce3abfcdc778bb2f6497890f5c1c987a98bf91d68654b2ce0",
+    ".env.example": "08f4c017d72e9a28035298a7e29a91e2f81e9643f9d60109226462db84ba67c4"
+  },
+  "verification": {
+    "serverPassed": 134,
+    "serverFailed": 0,
+    "serverSkipped": 0,
+    "newServerTests": 25,
+    "previousServerTests": 109,
+    "typecheckAndBuild": "PASS",
+    "completeIsolatedIntegrationGroups": 16,
+    "newRealOAuthRefChecks": 9,
+    "previousNativeCapabilityChecks": 11,
+    "previousNativeRefChecks": 12,
+    "previousWebChangeChecks": 6,
+    "browserSuite": "NOT_RERUN_THIS_BATCH; no UI changes. Actual owner/member OAuth browser logins ran inside integration; historical 43 are not counted as new tests.",
+    "syntheticCreateFixtureCases": 12,
+    "integrationChecks": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ]
+  },
+  "realPortalRefs": {
+    "timestamp": "2026-11-05T05:27:54.385Z",
+    "isolated": true,
+    "realOAuth": true,
+    "realGitea": true,
+    "frontendImplemented": false,
+    "modelOrRunnerUsed": false,
+    "original": "1d0e31b410ca2003ede33b6c21b5ab1a2e3f1073",
+    "baseline": "bf0f9fb112b552239ecde5ae4e31b02136997829",
+    "concurrentStatuses": {
+      "branch": [
+        201,
+        503
+      ],
+      "tag": [
+        201,
+        503
+      ]
+    },
+    "checks": [
+      "real owner OAuth creates a pinned Unicode branch, lightweight tag and annotated tag with separate verified object/commit SHAs",
+      "typed exact resolution disambiguates same-name refs; annotated tag commit opens the existing pinned file endpoint",
+      "real 20-item pagination is complete on a static ref set and the historical name-only branches endpoint remains compatible",
+      "duplicate, stale fixed base and invalid CSRF are rejected without changing source refs",
+      "same-name branch/tag races use different fixed targets: exactly one portal success and final native object equals that winner",
+      "second actual OAuth identity can read private refs as read-only but cannot create branches or tags",
+      "ordinary writer OAuth cannot bypass native branch/tag protection; uncertain refusal is not retried and no target ref exists",
+      "removing the second OAuth identity blocks the next private typed lists, exact reads and create request",
+      "audit records ref metadata but no annotation text; protected main and historical source remain unchanged"
+    ]
+  },
+  "developmentHistory": [
+    {
+      "log": "red-tests.log",
+      "result": "Expected missing implementation module failure before service implementation"
+    },
+    {
+      "log": "strict-query-red.log",
+      "result": "New explicit null-page regression failed first; fixed defaulting to apply only to undefined; final tests pass"
+    },
+    {
+      "log": "gitea-integration.log",
+      "result": "First integration stopped waiting for an OAuth consent button on the second identity; earlier web probe had already granted the application. Test flow now accepts consent UI or direct callback, still verifies actual user ID.",
+      "isolatedData": "E:\\WHU-hub\\repository\\.runtime\\phase2-isolated-1793855438111"
+    },
+    {
+      "log": "gitea-integration-retry.log",
+      "result": "Complete 16 groups and 9 OAuth ref checks passed on the earlier loaded module; retained as interim evidence, not used as final proof after the late-target guard was added",
+      "isolatedData": "E:\\WHU-hub\\repository\\.runtime\\phase2-isolated-1793855788134"
+    },
+    {
+      "log": "late-target-race-red.log",
+      "result": "New test reproduced false success if target moved during immutable-object verification; added a final exact target metadata read, preserved concurrent writer state, and now returns unknown"
+    },
+    {
+      "log": "gitea-integration-retry2.log",
+      "result": "Final source fingerprints unchanged: service tests, build and all 16 groups rerun; 9 real OAuth ref checks passed, including annotation message readback"
+    }
+  ],
+  "boundaries": {
+    "userImplementationAuthorization": "Confirmed by continue after draft scope",
+    "independentPeerReviewA": "PENDING",
+    "independentPeerReviewC": "PENDING",
+    "frontend": "NOT_IMPLEMENTED",
+    "deleteRenameMoveForceUpdate": "NOT_IMPLEMENTED_OR_RUN",
+    "signedTagsReleasesArtifacts": "NOT_IMPLEMENTED",
+    "globalCASAndPersistentIdempotency": "NOT_PROVIDED",
+    "readMode": "Available with current repository read authorization; Demo uses existing sample branches and empty tags only",
+    "createFlag": "WEB_REFS_ENABLED defaults false; enabled only for fresh isolated portal, separate from WEB_WRITE_ENABLED",
+    "existingEnvCredentialsAndProjectData": "NOT_READ_OR_MODIFIED",
+    "sourceRefs": "Disposable main advanced once during setup; main and historical then verified unchanged by ref operations",
+    "nativeSeedAndMetadata": "Fresh CLI PATs using existing OAuth scopes; actual new-route calls use owner/member browser OAuth sessions",
+    "annotation": "Lists verify normalized native metadata and commit existence; resolve/create validate up to 4 tag-object layers; no signature verification",
+    "revocation": "New portal lists/resolve/create verified; all SSH/Git/raw/archive/fork channels remain separately unverified",
+    "lateTargetRaceAndNetworkFaults": "Controlled service fixtures, not production network/attack exercise",
+    "audit": "Metadata only, no annotation message; persistence depends on existing SECURITY_DB_PATH",
+    "modelsOSVVerifier": "MOCKED in inherited integration; NOT_USED by new refs feature",
+    "runnerAndProjectCodeExecution": "NOT_RUN",
+    "productionSSODeployment": "NOT_RUN",
+    "commitsAndPushes": "NOT_RUN",
+    "preexistingFiles": "Prior uncommitted batches and historical screenshots preserved"
+  },
+  "rawArtifacts": "E:\\WHU-hub\\review-20261105-b-refs-backend",
+  "isolatedData": "E:\\WHU-hub\\repository\\.runtime\\phase2-isolated-1793856252950"
+}

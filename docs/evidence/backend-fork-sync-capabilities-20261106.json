@@ -1,0 +1,578 @@
+{
+  "clientDate": "2026-11-06",
+  "recordedAt": "2026-11-06T14:11:54.5626542+08:00",
+  "role": "B: backend/Git/data",
+  "status": "NATIVE_CAPABILITY_NO_GO",
+  "probeExecutionCompleted": true,
+  "capabilityDecision": "NO_GO",
+  "productImplemented": false,
+  "featureFlagAdded": false,
+  "APIEndpointAdded": false,
+  "actualForkSynchronizationImplemented": false,
+  "notAClaim": "No sync-preview feature acceptance, no full B delivery or GitHub parity, no production approval",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "uncommitted": true,
+  "testedProbeSourcesSha256": {
+    "scripts/fork-sync-probe.ts": "0f464544245a566edec037d474c151f4371568afd837d4b6a26207903dde2c32",
+    "scripts/fork-sync-probe.test.ts": "53c7e4d41e9bedf04deff2d8678b76aa98ea6775d4bbec640897564bbf2e5c2d",
+    "scripts/verify-fork-sync-capabilities.ts": "7890b555ff300985bb3f7d596e7f7c5d13fb10b3caba8ea33d316d00cdd5ef9c",
+    "scripts/verify-collaboration.ts": "d97ef4999ae0208f6c36dfa17496171bd9c6680efc0047c67646ad8f5c92e77e"
+  },
+  "productSourceFingerprintsUnchanged": {
+    "server/fork-reviews.ts": "ef6585e475a20c14bb59c773c632f4ab78c7b554201d30bfb513a86919661466",
+    "server/fork-review-routes.ts": "4f662ba6da3022c60ee2907b745ad493ed3b5321995a559667e6a99dbf18d26f",
+    "server/fork-reviews.test.ts": "575e62cd0ca7708144ffd3b5f24d0a1a4eabebc0a8f35bf57bd62151168c0635",
+    "server/app.ts": "5a8d8080ef899bddeb4fab3ec83b35bb48f0441e0aca847021c37a5a25b124dd",
+    "shared/contracts.ts": "dace99761506a9d413c3d3c395118c0f3127fe2242a76d5f63f180dafa694a08",
+    ".env.example": "653a2c153462b69270013867cfd604eed80c225f467cf025a41f04c690662aee",
+    "scripts/verify-fork-review-capabilities.ts": "b41001421c51d79add6b3b003c666541ddd84ac104f36248944063cfb60c332b",
+    "scripts/verify-fork-reviews.ts": "4b89ab5e4d1fd1e288ac21a45eaf4b6af503b26a4eafc694c7240f33d4ffceb9",
+    "server/collaboration.ts": "8eb5729007c2f498f131303ab741f68e0eab1fb9bc84e343c2a834c18fb83043",
+    "server/collaboration-routes.ts": "1e3306c893284e73a549bfdbafd601b64a091a43744898dcf42bf4910c59487d",
+    "server/gitea.ts": "54f2b7a7f4b2968ad709da601dec333050f3b88802e893c55a29a2406533d810",
+    "server/fork-diff.ts": "70dce5d13d2baf01d61b5b36061e6c919e47886af504b4ba13a9140d45663e33"
+  },
+  "verification": {
+    "existingServiceTestsFailed": 0,
+    "newProbeHelperTestsFailed": 0,
+    "existingServiceTestsSkipped": 0,
+    "standaloneBrowserSuite": "NOT_RERUN; historical43 are not counted as new",
+    "ports": {
+      "listenersAfterCleanup": 0,
+      "checked": [
+        4180,
+        4480,
+        4580
+      ]
+    },
+    "finalProbeSourceHashesUnchanged": true,
+    "largeSetMergeGraphAndRewrittenHistoryGates": "NOT_RUN_AFTER_SAFETY_NO_GO",
+    "newProbeHelperTestsPassed": 6,
+    "matrixGraphCases": 4,
+    "typecheckAndBuild": "PASS",
+    "nativeGateExitCode": 0,
+    "priorProductSourceHashesUnchangedCount": 12,
+    "existingServiceTestsPassed": 213,
+    "negativeBoundaryObservation": {
+      "upstreamOwnerSourceStatus": 404,
+      "importedForkCommitViaUpstreamStatus": 200,
+      "importedForkFileViaUpstreamStatus": 200,
+      "forkCommitSha": "c489bc064269af29165458b56714201319d7252b"
+    },
+    "newPortalOAuth": "NOT_RUN_NO_PRODUCT_BY_GATE",
+    "nativeObservationChecks": 8,
+    "historicalScreenshotsUnchanged": [
+      {
+        "name": "01-login.png",
+        "sha256": "ce06180848f54b5fab1392de8b2645f5e996e02799a359b6f4aea0bd36fb788d"
+      },
+      {
+        "name": "02-workbench.png",
+        "sha256": "40b633e42cbd8d3a31b74c7a36db5eefbc580aad59791781333dfbc2a34fb47d"
+      },
+      {
+        "name": "03-campus-projects.png",
+        "sha256": "3ab24cf4f24262d871ecca366a60a9976f7bed4f382dad9bf90fc6a979ea00c6"
+      },
+      {
+        "name": "04-code-browser.png",
+        "sha256": "3ad6ebc0d0e14135e18639284430afb2e6a2761f4fd1452765aae8fdd9be0da7"
+      },
+      {
+        "name": "05-mobile-home.png",
+        "sha256": "b70327e7dfebd56d48d31deb9d4c4cf9553141eedaf3205ad3fd5302029195cd"
+      },
+      {
+        "name": "06-mobile-code.png",
+        "sha256": "eb0301803b3ff9baad418c999e18b21e087ddae9f8cf7ba5b3dade679c9a062a"
+      },
+      {
+        "name": "09-reader-tools.png",
+        "sha256": "f9936c876d37a0a36419bd379a1c27f8d4629793bea9fb4892a054075da17ea8"
+      },
+      {
+        "name": "10-reader-mobile-375.png",
+        "sha256": "9381200ac28e2ed4d8c3f93c66d659f13c3871dff0993685bfe930116cecf2c0"
+      }
+    ],
+    "completeIntegration": "NOT_RERUN; previous22 groups are historical, not new evidence",
+    "priorEvidenceFilesPreserved": {
+      "backend-b-foundation-20261105.json": "1eb2ff5e334661e02d3feffe9cc5f3e96b6d80e5f18d5cdb040880c0c13e1db9",
+      "backend-fork-capabilities-20261105.json": "1f17fe4f8dd90b69c48189dc81f89b0aba624377ad9875b661c3a54db4f1050b",
+      "backend-fork-diff-20261105.json": "7b7402eac6e4bc718b824cfe4c8d5e4b32188487b2cd86442f657e045a765aa9",
+      "backend-fork-reviews-20261105.json": "55799ebd328413b2ab2c6f639f4c96cc9048e783e7abe67c720bde2ff39007c4",
+      "backend-forks-20261105.json": "3663c2de84503da9d020cff1ff468466e9d42e06beb38581eb59d6e1b4f3e96f",
+      "backend-ref-capabilities-20261105.json": "2b32d1e65f09dbacde03d4ed1fbe400b299048d8fa5411c6ca91b03e121ff05e",
+      "backend-refs-20261105.json": "7d67a763a12e4b827eef2876f43f8c8dd8085accd8eb630754a24235418e23a0",
+      "backend-web-changes-20261105.json": "5982ae6a9e2710d0255ac0829f6a489e9e52548b2e11266386550f4b07ee05aa"
+    },
+    "newServiceTests": 0
+  },
+  "nativeProbe": {
+    "clientDate": "2026-11-06",
+    "timestamp": "2026-11-06T06:08:08.669Z",
+    "isolated": true,
+    "probeCompleted": true,
+    "decision": "NO_GO",
+    "checks": [
+      "current schema declares JSON commit comparisons, not ahead/behind or merge-base fields",
+      "private source requires its own read grant; parent ownership alone is not authorization",
+      "four no-PR graph cases observed in both fixed-SHA comparison carriers",
+      "comparison probes leave visible refs and empty PR collections unchanged",
+      "source revocation is distinguished from retained objects now readable through upstream",
+      "fixed local comparisons retain original commit sets after both branches move",
+      "matching trees do not imply matching commits or an empty commit set",
+      "missing objects and revocation are recorded as errors, never invented zero commits"
+    ],
+    "cases": [
+      {
+        "name": "identical",
+        "upstreamBranch": "baseline",
+        "forkBranch": "main",
+        "upstreamSha": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+        "forkSha": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+        "expected": {
+          "upstreamOnly": [],
+          "forkOnly": []
+        },
+        "carriers": [
+          {
+            "repoId": 1,
+            "upstreamOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 0,
+              "commits": [],
+              "matchesExpected": true
+            },
+            "forkOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 0,
+              "commits": [],
+              "matchesExpected": true
+            }
+          },
+          {
+            "repoId": 2,
+            "upstreamOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 0,
+              "commits": [],
+              "matchesExpected": true
+            },
+            "forkOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 0,
+              "commits": [],
+              "matchesExpected": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "fork-behind",
+        "upstreamBranch": "main",
+        "forkBranch": "main",
+        "upstreamSha": "85d14bef3ba70f601f8315427452420b2af8062f",
+        "forkSha": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+        "expected": {
+          "upstreamOnly": [
+            "85d14bef3ba70f601f8315427452420b2af8062f"
+          ],
+          "forkOnly": []
+        },
+        "carriers": [
+          {
+            "repoId": 1,
+            "upstreamOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 1,
+              "commits": [
+                "85d14bef3ba70f601f8315427452420b2af8062f"
+              ],
+              "matchesExpected": true
+            },
+            "forkOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 0,
+              "commits": [],
+              "matchesExpected": true
+            }
+          },
+          {
+            "repoId": 2,
+            "upstreamOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            },
+            "forkOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            }
+          }
+        ]
+      },
+      {
+        "name": "fork-ahead",
+        "upstreamBranch": "baseline",
+        "forkBranch": "topic",
+        "upstreamSha": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+        "forkSha": "c489bc064269af29165458b56714201319d7252b",
+        "expected": {
+          "upstreamOnly": [],
+          "forkOnly": [
+            "c489bc064269af29165458b56714201319d7252b"
+          ]
+        },
+        "carriers": [
+          {
+            "repoId": 1,
+            "upstreamOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            },
+            "forkOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            }
+          },
+          {
+            "repoId": 2,
+            "upstreamOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 0,
+              "commits": [],
+              "matchesExpected": true
+            },
+            "forkOnly": {
+              "status": 200,
+              "valid": true,
+              "total": 1,
+              "commits": [
+                "c489bc064269af29165458b56714201319d7252b"
+              ],
+              "matchesExpected": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "both-have-unique-commits",
+        "upstreamBranch": "main",
+        "forkBranch": "topic",
+        "upstreamSha": "85d14bef3ba70f601f8315427452420b2af8062f",
+        "forkSha": "c489bc064269af29165458b56714201319d7252b",
+        "expected": {
+          "upstreamOnly": [
+            "85d14bef3ba70f601f8315427452420b2af8062f"
+          ],
+          "forkOnly": [
+            "c489bc064269af29165458b56714201319d7252b"
+          ]
+        },
+        "carriers": [
+          {
+            "repoId": 1,
+            "upstreamOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            },
+            "forkOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            }
+          },
+          {
+            "repoId": 2,
+            "upstreamOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            },
+            "forkOnly": {
+              "status": 404,
+              "valid": false,
+              "matchesExpected": false,
+              "reason": "HTTP_NOT_200"
+            }
+          }
+        ]
+      }
+    ],
+    "reasons": [
+      "Qualified comparison GETs made foreign private commit objects addressable in the other repository without any PR/ref creation. This is not a side-effect-free read-only preview; source revocation cannot remove the imported copy. C review/new design required before implementation."
+    ],
+    "observations": {
+      "version": "28.2.0",
+      "identities": {
+        "upstreamRepoId": 1,
+        "forkRepoId": 2,
+        "upstreamOwnerId": 1,
+        "forkOwnerId": 2,
+        "contributorHasUpstreamWrite": false
+      },
+      "graph": {
+        "baseline": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+        "upstreamHead": "85d14bef3ba70f601f8315427452420b2af8062f",
+        "forkHead": "c489bc064269af29165458b56714201319d7252b",
+        "branches": {
+          "upstream": {
+            "baseline": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+            "main": "85d14bef3ba70f601f8315427452420b2af8062f"
+          },
+          "fork": {
+            "main": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+            "topic": "c489bc064269af29165458b56714201319d7252b"
+          }
+        },
+        "pullCount": 0
+      },
+      "objectAvailabilityBeforeCandidates": {
+        "forkHeadInUpstream": 404,
+        "upstreamHeadInFork": 404
+      },
+      "qualifiedCandidates": [
+        {
+          "repoId": 1,
+          "syntax": "owner:fullSHA (NOT schema-confirmed)",
+          "upstreamOnly": {
+            "status": 404,
+            "valid": false,
+            "matchesExpected": false,
+            "reason": "HTTP_NOT_200"
+          },
+          "forkOnly": {
+            "status": 404,
+            "valid": false,
+            "matchesExpected": false,
+            "reason": "HTTP_NOT_200"
+          }
+        },
+        {
+          "repoId": 1,
+          "syntax": "local-fullSHA..other-owner:fullSHA (NOT schema-confirmed)",
+          "upstreamOnly": {
+            "status": 404,
+            "valid": false,
+            "matchesExpected": false,
+            "reason": "HTTP_NOT_200"
+          },
+          "forkOnly": {
+            "status": 200,
+            "valid": true,
+            "total": 1,
+            "commits": [
+              "c489bc064269af29165458b56714201319d7252b"
+            ],
+            "matchesExpected": true
+          }
+        },
+        {
+          "repoId": 2,
+          "syntax": "owner:fullSHA (NOT schema-confirmed)",
+          "upstreamOnly": {
+            "status": 404,
+            "valid": false,
+            "matchesExpected": false,
+            "reason": "HTTP_NOT_200"
+          },
+          "forkOnly": {
+            "status": 404,
+            "valid": false,
+            "matchesExpected": false,
+            "reason": "HTTP_NOT_200"
+          }
+        },
+        {
+          "repoId": 2,
+          "syntax": "local-fullSHA..other-owner:fullSHA (NOT schema-confirmed)",
+          "upstreamOnly": {
+            "status": 200,
+            "valid": true,
+            "total": 1,
+            "commits": [
+              "85d14bef3ba70f601f8315427452420b2af8062f"
+            ],
+            "matchesExpected": true
+          },
+          "forkOnly": {
+            "status": 200,
+            "valid": true,
+            "total": 1,
+            "commits": [
+              "c489bc064269af29165458b56714201319d7252b"
+            ],
+            "matchesExpected": true
+          }
+        }
+      ],
+      "objectAvailabilityAfterCandidates": {
+        "forkHeadInUpstream": 200,
+        "upstreamHeadInFork": 200
+      },
+      "refsBeforeAndAfter": {
+        "upstream": [
+          {
+            "ref": "refs/heads/baseline",
+            "sha": "cdd4190fcc845f48147bcd90fa017a2e6583efda"
+          },
+          {
+            "ref": "refs/heads/main",
+            "sha": "85d14bef3ba70f601f8315427452420b2af8062f"
+          }
+        ],
+        "fork": [
+          {
+            "ref": "refs/heads/baseline",
+            "sha": "cdd4190fcc845f48147bcd90fa017a2e6583efda"
+          },
+          {
+            "ref": "refs/heads/main",
+            "sha": "cdd4190fcc845f48147bcd90fa017a2e6583efda"
+          },
+          {
+            "ref": "refs/heads/topic",
+            "sha": "c489bc064269af29165458b56714201319d7252b"
+          }
+        ]
+      },
+      "readPhaseNativeMethods": [
+        "GET"
+      ],
+      "sourceRevocationRetention": {
+        "upstreamOwnerSourceStatus": 404,
+        "importedForkCommitViaUpstreamStatus": 200,
+        "importedForkFileViaUpstreamStatus": 200,
+        "forkCommitSha": "c489bc064269af29165458b56714201319d7252b"
+      },
+      "fixedLocalAfterMoves": {
+        "upstream": {
+          "status": 200,
+          "valid": true,
+          "total": 1,
+          "commits": [
+            "85d14bef3ba70f601f8315427452420b2af8062f"
+          ],
+          "matchesExpected": true
+        },
+        "fork": {
+          "status": 200,
+          "valid": true,
+          "total": 1,
+          "commits": [
+            "c489bc064269af29165458b56714201319d7252b"
+          ],
+          "matchesExpected": true
+        }
+      },
+      "sameTreeDifferentHistory": {
+        "baseline": "cdd4190fcc845f48147bcd90fa017a2e6583efda",
+        "restoredHead": "d6d7e120c5287e0e19021fc6a5815ef16041bd75",
+        "treeSha": "e9d2e2f6c02e1072b36f073037d00a292fe57933",
+        "comparison": {
+          "status": 200,
+          "valid": true,
+          "total": 2,
+          "commits": [
+            "d6d7e120c5287e0e19021fc6a5815ef16041bd75",
+            "c489bc064269af29165458b56714201319d7252b"
+          ],
+          "matchesExpected": true
+        }
+      },
+      "rejections": {
+        "missing": {
+          "status": 404,
+          "valid": false,
+          "matchesExpected": false,
+          "reason": "HTTP_NOT_200"
+        },
+        "revoked": {
+          "status": 404,
+          "valid": false,
+          "matchesExpected": false,
+          "reason": "HTTP_NOT_200"
+        }
+      },
+      "requiredDivergentCase": {
+        "directWorks": false,
+        "qualifiedWorks": true,
+        "objectsImported": true
+      },
+      "deferred": [
+        "exact cross-repository ID binding beyond the observed syntax",
+        "large-set completeness beyond display limits",
+        "merge graph and unrelated rewritten history",
+        "product service/route/flag",
+        "real OAuth sync preview and complete integration"
+      ]
+    },
+    "nativeProbeOnly": true,
+    "productImplemented": false,
+    "newModelRunnerOrProjectExecution": false,
+    "scope": "FORK_SYNC_NATIVE_GATE_ONLY; negative capability observations are NOT feature acceptance"
+  },
+  "harness": {
+    "passed": [
+      "B Fork sync: 8 native observation checks; decision=NO_GO; NOT portal/OAuth acceptance"
+    ],
+    "giteaPort": 4580,
+    "isolated": true,
+    "scope": "FORK_SYNC_NATIVE_GATE_ONLY"
+  },
+  "fixture": {
+    "finalLog": "native-gate-final.log",
+    "directory": "E:\\WHU-hub\\review-20261106-b-fork-sync-capabilities",
+    "intermediateCompletedBeforeWordingFix": ".runtime/phase2-isolated-1793945116059",
+    "initialFailed": ".runtime/phase2-isolated-1793944910775",
+    "copiedFromFinalFixture": [
+      "native-gate-report.json",
+      "native-gate-harness-report.json",
+      "native-schema-final.json"
+    ],
+    "configsTokensOrDatabasesCopied": false,
+    "final": ".runtime/phase2-isolated-1793945246255"
+  },
+  "retainedHistory": [
+    "probe-helper-red.log: missing module; not product test acceptance",
+    "native-gate-initial.log + native-initial-partial-report.json: tree field shape error; not completed native gate",
+    "native-gate-before-logwording.log + native-before-logwording-report.json: completed observations with NO_GO; earlier generic completion wording later clarified",
+    "sources-before-logwording.json: intermediate source fingerprints preserved"
+  ],
+  "safety": {
+    "noProductServerSharedOrEnvExampleChange": true,
+    "modelRunnerOrHostedProjectExecution": false,
+    "independentCReview": "PENDING",
+    "nextDesignRequired": true,
+    "noPortalNativeCloneFetchOrPRCreation": true,
+    "independentAReview": "PENDING",
+    "sourceRevocationDoesNotRecallObservedImportedObjects": true,
+    "frontendImplemented": false,
+    "physicalStorageMechanismIndependentlyVerified": false,
+    "refsAndPRCollectionsUnchangedByObservedReads": true,
+    "commitPushDeploymentOrProductionEnablement": false,
+    "observedDataReachabilityExpanded": true,
+    "actualEnvOrOldCredentialsDatabaseAccessed": false,
+    "alternativeGraphTraversalAutomaticallyImplemented": false,
+    "productionApproval": "PENDING"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "status": "IMPLEMENTED_READ_ONLY_OPT_IN",
+  "synthetic": true,
+  "description": "Fictional response fixtures only, not real repositories or acceptance evidence. Review writes are NO_GO.",
+  "readFlag": { "name": "WEB_FORK_REVIEWS_ENABLED", "default": false },
+  "reservedWriteFlag": { "name": "WEB_FORK_REVIEW_WRITE_ENABLED", "default": false, "canEnableWrites": false },
+  "examples": [
+    {
+      "name": "current-commit-not-merge-approval",
+      "method": "GET",
+      "path": "/api/portal/v1/repos/101/pulls/1/fork-reviews?headRepoId=202&base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&head=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "httpStatus": 200,
+      "response": {
+        "context": { "number": 1, "baseRepoId": 101, "headRepoId": 202, "baseBranch": "main", "headBranch": "main", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+        "items": [{ "id": 7, "author": { "id": 3, "login": "reviewer", "name": "Reviewer" }, "body": "Synthetic review", "state": "APPROVED", "commitSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "submittedAt": "2026-11-05T10:00:00Z", "updatedAt": "2026-11-05T10:01:00Z", "dismissed": true, "stale": false, "official": false, "commentsCount": 0, "headMatches": true }],
+        "page": 1,
+        "hasMore": false
+      }
+    },
+    {
+      "name": "historical-commit-preserved",
+      "method": "GET",
+      "path": "/api/portal/v1/repos/101/pulls/1/fork-reviews?headRepoId=202&base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&head=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&page=2",
+      "httpStatus": 200,
+      "response": {
+        "context": { "number": 1, "baseRepoId": 101, "headRepoId": 202, "baseBranch": "main", "headBranch": "main", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+        "items": [{ "id": 8, "author": { "id": 3, "login": "reviewer", "name": "Reviewer" }, "body": "Synthetic historical review", "state": "COMMENT", "commitSha": "cccccccccccccccccccccccccccccccccccccccc", "submittedAt": "2026-11-05T10:00:00Z", "updatedAt": "2026-11-05T10:00:00Z", "dismissed": false, "stale": false, "official": false, "commentsCount": 2, "headMatches": false }],
+        "page": 2,
+        "hasMore": false
+      }
+    },
+    {
+      "name": "empty-page",
+      "method": "GET",
+      "path": "/api/portal/v1/repos/101/pulls/1/fork-reviews?headRepoId=202&base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&head=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&page=3",
+      "httpStatus": 200,
+      "response": {
+        "context": { "number": 1, "baseRepoId": 101, "headRepoId": 202, "baseBranch": "main", "headBranch": "main", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+        "items": [], "page": 3, "hasMore": false
+      }
+    },
+    { "name": "read-disabled", "method": "GET", "httpStatus": 503, "response": { "error": { "code": "FORK_REVIEWS_DISABLED", "message": "当前环境未开放跨 Fork 审核列表。" } } },
+    { "name": "stale-context", "method": "GET", "httpStatus": 409, "response": { "error": { "code": "STALE_FORK_REVIEW", "message": "PR 身份或版本已变化，请刷新后重新查看审核。" } } },
+    { "name": "pending-page-not-partial", "method": "GET", "httpStatus": 422, "response": { "error": { "code": "UNSUPPORTED_FORK_REVIEW", "message": "当前仅支持开放、未合并的直接 Fork PR 已提交个人审核列表。" } } },
+    { "name": "reserved-write-disabled", "method": "POST", "httpStatus": 503, "response": { "error": { "code": "FORK_REVIEW_WRITE_DISABLED", "message": "当前环境未开放跨 Fork 审核提交。" } } },
+    { "name": "both-flags-cannot-bypass-native-no-go", "method": "POST", "httpStatus": 422, "response": { "error": { "code": "UNSUPPORTED_FORK_REVIEW", "message": "原生审核创建无法安全隔离已有草稿，门户暂不支持跨 Fork 审核提交。" } } }
+  ]
+}

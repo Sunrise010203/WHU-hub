@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "note": "Fictional examples only, not native or product acceptance evidence; no organization management or effective permission claims",
+  "organizations": {
+    "items": [{ "id": 101, "login": "sample-org", "name": "示例组织" }],
+    "page": 1,
+    "hasMore": false
+  },
+  "organizationWithEmptyDisplayName": {
+    "items": [{ "id": 102, "login": "unnamed-org", "name": "" }],
+    "page": 1,
+    "hasMore": false
+  },
+  "teams": {
+    "items": [{ "id": 201, "orgId": 101, "name": "示例团队" }],
+    "page": 1,
+    "hasMore": false
+  },
+  "emptyCurrentPersonalPage": { "items": [], "page": 2, "hasMore": false },
+  "changed": {
+    "error": { "code": "ORGANIZATION_CONTEXT_CHANGED", "message": "组织或团队资格已变化，请刷新后核对。" }
+  },
+  "disabled": {
+    "error": { "code": "ORGANIZATION_READ_DISABLED", "message": "当前环境未开放组织和团队清单。" }
+  }
+}

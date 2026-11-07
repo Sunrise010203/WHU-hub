@@ -1,0 +1,176 @@
+{
+  "date": "2026-11-07",
+  "scope": "B_DUAL_MODE_AUTO_PR_LIFECYCLE",
+  "status": "AUTHOR_VERIFIED_NOT_PRODUCTION_SIGNOFF",
+  "baselineCommit": "2c0d51105754ad15f8a06600dfbbc9eb32706a43",
+  "testedTree": "3071cf21c96eed17a8b828559b46c6524912247e",
+  "sourceSnapshot": {
+    "path": ".runtime/b-lifecycle-submit-check-1794039849135",
+    "sha256FileCount": 192,
+    "hashesRecheckedAfterAcceptance": true,
+    "fingerprint": ".runtime/b-lifecycle-clean-fingerprint.json",
+    "sourceSubtrees": {
+      "server": "9f20dffff67f94c826010d37b3035cae586104e4",
+      "shared": "749c083f86feee92e3352177cfb63ad2b8ec4d68",
+      "scripts": "ffa44982c63272c02790454529d449efda3e1565",
+      "src": "0bfeb52bca5b45d6e2979aead637f7624158d761",
+      "tests": "5c288f1762f9cb92d9faf51b33d7d6925414badd",
+      "ops": "5c8217f425b27ce2d4d80c0e856e0c185c957cd3"
+    },
+    "finalization": "Documentation-only additions after acceptance; final staged source must match tested tree."
+  },
+  "checks": {
+    "backend": {
+      "passed": 437,
+      "failed": 0,
+      "skipped": 0,
+      "log": ".runtime/b-lifecycle-clean-tests.log"
+    },
+    "build": {
+      "passed": true,
+      "includes": [
+        "tsc --noEmit",
+        "vite build"
+      ],
+      "log": ".runtime/b-lifecycle-clean-build.log"
+    },
+    "browser": {
+      "passed": 57,
+      "failed": 0,
+      "log": ".runtime/b-lifecycle-clean-browser.log",
+      "scope": "B-only staged snapshot; existing demo/mock browser regression, not new lifecycle UI acceptance"
+    }
+  },
+  "integration": [
+    {
+      "name": "lifecycle",
+      "scope": "AUTO_PR_LIFECYCLE_PORTAL_ONLY",
+      "passed": true,
+      "checkCount": 13,
+      "checks": [
+        "ordinary non-admin OAuth: merge-merged PR starts exactly one new PR on fixed branch; old/main parents, main-progress files, old comments/reviews and pinned native PR ref retained (historical API head.sha follows live branch); diff only new file; separate append stays on new PR",
+        "ordinary non-admin OAuth: squash-merged PR starts exactly one new PR on fixed branch; old/main parents, main-progress files, old comments/reviews and pinned native PR ref retained (historical API head.sha follows live branch); diff only new file; separate append stays on new PR",
+        "ordinary non-admin OAuth: rebase-merged PR starts exactly one new PR on fixed branch; old/main parents, main-progress files, old comments/reviews and pinned native PR ref retained (historical API head.sha follows live branch); diff only new file; separate append stays on new PR",
+        "merged-and-deleted draft: concurrent expected-absent leases create one fixed branch/new PR; loser409 never overwrites winner; new commit parent is current main",
+        "existing-draft new cycle: concurrent same-SHA writes have one winner and one409, never duplicate PRs or rewritten commits",
+        "real Gitea deleted-unmerged head.ref fallback is normalized without losing history: GET remains closed, ordinary upload and cycle refuse, no branch recreation",
+        "native branch protection blocks cycle without ref movement; unreviewed native draft advancement is refused even with latest SHA; readonly403 and revoked404",
+        "explicit orphan recovery creates a review for existing exact draft without new commits/ref movement; repeated confirmation409, no duplicate PR",
+        "test transport discards successful real cycle PR POST reply:503, one POST, applied commit/new PR retained, no retry/rollback and stale repeat409",
+        "after successful cycle push, pre-PR audit failure returns AUTO_PR_OUTCOME_UNKNOWN (not a definitive pre-write error), preserves new ref and creates no review; only explicit native reconciliation continues",
+        "cycle pre-push audit failure leaves ref unchanged; post-push audit failure is WRITE_OUTCOME_UNKNOWN, leaves applied history and does not create a PR or compensate",
+        "orphan native POST actually applies before injected reply loss:503, exactly one PR POST, refs unchanged; fresh read sees original new review and repeat409",
+        "actual cycle receive-pack reply lost after Gitea applies commit: WRITE_OUTCOME_UNKNOWN, exactly one push, new commit retained, no PR/retry/rollback"
+      ],
+      "report": ".runtime/b-lifecycle-submit-check-1794039849135/.runtime/phase2-isolated-1794039909126/auto-pr-lifecycle-report.json",
+      "log": ".runtime/b-lifecycle-clean-lifecycle.log",
+      "timestamp": "2026-11-07T08:30:34.363Z",
+      "nativePRResponseLoss": "TEST_TRANSPORT_DISCARDS_APPLIED_NATIVE_RESPONSE",
+      "gitPushResponseLoss": "ACTUAL_PROXY_CONNECTION_CLOSED_AFTER_UPSTREAM_RESPONSE"
+    },
+    {
+      "name": "append",
+      "scope": "AUTO_PR_APPEND_PORTAL_ONLY",
+      "passed": true,
+      "checkCount": 8,
+      "checks": [
+        "real OAuth advertises verified capability; create/update/delete append preserves executable mode, UTF-8 BOM, Chinese paths and exact parent on same branch/PR; protected main unchanged",
+        "no-op refused; stale base/draft refused; concurrent different-file uploads sharing draft SHA have one 201 and one 409, never two commits or duplicate PR",
+        "external native API advancement is detected even for an unrelated edited path",
+        "pre-push audit failure leaves head unchanged; post-push audit failure reports uncertainty, preserves the applied commit and stale retry cannot duplicate it",
+        "real receive-pack response loss after native application returns WRITE_OUTCOME_UNKNOWN; exactly one push, applied head preserved, no retry/rollback",
+        "PR closed immediately before push prevents writes; closure after push is explicitly uncertain with branch preserved; closed history cannot create replacement PR",
+        "ordinary non-admin OAuth collaborator appends to their own same PR; native branch protection refuses Git update with no ref movement",
+        "permission downgrade immediately before push blocks ref update; readonly capability false and writes 403; revoked private access 404"
+      ],
+      "report": ".runtime/b-lifecycle-submit-check-1794039849135/.runtime/phase2-isolated-1794040238620/auto-pr-append-report.json",
+      "log": ".runtime/b-lifecycle-clean-append.log",
+      "timestamp": "2026-11-07T08:32:56.320Z"
+    },
+    {
+      "name": "reopen",
+      "scope": "AUTO_PR_REOPEN_PORTAL_ONLY",
+      "passed": true,
+      "checkCount": 6,
+      "checks": [
+        "closed upload never implicitly reopens; explicit confirmation, PR number and both SHAs are checked before any native state PATCH",
+        "ordinary non-admin browser OAuth reopens the same PR with no ref movement, new PR or loss of comments/reviews; duplicate confirmation does not PATCH again",
+        "a separately confirmed upload after reopen still uses exact-parent lease append to the original PR and fixed branch",
+        "test transport discards a real successfully applied native PATCH response: portal503, one PATCH for that attempt, no retry/close/compensation, refs and original records retained",
+        "readonly403 and revoked404; even owner cannot select another user auto PR; deleted draft is rejected without recreating a ref or state PATCH",
+        "actually merged native PR remains merged and closed; explicit reopen is rejected without moving either ref or starting another cycle"
+      ],
+      "report": ".runtime/b-lifecycle-submit-check-1794039849135/.runtime/phase2-isolated-1794040380627/auto-pr-reopen-report.json",
+      "log": ".runtime/b-lifecycle-clean-reopen.log",
+      "timestamp": "2026-11-07T08:34:36.066Z"
+    },
+    {
+      "name": "dual-mode",
+      "scope": "DUAL_MODE_PORTAL_ONLY",
+      "passed": true,
+      "checkCount": 5,
+      "checks": [
+        "actual OAuth coursework creation forces private, persists native topic and rejects settings visibility bypass; workspace aggregates same policy",
+        "protected main unchanged; real user-owned auto-pr branch, atomic multi-file Unicode commit and checked native PR; stale base is 409",
+        "append capability explicitly unavailable without whole-head CAS; repeated upload does not write or create duplicate PR/branches",
+        "ordinary non-admin collaborator creates a PR under their own OAuth identity and distinct fixed branch; downgrade immediately blocks writes",
+        "second real OAuth identity cannot submit as read-only; revoked user cannot read draft state"
+      ],
+      "report": ".runtime/b-lifecycle-submit-check-1794039849135/.runtime/phase2-isolated-1794040480179/dual-mode-report.json",
+      "log": ".runtime/b-lifecycle-clean-dual-mode.log",
+      "timestamp": "2026-11-07T08:36:20.637Z"
+    },
+    {
+      "name": "full",
+      "scope": "COMPLETE_INTEGRATION",
+      "passed": true,
+      "checkCount": 29,
+      "checks": [
+        "create + settings + branch list",
+        "private authorization + members + role mapping",
+        "Issue list/detail/comment/close/reopen",
+        "PR list/detail + Issue separation + diff + comments",
+        "review + current commit + stale merge rejection",
+        "real merge + commits + pinned file + access revocation",
+        "real squash merge",
+        "real rebase merge",
+        "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+        "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+        "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+        "B fixed Fork Diff: 6 native capability checks (full-SHA three-dot semantics, binary markers, immutable bytes, completeness and revocation)",
+        "B Fork reviews: 8 native capability checks; read=GO, write=NO_GO (no portal review writes)",
+        "B issue metadata native contracts: 4 groups; bounded labels/assignees/milestones GO",
+        "B two-state subscriptions: 4 native groups GO; old ignored-state NO_GO unchanged",
+        "B Release native: 8 groups; reads=GO_NATIVE_FILTER_AND_PRIVACY_ONLY, drafts=GO_WITH_POST_WRITE_UNCERTAINTY; NOT_PORTAL_ACCEPTANCE",
+        "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+        "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+        "B dual mode: 5 real checks; initial auto PR only, existing-branch append safely unavailable",
+        "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+        "B portal Forks: 11 real OAuth checks (private Fork/readiness, names/races, dual-repo PR, strict consumers, metadata audit and revocation; NO UI/sync/delete/automatic merge)",
+        "B portal fixed Fork Diff: 6 real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)",
+        "B portal Fork reviews: 8 real OAuth checks (dual reads, lifecycle, pagination, historical head, draft refusal and revocation; native writes NO_GO)",
+        "B issue metadata: 10 real OAuth groups covering all 14 endpoints",
+        "B two-state subscriptions: 7 real OAuth groups covering six endpoints",
+        "B Release foundation: 7 real OAuth groups covering three endpoints",
+        "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+        "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+        "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+      ],
+      "report": ".runtime/b-lifecycle-submit-check-1794039849135/.runtime/phase2-isolated-1794040585463/report.json",
+      "log": ".runtime/b-lifecycle-clean-full.log"
+    }
+  ],
+  "limitations": [
+    "No production deployment, real .env change, new OAuth scope, or merge to main. Existing write flags remain default-disabled.",
+    "A UI and C independent security/operations signoff remain pending.",
+    "Native PR POST/PATCH has no expected-SHA CAS; pre/post reads are not locks or a cross-Git/PR transaction.",
+    "PR response loss is an injected discarded reply after a real native write; Git loss closes the actual receive-pack proxy connection after native application.",
+    "Full integration retains explicitly mocked model, verifier and OSV/CI; no Runner or actual project execution.",
+    "Full integration is not a rerun of every optional standalone feature slice.",
+    "Only bounded UTF-8 text changes; no unrestricted binary upload, LFS/quota/secret-scanning certification, or irreversible native coursework privacy enforcement."
+  ],
+  "git": {
+    "targetBranch": "b",
+    "publishVerification": "Confirm commit and remote branch equality using Git; no main merge."
+  }
+}

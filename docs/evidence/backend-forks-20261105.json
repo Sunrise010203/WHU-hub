@@ -1,0 +1,262 @@
+{
+  "date": "2026-11-05",
+  "role": "B",
+  "scope": "F05 personal direct Fork and cross-Fork PR creation backend slice; not complete F05 or GitHub parity",
+  "status": "IMPLEMENTED_OPT_IN_BACKEND",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "uncommitted": true,
+  "endpoints": [
+    "POST /api/portal/v1/repos/:id/forks",
+    "GET /api/portal/v1/repos/:id/forks/:forkId",
+    "POST /api/portal/v1/repos/:id/fork-pulls"
+  ],
+  "writeFlag": {
+    "name": "WEB_FORKS_ENABLED",
+    "default": false,
+    "enabledOnlyInFreshIsolatedPortal": true
+  },
+  "testedSourcesSha256": {
+    "server/forks.ts": "31ab252f48b2f00f8c4c448d155b251cf8cf55e9a860259b02dfda3e62b64ff6",
+    "server/fork-routes.ts": "a6242c1550242445caa342818fd7e249915894caab5f8f46c6473eea7d2fc9ac",
+    "server/forks.test.ts": "38a62d2a8c5d2f3c1b7a2a599e725a0482b8e0ee444e95db239add169c308e13",
+    "server/refs.ts": "390d0b63fbed700650d8561de68b93036b2556551052d2d4c77a56b2559faf40",
+    "server/domain.ts": "16fc3b1b39f8c00f81d52b72a53bb234e7766fb957a1202f45062a9b23c126dd",
+    "server/gitea.ts": "75fcb9f2aa2e73caa65192ab0c4cdb0ded6e4f53670596b485ac693a9a1c97e0",
+    "server/collaboration.ts": "8eb5729007c2f498f131303ab741f68e0eab1fb9bc84e343c2a834c18fb83043",
+    "server/collaboration-routes.ts": "1e3306c893284e73a549bfdbafd601b64a091a43744898dcf42bf4910c59487d",
+    "server/collaboration.test.ts": "3819191512932a0dae10546415c633a8591507c0f73c1b1ee0c296e3528ab0fa",
+    "server/ai-collaboration-routes.ts": "03998165c9696cd92c125ee3cb36fb35ec99954a09babe341bd34518410974c9",
+    "server/ai-collaboration.test.ts": "58c42490f72866ec87bdb3e286a1ba12618a314c7c040a13fceceeca8bb61974",
+    "server/app.ts": "11f56f7f8d99e5bdb1c6cf2edaadc9f6fc1640e84b5d7c94a8e7dad5421cf073",
+    "shared/contracts.ts": "f021f57d891df125dc79d4108dcebf3291666970bb4748d14f9d86f1d8aa5eeb",
+    ".env.example": "f3f540bf515a26fe35a59318178d428108f42013acc5813f512382e1f45f0852",
+    "scripts/verify-collaboration.ts": "432801a9f9ef0d6fc23eefce0ffb57afb3bd2cd199a71e37d3a9d22986e41c0e",
+    "scripts/verify-forks.ts": "b6583099106efa62ac183fbea835b60b936623483b7cf905b44d4fca5b7e4963"
+  },
+  "verification": {
+    "serviceTestsPassed": 162,
+    "serviceTestsFailed": 0,
+    "serviceTestsSkipped": 0,
+    "previousServiceTests": 134,
+    "newForkTests": 27,
+    "newAiGuardTests": 1,
+    "typecheckAndBuild": "PASS",
+    "completeIsolatedIntegrationGroups": 18,
+    "newRealOAuthForkChecks": 11,
+    "existingNativeFoundationChecks": 11,
+    "existingNativeRefChecks": 12,
+    "existingNativeForkChecks": 12,
+    "existingWebChangeOAuthChecks": 6,
+    "existingRefOAuthChecks": 9,
+    "syntheticContractExamples": 12,
+    "standaloneBrowserSuite": "NOT_RERUN; actual browser OAuth logins ran inside integration. Historical browser counts are not new tests.",
+    "integrationChecks": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+      "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+      "B portal Forks: 11 real OAuth checks (private Fork/readiness, names/races, dual-repo PR, strict consumers, metadata audit and revocation; NO UI/sync/delete/automatic merge)",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ],
+    "integrationCommandExitCode": 0,
+    "sourceHashesUnchanged": true,
+    "historicalScreenshotsUnchanged": [
+      {
+        "name": "01-login.png",
+        "sha256": "ce06180848f54b5fab1392de8b2645f5e996e02799a359b6f4aea0bd36fb788d"
+      },
+      {
+        "name": "02-workbench.png",
+        "sha256": "40b633e42cbd8d3a31b74c7a36db5eefbc580aad59791781333dfbc2a34fb47d"
+      },
+      {
+        "name": "03-campus-projects.png",
+        "sha256": "3ab24cf4f24262d871ecca366a60a9976f7bed4f382dad9bf90fc6a979ea00c6"
+      },
+      {
+        "name": "04-code-browser.png",
+        "sha256": "3ad6ebc0d0e14135e18639284430afb2e6a2761f4fd1452765aae8fdd9be0da7"
+      },
+      {
+        "name": "05-mobile-home.png",
+        "sha256": "b70327e7dfebd56d48d31deb9d4c4cf9553141eedaf3205ad3fd5302029195cd"
+      },
+      {
+        "name": "06-mobile-code.png",
+        "sha256": "eb0301803b3ff9baad418c999e18b21e087ddae9f8cf7ba5b3dade679c9a062a"
+      },
+      {
+        "name": "09-reader-tools.png",
+        "sha256": "f9936c876d37a0a36419bd379a1c27f8d4629793bea9fb4892a054075da17ea8"
+      },
+      {
+        "name": "10-reader-mobile-375.png",
+        "sha256": "9381200ac28e2ed4d8c3f93c66d659f13c3871dff0993685bfe930116cecf2c0"
+      }
+    ],
+    "harnessPorts": {
+      "ports": [
+        4180,
+        4480,
+        4580
+      ],
+      "listenersAfterCleanup": 0
+    },
+    "whitespaceJsonAndLocalDocumentChecks": "PASS"
+  },
+  "realPortalForks": {
+    "timestamp": "2026-11-05T07:44:24.54Z",
+    "isolated": true,
+    "realOAuth": true,
+    "realGitea": true,
+    "frontendImplemented": false,
+    "modelOrRunnerUsed": false,
+    "checks": [
+      "second actual OAuth identity cannot Fork inaccessible private upstream or bypass CSRF",
+      "same-name unrelated private repository is rejected and never adopted as a Fork",
+      "read-only upstream OAuth creates one private personal Fork, receives accepted ID, verifies ready SHA and duplicate rejection",
+      "concurrent same-name Fork requests have exactly one accepted response and matching final native identity; loser is not retried",
+      "read-only upstream creates a real cross-Fork PR with same-name branches, exact dual repo IDs/SHAs and no maintainer-edit grant; old route still requires upstream write",
+      "duplicate open PR and stale expected source SHA are rejected without automatic adoption or merge",
+      "concurrent identical cross-Fork PR requests have one success and one matching actual PR, no hidden second creation",
+      "upstream ownership alone does not authorize private Fork metadata; portal hides PR until fixture owner explicitly grants source read access",
+      "both OAuth identities read correctly attributed PR metadata; unsupported cross-Fork Diff/review/merge/AI refuse explicitly rather than read head in target repo",
+      "revocation denies next portal status/PR read/create even though the personal private Fork is retained; no cleanup deletion",
+      "metadata audit records both write actions without proposal text and upstream main never changes"
+    ],
+    "statuses": {
+      "forkRace": [
+        409,
+        202
+      ],
+      "pullRace": [
+        409,
+        201
+      ]
+    },
+    "snapshots": {
+      "baseSha": "e207780c6da46fb1d3ee1e41c04a28f7517cd051",
+      "repoId": 13,
+      "forkId": 15,
+      "headSha": "713be2b8bcd370f406da752abe731b6227c94a82",
+      "pullNumber": 1
+    }
+  },
+  "concurrency": {
+    "finalForkStatuses": [
+      409,
+      202
+    ],
+    "finalPullStatuses": [
+      409,
+      201
+    ],
+    "finalMatchingNativePullCount": 1,
+    "guarantee": "In-flight guard per GiteaAdapter/process, actor + base/head repository IDs + base/head branches; released in finally. No retries, queue, distributed idempotency or global uniqueness.",
+    "historicalNativeRace": "Earlier portal requests returned 201/201. Two response IDs were not captured and the native PR list readback was not reached; distinct PR entities were NOT verified. Preserved failure report is not final acceptance."
+  },
+  "developmentHistory": [
+    {
+      "log": "red-tests.log",
+      "result": "Expected missing implementation module failure before implementation"
+    },
+    {
+      "log": "server-tests-initial.log",
+      "result": "Three old native fixtures lacked newly required dual repository IDs; fixture metadata corrected without weakening assertions"
+    },
+    {
+      "log": "late-pr-and-405-red.log",
+      "result": "Reproduced late PR retarget false success and native 405 misclassification; final PR reread and raw upstream status retained"
+    },
+    {
+      "log": "cross-read-logout-red.log",
+      "result": "Reproduced metadata read after logout; added final session validation"
+    },
+    {
+      "log": "malformed-pr-red.log",
+      "result": "Reproduced acceptance of nonstring native body; strict PR mapper now rejects"
+    },
+    {
+      "log": "gitea-integration.log",
+      "partialReport": "portal-forks-initial-report.json",
+      "fixture": "phase2-isolated-1793862471411",
+      "result": "Test-only flag edit quoting failure and process loaded disabled flag; default-off returned 503. Only fresh isolated in-memory configuration corrected"
+    },
+    {
+      "log": "gitea-integration-final.log",
+      "partialReport": "portal-forks-native-race-failure.json",
+      "fixture": "phase2-isolated-1793862805348",
+      "result": "PR concurrency returned 201/201; assertion stopped before final native PR list. Distinct entities not verified"
+    },
+    {
+      "log": "native-duplicate-pr-red.log",
+      "result": "Simulated native concurrent acceptance; added local in-flight guard without assuming global native uniqueness"
+    },
+    {
+      "log": "gitea-integration-race-fix.log",
+      "partialReport": "portal-forks-review-fixture-failure.json",
+      "fixture": "phase2-isolated-1793863367159",
+      "result": "PR race 201/409 and one matching native PR passed; review fixture used empty COMMENT body and existing input validation returned 400. Only fixture changed to valid nonempty body"
+    },
+    {
+      "log": "gitea-integration-complete.log",
+      "partialReport": "portal-forks-owner-read-failure.json",
+      "fixture": "phase2-isolated-1793863805470",
+      "result": "Upstream owner lacked private Fork source access; correct 404 invalidated fixture assumption. Fixture now asserts 404 then explicitly grants source read using disposable Fork owner identity; no product authorization relaxation"
+    },
+    {
+      "log": "gitea-integration-acceptance.log",
+      "fixture": "phase2-isolated-1793864322215",
+      "result": "Final unchanged tested sources: 18 complete integration groups, 11 new real OAuth Fork checks, PR race409/201 and one matching native PR"
+    }
+  ],
+  "boundaries": {
+    "userImplementationAuthorization": "Continue after the fifth-batch minimum contract; not production approval",
+    "independentPeerReviewA": "PENDING",
+    "independentPeerReviewC": "PENDING",
+    "productionApproval": "NOT_GRANTED",
+    "frontend": "NOT_IMPLEMENTED",
+    "supportedCrossForkConsumers": "Creation, authorized dual-repository list/detail metadata only; unreadable source fails closed",
+    "unsupportedCrossForkConsumers": "Diff, review list/submit, state mutation, merge and AI return 422 UNSUPPORTED_FORK_PULL; no cross-Fork Agent publication added",
+    "privateSourceAcl": "Upstream ownership alone does not grant private Fork read. Test asserts 404, then explicitly grants source read in isolated native fixture. Product never automatically grants access.",
+    "revocation": "Next portal status/PR read/create denied after upstream revocation; personal private Fork and old copy may remain. No deletion or promise of revoking copied data.",
+    "allGitSshRawArchiveSearchCacheChannels": "NOT_VERIFIED; independent C review required",
+    "organizationMultilevelForkSyncDeleteImportTemplate": "NOT_IMPLEMENTED",
+    "globalCasDistributedIdempotency": "NOT_PROVIDED",
+    "faultInjection": "Late mutation, logout, malformed native response, audit/network uncertainty covered with controlled service fixtures, not a production attack exercise",
+    "audit": "Metadata only, no tokens, proposal body or source contents",
+    "modelsOsVVerifier": "MOCKED in inherited integration; NOT_USED by new Fork feature",
+    "runnerAndHostedProjectExecution": "NOT_RUN",
+    "existingEnvCredentialsAndDatabases": "NOT_READ_OR_MODIFIED",
+    "productionDeploymentCommitsPushes": "NOT_RUN",
+    "preexistingChangesAndEvidence": "Preserved; prior fifth-batch evidence and eight historical screenshots not overwritten"
+  },
+  "finalLogs": [
+    "server-tests-acceptance.log",
+    "build-acceptance.log",
+    "gitea-integration-acceptance.log"
+  ],
+  "copiedSanitizedReports": [
+    "report.json",
+    "portal-forks-report.json",
+    "b-capabilities.json",
+    "b-ref-capabilities.json",
+    "b-fork-capabilities.json",
+    "web-changes-report.json",
+    "portal-refs-report.json"
+  ],
+  "rawArtifacts": "E:\\WHU-hub\\review-20261105-b-forks-backend",
+  "isolatedData": "E:\\WHU-hub\\repository\\.runtime\\phase2-isolated-1793864322215"
+}

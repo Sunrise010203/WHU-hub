@@ -1,0 +1,120 @@
+{
+  "status": "IMPLEMENTED_OPT_IN_BACKEND",
+  "synthetic": true,
+  "description": "Synthetic contract examples only; actual portal acceptance tests are in sixth-batch evidence, not these fictional identities/repos.",
+  "writeFlag": { "name": "WEB_FORKS_ENABLED", "default": false },
+  "examples": [
+    {
+      "name": "fork-accepted-not-ready",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/forks",
+      "request": { "name": "my-contribution" },
+      "httpStatus": 202,
+      "response": { "sourceRepoId": 101, "forkRepoId": 202, "state": "accepted" }
+    },
+    {
+      "name": "fork-metadata-exists-initialization-pending",
+      "method": "GET",
+      "path": "/api/portal/v1/repos/101/forks/202",
+      "httpStatus": 200,
+      "response": { "sourceRepoId": 101, "forkRepoId": 202, "state": "pending" }
+    },
+    {
+      "name": "fork-ready-observed-commit-not-source-snapshot-guarantee",
+      "method": "GET",
+      "path": "/api/portal/v1/repos/101/forks/202",
+      "httpStatus": 200,
+      "response": { "sourceRepoId": 101, "forkRepoId": 202, "state": "ready", "defaultBranch": "main", "headSha": "1111111111111111111111111111111111111111" }
+    },
+    {
+      "name": "same-name-unrelated-repository-never-adopted",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/forks",
+      "request": { "name": "already-exists" },
+      "httpStatus": 409,
+      "response": { "error": { "code": "FORK_CONFLICT", "message": "目标名称已占用或已有 Fork，请先核对实际仓库。" } }
+    },
+    {
+      "name": "fork-write-unknown-no-automatic-retry",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/forks",
+      "request": { "name": "my-contribution" },
+      "httpStatus": 503,
+      "response": { "error": { "code": "WRITE_OUTCOME_UNKNOWN", "message": "尚未确认 Fork 创建结果，可能已经创建，请先核对实际仓库，不要直接重试。" } }
+    },
+    {
+      "name": "cross-fork-same-branch-name-different-repositories",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/fork-pulls",
+      "request": {
+        "title": "修复贡献流程",
+        "body": "源与目标都是 main，但不是同一个仓库。",
+        "baseBranch": "main",
+        "baseSha": "1111111111111111111111111111111111111111",
+        "headRepoId": 202,
+        "headBranch": "main",
+        "headSha": "2222222222222222222222222222222222222222"
+      },
+      "httpStatus": 201,
+      "response": {
+        "number": 7,
+        "title": "修复贡献流程",
+        "body": "源与目标都是 main，但不是同一个仓库。",
+        "state": "open",
+        "author": { "id": 12, "login": "example-contributor", "name": "Example Contributor" },
+        "createdAt": "2026-11-05T00:00:00.000Z",
+        "updatedAt": "2026-11-05T00:00:00.000Z",
+        "baseRepoId": 101,
+        "headRepoId": 202,
+        "base": "main",
+        "head": "main",
+        "baseSha": "1111111111111111111111111111111111111111",
+        "headSha": "2222222222222222222222222222222222222222",
+        "merged": false,
+        "mergeable": null
+      }
+    },
+    {
+      "name": "stale-head-before-native-write",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/fork-pulls",
+      "httpStatus": 409,
+      "response": { "error": { "code": "STALE_FORK_PULL", "message": "源或目标分支已变化，请刷新并重新核对。" } }
+    },
+    {
+      "name": "explicit-native-open-pr-conflict-no-auto-adoption",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/fork-pulls",
+      "httpStatus": 409,
+      "response": { "error": { "code": "FORK_PULL_CONFLICT", "message": "已有相同来源和目标的开放 PR，请先查看实际 PR。" } }
+    },
+    {
+      "name": "foreign-owned-or-unrelated-source-hidden",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/fork-pulls",
+      "httpStatus": 404,
+      "response": { "error": { "code": "NOT_FOUND", "message": "项目不存在或你没有访问权限。" } }
+    },
+    {
+      "name": "revoked-upstream-does-not-imply-fork-deletion",
+      "method": "GET",
+      "path": "/api/portal/v1/repos/101/forks/202",
+      "httpStatus": 404,
+      "response": { "error": { "code": "NOT_FOUND", "message": "项目不存在或你没有访问权限。" } }
+    },
+    {
+      "name": "head-moved-after-post-may-have-created-pr",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/fork-pulls",
+      "httpStatus": 503,
+      "response": { "error": { "code": "WRITE_OUTCOME_UNKNOWN", "message": "尚未确认 PR 创建结果，可能已经创建，请核对实际 PR，不要直接重试。" } }
+    },
+    {
+      "name": "write-flag-default-off",
+      "method": "POST",
+      "path": "/api/portal/v1/repos/101/forks",
+      "httpStatus": 503,
+      "response": { "error": { "code": "FORK_WRITE_DISABLED", "message": "Fork 与跨 Fork PR 写入尚未启用。" } }
+    }
+  ]
+}

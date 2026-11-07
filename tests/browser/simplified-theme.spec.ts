@@ -1,6 +1,7 @@
+import { appearance } from './ui-helpers';
 import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台' }).click(); await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible(); });
+test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台' }).click(); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible(); });
 
 test('new users get light workflow; advanced navigation stays available in More and professional mode', async ({ page }) => {
   await expect(page.getByRole('radio', { name: '轻量模式' })).toHaveAttribute('aria-checked', 'true');
@@ -39,31 +40,32 @@ test('appearance follows OS, explicit choice persists, switching preserves an un
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.goto('/projects/new');
   await page.getByLabel('项目名称', { exact: true }).fill('theme-unsaved');
-  await page.getByLabel('外观', { exact: true }).selectOption('light');
+  await appearance(page, 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByLabel('外观', { exact: true }).selectOption('dark');
+  await appearance(page, 'dark');
   await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
   await expect(page.getByLabel('项目名称', { exact: true })).toHaveValue('theme-unsaved');
   await page.reload();
   await expect(page.getByLabel('外观', { exact: true })).toHaveValue('dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByLabel('外观', { exact: true }).selectOption('system');
+  await appearance(page, 'system');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('theme switches code highlighting and keeps current file search', async ({ page }) => {
   await page.goto('/repo/1');
   await page.getByLabel('README.md 文件内容').waitFor();
+  await page.getByRole('button', { name: '源码', exact: true }).click();
   await page.getByPlaceholder('查找当前文件…').fill('珞珈');
-  await page.getByLabel('外观', { exact: true }).selectOption('dark');
+  await appearance(page, 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByPlaceholder('查找当前文件…')).toHaveValue('珞珈');
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
 });
 
 test('dark upload header is opaque dark and Diff keeps distinct add/remove surfaces', async ({ page }) => {
-  await page.getByLabel('外观', { exact: true }).selectOption('dark');
+  await appearance(page, 'dark');
   await page.goto('/repo/1/upload');
   const header = await page.locator('.upload-heading').evaluate(e => ({ color: getComputedStyle(e).color, bg: getComputedStyle(e).backgroundColor }));
   expect(header.bg).toBe('rgb(24, 33, 45)');
@@ -95,7 +97,7 @@ test('375/390px modes and appearance stay within viewport without moving mode bu
     await page.setViewportSize({ width, height: 844 });
     const before = await page.locator('.display-mode-switch').boundingBox();
     await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
-    await page.getByLabel('外观', { exact: true }).selectOption('dark');
+    await appearance(page, 'dark');
     const after = await page.locator('.display-mode-switch').boundingBox();
     expect(Math.abs(before!.x - after!.x)).toBeLessThan(1); expect(Math.abs(before!.y - after!.y)).toBeLessThan(1);
     await page.goto('/help');

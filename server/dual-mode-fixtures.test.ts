@@ -31,5 +31,18 @@ test('A handoff fixtures preserve actual contract shapes, fixed SHAs and non-ret
   assert.equal(reopened.state, 'open'); assert.equal(reopened.pull.number, reopen.number); assert.equal(reopened.draftSha, reopen.draftSha);
   assert.equal(reopened.appendSupported, false); assert.equal(examples.autoPrReopenUnknown.body.error.code, 'AUTO_PR_REOPEN_OUTCOME_UNKNOWN');
   assert.equal(examples.autoPrRecoveryRequired.status, 409);
+  const cycle = examples.autoPrCycleRequest, next = examples.autoPrCycleSuccess.body;
+  assert.equal(cycle.confirm, true); assert.equal(cycle.number, examples.autoPrMerged.body.pull.number);
+  assert.equal(examples.autoPrMerged.body.pull.merged, true); assert.equal(cycle.draftSha, examples.autoPrMerged.body.draftSha);
+  assert.equal(examples.autoPrCycleAbsentRequest.draftSha, null); assert.equal(examples.autoPrMergedDraftDeleted.body.state, 'closed');
+  assert.equal(examples.autoPrMergedDraftDeleted.body.draftSha, null);
+  const { number, confirm, draftSha: priorDraft, ...changes } = cycle;
+  validateWebChange({ ...changes, newBranch: next.change.branch });
+  assert.equal(next.change.baseSha, cycle.baseSha); assert.equal(next.pull.headSha, next.change.commitSha);
+  assert.equal(next.change.branch, examples.autoPrMerged.body.branch); assert.ok(next.pull.number > number); assert.equal(next.pull.merged, false);
+  const recover = examples.autoPrRecoverRequest, recovered = examples.autoPrRecoverSuccess.body;
+  assert.equal(recover.confirm, true); validCommit(recover.baseSha); validCommit(recover.draftSha);
+  assert.equal(recovered.draftSha, recover.draftSha); assert.equal(recovered.pull.title, recover.title); assert.equal(recovered.state, 'open');
+  assert.equal(examples.autoPrLifecycleUnknown.body.error.code, 'AUTO_PR_OUTCOME_UNKNOWN');
   assert.equal(examples.conflictReadback.currentFile.size, Buffer.byteLength(examples.conflictReadback.currentFile.content));
 });

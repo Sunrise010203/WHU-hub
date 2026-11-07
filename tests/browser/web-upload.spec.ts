@@ -7,7 +7,7 @@ import path from 'node:path';
 async function login(page: Page, light = false) {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
   const { items } = await (await page.request.get('/api/portal/v1/repos?scope=mine&limit=6')).json();
   const repo = items.find((item: any) => item.permissions.admin && !item.empty);
   await page.getByRole('radio', { name: light ? '轻量模式' : '专业 Git', exact: true }).click();

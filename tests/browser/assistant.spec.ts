@@ -1,3 +1,4 @@
+import { resetLayout } from './ui-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import type { AiAnswer } from '../../shared/contracts';
 
@@ -209,7 +210,7 @@ test('AI panel resizes with the pointer, remembers width and keeps the editor us
   await expect(handle).toHaveAttribute('aria-valuenow', '380');
   await handle.focus();
   await page.keyboard.press('ArrowLeft');
-  await page.getByRole('button', { name: '重置布局', exact: true }).click();
+  await resetLayout(page);
   await expect(handle).toHaveAttribute('aria-valuenow', '380');
   expect(await page.evaluate(() => localStorage.getItem('luojia:assistant-width'))).toBeNull();
   await page.setViewportSize({ width: 375, height: 812 });

@@ -1,0 +1,27 @@
+{
+  "status": "IMPLEMENTED_OPT_IN_BACKEND",
+  "synthetic": true,
+  "description": "Fictional response fixtures, not acceptance evidence or real repositories.",
+  "readFlag": { "name": "WEB_FORK_DIFF_ENABLED", "default": false },
+  "examples": [
+    {
+      "name": "attributed-three-dot",
+      "method": "GET",
+      "path": "/api/portal/v1/repos/101/pulls/1/fork-diff?headRepoId=202&base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&head=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "httpStatus": 200,
+      "response": {
+        "number": 1, "baseRepoId": 101, "headRepoId": 202,
+        "baseBranch": "main", "headBranch": "main",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "comparison": "three-dot",
+        "text": "diff --git a/x.txt b/x.txt\nindex 1111111..2222222 100644\n--- a/x.txt\n+++ b/x.txt\n@@ -1 +1 @@\n-old\n+new\n"
+      }
+    },
+    { "name": "no-source-permission", "httpStatus": 404, "response": { "error": { "code": "NOT_FOUND", "message": "项目或文件不存在，或你没有访问权限。" } } },
+    { "name": "changed-version", "httpStatus": 409, "response": { "error": { "code": "STALE_FORK_DIFF", "message": "PR 身份或版本已变化，请刷新后重新查看差异。" } } },
+    { "name": "no-partial-diff", "httpStatus": 413, "response": { "error": { "code": "DIFF_TOO_LARGE", "message": "差异超过 1 MiB 或20000行，门户不会显示截断结果。" } } },
+    { "name": "unsupported-closed-pull", "httpStatus": 422, "response": { "error": { "code": "UNSUPPORTED_FORK_DIFF", "message": "当前仅支持开放、未合并的直接 Fork PR 固定差异。" } } },
+    { "name": "default-off", "httpStatus": 503, "response": { "error": { "code": "FORK_DIFF_DISABLED", "message": "当前环境未开放跨 Fork 固定差异读取。" } } }
+  ]
+}

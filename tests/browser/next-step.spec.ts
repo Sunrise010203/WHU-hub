@@ -1,6 +1,7 @@
+import { appearance } from './ui-helpers';
 import { test, expect, type Page } from '@playwright/test';
 
-async function login(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible(); }
+async function login(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible(); }
 async function create(page: Page) {
   const name = `next-step-${Date.now()}`;
   await page.goto('/projects/new'); await page.getByLabel('项目名称', { exact: true }).fill(name);
@@ -54,7 +55,7 @@ test('professional mode retains direct creation flow; tutorial also exposes guid
 });
 
 test('375px dark guide fits, primary action replaces the prompt with upload instead of stacking dialogs', async ({ page }) => {
-  await login(page); await page.getByLabel('外观', { exact: true }).selectOption('dark'); await page.setViewportSize({ width: 375, height: 844 });
+  await login(page); await appearance(page, 'dark'); await page.setViewportSize({ width: 375, height: 844 });
   await create(page); const prompt = page.getByRole('dialog', { name: '项目已创建', exact: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   expect(await prompt.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(24, 33, 45)');

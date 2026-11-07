@@ -4,11 +4,11 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
   await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
 });
 
 test('home metadata and commit links come from the authorised repository APIs', async ({ page }) => {
-  const repos = await (await page.request.get('/api/portal/v1/repos?scope=mine&query=&page=1&limit=6')).json();
+  const repos = await (await page.request.get('/api/portal/v1/repos?scope=mine&query=&page=1&limit=12')).json();
   await expect(page.locator('.home-grid .repository-card')).toHaveCount(repos.items.length);
   const repo = repos.items[0];
   const commits = await (await page.request.get(`/api/portal/v1/repos/${repo.id}/commits?ref=${encodeURIComponent(repo.defaultBranch)}&page=1`)).json();
@@ -25,6 +25,7 @@ test('home metadata and commit links come from the authorised repository APIs', 
 });
 
 test('guide collapses, can be hidden persistently, and is recoverable', async ({ page }) => {
+  await page.getByRole('button', { name: '显示协作指引', exact: true }).click();
   const guide = page.getByRole('region', { name: '协作指引' });
   const toggle = guide.getByRole('button', { name: '协作指引', exact: true });
   await toggle.click();
@@ -64,6 +65,7 @@ test('four projects fill the available columns across widths without phantom tra
 test('failed aggregate reads show recovery rather than a false zero', async ({ page }) => {
   await page.route('**/api/portal/v1/workspace/repos?*', route => route.fulfill({ status: 503, json: { error: { code: 'UPSTREAM_ERROR', message: '测试暂不可用' } } }));
   await page.reload();
+  await page.locator('.project-review-overview summary').click();
   const pulls = page.getByRole('region', { name: '待合并审核' });
   await expect(pulls.getByRole('alert')).toContainText('暂时无法读取');
   await expect(pulls.getByText('这些项目暂无待合并审核。')).toHaveCount(0);

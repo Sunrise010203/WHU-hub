@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-07",
+  "status": "BACKEND_PERSONAL_ORGANIZATION_READ_SLICE_VERIFIED_LIMITED",
+  "scope": "Approved personal organization/team GET lists, not organization management or F14/full B completion",
+  "head": "4d2eec7188246326776f8832d21d8a5b373313b2",
+  "workingTree": "Shared uncommitted A/B/C changes preserved; not solely HEAD",
+  "evidenceDirectory": "E:/WHU-hub/review-20261107-b-organizations-55b3c11a",
+  "approval": {
+    "explicitUserReply": "批准",
+    "approvedProductEndpoints": 2,
+    "approvedFixtureOnlyProvisioner": true,
+    "productOrganizationWriteScopeApproved": false,
+    "productionChangeApproved": false
+  },
+  "implementation": {
+    "newFiles": [
+      "server/organizations.ts",
+      "server/organization-routes.ts",
+      "server/organizations.test.ts",
+      "scripts/verify-organization-capabilities.ts",
+      "scripts/verify-organizations.ts"
+    ],
+    "modifiedFiles": [
+      "server/app.ts",
+      "shared/contracts.ts",
+      ".env.example",
+      "scripts/verify-collaboration.ts"
+    ],
+    "endpoints": [
+      "GET /api/portal/v1/orgs?page=1",
+      "GET /api/portal/v1/teams?page=1"
+    ],
+    "flag": "WEB_ORGANIZATION_READ_ENABLED",
+    "defaultEnabled": false,
+    "pageLimit": 20,
+    "maxPage": 10000,
+    "organizationFields": [
+      "id",
+      "login",
+      "name"
+    ],
+    "teamFields": [
+      "id",
+      "orgId",
+      "name"
+    ],
+    "newTests": 25,
+    "nativeProductOrganizationWrites": 0,
+    "frontendImplemented": false,
+    "productionEnabled": false
+  },
+  "authorization": {
+    "productScopes": [
+      "write:user",
+      "write:repository",
+      "write:issue",
+      "read:organization"
+    ],
+    "notificationEnabledProductScopes": [
+      "write:user",
+      "write:repository",
+      "write:issue",
+      "read:organization",
+      "read:notification"
+    ],
+    "productScopeChanged": false,
+    "fixtureProvisioner": {
+      "account": "sandbox-org-provisioner",
+      "separateFromAllProductActors": true,
+      "scopes": [
+        "write:user",
+        "write:repository",
+        "write:issue",
+        "write:organization"
+      ],
+      "allOrAdminGranted": false,
+      "productSession": false,
+      "purpose": "Only named new fictional organization/team setup, membership changes, revocation and deletion in a fresh offline instance",
+      "credentialsRecorded": false
+    },
+    "sameClientProductCompatibility": {
+      "fourThenFiveThenDisabledFour": true,
+      "exactScopesVerified": true,
+      "oldRepositoryReadStatus": 200,
+      "disabledPersonalListStatus": 503
+    }
+  },
+  "verification": {
+    "baselineServices": {
+      "pass": 469,
+      "fail": 0,
+      "log": "services-baseline.log"
+    },
+    "red": {
+      "log": "organizations-red.log",
+      "note": "Missing new module before implementation; not all25 tests executed as failures"
+    },
+    "organizations": {
+      "pass": 25,
+      "fail": 0,
+      "log": "organizations-green-first.log"
+    },
+    "initialFullServices": {
+      "pass": 497,
+      "fail": 0,
+      "log": "services-implementation.log"
+    },
+    "finalFullServices": {
+      "pass": 497,
+      "fail": 0,
+      "log": "services-final.log"
+    },
+    "otherSharedTestsAddedNotB": 3,
+    "auxiliary": {
+      "pass": 33,
+      "fail": 0,
+      "log": "auxiliary.log"
+    },
+    "typecheckAndIndependentBuild": {
+      "passed": true,
+      "log": "build-final.log",
+      "staticRoot": "E:/WHU-hub/review-20261107-b-organizations-55b3c11a/dist-final"
+    },
+    "initialBrowser": {
+      "pass": 77,
+      "report": "browser-tests.json"
+    },
+    "finalBrowser": {
+      "pass": 77,
+      "fail": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "report": "browser-tests-final.json",
+      "scope": "Shared demo/mock regression; not organization UI or new Agent real OAuth acceptance"
+    },
+    "fullIntegration": {
+      "passed": 28,
+      "fixture": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794007009019",
+      "log": "native-full-integration.log",
+      "scope": "COMPLETE_INTEGRATION",
+      "oldFourScopes": true,
+      "organizationsEnabled": false,
+      "fixtureOrganizationWriteGrantCreated": false,
+      "largeDiffFiles": 1006,
+      "largeDiffNotReduced": true,
+      "modelOsvVerifier": "explicit mocks",
+      "realRunnerOrProjectExecution": false
+    },
+    "organizationsIndependent": {
+      "fixture": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794006924325",
+      "log": "native-portal-first.log",
+      "scope": "ORGANIZATION_NATIVE_AND_PORTAL",
+      "nativeGroups": 6,
+      "portalGroups": 9,
+      "notAddedToFull28": true,
+      "nativeRawDecision": "GO_NATIVE_ONLY",
+      "portalCompleted": true,
+      "initialNativeGateFixture": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794006588298",
+      "initialNativeLog": "native-gate-first.log"
+    },
+    "notificationCompatibilityIndependent": {
+      "fixture": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794008066108",
+      "log": "notifications-compat.log",
+      "nativeGroups": 6,
+      "portalGroups": 8,
+      "notAddedToFull28": true,
+      "portalCompleted": true
+    }
+  },
+  "nativeObservations": {
+    "organizationPages": [
+      20,
+      1,
+      0
+    ],
+    "teamPages": [
+      20,
+      1,
+      0
+    ],
+    "privateOrganizationFixtures": 21,
+    "directPrivateTeamFixtures": 21,
+    "outsiderPersonalListsEmpty": true,
+    "hiddenTeamNonmemberDetailStatus": 403,
+    "ownerPersonalTeams": [
+      {
+        "name": "Owners",
+        "id": 1
+      }
+    ],
+    "ownerNotAssumedDirectMemberOfAllTeams": true,
+    "afterOnlyTeamRevocation": {
+      "personalTeamRemoved": true,
+      "orgMembershipRetained": false
+    },
+    "afterOrganizationRevocation": {
+      "personalRecordsRemoved": true,
+      "detailStatus": 404
+    },
+    "renameTested": "Current team name and organization full_name; no claim of login rename support",
+    "fixtureDeletionTested": true
+  },
+  "preservation": {
+    "initialSelectedSourcesAndDocuments": 287,
+    "historicalJson": {
+      "count": 34,
+      "changed": []
+    },
+    "historicalPng": {
+      "count": 298,
+      "changed": []
+    },
+    "fullRegressionSelectedSources": {
+      "count": 169,
+      "manifest": "frozen-sources.json",
+      "snapshot": "frozen-source-snapshot",
+      "changed": []
+    },
+    "supplementalSourcesIncludingBrowserAndBuildConfigs": {
+      "count": 181,
+      "manifest": "supplemental-sources.json",
+      "snapshot": "supplemental-source-snapshot",
+      "changed": []
+    },
+    "reports": {
+      "full-integration-report.json": {
+        "source": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794007009019/report.json",
+        "sha256": "44475b298014076f19194d717d3d3498dfe80c4936bf4c713c7ac1c326ab2635"
+      },
+      "organization-capabilities.json": {
+        "source": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794006924325/organization-capabilities.json",
+        "sha256": "5b1f332e5674418a7800b7f8deda874e42577dd06963ee0518b2766c37528231"
+      },
+      "portal-organizations-report.json": {
+        "source": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794006924325/portal-organizations-report.json",
+        "sha256": "96f85aea9fabb906af22ebba7dc21a56c12f6875f277d928dc953f71fdf9f010"
+      },
+      "organization-run-report.json": {
+        "source": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794006924325/report.json",
+        "sha256": "37464244f2264aba0ac5201f20aa70e7b23624509f19922bd250eacd3fd2259f"
+      },
+      "notification-capabilities.json": {
+        "source": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794008066108/notification-capabilities.json",
+        "sha256": "354575e4798dc7206adc5aadb7e8168ed33e1720ecebd414e2fd504f042d431d"
+      },
+      "portal-notifications-report.json": {
+        "source": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794008066108/portal-notifications-report.json",
+        "sha256": "e0ec17bf485308fdb749a0cd1dd6c11bd4022289da08a86c7e7cd8f736ba08aa"
+      },
+      "notification-run-report.json": {
+        "source": "E:/WHU-hub/repository/.runtime/phase2-isolated-1794008066108/report.json",
+        "sha256": "4040ddc1d1402ee3c2e1f7afa34929afc8c56e43bc08d72f07a2015f709a47f6"
+      }
+    },
+    "sourceSetScope": "169 selected runtime/config sources at full integration start; extended181 includes browser/live tests and root build configs before supplemental final service/build/browser tests, not a claim that all checkout files were frozen"
+  },
+  "securityAuthorReview": {
+    "nonAuthorAudit": false,
+    "fixedPersonalNativePathsOnly": true,
+    "noPartialResults": true,
+    "twoReadsCompareExactProjectedSetsAndTeamOrganization": true,
+    "finalCurrentIdentityAndSessionRecheck": true,
+    "privateNoStore": true,
+    "nativePerRequestTimeoutMs": 10000,
+    "nativeBodyLimitBytes": 4194304,
+    "noCrossPageSnapshotClaim": true,
+    "noEffectivePermissionInference": true,
+    "noOrganizationDatabaseOrCache": true,
+    "limitation": "Fixed repeated current identity/list requests amplify traffic; no independent whole-page deadline or per-user concurrency budget in this slice",
+    "productionCapacityAccepted": false,
+    "followup": "BC11 independent latency/cancellation/rate-limit/concurrency/upgrade review before enabling"
+  },
+  "handoff": {
+    "A": "AB11 read-only lists, pagination, empty/failure/change/revocation/private cache and real mobile/keyboard UI acceptance PENDING",
+    "C": "BC11 personal/hidden/owner semantics, provisioner/product scope separation, current identity and runtime budgets independent review PENDING",
+    "authorCannotSignForOthers": true
+  },
+  "nonGoals": [
+    "organization/team management",
+    "invitations or leaving memberships",
+    "member lists, effective roles/inheritance and repository binding",
+    "organization/team details or global organization directory",
+    "new product OAuth scope or use of fixture provisioner as a product proxy",
+    "production .env or existing data/credentials",
+    "mail, SSH, Actions, real model/Runner/project execution",
+    "commit, push, reset, stash or clean of shared changes"
+  ],
+  "bFullyComplete": false
+}
