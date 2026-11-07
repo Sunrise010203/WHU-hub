@@ -1,0 +1,13 @@
+.repository-nav.repository-nav-light { overflow: visible; flex-wrap: wrap; align-items: center; position: relative; }
+.repo-nav-more { position: relative; margin-left: auto; font-size: 13px; }
+.repo-nav-more summary { cursor: pointer; padding: 12px 10px; border-radius: 5px; color: var(--ink-465465, #465465); }
+.repo-more-links { position: absolute; right: 0; top: 100%; z-index: 50; padding: 6px; min-width: 210px; max-width: calc(100vw - 32px); background: var(--surface-ffffff, #fff); border: 1px solid var(--edge-dfe5eb, #dfe5eb); border-radius: 8px; box-shadow: 0 8px 24px #142d4120; }
+.repo-more-links a { display: flex; gap: 8px; align-items: center; padding: 11px 12px; border-radius: 5px; font-size: 13px; }
+.repo-more-links a:hover, .repo-more-links a.selected { background: var(--surface-eef4f0, #eef4f0); color: var(--ink-115740, #115740); }
+.upload-limits, .upload-editor, .upload-version { font-size: 12px; color: var(--ink-526071, #526071); margin: 12px 0; }
+.upload-limits summary, .upload-editor summary, .upload-version summary { cursor: pointer; padding: 5px 0; }
+.upload-limits p { max-width: 75ch; margin: 8px 0; }
+.upload-task-note { font-size: 13px; margin: 16px 0; color: var(--ink-243141, #243141); }
+.upload-target-hidden[hidden] { display: none; }
+.upload-editor label { margin-top: 10px; }
+@media(max-width:600px) { .repository-nav-light { gap: 13px; } .repository-nav-light > a { font-size: 12px; gap: 4px; padding: 12px 0; } .repo-nav-more { margin-left: 0; } .repo-nav-more summary { padding: 10px 4px; } }

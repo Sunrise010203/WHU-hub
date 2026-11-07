@@ -1,10 +1,10 @@
 import type { FileResponse, Repository, RepoPage, TreeEntry, TreeResponse, User } from '../shared/contracts';
 
 export class PortalError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message); }
+  constructor(public status: number, public code: string, message: string, public upstreamStatus?: number) { super(message); }
 }
 export const missing = () => new PortalError(404, 'NOT_FOUND', '项目或文件不存在，或你没有访问权限。');
-export interface Identity { user: User; accessToken?: string; tokenExpiresAt?: number }
+export interface Identity { user: User; accessToken?: string; tokenExpiresAt?: number; oauthScopes?: readonly string[] }
 export interface ListOptions { scope: 'mine' | 'campus'; query: string; page: number; limit: number }
 export interface ProjectSnapshot { entries: TreeEntry[]; truncated: boolean; readFile(path: string): Promise<FileResponse> }
 export interface RepositoryAdapter {

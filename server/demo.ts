@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Member, RepoInput, Repository, RepoSettings, TreeEntry, User } from '../shared/contracts';
 import { fileResponse, missing, PortalError, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+import { assertRepositoryVisibility, creationPolicy, scenarioTopic } from './repository-policy';
 
 export const DEMO_USERS: Record<string, User> = {
   lin: { id: 1, login: 'lin', name: '林同学' },
@@ -102,13 +103,15 @@ export class DemoAdapter implements RepositoryAdapter {
     return content;
   }
   async createRepository(identity: Identity, input: RepoInput) {
+    input = creationPolicy(input);
     if ([...this.fixtures.values()].some(f => f.repo.owner === identity.user.login && f.repo.name.toLowerCase() === input.name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
     const id = Math.max(0, ...this.fixtures.keys()) + 1, commit = sha(`${id}:${input.name}:initial`);
-    this.fixtures.set(id, { repo: { ...input, id, owner: identity.user.login, language: 'Markdown', updatedAt: new Date().toISOString(), stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], permissions: { read: true, write: true, admin: true } }, members: new Set([identity.user.login]), branches: { main: commit }, files: { [commit]: { 'README.md': Buffer.from(readme(input.name, input.description)) } } });
+    this.fixtures.set(id, { repo: { id, name: input.name, description: input.description, visibility: input.visibility, owner: identity.user.login, language: 'Markdown', updatedAt: new Date().toISOString(), stars: 0, defaultBranch: 'main', htmlUrl: '', topics: input.scenario ? [scenarioTopic(input.scenario)] : [], permissions: { read: true, write: true, admin: true } }, members: new Set([identity.user.login]), branches: { main: commit }, files: { [commit]: { 'README.md': Buffer.from(readme(input.name, input.description)) } } });
     return this.repo(identity, id);
   }
   async settings(identity: Identity, id: number, input: RepoSettings) {
     const fixture = this.authorized(identity, id);
+    assertRepositoryVisibility(fixture.repo, input);
     if (!fixture.branches[input.defaultBranch]) throw new PortalError(422, 'INVALID_BRANCH', '默认分支不存在。');
     if ([...this.fixtures.values()].some(f => f.repo.id !== id && f.repo.owner === fixture.repo.owner && f.repo.name.toLowerCase() === input.name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
     Object.assign(fixture.repo, input, { updatedAt: new Date().toISOString() });

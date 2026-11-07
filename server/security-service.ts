@@ -25,15 +25,18 @@ export class SecurityService {
       const checks = this.demoChecks.get(`${repo.id}:${sha}`) || [];
       return { commitSha: sha, checks, state: !checks.length ? 'unknown' : checks.some(c => c.state !== 'success') ? checks.find(c => c.state !== 'success')!.state : 'success', limited: false };
     }
-    const data = await this.send<{ sha: string; state: string; total_count: number; statuses: Array<{ id: number; context: string; status: string; description: string; creator?: { login: string }; updated_at: string; target_url?: string }> }>(identity, repo, `/commits/${sha}/status?limit=100&page=1`);
-    if (validCommit(data.sha) !== sha || !Array.isArray(data.statuses)) throw new PortalError(502, 'INVALID_CHECKS', '检查状态与请求提交不一致。');
+    const data = await this.send<{ sha: string; state: string; total_count: number; statuses: Array<{ id: number; context: string; status: string; description: string; creator?: { login: string }; updated_at: string; target_url?: string }> | null }>(identity, repo, `/commits/${sha}/status?limit=100&page=1`);
+    // Gitea returns a nil slice as null when this exact commit has no statuses.
+    // Only normalize that explicit zero-count response; missing checks never pass.
+    const statuses = data.statuses === null && data.total_count === 0 ? [] : data.statuses;
+    if (validCommit(data.sha) !== sha || !Array.isArray(statuses) || !Number.isSafeInteger(data.total_count) || data.total_count < statuses.length) throw new PortalError(502, 'INVALID_CHECKS', '检查状态与请求提交不一致。');
     const seen = new Set<string>(), checks: CommitCheck[] = [];
-    for (const value of [...data.statuses].sort((a, b) => b.id - a.id)) {
+    for (const value of [...statuses].sort((a, b) => b.id - a.id)) {
       if (seen.has(value.context)) continue; seen.add(value.context);
       const target = safeTarget(value.target_url || '');
       checks.push({ context: value.context, state: state(value.status), description: redact(value.description || '').text.slice(0, 500), creator: value.creator?.login || '', updatedAt: value.updated_at, ...(target ? { targetUrl: target } : {}) });
     }
-    return { commitSha: sha, state: checks.length ? state(data.state) : 'unknown', checks, limited: data.total_count > data.statuses.length };
+    return { commitSha: sha, state: checks.length ? state(data.state) : 'unknown', checks, limited: data.total_count > statuses.length };
   }
   async publish(identity: Identity, repo: Repository, sha: string, context: string, value: CheckState) {
     if (!['luojia/secrets', 'luojia/dependencies'].includes(context) || !['pending', 'success', 'failure', 'error'].includes(value)) throw new Error('Invalid scanner status');

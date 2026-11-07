@@ -1,0 +1,39 @@
+{
+  "status": "IMPLEMENTED_OPT_IN_BACKEND",
+  "date": "2026-11-05",
+  "note": "Synthetic UI fixtures; SHA values are placeholders. Backend route exists but defaults OFF; requires MODE=gitea and WEB_WRITE_ENABLED=true in an approved test environment. No editor UI implemented.",
+  "method": "POST",
+  "path": "/api/portal/v1/repos/123/changes",
+  "request": {
+    "baseBranch": "main",
+    "baseSha": "1111111111111111111111111111111111111111",
+    "newBranch": "web/edit-example",
+    "message": "docs: clarify collaboration guide",
+    "files": [{ "operation": "update", "path": "README.md", "content": "# Example project\n\nUpdated guide.\n" }]
+  },
+  "cases": [
+    {
+      "name": "success",
+      "status": 201,
+      "body": {
+        "branch": "web/edit-example",
+        "baseSha": "1111111111111111111111111111111111111111",
+        "commitSha": "2222222222222222222222222222222222222222",
+        "files": [{ "operation": "update", "path": "README.md" }]
+      }
+    },
+    { "name": "not-logged-in", "status": 401, "body": { "error": { "code": "LOGIN_REQUIRED", "message": "请先登录，再提交修改。" } } },
+    { "name": "read-only", "status": 403, "body": { "error": { "code": "INSUFFICIENT_PERMISSION", "message": "此操作需要项目写入权限。" } } },
+    { "name": "csrf-rejected", "status": 403, "body": { "error": { "code": "CSRF_REJECTED", "message": "页面状态已更新，请刷新页面后重试。" } } },
+    { "name": "not-found-or-inaccessible", "status": 404, "body": { "error": { "code": "NOT_FOUND", "message": "项目或文件不存在，或你没有访问权限。" } } },
+    { "name": "stale-base", "status": 409, "body": { "error": { "code": "STALE_BASE", "message": "基线版本已变化，请刷新并重新核对修改。" } } },
+    { "name": "branch-exists", "status": 409, "body": { "error": { "code": "BRANCH_EXISTS", "message": "目标分支已存在，请先核对是否为前次提交的结果。" } } },
+    { "name": "branch-create-race", "status": 409, "body": { "error": { "code": "WRITE_CONFLICT", "message": "目标分支创建冲突，请核对已有分支，不要覆盖或强推。" } } },
+    { "name": "too-large", "status": 413, "body": { "error": { "code": "CHANGE_TOO_LARGE", "message": "修改超过当前网页提交预算，请缩小改动或使用 Git。" } } },
+    { "name": "transport-body-too-large", "status": 413, "body": { "error": { "code": "INVALID_REQUEST", "message": "请求格式无效，请检查后重试。" } } },
+    { "name": "unsupported-file", "status": 422, "body": { "error": { "code": "UNSUPPORTED_EDIT", "message": "该文件不支持网页文本编辑，请使用 Git。" } } },
+    { "name": "no-changes", "status": 422, "body": { "error": { "code": "NO_CHANGES", "message": "没有可提交的文件修改。" } } },
+    { "name": "write-outcome-unknown", "status": 503, "body": { "error": { "code": "WRITE_OUTCOME_UNKNOWN", "message": "提交结果待核对，请检查目标分支，不要自动重试或更换分支重复提交。" } } },
+    { "name": "disabled-demo", "status": 503, "body": { "error": { "code": "WEB_WRITE_DISABLED", "message": "当前环境未启用真实网页写入。" } } }
+  ]
+}

@@ -3,7 +3,8 @@ import { test, expect, type Page } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('林同学');
+  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('工作台');
 });
 
 async function dragSeparator(page: Page, label: string, delta: number) {
@@ -60,8 +61,8 @@ test('step glass highlight moves through intermediate animation frames', async (
     const track = document.querySelector<HTMLElement>('.selection-track')!;
     const marker = track.querySelector<HTMLElement>('.sliding-selection')!;
     const button = track.querySelectorAll<HTMLButtonElement>('button')[3];
-    const start = new DOMMatrixReadOnly(getComputedStyle(marker).transform).m41;
-    const destination = button.getBoundingClientRect().left - track.getBoundingClientRect().left;
+    const start = new DOMMatrixReadOnly(getComputedStyle(marker).transform).m42;
+    const destination = button.getBoundingClientRect().top - track.getBoundingClientRect().top;
     button.click();
     const samples: number[] = [];
     for (let frame = 0; frame < 12; frame++) {
@@ -114,7 +115,7 @@ test('mobile step highlight follows the wrapped layout and desktop handles are h
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.getByRole('separator', { name: '调整左侧导航宽度' })).toBeHidden();
-  await page.getByRole('region', { name: '完成你的第一次协作' }).getByRole('button', { name: /审核修改/ }).click();
+  await page.getByRole('region', { name: '协作指引' }).getByRole('button', { name: /审核修改/ }).click();
   for (const width of [375, 390]) {
     await page.setViewportSize({ width, height: 812 });
     await expect.poll(async () => page.locator('.selection-track').evaluate(track => {
@@ -128,7 +129,7 @@ test('mobile step highlight follows the wrapped layout and desktop handles are h
 
 test('reduced motion applies selection changes without a long transition', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const guide = page.getByRole('region', { name: '完成你的第一次协作' });
+  const guide = page.getByRole('region', { name: '协作指引' });
   await guide.getByRole('button', { name: /上传代码/ }).click();
   await expect(guide.getByRole('heading', { name: '把第一份代码放进去' })).toBeVisible();
   const durations = await guide.locator('.sliding-selection').evaluate(element => getComputedStyle(element).transitionDuration.split(',').map(value => parseFloat(value)));

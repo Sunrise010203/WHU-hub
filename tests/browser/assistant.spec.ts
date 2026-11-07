@@ -10,13 +10,31 @@ async function visitFile(page: Page, configured = true) {
   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: configured ? { configured: true, providerOrigin: 'https://model.example', model: 'test-model' } : { configured: false } }));
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
+  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
   await page.goto('/repo/1');
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
 }
 async function openFile(page: Page, configured = true) {
   await visitFile(page, configured);
   await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await settlePanel(page);
 }
+async function settlePanel(page: Page) {
+  const panel = page.locator('.ai-assistant');
+  await expect(panel).toHaveAttribute('data-state', 'open');
+  await panel.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+}
+
+test('narrow AI drawer closes on backdrop and reopens with the question preserved', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 }); await openFile(page);
+  await page.getByRole('textbox', { name: '向 AI 提问' }).fill('收起后保留的问题');
+  await page.getByText('AI 项目助手', { exact: true }).click();
+  await expect(page.locator('.ai-assistant')).toHaveAttribute('data-state', 'open');
+  await page.mouse.click(20, 300); await expect(page.locator('.ai-assistant')).toHaveCount(0);
+  await expect(page.locator('.main-shell')).not.toHaveAttribute('inert', '');
+  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toHaveValue('收起后保留的问题');
+});
 const consent = (page: Page) => page.getByRole('checkbox', { name: /我同意将问题、最近对话与项目相关代码发送至/ });
 const send = (page: Page) => page.getByRole('button', { name: '发送问题', exact: true });
 
@@ -135,6 +153,7 @@ test('assistant is opt-in and docks to the page right without covering desktop c
   await expect(page.locator('.ai-assistant')).toHaveCount(0);
   const before = await page.locator('.main-shell').boundingBox();
   await trigger.click();
+  await settlePanel(page);
   const panel = page.getByRole('complementary', { name: 'AI 项目助手', exact: true });
   await expect(panel).toBeVisible();
   const bounds = await panel.boundingBox(), main = await page.locator('.main-shell').boundingBox();
@@ -148,6 +167,7 @@ test('assistant is opt-in and docks to the page right without covering desktop c
   expect(after!.width).toBe(before!.width);
   await page.setViewportSize({ width: 1200, height: 900 });
   await trigger.click();
+  await settlePanel(page);
   await expect(panel).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   await page.getByRole('button', { name: '关闭 AI 项目助手', exact: true }).click();

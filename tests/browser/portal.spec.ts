@@ -7,7 +7,8 @@ async function login(page: Page) {
   await page.goto('/');
   await expect(page.getByText('示例环境 · 非正式服务', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('林同学');
+  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('工作台');
 }
 async function code(page: Page) {
   await login(page);
@@ -29,7 +30,7 @@ test('explicit demo login, usable home, create entry and logout', async ({ page 
 });
 test('workbench guide switches steps by keyboard and leads to project selection', async ({ page }) => {
   await login(page);
-  const guide = page.getByRole('region', { name: '完成你的第一次协作' });
+  const guide = page.getByRole('region', { name: '协作指引' });
   await expect(guide.getByRole('heading', { name: '为代码准备一个项目' })).toBeVisible();
   const uploadStep = guide.getByRole('button', { name: /上传代码/ });
   await uploadStep.focus();
@@ -37,7 +38,7 @@ test('workbench guide switches steps by keyboard and leads to project selection'
   await expect(uploadStep).toHaveAttribute('aria-pressed', 'true');
   await expect(guide.getByRole('heading', { name: '把第一份代码放进去' })).toBeVisible();
   await guide.getByRole('button', { name: /邀请成员/ }).click();
-  await expect(guide.getByText('需要邀请权限时，请联系项目负责人。')).toBeVisible();
+  await expect(guide.getByText(/需要管理权限时，请联系项目负责人。/)).toBeVisible();
   await guide.getByRole('button', { name: /审核修改/ }).click();
   await guide.getByRole('link', { name: '选择项目查看审核' }).click();
   await expect(page).toHaveURL(/\/projects$/);

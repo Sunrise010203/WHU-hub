@@ -1,0 +1,221 @@
+{
+  "workspaceSuccess": {
+    "status": 200,
+    "body": {
+      "items": [{
+        "repository": { "id": 3, "owner": "student", "name": "remote-sensing-lab", "description": "遥感实验", "visibility": "private", "language": "Python", "updatedAt": "2026-11-07T00:00:00.000Z", "stars": 0, "defaultBranch": "main", "htmlUrl": "", "topics": ["luojia-scenario-research"], "permissions": { "read": true, "write": true, "admin": true } },
+        "scenario": "research", "visibilityLocked": false,
+        "branch": { "kind": "branch", "name": "main", "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "objectSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+        "latestCommit": { "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "message": "初始化实验", "author": "student", "createdAt": "2026-11-07T00:00:00.000Z" },
+        "collaborators": [{ "id": 7, "login": "student", "name": "同学" }],
+        "reviews": { "items": [], "page": 1, "hasMore": false }
+      }],
+      "total": 1, "page": 1, "pageSize": 12
+    }
+  },
+  "workspaceEmpty": { "status": 200, "body": { "items": [], "total": 0, "page": 1, "pageSize": 12 } },
+  "failure": { "status": 400, "body": { "error": { "code": "INVALID_CHANGE", "message": "修改参数、路径或分支名称无效。" } } },
+  "forbidden": { "status": 403, "body": { "error": { "code": "INSUFFICIENT_PERMISSION", "message": "此操作需要项目写入权限。" } } },
+  "courseworkLocked": { "status": 403, "body": { "error": { "code": "COURSEWORK_VISIBILITY_LOCKED", "message": "课程作业项目仅限成员可见，不能改为全校可见。" } } },
+  "staleSha": { "status": 409, "body": { "error": { "code": "STALE_BASE", "message": "基线版本已变化，请刷新并重新核对修改。" } } },
+  "staleDraft": { "status": 409, "body": { "error": { "code": "STALE_DRAFT", "message": "草稿版本已变化，请刷新并重新核对修改。" } } },
+  "upstreamFailure": { "status": 502, "body": { "error": { "code": "UPSTREAM_UNAVAILABLE", "message": "暂时无法连接代码服务，请稍后重试。" } } },
+  "writeUnknown": { "status": 503, "body": { "error": { "code": "WRITE_OUTCOME_UNKNOWN", "message": "提交结果待核对，请检查目标分支，不要自动重试或更换分支重复提交。" } } },
+  "autoPrUnknown": { "status": 503, "body": { "error": { "code": "AUTO_PR_OUTCOME_UNKNOWN", "message": "文件已提交，但审核创建结果待核对；请检查自动分支与已有审核，不要自动重试。" } } },
+  "appendUnavailable": { "status": 503, "body": { "error": { "code": "AUTO_PR_APPEND_UNAVAILABLE", "message": "当前环境未启用安全追加，请在已有审核分支中使用 Git 提交，不要重复创建分支。" } } },
+  "autoPrNone": { "status": 200, "body": { "branch": "auto-pr/student", "draftSha": null, "pull": null, "state": "none", "appendSupported": false } },
+  "autoPrOrphaned": { "status": 200, "body": { "branch": "auto-pr/student", "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "pull": null, "state": "orphaned", "appendSupported": false } },
+  "autoPrRequest": {
+    "baseBranch": "main", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "draftSha": null, "message": "提交实验代码",
+    "files": [{ "operation": "create", "path": "实验/分析.py", "content": "print('珞珈')\n" }]
+  },
+  "webWriteSuccess": { "status": 201, "body": { "branch": "web/example", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commitSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "files": [{ "operation": "create", "path": "实验/分析.py" }] } },
+  "autoPrSuccess": {
+    "status": 201,
+    "body": {
+      "change": { "branch": "auto-pr/student", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "commitSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "files": [{ "operation": "create", "path": "实验/分析.py" }] },
+      "pull": { "number": 1, "title": "提交实验代码", "body": "", "state": "open", "author": { "id": 7, "login": "student", "name": "同学" }, "createdAt": "2026-11-07T00:00:00.000Z", "updatedAt": "2026-11-07T00:00:00.000Z", "baseRepoId": 3, "headRepoId": 3, "base": "main", "head": "auto-pr/student", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merged": false, "mergeable": true },
+      "appendSupported": false
+    }
+  },
+  "conflictReadback": {
+    "note": "此字段仅为 UI 测试场景设置，不属于错误响应。收到409后另行读取最新固定SHA文件；不能自动接受新SHA重试。",
+    "uploaded": { "path": "实验/分析.py", "content": "print('本次上传')\n" },
+    "currentFile": { "commitSha": "cccccccccccccccccccccccccccccccccccccccc", "path": "实验/分析.py", "name": "分析.py", "size": 22, "language": "Python", "content": "print('现有版本')\n", "truncated": false, "binary": false, "downloadUrl": "" }
+  },
+  "autoPrAppendRequest": {
+    "baseBranch": "main",
+    "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "message": "补充实验代码",
+    "files": [
+      {
+        "operation": "update",
+        "path": "实验/分析.py",
+        "content": "print('补充')\n"
+      }
+    ]
+  },
+  "autoPrAppendSuccess": {
+    "status": 201,
+    "body": {
+      "change": {
+        "branch": "auto-pr/student",
+        "baseSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "commitSha": "cccccccccccccccccccccccccccccccccccccccc",
+        "files": [
+          {
+            "operation": "update",
+            "path": "实验/分析.py"
+          }
+        ]
+      },
+      "pull": {
+        "number": 1,
+        "title": "提交实验代码",
+        "body": "",
+        "state": "open",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headSha": "cccccccccccccccccccccccccccccccccccccccc",
+        "merged": false,
+        "mergeable": true
+      },
+      "appendSupported": true
+    }
+  },
+  "autoPrAppendOpen": {
+    "status": 200,
+    "body": {
+      "branch": "auto-pr/student",
+      "draftSha": "cccccccccccccccccccccccccccccccccccccccc",
+      "pull": {
+        "number": 1,
+        "title": "提交实验代码",
+        "body": "",
+        "state": "open",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headSha": "cccccccccccccccccccccccccccccccccccccccc",
+        "merged": false,
+        "mergeable": true
+      },
+      "state": "open",
+      "appendSupported": true
+    }
+  },
+  "gitWriteRejected": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "GIT_WRITE_REJECTED",
+        "message": "原生 Git 拒绝追加，请核对分支保护和当前权限。"
+      }
+    }
+  },
+  "autoPrReopenRequest": {
+    "number": 1,
+    "baseBranch": "main",
+    "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "confirm": true
+  },
+  "autoPrClosed": {
+    "status": 200,
+    "body": {
+      "branch": "auto-pr/student",
+      "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pull": {
+        "number": 1,
+        "title": "提交实验代码",
+        "body": "",
+        "state": "closed",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merged": false,
+        "mergeable": true
+      },
+      "state": "closed",
+      "appendSupported": false
+    }
+  },
+  "autoPrReopenSuccess": {
+    "status": 200,
+    "body": {
+      "branch": "auto-pr/student",
+      "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pull": {
+        "number": 1,
+        "title": "提交实验代码",
+        "body": "",
+        "state": "open",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merged": false,
+        "mergeable": true
+      },
+      "state": "open",
+      "appendSupported": false
+    }
+  },
+  "autoPrReopenUnknown": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "AUTO_PR_REOPEN_OUTCOME_UNKNOWN",
+        "message": "重新打开审核的结果待核对，请检查原审核，不要自动重试或关闭审核。"
+      }
+    }
+  },
+  "autoPrRecoveryRequired": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "AUTO_PR_RECOVERY_REQUIRED",
+        "message": "当前没有可重新打开的未合并自动审核，请核对原审核和分支。"
+      }
+    }
+  }
+}

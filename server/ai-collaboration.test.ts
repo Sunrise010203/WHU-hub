@@ -227,7 +227,7 @@ test('PR head changes before model send or while answering suppress stale collab
     let head = 'a'.repeat(40), reads = 0, calls = 0;
     service.detail = async () => {
       reads++; if (when === 'before' && reads === 2) head = 'c'.repeat(40);
-      return { number: 1, title: 'PR', body: '', state: 'open', author: identity.user, createdAt: '', updatedAt: '', base: 'main', head: 'feature', baseSha: 'b'.repeat(40), headSha: head, merged: false, mergeable: true };
+      return { number: 1, title: 'PR', body: '', state: 'open', author: identity.user, createdAt: '', updatedAt: '', baseRepoId: 1, headRepoId: 1, base: 'main', head: 'feature', baseSha: 'b'.repeat(40), headSha: head, merged: false, mergeable: true };
     };
     service.diff = async () => ({ text: 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -0,0 +1 @@\n+const a=1;' });
     aiCollaborationRoutes(app, adapter, service, { access: async () => ({ identity, repo: { ...repository, empty: true } }), config: { baseUrl: env.AI_BASE_URL, model: env.AI_MODEL, apiKey: env.AI_API_KEY }, budget: createAiBudget(), fetcher: async () => { calls++; head = 'c'.repeat(40); return response(); } });
@@ -236,6 +236,18 @@ test('PR head changes before model send or while answering suppress stale collab
     const r = await app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/ai-collaboration', payload: { task: 'pr-review', number: 1, head: 'a'.repeat(40), base: 'b'.repeat(40), consent: true } });
     assert.equal(r.statusCode, 409); assert.equal(r.json().code, 'AI_CONTEXT_CHANGED'); assert.equal(calls, when === 'before' ? 0 : 1);
   }
+});
+
+test('cross-Fork PR AI fails before target snapshot or external model fetch', async t => {
+  const app = Fastify(), adapter = new DemoAdapter(), service = new DemoCollaboration(adapter); let models = 0, snapshots = 0;
+  service.detail = async () => ({ number: 1, title: 'Fork PR', body: '', state: 'open', author: identity.user, createdAt: '', updatedAt: '', baseRepoId: 1, headRepoId: 2, base: 'main', head: 'main', baseSha: 'b'.repeat(40), headSha: commit, merged: false, mergeable: null });
+  service.comments = async () => ({ items: [], page: 1, hasMore: false });
+  adapter.snapshot = async () => { snapshots++; throw new Error('Must not read target repo for Fork commit'); };
+  aiCollaborationRoutes(app, adapter, service, { access: async () => ({ identity, repo: repository }), config: { baseUrl: env.AI_BASE_URL, model: env.AI_MODEL, apiKey: env.AI_API_KEY }, budget: createAiBudget(), fetcher: async () => { models++; return response(); } });
+  t.after(() => app.close());
+  app.setErrorHandler((error, _request, reply) => reply.code((error as { status?: number }).status || 500).send({ code: (error as { code?: string }).code }));
+  const result = await app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/ai-collaboration', payload: { task: 'pr-summary', number: 1, head: commit, base: 'b'.repeat(40), consent: true } });
+  assert.equal(result.statusCode, 422); assert.equal(result.json().code, 'UNSUPPORTED_FORK_PULL'); assert.equal(models, 0); assert.equal(snapshots, 0);
 });
 
 test('Gitea log preview fingerprint binds build SHA/status as well as sanitized text', async () => {

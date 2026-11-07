@@ -5,7 +5,7 @@ mkdirSync(evidence, { recursive: true });
 async function login(page: Page, user = 'chen') {
   await page.goto('/');
   await page.getByRole('button', { name: user === 'chen' ? '陈同学' : user === 'zhou' ? '周老师' : '进入示例工作台', exact: true }).click();
-  await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
 }
 test('create project, settings, members and commit history stay inside portal', async ({ page }) => {
   await login(page);

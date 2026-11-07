@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowDownToLine, Check, ChevronDown, ChevronUp, Clipboard, FileCode2, Search, WrapText, X } from 'lucide-react';
 import type { BundledLanguage } from 'shiki';
 import type { FileResponse } from '../shared/contracts';
+import { useAppearance } from './Appearance';
 
 const sizeLabel = (size: number) => size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 
@@ -20,6 +21,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
 export default function FileViewer({ file }: { file: FileResponse }) {
   const location = useLocation(), navigate = useNavigate();
+  const { resolved: theme } = useAppearance();
   const [tokens, setTokens] = useState<Array<Array<{ content: string; color?: string }>> | null>(null);
   const [copied, setCopied] = useState(false), [copyFailed, setCopyFailed] = useState(false);
   const [query, setQuery] = useState(''), [matchIndex, setMatchIndex] = useState(0);
@@ -41,9 +43,9 @@ export default function FileViewer({ file }: { file: FileResponse }) {
     let disposed = false; setTokens(null);
     if (!preview || text.length > 100_000) return;
     const langMap: Record<string, BundledLanguage | 'text'> = { python: 'python', typescript: 'typescript', javascript: 'javascript', tsx: 'tsx', jsx: 'jsx', markdown: 'markdown', json: 'json', yaml: 'yaml', css: 'css', html: 'html', go: 'go', rust: 'rust', shell: 'bash', bash: 'bash', text: 'text', plaintext: 'text', dockerfile: 'dockerfile' };
-    import('shiki').then(({ codeToTokens }) => codeToTokens(text, { lang: langMap[file.language.toLowerCase()] || 'text', theme: 'github-light' })).then(result => { if (!disposed) setTokens(result.tokens); }).catch(() => {});
+    import('shiki').then(({ codeToTokens }) => codeToTokens(text, { lang: langMap[file.language.toLowerCase()] || 'text', theme: theme === 'dark' ? 'github-dark' : 'github-light' })).then(result => { if (!disposed) setTokens(result.tokens); }).catch(() => {});
     return () => { disposed = true; };
-  }, [file.language, preview, text]);
+  }, [file.language, preview, text, theme]);
   useEffect(() => {
     const element = scrollRef.current; if (!element) return;
     try { element.scrollTop = Number(sessionStorage.getItem(storageKey) || 0); } catch {}

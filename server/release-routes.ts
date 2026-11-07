@@ -1,0 +1,27 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { DemoAdapter } from './demo';
+import { GiteaAdapter } from './gitea';
+import { PortalError, type Identity } from './domain';
+import { ReleaseContext, releaseFlag, releaseId, releaseInput, releaseInvalid, type ReleaseAccess, type ReleaseAudit } from './releases';
+
+export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
+  env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
+  access(request: FastifyRequest, id: number): ReturnType<ReleaseAccess>; audit: ReleaseAudit;
+}) {
+  const enabled = releaseFlag(options.env), root = '/api/portal/v1/repos/:id/releases';
+  const register = (method: 'GET' | 'POST', suffix: string, handler: (c: ReleaseContext, r: FastifyRequest, release?: number) => Promise<unknown>) => {
+    app.route({ method, url: root + suffix, bodyLimit: 64 * 1024, handler: async (request, reply) => {
+      await options.requireUser(request);
+      if (!enabled) throw new PortalError(503, 'RELEASES_DISABLED', '当前环境未开放版本发布模块。');
+      if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_RELEASES', '演示环境不模拟真实版本发布。');
+      const params = request.params as Record<string, string>, id = releaseId(params.id), release = params.releaseId === undefined ? undefined : releaseId(params.releaseId);
+      if (method === 'POST' || release !== undefined) releaseInput(request.query, []);
+      if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw releaseInvalid();
+      const c = await ReleaseContext.open(adapter, id, repoId => options.access(request, repoId), options.audit);
+      return reply.code(method === 'POST' ? 201 : 200).send(await handler(c, request, release));
+    } });
+  };
+  register('GET', '', (c, r) => c.list(r.query));
+  register('GET', '/:releaseId', (c, _r, id) => c.detail(id!));
+  register('POST', '', (c, r) => c.create(r.body));
+}

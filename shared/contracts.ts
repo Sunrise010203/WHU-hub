@@ -4,9 +4,14 @@ export interface Repository {
   visibility: 'private' | 'campus'; language: string; updatedAt: string;
   stars: number; defaultBranch: string; htmlUrl: string; topics: string[];
   permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
+  ownerId?: number; fork?: boolean; parentId?: number; archived?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean;
 }
 export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
 export interface MeResponse { user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string }
+export interface PortalNotification {
+  id: number; repoId: number; kind: 'issue' | 'pull'; number: number; title: string;
+  state: 'open' | 'closed' | 'merged'; unread: boolean; updatedAt: string;
+}
 export interface TreeEntry { name: string; path: string; type: 'file' | 'dir' | 'symlink' | 'submodule'; size: number }
 export interface TreeResponse { commitSha: string; ref: string; path: string; entries: TreeEntry[]; branches: string[] }
 export interface FileResponse {
@@ -15,15 +20,61 @@ export interface FileResponse {
 }
 export interface ApiError { error: { code: string; message: string } }
 export interface PageResult<T> { items: T[]; page: number; hasMore: boolean }
-export interface RepoInput { name: string; description: string; visibility: Repository['visibility'] }
-export interface RepoSettings extends RepoInput { defaultBranch: string }
+export interface RepositoryRelease {
+  id: number; name: string; body: string; draft: boolean; prerelease: boolean; author: User;
+  tag: { name: string; objectSha: string; commitSha: string };
+}
+export interface ReleaseDraftInput { tagName: string; tagObjectSha: string; commitSha: string; name: string; body: string; prerelease: boolean }
+export interface BoundedList<T> { items: T[]; complete: true }
+export interface RepositorySubscription { state: 'none' | 'watching' }
+export interface IssueSubscription { subscribed: boolean }
+export interface IssueLabel { id: number; name: string; color: string; description: string; exclusive: boolean; archived: boolean }
+export interface IssueLabelInput { name: string; color: string; description?: string }
+export interface IssueMilestone { id: number; title: string; description: string; state: 'open' | 'closed'; openIssues: number; closedIssues: number }
+export interface IssueMilestoneInput { title: string; description?: string }
+export type RefKind = 'branch' | 'tag';
+export interface RepositoryRef { kind: RefKind; name: string; commitSha: string; objectSha: string }
+export type RefCreateRequest = { kind: 'branch'; name: string; baseBranch: string; baseSha: string } | { kind: 'tag'; name: string; baseBranch: string; baseSha: string; message?: string };
+export type RefCreateResult = RepositoryRef & { baseSha: string };
+export type RepositoryScenario = 'coursework' | 'research' | 'personal' | 'open-source';
+export interface RepoInput { name: string; description: string; visibility: Repository['visibility']; scenario?: RepositoryScenario }
+export interface RepoSettings extends Omit<RepoInput, 'scenario'> { defaultBranch: string }
+export interface WorkspaceRepository {
+  repository: Repository; scenario: RepositoryScenario | null; visibilityLocked: boolean;
+  branch: RepositoryRef | null; latestCommit: Commit | null; collaborators: User[] | null;
+  reviews: PageResult<PullRequest>;
+}
+export interface WorkspaceRepositories { items: WorkspaceRepository[]; total: number; page: number; pageSize: number }
 export interface Member { user: User; permission: 'read' | 'write' | 'admin'; owner: boolean }
 export interface Discussion { number: number; title: string; body: string; state: 'open' | 'closed'; author: User; createdAt: string; updatedAt: string }
-export interface PullRequest extends Discussion { base: string; head: string; headSha: string; baseSha: string; merged: boolean; mergeable: boolean | null }
+export interface PullRequest extends Discussion { baseRepoId: number; headRepoId: number; base: string; head: string; headSha: string; baseSha: string; merged: boolean; mergeable: boolean | null }
+export interface ForkRequest { name: string }
+export interface ForkAccepted { sourceRepoId: number; forkRepoId: number; state: 'accepted' }
+export type ForkStatus = { sourceRepoId: number; forkRepoId: number; state: 'pending' } | { sourceRepoId: number; forkRepoId: number; state: 'ready'; defaultBranch: string; headSha: string };
+export interface ForkPullRequest { title: string; body?: string; baseBranch: string; baseSha: string; headRepoId: number; headBranch: string; headSha: string }
+export type ForkPullResult = PullRequest;
 export interface Comment { id: number; body: string; author: User; createdAt: string }
 export interface Review extends Comment { state: string; commitSha: string }
 export interface Commit { sha: string; message: string; author: string; createdAt: string }
 export interface DiffResponse { text: string }
+export interface ForkPullDiff { number: number; baseRepoId: number; headRepoId: number; baseBranch: string; headBranch: string; baseSha: string; headSha: string; comparison: 'three-dot'; text: string }
+export interface ForkReview {
+  id: number; author: User; body: string; state: 'COMMENT' | 'APPROVED' | 'REQUEST_CHANGES'; commitSha: string;
+  submittedAt: string; updatedAt: string; dismissed: boolean; stale: boolean; official: boolean; commentsCount: number; headMatches: boolean;
+}
+export interface ForkPullReviews extends PageResult<ForkReview> {
+  context: { number: number; baseRepoId: number; headRepoId: number; baseBranch: string; headBranch: string; baseSha: string; headSha: string };
+}
+export type WebChange = { operation: 'create' | 'update'; path: string; content: string } | { operation: 'delete'; path: string };
+export interface WebChangeRequest { baseBranch: string; baseSha: string; newBranch: string; message: string; files: WebChange[] }
+export interface WebChangeResult { branch: string; baseSha: string; commitSha: string; files: Array<{ operation: WebChange['operation']; path: string }> }
+export interface AutoPrState {
+  branch: string; draftSha: string | null; pull: PullRequest | null;
+  state: 'none' | 'open' | 'orphaned' | 'closed'; appendSupported: boolean;
+}
+export interface AutoPrRequest { baseBranch: string; baseSha: string; draftSha: string | null; message: string; files: WebChange[] }
+export interface AutoPrReopenRequest { number: number; baseBranch: string; baseSha: string; draftSha: string; confirm: true }
+export interface AutoPrResult { change: WebChangeResult; pull: PullRequest; appendSupported: boolean }
 export const AI_MAX_QUESTION_CHARS = 2000;
 export const AI_MAX_HISTORY_TURNS = 3;
 export interface AiTurn { question: string; answer: string }
@@ -82,3 +133,5 @@ export interface AgentTask {
 }
 export interface AgentInfo { enabled: boolean; verifier: boolean; profile: string; modelOrigin?: string; verifierOrigin?: string }
 export type AgentTaskSummary = Pick<AgentTask, 'id' | 'instruction' | 'state' | 'createdAt' | 'digest'>;
+export interface PersonalOrganization { id: number; login: string; name: string }
+export interface PersonalTeam { id: number; orgId: number; name: string }

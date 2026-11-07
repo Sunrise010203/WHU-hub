@@ -5,6 +5,7 @@ import { collaborationInstructions, fingerprint, prepareDiff, prepareLog, redact
 import type { createAiBudget } from './ai-budget';
 import { readBuildLog } from './build-log';
 import type { Collaboration } from './collaboration';
+import { requireSameRepoPull } from './collaboration';
 import type { DemoAdapter } from './demo';
 import { PortalError, validCommit, type Identity } from './domain';
 import { GiteaAdapter } from './gitea';
@@ -67,6 +68,7 @@ export function aiCollaborationRoutes(app: FastifyInstance, adapter: DemoAdapter
           result.issue = { number: item.number, updatedAt: item.updatedAt };
         } else {
           const pull = item as PullRequest;
+          requireSameRepoPull(pull, id);
           if (pull.headSha !== input.head || pull.baseSha !== input.base) throw stale();
           result.pull = { number: pull.number, headSha: pull.headSha, baseSha: pull.baseSha };
           result.commitSha = validCommit(pull.headSha);
