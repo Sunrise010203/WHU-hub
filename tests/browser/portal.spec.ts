@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-const screenshots = 'docs/evidence/screenshots';
+const screenshots = process.env.UI_EVIDENCE_DIR || 'docs/evidence/screenshots';
 fs.mkdirSync(screenshots, { recursive: true });
 test.beforeEach(async ({ browser }, info) => { info.annotations.push({ type: 'browser-version', description: browser.version() }); });
 async function login(page: Page) {
@@ -27,6 +27,57 @@ test('explicit demo login, usable home, create entry and logout', async ({ page 
   await page.getByRole('button', { name: '退出登录' }).click();
   await expect(page.getByRole('button', { name: '进入示例工作台' })).toBeVisible();
 });
+test('workbench guide switches steps by keyboard and leads to project selection', async ({ page }) => {
+  await login(page);
+  const guide = page.getByRole('region', { name: '完成你的第一次协作' });
+  await expect(guide.getByRole('heading', { name: '为代码准备一个项目' })).toBeVisible();
+  const uploadStep = guide.getByRole('button', { name: /上传代码/ });
+  await uploadStep.focus();
+  await page.keyboard.press('Enter');
+  await expect(uploadStep).toHaveAttribute('aria-pressed', 'true');
+  await expect(guide.getByRole('heading', { name: '把第一份代码放进去' })).toBeVisible();
+  await guide.getByRole('button', { name: /邀请成员/ }).click();
+  await expect(guide.getByText('需要邀请权限时，请联系项目负责人。')).toBeVisible();
+  await guide.getByRole('button', { name: /审核修改/ }).click();
+  await guide.getByRole('link', { name: '选择项目查看审核' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('我的项目');
+});
+
+test('empty project list offers a clear first-project action', async ({ page }) => {
+  await login(page);
+  await page.route('**/api/portal/v1/repos?*', async route => {
+    await route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 12 } });
+  });
+  await page.goto('/projects');
+  await page.getByRole('link', { name: '创建第一个项目', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '创建项目', exact: true })).toBeVisible();
+  await expect(page.getByLabel('可见范围')).toHaveValue('private');
+});
+
+for (const canWrite of [true, false]) {
+  test(`empty repository guides ${canWrite ? 'writers to upload' : 'readers to the owner'}`, async ({ page }) => {
+    await login(page);
+    await page.route('**/api/portal/v1/repos/1', async route => {
+      const response = await route.fetch();
+      const repository = await response.json();
+      await route.fulfill({
+        json: { ...repository, empty: true, permissions: { read: true, write: canWrite, admin: canWrite } },
+      });
+    });
+    await page.goto('/repo/1');
+    await expect(page.getByRole('link', { name: '查看上传与协作步骤' })).toHaveAttribute('href', '/help');
+    if (canWrite) {
+      await page.getByRole('button', { name: '上传第一份代码', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: '示例环境说明' })).toBeVisible();
+    } else {
+      await expect(page.getByRole('heading', { name: '等待项目成员上传代码' })).toBeVisible();
+      await expect(page.getByRole('button', { name: '上传第一份代码', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '进入协作空间', exact: true })).toBeVisible();
+    }
+  });
+}
+
 test('project search, empty state and share list', async ({ page }) => {
   await login(page);
   await page.goto('/projects');

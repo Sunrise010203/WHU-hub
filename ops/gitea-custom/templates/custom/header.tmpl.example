@@ -1,0 +1,4 @@
+{{/* Gitea 28.2.0: keep user-selected built-in themes independent. */}}
+{{if eq ctx.CurrentWebTheme.InternalName "luojia"}}
+<link rel="stylesheet" data-luojia-theme-revision="__THEME_REVISION__" href="{{AssetUrlPrefix}}/css/luojia-palette-__THEME_REVISION__.css">
+{{end}}

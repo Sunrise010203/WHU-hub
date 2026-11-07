@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,9 +32,14 @@ const nativePortalOrigin = process.env.NATIVE_PORTAL_ORIGIN || 'http://127.0.0.1
 if (new URL(nativePortalOrigin).origin !== nativePortalOrigin) throw new Error('NATIVE_PORTAL_ORIGIN 必须是网站来源地址，不包含路径。');
 const customTemplates = path.join(work, 'custom/templates/custom');
 fs.mkdirSync(customTemplates, { recursive: true });
-for (const filename of ['extra_links.tmpl', 'extra_tabs.tmpl']) {
+const themeCss = fs.readFileSync(path.join(customPublic, 'assets/css/theme-luojia.css'));
+const themeRevision = createHash('sha256').update(themeCss).digest('hex').slice(0, 16);
+// Existing clients can retain theme-luojia.css for six hours. A new URL must
+// carry the complete palette so updates also reach browsers with that cache.
+fs.writeFileSync(path.join(work, 'custom/public/assets/css', `luojia-palette-${themeRevision}.css`), themeCss);
+for (const filename of ['extra_links.tmpl', 'extra_tabs.tmpl', 'header.tmpl']) {
   const source = fs.readFileSync(path.join(root, 'ops/gitea-custom/templates/custom', filename + '.example'), 'utf8');
-  fs.writeFileSync(path.join(customTemplates, filename), source.replaceAll('__PORTAL_ORIGIN__', nativePortalOrigin));
+  fs.writeFileSync(path.join(customTemplates, filename), source.replaceAll('__PORTAL_ORIGIN__', nativePortalOrigin).replaceAll('__THEME_REVISION__', themeRevision));
 }
 const common = ['--work-path', work, '--config', ini];
 const childEnv = { ...process.env, PATH: `${gitBin};${process.env.PATH}` };

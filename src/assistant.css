@@ -56,7 +56,12 @@
 .ai-disclaimer { margin: 0; padding: 9px 16px; border-top: 1px solid #e1e8d9; flex-shrink: 0; }
 .ai-assistant button:disabled, .ai-assistant textarea:disabled { opacity: .55; cursor: not-allowed; }
 .ai-backdrop { position: fixed; inset: 0; z-index: 49; background: rgb(18 35 27 / 35%); }
-@media (min-width: 1200px) { .app-layout:has(.ai-assistant) .main-shell { margin-right: 380px; } }
+@media (min-width: 1200px) {
+  .ai-assistant { width: var(--assistant-width, 380px); }
+  .app-layout:has(.ai-assistant) .main-shell { margin-right: var(--assistant-width, 380px); }
+}
+.assistant-resize-handle { position: absolute; inset: 0 auto 0 -5px; width: 9px; z-index: 1; }
+.assistant-resize-handle::before { content: ''; position: absolute; top: 50%; left: 3px; width: 2px; height: 40px; border-radius: 2px; background: #aebfb7; }
 @media (max-width: 1199px) { .ai-assistant { box-shadow: -8px 0 30px rgb(18 35 27 / 12%); } }
 @media (max-width: 640px) { .ai-launcher { padding: 7px; } .ai-launcher > span { display: none; } .ai-body { padding: 12px; } .ai-answer { padding: 10px; } }
 
