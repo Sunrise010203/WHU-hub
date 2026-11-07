@@ -26,6 +26,9 @@ test('lease output distinguishes exact target acceptance, explicit rejection, no
   assert.equal(classifyLeasePush(1, `!\t${sha}:${ref}\t[remote rejected] (pre-receive hook declined)\n`, sha, ref), 'rejected');
   assert.equal(classifyLeasePush(0, ` \t${sha}:refs/heads/main\taccepted\n`, sha, ref), 'unknown');
   assert.equal(classifyLeasePush(128, '', sha, ref), 'unknown');
+  assert.equal(classifyLeasePush(0, `*\t${sha}:${ref}\t[new branch]\n`, sha, ref, true), 'accepted');
+  assert.equal(classifyLeasePush(0, `*\t${sha}:${ref}\t[new branch]\n`, sha, ref), 'unknown');
+  assert.equal(classifyLeasePush(0, ` \t${sha}:${ref}\taccepted\n`, sha, ref, true), 'unknown');
 });
 
 test('capability requires authenticated native filter, usable Git and writable initialized PR policy', async () => {

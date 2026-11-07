@@ -281,9 +281,12 @@ A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对
 - 追加默认503 AUTO_PR_APPEND_UNAVAILABLE；额外开启AUTO_PR_APPEND_ENABLED=true，且验证原生v2 fetch filter与Git运行时后，可在同一open PR/固定分支追加。GET的appendSupported会按当前权限/项目/运行时求值；布尔值不是写入必然成功的保证。可选AUTO_PR_GIT_PATH须运维配置绝对路径。
 - 追加请求baseSha为当前默认分支SHA、draftSha为当前草稿SHA；以draftSha为唯一父节点构造快进提交，当前用户OAuth Git explicit lease做原生整分支CAS；201的change.baseSha是**前一个草稿SHA**。不调用contents API假装CAS，不生成新PR。
 - 旧SHA409 STALE_BASE/STALE_DRAFT；PR变化409 AUTO_PR_CHANGED；原生保护/权限/ref明确拒绝409 GIT_WRITE_REJECTED（并发ref竞争也可能是此码）；无变化422 NO_CHANGES。推送后断连、超时、复核/审计失败503 WRITE_OUTCOME_UNKNOWN，可能已写入，禁止自动重试/回滚/删分支。PR关闭和Git更新没有跨系统事务保证。
-- 普通上传遇到孤立/已关闭/合并历史409 AUTO_PR_RECOVERY_REQUIRED；首次PR创建不确定503 AUTO_PR_OUTCOME_UNKNOWN。不会覆盖已有历史、创建后缀分支或自动重发。合并后自动重启/恢复仍未实现；不是完整B-03结项。
+- 普通上传遇到孤立/已关闭/合并历史409 AUTO_PR_RECOVERY_REQUIRED；首次PR创建不确定503 AUTO_PR_OUTCOME_UNKNOWN。不会覆盖已有历史、创建后缀分支或自动重发；恢复须用户明确调用独立入口，不静默触发。
 - `POST /api/portal/v1/repos/:id/auto-pr/reopen` 严格输入 `{number,baseBranch,baseSha,draftSha,confirm:true}`，8KiB、无query。用户明确确认后只重新打开本人的同仓库 closed、未合并自动PR，200返回现有AutoPrState；同编号、同草稿、不写Git ref/文件/新PR，保留评论和审核。沿用WEB_WRITE_ENABLED/AUTO_PR_ENABLED和会话/CSRF/维护/写权限，不依赖Git或追加开关。
 - 普通上传仍拒绝closed历史，不自动reopen。重复已打开/目标变化409 AUTO_PR_CHANGED，旧SHA409，merged/孤立/删除草稿409 AUTO_PR_RECOVERY_REQUIRED；PATCH开始后故障/读回/审计失败503 AUTO_PR_REOPEN_OUTCOME_UNKNOWN，不重试/回关。原生状态PATCH没有SHA CAS：读回检测不是锁，不能保证捕捉所有状态往返变化；不会覆盖任何文件或提交。
+- `POST /api/portal/v1/repos/:id/auto-pr/cycle` 严格 `{number,baseBranch,baseSha,draftSha:string|null,message,files,confirm:true}`，1MiB、无query；仅本人最新已合并审核，沿用三个既有写入/追加开关。核对原生已审核PR ref、当前main和草稿；基于main树建立新周期并创建新PR，固定分支不变。已有草稿通过main树双父桥接＋单父内容提交保留历史，一次显式lease快进；已删除的已合并分支以expected-absent lease创建，父为main。不重置或删分支。201 AutoPrResult的change.baseSha为main，不一定是直接父节点；新PR随后可正常追加。原生额外草稿提交拒绝，不会隐藏未审核工作。
+- `POST /api/portal/v1/repos/:id/auto-pr/recover` 严格 `{baseBranch,baseSha,draftSha,title,confirm:true}`，8KiB、无query；仅没有任何对应历史PR的本人孤立草稿。只创建PR，201 AutoPrState，同SHA、不移动refs，不依赖Git/追加开关。已有历史不创建替代PR。两入口都复核授权/状态/heads；重复/旧SHA409，发送后的不确定PR结果503 AUTO_PR_OUTCOME_UNKNOWN，不重试/回滚。cycle Git发送后故障仍为503 WRITE_OUTCOME_UNKNOWN；已写但未创建PR需原生核对，不再上传。
+- 自动历史按最大PR编号选择；Gitea删除分支后的`head.ref=refs/pull/<n>/head`须精确原生label才能规范化，仍保留closed历史。原生历史head.sha跟随复用分支，cycle另核对保留的原生PR ref；保留旧merged状态/评论/审核/ref/提交，不承诺动态head.sha不变。删除未合并分支仍不自动恢复。Git lease不是PR元数据CAS，不承诺跨Git/PR事务或跨实例互斥。
 - `changes` 新增归档项目显式422 REPOSITORY_READ_ONLY。其它CSRF、会话、只读、原生保护及维护边界不变。不是通用二进制上传，不代表C的秘密扫描/LFS配额已完成。
 
 完整联调说明：[backend-dual-mode.md](backend-dual-mode.md)；状态夹具：[dual-mode.examples.json](contracts/dual-mode.examples.json)。

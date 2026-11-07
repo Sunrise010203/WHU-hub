@@ -217,5 +217,179 @@
         "message": "当前没有可重新打开的未合并自动审核，请核对原审核和分支。"
       }
     }
+  },
+  "autoPrMerged": {
+    "status": 200,
+    "body": {
+      "branch": "auto-pr/student",
+      "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pull": {
+        "number": 1,
+        "title": "提交实验代码",
+        "body": "",
+        "state": "closed",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merged": true,
+        "mergeable": true
+      },
+      "state": "closed",
+      "appendSupported": false
+    }
+  },
+  "autoPrMergedDraftDeleted": {
+    "status": 200,
+    "body": {
+      "branch": "auto-pr/student",
+      "draftSha": null,
+      "pull": {
+        "number": 1,
+        "title": "提交实验代码",
+        "body": "",
+        "state": "closed",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merged": true,
+        "mergeable": true
+      },
+      "state": "closed",
+      "appendSupported": false
+    }
+  },
+  "autoPrCycleRequest": {
+    "number": 1,
+    "baseBranch": "main",
+    "baseSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "message": "提交下一轮作业",
+    "files": [
+      {
+        "operation": "create",
+        "path": "下一轮.txt",
+        "content": "next\n"
+      }
+    ],
+    "confirm": true
+  },
+  "autoPrCycleAbsentRequest": {
+    "number": 1,
+    "baseBranch": "main",
+    "baseSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "draftSha": null,
+    "message": "提交下一轮作业",
+    "files": [
+      {
+        "operation": "create",
+        "path": "下一轮.txt",
+        "content": "next\n"
+      }
+    ],
+    "confirm": true
+  },
+  "autoPrCycleSuccess": {
+    "status": 201,
+    "body": {
+      "change": {
+        "branch": "auto-pr/student",
+        "baseSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "commitSha": "dddddddddddddddddddddddddddddddddddddddd",
+        "files": [
+          {
+            "operation": "create",
+            "path": "下一轮.txt"
+          }
+        ]
+      },
+      "pull": {
+        "number": 2,
+        "title": "提交下一轮作业",
+        "body": "",
+        "state": "open",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "headSha": "dddddddddddddddddddddddddddddddddddddddd",
+        "merged": false,
+        "mergeable": true
+      },
+      "appendSupported": true
+    }
+  },
+  "autoPrRecoverRequest": {
+    "baseBranch": "main",
+    "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "title": "恢复已有草稿审核",
+    "confirm": true
+  },
+  "autoPrRecoverSuccess": {
+    "status": 201,
+    "body": {
+      "branch": "auto-pr/student",
+      "draftSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pull": {
+        "number": 1,
+        "title": "恢复已有草稿审核",
+        "body": "",
+        "state": "open",
+        "author": {
+          "id": 7,
+          "login": "student",
+          "name": "同学"
+        },
+        "createdAt": "2026-11-07T00:00:00.000Z",
+        "updatedAt": "2026-11-07T00:00:00.000Z",
+        "baseRepoId": 3,
+        "headRepoId": 3,
+        "base": "main",
+        "head": "auto-pr/student",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merged": false,
+        "mergeable": true
+      },
+      "state": "open",
+      "appendSupported": false
+    }
+  },
+  "autoPrLifecycleUnknown": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "AUTO_PR_OUTCOME_UNKNOWN",
+        "message": "文件或审核结果待核对，请检查固定草稿分支和审核列表，不要自动重试、删除或重置。"
+      }
+    }
   }
 }

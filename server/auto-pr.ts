@@ -26,6 +26,11 @@ function context(initial: Awaited<ReturnType<Access>>, access: Access) {
   };
   return { root, fresh };
 }
+export function mapAutoPr(raw: unknown, branch: string): PullRequest {
+  const pull = mapPull(raw), label = (raw as { head?: { label?: unknown } }).head?.label;
+  // Gitea substitutes its retained PR ref when the original branch has been deleted.
+  return pull.head === `refs/pull/${pull.number}/head` && label === branch ? { ...pull, head: branch } : pull;
+}
 export async function readAutoPr(adapter: GiteaAdapter, access: Access, config?: GitAppendConfig): Promise<AutoPrState> {
   const initial = await access(), { repo, identity } = initial, { root, fresh } = context(initial, access), branch = draftBranch(identity);
   let draftSha: string | null = null;
@@ -39,16 +44,17 @@ export async function readAutoPr(adapter: GiteaAdapter, access: Access, config?:
     const { data } = await adapter.request<unknown[]>(`${root}/pulls?state=all&limit=50&page=${page}`, identity);
     if (!Array.isArray(data) || data.length > 50) throw new PortalError(502, 'INVALID_PULL_RESPONSE', '代码服务返回了无效的审核列表。');
     for (const raw of data) {
-      if ((raw as { head?: { ref?: unknown } } | null)?.head?.ref !== branch) continue;
-      const pull = mapPull(raw);
-      if (pull.headRepoId !== repo.id || pull.baseRepoId !== repo.id || pull.author.id !== identity.user.id || pull.base !== repo.defaultBranch) throw conflict();
+      const source = raw as { head?: { ref?: unknown; label?: unknown } } | null;
+      if (source?.head?.ref !== branch && source?.head?.label !== branch) continue;
+      const pull = mapAutoPr(raw, branch);
+      if (pull.head !== branch || pull.headRepoId !== repo.id || pull.baseRepoId !== repo.id || pull.author.id !== identity.user.id || pull.base !== repo.defaultBranch) throw conflict();
       matches.push(pull);
     }
     if (data.length < 50) break;
   }
   const open = matches.filter(pull => pull.state === 'open');
   if (open.length > 1 || open.length && (!draftSha || open[0].headSha !== draftSha)) throw conflict();
-  const pull = open[0] || matches[0] || null;
+  const pull = open[0] || matches.reduce<PullRequest | null>((latest, pull) => !latest || pull.number > latest.number ? pull : latest, null);
   const appendSupported = (!pull && !draftSha || open.length > 0) && await gitAppendAvailable(adapter, identity, repo, config);
   const current = await fresh();
   return { branch, draftSha, pull, state: open.length ? 'open' : pull ? 'closed' : draftSha ? 'orphaned' : 'none', appendSupported: appendSupported && current.repo.permissions.write && !current.repo.archived && !current.repo.empty && current.repo.pullsEnabled !== false };
