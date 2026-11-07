@@ -272,3 +272,18 @@ A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对
 - private/no-store、Vary Cookie，4MiB/10秒单次上游限制。没有组织/团队详情、管理/邀请/退出/人员/仓库绑定接口，没有UI/生产启用。owner本人团队不代表所有可管理团队，不能凭列表赋予权限。
 - 主要错误400 INVALID_ORGANIZATION_REQUEST、401会话失效、404 NOT_FOUND、409 ORGANIZATION_CONTEXT_CHANGED、413超限、422 UNSUPPORTED_ORGANIZATION_READ（demo）、502 INVALID_ORGANIZATION_RESPONSE、503 ORGANIZATION_READ_DISABLED/UPSTREAM_BUSY。原生拒绝/故障不变空列表。
 - 详见[完整契约与实际原生语义](backend-organizations.md)、[合成示例](contracts/organizations.examples.json)及AB11/BC11[交接清单](backend-ac-handoff.md)；作者测试不替代A/C签收，也不代表F14/B全量完成。
+## 双模式后端增量（2026-11-07）
+
+- `GET /api/portal/v1/workspace/repos`：共享工作台聚合；scope/query/page/limit，limit最高20。返回 `WorkspaceRepositories`，含默认分支最新提交、管理员协作者头像预览、首批 open PR、场景与可见性锁。非管理员 collaborators=null；空仓库无伪造提交。两种 UI 模式权限完全一致。
+- `POST /api/portal/v1/repos` 可选 scenario=`coursework|research|personal|open-source`；coursework强制private，并以Gitea topic持久化；settings不能变更场景，课程锁拒绝campus（403 COURSEWORK_VISIBILITY_LOCKED）。具备原生topic修改权限的用户仍可移除标记，不代表不可撤销的全平台锁。多步创建失败503 REPOSITORY_OUTCOME_UNKNOWN，不自动重试。
+- `GET /api/portal/v1/repos/:id/auto-pr` → `{branch,draftSha,pull,state:'none'|'open'|'orphaned'|'closed',appendSupported:boolean}`。
+- `POST /api/portal/v1/repos/:id/auto-pr` 输入 `{baseBranch,baseSha,draftSha,message,files}`；首次draftSha=null、默认分支完整SHA，message最多200字符，文件预算同changes。当前用户创建固定 `auto-pr/<login>` 分支、原子多文件提交、PR；201 `{change,pull,appendSupported:boolean}`。需Gitea模式且WEB_WRITE_ENABLED和AUTO_PR_ENABLED均true（默认关闭）。
+- 追加默认503 AUTO_PR_APPEND_UNAVAILABLE；额外开启AUTO_PR_APPEND_ENABLED=true，且验证原生v2 fetch filter与Git运行时后，可在同一open PR/固定分支追加。GET的appendSupported会按当前权限/项目/运行时求值；布尔值不是写入必然成功的保证。可选AUTO_PR_GIT_PATH须运维配置绝对路径。
+- 追加请求baseSha为当前默认分支SHA、draftSha为当前草稿SHA；以draftSha为唯一父节点构造快进提交，当前用户OAuth Git explicit lease做原生整分支CAS；201的change.baseSha是**前一个草稿SHA**。不调用contents API假装CAS，不生成新PR。
+- 旧SHA409 STALE_BASE/STALE_DRAFT；PR变化409 AUTO_PR_CHANGED；原生保护/权限/ref明确拒绝409 GIT_WRITE_REJECTED（并发ref竞争也可能是此码）；无变化422 NO_CHANGES。推送后断连、超时、复核/审计失败503 WRITE_OUTCOME_UNKNOWN，可能已写入，禁止自动重试/回滚/删分支。PR关闭和Git更新没有跨系统事务保证。
+- 普通上传遇到孤立/已关闭/合并历史409 AUTO_PR_RECOVERY_REQUIRED；首次PR创建不确定503 AUTO_PR_OUTCOME_UNKNOWN。不会覆盖已有历史、创建后缀分支或自动重发。合并后自动重启/恢复仍未实现；不是完整B-03结项。
+- `POST /api/portal/v1/repos/:id/auto-pr/reopen` 严格输入 `{number,baseBranch,baseSha,draftSha,confirm:true}`，8KiB、无query。用户明确确认后只重新打开本人的同仓库 closed、未合并自动PR，200返回现有AutoPrState；同编号、同草稿、不写Git ref/文件/新PR，保留评论和审核。沿用WEB_WRITE_ENABLED/AUTO_PR_ENABLED和会话/CSRF/维护/写权限，不依赖Git或追加开关。
+- 普通上传仍拒绝closed历史，不自动reopen。重复已打开/目标变化409 AUTO_PR_CHANGED，旧SHA409，merged/孤立/删除草稿409 AUTO_PR_RECOVERY_REQUIRED；PATCH开始后故障/读回/审计失败503 AUTO_PR_REOPEN_OUTCOME_UNKNOWN，不重试/回关。原生状态PATCH没有SHA CAS：读回检测不是锁，不能保证捕捉所有状态往返变化；不会覆盖任何文件或提交。
+- `changes` 新增归档项目显式422 REPOSITORY_READ_ONLY。其它CSRF、会话、只读、原生保护及维护边界不变。不是通用二进制上传，不代表C的秘密扫描/LFS配额已完成。
+
+完整联调说明：[backend-dual-mode.md](backend-dual-mode.md)；状态夹具：[dual-mode.examples.json](contracts/dual-mode.examples.json)。

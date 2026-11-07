@@ -2,6 +2,7 @@ import type { Comment, Commit, DiffResponse, Discussion, Member, PageResult, Pul
 import { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { MAX_FILE_BYTES, MAX_FILE_LINES, missing, PortalError, validCommit, type Identity } from './domain';
+import { assertRepositoryVisibility, creationPolicy, repositoryScenario, scenarioTopic } from './repository-policy';
 
 export type Kind = 'issues' | 'pulls';
 export type ReviewEvent = 'APPROVED' | 'REQUEST_CHANGES' | 'COMMENT';
@@ -70,10 +71,23 @@ export class GiteaCollaboration implements Collaboration {
     return value;
   }
   async create(identity: Identity, input: RepoInput) {
+    input = creationPolicy(input);
     const data = await this.send<{ id: number }>(identity, '/api/v1/user/repos', 'POST', { name: input.name, description: input.description, private: input.visibility === 'private', auto_init: true, default_branch: 'main' });
+    if (input.scenario) {
+      try {
+        const repo = await this.adapter.repo(identity, data.id);
+        await this.send(identity, this.path(repo) + '/topics', 'PUT', { topics: [scenarioTopic(input.scenario)] });
+        const topics = await this.send<{ topics: string[] }>(identity, this.path(repo) + '/topics');
+        const current = { ...await this.adapter.repo(identity, data.id), topics: topics.topics };
+        if (repositoryScenario(current.topics) !== input.scenario || current.visibility !== input.visibility) throw new Error('Policy readback mismatch');
+        return current;
+      } catch { throw new PortalError(503, 'REPOSITORY_OUTCOME_UNKNOWN', '项目可能已创建，但场景设置结果待核对；请检查已有项目，不要重复创建。'); }
+    }
     return this.adapter.repo(identity, data.id);
   }
   async settings(identity: Identity, repo: Repository, input: RepoSettings) {
+    const policy = await this.send<{ topics: string[] }>(identity, this.path(repo) + '/topics');
+    assertRepositoryVisibility({ ...repo, topics: policy.topics }, input);
     await this.send(identity, this.path(repo), 'PATCH', { name: input.name, description: input.description, private: input.visibility === 'private', default_branch: input.defaultBranch });
     return this.adapter.repo(identity, repo.id);
   }

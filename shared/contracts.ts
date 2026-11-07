@@ -36,8 +36,15 @@ export type RefKind = 'branch' | 'tag';
 export interface RepositoryRef { kind: RefKind; name: string; commitSha: string; objectSha: string }
 export type RefCreateRequest = { kind: 'branch'; name: string; baseBranch: string; baseSha: string } | { kind: 'tag'; name: string; baseBranch: string; baseSha: string; message?: string };
 export type RefCreateResult = RepositoryRef & { baseSha: string };
-export interface RepoInput { name: string; description: string; visibility: Repository['visibility'] }
-export interface RepoSettings extends RepoInput { defaultBranch: string }
+export type RepositoryScenario = 'coursework' | 'research' | 'personal' | 'open-source';
+export interface RepoInput { name: string; description: string; visibility: Repository['visibility']; scenario?: RepositoryScenario }
+export interface RepoSettings extends Omit<RepoInput, 'scenario'> { defaultBranch: string }
+export interface WorkspaceRepository {
+  repository: Repository; scenario: RepositoryScenario | null; visibilityLocked: boolean;
+  branch: RepositoryRef | null; latestCommit: Commit | null; collaborators: User[] | null;
+  reviews: PageResult<PullRequest>;
+}
+export interface WorkspaceRepositories { items: WorkspaceRepository[]; total: number; page: number; pageSize: number }
 export interface Member { user: User; permission: 'read' | 'write' | 'admin'; owner: boolean }
 export interface Discussion { number: number; title: string; body: string; state: 'open' | 'closed'; author: User; createdAt: string; updatedAt: string }
 export interface PullRequest extends Discussion { baseRepoId: number; headRepoId: number; base: string; head: string; headSha: string; baseSha: string; merged: boolean; mergeable: boolean | null }
@@ -61,6 +68,13 @@ export interface ForkPullReviews extends PageResult<ForkReview> {
 export type WebChange = { operation: 'create' | 'update'; path: string; content: string } | { operation: 'delete'; path: string };
 export interface WebChangeRequest { baseBranch: string; baseSha: string; newBranch: string; message: string; files: WebChange[] }
 export interface WebChangeResult { branch: string; baseSha: string; commitSha: string; files: Array<{ operation: WebChange['operation']; path: string }> }
+export interface AutoPrState {
+  branch: string; draftSha: string | null; pull: PullRequest | null;
+  state: 'none' | 'open' | 'orphaned' | 'closed'; appendSupported: boolean;
+}
+export interface AutoPrRequest { baseBranch: string; baseSha: string; draftSha: string | null; message: string; files: WebChange[] }
+export interface AutoPrReopenRequest { number: number; baseBranch: string; baseSha: string; draftSha: string; confirm: true }
+export interface AutoPrResult { change: WebChangeResult; pull: PullRequest; appendSupported: boolean }
 export const AI_MAX_QUESTION_CHARS = 2000;
 export const AI_MAX_HISTORY_TURNS = 3;
 export interface AiTurn { question: string; answer: string }

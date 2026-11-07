@@ -94,6 +94,7 @@ test('read-only, empty and inaccessible repositories cannot write', async () => 
   const f = fixture(); f.state.writable = false;
   await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('INSUFFICIENT_PERMISSION', 403));
   await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), async () => ({ identity, repo: { ...repository, empty: true } })), failure('UNSUPPORTED_EDIT', 422));
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), async () => ({ identity, repo: { ...repository, archived: true } })), failure('REPOSITORY_READ_ONLY', 422));
   f.state.readable = false; await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('NOT_FOUND', 404));
   assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
 });

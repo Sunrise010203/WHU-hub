@@ -1,0 +1,75 @@
+// Called only inside verify-collaboration's disposable Gitea/OAuth environment.
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
+import type { AutoPrRequest, AutoPrResult, Repository } from '../shared/contracts';
+import type { GiteaAdapter } from '../server/gitea';
+import type { GiteaCollaboration } from '../server/collaboration';
+import type { Identity } from '../server/domain';
+
+export async function verifyDualMode(page: Page, portal: string, adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, readerPassword: string, work: string) {
+  const me = await (await page.request.get(`${portal}/api/portal/v1/me`)).json();
+  const headers = { Origin: portal, 'X-CSRF-Token': me.csrfToken }, checks: string[] = [];
+  assert.equal(me.user.id, owner.user.id);
+  const created = await page.request.post(`${portal}/api/portal/v1/repos`, { headers, data: { name: 'dual-mode-homework', visibility: 'campus', scenario: 'coursework' } });
+  assert.equal(created.status(), 200, await created.text());
+  const repo = await created.json() as Repository, root = `${portal}/api/portal/v1/repos/${repo.id}`;
+  assert.equal(repo.visibility, 'private'); assert.ok(repo.topics.includes('luojia-scenario-coursework'));
+  const patch = await page.request.patch(`${root}/settings`, { headers, data: { name: repo.name, visibility: 'campus', defaultBranch: 'main' } });
+  assert.equal(patch.status(), 403); assert.equal((await adapter.repo(owner, repo.id)).visibility, 'private');
+  const workspace = await page.request.get(`${portal}/api/portal/v1/workspace/repos?query=dual-mode-homework`);
+  assert.equal(workspace.status(), 200, await workspace.text());
+  const card = (await workspace.json()).items.find((item: { repository: Repository }) => item.repository.id === repo.id);
+  assert.equal(card.scenario, 'coursework'); assert.equal(card.visibilityLocked, true); assert.ok(Array.isArray(card.collaborators));
+  checks.push('actual OAuth coursework creation forces private, persists native topic and rejects settings visibility bypass; workspace aggregates same policy');
+  const baseline = (await adapter.tree(owner, repo.id, 'main', '')).commitSha;
+  await adapter.request(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${repo.name}/branch_protections`, owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rule_name: 'main', enable_push: false, enable_force_push: false, block_admin_merge_override: true }) });
+  const initial = await page.request.get(`${root}/auto-pr`); assert.equal(initial.status(), 200, await initial.text()); assert.equal((await initial.json()).state, 'none');
+  const input: AutoPrRequest = { baseBranch: 'main', baseSha: baseline, draftSha: null, message: '提交课程作业', files: [{ operation: 'create', path: '作业/答案.py', content: 'print("你好")\n' }, { operation: 'create', path: '说明.md', content: '# 课程作业\n' }] };
+  const stale = await page.request.post(`${root}/auto-pr`, { headers, data: { ...input, baseSha: '0'.repeat(40) } }); assert.equal(stale.status(), 409);
+  const submitted = await page.request.post(`${root}/auto-pr`, { headers, data: input }); assert.equal(submitted.status(), 201, await submitted.text());
+  const result = await submitted.json() as AutoPrResult;
+  assert.equal(result.change.branch, `auto-pr/${owner.user.login}`); assert.equal(result.pull.author.id, owner.user.id); assert.equal(result.pull.headSha, result.change.commitSha);
+  assert.equal((await adapter.tree(owner, repo.id, 'main', '')).commitSha, baseline);
+  assert.equal((await adapter.file(owner, repo.id, result.change.commitSha, '作业/答案.py')).content, 'print("你好")\n');
+  const commit = await adapter.request<{ parents: Array<{ sha: string }> }>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${repo.name}/git/commits/${result.change.commitSha}`, owner);
+  assert.equal(commit.data.parents[0].sha, baseline);
+  checks.push('protected main unchanged; real user-owned auto-pr branch, atomic multi-file Unicode commit and checked native PR; stale base is 409');
+  const append = await page.request.post(`${root}/auto-pr`, { headers, data: { ...input, draftSha: result.change.commitSha } });
+  assert.equal(append.status(), 503); assert.equal((await append.json()).error.code, 'AUTO_PR_APPEND_UNAVAILABLE');
+  const duplicate = await page.request.post(`${root}/auto-pr`, { headers, data: input }); assert.equal(duplicate.status(), 409);
+  assert.equal((await adapter.tree(owner, repo.id, result.change.branch, '')).commitSha, result.change.commitSha);
+  assert.equal((await service.list(owner, repo, 'pulls', 'open', 1)).items.length, 1);
+  checks.push('append capability explicitly unavailable without whole-head CAS; repeated upload does not write or create duplicate PR/branches');
+  await service.setMember(owner, repo, reader.user.login, 'read');
+  const browser = page.context().browser(); assert.ok(browser); const context = await browser.newContext();
+  try {
+    const tab = await context.newPage(); await tab.goto(`${portal}/auth/login`);
+    await tab.getByRole('textbox', { name: /用户名或邮箱|Username or Email/ }).fill(reader.user.login);
+    await tab.getByLabel(/^(密码|Password)$/).fill(readerPassword);
+    await tab.getByRole('button', { name: /^(登录|Sign In)$/ }).click();
+    await tab.waitForURL(url => url.href === `${portal}/` || url.pathname === '/login/oauth/authorize');
+    if (tab.url() !== `${portal}/`) await tab.getByRole('button', { name: /授权|Authorize/ }).click();
+    await tab.waitForURL(`${portal}/`);
+    const current = await (await tab.request.get(`${portal}/api/portal/v1/me`)).json();
+    const response = await tab.request.post(`${root}/auto-pr`, { headers: { Origin: portal, 'X-CSRF-Token': current.csrfToken }, data: input });
+    assert.equal(response.status(), 403);
+    await service.setMember(owner, repo, reader.user.login, 'write');
+    assert.equal((await adapter.repo(reader, repo.id)).permissions.admin, false);
+    const writerHeaders = { Origin: portal, 'X-CSRF-Token': current.csrfToken };
+    const writerResult = await tab.request.post(`${root}/auto-pr`, { headers: writerHeaders, data: input });
+    assert.equal(writerResult.status(), 201, await writerResult.text());
+    const writerPull = (await writerResult.json()).pull;
+    assert.equal(writerPull.author.id, reader.user.id); assert.equal(writerPull.head, `auto-pr/${reader.user.login}`);
+    await service.setMember(owner, repo, reader.user.login, 'read');
+    assert.equal((await tab.request.post(`${root}/auto-pr`, { headers: writerHeaders, data: input })).status(), 403);
+    checks.push('ordinary non-admin collaborator creates a PR under their own OAuth identity and distinct fixed branch; downgrade immediately blocks writes');
+    await service.setMember(owner, repo, reader.user.login, null);
+    assert.equal((await tab.request.get(`${root}/auto-pr`)).status(), 404);
+    checks.push('second real OAuth identity cannot submit as read-only; revoked user cannot read draft state');
+  } finally { await context.close(); }
+  assert.equal((await adapter.tree(owner, repo.id, 'main', '')).commitSha, baseline);
+  writeFileSync(path.join(work, 'dual-mode-report.json'), JSON.stringify({ timestamp: new Date().toISOString(), realGitea: true, realOAuth: true, appendSupported: false, baseline, commitSha: result.change.commitSha, checks }, null, 2));
+  return `B dual mode: ${checks.length} real checks; initial auto PR only, existing-branch append safely unavailable`;
+}

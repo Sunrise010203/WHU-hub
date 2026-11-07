@@ -17,6 +17,8 @@ import { agentRoutes } from './agent-routes';
 import { operationsRoutes } from './operations';
 import { collaborationRoutes } from './collaboration-routes';
 import { webChangeRoutes } from './web-change-routes';
+import { workspaceRoutes } from './workspace-routes';
+import { autoPrRoutes } from './auto-pr-routes';
 import { refRoutes } from './ref-routes';
 import { forkRoutes } from './fork-routes';
 import { forkDiffRoutes } from './fork-diff-routes';
@@ -218,6 +220,13 @@ export async function createApp(options: AppOptions = {}) {
   };
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
   const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); });
+  workspaceRoutes(app, adapter, collaboration, { requireUser: async request => {
+    const identity = await requireUser(request), session = sessionFor(request);
+    if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return identity;
+  }, access: securityAccess });
+  autoPrRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
   webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
   refRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,

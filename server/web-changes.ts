@@ -59,49 +59,31 @@ type Access = () => Promise<{ identity: Identity; repo: Repository }>;
 export type WebChangeAudit = (event: string, repo: number, user: number, sha: string, branch: string) => void;
 const blobSha = (bytes: Buffer) => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 
-export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, access: Access, audit?: WebChangeAudit): Promise<WebChangeResult> {
-  const input = validateWebChange(raw), initial = await access(), { identity, repo } = initial;
-  const writable = (current: typeof initial) => {
-    if (!current.repo.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要项目写入权限。');
-    if (current.repo.empty) throw unsupported();
-    if (current.repo.id !== repo.id || current.repo.owner !== repo.owner || current.repo.name !== repo.name || current.identity.user.id !== identity.user.id) throw new PortalError(409, 'WRITE_CONFLICT', '项目或身份已变化，请停止提交并核对。');
-  };
-  writable(initial);
-  const fresh = async () => writable(await access());
+export async function webSnapshot(adapter: GiteaAdapter, identity: Identity, repo: Repository, sha: string) {
   const root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
-  const send = async <T>(suffix: string, method = 'GET', data?: unknown): Promise<T> => (await adapter.request<T>(root + suffix, identity, {
-    method, ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-  })).data;
-  const head = async (name: string) => {
-    const data = await send<{ name: string; commit: { id: string } }>(`/branches/${encodeURIComponent(name)}`);
-    if (data.name !== name) throw unsupported();
-    return validCommit(data.commit?.id);
-  };
-  const tree = async (sha: string) => {
-    const commit = await send<Commit>(`/git/commits/${validCommit(sha)}?stat=false&verification=false&files=false`);
-    if (commit.sha !== sha) throw unsupported();
-    const data = await send<{ tree: Entry[]; truncated?: boolean; total_count?: number }>(`/git/trees/${validCommit(commit.commit?.tree?.sha)}?recursive=true&per_page=1000&page=1`);
-    if (!Array.isArray(data.tree) || data.truncated || data.tree.length >= 1000 || data.total_count !== undefined && data.total_count !== data.tree.length) throw unsupported();
-    const entries = new Map<string, Entry>(), folded = new Set<string>();
-    for (const entry of data.tree) {
-      if (typeof entry.path !== 'string' || folded.has(entry.path.toLowerCase())) throw unsupported();
-      validPath(entry.path, false); validCommit(entry.sha); folded.add(entry.path.toLowerCase());
-      if (entry.type === 'tree' && ['040000', '40000'].includes(entry.mode)) continue;
-      if (!(entry.type === 'blob' && ['100644', '100755', '120000'].includes(entry.mode) || entry.type === 'commit' && entry.mode === '160000')) throw unsupported();
-      entries.set(entry.path, entry);
-    }
-    return { commit, entries, allPaths: data.tree.map(entry => entry.path) };
-  };
-  const note = (event: string, sha = input.baseSha) => audit?.(event, repo.id, identity.user.id, sha, input.newBranch);
-  const unknown = () => {
-    try { note('web.change.uncertain'); } catch { /* The write is already uncertain; an audit error must not turn it into success. */ }
-    return new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '提交结果待核对，请检查目标分支，不要自动重试或更换分支重复提交。');
-  };
-  if (await head(input.baseBranch) !== input.baseSha) throw new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新核对修改。');
-  const snapshot = await tree(input.baseSha), expected = new Map(snapshot.entries), operations: Array<Record<string, string>> = [];
+  const send = async <T>(suffix: string): Promise<T> => (await adapter.request<T>(root + suffix, identity)).data;
+  const commit = await send<Commit>(`/git/commits/${validCommit(sha)}?stat=false&verification=false&files=false`);
+  if (commit.sha !== sha) throw unsupported();
+  const data = await send<{ tree: Entry[]; truncated?: boolean; total_count?: number }>(`/git/trees/${validCommit(commit.commit?.tree?.sha)}?recursive=true&per_page=1000&page=1`);
+  if (!Array.isArray(data.tree) || data.truncated || data.tree.length >= 1000 || data.total_count !== undefined && data.total_count !== data.tree.length) throw unsupported();
+  const entries = new Map<string, Entry>(), folded = new Set<string>();
+  for (const entry of data.tree) {
+    if (typeof entry.path !== 'string' || folded.has(entry.path.toLowerCase())) throw unsupported();
+    validPath(entry.path, false); validCommit(entry.sha); folded.add(entry.path.toLowerCase());
+    if (entry.type === 'tree' && ['040000', '40000'].includes(entry.mode)) continue;
+    if (!(entry.type === 'blob' && ['100644', '100755', '120000'].includes(entry.mode) || entry.type === 'commit' && entry.mode === '160000')) throw unsupported();
+    entries.set(entry.path, entry);
+  }
+  return { commit, entries, allPaths: data.tree.map(entry => entry.path) };
+}
+
+export async function prepareWebChanges(adapter: GiteaAdapter, identity: Identity, repo: Repository, baseSha: string, files: WebChange[]) {
+  const root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
+  const send = async <T>(suffix: string): Promise<T> => (await adapter.request<T>(root + suffix, identity)).data;
+  const snapshot = await webSnapshot(adapter, identity, repo, baseSha), expected = new Map(snapshot.entries), operations: Array<Record<string, string>> = [];
   const existingSpelling = new Map(snapshot.allPaths.map(path => [path.toLowerCase(), path]));
   let oldBytes = 0, changed = false;
-  for (const file of input.files) {
+  for (const file of files) {
     const old = snapshot.entries.get(file.path), lower = file.path.toLowerCase();
     const parts = file.path.split('/');
     for (let n = 1; n <= parts.length; n++) { const prefix = parts.slice(0, n).join('/'), existing = existingSpelling.get(prefix.toLowerCase()); if (existing && existing !== prefix) throw unsupported(); }
@@ -123,6 +105,35 @@ export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, acc
     }
   }
   if (!changed) throw new PortalError(422, 'NO_CHANGES', '没有可提交的文件修改。');
+  return { snapshot, expected, operations };
+}
+
+export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, access: Access, audit?: WebChangeAudit): Promise<WebChangeResult> {
+  const input = validateWebChange(raw), initial = await access(), { identity, repo } = initial;
+  const writable = (current: typeof initial) => {
+    if (!current.repo.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要项目写入权限。');
+    if (current.repo.archived) throw new PortalError(422, 'REPOSITORY_READ_ONLY', '归档项目不能进行网页写入。');
+    if (current.repo.empty) throw unsupported();
+    if (current.repo.id !== repo.id || current.repo.owner !== repo.owner || current.repo.name !== repo.name || current.identity.user.id !== identity.user.id) throw new PortalError(409, 'WRITE_CONFLICT', '项目或身份已变化，请停止提交并核对。');
+  };
+  writable(initial);
+  const fresh = async () => writable(await access());
+  const root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
+  const send = async <T>(suffix: string, method = 'GET', data?: unknown): Promise<T> => (await adapter.request<T>(root + suffix, identity, {
+    method, ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+  })).data;
+  const head = async (name: string) => {
+    const data = await send<{ name: string; commit: { id: string } }>(`/branches/${encodeURIComponent(name)}`);
+    if (data.name !== name) throw unsupported();
+    return validCommit(data.commit?.id);
+  };
+  const note = (event: string, sha = input.baseSha) => audit?.(event, repo.id, identity.user.id, sha, input.newBranch);
+  const unknown = () => {
+    try { note('web.change.uncertain'); } catch { /* The write is already uncertain; an audit error must not turn it into success. */ }
+    return new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '提交结果待核对，请检查目标分支，不要自动重试或更换分支重复提交。');
+  };
+  if (await head(input.baseBranch) !== input.baseSha) throw new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新核对修改。');
+  const { expected, operations } = await prepareWebChanges(adapter, identity, repo, input.baseSha, input.files);
   try { await head(input.newBranch); throw new PortalError(409, 'BRANCH_EXISTS', '目标分支已存在，请先核对是否为前次提交的结果。'); }
   catch (error) { if (!(error instanceof PortalError && error.status === 404)) throw error; }
   await fresh(); note('web.change.started');
@@ -138,7 +149,7 @@ export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, acc
   await fresh();
   try {
     const response = await send<{ commit: { sha: string } }>('/contents', 'POST', { branch: input.newBranch, message: input.message, force_push: false, files: operations });
-    const sha = validCommit(response.commit?.sha), output = await tree(sha);
+    const sha = validCommit(response.commit?.sha), output = await webSnapshot(adapter, identity, repo, sha);
     if (output.commit.parents.length !== 1 || output.commit.parents[0].sha !== input.baseSha || output.entries.size !== expected.size || [...expected].some(([path, entry]) => output.entries.get(path)?.sha !== entry.sha || output.entries.get(path)?.mode !== entry.mode)) throw new Error('Unexpected commit result');
     await fresh(); if (await head(input.newBranch) !== sha) throw new Error('Target branch advanced');
     note('web.change.created', sha);

@@ -4,6 +4,7 @@ import { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { DemoCollaboration, GiteaCollaboration, requireSameRepoPull, type Kind, type MergeMethod, type ReviewEvent } from './collaboration';
 import { PortalError, validCommit, validRef, type Identity } from './domain';
+import { creationPolicy } from './repository-policy';
 
 const invalid = () => new PortalError(400, 'INVALID_COLLABORATION', '请求内容无效，请检查必填项、长度或分支。');
 function text(value: unknown, max: number, empty = false): string {
@@ -35,7 +36,10 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
     if (role && !repo.permissions[role]) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要项目写入或管理员权限。');
     return { identity, repo };
   }
-  app.post(root, writes, async request => service.create(await requireUser(request), repoInput(body(request, ['name', 'description', 'visibility']))));
+  app.post(root, writes, async request => {
+    const identity = await requireUser(request), value = body(request, ['name', 'description', 'visibility', 'scenario']);
+    return service.create(identity, creationPolicy({ ...repoInput(value), ...(Object.hasOwn(value, 'scenario') ? { scenario: value.scenario as RepoInput['scenario'] } : {}) }));
+  });
   app.patch(`${root}/:id/settings`, writes, async request => {
     const { identity, repo } = await access(request, 'admin'), value = body(request, ['name', 'description', 'visibility', 'defaultBranch']);
     const input: RepoSettings = { ...repoInput(value), defaultBranch: validRef(value.defaultBranch) };
