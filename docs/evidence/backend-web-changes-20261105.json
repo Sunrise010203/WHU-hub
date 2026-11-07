@@ -1,0 +1,163 @@
+{
+  "date": "2026-11-05",
+  "role": "B",
+  "scope": "P2 first web-text-write backend slice only; not full GitHub parity",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "endpoint": "POST /api/portal/v1/repos/:id/changes",
+  "defaultEnabled": false,
+  "implementation": "IMPLEMENTED_OPT_IN_BACKEND",
+  "verification": {
+    "serverPassed": 109,
+    "serverFailed": 0,
+    "serverSkipped": 0,
+    "newServerTests": 20,
+    "previousServerTests": 89,
+    "browserPassed": 43,
+    "browserFailed": 0,
+    "browserSkipped": 0,
+    "browserFlaky": 0,
+    "browserScope": "Existing pages only; no new editor UI. Run preceded the final service-only corrections; no frontend files changed.",
+    "typecheckAndBuild": "PASS",
+    "isolatedIntegrationGroups": 14,
+    "nativeCapabilityChecks": 11,
+    "webPortalChecks": 6,
+    "integrationChecks": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ]
+  },
+  "realWebChanges": {
+    "timestamp": "2026-11-05T03:07:41.887Z",
+    "isolated": true,
+    "realOAuth": true,
+    "realGitea": true,
+    "frontendEditorImplemented": false,
+    "modelOrRunnerUsed": false,
+    "baseline": "e53489d0bb3a6ce2732c4690e3676225376a5991",
+    "commitSha": "1b6b16d8ba3ec49dbb6f906f2e5fc39abd1d7084",
+    "concurrentStatuses": [
+      201,
+      503
+    ],
+    "checks": [
+      "real OAuth portal -> pinned new branch -> one atomic update/create/delete; protected main unchanged",
+      "duplicate and stale requests rejected without changing the source branch",
+      "simultaneous same-name portal submissions: HTTP 201/503; exactly one verified commit, loser conflict/uncertain, no overwrite",
+      "native target branch protection is not bypassed; refusal leaves at most a baseline-only branch and is not retried",
+      "new branch is usable by existing portal PR flow; audit has metadata but no edited text",
+      "second actual OAuth identity: read-only rejected, removal takes effect on the next request"
+    ]
+  },
+  "nativeCapabilities": {
+    "startedAt": "2026-11-05T03:06:23.405Z",
+    "finishedAt": "2026-11-05T03:06:59.273Z",
+    "giteaVersion": "28.2.0",
+    "isolated": true,
+    "scope": "native Gitea API only; no new portal endpoints, no model, no Runner",
+    "checks": [
+      {
+        "name": "branch creation uses pinned commit, not moving main; duplicate branch is rejected",
+        "status": "PASS"
+      },
+      {
+        "name": "create/update/delete including Unicode paths are one real atomic commit",
+        "status": "PASS"
+      },
+      {
+        "name": "invalid operation rolls back the entire multi-file request",
+        "status": "PASS"
+      },
+      {
+        "name": "simultaneous edits to the same blob accept exactly one writer",
+        "status": "PASS"
+      },
+      {
+        "name": "a previously valid but now stale blob is rejected without changing branch head",
+        "status": "PASS"
+      },
+      {
+        "name": "blob SHA does NOT enforce whole-branch expected-head concurrency",
+        "status": "PASS"
+      },
+      {
+        "name": "read-only member cannot create branches or commit files through native API",
+        "status": "PASS"
+      },
+      {
+        "name": "protected main refuses owner writes through single- and multi-file APIs",
+        "status": "PASS"
+      },
+      {
+        "name": "private fork retains parent relation and read-only upstream access can open cross-fork PR",
+        "status": "PASS"
+      },
+      {
+        "name": "line review records path, line and commit on a real cross-fork PR",
+        "status": "PASS"
+      },
+      {
+        "name": "removing collaborator denies the next upstream read",
+        "status": "PASS"
+      }
+    ],
+    "observations": [
+      "ChangeFilesOptions fields: author, branch, committer, dates, files, force_push, message, new_branch, signoff. No documented whole-branch expected-head precondition.",
+      "Concurrent same-blob upstream HTTP statuses: 201, 403.",
+      "The losing concurrent writer may receive native 403, not just 409/422. Existing GiteaAdapter hides 403 as NOT_FOUND; do not infer a precise conflict or permission cause from that mapping.",
+      "Sequential stale-blob upstream HTTP status: 422.",
+      "A matching old blob SHA is accepted after another file advances the branch. Do not promise atomic whole-head compare-and-swap with contents API; use a fresh pinned branch for the first web-write slice.",
+      "Read-only native write/branch HTTP statuses: 403/403.",
+      "Native read-only upstream collaborator can create a cross-fork PR. Current portal requires upstream write for PR creation and exposes branch-name head only; integration needs an explicit cross-fork contract, not weakening validRef.",
+      "Revocation probe covers upstream reads only; fork retention/deletion policy and all Git/download channels require separate tests."
+    ]
+  },
+  "developmentHistory": [
+    {
+      "log": "red-tests.log",
+      "outcome": "Expected TDD red: implementation module missing"
+    },
+    {
+      "log": "gitea-integration.log",
+      "outcome": "Failed before web branch write: actual Gitea tree SHA is commit.tree.sha; corrected code and mocks"
+    },
+    {
+      "log": "gitea-integration-retry.log",
+      "outcome": "Failed narrow concurrency expectation: actual portal statuses 201/503, with native branch creation 500; preserved conservative unknown instead of guessing conflict"
+    },
+    {
+      "log": "gitea-integration-retry2.log",
+      "outcome": "PASS all 14 groups; concurrency 201/503 plus final winner head and unique baseline parent assertions; native target protection refusal also returned 500"
+    }
+  ],
+  "boundaries": {
+    "peerReviewA": "PENDING",
+    "peerReviewC": "PENDING",
+    "frontendEditor": "NOT_IMPLEMENTED",
+    "productionDeployment": "NOT_RUN",
+    "existingEnvCredentialsAndProjectData": "NOT_USED_OR_MODIFIED",
+    "webWriteFlag": "Enabled only for newly created isolated test portal",
+    "modelsOSVAndVerifier": "MOCKED in inherited integration groups; NOT_USED by new web-write feature",
+    "runnerAndProjectCodeExecution": "NOT_RUN",
+    "schoolSSO": "NOT_RUN",
+    "sourceBranch": "Unchanged in real web-write checks; writes only to new fixed-base branches",
+    "networkFailureAndHostileBranchRace": "Controlled service fixtures, not production fault/attack testing",
+    "unknownWriteOutcome": "503; no automatic retry, remote branch cleanup or force push",
+    "persistentAudit": "Depends on existing SECURITY_DB_PATH; production persistence/retention not verified",
+    "historicalScreenshots": "Backed up individually, new outputs archived externally, original files restored",
+    "commitsAndPushes": "NOT_RUN"
+  },
+  "rawArtifacts": "E:\\WHU-hub\\review-20261105-b-web-changes",
+  "isolatedData": "E:\\WHU-hub\\repository\\.runtime\\phase2-isolated-1793847930988"
+}

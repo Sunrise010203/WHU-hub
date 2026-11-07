@@ -1,0 +1,263 @@
+{
+  "date": "2026-11-05",
+  "role": "B",
+  "status": "IMPLEMENTED_OPT_IN_BACKEND",
+  "scope": "F05/F06/P3 direct cross-Fork fixed three-dot Diff read slice only; not full review/merge workflow or complete B/GitHub parity",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "uncommitted": true,
+  "endpoint": "GET /api/portal/v1/repos/:id/pulls/:number/fork-diff?headRepoId=<ID>&base=<fullSHA>&head=<fullSHA>",
+  "readFlag": {
+    "name": "WEB_FORK_DIFF_ENABLED",
+    "default": false,
+    "independentOfAllWriteFlags": true,
+    "enabledOnlyInNewIsolatedPortal": true
+  },
+  "testedSourcesSha256": {
+    "server/fork-diff.ts": "70dce5d13d2baf01d61b5b36061e6c919e47886af504b4ba13a9140d45663e33",
+    "server/fork-diff-routes.ts": "7e0f5a00b737375847f210d553f639b8b1d8aac58c090bf29b8e2538cd5a3825",
+    "server/fork-diff.test.ts": "6d5caf6f8f7f02ce4ac0203d5531660c9d543ed4e3cee605b649f4007c00cc73",
+    "server/app.ts": "660de92a26b60eb8e4e787b5bfc6202081f33a60c9da812f8f40aa54b61e2bd2",
+    "shared/contracts.ts": "0c8b7f467cff716a1f523a51ebdb0c38a819b4dea51d50b02906fb5e120cb4b9",
+    ".env.example": "57997462060e62af5831d75d8b24974055973dc86b112386ad4e6484c6a16aff",
+    "scripts/verify-fork-diff-capabilities.ts": "437183285a340b2dabfd976d6adedad6f4422d29e93c246f4b6aacfe56d8d3c2",
+    "scripts/verify-fork-diff.ts": "b46463119e9ab31db4560adadb26fd90fd7248fb58f1b122a3f2c6f4f1fe070d",
+    "scripts/verify-collaboration.ts": "cf9002cdd3c0b9cb914dc7737b22d49912859ca3dc897d393a709a8b5e6eb1af",
+    "server/gitea.ts": "54f2b7a7f4b2968ad709da601dec333050f3b88802e893c55a29a2406533d810",
+    "server/collaboration.ts": "8eb5729007c2f498f131303ab741f68e0eab1fb9bc84e343c2a834c18fb83043",
+    "server/collaboration-routes.ts": "1e3306c893284e73a549bfdbafd601b64a091a43744898dcf42bf4910c59487d",
+    "server/refs.ts": "390d0b63fbed700650d8561de68b93036b2556551052d2d4c77a56b2559faf40"
+  },
+  "verification": {
+    "previousServiceTests": 162,
+    "newServiceTests": 25,
+    "serviceTestsPassed": 187,
+    "serviceTestsFailed": 0,
+    "serviceTestsSkipped": 0,
+    "typecheckAndBuild": "PASS",
+    "completeIsolatedIntegrationGroups": 20,
+    "newNativeCapabilityChecks": 6,
+    "newRealOAuthChecks": 6,
+    "existingNativeFoundationChecks": 11,
+    "existingNativeRefChecks": 12,
+    "existingNativeForkChecks": 12,
+    "existingWebChangeOAuthChecks": 6,
+    "existingRefOAuthChecks": 9,
+    "existingForkOAuthChecks": 11,
+    "syntheticResponseExamples": 6,
+    "finalIntegrationCommandExitCode": 0,
+    "integrationChecks": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+      "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+      "B fixed Fork Diff: 6 native capability checks (full-SHA three-dot semantics, binary markers, immutable bytes, completeness and revocation)",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+      "B portal Forks: 11 real OAuth checks (private Fork/readiness, names/races, dual-repo PR, strict consumers, metadata audit and revocation; NO UI/sync/delete/automatic merge)",
+      "B portal fixed Fork Diff: 6 real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ],
+    "standaloneBrowserSuite": "NOT_RERUN; actual browser OAuth and inherited legacy UI flow ran in integration. Historical 43 browser cases are not counted as new.",
+    "sourceHashesUnchanged": true,
+    "historicalScreenshotsUnchanged": [
+      {
+        "name": "01-login.png",
+        "sha256": "ce06180848f54b5fab1392de8b2645f5e996e02799a359b6f4aea0bd36fb788d"
+      },
+      {
+        "name": "02-workbench.png",
+        "sha256": "40b633e42cbd8d3a31b74c7a36db5eefbc580aad59791781333dfbc2a34fb47d"
+      },
+      {
+        "name": "03-campus-projects.png",
+        "sha256": "3ab24cf4f24262d871ecca366a60a9976f7bed4f382dad9bf90fc6a979ea00c6"
+      },
+      {
+        "name": "04-code-browser.png",
+        "sha256": "3ad6ebc0d0e14135e18639284430afb2e6a2761f4fd1452765aae8fdd9be0da7"
+      },
+      {
+        "name": "05-mobile-home.png",
+        "sha256": "b70327e7dfebd56d48d31deb9d4c4cf9553141eedaf3205ad3fd5302029195cd"
+      },
+      {
+        "name": "06-mobile-code.png",
+        "sha256": "eb0301803b3ff9baad418c999e18b21e087ddae9f8cf7ba5b3dade679c9a062a"
+      },
+      {
+        "name": "09-reader-tools.png",
+        "sha256": "f9936c876d37a0a36419bd379a1c27f8d4629793bea9fb4892a054075da17ea8"
+      },
+      {
+        "name": "10-reader-mobile-375.png",
+        "sha256": "9381200ac28e2ed4d8c3f93c66d659f13c3871dff0993685bfe930116cecf2c0"
+      }
+    ],
+    "harnessPorts": {
+      "ports": [
+        4180,
+        4480,
+        4580
+      ],
+      "listenersAfterCleanup": 0
+    },
+    "whitespaceJsonMarkdownLocalLinks": "PASS"
+  },
+  "nativeCapability": {
+    "timestamp": "2026-11-05T09:23:00.709Z",
+    "isolated": true,
+    "decision": "GO",
+    "checks": [
+      "current schema declares fixed-SHA raw comparisons and both dot modes",
+      "full-SHA three-dot diff excludes upstream-only changes while two-dot includes them",
+      "binary changes are markers, not applicable binary payloads or file contents",
+      "moving both branches does not change the original fixed comparison bytes",
+      "raw comparison retains all files and a tail sentinel beyond normal display limits",
+      "revocation denies the next fixed comparison under the contributor identity"
+    ],
+    "snapshots": {
+      "version": "28.2.0",
+      "repoId": 8,
+      "forkId": 9,
+      "baseSha": "c06d3d955eefdeaa34efef4c6bac7990b3bcec21",
+      "headSha": "79d8077edb4b213de58b4cc9394c7535f6a08eb8",
+      "fixedDiffSha256": "4ec7f4a3d39463c7cf72fb088d048b091450acccd6f17df544672ef90f9288c3",
+      "largeSeedCompletedFiles": 1006,
+      "rawDiffBytes": 400097,
+      "rawDiffLines": 28125
+    },
+    "observations": [
+      "Raw compare exceeds 1000 files and 20000 lines without losing the tested tail. Portal still rejects over 1MiB/20000 lines. This is not an all-version capacity guarantee."
+    ],
+    "modelOrRunnerUsed": false,
+    "scope": "Fresh native fixture only; NOT portal/OAuth acceptance"
+  },
+  "realPortalDiff": {
+    "timestamp": "2026-11-05T09:26:12.223Z",
+    "isolated": true,
+    "realOAuth": true,
+    "realGitea": true,
+    "checks": [
+      "upstream owner without source access cannot read imported private Fork content",
+      "read-only upstream OAuth reads a same-name-branch three-dot contribution with exact dual identity and versions",
+      "explicit source read grant enables the second OAuth reviewer without automatic authorization or source write",
+      "duplicate query, stale SHA and different source ID are rejected without adoption",
+      "independent read leaves both heads and PR state unchanged; old Diff and review paths remain unsupported",
+      "next read denies source or target revocation while retained Fork is not deleted"
+    ],
+    "snapshots": {
+      "repoId": 20,
+      "forkId": 21,
+      "baseSha": "814b678e4ba5cd595cd282f4d48e7d4e8727e8a6",
+      "headSha": "60e9ec17b82e8c92deceb1ce3493005d530afbca",
+      "pullNumber": 1
+    },
+    "frontendImplemented": false,
+    "modelOrRunnerUsed": false
+  },
+  "behavior": {
+    "fixedComparison": "Exactly full baseSHA...headSHA on authenticated target repository; base object checked in target, head object in authorized source",
+    "semantics": "Three-dot merge-base-to-head contribution; not two-dot base-tip-to-head. No fabricated merge-base SHA metadata.",
+    "identity": "Explicit PR number, base/head repo IDs, branch names and full SHAs; client source ID is compared only after authorizing native PR source",
+    "authorization": "Current read on both repositories; direct Fork relation and equal visibility. Caller need not own Fork or have write. Upstream ownership does not authorize source automatically.",
+    "finalChecks": "PR, exact branches, both repo identities/relations/visibility and final session-aware access; no content returned on detected logout/revocation/change",
+    "content": "Native200 text/plain only, strict UTF8, bounded bytes, raw Git/hunk shape checks; empty Diff or binary-change marker allowed, applicable binary patch refused",
+    "limits": "Native adapter4MiB streaming and10s per request unchanged; endpoint1MiB/20000lines, no partial display",
+    "legacyConsumers": "Old Diff still422 for cross-Fork; reviews/state/merge/AI/Agent cross-Fork restrictions unchanged",
+    "nativeVisibility": "Repo mapper rejects missing/nonboolean private with502 instead of guessing public. Red regression reproduced matching unknown visibility before fix.",
+    "sideEffects": "GET only; no native writes, clone/fetch/ref/sync/delete, model, snapshot, Runner or code execution"
+  },
+  "developmentHistory": [
+    {
+      "log": "diff-red-tests.log",
+      "result": "Expected missing fork-diff implementation module failure"
+    },
+    {
+      "log": "native-gate-integration.log",
+      "partialReport": "native-gate-timeout-report.json",
+      "fixture": "phase2-isolated-1793867328170",
+      "result": "First4 native checks passed; one thousand-file setup write exceeded10s. No portal product implementation before GO."
+    },
+    {
+      "log": "native-gate-retry.log",
+      "partialReport": "native-gate-batched-timeout-report.json",
+      "fixture": "phase2-isolated-1793867642101",
+      "result": "40-file batching still hit10s during setup. Changed only fresh-fixture preparation timeout to60s, no retries or product timeout changes."
+    },
+    {
+      "log": "native-gate-complete.log",
+      "report": "native-gate-go-report.json",
+      "fixture": "phase2-isolated-1793868052410",
+      "result": "6 native checks GO and19 inherited integration groups passed before product implementation; not new portal acceptance."
+    },
+    {
+      "log": "diff-first-tests.log",
+      "result": "23/24; disabled HTTP fixture incorrectly passed undefined to a parameter defaulting true. Fixture now passes null to omit flag; product and assertion not weakened. Then186/186 passed."
+    },
+    {
+      "log": "native-visibility-red.log",
+      "result": "New regression reproduced missing private values being treated as matching public repositories; mapper now requires boolean private. Final187/187 pass."
+    },
+    {
+      "log": "gitea-interim-before-visibility-fix.log",
+      "report": "interim-full-report.json",
+      "fixture": "phase2-isolated-1793869094739",
+      "result": "20 groups and6 real OAuth Diff checks on pre-visibility-fix loaded process. Retained as interim only; tested-sources-before-visibility-fix.json preserved."
+    },
+    {
+      "log": "gitea-integration-final.log",
+      "fixture": "phase2-isolated-1793870016092",
+      "result": "Corrected final source fingerprints unchanged:187 service tests/build and20 complete groups including6 native and6 OAuth Diff checks passed."
+    }
+  ],
+  "boundaries": {
+    "userDesignApproval": "Explicit yes to the fixed-Diff contract",
+    "independentReviewA": "PENDING",
+    "independentReviewC": "PENDING",
+    "productionApproval": "NOT_GRANTED",
+    "productionDeployment": "NOT_RUN",
+    "frontend": "NOT_IMPLEMENTED",
+    "readEnabledByDefault": false,
+    "nativeAuthority": "Gitea28.2.0 tested. Raw completeness depends on trusted native implementation/version, not a cryptographic proof against malicious upstream omission. Rerun gate on upgrades.",
+    "capacity": "1006 synthetic large-fixture files,1011 total Diff file headers,400097bytes/28125lines; not a production performance/capacity guarantee",
+    "fixtureSetupOnly": "40-file native preparation writes allow60s; raw compare and all product requests still use original10s adapter limit",
+    "globalTransaction": "NOT_PROVIDED; authorization/state may change after final checks, and already-read data cannot be recalled",
+    "privateForkRetention": "Revocation denies next portal read but retained private copy is not deleted; source access granted explicitly in fixture only",
+    "otherTransports": "Git/SSH/raw/archive/search/cache channels require independent C review",
+    "unsupported": "Review read/write, line threads/suggestions, merge/state mutation, upstream sync/delete, historical PR export, organization workflows, AI/Agent cross-Fork expansion",
+    "faults": "Controlled service fixtures cover late movement/logout/bad native responses; not production attack or network fault exercise",
+    "modelsOsVVerifier": "MOCKED in inherited integration; NOT_USED by new Diff feature",
+    "runnerAndHostedProjectExecution": "NOT_RUN",
+    "existingEnvCredentialsAndDatabases": "NOT_READ_OR_MODIFIED",
+    "commitsPushes": "NOT_RUN",
+    "historicalEvidence": "Prior batches and8 screenshots preserved"
+  },
+  "finalLogs": [
+    "server-tests-acceptance.log",
+    "build-acceptance.log",
+    "gitea-integration-final.log"
+  ],
+  "copiedSanitizedReports": [
+    "report.json",
+    "b-fork-diff-capabilities.json",
+    "portal-fork-diff-report.json",
+    "b-capabilities.json",
+    "b-ref-capabilities.json",
+    "b-fork-capabilities.json",
+    "web-changes-report.json",
+    "portal-refs-report.json",
+    "portal-forks-report.json"
+  ],
+  "rawArtifacts": "E:\\WHU-hub\\review-20261105-b-fork-diff-backend",
+  "isolatedData": "E:\\WHU-hub\\repository\\.runtime\\phase2-isolated-1793870016092"
+}

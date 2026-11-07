@@ -1,0 +1,233 @@
+{
+  "date": "2026-11-05",
+  "role": "B",
+  "baseCommit": "834af14d529cd97ef7bd3fad022175d38bc1622b",
+  "scope": "F05/P3 personal Fork and cross-Fork PR native capability verification plus proposed portal contract only",
+  "status": "DRAFT_NATIVE_VERIFIED",
+  "changedThisBatch": [
+    "scripts/verify-fork-capabilities.ts",
+    "scripts/verify-collaboration.ts (one import and one call only this batch)",
+    "docs/plans/2026-11-05-fork-capability-verification.md",
+    "docs/backend-forks-contract.md",
+    "docs/contracts/forks.examples.json",
+    "docs/evidence/backend-fork-capabilities-20261105.json"
+  ],
+  "verification": {
+    "serverPassed": 134,
+    "serverFailed": 0,
+    "serverSkipped": 0,
+    "newServerTests": 0,
+    "typecheckAndBuild": "PASS",
+    "isolatedIntegrationGroups": 17,
+    "newNativeForkChecks": 12,
+    "previousNativeChecks": 11,
+    "previousNativeRefChecks": 12,
+    "existingWebPortalChecks": 6,
+    "existingRefPortalChecks": 9,
+    "newPortalOAuthChecks": 0,
+    "browserSuite": "NOT_RERUN_THIS_BATCH; existing OAuth/browser flows ran in full isolated integration; no UI/product changes",
+    "syntheticContractExamples": 12,
+    "integrationChecks": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "review + current commit + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+      "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+      "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+      "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+      "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+      "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+      "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+      "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ]
+  },
+  "nativeForks": {
+    "startedAt": "2026-11-05T06:01:04.258Z",
+    "finishedAt": "2026-11-05T06:01:47.478Z",
+    "giteaVersion": "28.2.0",
+    "isolated": true,
+    "scope": "Native API only; fresh disposable CLI PATs, no new portal endpoints/UI, no model/Runner/project execution",
+    "checks": [
+      {
+        "name": "schema documents accepted Fork and branch-tracking PR inputs without a creation SHA precondition",
+        "status": "PASS"
+      },
+      {
+        "name": "unrelated identity cannot read or Fork an inaccessible private upstream",
+        "status": "PASS"
+      },
+      {
+        "name": "same-name non-Fork collision is rejected and never adopted or overwritten",
+        "status": "PASS"
+      },
+      {
+        "name": "accepted private Fork becomes readable with exact parent, owner, repo ID and baseline SHA",
+        "status": "PASS"
+      },
+      {
+        "name": "read-only upstream contributor owns a writable Fork but cannot change upstream refs",
+        "status": "PASS"
+      },
+      {
+        "name": "duplicate Fork is rejected without changing source ID, relation or refs",
+        "status": "PASS"
+      },
+      {
+        "name": "read-only upstream actor creates a cross-Fork PR with verified dual repo IDs and current SHAs",
+        "status": "PASS"
+      },
+      {
+        "name": "duplicate open PR request is rejected and does not create a second PR",
+        "status": "PASS"
+      },
+      {
+        "name": "owner-colon-branch cannot select a branch existing only in an unrelated repository",
+        "status": "PASS"
+      },
+      {
+        "name": "open PR follows later source commits while old immutable content remains addressable",
+        "status": "PASS"
+      },
+      {
+        "name": "revoked actor cannot read upstream repository, refs, files or PR, nor Fork or open a new PR",
+        "status": "PASS"
+      },
+      {
+        "name": "post-revocation Fork visibility and old-copy retention are classified without assuming deletion",
+        "status": "PASS"
+      }
+    ],
+    "statuses": {
+      "noAccess": [
+        404,
+        404
+      ],
+      "nameCollision": [
+        409
+      ],
+      "forkAccepted": [
+        202
+      ],
+      "readiness": [
+        200,
+        200
+      ],
+      "readOnlyWrite": [
+        403
+      ],
+      "duplicateFork": [
+        409
+      ],
+      "pullCreate": [
+        201
+      ],
+      "duplicatePull": [
+        409
+      ],
+      "unrelatedSource": [
+        404
+      ],
+      "revokedUpstream": [
+        404,
+        404,
+        404,
+        404,
+        404,
+        404
+      ],
+      "revokedForkMetadata": [
+        200,
+        200
+      ],
+      "newContentAfterRevocation": [
+        404,
+        404
+      ]
+    },
+    "snapshots": {
+      "upstreamId": 5,
+      "baseSha": "b09bb7d7217aff6639fdd5c7bd3062ea888fc45f",
+      "readinessPolls": 1,
+      "forkId": 7,
+      "headBeforeRequest": "05499e60a896314468868b072e7cc1996ef1dbc0",
+      "headAtCreate": "5141d41685ffedf91e1f1a5ae622122c6ca1536d",
+      "pullNumber": 1,
+      "headAfterCreate": "376a727b2040c3324990a1c598086278c2be7a62",
+      "upstreamAfterRevocation": "6c22e3a06efc23f403dcae5aa9d189ceaa34fb3f"
+    },
+    "observations": [
+      "CreateForkOption: name, organization. CreatePullRequestOption: allow_maintainer_edit, assignee, assignees, base, body, due_date, head, labels, milestone, reviewers, team_reviewers, title. No documented fixed-SHA creation precondition; not a proof of global CAS semantics.",
+      "No-access actor uses a fresh repository-write PAT but lacks issue-write scope; this check covers repository read/Fork, not PR authorization inferred from missing issue scope.",
+      "202 is acceptance, not clone readiness. Polls verify exact ID/parent/owner/privacy and default-branch SHA; small-fixture readiness does not prove large-repository latency or timeout behavior. No POST retry.",
+      "Native PR creation uses the live source branch, not a previously read SHA. Future portal expected SHAs can support pre/post validation only, not atomic global CAS; PR tracks the branch afterward.",
+      "Native head syntax names an owner plus branch, not a repository ID. Explicit portal headRepoId must be checked against the native resolved head.repo.id; unrelated repositories are not accepted as source by assumption.",
+      "After upstream collaborator removal, contributor still reads their private Fork and pre-revocation copied content. Upstream revocation is NOT Fork deletion or erasure of already copied data; C must approve retention policy before private Fork enablement.",
+      "New post-revocation upstream file is denied via both tested upstream/Fork contents API paths. Only this fixture and these API paths were tested, not Git/SSH/raw/archive/search/cache channels; no force-sync, deletion or automatic merge was run."
+    ]
+  },
+  "limits": [
+    "Native PAT capability checks are not acceptance tests for unimplemented portal endpoints",
+    "One small private direct-Fork fixture; first readiness read was already ready, no real initialization timeout observed",
+    "No simultaneous Fork/PR creation race or network-fault injection in this batch",
+    "No organization/multilevel Fork, force/upstream sync, delete, rename, privacy transition, auto-PR or merge",
+    "Revocation observations cover tested API paths only, not every Git/SSH/raw/archive/search/cache or sync channel",
+    "Upstream revocation did not remove contributor access to their private Fork or old copied content",
+    "No production enablement, existing environment changes, real model, Runner or project-code execution"
+  ],
+  "approval": {
+    "userContractReview": "PENDING",
+    "A": "PENDING",
+    "C": "PENDING",
+    "productionEnablement": "NOT_REQUESTED_NOT_APPROVED"
+  },
+  "productChanges": {
+    "newPortalEndpoints": 0,
+    "newSharedTypes": 0,
+    "newEnvironmentFlags": 0,
+    "proposedFlagOnly": "WEB_FORKS_ENABLED=false (not implemented)",
+    "previousWriteDefaultsChanged": false
+  },
+  "artifacts": {
+    "externalDirectory": "E:/WHU-hub/review-20261105-b-forks",
+    "finalFixture": "E:/WHU-hub/repository/.runtime/phase2-isolated-1793858312412",
+    "finalIntegrationLog": "E:/WHU-hub/review-20261105-b-forks/gitea-integration-final.log",
+    "firstIntegrationLog": "E:/WHU-hub/review-20261105-b-forks/gitea-integration.log",
+    "initialMissingModuleRed": "E:/WHU-hub/review-20261105-b-forks/red-typecheck.log",
+    "firstBuildFailure": "E:/WHU-hub/review-20261105-b-forks/build.log",
+    "finalUnitLog": "E:/WHU-hub/review-20261105-b-forks/server-tests-final.log",
+    "finalBuildLog": "E:/WHU-hub/review-20261105-b-forks/build-final.log",
+    "testedSources": "E:/WHU-hub/review-20261105-b-forks/tested-sources.json",
+    "preservationChecks": "E:/WHU-hub/review-20261105-b-forks/preservation-checks.json"
+  },
+  "debugging": [
+    "Expected initial typecheck failure for missing verification module",
+    "First implementation build rejected status dictionary initialized as an array; corrected to object without changing assertions",
+    "First full integration passed, then exact Fork name/login assertions were strengthened; final full integration reran on final tested-source hashes"
+  ],
+  "sourceSha256": {
+    "scripts/verify-fork-capabilities.ts": "9b45e542920372267f5fb06ee06f834dc93705be4a5414b8f216189e1bbf26f4",
+    "scripts/verify-collaboration.ts": "a305b145bff3fa38d9eac893cff186be1dd757a8c5ea66ed9bf3a096bba5c4f6",
+    "scripts/verify-repository-capabilities.ts": "ed23029a5792a24590a5f0e25698859e3c01f8798395883362d540f09f4237c1",
+    "scripts/verify-ref-capabilities.ts": "c39c55038847fd8dea2fc21327bc252e85a36be34a152a76c43d9b9763602516",
+    "scripts/verify-web-changes.ts": "8d95fcbddccfd2739c3d6a53eb8113e5ecfe2a4857fa625ad9fa61ff90d946b8",
+    "scripts/verify-refs.ts": "97f26d359210a8345cb4396ae7afb5b31ea267b0a5a4f51f4b979bc8ad2d0fce",
+    "server/app.ts": "d7f81d4e5c1b00a133eba76aa19ee3053ae3092cddceb4726f571a76a5ebee7d",
+    "server/collaboration-routes.ts": "967c82909e3f57062d6c6f3c93a684c5a45f207a2d805a9b64f1dbec2f8107ad",
+    "server/collaboration.ts": "d2214fcc3bb441c35e70bbafe69456ac4a60e02908f403542f3f6f1104bff974",
+    "server/gitea.ts": "fd4cf0c8b83b8e153085dc28c4f2a3d81f8363e85eed0671605a450031c4a9c9",
+    "server/refs.ts": "cd943ff8dde596fdebdc067e9c441ed6da9ea44b4cf2abe831aefe86cf87c32f",
+    "server/ref-routes.ts": "7fb13f41a42a9cc227811f6e4693f470c724ae2dd0ff4f61893be764efc6c458",
+    "server/refs.test.ts": "42d627036abb38f3b363255196b9d33c749b7accea9686092c16731e8450bc93",
+    "server/web-changes.ts": "02fe525d65e9f71366894ba664521a8a6ffed3528551184a78ac1816751f06f1",
+    "server/web-change-routes.ts": "35a9db701cd6a9abcc4f60dd08bfd571cae4f08b158f43ba052f27b6af8ed3b4",
+    "server/web-changes.test.ts": "d3c920cb7dd799e4983e234ca930c01bbd5ab0a0f5da43e5dfb8f46b1b2f2260",
+    "shared/contracts.ts": "67052cbd98bce31d0d55fc7fea10251b223096aac640e0f7bec762560447f928",
+    ".env.example": "08f4c017d72e9a28035298a7e29a91e2f81e9643f9d60109226462db84ba67c4"
+  }
+}

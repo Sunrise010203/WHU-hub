@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-06",
+  "status": "VERIFIED_LIMITED",
+  "scope": "B existing-contract native/OAuth regression after A merge plus explicit A/C handoff; not new UI or full B completion",
+  "head": "4d2eec7188246326776f8832d21d8a5b373313b2",
+  "workingTree": "Includes pre-existing uncommitted B/C work; not solely HEAD",
+  "ownPaths": [
+    "scripts/verify-issue-metadata.ts",
+    "scripts/verify-subscriptions.ts",
+    "docs/API.md",
+    "docs/backend-b-completion-ledger.md",
+    "docs/backend-a-integration-20261106.md",
+    "docs/backend-ac-handoff.md",
+    "docs/plans/2026-11-06-b-real-oauth-handoff.md",
+    "docs/evidence/backend-real-oauth-handoff-20261106.json"
+  ],
+  "verification": {
+    "baselineServices": {
+      "tests": 350,
+      "pass": 350,
+      "fail": 0,
+      "skipped": 0
+    },
+    "services": {
+      "tests": 350,
+      "pass": 350,
+      "fail": 0,
+      "skipped": 0
+    },
+    "auxiliary": {
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "skipped": 0
+    },
+    "build": {
+      "status": "PASS",
+      "log": "build.log",
+      "isolatedOutput": "E:/WHU-hub/review-20261106-b-real-handoff-334e21e5/dist"
+    },
+    "browser": {
+      "startTime": "2026-11-06T13:04:50.336Z",
+      "duration": 100003.638,
+      "expected": 64,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0,
+      "log": "browser-tests.log",
+      "mode": "existing Demo/mock suite; no new browser test file or metadata/subscription controls"
+    },
+    "nativeAndOAuth": {
+      "scope": "COMPLETE_INTEGRATION",
+      "topLevelGroups": 26,
+      "passed": [
+        "create + settings + branch list",
+        "private authorization + members + role mapping",
+        "Issue list/detail/comment/close/reopen",
+        "PR list/detail + Issue separation + diff + comments",
+        "review + current commit + stale merge rejection",
+        "real merge + commits + pinned file + access revocation",
+        "real squash merge",
+        "real rebase merge",
+        "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+        "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+        "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+        "B fixed Fork Diff: 6 native capability checks (full-SHA three-dot semantics, binary markers, immutable bytes, completeness and revocation)",
+        "B Fork reviews: 8 native capability checks; read=GO, write=NO_GO (no portal review writes)",
+        "B issue metadata native contracts: 4 groups; bounded labels/assignees/milestones GO",
+        "B two-state subscriptions: 4 native groups GO; old ignored-state NO_GO unchanged",
+        "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+        "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+        "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+        "B portal Forks: 11 real OAuth checks (private Fork/readiness, names/races, dual-repo PR, strict consumers, metadata audit and revocation; NO UI/sync/delete/automatic merge)",
+        "B portal fixed Fork Diff: 6 real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)",
+        "B portal Fork reviews: 8 real OAuth checks (dual reads, lifecycle, pagination, historical head, draft refusal and revocation; native writes NO_GO)",
+        "B issue metadata: 10 real OAuth groups covering all 14 endpoints",
+        "B two-state subscriptions: 7 real OAuth groups covering six endpoints",
+        "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+        "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+        "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+      ],
+      "fixture": ".runtime/phase2-isolated-1793969778911",
+      "realGitea": true,
+      "version": "28.2.0",
+      "realOAuth": true,
+      "metadataOAuthGroups": 10,
+      "subscriptionOAuthGroups": 7,
+      "subgroupsAlreadyIncludedIn26": true,
+      "extraChecks": [
+        "all six metadata GET/HEAD endpoints reject bodies and accept bodyless requests via actual OAuth",
+        "legacy Issue response shape/content/author unchanged after metadata writes; A workspace displays it",
+        "read-only user sees A Issue after archived personal subscription changes"
+      ],
+      "screenshotsVisuallyReviewed": true,
+      "fixtureModifiedOnlyFreshTestData": true
+    },
+    "release": {
+      "status": "SCHEMA_REVIEW_ONLY",
+      "nativeRequests": "NOT_RUN",
+      "design": "PENDING",
+      "review": "E:/WHU-hub/review-20261106-b-real-handoff-334e21e5/release-schema-review.json"
+    }
+  },
+  "preservation": {
+    "historicalJsonCount": 21,
+    "historicalScreenshotCount": 186,
+    "historicalMismatches": [],
+    "missingPreexistingFiles": [],
+    "otherTaskChangesSinceStart": [],
+    "frozenSourceFiles": 141,
+    "frozenSourceChanges": [],
+    "index": "",
+    "conflicts": "",
+    "diffCheck": ""
+  },
+  "sourceManifest": {
+    "path": "E:/WHU-hub/review-20261106-b-real-handoff-334e21e5/frozen-sources.json",
+    "sha256": "28a2dae4bba039c31c09ba8dae8532a6fe9d220e41fe0e7a8e990ccea792c33d",
+    "files": 141
+  },
+  "artifactFingerprints": {
+    ".runtime/phase2-isolated-1793969778911/report.json": "eec6a0e5f5309be96e7b7bbeab34c20cd3d0ee4df43481d59891169a69c64325",
+    ".runtime/phase2-isolated-1793969778911/portal-issue-metadata-report.json": "4251d1dac35e4cc99a4fb0153c73e79ce2813a4b70ec2ba9069813dc912d6f35",
+    ".runtime/phase2-isolated-1793969778911/portal-subscriptions-v2-report.json": "1aa04dcbc4e24b628c5a66e50c9889e7daf5ff706c658dfdf32d4c71d3f24a30",
+    ".runtime/phase2-isolated-1793969778911/portal-forks-report.json": "6acd3528ccb281358b71e8577317699b5e9d7e42a0432eb2bedecf8d1a1fe804",
+    ".runtime/phase2-isolated-1793969778911/portal-refs-report.json": "e2103a52d5aef8fca53f3ccd90d2ebcf87df75ee4876ccc1dbe9b66439c998ca",
+    ".runtime/phase2-isolated-1793969778911/portal-fork-diff-report.json": "5e6e4cad251809d74cdc3b7084a5f0890a5f3c2135052320cf82278d8f4d3a51",
+    ".runtime/phase2-isolated-1793969778911/portal-fork-reviews-report.json": "35eab199bea0b7ba8dd3946d837edf9f0bdbadcda38c7511f1fefcfffbfe23ab",
+    ".runtime/phase2-isolated-1793969778911/oauth-issue-metadata-a-workspace.png": "93de02b4bbbd20ba43030d52a3ca750101bc41fdca40f7d1465d61c9f08aedf1",
+    ".runtime/phase2-isolated-1793969778911/oauth-subscriptions-a-workspace.png": "86926177db7229b5901dae9fa7bed5b926d92fc8723124294149fbb74a321c13",
+    ".runtime/phase2-isolated-1793969778911/swagger.json": "5f173148cfcc8a88ef24220272f9f228e77e97daf1691088730ce0a3f905f44f"
+  },
+  "modifiedSourceFingerprints": {
+    "scripts/verify-issue-metadata.ts": "97a7f434b3e7a60e4cbd2d9de78a7478b65780d3dab7ebd03cda141d3f0da217",
+    "scripts/verify-subscriptions.ts": "8c34fcca1a5d53d8a6c002982fec8c32a72f2b6959c8792259bde9a03948872a",
+    "docs/API.md": "28fda2bd8f46ed1a9c004f332cff587593b4e0659706314d9fd6ad4bca26f6f1",
+    "docs/backend-b-completion-ledger.md": "7a508fd99a4f82b5fa895c0426c07d92b2979124d8da49d8e6518af0d5a3c565",
+    "docs/backend-a-integration-20261106.md": "4cf5fda08246c9e0aa82870cb99f1ecadb8030fa38910c7b509f573f052481fc",
+    "docs/backend-ac-handoff.md": "08c5d85a10963c83bb0c08633009b5687cc373468a88c3253ff95a83bc5db388",
+    "docs/plans/2026-11-06-b-real-oauth-handoff.md": "ba3ddf132e8897d60e8906fa2a939a361c473a6613125b913c9cbb5ec9918b04"
+  },
+  "harness": {
+    "original": "scripts/verify-collaboration.ts",
+    "isolatedCopy": "E:/WHU-hub/review-20261106-b-real-handoff-334e21e5/verify-collaboration-isolated.mts",
+    "adaptations": [
+      "local imports rewritten to absolute paths",
+      "repository root fixed because copy lives outside scripts",
+      "staticRoot points to isolated dist"
+    ],
+    "checksOrOAuthScopesRemoved": false,
+    "sharedHarnessModified": false
+  },
+  "handoff": {
+    "document": "docs/backend-ac-handoff.md",
+    "AWorkPackages": 8,
+    "CWorkPackages": 8,
+    "AReview": "PENDING",
+    "CReview": "PENDING",
+    "BRemainingResponsibilitiesExplicit": true
+  },
+  "boundaries": {
+    "newProductRoutes": false,
+    "newUI": false,
+    "productionFlagsChanged": false,
+    "OAuthScopesExpanded": false,
+    "oldCredentialsOrDatabaseRead": false,
+    "realModelCalls": false,
+    "realOSV": false,
+    "realVerifier": false,
+    "realRunner": false,
+    "projectCodeExecution": false,
+    "deployed": false,
+    "committed": false,
+    "pushed": false,
+    "ForkReviewWriteNoGoPreserved": true,
+    "oldThreeStateSubscriptionNoGoPreserved": true,
+    "BComplete": false
+  },
+  "artifacts": "E:/WHU-hub/review-20261106-b-real-handoff-334e21e5"
+}

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-06",
+  "scope": "B existing-contract hardening and compatibility after A workspace merge; no new UI or production enablement",
+  "head": "4d2eec7188246326776f8832d21d8a5b373313b2",
+  "workingTree": "Includes pre-existing uncommitted B/C work; tested state is not solely HEAD",
+  "authorChanges": [
+    "server/issue-metadata-routes.ts",
+    "server/issue-metadata.test.ts",
+    "docs/API.md",
+    "docs/backend-issue-metadata.md",
+    "docs/backend-b-completion-ledger.md",
+    "docs/backend-a-integration-20261106.md",
+    "docs/plans/2026-11-06-b-a-integration-hardening.md",
+    "docs/evidence/backend-a-integration-20261106.json"
+  ],
+  "behaviorChange": "Reject metadata GET/automatic HEAD and DELETE bodies/framing before repository or metadata reads; normal bodyless requests including Content-Length: 0 remain supported",
+  "verification": {
+    "baselineServices": {
+      "tests": 338,
+      "pass": 338,
+      "fail": 0,
+      "skipped": 0
+    },
+    "red": {
+      "log": "metadata-red.log",
+      "existingPass": 31,
+      "newFailures": 6,
+      "reason": "GET requests containing JSON returned200 instead of400"
+    },
+    "metadataAndSubscriptions": {
+      "tests": 76,
+      "pass": 76,
+      "fail": 0,
+      "skipped": 0
+    },
+    "services": {
+      "tests": 350,
+      "pass": 350,
+      "fail": 0,
+      "skipped": 0
+    },
+    "auxiliary": {
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "skipped": 0
+    },
+    "build": {
+      "status": "PASS",
+      "log": "build.log",
+      "isolatedOutput": "E:/WHU-hub/review-20261106-b-after-a-c8a425d6/dist"
+    },
+    "browsers": {
+      "startTime": "2026-11-06T12:39:35.371Z",
+      "duration": 76167.45,
+      "expected": 62,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0,
+      "log": "browser-tests.log",
+      "mode": "existing UI, Demo and mock responses; not UI acceptance of metadata/subscription endpoints",
+      "concurrentAgentTestsIncluded": 5
+    },
+    "newServiceTests": 12,
+    "loopbackHttp": {
+      "tested": true,
+      "upstream": "mock Gitea/OAuth; not real Gitea validation"
+    },
+    "realGiteaOauth26Groups": "NOT_RUN"
+  },
+  "preservation": {
+    "historicalJsonCount": 20,
+    "historicalScreenshotCount": 186,
+    "mismatches": [],
+    "missingPreexistingFiles": [],
+    "otherTaskChangesSinceStart": [
+      ".env.example",
+      "src/CodingAgent.tsx",
+      "tests/browser/coding-agent.spec.ts"
+    ],
+    "index": "",
+    "conflicts": "",
+    "diffCheck": ""
+  },
+  "sourceFingerprints": {
+    "server/issue-metadata-routes.ts": "91f497ad9dc8116b64f57c65d042ec26b4135d8bb25e2e98a702454031c7d4f0",
+    "server/issue-metadata.test.ts": "bbe3352ef5a2b6a3207920a9a6d06fe0031180a4e893e034af4a137f904fbe16",
+    "docs/API.md": "084ee839d651dfa15739a4b2cf0e2ade3083a231244240c6fd7bc57943c64579",
+    "docs/backend-issue-metadata.md": "ddcd8ddfeb9a4e5c98671dba4d8d3b52b62860500de0ec30f201942c0037afc1",
+    "docs/backend-b-completion-ledger.md": "5700cb1e627b567f880cba1d4cbe25dd5e57f4cb6683638b5f3db77ba720b928",
+    "docs/backend-a-integration-20261106.md": "d75f4ad2857381ce3636bf3a64769c975b4b5e9d6fc6d7d1c39e843d3e10c013",
+    "docs/plans/2026-11-06-b-a-integration-hardening.md": "fee406df1c4ab7a93834d524d2b888901172629648c05ffd13a661308bd6841d"
+  },
+  "artifacts": "E:/WHU-hub/review-20261106-b-after-a-c8a425d6",
+  "review": {
+    "A": "PENDING",
+    "C": "PENDING"
+  },
+  "boundaries": {
+    "newUI": false,
+    "defaultFlagsChanged": false,
+    "oauthScopeExpanded": false,
+    "realModel": false,
+    "realOSV": false,
+    "realRunner": false,
+    "projectCodeExecution": false,
+    "productionDeployment": false,
+    "commit": false,
+    "push": false,
+    "BComplete": false
+  }
+}

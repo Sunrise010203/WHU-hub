@@ -1,0 +1,149 @@
+# B → A / C 对接任务与验收清单
+
+> 2026-11-07 发布补充：用户已授权将已完成 B 后端切片提交到新 `b` 分支；旧“无提交/推送”记载为当时事实。本次纯 B 候选验证为服务 391、辅助 33、既有浏览器 57、完整联调 28 组，通知 6/8、组织 6/9；详见[B 分支发布前验收](backend-b-publication-20261107.md)。B 全量及 A/C 签收仍未完成，不启用生产或扩大权限。
+
+更新：2026-11-06。依据[三人总计划](plans/2026-11-05-github-parity-three-person-plan.md)和[B台账](backend-b-completion-ledger.md)。本文件是实际待办，不代表已向其他聊天发送消息、A/C已签收、生产已启用或B全量完成。
+
+## 1. 本批事实与使用方式
+
+- 本地main已包含A提交`4d2eec7188246326776f8832d21d8a5b373313b2`，仍有B/C未提交工作；不能只凭HEAD复现全部后端交付。
+- A已有工作区、代码浏览、站内Issue/同仓PR/成员/设置、AI等入口；B新增网页提交、版本、Fork、元数据及订阅不能因此视为已接UI。
+- 每项由下表主责实施，非作者验收；只有实际完成者或授权验收者能把待签收项勾选为通过。不要把本地测试通过改写为生产通过。
+- 真实Gitea与OAuth、demo浏览器、模型/验证器mock的范围分别记录；各次证据独立保留，最新结果以本批证据为准。
+- 本批结果：全服务350/350、辅助28/28、独立构建/类型检查、demo/mock浏览器64/64及全新实例完整26组联调均通过。26组中包含元数据10组、订阅7组真实OAuth检查，属于内部子分组，不另加到26；模型/OSV/验证器仍为mock。见[本批证据](evidence/backend-real-oauth-handoff-20261106.json)。
+
+## 2. A可接入的已有后端切片
+
+路径均相对`/api/portal/v1/repos/:id`，请求沿用当前会话与CSRF；共享类型在`shared/contracts.ts`。下面不是新的接口定义，细节以链接契约为准。
+
+| 对接编号 / 优先级 | A任务 | 可用接口与B交付 | A验收条件 | 当前状态 |
+|---|---|---|---|---|
+| AB01 / P0 | 网页文本修改、新分支提交与Diff确认 | POST `/changes`；[契约](backend-web-write-contract.md)、[示例](contracts/web-changes.examples.json) | 固定baseSha、不静默换基线；201后按返回SHA阅读；冲突保留草稿；结果不确定不重发/换名/删除分支；拒绝二进制/超限与受限路径 | 后端限定验证；UI待接入，A/C评审PENDING |
+| AB02 / P0 | 分支/标签选择与创建 | GET `/refs`、GET `/refs/resolve`、POST `/refs`；[契约](backend-refs-contract.md)、[示例](contracts/refs.examples.json) | kind必填；同名branch/tag不串用；文件读取用commitSha，不用附注objectSha；旧`/branches`形状不变；创建不确定时核对同一目标 | 后端限定验证；UI待接入 |
+| AB03 / P1 | 个人直接Fork及跨Fork PR创建 | POST `/forks`、GET `/forks/:forkId`、POST `/fork-pulls`；[契约](backend-forks-contract.md)、[示例](contracts/forks.examples.json) | 202只算accepted；按返回ID有限GET确认ready，不重新POST；显式选择两仓库/分支/完整SHA；不要求目标write来替代源所有权核验 | 后端限定验证；UI待接入 |
+| AB04 / P1 | 跨Fork固定Diff与只读审核记录 | GET `/pulls/:number/fork-diff`、GET `/pulls/:number/fork-reviews`；[Diff契约](backend-fork-diff-contract.md)、[审核说明](backend-fork-reviews.md) | 传真实headRepoId/base/head；显示三点贡献差异；409刷新上下文；完整性/超限/无权错误不显示旧内容；headMatches不能当有效批准或可合并 | 后端只读子集；UI待接入 |
+| AB05 / P0 | 普通Issue标签/负责人/里程碑 | 14接口；[契约](backend-issue-metadata.md)、[示例](contracts/issue-metadata.examples.json)、[A兼容说明](backend-a-integration-20261106.md) | 完整快照与分页分开；按ID操作；null清除里程碑；只读作者、归档、PR编号不能写；失败不假装空集合 | 后端限定验证；UI待接入 |
+| AB06 / P0 | 仓库本人Watch与Issue本人订阅 | 6接口；[契约](backend-subscriptions-v2.md)、[示例](contracts/subscriptions-v2.examples.json) | 仓库仅none/watching；Issue仅boolean；read成员及归档仍可调本人偏好；不收他人身份；取消关注不称为通知静默 | 后端限定验证；UI待接入 |
+| AB07 / P0 | 禁用、异常、结果不确定与缓存体验 | [API总览](API.md)及各切片错误表 | 写请求不自动重试；读失败不能伪造成功；按用户/仓库/Issue隔离缓存；写后刷新对应子资源；登出清除私有数据；403/404不做无限轮询 | A现有通用请求层仅保留status/message；若需error.code分支另行确认改动 |
+| AB08 / P0 | 移动端、键盘与真实OAuth页面验收 | 上述契约和真实隔离夹具 | 375/390px、键盘、焦点/错误提示、重复点击及过期身份；验收新控件的真实门户操作，不用已有demo测试替代 | 新控件尚不存在，NOT_RUN |
+
+AB01→AB02及AB05→AB06可先串行交付；AB03→AB04随后推进。A只接一个主工作包，不要求同时开8项。
+
+### A不得绕过的硬边界
+
+1. `WEB_FORK_REVIEW_WRITE_ENABLED=true`也不会放行跨Fork审核写入：原生会连带发布旧草稿，现有NO_GO仍有效。不要显示可提交按钮后再期待开关解决。
+2. Fork同步、跨Fork安全合并及相关AI/Agent能力未交付；不能复用同仓路由、直接放宽冒号或移除write检查绕过。
+3. 当前没有统一能力发现接口。配置未开放的503是禁用状态，不是空数据；不能因为配置模板存在开关就推断当前环境已启用。
+4. 不支持把普通Issue元数据/订阅路径用于PR复用编号；既有站内“讨论”页面也不等于独立Discussions功能。
+5. 不读取或嵌入真实`.env`、OAuth/PAT/模型密钥。前端需要的状态只能来自明确的业务响应。
+
+## 3. C需要完成的复核与运行交接
+
+| 对接编号 / 优先级 | C负责的工作 | B提供的输入 | 验收与边界 | 当前状态 |
+|---|---|---|---|---|
+| BC01 / P0 | 新接口独立安全复核 | 各契约、源码、成功/拒绝/不确定日志；[证据目录](evidence/) | 当前OAuth本人身份；仓库/源目标权限；归档/撤权/改名/会话失效；至少一位非作者确认；作者测试不能替签 | PENDING |
+| BC02 / P0 | 私有审计持久化、访问与恢复 | 元数据/订阅/网页提交/ref/fork事件及ID元数据；已有SecurityStore | 明确存储路径、权限、磁盘/配额、保留期、匹配备份恢复；审计失败不得返回确定写成功；不将内存审计称为生产持久化 | PENDING；本批未部署 |
+| BC03 / P0 | 测试环境逐模块启用与回退 | `WEB_WRITE_ENABLED`、`WEB_REFS_ENABLED`、`WEB_FORKS_ENABLED`、`WEB_FORK_DIFF_ENABLED`、`WEB_FORK_REVIEWS_ENABLED`、`WEB_ISSUE_LABELS_ENABLED`、`WEB_ISSUE_ASSIGNEES_ENABLED`、`WEB_ISSUE_MILESTONES_ENABLED`、`WEB_SUBSCRIPTIONS_ENABLED` | 默认false不变；确认受测版本、OAuth scope、审计与恢复后仅在获准环境逐项开启；关闭不自动撤销已经产生的原生变更；审核写入NO_GO不能靠开关启用 | PENDING；不得代改常用实例 |
+| BC04 / P0 | 不确定写入的人工核对规程 | 503 WRITE_OUTCOME_UNKNOWN、409 METADATA_WRITE_UNCERTAIN / SUBSCRIPTION_WRITE_UNCERTAIN | 按同一仓库/资源/分支/ID重读核对；不盲目重放、不自动删除/反向覆盖；无权时保留待核对而不泄露内容 | PENDING；不承诺分布式幂等或自动回滚 |
+| BC05 / P1 | Gitea升级兼容与性能预算 | 原生版本28.2.0、固定SHA/分页/有界快照和超限样本、完整回归脚本 | 升级后真实OAuth和原生门禁重新运行；1006文件Diff拒绝不能放宽；列表/超限不返回部分数据；记录硬件/规模后再给性能结论 | PENDING；本机样例不当容量验收 |
+| BC06 / P0 | Git/SSH/LFS/raw/archive完整撤权与恢复 | 当前门户撤权测试及F03差距 | 各独立访问通道实际撤权，不用门户404代表所有通道；新实例/同构环境演练，不使用旧数据试错 | PENDING；B/C联合 |
+| BC07 / P1 | 搜索、通知投递、Release附件、Packages/Pages资源契约 | [B剩余职责](backend-b-completion-ledger.md) | 索引最终授权、投递/退信、存储签名/配额、保留/删除恢复；未提供资源前不假造上线功能 | 依赖未齐，按专题逐项设计 |
+| BC08 / P0 | Actions/Agent执行结果可信绑定与真实隔离验收 | 当前Agent/安全的显式mock边界及该任务作者文档 | 真实沙箱/网络/凭据/配额/停止清理和可复验结果；无真实运行验收就保持关闭，不把mock变为GO | 属C/Agent专题；本批未执行、不代签 |
+
+## 4. 不转嫁给A/C的B剩余任务
+
+- **Release业务仍由B负责**：本批用户已批准的读取/已有tag草稿3接口已实现，真实验收见下方AB09/BC09和交付证据；编辑/发布/删除/附件/下载仍需独立设计和验证。附件运行面与签名是C依赖，不是推迟所有Release基础业务的理由；不把首批3接口当F18全部完成。
+- **通知后续仍由B负责**：本人只读收件箱和当前访问核验已在批准范围交付；已读写入、提及、偏好和完整投递尚未实现。两态Watch及只读收件箱不是通知系统完成。C提供投递基础设施，B不以缺邮件阻塞独立业务设计。
+- 组织/团队继承与邀请、仓库生命周期、Projects/发现、搜索业务授权及总计划V2/V3职责仍在B台账。涉及扩OAuth scope、不可逆操作或新服务时先确认设计，不凭本文件获得扩大权限的授权。
+- Fork同步/审核写入/跨Fork合并NO_GO由B提出替代设计，C评审安全面；不交给A用UI绕过。
+- 各新模块真实联调、兼容与迁移策略、文档和失败修复由B持续维护；A/C未评审不等于B所有自有工作已完成。
+
+### Release下一切片的已核对边界（不是已实现或已批准接口）
+
+本批只读取**本次全新隔离实例**导出的28.2.0 swagger：原生声明Release列表/按ID和tag读取、创建、编辑及附件接口；CreateReleaseOption含tag_name、target_commitish、draft等字段。schema存在不证明草稿隐私、固定提交、权限或附件下载安全，不能将`target_commitish`当成不可变commitSha，也不能直接把原生URL透传为门户已授权下载。
+
+| 后续决策/验证 | B主责 | 需要A/C提供的确认 |
+|---|---|---|
+| 推荐分阶段：先冻结基础Release列表/详情、已有标签上的草稿与显式发布；暂不夹带删除、改tag、自动造tag或附件 | 提交正式设计、比较直接原生跳转/有限门户切片/完整附件方案；未经确认不新增产品路由 | A确认草稿/发布/失败交互；C复核发布权限与版本语义；本文件不是设计批准 |
+| 草稿可见性与写权限 | 用新实例、现有OAuth scope验证read/write/owner、归档/撤权、列表和详情一致；不能仅靠隐藏UI | C非作者复核隐私和最小权限；若需扩scope先另行批准 |
+| 标签与真实提交绑定 | 验证已有轻量/附注标签、同名分支/标签、tag被移动及target_commitish行为；只承诺实际测到的语义 | A显示固定观察版本与冲突；C复核无法提供原子CAS时的风险，不宣称永久不可变 |
+| 创建/编辑/发布不确定结果 | 冻结单次写入、读回核对、重复/并发、失败不重发和审计规则 | A保留草稿并允许只读核对；C确认审计/人工恢复，不自动反向操作 |
+| 附件/归档下载（后续独立切片） | 设计资源ID授权及返回前撤权复核；不把URL存在当可公开下载 | C提供存储/签名/大小/配额/保留与恢复契约；A提供大小/失败/过期体验 |
+
+上述原生行为本批均未作Release请求探测，状态为SCHEMA_REVIEW_ONLY / DESIGN_PENDING；F18仍未交付。此阶段不会把工作变成“等待C提供附件后B什么也不能做”。
+
+### 新增对接：用户已批准Release基础切片，A/C非作者评审仍待完成
+
+用户已在[Release读取与草稿创建设计](superpowers/specs/2026-11-06-releases-foundation-design.md)后回复“是”，批准连续执行3接口批次，不包括编辑/发布/删除/附件。B已实现列表/详情/已有tag草稿创建及37项专项测试；最终原生8子组、真实OAuth7子组及完整28顶层组、服务411/411、本次浏览器68/68通过，默认关闭。共享Agent浏览器测试文件仍并行编辑，不把本次68通过当作最新全工作区冻结验收。详见[当前契约](backend-releases.md)及[实际证据](evidence/backend-release-capabilities-20261106.json)；前文SCHEMA_REVIEW_ONLY是历史批次，不作为本批最新状态，也不追溯修改其证据。
+
+| 新编号 | 主责与具体对接 | 完成条件 | 状态 |
+|---|---|---|---|
+| AB09 | A接入published/drafts视图、仅write可见草稿/创建、已有tag精确双SHA选择和说明确认；503禁用与422原生单元关闭不是空列表；409不确定时保留表单只读核对，不自动重发；缺tag历史Release整体失败需明确显示 | 按3接口及合成示例实现控件，真实OAuth/移动/键盘验收；不显示编辑/发布/附件/下载。releasesEnabled仅原生单元，不代表WEB_RELEASES_ENABLED | USER_DESIGN_APPROVED / A_REVIEW_PENDING / UI_NOT_IMPLEMENTED |
+| BC09 | C非作者复核草稿隐私、现有scope、标签竞态、单次POST和审计恢复：原生tag消失仍可存无tag草稿；has_releases:false仍可原生创建，门户须显式阻止；发布快照/条件更新另行评审 | 对本批实际源码/门禁/OAuth证据独立签收；409不确定含审计失败，缺tag时门户GET也可能409，需本人权限原生人工核对，不自动造tag/删草稿补偿；默认false、无部署 | USER_DESIGN_APPROVED / NATIVE_GATE_LIMITED_GO / C_REVIEW_PENDING / NO_PRODUCTION_ENABLEMENT |
+
+B已完成本批真实联调、失败修复和文档，继续维护；AB09/BC09不代表A/C签收或F18完成。本批实际沿用源码中原有scope（含write:user），没有添加scope；C须核对环境真实grant，不将旧摘要的read:user误当当前事实。发布原生测试已证实会一起公开并发修改正文与合成附件，仍无产品发布入口，不能交给A用原生PATCH绕过。
+
+### Release契约收紧补充与通知下一切片
+
+- AB09：新增C1字符拒绝；read-only的畸形/错ID草稿仍404。原生重复409只有最终当前授权复核通过才是确定冲突，否则仍是不确定，A不能自动重发。无新增接口或UI范围。
+- BC09：请独立复核C1、异常仓库Unicode的502边界、私有草稿解析顺序、原生重复409后的撤权/角色/所有者/可见性/归档/单元/身份/登出8类竞态。B新增12项失败先行测试，Release共49项；不由作者替C签收。
+- B全量逐域剩余职责及调序见[连续执行路线](backend-b-remaining-roadmap.md)，不是“只等A/C”。
+
+| 新编号 | 主责与具体对接 | 进入实施/完成条件 | 状态 |
+|---|---|---|---|
+| AB10 | A接入[本人通知只读接口](backend-notifications.md)：unread/all、旧授权重新登录、无总数/标已读控件、整页失败与私有缓存清理 | 用户已批准设计/scope；B的原生6组与实际门户OAuth8组通过，含同一client关闭/重开精确四/五scope；只有单列表接口；按[合成示例](contracts/notifications.examples.json)实现控件后做真实页面/手机/键盘验收 | USER_APPROVED / BACKEND_DELIVERED / UI_NOT_IMPLEMENTED / A_REVIEW_PENDING |
+| BC10 | C复核新增read:notification的最小授权、精确grant校验和开关/旧会话兼容；本人线程隔离、撤权、原生URL不透传 | 五scope及同client关闭后精确四scope/重开五scope真实OAuth已验证；撤权原生保留线程并可返回repository:null，门户先404；归档PR按固定当前Issue入口及明确PR metadata核验，不从拒绝回退；复核逐项多次请求放大、整页deadline/每用户并发和原生限流预算（本批未做容量验收）；不申请write:notification/all/admin | USER_APPROVED / LIMITED_NATIVE_AND_PORTAL_GO / C_REVIEW_PENDING / NO_PRODUCTION_ENABLEMENT |
+
+上述设计等待批准的历史批次没有新增通知scope/开关/类型/产品路由。2026-11-07用户明确批准后，新增默认关闭的单列表、经核验grant和只读scope可选登录；当前交付见[通知契约](backend-notifications.md)和[新批证据](evidence/backend-notifications-20261107.json)。没有已读写入或邮件投递，403/故障不改空列表；只读切片通过仍不代表F10全部完成，A/C签收不由作者代替。
+
+### 共享Agent修订的当前回归红项（需对应专题作者跟进）
+
+本轮完整联调启动后，共享任务新增Agent修订后端和浏览器用例，B未覆盖或修改。服务新增8项，最近全套431/431通过；但新增3项UI测试没有找到`本轮完整任务要求`控件（`tests/browser/coding-agent.spec.ts`第122、160、179行）。最新独立构建后的71项demo/mock浏览器为68通过/3失败/0跳过；早一轮68/68保留，不能写成当前71项全绿。不是Release接口失败，也不能据此签收Agent修订UI。
+
+- A/该Agent专题作者：确认修订表单实施与3项新增用例的交付时序，按原设计完成UI并重跑；B不通过删除用例/放宽断言或代改A界面消除红项。
+- C/该Agent专题作者：服务一次431项运行曾有1项修订验证失败，随后模块24/24及全套431/431通过；原因未独立归因，失败日志保留，需评估稳定性，不能仅凭重跑声称根因已修复。
+- 对应日志、JSON与失败截图：`E:/WHU-hub/review-20261106-b-release-hardening-fea3cda3`下`services-shared-update.log`、`agent-concurrent-focused.log`、`services-recheck.log`、`browser-tests-current-shared.json`及`playwright-output-current-shared/`。本轮真实OAuth没有验收新增Agent修订入口。
+
+后续通知批次的共享界面浏览器先两次75/75，最后追加76/76：原Agent红项及后续新增用例由其它任务推进，B未修改src或浏览器断言；不追溯改写前批3项失败证据，也不把其它任务新增UI记作B的通知交付。最后全服务469/469；新增Agent路径仍只有本次mock回归，没有在最新代码上重跑其真实OAuth。最新完整状态以[通知批次证据](evidence/backend-notifications-20261107.json)为准。
+
+### 本人组织/团队只读切片：已批准并交付后端，A/C待签收
+
+用户于2026-11-07明确回复“批准”[本人组织/团队只读设计](superpowers/specs/2026-11-07-organization-read-design.md)，包括仅全新虚构夹具的独立write:organization provisioner。两条默认关闭的本人清单已实现；原生6组及真实门户OAuth9组通过，产品OAuth不加组织写权限。最终回归与指纹见[本批证据](evidence/backend-organizations-20261107.json)，详细边界见[交付契约](backend-organizations.md)；前批DRAFT/未批准事实保留于旧证据，不追溯修改。
+
+| 编号 | 主责与具体对接 | 完成条件 | 状态 |
+|---|---|---|---|
+| AB11 | A接入本人orgs/teams两份只读分页清单，空显示名、变化/故障/撤权与登出清私有缓存；不显示成员/邀请/角色/仓库绑定或管理按钮 | 按[合成示例](contracts/organizations.examples.json)接入，真实OAuth页面/手机/键盘验收；无总数/跨页快照，team.orgId不在当前org页不表示失权；Owners不推导有效写权限 | USER_APPROVED / BACKEND_DELIVERED / UI_NOT_IMPLEMENTED / A_REVIEW_PENDING |
+| BC11 | C独立复核本人集合、隐藏团队与owner语义、严格四/五scope不扩组织写、fixture provisioner独立且不进产品会话、两次页核验/最终会话及传输上限 | 审阅原生6/门户9实际证据和源码；移除唯一团队可同时失去组织资格；确认延迟/取消/限流/每用户并发与整页预算、升级兼容和拟启用环境，作者不代签 | USER_APPROVED / LIMITED_NATIVE_AND_PORTAL_GO / C_REVIEW_PENDING / NO_PRODUCTION_ENABLEMENT |
+
+普通完整回归不生成组织write grant；只在独立组织分支以新账号准备新夹具。B仍负责组织管理、邀请/退出/角色继承与仓库绑定等后续业务设计，不把F14全量缩减为两份列表或改成等待A/C。
+
+共享Agent专题补充（对应BC08/AB08原主责，不是Release新增需求）：完整28组后又出现行级Diff前端及两项新浏览器测试，B重构建后68项通过、服务411项通过；`tests/browser/coding-agent.spec.ts`随后仍被修改。请该专题负责人稳定自身测试并记录最终版本验收；B不覆盖其编辑、不改断言获得通过，也不将新Agent UI真实OAuth标为已重跑。Release后端/会话/授权运行时源码与28组受测版本一致，此事项不等于Release API未验证。
+
+## 5. 交接记录模板
+
+每次签收在本节追加记录，不覆盖前次失败证据：
+
+| 日期 / 编号 | 实际主责与非作者验收人 | 版本/未提交源码指纹 | 环境与scope | 证据路径 | 结论及限制 |
+|---|---|---|---|---|---|
+| 2026-11-06 / 本清单建立及真实回归 | B整理；A/C未签收 | 本地含A的4d2eec7，141个受测源码/配置文件指纹最终未变，B/C工作未提交 | Gitea28.2.0全新实例、原有OAuth scope；模型/OSV/验证器mock，无Runner | [本批证据](evidence/backend-real-oauth-handoff-20261106.json)，外部日志`E:/WHU-hub/review-20261106-b-real-handoff-334e21e5`，新夹具`.runtime/phase2-isolated-1793969778911` | 完整26组及浏览器64项通过；A/C所有签收仍PENDING，不当新控件或生产验收 |
+| 2026-11-06 / AB09、BC09 Release基础后端 | B实现及作者验证；A/C未签收 | 同HEAD及未提交共享改动，记录179份源码/配置，运行时与Release未变；1份并行Agent测试文件有变化 | Gitea28.2.0全新实例、原有scope；模型/OSV/验证器mock，无Runner | [Release证据](evidence/backend-release-capabilities-20261106.json)，外部`E:/WHU-hub/review-20261106-b-releases-25e89a01`，最终夹具`.runtime/phase2-isolated-1793974077342` | 三接口真实OAuth7子组/原生8子组，完整28顶层组、服务411/411、辅助28/28、本次浏览器68/68通过；非最新全工作区冻结/Agent新UI真实验收，Release UI/非作者/生产仍PENDING，无发布/附件等功能 |
+| 2026-11-07 / AB10、BC10 本人通知只读 | B实现及作者验证；A/C未签收 | 175份完整28组源码快照保留；后续B仅追加通知验证器，另11份共享Agent相关文件变化，保存新指纹/副本，不宣称整个工作区冻结 | 普通全套原4scope；独立通知精确5scope，同client关闭/重开精确4/5scope；无通知写权限/真实模型/Runner | [通知证据](evidence/backend-notifications-20261107.json)，外部`E:/WHU-hub/review-20261106-b-notifications-1159a19b`，全套夹具1793982281056、通知夹具1793983453999 | 完整28组另行通过；通知原生6/门户8子组；当前服务469/469、专项28/28、辅助33/33、类型/独立构建及mock浏览器76/76；默认关闭，无通知UI/生产签收，容量/限流待C复核，F10/B未全量完成 |
+| 2026-11-07 / AB11、BC11 本人组织/团队只读 | B实现及作者验证；A/C未签收 | 完整回归169份选定源/配置未变；最终补充测试前扩展181份含浏览器/root构建配置，最终未变，不当全checkout冻结 | 产品仍原4scope/通知开启5scope；只有独立新虚构provisioner使用获批组织write，不进入产品会话；无真实执行 | [组织证据](evidence/backend-organizations-20261107.json)，外部`E:/WHU-hub/review-20261107-b-organizations-55b3c11a`；组织夹具1794006924325，全套1794007009019，通知1794008066108 | 组织原生6/真实门户9子组；普通完整28组、通知独立6/8另行通过；服务497/497、专项25/25、辅助33/33、类型/构建及两轮mock浏览器各77/77；34旧JSON/298PNG保全，默认关闭，UI/非作者/容量/生产签收仍待完成，F14/B未全量完成 |
+
+## 6. 进入启用/上线前的检查
+
+- [ ] 对应A控件与错误恢复通过真实门户验收。
+- [ ] C独立复核当前源码与scope、存储/审计/恢复及资源预算。
+- [ ] B修复全部阻断问题，源码指纹与最终测试一致。
+- [ ] 非作者评审有实际记录；拟启用环境与回退步骤明确。
+- [ ] 由获授权维护者决定启用/部署；没有此记录就保持默认关闭。
+
+当前这些项未签收。本文件不创建提醒、不向其他会话发送任务，也不代替团队授权。
+
+## 双模式补充：AB12 / BC12（2026-11-07）
+
+B 后端契约及边界见 [双模式交接](backend-dual-mode.md)，状态示例见 [夹具](contracts/dual-mode.examples.json)，本轮作者验证见 [生命周期证据](evidence/2026-11-07-b-auto-pr-lifecycle.md)。仅对应双模式分工书的 B-01～04 和文本文件范围，不将整个 GitHub 对标路线标为完成。
+
+- **AB12，A 待签收：** 共用工作台聚合/场景锁；新建及同 PR 追加；关闭未合并明确 reopen；已合并明确 cycle（新 PR、固定分支）；首次孤立明确 recover（只创建审核）。cycle 的 change.baseSha 是 main 而非内部桥接父提交。503 后停止写入、重新读取并提示人工核对，不自动换 SHA、恢复、重试或删除。历史 head.sha 是原生动态字段，不当旧审核的固定提交证明。
+- **BC12，C 待签收：** 三个写入开关仍默认关闭，Git/filter/OAuth HTTP、隔离/资源预算和审计保留要求不变；本轮还依赖原生保留的 PR Git ref 证明已审核版本。复核 Gitea 版本语义、服务进程隔离、配额/LFS、秘密扫描及生产启用/回退。作者隔离验证不代替 C 的独立安全和运行签收。
+- **B 范围边界：** 未合并但分支已删除、外部新增未审核草稿、无法读取原生历史 ref、跨系统写入结果不确定均停止，交由原生核对；不通过自动重置/删除/覆盖“恢复”。没有新前端、生产部署或真实 .env 变更。

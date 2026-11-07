@@ -1,0 +1,269 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { PortalError } from './domain';
+import { createApp } from './app';
+import { publishWebChanges, validateWebChange, webWriteEnabled } from './web-changes';
+
+const origin = 'http://127.0.0.1:4180', base = 'a'.repeat(40);
+const identity = { user: { id: 1, login: 'writer', name: 'Writer' }, accessToken: 'fake-web-user-token' };
+const config = { giteaUrl: 'http://127.0.0.1:3980', clientId: 'fake-client', clientSecret: 'fake-secret', portalOrigin: origin };
+const repository = { id: 1, owner: 'writer', name: 'repo', description: '', visibility: 'private' as const, language: '', updatedAt: '', stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], permissions: { read: true, write: true, admin: true } };
+const blob = (content: string | Buffer) => { const bytes = Buffer.from(content); return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'); };
+const input = (extra = {}) => ({ baseBranch: 'main', baseSha: base, newBranch: 'web/edit-example', message: 'Test web change', files: [{ operation: 'update', path: 'README.md', content: 'updated\r\n' }], ...extra });
+const failure = (code: string, status?: number) => (error: unknown) => error instanceof PortalError && error.code === code && (status === undefined || error.status === status);
+type Entry = { path: string; type: string; mode: string; sha: string; size?: number };
+
+function fixture() {
+  const calls: Array<{ path: string; method: string; body: any }> = [], branches = new Map([['main', base]]), blobs = new Map<string, Buffer>();
+  const entry = (path: string, content: string | Buffer, mode = '100644'): Entry => { const bytes = Buffer.from(content), sha = blob(bytes); blobs.set(sha, bytes); return { path, type: mode === '160000' ? 'commit' : 'blob', mode, sha, size: bytes.length }; };
+  const original = [entry('README.md', 'original\r\n'), entry('remove.txt', 'remove me\n'), entry('link', 'README.md', '120000'), entry('module', 'submodule', '160000')];
+  const trees = new Map<string, Entry[]>(), commits = new Map<string, { sha: string; commit: { tree: { sha: string } }; parents: Array<{ sha: string }> }>();
+  let sequence = 0;
+  const commit = (sha: string, entries: Entry[], parents: string[]) => { const tree = createHash('sha1').update(JSON.stringify(entries)).digest('hex'); trees.set(tree, structuredClone(entries)); commits.set(sha, { sha, commit: { tree: { sha: tree } }, parents: parents.map(sha => ({ sha })) }); };
+  commit(base, original, []);
+  const state = { writable: true, readable: true, accessCalls: 0, hook: undefined as undefined | ((path: string, init?: RequestInit) => Response | undefined | Promise<Response | undefined>) };
+  const fetcher: typeof fetch = async (url, init) => {
+    const parsed = new URL(String(url)), path = parsed.pathname, method = init?.method || 'GET', body = init?.body && path !== '/login/oauth/access_token' ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ path, method, body });
+    const overridden = await state.hook?.(path, init); if (overridden) return overridden;
+    if (path === '/login/oauth/access_token') return Response.json({ access_token: identity.accessToken, expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
+    assert.equal(new Headers(init?.headers).get('authorization'), `Bearer ${identity.accessToken}`);
+    if (path === '/api/v1/user') return Response.json({ id: 1, login: 'writer' });
+    if (path === '/api/v1/repositories/1') return state.readable ? Response.json({ id: 1, owner: { login: 'writer' }, name: 'repo', private: true, default_branch: 'main', permissions: { pull: true, push: state.writable, admin: true } }) : new Response(null, { status: 404 });
+    if (path.startsWith('/api/v1/repositories/')) return new Response(null, { status: 404 });
+    const suffix = path.replace('/api/v1/repos/writer/repo', '');
+    if (suffix.startsWith('/branches/') && method === 'GET') { const name = decodeURIComponent(suffix.slice('/branches/'.length)), sha = branches.get(name); return sha ? Response.json({ name, commit: { id: sha } }) : new Response(null, { status: 404 }); }
+    if (suffix.startsWith('/git/commits/')) { const data = commits.get(suffix.split('/').at(-1)!); return data ? Response.json(data) : new Response(null, { status: 404 }); }
+    if (suffix.startsWith('/git/trees/')) { const entries = trees.get(suffix.split('/').at(-1)!); assert.ok(entries); return Response.json({ tree: entries, truncated: false, total_count: entries.length }); }
+    if (suffix.startsWith('/git/blobs/')) { const bytes = blobs.get(suffix.split('/').at(-1)!); assert.ok(bytes); return Response.json({ content: bytes.toString('base64'), encoding: 'base64', size: bytes.length }); }
+    if (suffix === '/branches' && method === 'POST') {
+      if (branches.has(body.new_branch_name)) return new Response(null, { status: 409 });
+      assert.ok(commits.has(body.old_ref_name)); branches.set(body.new_branch_name, body.old_ref_name);
+      return Response.json({ name: body.new_branch_name, commit: { id: body.old_ref_name } }, { status: 201 });
+    }
+    if (suffix === '/contents' && method === 'POST') {
+      assert.equal(body.force_push, false); assert.equal(body.new_branch, undefined); assert.equal(body.author, undefined); assert.equal(body.committer, undefined);
+      const parent = branches.get(body.branch)!; assert.ok(parent); const entries = structuredClone(trees.get(commits.get(parent)!.commit.tree.sha)!);
+      for (const change of body.files) {
+        const index = entries.findIndex(entry => entry.path === change.path);
+        if (change.operation === 'create') { assert.equal(index, -1); entries.push(entry(change.path, Buffer.from(change.content, 'base64'))); }
+        else { assert.equal(change.sha, entries[index].sha); if (change.operation === 'delete') entries.splice(index, 1); else entries[index] = entry(change.path, Buffer.from(change.content, 'base64'), entries[index].mode); }
+      }
+      const sha = createHash('sha1').update(`commit-${++sequence}`).digest('hex'); commit(sha, entries, [parent]); branches.set(body.branch, sha);
+      return Response.json({ commit: { sha } }, { status: 201 });
+    }
+    throw new Error(`Unexpected fixture request: ${method} ${path}`);
+  };
+  const adapter = new GiteaAdapter(config, fetcher);
+  const access = async () => { state.accessCalls++; if (!state.readable) throw new PortalError(404, 'NOT_FOUND', 'Unavailable'); return { identity, repo: { ...repository, permissions: { ...repository.permissions, write: state.writable } } }; };
+  return { adapter, fetcher, access, state, calls, branches, trees, commits, blobs, original };
+}
+
+test('web change input is strict, Unicode-safe, bounded and never accepts commands or identity overrides', () => {
+  assert.equal(validateWebChange(input()).files[0].path, 'README.md');
+  assert.equal(validateWebChange(input({ files: [{ operation: 'create', path: 'docs/设计 说明.md', content: '\uFEFF你好\r\n' }] })).files.length, 1);
+  for (const path of ['../x', '/x', 'a\\b', 'a//b', '.Git/config', 'a/.git/hooks/x', '.github/workflows/ci.yml', '.GITEA/WORKFLOWS/ci.yml', '.forgejo/workflows/ci.yml', '.gitmodules', 'a/NUL.txt', 'a./b', 'a:b', 'x\0y']) assert.throws(() => validateWebChange(input({ files: [{ operation: 'create', path, content: 'x' }] })), failure('INVALID_CHANGE'), path);
+  for (const extra of [{ force_push: true }, { author: {} }, { files: [] }, { files: [{ operation: 'update', path: 'README.md', content: '\ud800' }] }, { files: [{ operation: 'create', path: 'x', content: 'x\0y' }] }, { files: [{ operation: 'delete', path: 'x', content: 'x' }] }, { files: [{ operation: 'upload', path: 'x', content: 'x' }] }, { newBranch: 'main' }, { newBranch: 'HEAD' }, { newBranch: 'feature/.bad' }, { newBranch: 'feature.lock' }, { newBranch: 'refs/heads/feature' }, { newBranch: 'bad\ud800' }, { baseSha: 'short' }, { message: ' ' }, { message: '\ud800' }]) assert.throws(() => validateWebChange(input(extra)));
+  for (const files of [[{ operation: 'create', path: 'A.txt', content: 'a' }, { operation: 'create', path: 'a.txt', content: 'b' }], [{ operation: 'create', path: 'a', content: 'a' }, { operation: 'create', path: 'a/b', content: 'b' }]]) assert.throws(() => validateWebChange(input({ files })), failure('INVALID_CHANGE'));
+  assert.throws(() => validateWebChange(input({ files: [{ operation: 'create', path: 'x', content: '你'.repeat(17000) }] })), failure('CHANGE_TOO_LARGE', 413));
+  assert.throws(() => validateWebChange(input({ files: Array.from({ length: 5 }, (_, n) => ({ operation: 'create', path: `${n}.txt`, content: 'x'.repeat(48 * 1024) })) })), failure('CHANGE_TOO_LARGE', 413));
+  assert.throws(() => validateWebChange(input({ files: Array.from({ length: 9 }, (_, n) => ({ operation: 'create', path: `${n}.txt`, content: '' })) })), failure('INVALID_CHANGE'));
+  assert.throws(() => validateWebChange(input({ files: [{ operation: 'create', path: 'Dir/a', content: 'a' }, { operation: 'create', path: 'dir/b', content: 'b' }] })), failure('INVALID_CHANGE'));
+});
+
+test('web writes are opt-in and malformed enable flags fail closed', () => {
+  assert.equal(webWriteEnabled({}), false); assert.equal(webWriteEnabled({ WEB_WRITE_ENABLED: 'false' }), false); assert.equal(webWriteEnabled({ WEB_WRITE_ENABLED: 'true' }), true);
+  assert.throws(() => webWriteEnabled({ WEB_WRITE_ENABLED: 'yes' }));
+});
+
+test('web write creates one pinned branch and atomic Unicode update/create/delete, never touching main', async () => {
+  const f = fixture();
+  const request = validateWebChange(input({ files: [{ operation: 'update', path: 'README.md', content: '\uFEFFupdated\r\n' }, { operation: 'delete', path: 'remove.txt' }, { operation: 'create', path: 'docs/设计 说明.md', content: '你好\n' }] }));
+  const result = await publishWebChanges(f.adapter, request, f.access);
+  assert.equal(f.branches.get('main'), base); assert.equal(f.branches.get(request.newBranch), result.commitSha); assert.equal(result.baseSha, base);
+  const writes = f.calls.filter(call => call.method === 'POST'); assert.equal(writes.length, 2);
+  assert.deepEqual(writes[0].body, { new_branch_name: request.newBranch, old_ref_name: base });
+  assert.equal(writes[1].body.files[0].sha, blob('original\r\n')); assert.equal(Buffer.from(writes[1].body.files[0].content, 'base64').toString(), '\uFEFFupdated\r\n');
+  assert.deepEqual(result.files, request.files.map(({ operation, path }) => ({ operation, path }))); assert.ok(f.state.accessCalls >= 3);
+});
+
+test('read-only, empty and inaccessible repositories cannot write', async () => {
+  const f = fixture(); f.state.writable = false;
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('INSUFFICIENT_PERMISSION', 403));
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), async () => ({ identity, repo: { ...repository, empty: true } })), failure('UNSUPPORTED_EDIT', 422));
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), async () => ({ identity, repo: { ...repository, archived: true } })), failure('REPOSITORY_READ_ONLY', 422));
+  f.state.readable = false; await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('NOT_FOUND', 404));
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
+});
+
+test('stale base and pre-existing target are rejected without remote writes', async () => {
+  const f = fixture(); f.branches.set('main', 'b'.repeat(40));
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('STALE_BASE', 409));
+  f.branches.set('main', base); f.branches.set('web/edit-example', base);
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('BRANCH_EXISTS', 409));
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
+});
+
+test('binary, links, submodules, missing edits, case aliases and file ancestors fail before branch creation', async () => {
+  for (const files of [[{ operation: 'update', path: 'link', content: 'x' }], [{ operation: 'delete', path: 'module' }], [{ operation: 'update', path: 'missing.txt', content: 'x' }], [{ operation: 'create', path: 'readme.md', content: 'x' }], [{ operation: 'create', path: 'link/child.txt', content: 'x' }], [{ operation: 'create', path: 'README.md', content: 'x' }]]) {
+    const f = fixture(); await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input({ files })), f.access), (e: unknown) => e instanceof PortalError && e.status === 422); assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
+  }
+  for (const bytes of [Buffer.from([0, 1]), Buffer.from([0xff]), Buffer.alloc(48 * 1024 + 1, 65)]) {
+    const f = fixture(), item = f.original[0]; const old = item.sha; f.blobs.set(old, bytes);
+    f.state.hook = path => path.endsWith(`/git/blobs/${old}`) ? Response.json({ encoding: 'base64', content: bytes.toString('base64'), size: bytes.length }) : undefined;
+    await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access)); assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
+  }
+});
+
+test('no-op changes, incomplete trees and cumulative old-file budgets do not create branches', async () => {
+  const f = fixture(); await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input({ files: [{ operation: 'update', path: 'README.md', content: 'original\r\n' }] })), f.access), failure('NO_CHANGES', 422));
+  f.state.hook = path => path.includes('/git/trees/') ? Response.json({ tree: f.original, truncated: true, total_count: 1001 }) : undefined;
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('UNSUPPORTED_EDIT', 422));
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
+  const large = fixture(), entries = large.trees.get(large.commits.get(base)!.commit.tree.sha)!, bytes = Buffer.alloc(48 * 1024, 65), sha = blob(bytes);
+  large.blobs.set(sha, bytes);
+  const files = Array.from({ length: 5 }, (_, index) => { const path = `old-${index}.txt`; entries.push({ path, type: 'blob', mode: '100644', sha, size: bytes.length }); return { operation: 'delete', path }; });
+  await assert.rejects(publishWebChanges(large.adapter, validateWebChange(input({ files })), large.access), failure('CHANGE_TOO_LARGE', 413));
+  assert.equal(large.calls.filter(call => call.method === 'POST').length, 0);
+});
+
+test('moving base after branch creation never changes the pinned parent or overwrites main', async () => {
+  const f = fixture(); let branchMade = false;
+  f.state.hook = (path, init) => { if (path.endsWith('/branches') && init?.method === 'POST') branchMade = true; if (branchMade && path.includes('/branches/web')) f.branches.set('main', 'b'.repeat(40)); return undefined; };
+  const result = await publishWebChanges(f.adapter, validateWebChange(input()), f.access);
+  assert.equal(f.branches.get('main'), 'b'.repeat(40)); assert.equal(f.commits.get(result.commitSha)!.parents[0].sha, base);
+});
+
+test('two simultaneous same-name submissions cannot both commit or overwrite the winner', async () => {
+  const f = fixture(), request = validateWebChange(input());
+  const results = await Promise.allSettled([publishWebChanges(f.adapter, request, f.access), publishWebChanges(f.adapter, request, f.access)]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  const loser = results.find(result => result.status === 'rejected') as PromiseRejectedResult; assert.equal(loser.reason.status, 409);
+  assert.equal(f.calls.filter(call => call.path.endsWith('/contents') && call.method === 'POST').length, 1); assert.equal(f.branches.get('main'), base);
+});
+
+test('revocation after branch creation stops before file writes and leaves only the known empty branch', async () => {
+  const f = fixture(); f.state.hook = (path, init) => { if (path.endsWith('/branches') && init?.method === 'POST') f.state.writable = false; return undefined; };
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('INSUFFICIENT_PERMISSION', 403));
+  assert.equal(f.branches.get('web/edit-example'), base); assert.equal(f.calls.filter(call => call.path.endsWith('/contents')).length, 0);
+});
+
+test('new branch moved by another writer before submission is never overwritten', async () => {
+  const f = fixture(); let created = false;
+  f.state.hook = (path, init) => {
+    if (path.endsWith('/branches') && init?.method === 'POST') created = true;
+    if (created && path.includes('/branches/web')) return Response.json({ name: 'web/edit-example', commit: { id: 'c'.repeat(40) } });
+    return undefined;
+  };
+  await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('WRITE_CONFLICT', 409));
+  assert.equal(f.calls.filter(call => call.path.endsWith('/contents')).length, 0);
+});
+
+test('UTF-8 BOM and executable mode are preserved while directory case aliases are rejected', async () => {
+  const f = fixture(), original = f.trees.get(f.commits.get(base)!.commit.tree.sha)![0], bytes = Buffer.from('\uFEFFold\r\n');
+  original.sha = blob(bytes); original.size = bytes.length; original.mode = '100755'; f.blobs.set(original.sha, bytes);
+  const result = await publishWebChanges(f.adapter, input(), f.access);
+  assert.equal(f.trees.get(f.commits.get(result.commitSha)!.commit.tree.sha)!.find(entry => entry.path === 'README.md')!.mode, '100755');
+  const other = fixture(); other.trees.get(other.commits.get(base)!.commit.tree.sha)!.push({ path: 'Dir', type: 'tree', mode: '040000', sha: 'e'.repeat(40) });
+  await assert.rejects(publishWebChanges(other.adapter, input({ files: [{ operation: 'create', path: 'dir/new.txt', content: 'x' }] }), other.access), failure('UNSUPPORTED_EDIT', 422));
+  assert.equal(other.calls.filter(call => call.method === 'POST').length, 0);
+});
+
+test('audit failure blocks pre-write or marks post-write uncertain; audit contains no file text', async () => {
+  const before = fixture();
+  await assert.rejects(publishWebChanges(before.adapter, input(), before.access, () => { throw new Error('audit unavailable'); }));
+  assert.equal(before.calls.filter(call => call.method === 'POST').length, 0);
+  const after = fixture(), events: unknown[][] = [];
+  await assert.rejects(publishWebChanges(after.adapter, input(), after.access, (...event) => { events.push(event); if (event[0] === 'web.change.created') throw new Error('audit unavailable'); }), failure('WRITE_OUTCOME_UNKNOWN', 503));
+  assert.equal(after.calls.filter(call => call.path.endsWith('/contents')).length, 1);
+  assert.ok(events.some(event => event[0] === 'web.change.uncertain')); assert.ok(!JSON.stringify(events).includes('updated'));
+});
+
+test('untrusted branch creation outcomes never trigger retry, cleanup or file writes', async () => {
+  for (const outcome of ['timeout', 'redirect', 'wrong-sha', 'denied', 'validation'] as const) {
+    const f = fixture(); f.state.hook = (path, init) => {
+      if (!path.endsWith('/branches') || init?.method !== 'POST') return undefined;
+      if (outcome === 'timeout') throw new Error('fake upstream secret must not leak');
+      if (outcome === 'redirect') return new Response(null, { status: 302, headers: { location: 'https://untrusted.invalid' } });
+      if (outcome === 'denied' || outcome === 'validation') return new Response('fake detail never exposed', { status: outcome === 'denied' ? 403 : 422 });
+      return Response.json({ name: 'web/edit-example', commit: { id: 'b'.repeat(40) } }, { status: 201 });
+    };
+    await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('WRITE_OUTCOME_UNKNOWN', 503));
+    assert.equal(f.calls.filter(call => call.method === 'POST').length, 1); assert.equal(f.calls.filter(call => call.method === 'DELETE').length, 0);
+  }
+});
+
+test('contents failure or timeout is unknown, never retried or reported successful', async () => {
+  for (const status of [0, 403, 422, 500]) {
+    const f = fixture(); f.state.hook = (path, init) => { if (path.endsWith('/contents') && init?.method === 'POST') { if (!status) throw new Error('timeout fake-secret'); return new Response('fake secret response', { status }); } return undefined; };
+    await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), error => failure('WRITE_OUTCOME_UNKNOWN', 503)(error) && !(error as Error).message.includes('secret'));
+    assert.equal(f.calls.filter(call => call.path.endsWith('/contents')).length, 1); assert.equal(f.branches.get('main'), base); assert.equal(f.branches.get('web/edit-example'), base);
+  }
+});
+
+test('unexpected parent, output tree, advanced target or forged contents response fails closed', async () => {
+  for (const variant of ['parent', 'tree', 'head', 'sha'] as const) {
+    const f = fixture(); let written = false;
+    f.state.hook = (path, init) => {
+      if (path.endsWith('/contents') && init?.method === 'POST') { written = true; if (variant === 'sha') return Response.json({ commit: { sha: '../not-sha' } }, { status: 201 }); }
+      if (written && path.includes('/git/commits/')) { const data = f.commits.get(path.split('/').at(-1)!); if (variant === 'parent' && data) return Response.json({ ...data, parents: [{ sha: 'c'.repeat(40) }] }); }
+      if (written && path.includes('/git/trees/') && variant === 'tree') return Response.json({ tree: f.original, truncated: false, total_count: f.original.length });
+      if (written && path.includes('/branches/web') && variant === 'head') return Response.json({ name: 'web/edit-example', commit: { id: 'c'.repeat(40) } });
+      return undefined;
+    };
+    await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('WRITE_OUTCOME_UNKNOWN', 503));
+    assert.equal(f.calls.filter(call => call.method === 'DELETE').length, 0); assert.equal(f.branches.get('main'), base);
+  }
+});
+
+async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled = 'true') {
+  const f = fixture(), app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: config.giteaUrl, GITEA_CLIENT_ID: config.clientId, GITEA_CLIENT_SECRET: config.clientSecret, WEB_WRITE_ENABLED: enabled }, fetch: f.fetcher, staticRoot: false }); t.after(() => app.close());
+  const cookie = (res: { headers: Record<string, unknown> }) => String(res.headers['set-cookie']).split(';')[0];
+  const begin = await app.inject('/auth/login'), state = new URL(String(begin.headers.location)).searchParams.get('state');
+  const finish = await app.inject({ url: `/auth/callback?code=fake&state=${state}`, headers: { cookie: cookie(begin) } }); assert.equal(finish.statusCode, 302);
+  const me = await app.inject({ url: '/api/portal/v1/me', headers: { cookie: cookie(finish) } });
+  return { ...f, app, headers: { cookie: cookie(finish), origin, 'x-csrf-token': me.json().csrfToken } };
+}
+
+test('web change route reuses OAuth/session/CSRF, returns 201 and ignores no permission checks', async t => {
+  const f = await portal(t); const res = await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/changes', headers: f.headers, payload: input() });
+  assert.equal(res.statusCode, 201, res.body); assert.equal(res.json().baseSha, base); assert.equal(res.headers['cache-control'], 'no-store, private');
+  assert.ok(!res.body.includes(identity.accessToken)); assert.equal(f.branches.get('main'), base);
+});
+
+test('web change route rejects anonymous, cross-origin, read-only, revoked and cross-repo writes', async t => {
+  const f = await portal(t), url = '/api/portal/v1/repos/1/changes';
+  const anon = await f.app.inject('/api/portal/v1/me'), anonCookie = String(anon.headers['set-cookie']).split(';')[0];
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { cookie: anonCookie, origin, 'x-csrf-token': anon.json().csrfToken }, payload: input() })).statusCode, 401);
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { ...f.headers, origin: 'https://evil.invalid' }, payload: input() })).statusCode, 403);
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { ...f.headers, 'x-csrf-token': 'wrong' }, payload: input() })).statusCode, 403);
+  f.state.writable = false; assert.equal((await f.app.inject({ method: 'POST', url, headers: f.headers, payload: input() })).statusCode, 403);
+  f.state.readable = false; assert.equal((await f.app.inject({ method: 'POST', url, headers: f.headers, payload: input() })).statusCode, 404);
+  f.state.readable = true; f.state.writable = true;
+  assert.equal((await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/2/changes', headers: f.headers, payload: input() })).statusCode, 404);
+  assert.equal((await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/0/changes', headers: f.headers, payload: input() })).statusCode, 400);
+  assert.equal(f.calls.filter(call => call.method === 'POST' && call.path.startsWith('/api/v1/repos/')).length, 0);
+});
+
+test('disabled Gitea and Demo never pretend to publish; large requests are bounded', async t => {
+  const f = await portal(t, 'false'), url = '/api/portal/v1/repos/1/changes';
+  const disabled = await f.app.inject({ method: 'POST', url, headers: f.headers, payload: input() }); assert.equal(disabled.statusCode, 503); assert.equal(disabled.json().error.code, 'WEB_WRITE_DISABLED');
+  const demo: FastifyInstance = await createApp({ env: { MODE: 'demo', NODE_ENV: 'test', PORTAL_ORIGIN: origin, WEB_WRITE_ENABLED: 'true' }, staticRoot: false }); t.after(() => demo.close());
+  const anon = await demo.inject('/api/portal/v1/me'), cookie = String(anon.headers['set-cookie']).split(';')[0];
+  const login = await demo.inject({ method: 'POST', url: '/auth/demo', headers: { cookie, origin, 'x-csrf-token': anon.json().csrfToken }, payload: { login: 'lin' } });
+  assert.equal((await demo.inject({ method: 'POST', url, headers: { cookie: String(login.headers['set-cookie']).split(';')[0], origin, 'x-csrf-token': login.json().csrfToken }, payload: input() })).json().error.code, 'WEB_WRITE_DISABLED');
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: f.headers, payload: { ...input(), message: 'x'.repeat(1024 * 1024 + 1) } })).statusCode, 413);
+});
+
+test('logging out during validation or maintenance mode prevents native web writes', async t => {
+  const f = await portal(t); let loggedOut = false;
+  f.state.hook = async path => { if (!loggedOut && path.includes('/git/trees/')) { loggedOut = true; await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers }); } return undefined; };
+  const res = await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/changes', headers: f.headers, payload: input() });
+  assert.equal(res.statusCode, 401); assert.equal(f.calls.filter(call => call.method === 'POST' && call.path.endsWith('/branches')).length, 0);
+  const maintained = await createApp({ env: { MODE: 'demo', NODE_ENV: 'test', PORTAL_ORIGIN: origin, MAINTENANCE_MODE: 'true' }, staticRoot: false }); t.after(() => maintained.close());
+  const anon = await maintained.inject('/api/portal/v1/me');
+  assert.equal((await maintained.inject({ method: 'POST', url: '/api/portal/v1/repos/1/changes', headers: { cookie: String(anon.headers['set-cookie']).split(';')[0], origin, 'x-csrf-token': anon.json().csrfToken }, payload: input() })).statusCode, 503);
+});
