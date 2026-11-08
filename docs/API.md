@@ -52,6 +52,8 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 |---|---|---|
 | `POST /repos` | `{name,description?,visibility:private|campus}` → `Repository`；个人仓库，初始化 main/README | 登录 |
 | `PATCH /repos/{id}/settings` | `{name,description?,visibility,defaultBranch}` → `Repository` | 管理员 |
+| `GET /repos/{id}/archive` | 无 query/正文 → `RepositoryArchiveState`；默认关闭 | 管理员 |
+| `POST /repos/{id}/archive` | `{owner,name,expectedArchived,archived,confirm:true}` → 同上；8KiB，仅相反boolean；PATCH后故障503不自动重试；[归档契约](backend-repository-archive.md) | 管理员 |
 | `GET /repos/{id}/branches` | `{items:string[]}` | 可读 |
 | `GET /repos/{id}/members?page=1` | `PageResult<Member>`，直接协作者 | 管理员 |
 | `PUT /repos/{id}/members/{login}` | `{permission:read|write|admin}` → `{ok:true}` | 管理员，不能修改所有者 |

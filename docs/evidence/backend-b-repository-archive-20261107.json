@@ -1,0 +1,180 @@
+{
+  "date": "2026-11-07",
+  "scope": "B_R04_REVERSIBLE_REPOSITORY_ARCHIVE",
+  "status": "BACKEND_AUTHOR_VERIFIED_A_C_PENDING_NO_PRODUCTION_ENABLEMENT",
+  "baselineCommit": "5a27aa386a6436a8ee1910b31d0fdcde8c3b7ecb",
+  "testedTree": "c1ad21f893a6ab5db8c999eba7c9b08cf3a3273d",
+  "snapshot": {
+    "path": ".runtime/b-archive-submit-check-1794054545282",
+    "sourceConfigFiles": 195,
+    "hashesRechecked": true,
+    "sourceSubtrees": {
+      "server": "a9c980a3a757a263d80956c76db31fbedf34895a",
+      "shared": "f14aba406b76dd458918485cc6456c284c2ee7b7",
+      "scripts": "545f34e8d32f270fce358e8fbcb0b3abb9c76ff8",
+      "src": "0bfeb52bca5b45d6e2979aead637f7624158d761",
+      "tests": "5c288f1762f9cb92d9faf51b33d7d6925414badd",
+      "ops": "5c8217f425b27ce2d4d80c0e856e0c185c957cd3"
+    },
+    "manifest": ".runtime/b-archive-submit-manifest.json",
+    "sharedWorkingTreeFrozen": false,
+    "excludedUncommittedAgentFrontendOps": true
+  },
+  "verification": {
+    "backend": {
+      "passed": 451,
+      "failed": 0,
+      "skipped": 0
+    },
+    "newArchiveUnitGroups": 14,
+    "build": {
+      "passed": true,
+      "typecheck": true
+    },
+    "browser": {
+      "passed": 57,
+      "scope": "Existing clean staged-source demo/mock browser regression; not new archive UI acceptance"
+    },
+    "native": {
+      "complete": true,
+      "groupCount": 5,
+      "checks": [
+        "ordinary non-site-admin owner has native admin; read and write collaborators cannot archive and no status change occurs",
+        "native archive keeps admin authorization, private/coursework policy, both exact branch refs and open Issue/PR Issue-alias records; archived PR-detail GET status=404",
+        "native archived repository refuses owner and write-collaborator contents/Issue creation with 4xx; refs unchanged (not certification of every Git/SSH/job channel)",
+        "write collaborator cannot restore; explicit admin collaborator can restore, refs retained and subsequent ordinary write succeeds",
+        "revoked identity cannot read private archived/restored repository; no admin or service-account delegation"
+      ],
+      "report": ".runtime/b-archive-submit-check-1794054545282/.runtime/phase2-isolated-1794054789998/repository-archive-native-report.json"
+    },
+    "portal": {
+      "complete": true,
+      "groupCount": 8,
+      "checks": [
+        "two ordinary browser OAuth identities use exactly original four scopes; owner reads minimal current archive state with private no-store",
+        "read and write collaborators both receive403 for portal GET/POST and cause zero native archive PATCHes",
+        "real HTTP explicit confirmation, strict fields, displayed identity, query, Origin/CSRF, 8KiB and GET/HEAD body checks stop before PATCH",
+        "owner archive is exactly one real native PATCH; refs/private preserved; duplicate/stale expected-state request409 without retry",
+        "independent non-site-admin collaborator with native admin explicitly restores through their own OAuth; refs unchanged",
+        "test layer discards successful applied native archive PATCH response:503, one PATCH, GET sees archived; no retry/compensation, explicit restore only",
+        "real native admin downgrade after applied PATCH returns503, preserves archived state; read403/revoked404, no second native write or rollback",
+        "fresh real OAuth sessions with flag absent/false and maintenance produce503 and zero PATCH; maintenance retains read-only state access"
+      ],
+      "report": ".runtime/b-archive-submit-check-1794054545282/.runtime/phase2-isolated-1794054789998/repository-archive-portal-report.json",
+      "productScopes": [
+        "write:user",
+        "write:repository",
+        "write:issue",
+        "read:organization"
+      ],
+      "responseLoss": "TEST_TRANSPORT_DISCARDS_APPLIED_NATIVE_PATCH_REPLY_NOT_TCP_LOSS",
+      "observedPortalPatches": 6
+    },
+    "full": {
+      "groupCount": 29,
+      "scope": "COMPLETE_INTEGRATION",
+      "passed": [
+        "create + settings + branch list",
+        "private authorization + members + role mapping",
+        "Issue list/detail/comment/close/reopen",
+        "PR list/detail + Issue separation + diff + comments",
+        "review + current commit + stale merge rejection",
+        "real merge + commits + pinned file + access revocation",
+        "real squash merge",
+        "real rebase merge",
+        "B foundation: 11 real native API probes (pinned branch, atomic files, concurrency limits, permissions, protection, private fork, cross-fork PR, line review)",
+        "B refs: 12 real native checks (pinned branch, lightweight/annotated tags, namespaces, duplicate/race, pagination, protection and revocation; NO new portal endpoints)",
+        "B Forks: 12 real native checks (identity/relation/privacy/readiness, collisions, dual-repo PR, live head, duplicates, unrelated source and revocation/retention; NO new portal endpoints)",
+        "B fixed Fork Diff: 6 native capability checks (full-SHA three-dot semantics, binary markers, immutable bytes, completeness and revocation)",
+        "B Fork reviews: 8 native capability checks; read=GO, write=NO_GO (no portal review writes)",
+        "B issue metadata native contracts: 4 groups; bounded labels/assignees/milestones GO",
+        "B two-state subscriptions: 4 native groups GO; old ignored-state NO_GO unchanged",
+        "B Release native: 8 groups; reads=GO_NATIVE_FILTER_AND_PRIVACY_ONLY, drafts=GO_WITH_POST_WRITE_UNCERTAINTY; NOT_PORTAL_ACCEPTANCE",
+        "phase3 real OAuth Issue + PR summary/review + source SHA + manual log (mock model only; no runner)",
+        "B web changes: 6 real portal checks (two OAuth identities, protected main, atomic files, concurrent/duplicate/stale rejection, native target protection, PR and audit; NO editor UI/model/Runner)",
+        "B dual mode: 5 real checks; initial auto PR only, existing-branch append safely unavailable",
+        "B portal refs: 9 real OAuth checks (typed reads, pinned branch/tags, object semantics, pagination, races, protection and revocation; NO UI/delete/force)",
+        "B portal Forks: 11 real OAuth checks (private Fork/readiness, names/races, dual-repo PR, strict consumers, metadata audit and revocation; NO UI/sync/delete/automatic merge)",
+        "B portal fixed Fork Diff: 6 real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)",
+        "B portal Fork reviews: 8 real OAuth checks (dual reads, lifecycle, pagination, historical head, draft refusal and revocation; native writes NO_GO)",
+        "B issue metadata: 10 real OAuth groups covering all 14 endpoints",
+        "B two-state subscriptions: 7 real OAuth groups covering six endpoints",
+        "B Release foundation: 7 real OAuth groups covering three endpoints",
+        "phase4 real protected branch: missing/failure/pending/old SHA blocked natively + portal; signed push/PR webhook -> SQLite scan/audit -> safe statuses -> merge (OSV/CI mocked; no runner)",
+        "phase5 real OAuth + approved atomic update/create/delete on NEW branch + PR; main unchanged (mock model/verifier; NO project execution)",
+        "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+      ],
+      "report": ".runtime/b-archive-submit-check-1794054545282/.runtime/phase2-isolated-1794054819317/report.json",
+      "archiveFlag": "ABSENT_DEFAULT_FALSE"
+    }
+  },
+  "priorFailures": {
+    "testDrivenRed": "Initial missing-module RED; not a claim that all 14 independent assertions ran red.",
+    "nativeGate": "Two attempts assumed archived PR detail remained readable. Actual raw404 is now asserted; Issue alias plus restored original PR/ref assertions prove retention. Product authorization was not weakened.",
+    "unitFixture": "Corrected nonexistent demo student identity to the existing lin fixture.",
+    "build": "TS7022 on fixture count inference fixed with an explicit number annotation; frozen acceptance rerun."
+  },
+  "logs": [
+    {
+      "path": ".runtime/b-archive-red.log",
+      "sha256": "dc9730004a60993661181082ed010bd828fd45fa313ca5bff6c6c00eae75cc15"
+    },
+    {
+      "path": ".runtime/b-archive-unit-first.log",
+      "sha256": "899ca065d7bfca45708dc2c61fafe2cc093789bb5f52122bb6f7488ee724b0a5"
+    },
+    {
+      "path": ".runtime/b-archive-clean-build-red.log",
+      "sha256": "abb5da4394bc13d7299601328dd5c51f31fb6e6b413aff0fe2a897132cf6ac00"
+    },
+    {
+      "path": ".runtime/b-archive-native-gate.log",
+      "sha256": "daa029bc3d2a86f3ef71cc6047a419bbb407ca54bd7e6fc50031b5191ae032fa"
+    },
+    {
+      "path": ".runtime/b-archive-native-gate-2.log",
+      "sha256": "8a44497e05e6149dda7b36aa01aad5e1f45c6e72d07cc63a47364cebce70c9d2"
+    },
+    {
+      "path": ".runtime/b-archive-native-gate-3.log",
+      "sha256": "bdb108de0d8227748ad4445ccacd7af9068121080fedfa993a50467bc3eef69c"
+    },
+    {
+      "path": ".runtime/b-archive-unit-with-fixtures.log",
+      "sha256": "37aaf2c225426de18c079f7b69f2e6cea780a0d899326f594f8b61dd24bfd2f2"
+    },
+    {
+      "path": ".runtime/b-archive-clean-tests.log",
+      "sha256": "9deb1b1eadd7368a090814c920485f001e87a60c5228cf23020fbe198ba4ee4d"
+    },
+    {
+      "path": ".runtime/b-archive-clean-build.log",
+      "sha256": "cf374ef55513d978e2ac87bd590d9f06db7a191da345dde13230867d289a83b2"
+    },
+    {
+      "path": ".runtime/b-archive-clean-browser.log",
+      "sha256": "f803a9dc1f41924e0093bd276f9ac63206d79cb6db08429da10e80abcf68b2ae"
+    },
+    {
+      "path": ".runtime/b-archive-clean-portal.log",
+      "sha256": "6849d2c24d7156c82fd945afb8964c34af89fa721c60e928e0aca16a9f24460f"
+    },
+    {
+      "path": ".runtime/b-archive-clean-full.log",
+      "sha256": "fe92d289de7852dc6d533e6af956eb4735e7f1222d2330a1ea4959e24215523c"
+    }
+  ],
+  "limitations": [
+    "Native archived PATCH has no expected-state CAS; pre/post reads are not locks. Simultaneous same-target confirmations can each PATCH once.",
+    "PR details return native404 while archived; this is not deletion. The Issue alias remains open and original PR is readable after explicit restore.",
+    "Reply loss is injected only after a real native PATCH applies, not actual TCP loss. No retry or compensating PATCH.",
+    "Full integration retains model/verifier/OSV/CI mock boundaries; no Runner or project execution, no certification of all Git/SSH/LFS/background write channels.",
+    "No UI, new OAuth scope, production .env/ops change, deployment, deletion, transfer, import, or merge to main. Flag default false; closing flag does not unarchive existing repositories.",
+    "Only R04 archive subset delivered. A UI and C independent security/operations review remain pending; F02/B overall incomplete."
+  ],
+  "publish": {
+    "branch": "b",
+    "verification": "Git commit and remote ref equality checked after publication; see Git records."
+  },
+  "finalizedOn": "2026-11-08"
+}
