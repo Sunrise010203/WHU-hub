@@ -303,3 +303,7 @@ A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对
 | `GET /repos/:id/image?commit=SHA&path=PATH` | 读取当前用户有权访问的固定版本图片。仅 PNG/JPEG/GIF/WebP，校验文件类型、大小和内容签名，最大 1 MiB，拒绝符号链接及 SVG。返回正确图片 MIME、`Cache-Control: no-store, private` 与 `X-Content-Type-Options: nosniff`。 |
 
 未登录返回 401，权限被撤销或项目不可读返回 404；无效版本或路径沿用参数校验错误，超限图片为 413，格式不支持为 422，上游地址/文件元数据异常为 502。门户没有整库 ZIP 字节代理接口。文档中的外部图片不会自动访问；库内相对图片使用上述受权限保护的图片接口。
+
+## 仓库导入、模板、转移与删除/恢复
+
+新增13个生命周期接口、严格确认与持久化操作日志，完整请求/响应、默认关闭配置、权限、并发和不确定写入规则见 [backend-repository-lifecycle.md](backend-repository-lifecycle.md)，样例见 [repository-lifecycle.examples.json](contracts/repository-lifecycle.examples.json)。导入为白名单公开 Git 历史，不是外站协作数据迁移；普通删除为显式门户回收站，原生同一仓库 ID 保留供恢复；永久 DELETE 单独双确认且不可产品内恢复。恢复保持私有。原生全渠道撤权、生产出网/配额与灾备签收不能由本 API 验证替代。

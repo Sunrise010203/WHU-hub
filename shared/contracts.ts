@@ -140,3 +140,5 @@ export interface AgentInfo { enabled: boolean; verifier: boolean; profile: strin
 export type AgentTaskSummary = Pick<AgentTask, 'id' | 'instruction' | 'state' | 'createdAt' | 'digest'>;
 export interface PersonalOrganization { id: number; login: string; name: string }
 export interface PersonalTeam { id: number; orgId: number; name: string }
+
+export type * from './repository-lifecycle';

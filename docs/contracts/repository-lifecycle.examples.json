@@ -1,0 +1,16 @@
+{
+  "importRequest": { "operationId": "ea04e1ca-58ad-4384-acf1-f455bb990169", "name": "course-copy", "cloneUrl": "https://github.com/example/course.git", "confirm": true },
+  "templateRequest": { "operationId": "58a9147e-017b-4b89-815f-7d3356104415", "owner": "teacher", "name": "lesson", "expectedTemplate": false, "template": true, "confirm": true },
+  "generateRequest": { "operationId": "f389d77b-f2d1-48b7-9ec2-8d7a9815d183", "owner": "teacher", "name": "lesson", "newName": "my-lesson", "confirm": true },
+  "transferRequest": { "operationId": "1c203e29-1cfb-4e69-8a22-2bf4be44bdb4", "owner": "teacher", "name": "lesson", "newOwner": "student", "newOwnerId": 8, "confirm": true },
+  "acceptRequest": { "operationId": "605444ff-b4f5-4a94-8def-50bcb729b2c9", "owner": "teacher", "name": "lesson", "recipientId": 8, "confirm": true },
+  "recycleRequest": { "operationId": "cd0d7864-503c-4d21-b979-150309cd06ac", "owner": "teacher", "name": "lesson", "expectedArchived": false, "confirm": true },
+  "restoreRequest": { "operationId": "aa9e1f9c-be8b-425d-b461-083cf36ecbc3", "owner": "teacher", "name": "lesson", "version": "cd0d7864-503c-4d21-b979-150309cd06ac", "restoreName": "recovered-lesson", "confirm": true },
+  "purgeRequest": { "operationId": "8e09477f-900b-4963-ab82-ec8e39b3a227", "owner": "teacher", "name": "lesson", "version": "cd0d7864-503c-4d21-b979-150309cd06ac", "permanentlyDelete": true, "confirm": true },
+  "completed": { "operationId": "cd0d7864-503c-4d21-b979-150309cd06ac", "kind": "recycle", "state": "completed", "repositoryId": 3, "createdAt": "2026-11-08T03:00:00.000Z" },
+  "emptyBin": { "items": [], "hasMore": false, "page": 1 },
+  "invalid": { "error": { "code": "INVALID_REPOSITORY_LIFECYCLE", "message": "请核对操作编号、项目身份、预期状态与明确确认字段。" } },
+  "forbidden": { "error": { "code": "REPOSITORY_OWNER_REQUIRED", "message": "此操作仅允许当前个人项目所有者执行。" } },
+  "stale": { "error": { "code": "REPOSITORY_LIFECYCLE_CHANGED", "message": "项目、所有者、接收方或预期状态已变化，请重新读取并核对。" } },
+  "uncertain": { "error": { "code": "REPOSITORY_LIFECYCLE_OUTCOME_UNKNOWN", "message": "操作结果待核对，可能已生效。请查询原操作并显式核对，禁止自动重试或补偿。" } }
+}

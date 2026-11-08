@@ -15,6 +15,8 @@ interface GiteaContent { name: string; path: string; type: string; size: number;
 const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
 export class GiteaAdapter implements RepositoryAdapter {
   constructor(readonly config: GiteaConfig, private fetcher: typeof fetch = fetch) {}
+  private repositoryUnavailable: (id: number) => boolean = () => false;
+  setRepositoryUnavailable(check: (id: number) => boolean) { this.repositoryUnavailable = check; }
   private address(path: string) { return `${this.config.giteaUrl}${path}`; }
   async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers; status: number }> {
     return this.requestUpstream<T>(path, identity, init, format);
@@ -87,9 +89,10 @@ export class GiteaAdapter implements RepositoryAdapter {
     return { id: data.id, owner: data.owner.login, name: data.name, description: data.description || '', visibility: data.private ? 'private' : 'campus', language: data.language || 'Text', updatedAt: data.updated_at || '', stars: data.stars_count || 0, defaultBranch: data.default_branch || 'main', htmlUrl: `${this.config.giteaUrl}/${encodeURIComponent(data.owner.login)}/${encodeURIComponent(data.name)}`, topics: data.topics || [], permissions: { read: true, write: data.permissions?.push === true, admin: data.permissions?.admin === true } };
   }
   async repo(identity: Identity, id: number): Promise<Repository> {
+    if (this.repositoryUnavailable(id)) throw missing();
     // Revalidate authorization on every request; no application-level permission cache.
     const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
-    if (data.permissions?.pull === false) throw missing();
+    if (data.permissions?.pull === false || this.repositoryUnavailable(id)) throw missing();
     return { ...this.mapRepo(data), empty: data.empty === true, ownerId: data.owner.id, fork: data.fork, parentId: data.parent?.id, archived: data.archived, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases };
   }
   async list(identity: Identity, options: ListOptions) {

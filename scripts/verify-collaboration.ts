@@ -22,6 +22,8 @@ import { verifyAutoPrAppend } from './verify-auto-pr-append';
 import { verifyAutoPrReopen } from './verify-auto-pr-reopen';
 import { verifyAutoPrLifecycle } from './verify-auto-pr-lifecycle';
 import { verifyRepositoryArchive } from './verify-repository-archive';
+import { verifyRepositoryLifecycle } from './verify-repository-lifecycle';
+import { verifyRepositoryLifecycleRecovery } from './verify-repository-lifecycle-recovery';
 import { verifyRefCapabilities } from './verify-ref-capabilities';
 import { verifyRefs } from './verify-refs';
 import { verifyForkCapabilities } from './verify-fork-capabilities';
@@ -52,7 +54,10 @@ const lifecycleOnly = process.argv.includes('--auto-pr-lifecycle-portal');
 const archiveGate = process.argv.includes('--repository-archive-gate'), archivePortal = process.argv.includes('--repository-archive-portal');
 const exe = path.join(root, '.runtime/native-gitea/gitea-28.2.0-windows-amd64.exe');
 if (!existsSync(exe)) throw new Error('需要已安装的本地 Gitea 二进制；此验证不会自动下载或使用现有数据库。');
-const work = path.join(root, '.runtime', `phase2-isolated-${Date.now()}`), port = 4580, origin = `http://127.0.0.1:${port}`;
+const work = path.join(root, '.runtime', `phase2-isolated-${Date.now()}`), port = Number(process.env.ISOLATED_GITEA_PORT || 4580), origin = `http://127.0.0.1:${port}`;
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid isolated Gitea port');
+const portalPort = Number(process.env.ISOLATED_PORTAL_PORT || 4480);
+if (!Number.isInteger(portalPort) || portalPort < 1024 || portalPort > 65535 || portalPort === port) throw new Error('Invalid isolated portal port');
 const occupied = await new Promise<boolean>(resolve => { const socket = net.connect(port, '127.0.0.1'); socket.once('connect', () => { socket.destroy(); resolve(true); }); socket.once('error', () => resolve(false)); });
 if (occupied) throw new Error(`${port} 已被使用，未停止或修改原有服务。`);
 mkdirSync(work, { recursive: true });
@@ -60,7 +65,7 @@ const git = spawnSync('where.exe', ['git.exe'], { encoding: 'utf8', windowsHide:
 assert.ok(existsSync(git));
 const childEnv = { ...process.env, PATH: `${path.resolve(path.dirname(git), '../bin')};${process.env.PATH}` };
 const ini = path.join(work, 'app.ini'), unix = (value: string) => value.replaceAll('\\', '/');
-writeFileSync(ini, `APP_NAME = Isolated collaboration test\nRUN_MODE = prod\nWORK_PATH = ${unix(work)}\n[database]\nDB_TYPE = sqlite3\nPATH = ${unix(path.join(work, 'data/gitea.db'))}\n[repository]\nROOT = ${unix(path.join(work, 'repositories'))}\nDEFAULT_PRIVATE = private\nSCRIPT_TYPE = sh\n[server]\nHTTP_ADDR = 127.0.0.1\nHTTP_PORT = ${port}\nROOT_URL = ${origin}/\nAPP_DATA_PATH = ${unix(path.join(work, 'data'))}\nDISABLE_SSH = true\nSSH_ROOT_PATH = ${unix(path.join(work, "ssh"))}\nSSH_CREATE_AUTHORIZED_KEYS_FILE = false\nOFFLINE_MODE = true\n[security]\nINSTALL_LOCK = true\nSECRET_KEY = ${randomBytes(32).toString('hex')}\nINTERNAL_TOKEN = ${randomBytes(32).toString('hex')}\n[service]\nDISABLE_REGISTRATION = true\nREQUIRE_SIGNIN_VIEW = true\n[actions]\nENABLED = false\n[webhook]\nALLOWED_HOST_LIST = 127.0.0.1\n[git]\nPATH = ${unix(git)}\n[log]\nMODE = file\nROOT_PATH = ${unix(path.join(work, 'log'))}\nLEVEL = Warn\n`, { mode: 0o600 });
+writeFileSync(ini, `APP_NAME = Isolated collaboration test\nRUN_MODE = prod\nWORK_PATH = ${unix(work)}\n[database]\nDB_TYPE = sqlite3\nPATH = ${unix(path.join(work, 'data/gitea.db'))}\n[repository]\nROOT = ${unix(path.join(work, 'repositories'))}\nDEFAULT_PRIVATE = private\nSCRIPT_TYPE = sh\n[server]\nHTTP_ADDR = 127.0.0.1\nHTTP_PORT = ${port}\nROOT_URL = ${origin}/\nAPP_DATA_PATH = ${unix(path.join(work, 'data'))}\nDISABLE_SSH = true\nSSH_ROOT_PATH = ${unix(path.join(work, "ssh"))}\nSSH_CREATE_AUTHORIZED_KEYS_FILE = false\nOFFLINE_MODE = true\n[security]\nINSTALL_LOCK = true\nSECRET_KEY = ${randomBytes(32).toString('hex')}\nINTERNAL_TOKEN = ${randomBytes(32).toString('hex')}\n[service]\nDISABLE_REGISTRATION = true\nREQUIRE_SIGNIN_VIEW = true\n${process.argv.includes('--repository-lifecycle') ? '[migrations]\nEGRESS_MODE = strict\nALLOWED_HOST_LIST = 127.0.0.1:4497\nSKIP_TLS_VERIFY = false\nMAX_ATTEMPTS = 1\n' : ''}[actions]\nENABLED = false\n[webhook]\nALLOWED_HOST_LIST = 127.0.0.1\n[git]\nPATH = ${unix(git)}\n[log]\nMODE = file\nROOT_PATH = ${unix(path.join(work, 'log'))}\nLEVEL = Warn\n`, { mode: 0o600 });
 const common = ['--work-path', work, '--config', ini];
 function cli(args: string[]) {
   const result = spawnSync(exe, [...args, ...common], { cwd: work, env: childEnv, encoding: 'utf8', windowsHide: true });
@@ -80,7 +85,7 @@ function identity(login: string, scopes: readonly string[] = OAUTH_SCOPES, token
 const alice = identity('sandbox-alice'), bob = identity('sandbox-bob');
 const scanner = identity('sandbox-scanner', ['read:user', 'write:repository']);
 const child = spawn(exe, ['web', ...common], { cwd: work, env: childEnv, stdio: 'ignore', windowsHide: true });
-const adapter = new GiteaAdapter({ giteaUrl: origin, clientId: '', clientSecret: '', portalOrigin: 'http://127.0.0.1:4480' });
+const adapter = new GiteaAdapter({ giteaUrl: origin, clientId: '', clientSecret: '', portalOrigin: `http://127.0.0.1:${portalPort}` });
 const service = new GiteaCollaboration(adapter), report: string[] = [];
 async function step(label: string, check: () => Promise<void>) { await check(); report.push(label); console.log(`PASS ${label}`); }
 try {
@@ -89,7 +94,9 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
-  if (archiveGate || archivePortal) {
+  if (process.argv.includes('--repository-lifecycle')) {
+    report.push(await verifyRepositoryLifecycle(adapter, alice, bob, work, passwords));
+  } else if (archiveGate || archivePortal) {
     report.push(await verifyRepositoryArchive(adapter, alice, bob, work, passwords, archivePortal));
   } else if ((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal'))) {
     const provisioner = identity('sandbox-org-provisioner', ['write:user', 'write:repository', 'write:issue', 'write:organization'], 'isolated-org-read-fixture-provisioner');
@@ -205,7 +212,7 @@ try {
   const webRepo = await service.create(alice, { name: 'isolated-web-changes', description: 'Disposable real portal web-write test', visibility: 'private' });
   await service.setMember(alice, securityRepo, scanner.user.login, 'write');
   await step('real OAuth + exact scopes + portal UI create/Issue/comment/history', async () => {
-    const portalOrigin = 'http://127.0.0.1:4480';
+    const portalOrigin = `http://127.0.0.1:${portalPort}`;
     const { data: oauth } = await adapter.request<{ client_id: string; client_secret: string }>('/api/v1/user/applications/oauth2', alice, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Isolated portal', redirect_uris: [`${portalOrigin}/auth/callback`], confidential_client: true }) });
     const contexts: Array<Record<string, any>> = [], oauthTokens: string[] = [];
     const reopenProbe = { path: '', patches: 0, discardReply: false };
@@ -242,10 +249,10 @@ try {
       const data = JSON.parse(JSON.parse(sent).messages[1].content); contexts.push(data);
       if (data.allowedPaths) return Response.json({ choices: [{ message: { content: JSON.stringify({ summary: '隔离模拟多文件提案；验证器也是显式模拟。', changes: [{ path: 'src/value.js', content: 'export const value = 2;\n' }, { path: 'src/extra.js', content: 'export const extra = true;\n' }, { path: 'old.txt', content: null }] }) } }] });
       return Response.json({ choices: [{ message: { content: '## 隔离模拟分析\n真实 Gitea 上下文，模型响应为模拟，需人工核验。' } }] });
-    }, env: { MODE: 'gitea', HOST: '127.0.0.1', PORT: '4480', PORTAL_ORIGIN: portalOrigin, GITEA_URL: origin, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, NODE_ENV: 'test', WEB_WRITE_ENABLED: 'true', AUTO_PR_ENABLED: 'true', AUTO_PR_APPEND_ENABLED: appendOnly || reopenOnly || lifecycleOnly ? 'true' : 'false', WEB_REFS_ENABLED: 'true', WEB_FORKS_ENABLED: 'true', WEB_FORK_DIFF_ENABLED: 'true', WEB_FORK_REVIEWS_ENABLED: 'true', WEB_FORK_REVIEW_WRITE_ENABLED: 'true', WEB_ISSUE_LABELS_ENABLED: 'true', WEB_ISSUE_ASSIGNEES_ENABLED: 'true', WEB_ISSUE_MILESTONES_ENABLED: 'true', WEB_SUBSCRIPTIONS_ENABLED: 'true', WEB_RELEASES_ENABLED: 'true', AI_BASE_URL: 'https://mock.invalid/v1', AI_MODEL: 'isolated-mock-only', AI_API_KEY: 'isolated-fake-key', SECURITY_DB_PATH: path.join(work, 'security.sqlite'), AUTOMATION_TOKEN: scanner.accessToken, AUTOMATION_WEBHOOK_SECRET: randomBytes(32).toString('hex'), AUTOMATION_REPO_IDS: String(securityRepo.id), SECURITY_OSV_ENABLED: 'true', AGENT_ENABLED: 'true', AGENT_DB_PATH: path.join(work, 'agent.sqlite'), AGENT_ENCRYPTION_KEY: randomBytes(32).toString('hex'), AGENT_VERIFIER_URL: 'https://sandbox.invalid/verify', AGENT_VERIFIER_TOKEN: randomBytes(32).toString('hex') } });
+    }, env: { MODE: 'gitea', HOST: '127.0.0.1', PORT: String(portalPort), PORTAL_ORIGIN: portalOrigin, GITEA_URL: origin, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, NODE_ENV: 'test', WEB_WRITE_ENABLED: 'true', AUTO_PR_ENABLED: 'true', AUTO_PR_APPEND_ENABLED: appendOnly || reopenOnly || lifecycleOnly ? 'true' : 'false', WEB_REFS_ENABLED: 'true', WEB_FORKS_ENABLED: 'true', WEB_FORK_DIFF_ENABLED: 'true', WEB_FORK_REVIEWS_ENABLED: 'true', WEB_FORK_REVIEW_WRITE_ENABLED: 'true', WEB_ISSUE_LABELS_ENABLED: 'true', WEB_ISSUE_ASSIGNEES_ENABLED: 'true', WEB_ISSUE_MILESTONES_ENABLED: 'true', WEB_SUBSCRIPTIONS_ENABLED: 'true', WEB_RELEASES_ENABLED: 'true', AI_BASE_URL: 'https://mock.invalid/v1', AI_MODEL: 'isolated-mock-only', AI_API_KEY: 'isolated-fake-key', SECURITY_DB_PATH: path.join(work, 'security.sqlite'), AUTOMATION_TOKEN: scanner.accessToken, AUTOMATION_WEBHOOK_SECRET: randomBytes(32).toString('hex'), AUTOMATION_REPO_IDS: String(securityRepo.id), SECURITY_OSV_ENABLED: 'true', AGENT_ENABLED: 'true', AGENT_DB_PATH: path.join(work, 'agent.sqlite'), AGENT_ENCRYPTION_KEY: randomBytes(32).toString('hex'), AGENT_VERIFIER_URL: 'https://sandbox.invalid/verify', AGENT_VERIFIER_TOKEN: randomBytes(32).toString('hex') } });
     let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
     try {
-      await portal.listen({ host: '127.0.0.1', port: 4480 });
+      await portal.listen({ host: '127.0.0.1', port: portalPort });
       browser = await chromium.launch({ channel: 'msedge', headless: true });
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
       await page.goto(portalOrigin); await page.getByRole('link', { name: '登录代码平台', exact: true }).click();
@@ -347,7 +354,11 @@ try {
     } finally { await browser?.close(); await portal.close(); }
   });
   }
-  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
+  if (process.argv.includes('--repository-lifecycle')) {
+    if (child.exitCode === null) { const ended = new Promise<void>(resolve => child.once('exit', () => resolve())); child.kill(); await ended; }
+    report.push(await verifyRepositoryLifecycleRecovery(work, exe, childEnv, origin, alice, bob));
+  }
+  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
   if (gitLeaseOnly) console.log('Git lease gate only: inspect GO/NO_GO in git-lease-capabilities.json; not product acceptance.');
   console.log(((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
 } finally {

@@ -21,6 +21,7 @@ import { workspaceRoutes } from './workspace-routes';
 import { repositoryAccessRoutes } from './repository-access';
 import { autoPrRoutes } from './auto-pr-routes';
 import { repositoryArchiveRoutes } from './repository-archive-routes';
+import { repositoryLifecycleRoutes } from './repository-lifecycle-routes';
 import { refRoutes } from './ref-routes';
 import { forkRoutes } from './fork-routes';
 import { forkDiffRoutes } from './fork-diff-routes';
@@ -222,6 +223,12 @@ export async function createApp(options: AppOptions = {}) {
     return { identity, repo };
   };
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
+  repositoryLifecycleRoutes(app, adapter, { env: options.env ?? process.env, current: async request => {
+    const identity = await requireUser(request), session = sessionFor(request);
+    if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return identity;
+  },
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); });
   workspaceRoutes(app, adapter, collaboration, { requireUser: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
