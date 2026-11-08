@@ -7,12 +7,14 @@ async function login(page: Page) {
   await page.goto('/');
   await expect(page.getByText('示例环境 · 非正式服务', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('林同学');
+  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的项目');
 }
 async function code(page: Page) {
   await login(page);
   await page.goto('/repo/1');
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
+  await page.getByRole('button', { name: '源码', exact: true }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get('ref')).toMatch(/^[a-f0-9]{40}$/);
 }
 test('explicit demo login, usable home, create entry and logout', async ({ page }) => {
@@ -27,9 +29,9 @@ test('explicit demo login, usable home, create entry and logout', async ({ page 
   await page.getByRole('button', { name: '退出登录' }).click();
   await expect(page.getByRole('button', { name: '进入示例工作台' })).toBeVisible();
 });
-test('workbench guide switches steps by keyboard and leads to project selection', async ({ page }) => {
-  await login(page);
-  const guide = page.getByRole('region', { name: '完成你的第一次协作' });
+test('project guide switches steps by keyboard and leads to project selection', async ({ page }) => {
+  await login(page); await page.getByRole('button', { name: '显示协作指引', exact: true }).click();
+  const guide = page.getByRole('region', { name: '协作指引' });
   await expect(guide.getByRole('heading', { name: '为代码准备一个项目' })).toBeVisible();
   const uploadStep = guide.getByRole('button', { name: /上传代码/ });
   await uploadStep.focus();
@@ -37,7 +39,7 @@ test('workbench guide switches steps by keyboard and leads to project selection'
   await expect(uploadStep).toHaveAttribute('aria-pressed', 'true');
   await expect(guide.getByRole('heading', { name: '把第一份代码放进去' })).toBeVisible();
   await guide.getByRole('button', { name: /邀请成员/ }).click();
-  await expect(guide.getByText('需要邀请权限时，请联系项目负责人。')).toBeVisible();
+  await expect(guide.getByText(/需要管理权限时，请联系项目负责人。/)).toBeVisible();
   await guide.getByRole('button', { name: /审核修改/ }).click();
   await guide.getByRole('link', { name: '选择项目查看审核' }).click();
   await expect(page).toHaveURL(/\/projects$/);
@@ -46,7 +48,7 @@ test('workbench guide switches steps by keyboard and leads to project selection'
 
 test('empty project list offers a clear first-project action', async ({ page }) => {
   await login(page);
-  await page.route('**/api/portal/v1/repos?*', async route => {
+  await page.route('**/api/portal/v1/workspace/repos?*', async route => {
     await route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 12 } });
   });
   await page.goto('/projects');
@@ -87,7 +89,7 @@ test('project search, empty state and share list', async ({ page }) => {
   await expect(page.locator('.repo-card')).toContainText('remote-sensing-lab');
   await search.fill('nothing-matches-this');
   await expect(page.locator('.repo-card')).toHaveCount(0);
-  await expect(page.locator('.state-card')).toBeVisible();
+  await expect(page.locator('.workbench-empty')).toBeVisible();
   await page.goto('/explore');
   await expect(page.locator('.repo-card')).toHaveCount(5);
   await expect(page.locator('.repo-card .visibility.private')).toHaveCount(0);
@@ -148,11 +150,11 @@ test('logout changes identity and clears cached private data', async ({ page }) 
 test('network errors provide recovery and do not display pretend data', async ({ page }) => {
   await login(page);
   const expected = (await (await page.request.get('/api/portal/v1/repos?scope=mine&page=1&limit=12')).json()).items.length;
-  await page.route('**/api/portal/v1/repos?**', route => route.abort());
+  await page.route('**/api/portal/v1/workspace/repos?**', route => route.abort());
   await page.goto('/projects');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('.repo-card')).toHaveCount(0);
-  await page.unroute('**/api/portal/v1/repos?**');
+  await page.unroute('**/api/portal/v1/workspace/repos?**');
   await page.getByRole('button', { name: '重新尝试', exact: true }).click();
   await expect(page.locator('.repo-card')).toHaveCount(expected);
 });

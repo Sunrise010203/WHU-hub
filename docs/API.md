@@ -292,3 +292,14 @@ A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对
 - `changes` 新增归档项目显式422 REPOSITORY_READ_ONLY。其它CSRF、会话、只读、原生保护及维护边界不变。不是通用二进制上传，不代表C的秘密扫描/LFS配额已完成。
 
 完整联调说明：[backend-dual-mode.md](backend-dual-mode.md)；状态夹具：[dual-mode.examples.json](contracts/dual-mode.examples.json)。
+
+## 项目克隆信息与文档图片
+
+以下路径均位于 `/api/portal/v1`，需要登录，并在返回前重新核对项目读权限。`commit` 必须是完整 SHA。
+
+| 方法/路径 | 作用与限制 |
+| --- | --- |
+| `GET /repos/:id/access?commit=SHA` | 返回 `available,commitSha,httpUrl?,sshUrl?,archiveUrl?,nativeLoginRequired?,reason?`。真实 Gitea 版本和项目地址必须匹配当前授权项目及已配置服务；不返回 token。ZIP URL 固定提交，指向 Gitea 原生页面，由其执行下载鉴权。样例环境返回 `available:false` 及原因。 |
+| `GET /repos/:id/image?commit=SHA&path=PATH` | 读取当前用户有权访问的固定版本图片。仅 PNG/JPEG/GIF/WebP，校验文件类型、大小和内容签名，最大 1 MiB，拒绝符号链接及 SVG。返回正确图片 MIME、`Cache-Control: no-store, private` 与 `X-Content-Type-Options: nosniff`。 |
+
+未登录返回 401，权限被撤销或项目不可读返回 404；无效版本或路径沿用参数校验错误，超限图片为 413，格式不支持为 422，上游地址/文件元数据异常为 502。门户没有整库 ZIP 字节代理接口。文档中的外部图片不会自动访问；库内相对图片使用上述受权限保护的图片接口。

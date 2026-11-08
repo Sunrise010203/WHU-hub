@@ -1,0 +1,103 @@
+// Only the dedicated NEW private repository is written. Credentials remain local.
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium, expect } from '@playwright/test';
+import { root, credentials, nativeApi, portal, gitea } from './a04-local-common.mjs';
+
+const out = path.join(root, '.runtime/navigation-redesign-20261107'); fs.mkdirSync(out, { recursive: true });
+const local = credentials(), report = { localOnly: true, checks: [], screenshots: [], writes: [], sharedPush: false, onlineDeployment: false };
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, permissions: ['clipboard-read', 'clipboard-write'] });
+const page = await context.newPage(), errors = [];
+page.on('pageerror', e => errors.push(e.message));
+const pass = check => { report.checks.push(check); console.log(`PASS ${check}`); };
+async function login(page, user) {
+  await page.goto(portal); await page.getByRole('link', { name: '登录代码平台', exact: true }).click();
+  await page.getByRole('textbox', { name: /用户名或邮箱|Username or Email/ }).fill(user.login);
+  await page.getByLabel(/^(密码|Password)$/).fill(user.password);
+  await page.getByRole('button', { name: /^(登录|Sign In)$/ }).click();
+  await page.waitForURL(url => url.href === `${portal}/` || url.pathname === '/login/oauth/authorize');
+  if (page.url() !== `${portal}/`) await page.getByRole('button', { name: /授权|Authorize/ }).click();
+  await page.waitForURL(`${portal}/`); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
+}
+async function screenshot(name) { const filename = `${name}.png`; await page.screenshot({ path: path.join(out, filename), fullPage: true }); report.screenshots.push(filename); }
+try {
+  assert.equal((await (await fetch(`${portal}/local-a04/health`)).json()).profile, 'A04_LOCAL_REAL');
+  const before = await Promise.all([2,3,8,9].map(async id => { const r = await nativeApi(`/repositories/${id}`, local.users.lin); return { id, name: r.name, sha: (await nativeApi(`/repos/lin/${r.name}/branches/main`, local.users.lin)).commit.id }; }));
+  await login(page, local.users.lin); await screenshot('real-projects-1440');
+  const name = `preview-download-${Date.now()}`;
+  await page.goto(`${portal}/projects/new`); await page.getByLabel('项目名称', { exact: true }).fill(name);
+  await page.getByRole('button', { name: '创建项目', exact: true }).click(); await page.waitForURL(/\/repo\/\d+$/);
+  const id = Number(new URL(page.url()).pathname.split('/').at(-1)), native = `/repos/lin/${name}`;
+  report.repository = { id, owner: 'lin', name };
+  fs.writeFileSync(path.join(out, 'real-preview-repository.json'), JSON.stringify(report.repository, null, 2));
+  assert.equal((await nativeApi(native, local.users.lin)).private, true);
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jpP8AAAAASUVORK5CYII=';
+  for (const [file, content] of [['assets/pixel.png', png], ['docs/usage.md', Buffer.from('# 使用说明\n\n[返回项目](../README.md)\n').toString('base64')]]) await nativeApi(`${native}/contents/${file}`, local.users.lin, 'POST', { branch: 'main', message: 'test: private document fixture', content });
+  const markdown = '# 本机文档验收\n\n> 固定版本与权限校验\n\n[使用说明](docs/usage.md)\n\n![项目图片](assets/pixel.png)\n\n```python\nprint("hello")\n```\n\n![外部图片](https://example.invalid/never-fetch.png)\n\n<script>window.__markdownExecuted=true</script>\n\n| 功能 | 状态 |\n| --- | --- |\n| 文档 | 验收中 |\n';
+  const readme = await nativeApi(`${native}/contents/README.md?ref=main`, local.users.lin);
+  await nativeApi(`${native}/contents/README.md`, local.users.lin, 'PUT', { branch: 'main', sha: readme.sha, message: 'test: rich private README', content: Buffer.from(markdown).toString('base64') });
+  report.writes.push('Created private acceptance repository and Markdown/raster fixtures');
+  const sha = (await nativeApi(`${native}/branches/main`, local.users.lin)).commit.id;
+  report.commitSha = sha;
+  const externalRequests = []; page.on('request', r => { if (r.url().includes('example.invalid')) externalRequests.push(r.url()); });
+  await page.goto(`${portal}/repo/${id}?ref=${sha}&path=README.md`);
+  await expect(page.getByRole('heading', { name: '本机文档验收', exact: true })).toBeVisible();
+  const img = page.getByRole('img', { name: '项目图片', exact: true });
+  await expect.poll(() => img.evaluate(e => e.naturalWidth)).toBe(1);
+  assert.ok((await img.getAttribute('src')).includes(`commit=${sha}`));
+  assert.equal(await page.evaluate(() => window.__markdownExecuted), undefined); assert.deepEqual(externalRequests, []);
+  await expect(page.getByText('外部图片未自动加载：外部图片', { exact: true })).toBeVisible();
+  await expect(page.locator('.document-markdown pre code')).toContainText('print("hello")');
+  pass('Real private Markdown renders headings, quote, code, table and permission-checked raster image without raw HTML or external-image requests');
+  await screenshot('real-markdown-1440');
+  await page.getByRole('link', { name: '使用说明', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '使用说明', exact: true })).toBeVisible();
+  assert.equal(new URL(page.url()).searchParams.get('ref'), sha);
+  await page.locator('.document-markdown').getByRole('link', { name: '返回项目', exact: true }).click();
+  await page.getByRole('button', { name: '源码', exact: true }).click();
+  await page.getByRole('link', { name: '第 3 行永久链接', exact: true }).click(); await page.reload();
+  await expect(page.getByRole('button', { name: '源码', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '预览', exact: true }).click();
+  pass('Relative document links retain the immutable SHA; source search and pinned line URLs survive reload');
+  await page.setViewportSize({ width: 375, height: 844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await screenshot('real-markdown-375');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.locator('.repository-download summary').click();
+  const clone = `${gitea}/lin/${name}.git`;
+  await expect(page.getByLabel('克隆地址', { exact: true })).toHaveValue(clone);
+  await page.getByRole('button', { name: '复制克隆地址', exact: true }).click(); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), clone);
+  const archiveUrl = await page.getByRole('link', { name: '下载项目 ZIP', exact: true }).getAttribute('href');
+  assert.equal(archiveUrl, `${gitea}/lin/${name}/archive/${sha}.zip`);
+  await screenshot('real-clone-1440');
+  const info = await page.request.get(`${clone}/info/refs?service=git-upload-pack`, { headers: { Authorization: `Basic ${Buffer.from(`${local.users.lin.login}:${local.users.lin.password}`).toString('base64')}` } });
+  assert.equal(info.status(), 200); assert.match(info.headers()['content-type'], /git-upload-pack-advertisement/);
+  pass('Professional clone address is real, clipboard works and the native Git HTTP read service responds');
+  // Advance main only in this acceptance repo, then prove the ZIP is still the chosen SHA.
+  const current = await nativeApi(`${native}/contents/README.md?ref=main`, local.users.lin);
+  await nativeApi(`${native}/contents/README.md`, local.users.lin, 'PUT', { branch: 'main', sha: current.sha, message: 'test: advance main after selected version', content: Buffer.from(markdown + '\nNEW_MAIN_ONLY\n').toString('base64') });
+  const archivePage = await context.newPage(); const downloading = archivePage.waitForEvent('download');
+  await archivePage.goto(archiveUrl).catch(error => { if (!/ERR_ABORTED|Download is starting/.test(error.message)) throw error; });
+  const download = await downloading; await download.saveAs(path.join(out, 'real-private-pinned.zip')); await archivePage.close();
+  report.archive = { url: archiveUrl, filename: 'real-private-pinned.zip', expectedReadme: markdown, sha, mainAdvanced: true };
+  pass('Authenticated native Gitea ZIP downloaded after main advanced; selected version remains pinned for byte-level verification');
+  const anonymous = await browser.newContext(); const anon = await anonymous.newPage();
+  const denied = await anon.request.get(archiveUrl, { maxRedirects: 0 }); assert.notEqual(denied.headers()['content-type'], 'application/zip'); assert.ok([302,303,401,403,404].includes(denied.status()));
+  const anonymousImage = await anon.request.get(`${portal}/api/portal/v1/repos/${id}/image?commit=${sha}&path=assets/pixel.png`); assert.equal(anonymousImage.status(), 401);
+  await anonymous.close(); pass('Anonymous visitors cannot download the private ZIP or fetch its portal image');
+  await nativeApi(`${native}/collaborators/zhou`, local.users.lin, 'PUT', { permission: 'read' });
+  const readerContext = await browser.newContext(), reader = await readerContext.newPage(); await login(reader, local.users.zhou);
+  const accessPath = `${portal}/api/portal/v1/repos/${id}/access?commit=${sha}`, imagePath = `${portal}/api/portal/v1/repos/${id}/image?commit=${sha}&path=assets/pixel.png`;
+  assert.equal((await reader.request.get(accessPath)).status(), 200); assert.equal((await reader.request.get(imagePath)).status(), 200);
+  await nativeApi(`${native}/collaborators/zhou`, local.users.lin, 'DELETE');
+  assert.equal((await reader.request.get(accessPath)).status(), 404); assert.equal((await reader.request.get(imagePath)).status(), 404);
+  await readerContext.close(); pass('Actual Gitea reader permission removal immediately blocks fresh clone metadata and image reads');
+  for (const original of before) assert.equal((await nativeApi(`/repos/lin/${original.name}/branches/main`, local.users.lin)).commit.id, original.sha);
+  report.originalRepositoriesPreserved = before; assert.deepEqual(errors, []); pass('Prior upload, automatic PR and conflict acceptance repositories retain their main commits; no browser runtime errors');
+  await page.goto(`${portal}/projects`); await screenshot('final-real-projects-1440');
+  await page.setViewportSize({ width: 375, height: 844 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await screenshot('final-real-projects-375');
+  report.passed = true;
+} catch (error) { report.passed = false; report.error = error.message; await page.screenshot({ path: path.join(out, 'real-failure.png'), fullPage: true }).catch(() => {}); throw error; }
+finally { fs.writeFileSync(path.join(out, 'real-report.json'), JSON.stringify(report, null, 2)); await browser.close(); }

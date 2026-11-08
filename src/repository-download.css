@@ -1,0 +1,8 @@
+.repository-download { position: relative; z-index: 24; }
+.repository-download > summary { list-style: none; cursor: pointer; }.repository-download > summary::-webkit-details-marker { display: none; }
+.repository-download-menu { position: absolute; top: calc(100% + 8px); right: 0; width: min(380px, calc(100vw - 32px)); padding: 18px; border: 1px solid var(--edge-dfe5eb, #dfe5eb); background: var(--surface-ffffff, #fff); color: var(--ink-243141, #243141); border-radius: 8px; box-shadow: 0 12px 36px #142d411f; }
+.repository-download-menu p { margin: 10px 0 0; line-height: 1.65; font-size: 12px; color: var(--ink-637183, #637183); overflow-wrap: anywhere; }.repository-download-menu > .button { margin-top: 16px; width: 100%; justify-content: center; }.repository-download-menu code { font-family: var(--repo-mono); }
+.clone-protocols { display: flex; gap: 16px; border-bottom: 1px solid var(--edge-dfe5eb, #dfe5eb); margin-bottom: 14px; }.clone-protocols button { padding: 0 0 9px; font-size: 12px; }.clone-protocols [aria-pressed="true"] { border-bottom: 2px solid var(--edge-115740, #115740); font-weight: 600; }
+.clone-address { font-size: 12px; display: block; }.clone-address > div { display: flex; align-items: center; border: 1px solid var(--edge-dfe5eb, #dfe5eb); border-radius: 5px; margin-top: 6px; overflow: hidden; }.clone-address input { min-width: 0; width: 100%; border: 0; padding: 9px; background: var(--surface-f8fafc, #f8fafc); color: inherit; font: 12px var(--repo-mono); }.clone-address .icon-button { flex-shrink: 0; }
+
+@media(max-width: 740px) { .code-actionbar { flex-wrap: wrap; } .code-actionbar .repository-download-actions { flex-wrap: wrap; margin-left: auto; justify-content: flex-end; } }

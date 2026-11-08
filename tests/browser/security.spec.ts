@@ -4,7 +4,7 @@ const evidence = process.env.COLLAB_EVIDENCE_DIR || 'test-results/security-evide
 mkdirSync(evidence, { recursive: true });
 async function login(page: Page, reader = false) {
   await page.goto('/'); await page.getByRole('button', { name: reader ? '陈同学' : '进入示例工作台', exact: true }).click();
-  await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
 }
 async function project(page: Page) {
   const me = await (await page.request.get('/api/portal/v1/me')).json();

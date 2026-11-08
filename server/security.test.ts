@@ -73,6 +73,30 @@ test('Gitea gate uses latest exact SHA checks and readable branch protection; no
   await assert.rejects(service.checks(identity, repo, 'b'.repeat(40)));
 });
 
+test('empty native checks accept null only with zero count, preserve SHA validation and keep required checks blocking', async () => {
+  let response: Record<string, unknown> = { sha, state: 'pending', total_count: 0, statuses: null };
+  const service = new SecurityService(new GiteaAdapter(config, async url => new URL(String(url)).pathname.endsWith('/status')
+    ? Response.json(response) : Response.json({ protected: true, enable_status_check: true, status_check_contexts: ['ci/test'] })), origin);
+  for (const statuses of [null, []]) {
+    response = { sha, state: 'pending', total_count: 0, statuses };
+    assert.deepEqual(await service.checks(identity, repo, sha), { commitSha: sha, state: 'unknown', checks: [], limited: false });
+    const gate = await service.gate(identity, repo, sha, 'main');
+    assert.equal(gate.blocked, true); assert.deepEqual(gate.missing, ['ci/test']);
+  }
+  for (const invalid of [
+    { sha: 'b'.repeat(40), total_count: 0, statuses: null },
+    { sha, total_count: 1, statuses: null },
+    { sha, total_count: 0 },
+    { sha, total_count: 0, statuses: {} },
+    { sha, total_count: -1, statuses: [] },
+    { sha, total_count: '0', statuses: null },
+    { sha, total_count: 0, statuses: [{ id: 1 }] },
+  ]) {
+    response = invalid;
+    await assert.rejects(service.checks(identity, repo, sha), (error: unknown) => error instanceof PortalError && error.code === 'INVALID_CHECKS');
+  }
+});
+
 test('check source links exclude credentials, secret query parameters and unsafe protocols', async () => {
   const service = new SecurityService(new GiteaAdapter(config, async () => Response.json({ sha, state: 'success', total_count: 4, statuses: ['HTTP://user:password@example.invalid', 'https://example.invalid/?token=secret', 'javascript:alert(1)', 'https://ci.example.invalid/run/1'].map((target_url, id) => ({ id, context: `check-${id}`, status: 'success', target_url })) })), origin);
   const checks = (await service.checks(identity, repo, sha)).checks;

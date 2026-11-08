@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Code2, GitCommitHorizontal, GitPullRequest, MessageSquare, ShieldCheck, Users } from 'lucide-react';
+import { Code2, GitCommitHorizontal, GitPullRequest, MessageSquare, ShieldCheck, Upload, Users } from 'lucide-react';
 import type { Comment, Commit, DiffResponse, Discussion, MeResponse, Member, PageResult, PullRequest, RepoInput, Repository, RepoSettings, Review, MergeGate } from '../shared/contracts';
 import SecurityPage, { PullChecks } from './Security';
 import CodingAgent from './CodingAgent';
 import CollaborationAssistant from './CollaborationAssistant';
 import AssistantMarkdown from './AssistantMarkdown';
+import WebUpload from './WebUpload';
+import { useDisplayMode } from './DisplayMode';
+import { useNextStep } from './NextStep';
 import { API, request } from './api';
 import './collaboration.css';
 
@@ -26,15 +29,16 @@ function useWrite<T, R = unknown>(me: MeResponse, path: string, method: string, 
   return useMutation({ mutationFn: (payload: T) => request<R>(`${API}${path}`, undefined, { method, headers: { 'X-CSRF-Token': me.csrfToken, ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }) }, ...(payload === undefined ? {} : { body: JSON.stringify(payload) }) }), retry: false,
     onSuccess: value => {
       // All repository-derived views must refresh after a successful server write.
-      for (const key of ['collaboration', 'repos', 'repo', 'tree', 'file']) void client.invalidateQueries({ queryKey: [key] });
+      for (const key of ['collaboration', 'workspace', 'repos', 'repo', 'tree', 'file']) void client.invalidateQueries({ queryKey: [key] });
       success?.(value);
     }
   });
 }
 export function RepositoryNav({ repo }: { repo: Repository }) {
-  const root = `/repo/${repo.id}`;
-  return <nav className="repository-nav" aria-label="项目导航">{[
+  const root = `/repo/${repo.id}`, { mode } = useDisplayMode(), location = useLocation();
+  const items = [
     { to: root, label: '代码', icon: Code2, end: true },
+    ...(repo.permissions.write ? [{ to: `${root}/upload`, label: '上传代码', icon: Upload }] : []),
     { to: `${root}/issues`, label: '问题讨论', icon: MessageSquare },
     { to: `${root}/pulls`, label: '修改审核', icon: GitPullRequest },
     { to: `${root}/commits`, label: '提交历史', icon: GitCommitHorizontal },
@@ -42,15 +46,21 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
     { to: `${root}/security`, label: '安全与自动化', icon: ShieldCheck },
     ...(repo.permissions.write ? [{ to: `${root}/agent`, label: 'Coding Agent', icon: Code2 }] : []),
     ...(repo.permissions.admin ? [{ to: `${root}/members`, label: '成员管理', icon: Users }, { to: `${root}/settings`, label: '项目设置', icon: ShieldCheck }] : [])
-  ].map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => isActive ? 'selected' : 'repo-nav-button'}><Icon size={16} />{label}</NavLink>)}</nav>;
+  ];
+  const terms: Record<string, string> = { '代码': 'Code', '上传代码': 'Upload files', '问题讨论': 'Issues', '修改审核': 'Pull Requests', '提交历史': 'Commits' };
+  const render = ({ to, label, icon: Icon, end }: typeof items[number]) => <NavLink key={to} to={to} end={end} title={mode === 'professional' && terms[label] ? `${label} · ${terms[label]}` : undefined} className={({ isActive }) => isActive ? 'selected' : 'repo-nav-button'} onClick={event => { const details = event.currentTarget.closest('details'); if (details) details.open = false; }}><Icon size={16} />{label}</NavLink>;
+  const main = items.filter(item => [root, `${root}/upload`, `${root}/issues`, `${root}/pulls`].includes(item.to));
+  const more = items.filter(item => !main.includes(item)), current = more.find(item => location.pathname.startsWith(item.to));
+  return <nav className={`repository-nav ${mode === 'light' ? 'repository-nav-light' : ''}`} aria-label="项目导航">{mode === 'professional' ? items.map(render) : <>{main.map(render)}<details className="repo-nav-more" onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}><summary>{current ? `更多 · ${current.label}` : '更多'}</summary><div className="repo-more-links">{more.map(render)}</div></details></>}</nav>;
 }
-function RepoFields({ value, change }: { value: RepoInput; change: (input: RepoInput) => void }) {
-  return <><label>项目名称<input aria-label="项目名称" required pattern={'[a-zA-Z0-9][a-zA-Z0-9._\\-]*'} maxLength={100} value={value.name} onChange={e => change({ ...value, name: e.target.value })} /><small>使用英文字母、数字、点、短横线或下划线。</small></label><label>项目说明<textarea maxLength={2000} rows={3} value={value.description} onChange={e => change({ ...value, description: e.target.value })} /></label><label>可见范围<select value={value.visibility} onChange={e => change({ ...value, visibility: e.target.value as RepoInput['visibility'] })}><option value="private">成员可见（默认）</option><option value="campus">全校可见</option></select></label>{value.visibility === 'campus' && <p className="collab-notice">全校可见要求 Gitea 开启强制登录；分享前请检查代码、讨论及提交历史中的敏感信息。</p>}</>;
+function RepoFields({ value, change, visibilityLocked = false }: { value: RepoInput; change: (input: RepoInput) => void; visibilityLocked?: boolean }) {
+  return <><label>项目名称<input aria-label="项目名称" required pattern={'[a-zA-Z0-9][a-zA-Z0-9._\\-]*'} maxLength={100} value={value.name} onChange={e => change({ ...value, name: e.target.value })} /><small>使用英文字母、数字、点、短横线或下划线。</small></label><label>项目说明<textarea maxLength={2000} rows={3} value={value.description} onChange={e => change({ ...value, description: e.target.value })} /></label><label>可见范围<select disabled={visibilityLocked || value.scenario === 'coursework'} value={value.visibility} onChange={e => change({ ...value, visibility: e.target.value as RepoInput['visibility'] })}><option value="private">成员可见（默认）</option><option value="campus">全校可见</option></select></label>{value.visibility === 'campus' && <p className="collab-notice">全校可见要求 Gitea 开启强制登录；分享前请检查代码、讨论及提交历史中的敏感信息。</p>}</>;
 }
 export function CreateRepository({ me }: { me: MeResponse }) {
-  const navigate = useNavigate(), [input, setInput] = useState<RepoInput>({ name: '', description: '', visibility: 'private' });
-  const action = useWrite<RepoInput, Repository>(me, '/repos', 'POST', repo => navigate(`/repo/${repo.id}`));
-  return <section className="collaboration"><div className="page-heading"><div><div className="eyebrow">从一个想法开始</div><h1>创建项目</h1><p>创建在你的个人账号下，并初始化 README 与 main 分支。</p></div></div><DemoNote me={me} /><form className="collab-form" onSubmit={e => { e.preventDefault(); action.mutate(input); }}><RepoFields value={input} change={setInput} /><Failure error={action.error} /><div className="collab-actions"><button className="button primary" disabled={action.isPending}>{action.isPending ? '正在创建…' : '创建项目'}</button><Link to="/projects" className="button secondary">取消</Link></div></form></section>;
+  const navigate = useNavigate(), [input, setInput] = useState<RepoInput>({ name: '', description: '', visibility: 'private', scenario: 'personal' });
+  const nextStep = useNextStep();
+  const action = useWrite<RepoInput, Repository>(me, '/repos', 'POST', repo => { navigate(`/repo/${repo.id}`); nextStep.offer({ title: '项目已创建', summary: me.mode === 'demo' ? '这是示例项目，可练习上传和核对差异；不会创建真实 Git 提交。' : `项目 ${repo.name} 已保存。`, next: '上传第一份文件，核对内容后提交给同伴审核。平台会为你管理审核分支。', primary: { label: '上传第一份文件', to: `/repo/${repo.id}/upload` } }); });
+  return <section className="collaboration"><div className="page-heading"><div><div className="eyebrow">从一个想法开始</div><h1>创建项目</h1><p>创建在你的个人账号下，并初始化 README 与 main 分支。</p></div></div><DemoNote me={me} /><form className="collab-form" onSubmit={e => { e.preventDefault(); action.mutate(input); }}><label>项目场景<select value={input.scenario} onChange={event => { const scenario = event.target.value as RepoInput['scenario']; setInput({ ...input, scenario, visibility: scenario === 'coursework' ? 'private' : input.visibility }); }}><option value="personal">个人项目</option><option value="coursework">课程作业</option><option value="research">科研项目</option><option value="open-source">开源分享</option></select></label>{input.scenario === 'coursework' && <p className="collab-notice">课程作业仅成员可见，服务端会阻止改为公开。</p>}<RepoFields value={input} change={setInput} /><Failure error={action.error} /><div className="collab-actions"><button className="button primary" disabled={action.isPending}>{action.isPending ? '正在创建…' : '创建项目'}</button><Link to="/projects" className="button secondary">取消</Link></div></form></section>;
 }
 function DemoNote({ me }: { me: MeResponse }) { return me.mode === 'demo' ? <p className="collab-notice">演示协作：数据仅保存在本次服务内存中，重启后清空；合并仅模拟示例分支，不执行真实 Git 操作。</p> : null; }
 export function CollaborationPage({ me }: { me: MeResponse }) {
@@ -62,6 +72,7 @@ export function CollaborationPage({ me }: { me: MeResponse }) {
   return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span></div><p className="repo-description">{data.description}</p><RepositoryNav repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
 }
 function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; repo: Repository; section: string; rest: string }) {
+  if (section === 'upload') return <WebUpload me={me} repo={repo} />;
   if (section === 'agent') return <CodingAgent me={me} repo={repo} />;
   if (section === 'settings' || section === 'members') {
     if (!repo.permissions.admin) return <p role="alert">此页面需要项目管理员权限。</p>;
@@ -82,7 +93,7 @@ function Settings({ me, repo }: Context) {
   const [saved, setSaved] = useState(false), [confirmed, setConfirmed] = useState(false);
   const branches = useRead<{ items: string[] }>(me, `/repos/${repo.id}/branches`);
   const action = useWrite<RepoSettings>(me, `/repos/${repo.id}/settings`, 'PATCH', () => setSaved(true));
-  return <><h2>项目设置</h2><form className="collab-form" onSubmit={e => { e.preventDefault(); setSaved(false); action.mutate(input); }}><RepoFields value={input} change={value => { setInput({ ...input, ...value }); setSaved(false); setConfirmed(false); }} /><label>默认分支<select value={input.defaultBranch} onChange={e => { setInput({ ...input, defaultBranch: e.target.value }); setSaved(false); }}>{(branches.data?.items.length ? branches.data.items : [repo.defaultBranch]).map(x => <option key={x}>{x}</option>)}</select></label><Failure error={branches.error} />{input.visibility !== repo.visibility && <label className="collab-checkbox"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required />我确认变更项目的分享范围</label>}<Failure error={action.error} />{saved && <p role="status">设置已保存。</p>}<button className="button primary" disabled={action.isPending || (input.visibility !== repo.visibility && !confirmed)}>保存设置</button></form></>;
+  return <><h2>项目设置</h2><form className="collab-form" onSubmit={e => { e.preventDefault(); setSaved(false); action.mutate(input); }}><RepoFields visibilityLocked={repo.topics.includes('luojia-scenario-coursework')} value={input} change={value => { setInput({ ...input, ...value }); setSaved(false); setConfirmed(false); }} /><label>默认分支<select value={input.defaultBranch} onChange={e => { setInput({ ...input, defaultBranch: e.target.value }); setSaved(false); }}>{(branches.data?.items.length ? branches.data.items : [repo.defaultBranch]).map(x => <option key={x}>{x}</option>)}</select></label><Failure error={branches.error} />{input.visibility !== repo.visibility && <label className="collab-checkbox"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} required />我确认变更项目的分享范围</label>}<Failure error={action.error} />{saved && <p role="status">设置已保存。</p>}<button className="button primary" disabled={action.isPending || (input.visibility !== repo.visibility && !confirmed)}>保存设置</button></form></>;
 }
 function Members({ me, repo }: Context) {
   const [page, setPage] = useState(1), [login, setLogin] = useState(''), [permission, setPermission] = useState<Member['permission']>('read');
@@ -106,11 +117,12 @@ function Composer({ value, change, label = '正文' }: { value: string; change: 
   return <div className="collab-composer"><div className="collab-actions"><button type="button" className="text-link" onClick={() => setPreview(!preview)}>{preview ? '继续编辑' : '预览 Markdown'}</button><small>支持 Markdown，原始 HTML 和远程图片不会加载</small></div>{preview ? <Markdown>{value}</Markdown> : <label>{label}<textarea rows={7} maxLength={10000} value={value} onChange={e => change(e.target.value)} /></label>}</div>;
 }
 function NewDiscussion({ me, repo, kind }: DiscussionContext) {
-  const navigate = useNavigate(), [title, setTitle] = useState(''), [body, setBody] = useState(''), [base, setBase] = useState(repo.defaultBranch), [head, setHead] = useState('');
+  const [params] = useSearchParams();
+  const navigate = useNavigate(), [title, setTitle] = useState(params.get('title')?.slice(0, 200) || ''), [body, setBody] = useState(''), [base, setBase] = useState(params.get('base') || repo.defaultBranch), [head, setHead] = useState(params.get('head') || '');
   const isPull = kind === 'pulls', branches = useRead<{ items: string[] }>(me, `/repos/${repo.id}/branches`, isPull);
   const action = useWrite<{ title: string; body: string; base?: string; head?: string }, Discussion>(me, `/repos/${repo.id}/${kind}`, 'POST', item => navigate(`/repo/${repo.id}/${kind}/${item.number}`));
   if (isPull && !repo.permissions.write) return <p role="alert">创建 PR 需要项目写入权限。</p>;
-  return <><h2>{isPull ? '创建 PR' : '新建 Issue'}</h2><form className="collab-form wide" onSubmit={e => { e.preventDefault(); action.mutate({ title, body, ...(isPull ? { base, head } : {}) }); }}>{isPull && <><p className="muted">先用 Git 推送修改到新分支，再发起当前仓库内的合并请求。</p><div className="collab-branches"><label>目标分支<select required value={base} onChange={e => setBase(e.target.value)}>{(branches.data?.items || [base]).map(x => <option key={x}>{x}</option>)}</select></label><span>←</span><label>来源分支<select required value={head} onChange={e => setHead(e.target.value)}><option value="">请选择分支</option>{branches.data?.items.filter(x => x !== base).map(x => <option key={x}>{x}</option>)}</select></label></div><Failure error={branches.error} /></>}<label>标题<input required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} /></label><Composer value={body} change={setBody} /><Failure error={action.error} /><div className="collab-actions"><button className="button primary" disabled={action.isPending || (isPull && (!head || base === head))}>{action.isPending ? '正在创建…' : isPull ? '提交 PR' : '提交 Issue'}</button><Link className="button secondary" to={`/repo/${repo.id}/${kind}`}>取消</Link></div></form></>;
+  return <><h2>{isPull ? '创建 PR' : '新建 Issue'}</h2><form className="collab-form wide" onSubmit={e => { e.preventDefault(); action.mutate({ title, body, ...(isPull ? { base, head } : {}) }); }}>{isPull && <><p className="muted">选择已推送或通过网页修改创建的分支，核对后提交审核。</p><div className="collab-branches"><label>目标分支<select required value={base} onChange={e => setBase(e.target.value)}>{(branches.data?.items || [base]).map(x => <option key={x}>{x}</option>)}</select></label><span>←</span><label>来源分支<select required value={head} onChange={e => setHead(e.target.value)}><option value="">请选择分支</option>{branches.data?.items.filter(x => x !== base).map(x => <option key={x}>{x}</option>)}</select></label></div><Failure error={branches.error} /></>}<label>标题<input required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} /></label><Composer value={body} change={setBody} /><Failure error={action.error} /><div className="collab-actions"><button className="button primary" disabled={action.isPending || (isPull && (!head || base === head || !branches.data?.items.includes(head) || !branches.data.items.includes(base)))}>{action.isPending ? '正在创建…' : isPull ? '提交 PR' : '提交 Issue'}</button><Link className="button secondary" to={`/repo/${repo.id}/${kind}`}>取消</Link></div></form></>;
 }
 function State({ item }: { item: Discussion | PullRequest }) { return <span className={`collab-state ${item.state}`}>{'merged' in item && item.merged ? '已合并' : item.state === 'open' ? '进行中' : '已关闭'}</span>; }
 function DiscussionDetail({ me, repo, kind, number }: DiscussionContext & { number: number }) {

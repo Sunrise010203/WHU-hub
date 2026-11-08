@@ -1,13 +1,13 @@
 .security-checks { margin: 15px 0; min-width: 0; }
-.security-check { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 14px 0; border-bottom: 1px solid #e0e7d9; font-size: 13px; }
+.security-check { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 14px 0; border-bottom: 1px solid var(--edge-e0e7d9, #e0e7d9); font-size: 13px; }
 .security-check > div { min-width: 0; overflow-wrap: anywhere; }
-.security-check small, .security-audit small { display: block; color: #718066; font-size: 11px; line-height: 1.8; }
-.security-check p { margin: 5px 0; color: #617359; }
-.security-check a { color: #477435; text-decoration: underline; }
-.security-state { flex-shrink: 0; background: #eff3e9; color: #596d48; padding: 4px 9px; border-radius: 5px; font-size: 11px; }
-.security-state.success { color: #315727; background: #eaf4e2; }
-.security-state.failure, .security-state.error { color: #8c3e36; background: #fceceb; }
-.security-warning { padding: 12px 15px; border-left: 3px solid #b79e5c; background: #faf6ea; color: #756338; font-size: 12px; line-height: 1.9; overflow-wrap: anywhere; }
+.security-check small, .security-audit small { display: block; color: var(--ink-718066, #718066); font-size: 11px; line-height: 1.8; }
+.security-check p { margin: 5px 0; color: var(--ink-617359, #617359); }
+.security-check a { color: var(--ink-477435, #477435); text-decoration: underline; }
+.security-state { flex-shrink: 0; background: var(--surface-eff3e9, #eff3e9); color: var(--ink-596d48, #596d48); padding: 4px 9px; border-radius: 5px; font-size: 11px; }
+.security-state.success { color: var(--ink-315727, #315727); background: var(--surface-eaf4e2, #eaf4e2); }
+.security-state.failure, .security-state.error { color: var(--ink-8c3e36, #8c3e36); background: var(--surface-fceceb, #fceceb); }
+.security-warning { padding: 12px 15px; border-left: 3px solid var(--edge-b79e5c, #b79e5c); background: var(--surface-faf6ea, #faf6ea); color: var(--ink-756338, #756338); font-size: 12px; line-height: 1.9; overflow-wrap: anywhere; }
 .security-sha { display: block; overflow-wrap: anywhere; font-size: 12px; line-height: 1.9; }
 .security-audit { padding-left: 20px; font-size: 13px; line-height: 1.9; }
 .security-audit li { margin: 15px 0; overflow-wrap: anywhere; }

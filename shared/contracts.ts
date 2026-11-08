@@ -7,6 +7,7 @@ export interface Repository {
   ownerId?: number; fork?: boolean; parentId?: number; archived?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean;
 }
 export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
+export interface RepositoryAccess { available: boolean; commitSha: string; httpUrl?: string; sshUrl?: string; archiveUrl?: string; reason?: string; nativeLoginRequired?: boolean }
 export interface MeResponse { user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string }
 export interface PortalNotification {
   id: number; repoId: number; kind: 'issue' | 'pull'; number: number; title: string;

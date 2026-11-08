@@ -18,6 +18,7 @@ import { operationsRoutes } from './operations';
 import { collaborationRoutes } from './collaboration-routes';
 import { webChangeRoutes } from './web-change-routes';
 import { workspaceRoutes } from './workspace-routes';
+import { repositoryAccessRoutes } from './repository-access';
 import { autoPrRoutes } from './auto-pr-routes';
 import { repositoryArchiveRoutes } from './repository-archive-routes';
 import { refRoutes } from './ref-routes';
@@ -197,6 +198,7 @@ export async function createApp(options: AppOptions = {}) {
     } finally { release(); }
   });
   app.get('/api/portal/v1/repos/:id', async request => adapter.repo(await requireUser(request), repoId(request)));
+  repositoryAccessRoutes(app, adapter, requireUser);
   app.get('/api/portal/v1/repos/:id/tree', async request => {
     const identity = await requireUser(request), query = request.query as Record<string, unknown>;
     return adapter.tree(identity, repoId(request), validRef(query.ref ?? 'main'), validPath(query.path ?? ''));

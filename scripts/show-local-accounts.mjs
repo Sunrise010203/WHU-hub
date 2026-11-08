@@ -11,5 +11,5 @@ if (!fs.existsSync(filename)) {
     const user = data.users?.[login];
     if (user) console.log(`用户名：${user.login}\n密码：${user.password}\n`);
   }
-  console.log('登录入口：http://127.0.0.1:4280\n本窗口不会显示管理员密码或接口密钥。');
+  console.log(`登录入口：http://127.0.0.1:${process.argv.includes('--a04') ? '4484' : '4280'}\n本窗口不会显示管理员密码或接口密钥。`);
 }

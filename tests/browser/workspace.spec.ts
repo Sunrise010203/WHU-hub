@@ -1,9 +1,11 @@
+import { resetLayout } from './ui-helpers';
 import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('林同学');
+  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的项目');
 });
 
 async function dragSeparator(page: Page, label: string, delta: number) {
@@ -30,7 +32,7 @@ test('sidebar width supports dragging, keyboard, persistence and reset', async (
   await handle.dblclick();
   await expect(handle).toHaveAttribute('aria-valuenow', '240');
   await dragSeparator(page, '调整左侧导航宽度', 76);
-  await page.getByRole('button', { name: '重置布局', exact: true }).click();
+  await resetLayout(page);
   await expect(handle).toHaveAttribute('aria-valuenow', '240');
   expect(await page.evaluate(() => localStorage.getItem('luojia:sidebar-width'))).toBeNull();
 });
@@ -48,13 +50,14 @@ test('code directory width persists and keeps reading space during window resize
   expect(await page.locator('.code-main').evaluate(element => element.clientWidth)).toBeGreaterThanOrEqual(360);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(handle).toHaveAttribute('aria-valuenow', '420');
-  await page.getByRole('button', { name: '重置布局', exact: true }).click();
+  await resetLayout(page);
   await expect(handle).toHaveAttribute('aria-valuenow', '240');
   expect(await page.evaluate(() => localStorage.getItem('luojia:tree-width'))).toBeNull();
 });
 
 test('step glass highlight moves through intermediate animation frames', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: '显示协作指引', exact: true }).click();
   await expect(page.locator('.selection-track .sliding-selection')).toHaveAttribute('data-ready', 'true');
   const movement = await page.evaluate(async () => {
     const track = document.querySelector<HTMLElement>('.selection-track')!;
@@ -80,7 +83,7 @@ test('sidebar glass highlight slides between primary and support navigation', as
   const movement = await page.evaluate(async () => {
     const navigation = document.querySelector<HTMLElement>('.sidebar-navigation')!;
     const marker = navigation.querySelector<HTMLElement>('.sliding-selection')!;
-    const destination = navigation.querySelector<HTMLAnchorElement>('a[href="/design"]')!;
+    const destination = navigation.querySelector<HTMLAnchorElement>('a[href="/help"]')!;
     const start = new DOMMatrixReadOnly(getComputedStyle(marker).transform).m42;
     destination.click();
     const samples: number[] = [];
@@ -92,7 +95,7 @@ test('sidebar glass highlight slides between primary and support navigation', as
   });
   expect(movement.samples.some(y => y > movement.start + 2)).toBeTruthy();
   expect(new Set(movement.samples.map(y => Math.round(y))).size).toBeGreaterThan(2);
-  await expect(page.getByRole('link', { name: '设计语言', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: '支持导航' }).getByRole('link', { name: '使用指南', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('workspace fills wide screens without centered side gaps', async ({ page }) => {
@@ -114,7 +117,8 @@ test('mobile step highlight follows the wrapped layout and desktop handles are h
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.getByRole('separator', { name: '调整左侧导航宽度' })).toBeHidden();
-  await page.getByRole('region', { name: '完成你的第一次协作' }).getByRole('button', { name: /审核修改/ }).click();
+  await page.getByRole('button', { name: '显示协作指引', exact: true }).click();
+  await page.getByRole('region', { name: '协作指引' }).getByRole('button', { name: /审核修改/ }).click();
   for (const width of [375, 390]) {
     await page.setViewportSize({ width, height: 812 });
     await expect.poll(async () => page.locator('.selection-track').evaluate(track => {
@@ -128,7 +132,8 @@ test('mobile step highlight follows the wrapped layout and desktop handles are h
 
 test('reduced motion applies selection changes without a long transition', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const guide = page.getByRole('region', { name: '完成你的第一次协作' });
+  await page.getByRole('button', { name: '显示协作指引', exact: true }).click();
+  const guide = page.getByRole('region', { name: '协作指引' });
   await guide.getByRole('button', { name: /上传代码/ }).click();
   await expect(guide.getByRole('heading', { name: '把第一份代码放进去' })).toBeVisible();
   const durations = await guide.locator('.sliding-selection').evaluate(element => getComputedStyle(element).transitionDuration.split(',').map(value => parseFloat(value)));
@@ -136,7 +141,8 @@ test('reduced motion applies selection changes without a long transition', async
 });
 
 test('rapid pane resizing keeps selection backgrounds aligned without stealing focus', async ({ page }) => {
-  const reset = page.getByRole('button', { name: '重置布局', exact: true });
+  await page.getByRole('button', { name: '显示协作指引', exact: true }).click();
+  const reset = page.locator('.workspace-options summary');
   await reset.focus();
   const handle = page.getByRole('separator', { name: '调整左侧导航宽度' });
   const box = (await handle.boundingBox())!;

@@ -3,9 +3,9 @@
 .page-heading p, .section-heading p, .repo-card > p, .repo-owner,
 .repo-meta, .list-description, .file-footer, .code-footnote,
 .sidebar-campus, .sidebar-quote > span, .user-meta small,
-.page-footer, .eyebrow, .section-kicker { color: #586b5e; }
-.visibility, .environment-badge { color: #4e614f; }
-.nav-item, .nav-item svg, .nav-label { color: #5c6c5e; }
+.page-footer, .eyebrow, .section-kicker { color: var(--ink-586b5e, #586b5e); }
+.visibility, .environment-badge { color: var(--ink-4e614f, #4e614f); }
+.nav-item, .nav-item svg, .nav-label { color: var(--ink-5c6c5e, #5c6c5e); }
 .skip-link:focus:not(:focus-visible) { top: -60px; }
 .repo-card > p { font-size: 13px; }
 .repo-meta, .repo-owner, .sidebar-campus { font-size: 11px; }
