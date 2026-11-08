@@ -8,6 +8,7 @@ import CodingAgent from './CodingAgent';
 import CollaborationAssistant from './CollaborationAssistant';
 import AssistantMarkdown from './AssistantMarkdown';
 import WebUpload from './WebUpload';
+import PagesSettings from './PagesSettings';
 import { useDisplayMode } from './DisplayMode';
 import { useNextStep } from './NextStep';
 import { API, request } from './api';
@@ -76,7 +77,7 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
   if (section === 'agent') return <CodingAgent me={me} repo={repo} />;
   if (section === 'settings' || section === 'members') {
     if (!repo.permissions.admin) return <p role="alert">此页面需要项目管理员权限。</p>;
-    return section === 'settings' ? <Settings me={me} repo={repo} /> : <Members me={me} repo={repo} />;
+    return section === 'settings' ? <><nav className="pages-settings-nav" aria-label="项目设置分类"><NavLink to={`/repo/${repo.id}/settings`} end>常规</NavLink><NavLink to={`/repo/${repo.id}/settings/pages`}>Pages</NavLink></nav>{rest === 'pages' ? <PagesSettings me={me} repo={repo} /> : <Settings me={me} repo={repo} />}</> : <Members me={me} repo={repo} />;
   }
   if (section === 'security') return <SecurityPage me={me} repo={repo} />;
   if (section === 'builds') return <><h2>构建日志诊断</h2><p className="collab-notice">打开右上角 AI 助手，提供已有日志或读取 Gitea Actions 日志。此页面不触发构建，不模拟 CI 记录，也不自动修复代码。</p><CollaborationAssistant me={me} repo={repo} /></>;

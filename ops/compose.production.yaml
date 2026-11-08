@@ -24,6 +24,8 @@ services:
       - ${PORTAL_DATA_DIR:?Provide dedicated protected data directory}:/data
     ports:
       - '127.0.0.1:4181:4181'
+      # Optional isolated static listener; never route this into the portal origin.
+      - '127.0.0.1:4182:4182'
     stop_grace_period: 110s
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:4181/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Member, RepoInput, Repository, RepoSettings, TreeEntry, User } from '../shared/contracts';
-import { fileResponse, missing, PortalError, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+import { fileResponse, missing, PortalError, type Identity, type ListOptions, type ProjectSnapshot, type RepositoryAdapter } from './domain';
 import { assertRepositoryVisibility, creationPolicy, scenarioTopic } from './repository-policy';
 
 export const DEMO_USERS: Record<string, User> = {
@@ -42,6 +42,11 @@ export class DemoAdapter implements RepositoryAdapter {
         'package.json': Buffer.from(JSON.stringify({ name, private: true, scripts: { test: 'node --test' } }, null, 2)),
       };
       const mainSha = sha(`${name}:main:1`), developSha = sha(`${name}:develop:2`);
+      if (id === 1) Object.assign(base, {
+        'site/index.html': Buffer.from('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>珞珈校园指南</title><style>body{max-width:760px;margin:70px auto;padding:24px;font:18px/1.8 sans-serif;color:#15372d}h1{color:#115740}</style><h1>我的校园作品</h1><p>这是一个静态站点示例。修改 HTML 后发布新版本。</p><p id="resource-status">正在读取网页资源…</p><script type="module" src="app.js"></script></html>'),
+        'site/app.js': Buffer.from("const data=await fetch(new URL('data.json',import.meta.url)).then(r=>r.json());document.querySelector('#resource-status').textContent=data.message;"),
+        'site/data.json': Buffer.from(JSON.stringify({ message: '网页资源已加载：JavaScript 模块与 JSON 请求正常。' })),
+      });
       this.fixtures.set(id, {
         repo: { id, owner: 'luojia-lab', name, description, visibility: campus ? 'campus' : 'private', language: lang, updatedAt: `2026-10-${25 - index}T08:00:00.000Z`, stars: [28, 16, 0, 42, 35, 19, 24, 7][index], defaultBranch: 'main', htmlUrl: '', topics, permissions: { read: true, write: false, admin: false } },
         members: new Set(members), branches: { main: mainSha, develop: developSha }, files: { [mainSha]: base, [developSha]: { ...base, 'README.md': Buffer.from(readme(name, description) + '\n## 开发分支\n\n这里记录下一阶段的尝试。\n') } },
@@ -87,14 +92,15 @@ export class DemoAdapter implements RepositoryAdapter {
     if (!content) throw missing();
     return fileResponse(path, commit, content, content.byteLength, `/api/portal/v1/repos/${id}/download?commit=${commit}&path=${encodeURIComponent(path)}`);
   }
-  async snapshot(identity: Identity, id: number, commit: string) {
+  async snapshot(identity: Identity, id: number, commit: string): Promise<ProjectSnapshot> {
     const files = this.authorized(identity, id).files[commit];
     if (!files) throw missing();
     const paths = Object.keys(files).sort();
     return {
       entries: paths.slice(0, 1000).map(path => ({ path, name: path.split('/').pop()!, type: 'file' as const, size: files[path].byteLength })),
       truncated: paths.length > 1000,
-      readFile: (path: string) => this.file(identity, id, commit, path)
+      readFile: (path: string) => this.file(identity, id, commit, path),
+      readBytes: (path: string) => this.download(identity, id, commit, path)
     };
   }
   async download(identity: Identity, id: number, commit: string, path: string) {

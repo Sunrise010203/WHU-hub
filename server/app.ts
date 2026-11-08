@@ -33,6 +33,9 @@ import { notificationRoutes } from './notification-routes';
 import { notificationFlag, NOTIFICATION_SCOPES } from './notifications';
 import { organizationRoutes } from './organization-routes';
 import { organizationReadFlag } from './organizations';
+import { campusRoutes, createCampusStore } from './campus-routes';
+import { pagesRoutes } from './pages';
+import { homeAiRoutes } from './home-ai';
 import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 
 export interface Config { mode: 'demo' | 'gitea'; host: string; port: number; portalOrigin: string; giteaUrl: string; clientId: string; clientSecret: string; production: boolean }
@@ -61,7 +64,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return { mode: mode as Config['mode'], host, port, portalOrigin, giteaUrl: mode === 'gitea' ? giteaUrl : '', clientId: env.GITEA_CLIENT_ID || '', clientSecret: env.GITEA_CLIENT_SECRET || '', production };
 }
 interface Session { id: string; csrf: string; expiresAt: number; identity?: Identity; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[] } }
-interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; securityFetch?: typeof fetch; verifierFetch?: typeof fetch; staticRoot?: string | false }
+interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; securityFetch?: typeof fetch; verifierFetch?: typeof fetch; staticRoot?: string | false; pagesListen?: boolean }
 const sessionTTL = 8 * 60 * 60 * 1000;
 const token = () => randomBytes(32).toString('base64url');
 const equal = (a: unknown, b: string) => typeof a === 'string' && Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -79,6 +82,8 @@ export async function createApp(options: AppOptions = {}) {
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false, requestTimeout: 30_000 });
   const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
   const sessions = new Map<string, Session>();
+  const campusStore = createCampusStore(options.env ?? process.env, config.mode);
+  app.addHook('onClose', async () => campusStore.close());
   const aiBudgets = createAiBudget();
   const requestSessions = new WeakMap<FastifyRequest, Session>();
   const cookieName = config.production ? '__Host-luojia_session' : `luojia_session_${config.port}`;
@@ -101,6 +106,11 @@ export async function createApp(options: AppOptions = {}) {
     if (!session.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再访问项目。');
     try { session.identity.user = await adapter.currentUser(session.identity); return session.identity; }
     catch (error) { if (error instanceof PortalError && error.status === 401) session.identity = undefined; throw error; }
+  };
+  const currentUser = async (request: FastifyRequest) => {
+    const identity = await requireUser(request), session = sessionFor(request);
+    if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return identity;
   };
   app.addHook('onRequest', async (request, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer').header('X-Frame-Options', 'DENY');
@@ -172,6 +182,7 @@ export async function createApp(options: AppOptions = {}) {
     await requireUser(request);
     return aiConfig ? { configured: true, providerOrigin: new URL(aiConfig.baseUrl).origin, model: aiConfig.model } : { configured: false };
   });
+  homeAiRoutes(app, { config: aiConfig, budget: aiBudgets, fetcher: options.aiFetch, current: currentUser });
   app.post('/api/portal/v1/repos/:id/assistant', { bodyLimit: 32 * 1024 }, async request => {
     const identity = await requireUser(request), id = repoId(request);
     if (!aiConfig) throw new PortalError(503, 'AI_NOT_CONFIGURED', 'AI 助手尚未配置，请联系管理员设置模型服务。');
@@ -229,6 +240,8 @@ export async function createApp(options: AppOptions = {}) {
     return identity;
   },
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  campusRoutes(app, adapter, campusStore, { env: options.env ?? process.env, mode: config.mode, requireUser: currentUser, access: securityAccess });
+  await pagesRoutes(app, adapter, campusStore, { env: options.env ?? process.env, portalOrigin: config.portalOrigin, production: config.production, listen: options.pagesListen, requireUser: currentUser, access: securityAccess });
   const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); });
   workspaceRoutes(app, adapter, collaboration, { requireUser: async request => {
     const identity = await requireUser(request), session = sessionFor(request);

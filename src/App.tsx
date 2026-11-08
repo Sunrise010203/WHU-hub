@@ -6,6 +6,9 @@ import type { FileResponse, MeResponse, RepoPage, Repository, TreeEntry, TreeRes
 import FileViewer from './FileViewer';
 import RepositoryDownload from './RepositoryDownload';
 import Workbench from './Workbench';
+import HomeAssistant from './HomeAssistant';
+import CampusPage from './Campus';
+import StaticSites from './StaticSites';
 import HelpPage from './HelpPage';
 import { AppearancePicker } from './Appearance';
 import { NextStepProvider, NextStepPreference } from './NextStep';
@@ -63,13 +66,17 @@ function Shell({ me }: { me: MeResponse }) {
     },
   });
   const links = [
+    { to: '/', icon: Home, text: '首页', end: true },
     { to: '/projects', icon: Folder, text: '我的项目', end: false },
+    { to: '/teaching', icon: BookOpen, text: '课程作业', end: false },
+    { to: '/challenges', icon: Code2, text: '揭榜挂帅', end: false },
+    { to: '/sites', icon: LibraryBig, text: '静态网站', end: false },
     { to: '/explore', icon: Globe2, text: '校内分享', end: false },
   ];
   const sectionNames: Record<string, string> = {
-    '/': '我的项目', '/projects': '我的项目', '/explore': '校内分享', '/design': '设计语言', '/help': '使用指南',
+    '/': '首页', '/projects': '我的项目', '/explore': '校内分享', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站',
   };
-  const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames[location.pathname] || '使用指南';
+  const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
 
   return (
     <div className="app-layout" data-display-mode={mode} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties}>
@@ -88,7 +95,7 @@ function Shell({ me }: { me: MeResponse }) {
           <SlidingSelection container={navigation} selectedKey={location.pathname} selector="a[aria-current='page']" />
           <div className="nav-label">你的空间</div>
           <nav aria-label="主要导航">
-            {links.map(({ to, icon: Icon, text }) => { const selected = to === '/projects' ? location.pathname === '/' || location.pathname.startsWith('/projects') : location.pathname.startsWith(to); return <Link key={to} to={to} onClick={() => setMenuOpen(false)} aria-current={selected ? 'page' : undefined} className={'nav-item' + (selected ? ' active' : '')}><Icon size={18} /><span>{text}</span></Link>; })}
+            {links.map(({ to, icon: Icon, text, end }) => { const selected = end ? location.pathname === to : location.pathname.startsWith(to); return <Link key={to} to={to} onClick={() => setMenuOpen(false)} aria-current={selected ? 'page' : undefined} className={'nav-item' + (selected ? ' active' : '')}><Icon size={18} /><span>{text}</span></Link>; })}
           </nav>
           <div className="sidebar-divider" />
           <div className="nav-label">了解与支持</div>
@@ -116,8 +123,11 @@ function Shell({ me }: { me: MeResponse }) {
         </header>
         <main id="main-content" className={location.pathname.startsWith('/repo') ? 'page-content repo-page-content' : 'page-content'}>
           <Routes><Route path="/projects/new" element={<CreateRepository me={me} />} /><Route path="/repo/:id/:section/*" element={<CollaborationPage me={me} />} />
-            <Route path="/" element={<Workbench me={me} />} />
+            <Route path="/" element={<><HomeAssistant key={me.user!.id} me={me} /><Workbench me={me} /></>} />
             <Route path="/projects" element={<Workbench me={me} />} />
+            <Route path="/teaching/*" element={<CampusPage key={`teaching:${me.user!.id}`} me={me} kind="assignment" />} />
+            <Route path="/challenges/*" element={<CampusPage key={`challenges:${me.user!.id}`} me={me} kind="challenge" />} />
+            <Route path="/sites" element={<StaticSites key={me.user!.id} me={me} />} />
             <Route path="/explore" element={<ProjectsPage me={me} scope="campus" />} />
             <Route path="/repo/:id" element={<RepoPageView me={me} />} />
             <Route path="/help" element={<HelpPage me={me} />} />

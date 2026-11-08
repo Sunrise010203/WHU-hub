@@ -158,7 +158,7 @@ export class GiteaAdapter implements RepositoryAdapter {
     const bytes = Buffer.from(data.content, 'base64');
     return fileResponse(path, commit, bytes, Math.max(bytes.byteLength, entry.size, data.size || 0), downloadUrl);
   }
-  async snapshot(identity: Identity, id: number, commit: string) {
+  async snapshot(identity: Identity, id: number, commit: string): Promise<import('./domain').ProjectSnapshot> {
     const repo = await this.repo(identity, id);
     const { data: version } = await this.request<{ sha: string; commit: { tree: { sha: string } } }>(`${this.repoPath(repo)}/git/commits/${validCommit(commit)}`, identity);
     if (version.sha !== commit) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的提交版本。');
@@ -168,6 +168,16 @@ export class GiteaAdapter implements RepositoryAdapter {
     return {
       entries: data.tree.slice(0, 1000).map(entry => ({ path: validPath(entry.path, false), name: entry.path.split('/').pop()!, type: (entry.mode === '120000' ? 'symlink' : entry.type === 'tree' ? 'dir' : entry.type === 'commit' ? 'submodule' : blobs.has(entry.path) ? 'file' : 'symlink') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 })),
       truncated: data.truncated === true || (data.total_count || 0) > data.tree.length || data.tree.length > 1000,
+      readBytes: async (path: string) => {
+        const entry = blobs.get(path);
+        if (!entry) throw missing();
+        if ((entry.size || 0) > MAX_FILE_BYTES) throw new PortalError(413, 'FILE_TOO_LARGE', '静态文件不得超过 1 MiB。');
+        const { data } = await this.request<{ content: string; encoding: string; size: number }>(`${this.repoPath(repo)}/git/blobs/${validCommit(entry.sha)}`, identity);
+        if (data.encoding !== 'base64' || typeof data.content !== 'string') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件内容。');
+        const bytes = Buffer.from(data.content, 'base64');
+        if (bytes.byteLength > MAX_FILE_BYTES || data.size > MAX_FILE_BYTES) throw new PortalError(413, 'FILE_TOO_LARGE', '静态文件不得超过 1 MiB。');
+        return bytes;
+      },
       readFile: async (path: string) => {
         const entry = blobs.get(path);
         if (!entry) throw missing();

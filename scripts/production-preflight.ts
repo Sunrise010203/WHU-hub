@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { loadConfig } from '../server/app';
 import { loadAiConfig } from '../server/ai';
 import { loadAgentConfig } from '../server/agent-routes';
+import { loadPagesConfig } from '../server/pages';
 
 export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name: string; ok: boolean }[] } {
   const checks: { name: string; ok: boolean }[] = [];
@@ -10,6 +11,9 @@ export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name
   const persistent = (path: string | undefined) => !!path && isAbsolute(path) && (() => { const p = relative('/data', path); return !!p && p !== '..' && !p.startsWith(`..${sep}`) && !isAbsolute(p); })();
   check('Production Gitea mode and explicit HTTPS origins/OAuth configuration', () => env.NODE_ENV === 'production' && env.MODE === 'gitea' && loadConfig(env).production && (env.GITEA_CLIENT_SECRET || '').length >= 24);
   check('Portal security database stored under dedicated /data mount', () => persistent(env.SECURITY_DB_PATH));
+  check('Campus snapshots and static releases stored under dedicated /data mount', () => persistent(env.CAMPUS_DB_PATH) && env.CAMPUS_DB_PATH !== env.SECURITY_DB_PATH && env.CAMPUS_DB_PATH !== env.AGENT_DB_PATH);
+  check('Optional static hosting uses an isolated HTTPS origin', () => { loadPagesConfig(env, loadConfig(env).portalOrigin, true); return true; });
+  check('Optional Pages reader token is independent and well-formed', () => !env.PAGES_READ_TOKEN || !!env.PAGES_ORIGIN && env.PAGES_READ_TOKEN.length >= 20 && env.PAGES_READ_TOKEN.length <= 4096 && !/\s/.test(env.PAGES_READ_TOKEN) && ![env.GITEA_CLIENT_SECRET, env.AI_API_KEY, env.METRICS_TOKEN, env.AUTOMATION_TOKEN].includes(env.PAGES_READ_TOKEN));
   check('Independent 32+ character metrics token', () => (env.METRICS_TOKEN || '').length >= 32 && env.METRICS_TOKEN !== env.GITEA_CLIENT_SECRET && env.METRICS_TOKEN !== env.AI_API_KEY);
   check('Explicit maintenance setting', () => ['true', 'false'].includes(env.MAINTENANCE_MODE || ''));
   check('Valid optional AI configuration', () => { loadAiConfig(env); return true; });

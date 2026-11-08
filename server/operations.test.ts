@@ -90,7 +90,9 @@ test('offline SQLite fixture remains queryable after checksum-verified restore',
 test('production preflight reports checks only, fails incomplete config, and never prints secrets', () => {
   const result = preflight({ NODE_ENV: 'production', MODE: 'gitea', GITEA_CLIENT_SECRET: 'super-secret-value' });
   assert.equal(result.ok, false); assert.ok(!JSON.stringify(result).includes('super-secret-value'));
-  const valid = { NODE_ENV: 'production', MODE: 'gitea', PORTAL_ORIGIN: 'https://forge.example.edu', GITEA_URL: 'https://git.example.edu', GITEA_CLIENT_ID: 'id', GITEA_CLIENT_SECRET: 's'.repeat(32), SECURITY_DB_PATH: '/data/security.sqlite', METRICS_TOKEN: 'm'.repeat(40), MAINTENANCE_MODE: 'false', AGENT_ENABLED: 'false', PORTAL_IMAGE: `registry.invalid/portal@sha256:${'a'.repeat(64)}` };
+  const valid = { NODE_ENV: 'production', MODE: 'gitea', PORTAL_ORIGIN: 'https://forge.example.edu', GITEA_URL: 'https://git.example.edu', GITEA_CLIENT_ID: 'id', GITEA_CLIENT_SECRET: 's'.repeat(32), SECURITY_DB_PATH: '/data/security.sqlite', CAMPUS_DB_PATH: '/data/campus.sqlite', METRICS_TOKEN: 'm'.repeat(40), MAINTENANCE_MODE: 'false', AGENT_ENABLED: 'false', PORTAL_IMAGE: `registry.invalid/portal@sha256:${'a'.repeat(64)}` };
   assert.equal(preflight(valid).ok, true);
-  for (const changes of [{ SECURITY_DB_PATH: '/app/public/db' }, { AGENT_ENABLED: 'true' }, { PORTAL_IMAGE: 'portal:latest' }, { METRICS_TOKEN: valid.GITEA_CLIENT_SECRET }]) assert.equal(preflight({ ...valid, ...changes }).ok, false);
+  assert.equal(preflight({ ...valid, PAGES_ORIGIN: 'https://pages.example.edu', PAGES_READ_TOKEN: 'r'.repeat(40) }).ok, true);
+  assert.equal(preflight({ ...valid, PAGES_ORIGIN: 'https://pages.example.edu', PAGES_READ_TOKEN: valid.GITEA_CLIENT_SECRET }).ok, false);
+  for (const changes of [{ SECURITY_DB_PATH: '/app/public/db' }, { CAMPUS_DB_PATH: ':memory:' }, { PAGES_ORIGIN: 'https://forge.example.edu' }, { AGENT_ENABLED: 'true' }, { PORTAL_IMAGE: 'portal:latest' }, { METRICS_TOKEN: valid.GITEA_CLIENT_SECRET }]) assert.equal(preflight({ ...valid, ...changes }).ok, false);
 });

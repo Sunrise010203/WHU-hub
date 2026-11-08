@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test';
 import { appearance } from './ui-helpers';
 test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible(); });
 test('one personal-project destination and separate campus catalogue, search and language metadata', async ({ page }) => {
-  const nav = page.getByRole('navigation', { name: '主要导航' }); await expect(nav.getByRole('link')).toHaveCount(2); await expect(nav.getByRole('link', { name: '工作台' })).toHaveCount(0);
+  const nav = page.getByRole('navigation', { name: '主要导航' });
+  for (const name of ['首页', '我的项目', '课程作业', '揭榜挂帅', '静态网站', '校内分享']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(1);
+  await expect(nav.getByRole('link', { name: '工作台' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '校内分享', exact: true })).toHaveCount(0);
   await expect(page.locator('.repository-light .language').first()).toBeVisible();
   await page.getByRole('searchbox', { name: '搜索项目名称' }).fill('remote-sensing'); await expect(page.locator('.repository-card')).toHaveCount(1);
