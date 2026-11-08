@@ -28,7 +28,13 @@ export function operationsRoutes(app: FastifyInstance, options: { env: NodeJS.Pr
     if (readyCache && readyCache.until > Date.now()) return readyCache.ok;
     if (!pending) pending = (async () => {
       let ok = false;
-      try { const response = await (options.fetcher || fetch)(`${options.giteaUrl}/api/v1/version`, { redirect: 'error', signal: AbortSignal.timeout(2500) }); ok = response.ok; await response.body?.cancel(); } catch { /* public result deliberately omits dependency details */ }
+      try {
+        // Unlike /api/v1/version, Gitea's health endpoint remains public with
+        // REQUIRE_SIGNIN_VIEW. A login page or a reachable 403 is not healthy.
+        const response = await (options.fetcher || fetch)(`${options.giteaUrl}/api/healthz`, { redirect: 'error', signal: AbortSignal.timeout(2500) });
+        if (response.ok) { const health: unknown = await response.json(); ok = !!health && typeof health === 'object' && 'status' in health && health.status === 'pass'; }
+        else await response.body?.cancel();
+      } catch { /* public result deliberately omits dependency details */ }
       readyCache = { until: Date.now() + 5000, ok }; pending = undefined; return ok;
     })();
     return pending;

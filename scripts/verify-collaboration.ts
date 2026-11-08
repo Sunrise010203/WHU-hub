@@ -253,6 +253,10 @@ try {
     let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
     try {
       await portal.listen({ host: '127.0.0.1', port: portalPort });
+      await step('readiness accepts public Gitea health with required sign-in, not an anonymous version probe', async () => {
+        assert.equal((await fetch(`${origin}/api/v1/version`, { redirect: 'error' })).status, 403);
+        const ready = await fetch(`${portalOrigin}/ready`); assert.equal(ready.status, 200); assert.deepEqual(await ready.json(), { status: 'ready' });
+      });
       browser = await chromium.launch({ channel: 'msedge', headless: true });
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
       await page.goto(portalOrigin); await page.getByRole('link', { name: '登录代码平台', exact: true }).click();
@@ -285,6 +289,12 @@ try {
       await page.getByLabel('项目名称', { exact: true }).fill('oauth-browser');
       await page.getByRole('button', { name: '创建项目', exact: true }).click();
       await page.getByLabel('README.md 文件内容').waitFor();
+      await page.getByRole('dialog', { name: '项目已创建', exact: true }).waitFor();
+      await page.getByRole('button', { name: '关闭下一步引导', exact: true }).click();
+      await page.getByRole('dialog', { name: '项目已创建', exact: true }).waitFor({ state: 'detached' });
+      // This legacy workflow uses the detailed Git navigation; lightweight
+      // navigation is exercised separately by verifyDualMode below.
+      await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
       await page.getByRole('link', { name: '问题讨论', exact: true }).click();
       await page.getByRole('link', { name: '新建 Issue', exact: true }).click();
       await page.getByLabel('标题', { exact: true }).fill('OAuth scoped workflow');

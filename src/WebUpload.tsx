@@ -12,7 +12,7 @@ import { useNextStep } from './NextStep';
 import { useOverlayMotion } from './useOverlayMotion';
 
 type Prepared = { baseSha: string; editSha: string; auto: AutoPrState | null; unavailable: string; files: PreviewFile[] };
-type PendingWrite = { kind: 'light' | 'professional' | 'reopen'; branch: string; baseSha: string; editSha: string; time: number };
+type PendingWrite = { kind: 'light' | 'professional' | 'reopen' | 'recover' | 'cycle'; branch: string; baseSha: string; editSha: string; time: number };
 function Difference({ file }: { file: PreviewFile }) {
   return <pre className="upload-diff" tabIndex={0} aria-label={`${file.change.path} 修改差异`}>{lineDiff(file.before, file.change.operation === 'delete' ? '' : file.change.content).map((line, index) => <span key={index} className={line.kind}><span className="diff-prefix" aria-hidden="true">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}</span>{line.text}{'\n'}{line.noNewline && <small className="diff-eof">\ 文件末尾无换行{'\n'}</small>}</span>)}</pre>;
 }
@@ -25,6 +25,7 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   const motion = useOverlayMotion(open), outsidePress = useRef(false);
   const [baseBranch, setBaseBranch] = useState(repo.defaultBranch), [newBranch, setNewBranch] = useState(() => `web/review-${crypto.randomUUID().slice(0, 8)}`);
   const [message, setMessage] = useState(''), [confirmed, setConfirmed] = useState(false), [reopenConfirmed, setReopenConfirmed] = useState(false);
+  const [cycleConfirmed, setCycleConfirmed] = useState(false), [recoverConfirmed, setRecoverConfirmed] = useState(false);
   const [prepared, setPrepared] = useState<Prepared | null>(null), [busy, setBusy] = useState(''), [error, setError] = useState(''), [conflict, setConflict] = useState(false);
   const [result, setResult] = useState<{ change: WebChangeResult; pullNumber?: number } | null>(null);
   const key = `luojia:pending-upload:${me.user!.id}:${repo.id}`;
@@ -67,7 +68,7 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
     document.addEventListener('keydown', handler);
     return () => { if (background) background.inert = !!wasInert; document.body.style.overflow = overflow; document.removeEventListener('keydown', handler); if (previous?.isConnected) previous.focus(); };
   }, [motion.present, canEdit]);
-  const invalidate = () => { setPrepared(null); setConfirmed(false); setResult(null); setError(''); setConflict(false); };
+  const invalidate = () => { setPrepared(null); setConfirmed(false); setReopenConfirmed(false); setCycleConfirmed(false); setRecoverConfirmed(false); setResult(null); setError(''); setConflict(false); };
   const changeFile = (id: string, value: Partial<DraftFile>) => { invalidate(); setFiles(items => items.map(file => file.key === id ? { ...file, ...value } : file)); };
   async function addFiles(selected: File[]) {
     if (lock.current) return;
@@ -87,7 +88,7 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   }
   async function prepare(refresh = false) {
     if (lock.current || pending) return;
-    lock.current = true; setBusy('正在读取固定版本并核对差异…'); setError(''); setConfirmed(false);
+    lock.current = true; setBusy('正在读取固定版本并核对差异…'); setError(''); setConfirmed(false); setReopenConfirmed(false); setCycleConfirmed(false); setRecoverConfirmed(false); setPrepared(null);
     try {
       let auto: AutoPrState | null = null, unavailable = '';
       if (workflow === 'light') {
@@ -95,8 +96,9 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
         catch (failure) { if (failure instanceof ApiFailure && failure.code === 'AUTO_PR_DISABLED') unavailable = failure.message; else throw failure; }
       }
       const base = await readSnapshot(repo, baseBranch);
-      const edit = auto?.draftSha ? await readSnapshot(repo, auto.draftSha) : base;
-      let next = await previewFiles(repo, edit.sha, edit.entries, files);
+      // A merged review starts from today's base, not the historical draft.
+      const edit = auto?.draftSha && !(auto.state === 'closed' && auto.pull?.merged) ? await readSnapshot(repo, auto.draftSha) : base;
+      let next = files.length ? await previewFiles(repo, edit.sha, edit.entries, files) : [];
       if (refresh && prepared) next = next.map(file => ({ ...file, conflict: prepared.files.find(old => old.key === file.key)?.before !== file.before || prepared.files.find(old => old.key === file.key)?.change.operation !== file.change.operation }));
       setPrepared({ baseSha: base.sha, editSha: edit.sha, auto, unavailable, files: next }); setConflict(false);
     } catch (failure) { setError(failure instanceof Error ? failure.message : '无法读取基线'); }
@@ -108,7 +110,7 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
     const uncertain = !(failure instanceof ApiFailure) || failure.status >= 500 && !disabledBeforeWrite || /UNKNOWN|UNCERTAIN/.test(code) || ['BRANCH_EXISTS', 'WRITE_CONFLICT'].includes(code);
     if (!uncertain) remember(null);
     setError((uncertain ? '结果待核对：请检查原分支与审核，不要重复提交。\n' : '') + (failure instanceof Error ? failure.message : '连接中断'));
-    if (failure instanceof ApiFailure && ['STALE_BASE', 'STALE_DRAFT'].includes(code)) { setConflict(true); setConfirmed(false); }
+    if (failure instanceof ApiFailure && ['STALE_BASE', 'STALE_DRAFT', 'AUTO_PR_CHANGED', 'AUTO_PR_RECOVERY_REQUIRED'].includes(code)) { setConflict(true); setConfirmed(false); setReopenConfirmed(false); setCycleConfirmed(false); setRecoverConfirmed(false); }
     if (failure instanceof ApiFailure && [401, 403, 404].includes(failure.status)) setConfirmed(false);
   }
   async function submit() {
@@ -116,11 +118,11 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
     lock.current = true; setBusy('正在提交，请勿重复操作…'); setError('');
     try {
       let completedPull: number | undefined;
-      remember({ kind: workflow === 'light' ? 'light' : 'professional', branch: workflow === 'light' ? prepared.auto!.branch : newBranch, baseSha: prepared.baseSha, editSha: prepared.editSha, time: Date.now() });
+      remember({ kind: workflow === 'light' ? (isCycle ? 'cycle' : 'light') : 'professional', branch: workflow === 'light' ? prepared.auto!.branch : newBranch, baseSha: prepared.baseSha, editSha: prepared.editSha, time: Date.now() });
       const common = { baseBranch, baseSha: prepared.baseSha, message: message.trim(), files: prepared.files.map(file => file.change) };
       const options = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify(body) });
       if (workflow === 'light') {
-        const value = await request<AutoPrResult>(`${API}/repos/${repo.id}/auto-pr`, undefined, options({ ...common, draftSha: prepared.auto!.draftSha }));
+        const value = await request<AutoPrResult>(`${API}/repos/${repo.id}/auto-pr${isCycle ? '/cycle' : ''}`, undefined, options({ ...common, draftSha: prepared.auto!.draftSha, ...(isCycle ? { number: prepared.auto!.pull!.number, confirm: true } : {}) }));
         if (!value.change?.commitSha || value.pull?.headSha !== value.change.commitSha) throw Error('返回结果不完整，请核对原审核。');
         setResult({ change: value.change, pullNumber: value.pull.number });
         completedPull = value.pull.number;
@@ -150,13 +152,27 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
     finally { lock.current = false; setBusy(''); }
   }
   async function reopen() {
-    if (!prepared?.auto?.pull || !prepared.auto.draftSha || !reopenConfirmed || lock.current || pending) return;
+    if (!prepared?.auto?.pull || prepared.auto.state !== 'closed' || prepared.auto.pull.merged || !prepared.auto.draftSha || !reopenConfirmed || me.mode !== 'gitea' || conflict || lock.current || pending) return;
     lock.current = true; setBusy('正在重新打开原审核…'); setError('');
     try {
       remember({ kind: 'reopen', branch: prepared.auto.branch, baseSha: prepared.baseSha, editSha: prepared.auto.draftSha, time: Date.now() });
       const state = await request<AutoPrState>(`${API}/repos/${repo.id}/auto-pr/reopen`, undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ number: prepared.auto.pull.number, baseBranch, baseSha: prepared.baseSha, draftSha: prepared.auto.draftSha, confirm: true }) });
       if (state.state !== 'open' || state.pull?.number !== prepared.auto.pull.number || state.draftSha !== prepared.auto.draftSha) throw Error('重新打开结果待核对。');
       remember(null); setPrepared(null); setConfirmed(false); setReopenConfirmed(false); setNotes(['原审核已重新打开。请重新核对差异，再单独提交上传。']);
+    } catch (failure) { writeFailure(failure); }
+    finally { lock.current = false; setBusy(''); }
+  }
+  async function recover() {
+    if (!prepared?.auto || prepared.auto.state !== 'orphaned' || prepared.auto.pull || !prepared.auto.draftSha || !recoverConfirmed || !validMessage || me.mode !== 'gitea' || conflict || lock.current || pending) return;
+    lock.current = true; setBusy('正在为现有草稿恢复审核…'); setError('');
+    try {
+      const draft = prepared.auto.draftSha;
+      remember({ kind: 'recover', branch: prepared.auto.branch, baseSha: prepared.baseSha, editSha: draft, time: Date.now() });
+      const state = await request<AutoPrState>(`${API}/repos/${repo.id}/auto-pr/recover`, undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ baseBranch, baseSha: prepared.baseSha, draftSha: draft, title: message.trim(), confirm: true }) });
+      if (state.state !== 'open' || !state.pull?.number || state.pull.headSha !== draft || state.draftSha !== draft || state.branch !== prepared.auto.branch) throw Error('恢复审核结果待核对。');
+      remember(null); setPrepared(null); setConfirmed(false); setRecoverConfirmed(false);
+      setNotes([`现有草稿的审核 #${state.pull.number} 已恢复。本页文件尚未上传，已保留；请重新核对差异后再单独提交。`]);
+      for (const name of ['repos', 'workspace', 'repo', 'collaboration']) void client.invalidateQueries({ queryKey: [name] });
     } catch (failure) { writeFailure(failure); }
     finally { lock.current = false; setBusy(''); }
   }
@@ -167,8 +183,10 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   }
   if (!repo.permissions.write || repo.archived || repo.empty) return <p role="alert">{repo.archived ? '归档项目不能网页修改。' : repo.empty ? '空仓库请先在协作空间初始化，再使用网页修改。' : '上传和网页修改需要项目写入权限。'}</p>;
   const auto = prepared?.auto;
+  const isCycle = workflow === 'light' && auto?.state === 'closed' && !!auto.pull?.merged;
+  const validMessage = message.trim().length > 0 && message.length <= (workflow === 'light' ? 200 : 500) && !/[\r\n\x00-\x1f\x7f]/.test(message);
   const stage = result ? 3 : conflict || prepared?.files.some(file => file.conflict) ? 1 : prepared ? 2 : files.length ? 1 : 0;
-  const canSubmit = !!prepared && !prepared.unavailable && prepared.files.length > 0 && confirmed && message.trim().length > 0 && !/[\r\n\x00-\x1f\x7f]/.test(message) && !pending && !conflict && !prepared.files.some(file => file.conflict) && me.mode === 'gitea' && (workflow === 'professional' || !!auto && auto.state !== 'closed' && auto.state !== 'orphaned' && (auto.state !== 'open' || auto.appendSupported));
+  const canSubmit = !!prepared && !prepared.unavailable && prepared.files.length > 0 && confirmed && validMessage && !pending && !conflict && !prepared.files.some(file => file.conflict) && me.mode === 'gitea' && (workflow === 'professional' || !!auto && (isCycle ? cycleConfirmed : auto.state !== 'closed' && auto.state !== 'orphaned' && (auto.state !== 'open' || auto.appendSupported)));
   return <>
     <div className="upload-page-summary"><h2>网页修改</h2><p>本次草稿使用{workflow === 'light' ? '轻量模式，提交到自动审核。' : '专业模式，提交到独立新分支。'}切换顶栏模式不会改变这份草稿的目标。</p><button className="button primary" onClick={() => setOpen(true)}>继续编辑文件</button> <button className="button secondary" disabled={!!pending || !!busy} onClick={newDraft}>按当前模式新建草稿</button></div>
     {motion.present && createPortal(<div className="upload-overlay overlay-motion" data-state={motion.state} onPointerDown={event => { outsidePress.current = event.target === event.currentTarget; }} onClick={event => { if (event.target === event.currentTarget && outsidePress.current && !current.current.submitting) setOpen(false); outsidePress.current = false; }}><section className="upload-drawer overlay-slide-right" role="dialog" aria-modal="true" aria-labelledby="upload-title"><header className="upload-heading"><div><h2 id="upload-title">上传与网页修改</h2><p><code>{repo.owner}/{repo.name}</code> · {workflow === 'light' ? '轻量模式' : '专业 Git'}</p></div><button className="icon-button" ref={close} disabled={!!busy} onClick={() => setOpen(false)} aria-label="收起上传面板"><X size={20} /></button></header>
@@ -181,15 +199,15 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
           <div className="upload-file-actions"><button type="button" className="text-link" onClick={() => { if (files.length >= 8) { setError('一次最多 8 个文件。'); return; } invalidate(); setFiles(items => [...items, { key: crypto.randomUUID(), path: '', content: '', remove: false, editing: true }]); }}><FilePlus2 size={15} />新增文本文件</button><button type="button" className="text-link" onClick={() => { if (files.length >= 8) { setError('一次最多 8 个文件。'); return; } invalidate(); setFiles(items => [...items, { key: crypto.randomUUID(), path: '', content: '', remove: true }]); }}>添加删除项</button><span>{files.length}/8 个文件</span></div>
           {files.map((file, index) => <section className="upload-file" key={file.key}><div className="upload-file-path"><label>文件路径 {index + 1}<input value={file.path} placeholder="例如：src/main.py" onChange={event => changeFile(file.key, { path: event.target.value })} /></label><button type="button" className="text-link" aria-label={`移除文件 ${index + 1}`} onClick={() => { invalidate(); setFiles(items => items.filter(item => item.key !== file.key)); }}>移除</button></div>{file.remove ? <p className="upload-delete">将删除此文件；提交前会读取现有内容供你核对。</p> : <details className="upload-editor" open={workflow === 'professional' || file.editing ? true : undefined}><summary>查看或编辑文件内容</summary><label>文件内容 {index + 1}<textarea aria-label={`文件内容 ${index + 1}`} rows={5} value={file.content} spellCheck={false} onChange={event => changeFile(file.key, { content: event.target.value })} /><small>{bytes(file.content).toLocaleString()} 字节</small></label></details>}</section>)}
           <div className={workflow === 'light' ? 'upload-target upload-target-hidden' : 'upload-target'} hidden={workflow === 'light'}><label>基线分支<input readOnly={workflow === 'light'} value={baseBranch} onChange={event => { invalidate(); setBaseBranch(event.target.value); }} /></label>{workflow === 'professional' && <label>新分支名称<input value={newBranch} onChange={event => { invalidate(); setNewBranch(event.target.value); }} /></label>}</div>
-          <>{workflow === 'light' && files.length > 0 && <p className="upload-next-hint" role="status">文件已准备好。下一步填写说明，点击“核对文件差异”。</p>}</><label>提交说明<input value={message} maxLength={workflow === 'light' ? 200 : 500} onChange={event => { setMessage(event.target.value); setConfirmed(false); }} placeholder="简要说明这次修改" /></label>
-          <button className="button secondary" type="button" onClick={() => void prepare(false)} disabled={!files.length || conflict}>核对文件差异<ChevronRight size={15} /></button>
+          <>{workflow === 'light' && files.length > 0 && <p className="upload-next-hint" role="status">文件已准备好。下一步填写说明，点击“核对文件差异”。</p>}</><label>提交说明<input value={message} maxLength={workflow === 'light' ? 200 : 500} onChange={event => { setMessage(event.target.value); setConfirmed(false); setCycleConfirmed(false); setRecoverConfirmed(false); }} placeholder="简要说明这次修改" /></label>
+          <button className="button secondary" type="button" onClick={() => void prepare(false)} disabled={!files.length || conflict}>核对文件差异<ChevronRight size={15} /></button>{workflow === 'light' && !files.length && <button className="button secondary" type="button" onClick={() => void prepare(false)} disabled={conflict}>核对自动审核状态</button>}
         </fieldset>}
         {notes.length > 0 && <details className="upload-notes" open><summary>文件处理提示（{notes.length}）</summary><ul>{notes.map((note, index) => <li key={index}>{note}</li>)}</ul></details>}
         {error && <p className="upload-warning" role="alert">{error}</p>}{busy && <p role="status">{busy}</p>}
         {conflict && !pending && <button className="button secondary" disabled={!!busy} onClick={() => void prepare(true)}>读取最新版本并重新核对</button>}
-        {prepared && !result && <section className="upload-preview"><h3>提交前核对</h3>{workflow === 'professional' && <div className="upload-branch-flow" aria-label="提交分支流向"><span><small>基线</small><code>{baseBranch}</code></span><ChevronRight size={20} aria-hidden="true" /><span><small>本次提交的独立分支</small><code>{newBranch}</code></span><strong>待创建 PR</strong></div>}<details className="upload-version" open={workflow === 'professional' ? true : undefined}><summary>查看提交版本</summary><p className="upload-sha"><code>{baseBranch}</code> · <code>{prepared.baseSha}</code>{prepared.editSha !== prepared.baseSha && <><br />草稿版本 <code>{prepared.editSha}</code></>}</p></details>{prepared.unavailable && <p className="collab-notice">{prepared.unavailable}。差异预览仍可使用。</p>}{auto?.state === 'open' && <p className="collab-notice">追加到原审核 #{auto.pull?.number}，不创建新审核。{!auto.appendSupported && '当前环境不支持安全追加，请进入协作空间处理。'}</p>}{auto?.state === 'orphaned' && <p className="upload-warning">自动分支与审核状态不完整，请进入协作空间核对；不会重建或覆盖分支。</p>}{auto?.state === 'closed' && <section className="upload-warning"><p>{auto.pull?.merged ? '原审核已合并，当前不支持自动开始下一轮，请使用专业模式的新草稿或协作空间。' : '原审核已关闭，上传不会自动重新打开它。'}</p>{auto.pull && !auto.pull.merged && auto.draftSha && <><label className="upload-check"><input type="checkbox" checked={reopenConfirmed} disabled={!!pending || !!busy} onChange={event => setReopenConfirmed(event.target.checked)} />确认仅重新打开原审核 #{auto.pull.number}，不上传文件</label><button className="button secondary" disabled={!reopenConfirmed || !!pending || !!busy} onClick={() => void reopen()}>重新打开原审核</button></>}</section>}
+        {prepared && !result && <section className="upload-preview"><h3>提交前核对</h3>{workflow === 'professional' && <div className="upload-branch-flow" aria-label="提交分支流向"><span><small>基线</small><code>{baseBranch}</code></span><ChevronRight size={20} aria-hidden="true" /><span><small>本次提交的独立分支</small><code>{newBranch}</code></span><strong>待创建 PR</strong></div>}<details className="upload-version" open={workflow === 'professional' ? true : undefined}><summary>查看提交版本</summary><p className="upload-sha"><code>{baseBranch}</code> · <code>{prepared.baseSha}</code>{prepared.editSha !== prepared.baseSha && <><br />草稿版本 <code>{prepared.editSha}</code></>}</p></details>{prepared.unavailable && <p className="collab-notice">{prepared.unavailable}。差异预览仍可使用。</p>}{auto?.state === 'open' && <p className="collab-notice">追加到原审核 #{auto.pull?.number}，不创建新审核。{!auto.appendSupported && '当前环境不支持安全追加，请进入协作空间处理。'}</p>}{auto?.state === 'orphaned' && <section className="upload-warning"><p>自动分支存在但审核状态不完整。恢复操作只为现有草稿创建审核，不上传本页文件、不修改或覆盖分支。</p>{auto.draftSha && !auto.pull ? <><label className="upload-check"><input type="checkbox" checked={recoverConfirmed} disabled={!!pending || !!busy || conflict || me.mode !== 'gitea'} onChange={event => setRecoverConfirmed(event.target.checked)} />确认仅为现有草稿创建审核，不上传本页文件</label><button className="button secondary" disabled={!recoverConfirmed || !validMessage || !!pending || !!busy || conflict || me.mode !== 'gitea'} onClick={() => void recover()}>为现有草稿恢复审核</button><small>使用提交说明作为恢复审核的标题；恢复后需重新核对文件差异。</small></> : <p>此状态不能安全自动恢复，请进入协作空间核对历史审核和分支。</p>}</section>}{auto?.state === 'closed' && <section className="upload-warning"><p>{auto.pull?.merged ? '原审核已合并。本次差异以最新主分支为基线；开始下一轮将创建新提交和新审核，不重新打开旧审核。需要服务端启用安全 Git 写入，未启用时会明确拒绝。' : '原审核已关闭，上传不会自动重新打开它。'}</p>{isCycle && <label className="upload-check"><input type="checkbox" checked={cycleConfirmed} disabled={!!pending || !!busy || conflict || me.mode !== 'gitea'} onChange={event => setCycleConfirmed(event.target.checked)} />确认原审核 #{auto.pull!.number} 已合并，基于最新主分支开始下一轮并创建新审核</label>}{auto.pull && !auto.pull.merged && auto.draftSha && <><label className="upload-check"><input type="checkbox" checked={reopenConfirmed} disabled={!!pending || !!busy || conflict || me.mode !== 'gitea'} onChange={event => setReopenConfirmed(event.target.checked)} />确认仅重新打开原审核 #{auto.pull.number}，不上传文件</label><button className="button secondary" disabled={!reopenConfirmed || !!pending || !!busy || conflict || me.mode !== 'gitea'} onClick={() => void reopen()}>重新打开原审核</button></>}</section>}
           {prepared.files.map(file => <article key={file.key} className="upload-preview-file"><h4><code>{file.change.path}</code><span>{({ create: '新增', update: '修改', delete: '删除' })[file.change.operation]}</span></h4>{file.conflict && <div className="upload-conflict"><p>该文件的现有版本已变化，请明确选择；选完后仍需重新确认提交。</p><button className="button secondary" disabled={!!pending || !!busy} onClick={() => { setFiles(items => items.filter(item => item.key !== file.key)); setPrepared(value => value ? { ...value, files: value.files.filter(item => item.key !== file.key) } : null); setConfirmed(false); }}>保留现有版本</button><button className="button secondary" disabled={!!pending || !!busy} onClick={() => { setPrepared(value => value ? { ...value, files: value.files.map(item => item.key === file.key ? { ...item, conflict: false } : item) } : null); setConfirmed(false); }}>采用本次上传</button></div>}<Difference file={file} /></article>)}
-          <label className="upload-check"><input type="checkbox" checked={confirmed} disabled={!!busy || !!pending || conflict || !prepared.files.length || prepared.files.some(file => file.conflict)} onChange={event => setConfirmed(event.target.checked)} />我已核对以上文件、差异及目标版本，确认提交{workflow === 'light' ? '审核' : '到新分支'}</label><button className="button primary" disabled={!canSubmit || !!busy || !prepared.files.length || !!result} onClick={() => void submit()}>{workflow === 'light' ? '上传代码并提交审核' : '提交到新分支'}</button>
+          <label className="upload-check"><input type="checkbox" checked={confirmed} disabled={!!busy || !!pending || conflict || !prepared.files.length || prepared.files.some(file => file.conflict)} onChange={event => setConfirmed(event.target.checked)} />我已核对以上文件、差异及目标版本，确认提交{workflow === 'light' ? '审核' : '到新分支'}</label><button className="button primary" disabled={!canSubmit || !!busy || !prepared.files.length || !!result} onClick={() => void submit()}>{workflow === 'light' ? (isCycle ? '开始下一轮并提交审核' : '上传代码并提交审核') : '提交到新分支'}</button>
         </section>}
         {result && <section className="upload-success" role="status"><h3>提交已完成</h3><p><code>{result.change.branch}</code> · <code>{result.change.commitSha}</code></p><Link className="button primary" to={result.pullNumber ? `/repo/${repo.id}/pulls/${result.pullNumber}` : `/repo/${repo.id}/pulls/new?${new URLSearchParams({ base: baseBranch, head: result.change.branch, title: message })}`}>{result.pullNumber ? `查看审核 #${result.pullNumber}` : '继续创建修改审核'}</Link><Link className="text-link" to={`/repo/${repo.id}?ref=${result.change.commitSha}`}>查看本次代码</Link></section>}
       </div></section></div>, document.body)}

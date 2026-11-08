@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Code2, GitCommitHorizontal, GitPullRequest, MessageSquare, ShieldCheck, Upload, Users } from 'lucide-react';
-import type { Comment, Commit, DiffResponse, Discussion, MeResponse, Member, PageResult, PullRequest, RepoInput, Repository, RepoSettings, Review, MergeGate } from '../shared/contracts';
+import type { Comment, Commit, DiffResponse, Discussion, ForkPullDiff, ForkPullReviews, MeResponse, Member, PageResult, PullRequest, RepoInput, Repository, RepoSettings, Review, MergeGate } from '../shared/contracts';
 import SecurityPage, { PullChecks } from './Security';
 import CodingAgent from './CodingAgent';
 import CollaborationAssistant from './CollaborationAssistant';
@@ -130,14 +130,24 @@ function DiscussionDetail({ me, repo, kind, number }: DiscussionContext & { numb
   const action = useWrite<{ state: string }>(me, path, 'PATCH');
   if (data.isPending) return <Wait />;
   if (data.error) return <Failure error={data.error} />;
-  const item = data.data, pr = 'headSha' in item ? item : null;
-  return <><CollaborationAssistant key={`${item.number}:${item.updatedAt}:${pr?.headSha}:${pr?.baseSha}`} me={me} repo={repo} item={item} /><Link className="back-link" to={`/repo/${repo.id}/${kind}`}>← 返回列表</Link><div className="collab-toolbar"><h2>{item.title} <span className="muted">#{item.number}</span></h2><State item={item} /></div><p className="muted">{item.author.name} · {stamp(item.createdAt)}</p>{pr && <p className="collab-notice"><strong>{pr.head}</strong> → <strong>{pr.base}</strong> · <code>{pr.headSha.slice(0, 12)}</code></p>}<article className="collab-card"><Markdown>{item.body}</Markdown></article>{(!pr?.merged && (repo.permissions.write || item.author.id === me.user!.id)) && <div className="collab-actions"><button className="button secondary" disabled={action.isPending} onClick={() => action.mutate({ state: item.state === 'open' ? 'closed' : 'open' })}>{item.state === 'open' ? '关闭' : '重新打开'}{pr ? ' PR' : ' Issue'}</button><Failure error={action.error} /></div>}<Comments me={me} path={path} />{pr && <PullTools key={`${pr.headSha}:${pr.baseSha}:${pr.state}:${pr.merged}`} me={me} repo={repo} pr={pr} />}</>;
+  const item = data.data, pr = 'headSha' in item ? item : null, fork = !!pr && pr.headRepoId !== pr.baseRepoId;
+  return <>{!fork && <CollaborationAssistant key={`${item.number}:${item.updatedAt}:${pr?.headSha}:${pr?.baseSha}`} me={me} repo={repo} item={item} />}<Link className="back-link" to={`/repo/${repo.id}/${kind}`}>← 返回列表</Link><div className="collab-toolbar"><h2>{item.title} <span className="muted">#{item.number}</span></h2><State item={item} /></div><p className="muted">{item.author.name} · {stamp(item.createdAt)}</p>{pr && <p className="collab-notice"><strong>{pr.head}</strong> → <strong>{pr.base}</strong> · <code>{pr.headSha.slice(0, 12)}</code></p>}<article className="collab-card"><Markdown>{item.body}</Markdown></article>{(!fork && !pr?.merged && (repo.permissions.write || item.author.id === me.user!.id)) && <div className="collab-actions"><button className="button secondary" disabled={action.isPending} onClick={() => action.mutate({ state: item.state === 'open' ? 'closed' : 'open' })}>{item.state === 'open' ? '关闭' : '重新打开'}{pr ? ' PR' : ' Issue'}</button><Failure error={action.error} /></div>}<Comments me={me} path={path} />{pr && (fork ? <ForkPullTools key={`${pr.headRepoId}:${pr.headSha}:${pr.baseSha}:${pr.state}:${pr.merged}`} me={me} repo={repo} pr={pr} /> : <PullTools key={`${pr.headSha}:${pr.baseSha}:${pr.state}:${pr.merged}`} me={me} repo={repo} pr={pr} />)}</>;
 }
 function Comments({ me, path }: { me: MeResponse; path: string }) {
   const [page, setPage] = useState(1), [body, setBody] = useState('');
   const data = useRead<PageResult<Comment>>(me, `${path}/comments?page=${page}`);
   const action = useWrite<{ body: string }>(me, `${path}/comments`, 'POST', () => setBody(''));
   return <section className="collab-section"><h3>讨论</h3>{data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-comments">{data.data.items.map(item => <article className="collab-card" key={item.id}><header>{item.author.name} <small>{stamp(item.createdAt)}</small></header><Markdown>{item.body}</Markdown></article>)}{!data.data.items.length && <p className="muted">暂无评论，来分享你的想法。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={setPage} /></>}<form className="collab-form wide" onSubmit={e => { e.preventDefault(); action.mutate({ body }); }}><Composer label="评论内容" value={body} change={setBody} /><Failure error={action.error} /><button className="button primary" disabled={action.isPending || !body.trim()}>发表评论</button></form></section>;
+}
+function ForkPullTools({ me, repo, pr }: Context & { pr: PullRequest }) {
+  const [page, setPage] = useState(1), supported = pr.state === 'open' && !pr.merged;
+  const path = `/repos/${repo.id}/pulls/${pr.number}`, pinned = new URLSearchParams({ headRepoId: String(pr.headRepoId), base: pr.baseSha, head: pr.headSha });
+  const diff = useRead<ForkPullDiff>(me, `${path}/fork-diff?${pinned}`, supported);
+  const reviews = useRead<ForkPullReviews>(me, `${path}/fork-reviews?${pinned}&page=${page}`, supported);
+  return <><p className="collab-notice">跨 Fork 审核为只读模式：来源仓库 #{pr.headRepoId} → 目标仓库 #{pr.baseRepoId}。普通讨论仍可使用；审核提交、合并、状态修改和 AI 分析暂不支持。审核记录不代表当前版本已获有效批准。</p>{!supported ? <p className="collab-notice">跨 Fork 差异与审核读取仅支持进行中的直接 Fork PR，已关闭或已合并的记录请在协作空间核对。</p> : <>
+    <section className="collab-section"><h3>文件差异</h3><p className="muted">固定版本的三点比较（three-dot）。目标 <code>{pr.baseSha}</code> · 来源 <code>{pr.headSha}</code></p>{diff.isPending ? <Wait /> : diff.error ? <Failure error={diff.error} /> : diff.data.text ? <pre className="collab-diff" tabIndex={0} aria-label="PR 文件差异">{diff.data.text}</pre> : <p>无可显示的文本差异。</p>}</section>
+    <section className="collab-section"><h3>审核记录</h3>{reviews.isPending ? <Wait /> : reviews.error ? <Failure error={reviews.error} /> : <>{reviews.data.items.map(item => <article className="collab-card" key={item.id}><header>{item.author.name} · {({ APPROVED: '批准记录', REQUEST_CHANGES: '请求修改', COMMENT: '评论' })[item.state]}<small> · {stamp(item.submittedAt)} · <code>{item.commitSha.slice(0, 12)}</code>{item.dismissed && ' · 已撤销'}{(item.stale || !item.headMatches) && ' · 旧版本／非当前来源版本'}{item.official && ' · 正式审核记录'}</small></header><Markdown>{item.body}</Markdown></article>)}{!reviews.data.items.length && <p className="muted">暂无审核记录。</p>}<Pages page={page} hasMore={reviews.data.hasMore} change={setPage} /></>}</section>
+  </>}</>;
 }
 function PullTools({ me, repo, pr }: Context & { pr: PullRequest }) {
   const path = `/repos/${repo.id}/pulls/${pr.number}`, [event, setEvent] = useState('COMMENT'), [body, setBody] = useState(''), [reviewPage, setReviewPage] = useState(1), [method, setMethod] = useState('merge'), [confirm, setConfirm] = useState(false);

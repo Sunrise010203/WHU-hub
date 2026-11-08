@@ -8,6 +8,30 @@ import { createApp } from './app';
 import { createBackup, restoreBackup } from '../scripts/offline-backup';
 import { preflight } from '../scripts/production-preflight';
 
+test('readiness uses the public health check even when version requires sign-in, sharing one in-flight check', async t => {
+  const calls: string[] = [];
+  const app = await createApp({ env: { MODE: 'gitea', GITEA_URL: 'https://git.invalid', GITEA_CLIENT_ID: 'fake', GITEA_CLIENT_SECRET: 'fake' }, fetch: async (url, init) => {
+    calls.push(String(url));
+    assert.equal(init?.redirect, 'error'); assert.ok(init?.signal);
+    assert.equal(init?.headers, undefined);
+    return String(url).endsWith('/api/healthz') ? Response.json({ status: 'pass', checks: { 'database:ping': [{ status: 'pass' }] } }) : Response.json({ message: 'Only signed in user is allowed' }, { status: 403 });
+  }, staticRoot: false }); t.after(() => app.close());
+  const replies = await Promise.all([app.inject('/ready'), app.inject('/ready')]);
+  for (const reply of replies) { assert.equal(reply.statusCode, 200); assert.deepEqual(reply.json(), { status: 'ready' }); }
+  assert.deepEqual(calls, ['https://git.invalid/api/healthz']);
+});
+
+for (const [label, response] of [
+  ['failed check', () => Response.json({ status: 'fail' })],
+  ['login HTML', () => new Response('<html>sign in</html>')],
+  ['unrelated JSON', () => Response.json({ version: '28.2.0' })],
+  ['non-OK health', () => Response.json({ status: 'pass' }, { status: 503 })],
+  ['redirect', () => new Response(null, { status: 302, headers: { location: '/user/login' } })],
+] as const) test(`readiness never treats ${label} as healthy`, async t => {
+  const app = await createApp({ env: { MODE: 'gitea', GITEA_URL: 'https://git.invalid', GITEA_CLIENT_ID: 'fake', GITEA_CLIENT_SECRET: 'fake' }, fetch: async () => response(), staticRoot: false }); t.after(() => app.close());
+  assert.equal((await app.inject('/ready')).statusCode, 503);
+});
+
 test('liveness is separate from bounded Gitea readiness; private metrics omit URLs, user ids and tokens', async t => {
   let calls = 0;
   const app = await createApp({ env: { MODE: 'gitea', GITEA_URL: 'https://git.invalid', GITEA_CLIENT_ID: 'fake', GITEA_CLIENT_SECRET: 'fake', METRICS_TOKEN: 'm'.repeat(40) }, fetch: async () => { calls++; throw new Error('internal-secret-host-error'); }, staticRoot: false }); t.after(() => app.close());

@@ -21,7 +21,7 @@
 ## 3. 探针、监控和维护
 
 - `/health`：轻量进程存活，不查询依赖。
-- `/ready`：维护模式返回 503；Gitea 模式固定请求其 `/api/v1/version`（2.5 秒上限、5 秒缓存、并发合并）。只暴露 ready/not-ready，不暴露内部 URL/错误。它不是用户 OAuth、模型和沙箱端到端检测。
+- `/ready`：维护模式返回 503；Gitea 模式固定请求其 `/api/healthz` 并验证健康状态为 `pass`（兼容强制登录配置；2.5 秒上限、5 秒缓存、并发合并）。只暴露 ready/not-ready，不暴露内部 URL/错误。它不是用户 OAuth、模型和沙箱端到端检测。
 - `/metrics`：需 `Authorization: Bearer METRICS_TOKEN`，未配置或错误 token 返回 404。Prometheus 文本含 uptime、维护标记、按 HTTP 方法/路由**模板**/状态类别计数与耗时累计；不把用户、仓库 ID、原始 URL、查询参数或 token 当作标签。无磁盘/数据库/安全队列/模型用量指标，需运维额外采集。
 - `ops/prometheus.example.yaml` 与 `ops/alerts.example.yaml` 是私网监控和告警规则样例，不会自动创建通知或监控服务。公网 Caddy 示例主动隐藏 `/metrics`；私网采集 token 从受保护文件读取。
 - `MAINTENANCE_MODE=true` 重启后拒绝新写 API/登录/扫描 Webhook，保留读接口、探针和退出登录。**它不停止已启动任务、扫描计时器或数据库写入，不能据此直接在线复制数据库。** 安全备份必须停止所有相关进程。维护前通知团队，结束后恢复 false 并重新做 smoke test。

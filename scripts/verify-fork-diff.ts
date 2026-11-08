@@ -40,6 +40,12 @@ export async function verifyForkDiff(page: Page, portal: string, adapter: GiteaA
     await service.setMember(contributor, fork, owner.user.login, 'read');
     const ownerRead = await page.request.get(endpoint); assert.equal(ownerRead.status(), 200, await ownerRead.text()); assert.deepEqual(await ownerRead.json(), diff);
     checks.push('explicit source read grant enables the second OAuth reviewer without automatic authorization or source write');
+    await reader.goto(`${portal}/repo/${repo.id}/pulls/${pull.number}`);
+    await reader.getByLabel('PR 文件差异', { exact: true }).filter({ hasText: 'PRIVATE-DIFF-SENTINEL' }).waitFor();
+    assert.equal(await reader.getByRole('button', { name: '提交审核', exact: true }).count(), 0);
+    assert.equal(await reader.getByRole('button', { name: '确认合并 PR', exact: true }).count(), 0);
+    assert.equal(await reader.getByRole('button', { name: '打开 AI 协作助手', exact: true }).count(), 0);
+    checks.push('real Fork PR browser detail displays the dedicated pinned diff without same-repository review, merge or AI controls');
     assert.equal((await reader.request.get(endpoint + '&head=' + head)).status(), 400);
     assert.equal((await reader.request.get(endpoint.replace(`head=${head}`, `head=${'0'.repeat(40)}`))).status(), 409);
     assert.equal((await reader.request.get(endpoint.replace(`headRepoId=${fork.id}`, 'headRepoId=999999'))).status(), 409);
@@ -58,6 +64,6 @@ export async function verifyForkDiff(page: Page, portal: string, adapter: GiteaA
     checks.push('next read denies source or target revocation while retained Fork is not deleted');
     return `B portal fixed Fork Diff: ${checks.length} real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)`;
   } finally {
-    await context.close(); writeFileSync(path.join(work, 'portal-fork-diff-report.json'), JSON.stringify({ timestamp: new Date().toISOString(), isolated: true, realOAuth: true, realGitea: true, checks, snapshots, frontendImplemented: false, modelOrRunnerUsed: false }, null, 2));
+    await context.close(); writeFileSync(path.join(work, 'portal-fork-diff-report.json'), JSON.stringify({ timestamp: new Date().toISOString(), isolated: true, realOAuth: true, realGitea: true, checks, snapshots, frontendImplemented: true, modelOrRunnerUsed: false }, null, 2));
   }
 }

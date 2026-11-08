@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createServer } from 'node:http';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { AutoPrCycleRequest, AutoPrResult, AutoPrState, PullRequest, Repository } from '../shared/contracts';
 import { GiteaAdapter } from '../server/gitea';
 import type { GiteaCollaboration, MergeMethod } from '../server/collaboration';
@@ -192,6 +192,46 @@ export async function verifyAutoPrLifecycle(page: Page, portal: string, adapter:
     assert.equal(pushes, 1); assert.notEqual((await adapter.tree(actor, isolated.id, branch, '')).commitSha, isolatedDraft); assert.equal((await service.list(actor, isolated, 'pulls', 'all', 1)).items.length, 1);
   } finally { proxy.closeAllConnections(); await new Promise<void>(resolve => proxy.close(() => resolve())); }
   checks.push('actual cycle receive-pack reply lost after Gitea applies commit: WRITE_OUTCOME_UNKNOWN, exactly one push, new commit retained, no PR/retry/rollback');
+  // Exercise the actual lightweight UI, not only the portal API contract.
+  const uiRepo = await service.create(actor, { name: 'auto-pr-lifecycle-ui', description: 'Disposable lifecycle UI', visibility: 'private' });
+  const uiNative = `/api/v1/repos/${uiRepo.owner}/${uiRepo.name}`, uiRoot = `${portal}/api/portal/v1/repos/${uiRepo.id}/auto-pr`;
+  const uiBase = (await adapter.tree(actor, uiRepo.id, 'main', '')).commitSha;
+  const uiSend = (suffix: string, data: object) => adapter.request(uiNative + suffix, actor, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  await uiSend('/branches', { new_branch_name: branch, old_ref_name: uiBase });
+  await uiSend('/contents/orphan.txt', { branch, message: 'orphan for UI', content: Buffer.from('existing draft\n').toString('base64') });
+  const uiDraft = (await adapter.tree(actor, uiRepo.id, branch, '')).commitSha;
+  await page.goto(portal); await page.getByRole('radio', { name: '轻量模式', exact: true }).click();
+  await page.goto(`${portal}/repo/${uiRepo.id}/upload`);
+  await page.getByRole('button', { name: '核对自动审核状态', exact: true }).click();
+  await page.getByLabel('提交说明', { exact: true }).fill('从页面恢复孤立草稿');
+  const recoverButton = page.getByRole('button', { name: '为现有草稿恢复审核', exact: true });
+  await expect(recoverButton).toBeDisabled();
+  await page.getByRole('checkbox', { name: /确认仅为现有草稿创建审核/ }).check();
+  await recoverButton.click(); await expect(page.locator('.upload-notes')).toContainText('已恢复');
+  const uiRecovered = await (await page.request.get(uiRoot)).json() as AutoPrState;
+  assert.equal(uiRecovered.state, 'open'); assert.equal(uiRecovered.draftSha, uiDraft);
+  assert.equal((await adapter.tree(actor, uiRepo.id, 'main', '')).commitSha, uiBase);
+  for (let i = 0; i < 30; i++) { if ((await service.detail(actor, uiRepo, 'pulls', uiRecovered.pull!.number) as PullRequest).mergeable === true) break; await new Promise(resolve => setTimeout(resolve, 300)); }
+  await service.merge(actor, uiRepo, uiRecovered.pull!.number, 'squash', uiDraft);
+  await uiSend('/contents/main-progress.txt', { branch: 'main', message: 'main progresses before UI cycle', content: Buffer.from('retain main\n').toString('base64') });
+  const uiCycleBase = (await adapter.tree(actor, uiRepo.id, 'main', '')).commitSha;
+  await page.getByRole('button', { name: '新增文本文件', exact: true }).click();
+  await page.getByLabel('文件路径 1', { exact: true }).fill('new-cycle.ts');
+  await page.getByLabel('文件内容 1', { exact: true }).fill('export const cycle = 2;\n');
+  await page.getByLabel('提交说明', { exact: true }).fill('从页面开始新一轮');
+  await page.getByRole('button', { name: '核对文件差异', exact: true }).click();
+  await page.getByRole('checkbox', { name: /我已核对以上/ }).check();
+  const cycleButton = page.getByRole('button', { name: '开始下一轮并提交审核', exact: true });
+  await expect(cycleButton).toBeDisabled();
+  await page.getByRole('checkbox', { name: /确认原审核 .* 已合并/ }).check();
+  await cycleButton.click(); await page.getByRole('dialog', { name: '上传已完成', exact: true }).waitFor();
+  const uiCycled = await (await page.request.get(uiRoot)).json() as AutoPrState;
+  assert.equal(uiCycled.state, 'open'); assert.notEqual(uiCycled.pull!.number, uiRecovered.pull!.number);
+  assert.equal((await adapter.tree(actor, uiRepo.id, 'main', '')).commitSha, uiCycleBase);
+  assert.equal((await adapter.file(actor, uiRepo.id, uiCycled.draftSha!, 'new-cycle.ts')).content, 'export const cycle = 2;\n');
+  assert.equal((await adapter.file(actor, uiRepo.id, uiCycled.draftSha!, 'main-progress.txt')).content, 'retain main\n');
+  await page.screenshot({ path: path.join(work, 'auto-pr-lifecycle-ui.png'), fullPage: true });
+  checks.push('real lightweight browser UI: explicit orphan recovery without local files leaves refs unchanged; separately confirmed next cycle creates a new PR and retains progressed main without merging');
   writeFileSync(path.join(work, 'auto-pr-lifecycle-report.json'), JSON.stringify({ timestamp: new Date().toISOString(), scope: 'AUTO_PR_LIFECYCLE_PORTAL_ONLY', isolated: true, realOAuth: true, realGitHTTP: true, nativePRResponseLoss: 'TEST_TRANSPORT_DISCARDS_APPLIED_NATIVE_RESPONSE', gitPushResponseLoss: 'ACTUAL_PROXY_CONNECTION_CLOSED_AFTER_UPSTREAM_RESPONSE', observedPRPosts: probe.posts, finalContributorPR: finalNumber, checks }, null, 2));
   return `B auto PR lifecycle: ${checks.length} real OAuth/Git portal checks`;
 }

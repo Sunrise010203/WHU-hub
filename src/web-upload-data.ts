@@ -16,7 +16,10 @@ export async function decodeUpload(file: File, path = file.webkitRelativePath ||
   const buffer = await file.arrayBuffer();
   let content: string;
   try { content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buffer); } catch { throw Error(`${path} 不是 UTF-8 文本`); }
-  if (content.includes('\0') || /^(image|audio|video)\//.test(file.type)) throw Error(`${path} 暂不支持网页上传，请使用 Git`);
+  // Windows can identify .ts source as an MPEG transport stream. Only exempt
+  // those ambiguous MIME values after strict UTF-8 decoding, never binary data.
+  const typeScriptMime = /\.ts$/i.test(path) && ['video/vnd.dlna.mpeg-tts', 'video/mp2t'].includes(file.type);
+  if (content.includes('\0') || /^(image|audio|video)\//.test(file.type) && !typeScriptMime) throw Error(`${path} 暂不支持网页上传，请使用 Git`);
   return { key: crypto.randomUUID(), path, content, remove: false };
 }
 export async function dropFiles(transfer: DataTransfer): Promise<File[]> {

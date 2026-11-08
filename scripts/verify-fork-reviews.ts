@@ -47,6 +47,11 @@ export async function verifyForkReviews(page: Page, portal: string, adapter: Git
     const dismissed = await (await reader.request.get(endpoint())).json() as ForkPullReviews;
     assert.equal(dismissed.items.find(r => r.id === approve.id)?.dismissed, true); assert.equal(dismissed.items.find(r => r.id === approve.id)?.state, 'APPROVED');
     checks.push('explicit source-read grant enables owner OAuth and native dismissal remains distinct from event/head equality');
+    await reader.goto(`${portal}/repo/${repo.id}/pulls/${pull.number}`);
+    await reader.getByText('PRIVATE-REVIEW-SENTINEL', { exact: true }).waitFor();
+    await reader.getByText(/已撤销/).waitFor();
+    assert.equal(await reader.getByRole('button', { name: '提交审核', exact: true }).count(), 0);
+    checks.push('real Fork PR browser detail reads dedicated review history, displays dismissal separately and never offers review writes');
     for (let i = 0; i < 20; i++) await send(root, native, owner, { event: 'COMMENT', body: `Pagination fixture ${i}`, commit_id: head });
     const p1 = await (await reader.request.get(endpoint())).json() as ForkPullReviews, p2 = await (await reader.request.get(endpoint(head, 2))).json() as ForkPullReviews;
     assert.equal(p1.items.length, 20); assert.equal(p1.hasMore, true); assert.equal(p2.items.length, 3); assert.equal(p2.hasMore, false);
@@ -77,6 +82,6 @@ export async function verifyForkReviews(page: Page, portal: string, adapter: Git
     checks.push('source or target revocation denies next request and leaves retained Fork intact');
     return `B portal Fork reviews: ${checks.length} real OAuth checks (dual reads, lifecycle, pagination, historical head, draft refusal and revocation; native writes NO_GO)`;
   } finally {
-    await context.close(); writeFileSync(path.join(work, 'portal-fork-reviews-report.json'), JSON.stringify({ timestamp: new Date().toISOString(), isolated: true, realOAuth: true, realGitea: true, checks, snapshots, nativeWriteDecision: 'NO_GO', portalReviewWritesImplemented: false, bothFlagsEnabledToTestFailClosed: true, frontendImplemented: false, modelOrRunnerUsed: false }, null, 2));
+    await context.close(); writeFileSync(path.join(work, 'portal-fork-reviews-report.json'), JSON.stringify({ timestamp: new Date().toISOString(), isolated: true, realOAuth: true, realGitea: true, checks, snapshots, nativeWriteDecision: 'NO_GO', portalReviewWritesImplemented: false, bothFlagsEnabledToTestFailClosed: true, frontendImplemented: true, modelOrRunnerUsed: false }, null, 2));
   }
 }
