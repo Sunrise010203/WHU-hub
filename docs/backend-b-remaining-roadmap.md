@@ -15,7 +15,7 @@
 | R01 Release 契约收紧 | C1 控制字符、异常仓库 Unicode、私有草稿隐藏、重复冲突后最终授权；失败测试→修复→完整原生/OAuth/浏览器回归 | A 按 AB09 接入；C 按 BC09 独立复核 | 代码和服务测试通过；完整验证结果记录在本批证据 |
 | R02 本人通知收件箱 | 已批准read:notification；原生6组及真实门户OAuth8组通过，含同client切换精确grant，单列表与默认关闭已交付；原四scope完整28组另行通过；[契约](backend-notifications.md) | A 接UI和产品验收，C 非作者及请求放大/限流预算复核；写通知/偏好/投递仍需B独立后续设计 | USER_APPROVED / BACKEND_DELIVERED；[本批证据](evidence/backend-notifications-20261107.json)，不代表F10全部完成 |
 | R03 组织/团队基础 | 用户已批准的[本人两条只读清单](backend-organizations.md)已实现，原生6组/门户OAuth9组通过；角色/继承/邀请/退出/撤权管理仍独立设计 | C 核对本人集合/隐藏团队/owner语义和fixture身份分离；A只读清单UI；组织产品写入未批准 | USER_APPROVED / BACKEND_DELIVERED；默认false，产品保持read:organization，独立fixture-only write:organization已获批但不进入产品 |
-| R04 仓库生命周期 | 先归档/恢复等有界切片，再分别设计导入、模板、转移、删除/恢复；并发和确认不能省略 | C SSRF、配额、存储/备份恢复；A 确认/冲突体验 | TODO；不在旧数据库试删或管理员代办 |
+| R04 仓库生命周期 | [可逆归档/取消归档两接口](backend-repository-archive.md)已实现，默认关闭；显示身份/旧状态确认、admin授权和单PATCH未知结果；导入、模板、转移、删除/数据恢复仍未交付 | C全部原生写通道/后台作业、版本/无CAS/备份复核；A确认/冲突体验 | ARCHIVE_BACKEND_DELIVERED / A_C_REVIEW_PENDING；不是R04全量完成，不在旧数据库试删或管理员代办 |
 | R05 基础 Projects/发现 | 核验原生模型，明确看板、绑定、筛选与私有活动过滤；保持原数据唯一来源 | A 用户任务；C 仅在需额外持久层时提供资源 | TODO；不得把普通 Issue 列表更名为 Projects 完成 |
 | R06 Fork 同步/审核写入/安全合并 | 提出能解决已知原子性和身份问题的替代方案，并重做原生门禁 | C 安全设计复核；A 不提供绕过按钮 | 旧方案 NO_GO；不是待开开关 |
 | R07 搜索/自动化/发布扩展 | 拆分索引最终授权、可信运行状态、Release 发布快照及附件下载业务 | C 索引、队列/Runner、存储/签名；A 各用户闭环 | TODO；不能用 mock、原生 URL 或预检查代替可信结果 |
@@ -65,3 +65,9 @@
 用户已确认[通知只读切片](superpowers/specs/2026-11-06-notification-inbox-read-design.md)，无需重复索取同一批准；默认关闭的接口及明确五scope登录见[实际交付](backend-notifications.md)。没有write:notification、已读写入、未读总数、邮件或三态Watch。
 
 R03本人清单及独立fixture provisioner已获用户明确批准，两条只读接口原生/真实门户验证通过，完整回归与最终指纹见[新批证据](evidence/backend-organizations-20261107.json)，不重复索取同一批准。下一包按R04先设计有界仓库生命周期切片；组织管理、身份治理、导入/转移/删除和恢复等仍须分别核对权限、并发和不可逆边界，不能借只读或fixture批准自动实施。各包已批准缺陷和回归继续维护，不将B剩余差距都写成等待A/C。
+
+### R04 当前可逆归档切片（2026-11-07）
+
+用户要求自主连续执行且无需方案批准后，B完成[独立归档设计](superpowers/specs/2026-11-07-repository-archive-design.md)、最小两接口和新虚构夹具的原生/真实四scope OAuth验证。该授权不扩展为删除/转移/新scope/真实执行。归档PR详情原生404、Issue alias仍open，恢复后原PR与refs保留；无expected-state CAS，不宣称并发排他。
+
+最终提交源码、完整回归和范围限制见[本轮证据](evidence/2026-11-07-b-repository-archive.md)。AB13/BC13待A/C非作者签收，不生产启用；R04导入/模板、转移、删除/数据恢复及F01–F27其它B差距仍保留。下一步可继续独立低风险切片的能力核验，不隐含授权不可逆操作或新增外部资源。

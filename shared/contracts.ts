@@ -39,6 +39,8 @@ export type RefCreateResult = RepositoryRef & { baseSha: string };
 export type RepositoryScenario = 'coursework' | 'research' | 'personal' | 'open-source';
 export interface RepoInput { name: string; description: string; visibility: Repository['visibility']; scenario?: RepositoryScenario }
 export interface RepoSettings extends Omit<RepoInput, 'scenario'> { defaultBranch: string }
+export interface RepositoryArchiveState { repositoryId: number; owner: string; name: string; archived: boolean }
+export interface RepositoryArchiveRequest { owner: string; name: string; expectedArchived: boolean; archived: boolean; confirm: true }
 export interface WorkspaceRepository {
   repository: Repository; scenario: RepositoryScenario | null; visibilityLocked: boolean;
   branch: RepositoryRef | null; latestCommit: Commit | null; collaborators: User[] | null;

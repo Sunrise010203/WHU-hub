@@ -19,6 +19,7 @@ import { collaborationRoutes } from './collaboration-routes';
 import { webChangeRoutes } from './web-change-routes';
 import { workspaceRoutes } from './workspace-routes';
 import { autoPrRoutes } from './auto-pr-routes';
+import { repositoryArchiveRoutes } from './repository-archive-routes';
 import { refRoutes } from './ref-routes';
 import { forkRoutes } from './fork-routes';
 import { forkDiffRoutes } from './fork-diff-routes';
@@ -229,6 +230,8 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
   webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
+  repositoryArchiveRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   refRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
   forkRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,

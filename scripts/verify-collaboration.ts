@@ -21,6 +21,7 @@ import { verifyGitLease } from './verify-git-lease';
 import { verifyAutoPrAppend } from './verify-auto-pr-append';
 import { verifyAutoPrReopen } from './verify-auto-pr-reopen';
 import { verifyAutoPrLifecycle } from './verify-auto-pr-lifecycle';
+import { verifyRepositoryArchive } from './verify-repository-archive';
 import { verifyRefCapabilities } from './verify-ref-capabilities';
 import { verifyRefs } from './verify-refs';
 import { verifyForkCapabilities } from './verify-fork-capabilities';
@@ -48,6 +49,7 @@ const gitLeaseOnly = process.argv.includes('--git-lease-gate');
 const appendOnly = process.argv.includes('--auto-pr-append-portal');
 const reopenOnly = process.argv.includes('--auto-pr-reopen-portal');
 const lifecycleOnly = process.argv.includes('--auto-pr-lifecycle-portal');
+const archiveGate = process.argv.includes('--repository-archive-gate'), archivePortal = process.argv.includes('--repository-archive-portal');
 const exe = path.join(root, '.runtime/native-gitea/gitea-28.2.0-windows-amd64.exe');
 if (!existsSync(exe)) throw new Error('需要已安装的本地 Gitea 二进制；此验证不会自动下载或使用现有数据库。');
 const work = path.join(root, '.runtime', `phase2-isolated-${Date.now()}`), port = 4580, origin = `http://127.0.0.1:${port}`;
@@ -87,7 +89,9 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
-  if ((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal'))) {
+  if (archiveGate || archivePortal) {
+    report.push(await verifyRepositoryArchive(adapter, alice, bob, work, passwords, archivePortal));
+  } else if ((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal'))) {
     const provisioner = identity('sandbox-org-provisioner', ['write:user', 'write:repository', 'write:issue', 'write:organization'], 'isolated-org-read-fixture-provisioner');
     provisioner.user = await adapter.currentUser(provisioner);
     const outsider = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-org-read-outsider'); outsider.user = await adapter.currentUser(outsider);
@@ -343,7 +347,7 @@ try {
     } finally { await browser?.close(); await portal.close(); }
   });
   }
-  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
+  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
   if (gitLeaseOnly) console.log('Git lease gate only: inspect GO/NO_GO in git-lease-capabilities.json; not product acceptance.');
   console.log(((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
 } finally {

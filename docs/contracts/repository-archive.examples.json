@@ -1,0 +1,94 @@
+{
+  "scope": "SYNTHETIC_REPOSITORY_ARCHIVE_CONTRACT",
+  "active": {
+    "repositoryId": 3,
+    "owner": "teacher",
+    "name": "homework",
+    "archived": false
+  },
+  "archived": {
+    "repositoryId": 3,
+    "owner": "teacher",
+    "name": "homework",
+    "archived": true
+  },
+  "archiveRequest": {
+    "owner": "teacher",
+    "name": "homework",
+    "expectedArchived": false,
+    "archived": true,
+    "confirm": true
+  },
+  "restoreRequest": {
+    "owner": "teacher",
+    "name": "homework",
+    "expectedArchived": true,
+    "archived": false,
+    "confirm": true
+  },
+  "errors": [
+    {
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "INVALID_REPOSITORY_ARCHIVE",
+          "message": "请核对项目、原归档状态和目标状态，并明确确认操作。"
+        }
+      }
+    },
+    {
+      "status": 403,
+      "body": {
+        "error": {
+          "code": "INSUFFICIENT_PERMISSION",
+          "message": "归档或恢复项目需要项目管理权限。"
+        }
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "项目或文件不存在，或你没有访问权限。"
+        }
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "REPOSITORY_ARCHIVE_CHANGED",
+          "message": "项目身份、权限或归档状态已变化，请重新读取并核对。"
+        }
+      }
+    },
+    {
+      "status": 502,
+      "body": {
+        "error": {
+          "code": "INVALID_REPOSITORY_ARCHIVE_RESPONSE",
+          "message": "代码服务没有返回有效的项目归档状态。"
+        }
+      }
+    },
+    {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "REPOSITORY_ARCHIVE_DISABLED",
+          "message": "当前环境未开放项目归档和恢复。"
+        }
+      }
+    },
+    {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "REPOSITORY_ARCHIVE_OUTCOME_UNKNOWN",
+          "message": "归档或恢复结果待核对，可能已经生效；请重新读取并人工核对，不要自动重试或反向操作。"
+        }
+      }
+    }
+  ]
+}
