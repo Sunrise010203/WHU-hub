@@ -4,6 +4,7 @@ import { MessageSquare, ShieldCheck, X } from 'lucide-react';
 import { ASSISTANT_SIZE_KEY, ResizeHandle, usePanelWidth, useViewportWidth } from './Workspace';
 import './assistant.css';
 import { useOverlayMotion } from './useOverlayMotion';
+import { holdOverlayBackground } from './overlay-background';
 
 export default function AssistantDock({ open, setOpen, title, children }: { open: boolean; setOpen: (value: boolean | ((previous: boolean) => boolean)) => void; title: string; children: ReactNode }) {
   const trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null), close = useRef<HTMLButtonElement>(null);
@@ -40,10 +41,7 @@ export default function AssistantDock({ open, setOpen, title, children }: { open
   useEffect(() => {
     if (!motion.present || !targets) return;
     const background = mobile ? Array.from(document.querySelectorAll<HTMLElement>('.main-shell, .sidebar, .mobile-header')) : [];
-    const previousInert = background.map(element => element.inert);
-    const overflow = document.body.style.overflow;
-    background.forEach(element => { element.inert = true; });
-    if (mobile) document.body.style.overflow = 'hidden';
+    const release = holdOverlayBackground(background, mobile);
     close.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (!mobile && !panel.current?.contains(document.activeElement)) return;
@@ -58,8 +56,7 @@ export default function AssistantDock({ open, setOpen, title, children }: { open
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      background.forEach((element, index) => { element.inert = previousInert[index]; });
-      if (mobile) document.body.style.overflow = overflow;
+      release();
       trigger.current?.focus();
     };
   }, [motion.present, mobile, targets]);

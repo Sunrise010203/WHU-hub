@@ -10,7 +10,7 @@ export function validateScopes(scope: unknown, expected: readonly string[] = OAU
   }
 }
 export interface GiteaConfig { giteaUrl: string; clientId: string; clientSecret: string; portalOrigin: string }
-type GiteaRepo = { id: number; owner: { id?: number; login: string }; name: string; description?: string; private: boolean; language?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_pull_requests?: boolean; has_releases?: boolean; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
+type GiteaRepo = { id: number; owner: { id?: number; login: string; type?: string }; name: string; description?: string; private: boolean; language?: string; created_at?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_pull_requests?: boolean; has_releases?: boolean; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
 interface GiteaContent { name: string; path: string; type: string; size: number; sha: string }
 const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
 export class GiteaAdapter implements RepositoryAdapter {
@@ -93,17 +93,20 @@ export class GiteaAdapter implements RepositoryAdapter {
     // Revalidate authorization on every request; no application-level permission cache.
     const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
     if (data.permissions?.pull === false || this.repositoryUnavailable(id)) throw missing();
-    return { ...this.mapRepo(data), empty: data.empty === true, ownerId: data.owner.id, fork: data.fork, parentId: data.parent?.id, archived: data.archived, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases };
+    return { ...this.mapRepo(data), createdAt: data.created_at, empty: data.empty === true, ownerId: data.owner.id, ownerType: data.owner.type === 'User' ? 'individual' : data.owner.type === 'Organization' ? 'organization' : undefined, fork: data.fork, parentId: data.parent?.id, archived: data.archived, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases };
   }
   async list(identity: Identity, options: ListOptions) {
-    const query = new URLSearchParams({ q: options.query, includeDesc: 'true', page: String(options.page), limit: String(options.limit), sort: 'updated', order: 'desc' });
+    const sort = options.sort || 'updated';
+    const query = new URLSearchParams({ q: options.query, includeDesc: 'true', page: String(options.page), limit: String(options.limit), sort, order: sort === 'alpha' ? 'asc' : 'desc' });
     if (options.scope === 'campus') { query.set('private', 'false'); query.set('is_private', 'false'); }
-    else { query.set('uid', String(identity.user.id)); query.set('exclusive', 'false'); }
+    else if (options.filter !== 'starred') { query.set('uid', String(identity.user.id)); query.set('exclusive', 'false'); }
+    if (options.filter === 'owned') { query.set('uid', String(identity.user.id)); query.set('exclusive', 'true'); }
+    if (options.filter === 'starred') query.set('starredBy', String(identity.user.id));
     const { data, headers } = await this.request<{ data: GiteaRepo[]; ok?: boolean }>(`/api/v1/repos/search?${query}`, identity);
     if (!Array.isArray(data.data)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目列表。');
     // Do not trust a list response as authorization for future repository/file requests.
     const checked = await Promise.all(data.data.map(async item => {
-      try { const repo = await this.repo(identity, item.id); return options.scope === 'campus' && repo.visibility !== 'campus' ? null : repo; }
+      try { const repo = await this.repo(identity, item.id); return options.scope === 'campus' && repo.visibility !== 'campus' || options.filter === 'owned' && (repo.ownerId !== undefined ? repo.ownerId !== identity.user.id : repo.owner !== identity.user.login) ? null : repo; }
       catch (error) { if (error instanceof PortalError && error.status === 404) return null; throw error; }
     }));
     const items = checked.filter((repo): repo is Repository => repo !== null);

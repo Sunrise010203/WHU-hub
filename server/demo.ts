@@ -16,6 +16,7 @@ const typescript = `export interface CampusPlace {\n  id: string;\n  name: strin
 export class DemoAdapter implements RepositoryAdapter {
   private fixtures = new Map<number, Fixture>();
   private memberRoles = new Map<string, Member['permission']>();
+  readonly starred = new Map<string, Set<number>>([['lin', new Set([1, 4])], ['zhou', new Set([1, 5])], ['chen', new Set([7])]]);
   constructor() {
     const seeds: Array<[string, string, string, string[], boolean, string[]]> = [
       ['luojia-campus-guide', '把校园的知识与故事，写成每个人都能参与的开源地图。', 'TypeScript', ['lin', 'zhou'], true, ['校园共创', '数字人文']],
@@ -48,7 +49,7 @@ export class DemoAdapter implements RepositoryAdapter {
         'site/data.json': Buffer.from(JSON.stringify({ message: '网页资源已加载：JavaScript 模块与 JSON 请求正常。' })),
       });
       this.fixtures.set(id, {
-        repo: { id, owner: 'luojia-lab', name, description, visibility: campus ? 'campus' : 'private', language: lang, updatedAt: `2026-10-${25 - index}T08:00:00.000Z`, stars: [28, 16, 0, 42, 35, 19, 24, 7][index], defaultBranch: 'main', htmlUrl: '', topics, permissions: { read: true, write: false, admin: false } },
+        repo: { id, owner: 'luojia-lab', name, description, visibility: campus ? 'campus' : 'private', language: lang, createdAt: `2026-10-${25 - index}T08:00:00.000Z`, updatedAt: `2026-10-${25 - index}T08:00:00.000Z`, stars: [28, 16, 0, 42, 35, 19, 24, 7][index], defaultBranch: 'main', htmlUrl: '', topics, permissions: { read: true, write: false, admin: false } },
         members: new Set(members), branches: { main: mainSha, develop: developSha }, files: { [mainSha]: base, [developSha]: { ...base, 'README.md': Buffer.from(readme(name, description) + '\n## 开发分支\n\n这里记录下一阶段的尝试。\n') } },
       });
     });
@@ -70,8 +71,9 @@ export class DemoAdapter implements RepositoryAdapter {
     return { ...fixture.repo, permissions: { read: true, write: owner || (fixture.members.has(identity.user.login) && role !== 'read'), admin: owner || (fixture.members.has(identity.user.login) && role === 'admin') } };
   }
   async list(identity: Identity, options: ListOptions) {
-    const fixtures = [...this.fixtures.values()].filter(f => options.scope === 'campus' ? f.repo.visibility === 'campus' : f.members.has(identity.user.login));
-    const matched = fixtures.filter(f => `${f.repo.name} ${f.repo.description} ${f.repo.topics.join(' ')}`.toLocaleLowerCase().includes(options.query.toLocaleLowerCase()));
+    const fixtures = [...this.fixtures.values()].filter(f => options.scope === 'campus' ? f.repo.visibility === 'campus' : options.filter === 'starred' ? f.repo.visibility === 'campus' || f.members.has(identity.user.login) : f.members.has(identity.user.login));
+    const matched = fixtures.filter(f => (options.filter !== 'owned' || f.repo.owner === identity.user.login) && (options.filter !== 'starred' || this.starred.get(identity.user.login)?.has(f.repo.id)) && `${f.repo.name} ${f.repo.description} ${f.repo.topics.join(' ')}`.toLocaleLowerCase().includes(options.query.toLocaleLowerCase()));
+    matched.sort((a, b) => options.sort === 'stars' ? b.repo.stars - a.repo.stars || a.repo.id - b.repo.id : options.sort === 'alpha' ? a.repo.name.localeCompare(b.repo.name, 'en') : options.sort === 'created' ? (Date.parse(b.repo.createdAt || '') || 0) - (Date.parse(a.repo.createdAt || '') || 0) : Date.parse(b.repo.updatedAt) - Date.parse(a.repo.updatedAt));
     const items = await Promise.all(matched.slice((options.page - 1) * options.limit, options.page * options.limit).map(f => this.repo(identity, f.repo.id)));
     return { items, total: matched.length, page: options.page, pageSize: options.limit };
   }
@@ -112,7 +114,7 @@ export class DemoAdapter implements RepositoryAdapter {
     input = creationPolicy(input);
     if ([...this.fixtures.values()].some(f => f.repo.owner === identity.user.login && f.repo.name.toLowerCase() === input.name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
     const id = Math.max(0, ...this.fixtures.keys()) + 1, commit = sha(`${id}:${input.name}:initial`);
-    this.fixtures.set(id, { repo: { id, name: input.name, description: input.description, visibility: input.visibility, owner: identity.user.login, language: 'Markdown', updatedAt: new Date().toISOString(), stars: 0, defaultBranch: 'main', htmlUrl: '', topics: input.scenario ? [scenarioTopic(input.scenario)] : [], permissions: { read: true, write: true, admin: true } }, members: new Set([identity.user.login]), branches: { main: commit }, files: { [commit]: { 'README.md': Buffer.from(readme(input.name, input.description)) } } });
+    this.fixtures.set(id, { repo: { id, name: input.name, description: input.description, visibility: input.visibility, owner: identity.user.login, language: 'Markdown', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), stars: 0, defaultBranch: 'main', htmlUrl: '', topics: input.scenario ? [scenarioTopic(input.scenario)] : [], permissions: { read: true, write: true, admin: true } }, members: new Set([identity.user.login]), branches: { main: commit }, files: { [commit]: { 'README.md': Buffer.from(readme(input.name, input.description)) } } });
     return this.repo(identity, id);
   }
   async settings(identity: Identity, id: number, input: RepoSettings) {

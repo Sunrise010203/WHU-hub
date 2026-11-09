@@ -1,0 +1,39 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Bell, GitPullRequest, Inbox, MessageSquare, RefreshCw } from 'lucide-react';
+import type { MeResponse, PageResult, PortalNotification } from '../shared/contracts';
+import { API, ApiFailure, request } from './api';
+import { useDisplayMode } from './DisplayMode';
+import './notifications.css';
+
+type Snapshot = { key: string; loading: boolean; data?: PageResult<PortalNotification>; error?: unknown };
+function validate(value: PageResult<PortalNotification>, page: number, view: string) {
+  if (!value || value.page !== page || typeof value.hasMore !== 'boolean' || !Array.isArray(value.items) || value.items.length > 20 || new Set(value.items.map(item => item.id)).size !== value.items.length || value.items.some(item => !Number.isSafeInteger(item.id) || item.id <= 0 || !Number.isSafeInteger(item.repoId) || item.repoId <= 0 || !Number.isSafeInteger(item.number) || item.number <= 0 || !['issue', 'pull'].includes(item.kind) || !['open', 'closed', 'merged'].includes(item.state) || typeof item.title !== 'string' || !item.title || typeof item.unread !== 'boolean' || view === 'unread' && !item.unread || !Number.isFinite(Date.parse(item.updatedAt)))) throw Error('通知返回不完整，未显示无法核验的内容。');
+  return value;
+}
+export default function Notifications({ me }: { me: MeResponse }) {
+  const { mode } = useDisplayMode(), [params, setParams] = useSearchParams(), view = params.get('view') === 'all' ? 'all' : 'unread';
+  const rawPage = params.get('page') || '1', page = /^[1-9]\d*$/.test(rawPage) && Number(rawPage) <= 10000 ? Number(rawPage) : 1;
+  const [revision, setRevision] = useState(0), key = `${me.user!.id}:${me.mode}:${view}:${page}:${revision}`, [snapshot, setSnapshot] = useState<Snapshot>({ key: '', loading: true });
+  // Private titles live only in this mounted page. No Query/localStorage cache or polling.
+  useEffect(() => {
+    if (me.mode !== 'gitea') return;
+    const abort = new AbortController(); setSnapshot({ key, loading: true });
+    request<PageResult<PortalNotification>>(`${API}/notifications?${new URLSearchParams({ view, page: String(page) })}`, abort.signal, { cache: 'no-store' }).then(value => { if (!abort.signal.aborted) setSnapshot({ key, loading: false, data: validate(value, page, view) }); }).catch(error => { if (!abort.signal.aborted) setSnapshot({ key, loading: false, error }); });
+    return () => abort.abort();
+  }, [key]);
+  const current = snapshot.key === key ? snapshot : { key, loading: true }, data = current.data, error = current.error;
+  const refresh = () => { setSnapshot({ key: '', loading: true }); setRevision(value => value + 1); };
+  const select = (next: string) => setParams({ view: next });
+  const disabled = error instanceof ApiFailure && ['NOTIFICATIONS_DISABLED', 'UNSUPPORTED_NOTIFICATIONS'].includes(error.code || '');
+  const reauth = error instanceof ApiFailure && (error.code === 'NOTIFICATION_REAUTH_REQUIRED' || error.status === 401);
+  return <section className="notification-inbox" aria-label="通知收件箱"><div className="workbench-heading"><h1><Bell size={22} />通知收件箱</h1>{me.mode === 'gitea' && <button type="button" className="button secondary" disabled={current.loading} onClick={refresh}><RefreshCw size={14} className={current.loading ? 'spin' : ''} />刷新通知</button>}</div>
+    <p className="notification-scope">这里显示你的问题与修改审核通知。{mode === 'professional' && 'Issue / PR · '}当前仅支持查看，打开通知不会将其标为已读。</p>
+    {me.mode === 'demo' ? <div className="notification-state"><Inbox size={28} /><h2>示例环境暂不模拟通知</h2><p>真实通知来自你在代码服务中的项目关注、问题订阅和协作活动。</p><Link className="text-link" to="/projects">查看我的项目</Link></div> : <>
+      <div className="notification-toolbar"><div className="notification-filters" role="group" aria-label="通知筛选"><button type="button" aria-pressed={view === 'unread'} onClick={() => select('unread')}>未读</button><button type="button" aria-pressed={view === 'all'} onClick={() => select('all')}>全部</button></div>{data && <span className="notification-page-count">本页 {data.items.length} 条</span>}</div>
+      {current.loading ? <p className="notification-state" role="status">正在读取通知…</p> : error ? <div className="notification-state" role={disabled ? undefined : 'alert'}><Inbox size={27} /><h2>{disabled ? '当前环境尚未开放通知' : reauth ? '需要重新登录授权' : '暂时无法读取通知'}</h2><p>{error instanceof Error ? error.message : '请稍后重新读取。'}</p>{reauth ? <a className="button primary" href="/auth/login">重新登录并授权通知读取</a> : <button type="button" className="button secondary" onClick={refresh}>重新读取通知</button>}{reauth && <p className="subscription-hint">仅申请通知只读权限；登录后从左侧进入通知收件箱。</p>}</div> : data?.items.length ? <ul className="notification-list">{data.items.map(item => <li key={item.id} className={item.unread ? 'notification-row unread' : 'notification-row'}><span className="notification-kind" aria-hidden="true">{item.kind === 'issue' ? <MessageSquare size={19} /> : <GitPullRequest size={19} />}</span><div className="notification-content"><Link className="notification-title" to={`/repo/${item.repoId}/${item.kind === 'issue' ? 'issues' : 'pulls'}/${item.number}`}>{item.title}</Link><div className="notification-meta"><Link to={`/repo/${item.repoId}`}>项目 #{item.repoId}</Link><span>{item.kind === 'issue' ? mode === 'professional' ? 'Issue' : '问题' : mode === 'professional' ? 'PR' : '修改审核'} #{item.number}</span><time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleString('zh-CN')}</time></div></div><div className="notification-status"><span className={`notification-state-label ${item.state}`}>{item.state === 'merged' ? '已合并' : item.state === 'closed' ? '已关闭' : '进行中'}</span><span className="notification-read-status">{item.unread ? '未读' : '已读'}</span></div></li>)}</ul> : <div className="notification-state"><Inbox size={28} /><h2>{page > 1 ? '这一页没有通知' : view === 'unread' ? '暂无未读通知' : '暂无通知'}</h2>{view === 'unread' && <button type="button" className="text-link" onClick={() => select('all')}>查看全部通知</button>}</div>}
+      {!current.loading && !error && data && <div className="pagination"><button type="button" className="button secondary" disabled={page <= 1} onClick={() => setParams({ view, page: String(page - 1) })}>上一页通知</button><span>第 {page} 页</span><button type="button" className="button secondary" disabled={!data.hasMore || page >= 10000} onClick={() => setParams({ view, page: String(page + 1) })}>下一页通知</button></div>}
+      <p className="notification-footnote">每页最多 20 条。活动更新可能改变前后页内容；列表不提供通知总数。</p>
+    </>}
+  </section>;
+}

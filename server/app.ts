@@ -19,6 +19,8 @@ import { collaborationRoutes } from './collaboration-routes';
 import { webChangeRoutes } from './web-change-routes';
 import { workspaceRoutes } from './workspace-routes';
 import { repositoryAccessRoutes } from './repository-access';
+import { discoveryOptions } from './discovery-options';
+import { starRankingRoutes } from './star-ranking';
 import { autoPrRoutes } from './auto-pr-routes';
 import { repositoryArchiveRoutes } from './repository-archive-routes';
 import { repositoryLifecycleRoutes } from './repository-lifecycle-routes';
@@ -175,7 +177,7 @@ export async function createApp(options: AppOptions = {}) {
     const scope = query.scope ?? 'mine';
     if (scope !== 'mine' && scope !== 'campus') throw new PortalError(400, 'INVALID_SCOPE', '项目列表范围无效。');
     if (query.query !== undefined && (typeof query.query !== 'string' || query.query.length > 200)) throw new PortalError(400, 'INVALID_QUERY', '搜索内容过长或格式无效。');
-    return adapter.list(identity, { scope, query: (query.query as string || '').trim(), page: integer(query.page, 1, 10_000), limit: integer(query.limit, 12, 50) });
+    return adapter.list(identity, { scope, query: (query.query as string || '').trim(), page: integer(query.page, 1, 10_000), limit: integer(query.limit, 12, 50), ...discoveryOptions(query) });
   });
   const repoId = (request: FastifyRequest) => integer((request.params as { id: string }).id, 0, Number.MAX_SAFE_INTEGER);
   app.get('/api/portal/v1/ai/status', async request => {
@@ -211,6 +213,7 @@ export async function createApp(options: AppOptions = {}) {
   });
   app.get('/api/portal/v1/repos/:id', async request => adapter.repo(await requireUser(request), repoId(request)));
   repositoryAccessRoutes(app, adapter, requireUser);
+  starRankingRoutes(app, adapter, requireUser);
   app.get('/api/portal/v1/repos/:id/tree', async request => {
     const identity = await requireUser(request), query = request.query as Record<string, unknown>;
     return adapter.tree(identity, repoId(request), validRef(query.ref ?? 'main'), validPath(query.path ?? ''));

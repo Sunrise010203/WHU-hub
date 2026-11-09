@@ -19,7 +19,8 @@ export async function nativeApi(route, who, method = 'GET', body) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
   if (!response.ok) throw Error(`本机 Gitea ${method} ${route}: HTTP ${response.status}；未自动重试。`);
-  return response.status === 204 ? undefined : response.json();
+  const text = await response.text();
+  return text.trim() ? JSON.parse(text) : undefined;
 }
 export function readProjects() {
   const result = JSON.parse(fs.readFileSync(path.join(work, 'projects.json'), 'utf8'));
