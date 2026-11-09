@@ -239,9 +239,9 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 - 独立`WEB_SUBSCRIPTIONS_ENABLED=false`；当前read即可调整本人偏好，归档允许；不要求write、不扩大scope，demo不模拟真实订阅。未知/重复query、ignored、他人字段和多余正文拒绝，4KiB请求/4MiB响应预算。
 - 专用Watch GET仅在精确原生404结构和前后当前授权均验证后输出none，真实403不当空状态；普通适配器403/404隐藏行为不变。原生Watch ignored状态422，畸形/冲突状态502，不输出原生URL/私有正文。
 - 单次原生变更、回读与最后会话/身份/权限复核，私有ID/动作审计。不确定写入409 `SUBSCRIPTION_WRITE_UNCERTAIN`，可能已执行，需重读核对、不自动重试/回滚。
-- 详见[完整契约](backend-subscriptions-v2.md)、[合成示例](contracts/subscriptions-v2.examples.json)。原三态NO_GO保留；不代表通知投递、F10/B整体完成，无UI或生产启用。
+- 原三态NO_GO保留；不代表通知投递、F10/B整体完成。2026-11-08 A 本地界面已接入两态 Watch 与普通 Issue 本人订阅，生产默认仍关闭；当前实现及验收范围见[设计记录](design.md)。本地 checkout 中缺少原交接引用的 `backend-subscriptions-v2.md` 与对应示例，接入以本目录现有 API 说明、`server/subscription-routes.ts`、`server/subscriptions.ts` 及共享类型为依据。
 
-A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对接说明](backend-a-integration-20261106.md)。这是后端契约交接，不表示A已经接入元数据或订阅UI。
+A工作区合并后的兼容回归、20接口接入规则及原前端待办见[B对接说明](backend-a-integration-20261106.md)。该文档记录后端交接时点；2026-11-08 本地 A 界面已接入普通 Issue 的标签、负责人、里程碑读写与标签/里程碑创建，以及自动 PR 下一轮和草稿恢复，详见 [设计记录](design.md)。订阅 UI 尚未接入，生产默认开关保持不变。
 
 网页提交、refs、Fork、元数据/订阅的集中UI对接，以及独立安全复核、审计/恢复和环境启用条件，见[B→A/C任务与验收清单](backend-ac-handoff.md)。新实例真实OAuth回归的最新结果见[复验证据](evidence/backend-real-oauth-handoff-20261106.json)，不是生产启用许可。
 
@@ -263,8 +263,12 @@ A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对
 - `WEB_NOTIFICATIONS_ENABLED=false`；关闭时原四scope不变，开启环境的新登录精确增加用户批准的`read:notification`，不含写通知权限。期望grant绑定登录state，callback精确核验/必要时introspection；旧/未核验grant仅通知入口403要求重新授权，不自动扩权或注销。
 - 当前read即可，归档允许。Issue/PR当前标题/状态通过固定本仓库Issue入口及明确PR元数据核验，避免原生归档`/pulls`404；不是从拒绝请求回退到旧缓存。本人线程固定GET验证归属，输出前复核全部仓库/subject/当前会话；repository:null或任何失权整页404，不返回部分内容。
 - 未知/重复query、GET/HEAD正文/Transfer-Encoding拒绝；允许Content-Length:0。严格UTF-8/JSON，4MiB/10秒上游限制；满页hasMore保守，无稳定跨页快照/去重承诺；无缓存，private/no-store。
-- 没有通知详情/总数/标已读/固定/批量/删除/偏好/投递接口，不支持Commit/Repository类型，不新增通知UI。主要错误400 INVALID_NOTIFICATION_REQUEST、403 NOTIFICATION_REAUTH_REQUIRED、404 NOT_FOUND、409 NOTIFICATION_CONTEXT_CHANGED、413超限、422不支持、502畸形上游、503 NOTIFICATIONS_DISABLED；401沿用会话错误。
-- 完整契约、原生限制和恢复见[通知交付](backend-notifications.md)与[合成示例](contracts/notifications.examples.json)。A/C非作者评审及AB10/BC10签收仍待完成，不能将本切片当F10/B全量完成。
+- 没有通知详情/总数/标已读/固定/批量/删除/偏好/投递接口，不支持Commit/Repository类型。主要错误400 INVALID_NOTIFICATION_REQUEST、403 NOTIFICATION_REAUTH_REQUIRED、404 NOT_FOUND、409 NOTIFICATION_CONTEXT_CHANGED、413超限、422不支持、502畸形上游、503 NOTIFICATIONS_DISABLED；401沿用会话错误。
+- 2026-11-08 A 本地 `/notifications` 已接入只读收件箱：未读/全部、每页20条、当前页数量、问题/PR内部链接、明确重新登录授权入口；失败时整页收起旧数据，不显示伪空状态。没有已读写入或全局未读计数。当前 checkout 缺少原交接引用的 `backend-notifications.md` 与对应示例，依据现有 `server/notifications.ts`、`server/notification-routes.ts` 和共享类型接入；具体证据见[设计记录](design.md)。C容量/限流和生产启用仍未签收，不能将本切片当F10/B全量完成。
+
+## A 后续本地接入：分支、标签、Fork
+
+2026-11-08：`/repo/:id/refs` 与 `/repo/:id/forks` 已使用现有 refs、Fork 创建/状态、fork-pulls、fork-diff、fork-reviews 契约；代码页版本选择按 kind/name 精确解析并固定完整SHA。只在真实本机配置开启对应四个开关，不改变通用默认值。跨 Fork 审核写入、合并、状态修改与 AI 仍不接入，不得从专用读取接口回退同仓库接口。完整交互和验收边界见[设计记录](design.md)的后续本地批次。
 
 ## B 增量：本人组织/团队清单（默认关闭）
 
@@ -303,6 +307,14 @@ A工作区合并后的兼容回归、20接口接入规则及前端待办见[B对
 | `GET /repos/:id/image?commit=SHA&path=PATH` | 读取当前用户有权访问的固定版本图片。仅 PNG/JPEG/GIF/WebP，校验文件类型、大小和内容签名，最大 1 MiB，拒绝符号链接及 SVG。返回正确图片 MIME、`Cache-Control: no-store, private` 与 `X-Content-Type-Options: nosniff`。 |
 
 未登录返回 401，权限被撤销或项目不可读返回 404；无效版本或路径沿用参数校验错误，超限图片为 413，格式不支持为 422，上游地址/文件元数据异常为 502。门户没有整库 ZIP 字节代理接口。文档中的外部图片不会自动访问；库内相对图片使用上述受权限保护的图片接口。
+
+## 项目发现与 Star 排行
+
+`GET /repos` 与 `GET /workspace/repos` 新增可选 `sort=updated|stars|created|alpha` 和 `filter=all|owned|starred`，默认仍为 `updated/all`。排序和过滤在上游分页前应用；`owned` 和 `starred` 始终绑定当前登录用户，不接受其他人身份。校内范围仍强制公开项目。非法或重复排序/筛选值为 400。收藏与项目创建时间来自真实 Gitea；演示身份的收藏为明确样例状态。
+
+`GET /api/portal/v1/discovery/leaderboard?query=昵称或账号&page=1&limit=20` 需登录，`query` 最长 100，`page` 最大 10000，`limit` 最大 50，拒绝未知参数。返回 `items,total,page,pageSize,scannedProjects,rankedProjects,limited,asOf,viewer`；每项为 `rank,login,name,totalStars,projectCount,projects[{id,name,stars}]`。个人项目按当前公开范围累计，私有/组织/Bot 不计入；同分并列（1、1、3），按人过滤或分页前已确定名次。
+
+最多扫描 500 个公开项目，上限或并发可见性变更会置 `limited:true`，前端必须明确局部统计。项目权限在扫描结束后重新读取，最终再次检查登录身份；统计时间预算 25 秒。畸形数据失败为 502，超时 503，身份变化 409，未登录 401。没有跨用户权限缓存，没有 Star 历史增长指标。本轮仅接入本地服务，现有线上体验包尚未包含新接口。
 
 ## 仓库导入、模板、转移与删除/恢复
 

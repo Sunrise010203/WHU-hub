@@ -98,3 +98,16 @@ test('uncertain writes retain upload recovery and never show a success guide', a
   await expect(page.getByRole('dialog', { name: '上传已完成' })).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: '上传与网页修改' })).toBeVisible(); expect(count()).toBe(1);
 });
+
+for (const immediate of [false, true]) test(`upload success handoff releases background and scroll after guide dismissal (${immediate ? 'immediate' : 'after exit animation'})`, async ({ page }) => {
+  const count = await mockUpload(page); await expect(page.getByRole('dialog', { name: '上传已完成', exact: true })).toBeVisible();
+  if (!immediate) await expect(page.locator('.upload-overlay')).toHaveCount(0);
+  await page.getByRole('button', { name: '关闭下一步引导', exact: true }).click(); await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.locator('#root').evaluate(element => (element as HTMLElement).inert)).toBe(false); expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+  await page.getByRole('radio', { name: '专业 Git', exact: true }).click(); await expect(page.getByRole('radio', { name: '专业 Git', exact: true })).toHaveAttribute('aria-checked', 'true'); expect(count()).toBe(1);
+});
+
+test('light Fork upload offers upstream PR preparation without creating it automatically', async ({ page }) => {
+  await page.route('**/api/portal/v1/repos/1', async route => { const repo = await (await route.fetch()).json(); await route.fulfill({ json: { ...repo, fork: true, parentId: 4 } }); });
+  const count = await mockUpload(page); const prompt = page.getByRole('dialog', { name: '修改已保存在个人 Fork', exact: true }); await expect(prompt).toBeVisible(); await expect(prompt.getByRole('link', { name: '向原项目发起 PR', exact: true })).toHaveAttribute('href', '/repo/4/forks?forkId=1&head=auto-pr%2Flin'); await expect(prompt.getByRole('link', { name: '查看副本内审核 #17', exact: true })).toHaveAttribute('href', '/repo/1/pulls/17'); expect(count()).toBe(1);
+});

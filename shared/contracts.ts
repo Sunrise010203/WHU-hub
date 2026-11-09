@@ -1,12 +1,16 @@
 export interface User { id: number; login: string; name: string; avatarUrl?: string }
 export interface Repository {
-  id: number; owner: string; name: string; description: string;
+  id: number; owner: string; name: string; description: string; createdAt?: string;
   visibility: 'private' | 'campus'; language: string; updatedAt: string;
   stars: number; defaultBranch: string; htmlUrl: string; topics: string[];
   permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
-  ownerId?: number; fork?: boolean; parentId?: number; archived?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean;
+  ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean;
 }
 export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
+export type RepositorySort = 'updated' | 'stars' | 'created' | 'alpha';
+export type RepositoryFilter = 'all' | 'owned' | 'starred';
+export interface StarRankingEntry { rank: number; login: string; name: string; totalStars: number; projectCount: number; projects: Array<{ id: number; name: string; stars: number }> }
+export interface StarRanking { items: StarRankingEntry[]; total: number; page: number; pageSize: number; scannedProjects: number; rankedProjects: number; limited: boolean; asOf: string; viewer: Omit<StarRankingEntry, 'projects'> | null }
 export interface RepositoryAccess { available: boolean; commitSha: string; httpUrl?: string; sshUrl?: string; archiveUrl?: string; reason?: string; nativeLoginRequired?: boolean }
 export interface MeResponse { user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string }
 export interface PortalNotification {

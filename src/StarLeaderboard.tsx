@@ -1,0 +1,26 @@
+import { Fragment, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, RefreshCw, Search, Star, Trophy } from 'lucide-react';
+import type { MeResponse, StarRanking } from '../shared/contracts';
+import { API, request } from './api';
+import './discovery.css';
+
+export default function StarLeaderboard({ me }: { me: MeResponse }) {
+  const [params, setParams] = useSearchParams(), query = params.get('q') || '', raw = Number(params.get('page') || 1), page = Number.isSafeInteger(raw) && raw > 0 && raw <= 10000 ? raw : 1;
+  const [input, setInput] = useState(query), [expanded, setExpanded] = useState<string[]>([]);
+  const ranking = useQuery({ queryKey: ['star-ranking', me.user!.id, query, page], queryFn: ({ signal }) => request<StarRanking>(`${API}/discovery/leaderboard?${new URLSearchParams({ query, page: String(page), limit: '20' })}`, signal), retry: false });
+  useEffect(() => setInput(query), [query]);
+  useEffect(() => { const timer = setTimeout(() => { if (input !== query) setParams(input ? { q: input } : {}, { replace: true }); }, 250); return () => clearTimeout(timer); }, [input, query, setParams]);
+  const data = ranking.data, pages = Math.max(1, Math.ceil((data?.total || 0) / 20));
+  const toggle = (login: string) => setExpanded(current => current.includes(login) ? current.filter(item => item !== login) : [...current, login]);
+  return <div className="star-leaderboard"><div className="workbench-heading"><div><h1><Trophy size={22} aria-hidden="true" />Star 排行</h1></div><button className="button secondary" disabled={ranking.isFetching} onClick={() => ranking.refetch()}><RefreshCw size={14} className={ranking.isFetching ? 'spin' : ''} />刷新</button></div>
+    <p className="ranking-scope">按个人校内分享项目的 Star 总数排名，私有项目与组织仓库不计入。Star 相同则并列。</p>
+    <div className="ranking-toolbar"><label className="repository-search ranking-search"><span className="repository-search-input"><Search size={16} /><input type="search" aria-label="搜索排行榜用户" placeholder="搜索昵称或账号…" value={input} onChange={event => setInput(event.target.value)} /></span></label><span><Star size={14} />累计 Star</span></div>
+    {data?.limited && <p role="status" className="ranking-partial">当前为已读取公开项目范围内的局部排行，未覆盖全部项目，请勿当作完整榜单。</p>}
+    {data?.viewer && <div className="ranking-me"><span>{data.limited ? '当前范围内你的名次' : '你的名次'} <strong>#{data.viewer.rank}</strong></span><span><Star size={14} />{data.viewer.totalStars} Star</span><span>{data.viewer.projectCount} 个分享项目</span></div>}
+    {ranking.isPending ? <div className="workbench-state" role="status">正在汇总公开项目的 Star…</div> : ranking.error ? <div className="workbench-state" role="alert"><p>{ranking.error.message}</p><button className="text-link" onClick={() => ranking.refetch()}>重新尝试</button></div> : data?.items.length ? <div className="ranking-table-wrap"><table className="ranking-table"><caption className="ranking-caption">{data.limited ? '当前读取范围内的个人 Star 排行' : '个人校内分享项目 Star 排行'}</caption><thead><tr><th scope="col">名次</th><th scope="col">用户</th><th scope="col">分享项目</th><th scope="col">Star 总数</th></tr></thead><tbody>{data.items.map(person => <Fragment key={person.login}><tr><td><span className={person.rank <= 3 ? 'ranking-number ranking-leading' : 'ranking-number'}>{person.rank}</span></td><td><button className="ranking-person" onClick={() => toggle(person.login)} aria-expanded={expanded.includes(person.login)} aria-controls={`ranking-projects-${person.login}`}><span className="ranking-avatar" aria-hidden="true">{person.name.slice(0, 1)}</span><span><strong>{person.name}</strong><code>@{person.login}</code></span><ChevronDown size={13} className={expanded.includes(person.login) ? 'rotate-180' : ''} /><span className="sr-only">展开 {person.login} 的项目</span></button></td><td>{person.projectCount}</td><td className="ranking-total"><Star size={14} />{person.totalStars}</td></tr>{expanded.includes(person.login) && <tr id={`ranking-projects-${person.login}`} className="ranking-projects-row"><td colSpan={4}><div className="ranking-projects" role="region" aria-label={`${person.login} 的计入项目`}>{person.projects.map(project => <Link key={project.id} to={`/repo/${project.id}`}><code>{project.name}</code><span><Star size={12} />{project.stars}</span></Link>)}</div></td></tr>}</Fragment>)}</tbody></table></div> : <div className="state-card"><Trophy size={26} /><h3>{query ? '没有找到匹配的用户' : '还没有个人分享项目参与排行'}</h3><p>{query ? '尝试昵称或账号，搜索不会改变全局名次。' : '在个人项目设置中开启校内分享后，项目 Star 将计入排行榜。'}</p>{query ? <button className="text-link" onClick={() => { setInput(''); setParams({}); }}>清空搜索</button> : <Link className="text-link" to="/explore">浏览校内分享</Link>}</div>}
+    {data && pages > 1 && <div className="pagination"><button className="button secondary" disabled={page <= 1} onClick={() => setParams({ ...(query ? { q: query } : {}), page: String(page - 1) })}>上一页</button><span>第 {page} / {pages} 页</span><button className="button secondary" disabled={page >= pages} onClick={() => setParams({ ...(query ? { q: query } : {}), page: String(page + 1) })}>下一页</button></div>}
+    {data && <p className="ranking-timestamp">统计于 {new Date(data.asOf).toLocaleString('zh-CN')} · 已核对 {data.scannedProjects} 个公开项目，其中 {data.rankedProjects} 个个人项目计入榜单。</p>}
+  </div>;
+}

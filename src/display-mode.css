@@ -16,7 +16,7 @@
 .member-avatar { display: grid; place-items: center; width: 27px; height: 27px; margin-left: -4px; border: 2px solid var(--edge-ffffff, #fff); border-radius: 50%; background: var(--surface-e6edf4, #e6edf4); color: var(--ink-29465e, #29465e); font-size: 11px; }
 .repository-quick-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .repository-quick-actions .button { min-height: 34px; padding: 0 10px; }
-.repository-light .repository-stars { display: none; }
+.repository-light .repository-stars { display: inline-flex; }
 .repository-collaborators .text-link { font-size: 12px; }
 @media (max-width: 1120px) { .app-layout .topbar { flex-wrap: wrap; height: auto; min-height: 66px; gap: 12px; padding-block: 10px; } .app-layout .topbar-actions { flex-wrap: wrap; gap: 9px; } }
 @media (max-width: 740px) { .app-layout .topbar { align-items: flex-start; } .app-layout .topbar-actions { width: 100%; } .display-mode-controls { position: relative; flex-wrap: wrap; gap: 6px; } .display-mode-switch > button { min-height: 36px; padding-inline: 10px; } .git-terms { position: static; } .git-terms-content { right: 0; left: auto; width: min(310px, 100%); } .app-layout .topbar .environment-badge { margin-left: auto; } }

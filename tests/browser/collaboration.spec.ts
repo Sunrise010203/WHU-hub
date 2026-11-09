@@ -112,7 +112,8 @@ test('write failures remain visible and never pretend success', async ({ page })
   await page.getByLabel('标题', { exact: true }).fill('网络中断');
   await page.route('**/api/portal/v1/repos/8/issues', route => route.fulfill({ status: 503, json: { error: { message: '代码服务暂时繁忙' } } }));
   await page.getByRole('button', { name: '提交 Issue', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('代码服务暂时繁忙');
+  await expect(page.getByRole('alert').filter({ hasText: '代码服务暂时繁忙' })).toBeVisible();
+  await expect(page.getByText('上次创建结果待核对。', { exact: false })).toBeVisible();
   await expect(page.getByLabel('标题', { exact: true })).toHaveValue('网络中断');
   await expect(page).toHaveURL(/issues\/new$/);
 });

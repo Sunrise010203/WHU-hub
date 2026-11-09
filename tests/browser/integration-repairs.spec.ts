@@ -44,16 +44,17 @@ for (const deleted of [false, true]) test(`merged Auto PR starts an explicitly c
     expect(route.request().headers()['x-csrf-token']).toBeTruthy();
     return route.fulfill({ json: { change: { branch, baseSha, commitSha: nextSha, files: [{ operation: 'create', path: 'cycle.ts' }] }, pull: { number: 9, headSha: nextSha }, appendSupported: true } });
   });
-  await page.goto(`/repo/${repo.id}/upload`); await draft(page); await fileConfirm(page).check();
+  await page.goto(`/repo/${repo.id}/upload`); await draft(page);
+  if (await page.getByLabel('恢复审核标题', { exact: true }).count()) await page.getByLabel('恢复审核标题', { exact: true }).fill('next cycle'); await fileConfirm(page).check();
   if (!deleted) {
     await page.setViewportSize({ width: 375, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   }
-  const submit = page.getByRole('button', { name: '开始下一轮并提交审核', exact: true });
+  const submit = page.getByRole('button', { name: '开始新一轮并提交审核', exact: true });
   await expect(submit).toBeDisabled(); expect(posts).toBe(0);
-  await page.getByRole('checkbox', { name: /确认原审核 #8 已合并/ }).check();
+  await page.getByRole('checkbox', { name: /确认开始新一轮审核/ }).check();
   await submit.click();
-  await expect(page.getByRole('dialog', { name: '上传已完成', exact: true }).getByRole('link', { name: '查看审核 #9', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '新一轮审核已创建', exact: true }).getByRole('link', { name: '查看审核 #9', exact: true })).toBeVisible();
   expect(posts).toBe(1); expect(treeRefs).not.toContain(draftSha);
   expect(payload).toEqual({ baseBranch: repo.defaultBranch, baseSha, draftSha: deleted ? null : draftSha, number: 8, confirm: true, message: 'next cycle', files: [{ operation: 'create', path: 'cycle.ts', content: 'export const cycle = 2;\n' }] });
 });
@@ -63,12 +64,13 @@ for (const code of ['STALE_BASE', 'STALE_DRAFT', 'AUTO_PR_CHANGED']) test(`cycle
   let posts = 0;
   await page.route(`**/repos/${repo.id}/auto-pr/cycle`, route => { posts++; return route.fulfill({ status: 409, json: { error: { code, message: '审核版本已变化' } } }); });
   await page.goto(`/repo/${repo.id}/upload`); await draft(page);
-  await fileConfirm(page).check(); await page.getByRole('checkbox', { name: /确认原审核 #8 已合并/ }).check();
-  await page.getByRole('button', { name: '开始下一轮并提交审核', exact: true }).click();
-  await expect(page.getByRole('button', { name: '开始下一轮并提交审核', exact: true })).toBeDisabled();
+  if (await page.getByLabel('恢复审核标题', { exact: true }).count()) await page.getByLabel('恢复审核标题', { exact: true }).fill('next cycle');
+  await fileConfirm(page).check(); await page.getByRole('checkbox', { name: /确认开始新一轮审核/ }).check();
+  await page.getByRole('button', { name: '开始新一轮并提交审核', exact: true }).click();
+  await expect(page.getByRole('button', { name: '开始新一轮并提交审核', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: '读取最新版本并重新核对', exact: true }).click();
   await expect(fileConfirm(page)).not.toBeChecked();
-  await expect(page.getByRole('checkbox', { name: /确认原审核 #8 已合并/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /确认开始新一轮审核/ })).not.toBeChecked();
   await expect(page.getByRole('heading', { name: '上次操作的结果待核对' })).toHaveCount(0);
   expect(posts).toBe(1);
 });
@@ -78,8 +80,9 @@ test('cycle without safe Git runtime is a definitive refusal, not success or a l
   let posts = 0;
   await page.route(`**/repos/${repo.id}/auto-pr/cycle`, route => { posts++; return route.fulfill({ status: 503, json: { error: { code: 'AUTO_PR_APPEND_UNAVAILABLE', message: '当前环境不支持安全 Git 写入' } } }); });
   await page.goto(`/repo/${repo.id}/upload`); await draft(page);
-  await fileConfirm(page).check(); await page.getByRole('checkbox', { name: /确认原审核 #8 已合并/ }).check();
-  await page.getByRole('button', { name: '开始下一轮并提交审核', exact: true }).click();
+  if (await page.getByLabel('恢复审核标题', { exact: true }).count()) await page.getByLabel('恢复审核标题', { exact: true }).fill('next cycle');
+  await fileConfirm(page).check(); await page.getByRole('checkbox', { name: /确认开始新一轮审核/ }).check();
+  await page.getByRole('button', { name: '开始新一轮并提交审核', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('不支持安全 Git');
   await expect(page.getByRole('heading', { name: '提交已完成' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '上次操作的结果待核对' })).toHaveCount(0);
@@ -89,7 +92,8 @@ test('cycle without safe Git runtime is a definitive refusal, not success or a l
 test('orphan with historical PR cannot offer automatic recovery', async ({ page }) => {
   const repo = await login(page); await autoFixture(page, repo, { state: 'orphaned', branch: 'auto-pr/lin', draftSha, appendSupported: false, pull: { number: 8, merged: false } });
   await page.goto(`/repo/${repo.id}/upload`); await draft(page);
-  await expect(page.getByRole('button', { name: '为现有草稿恢复审核', exact: true })).toHaveCount(0);
+  if (await page.getByLabel('恢复审核标题', { exact: true }).count()) await page.getByLabel('恢复审核标题', { exact: true }).fill('next cycle');
+  await expect(page.getByRole('button', { name: '恢复已有草稿的审核', exact: true })).toHaveCount(0);
   await fileConfirm(page).check(); await expect(page.getByRole('button', { name: '上传代码并提交审核', exact: true })).toBeDisabled();
 });
 
@@ -104,9 +108,10 @@ test('orphan recovery is a separate confirmed write; it preserves local files an
     return route.fulfill({ json: state });
   });
   await page.goto(`/repo/${repo.id}/upload`); await draft(page);
-  const recover = page.getByRole('button', { name: '为现有草稿恢复审核', exact: true });
+  if (await page.getByLabel('恢复审核标题', { exact: true }).count()) await page.getByLabel('恢复审核标题', { exact: true }).fill('next cycle');
+  const recover = page.getByRole('button', { name: '恢复已有草稿的审核', exact: true });
   await expect(recover).toBeDisabled(); expect(posts).toBe(0);
-  await page.getByRole('checkbox', { name: /确认仅为现有草稿创建审核/ }).check(); await recover.click();
+  await page.getByRole('checkbox', { name: /确认仅为已有草稿创建审核/ }).check(); await recover.click();
   await expect(page.getByRole('heading', { name: '提交前核对' })).toHaveCount(0);
   await expect(page.getByLabel('文件内容 1', { exact: true })).toHaveValue('export const cycle = 2;\n');
   expect(payload).toEqual({ baseBranch: repo.defaultBranch, baseSha, draftSha, title: 'next cycle', confirm: true }); expect(posts).toBe(1);
@@ -116,10 +121,10 @@ test('orphan recovery is a separate confirmed write; it preserves local files an
 test('existing orphan can be recovered without selecting or uploading any files', async ({ page }) => {
   const repo = await login(page); await autoFixture(page, repo, { state: 'orphaned', branch: 'auto-pr/lin', draftSha, appendSupported: false, pull: null });
   await page.goto(`/repo/${repo.id}/upload`);
-  await page.getByRole('button', { name: '核对自动审核状态', exact: true }).click();
-  await page.getByLabel('提交说明', { exact: true }).fill('recover draft');
-  await page.getByRole('checkbox', { name: /确认仅为现有草稿创建审核/ }).check();
-  await expect(page.getByRole('button', { name: '为现有草稿恢复审核', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: '检查已有草稿与审核', exact: true }).click();
+  await page.getByLabel('恢复审核标题', { exact: true }).fill('recover draft');
+  await page.getByRole('checkbox', { name: /确认仅为已有草稿创建审核/ }).check();
+  await expect(page.getByRole('button', { name: '恢复已有草稿的审核', exact: true })).toBeEnabled();
   await expect(page.locator('.upload-file')).toHaveCount(0);
 });
 
@@ -129,9 +134,10 @@ for (const kind of ['cycle', 'recover']) test(`uncertain ${kind} is not retried 
   let posts = 0;
   await page.route(`**/repos/${repo.id}/auto-pr/${kind}`, route => { posts++; return route.fulfill({ status: 503, json: { error: { code: 'AUTO_PR_OUTCOME_UNKNOWN', message: '回执丢失' } } }); });
   await page.goto(`/repo/${repo.id}/upload`); await draft(page);
+  if (await page.getByLabel('恢复审核标题', { exact: true }).count()) await page.getByLabel('恢复审核标题', { exact: true }).fill('next cycle');
   if (kind === 'cycle') await fileConfirm(page).check();
-  await page.getByRole('checkbox', { name: kind === 'cycle' ? /确认原审核 #8 已合并/ : /确认仅为现有草稿创建审核/ }).check();
-  await page.getByRole('button', { name: kind === 'cycle' ? '开始下一轮并提交审核' : '为现有草稿恢复审核', exact: true }).click();
+  await page.getByRole('checkbox', { name: kind === 'cycle' ? /确认开始新一轮审核/ : /确认仅为已有草稿创建审核/ }).check();
+  await page.getByRole('button', { name: kind === 'cycle' ? '开始新一轮并提交审核' : '恢复已有草稿的审核', exact: true }).click();
   await expect(page.getByRole('heading', { name: '上次操作的结果待核对' })).toBeVisible();
   page.on('dialog', dialog => dialog.accept()); await page.reload();
   await page.getByRole('button', { name: '核对原目标状态' }).click();
@@ -149,31 +155,31 @@ for (const closed of [false, true]) test(`Fork PR uses pinned dedicated reads wi
       return route.fulfill({ json: { items: [], hasMore: false } });
     }
     if (stale && /fork-(diff|reviews)$/.test(url.pathname)) return route.fulfill({ status: 409, json: { error: { code: 'STALE_HEAD', message: '来源版本已变化，请刷新' } } });
-    if (url.pathname.endsWith('/fork-diff')) return route.fulfill({ json: { ...pull, comparison: 'three-dot', text: '+fork pinned diff' } });
-    if (url.pathname.endsWith('/fork-reviews')) return route.fulfill({ json: { items: [{ id: 1, author: pull.author, body: 'old review', state: 'APPROVED', commitSha: baseSha, submittedAt: pull.createdAt, dismissed: true, stale: true, official: true, commentsCount: 0, headMatches: false }], hasMore: false, context: pull } });
+    if (url.pathname.endsWith('/fork-diff')) return route.fulfill({ json: { ...pull, baseBranch: pull.base, headBranch: pull.head, comparison: 'three-dot', text: '+fork pinned diff' } });
+    if (url.pathname.endsWith('/fork-reviews')) return route.fulfill({ json: { page: 1, items: [{ id: 1, author: pull.author, body: 'old review', state: 'APPROVED', commitSha: baseSha, submittedAt: pull.createdAt, dismissed: true, stale: true, official: true, commentsCount: 0, headMatches: false }], hasMore: false, context: { ...pull, baseBranch: pull.base, headBranch: pull.head } } });
     return route.fulfill({ status: 422, json: { error: { message: 'same repo only' } } });
   });
   page.on('request', request => { if (request.url().includes(`/repos/${repo.id}/security/gate`)) requests.push('FORBIDDEN_GATE'); });
   await page.goto(`/repo/${repo.id}/pulls/91`);
-  await expect(page.getByText(/跨 Fork.*只读/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: '跨 Fork 修改审核', exact: true })).toBeVisible();
   if (!closed) {
-    await expect(page.getByLabel('PR 文件差异')).toContainText('+fork pinned diff');
-    await expect(page.getByText(/已撤销/)).toBeVisible(); await expect(page.getByText(/旧版本/)).toBeVisible();
+    await expect(page.getByLabel('跨 Fork PR 文件差异')).toContainText('+fork pinned diff');
+    await expect(page.getByText(/已撤销/)).toBeVisible(); await expect(page.getByText('审核针对其他提交', { exact: true })).toBeVisible();
     for (const suffix of ['fork-diff', 'fork-reviews']) {
       const request = requests.find(url => url.includes(`/${suffix}?`)); expect(request).toBeTruthy();
       const params = new URL(request!, 'http://fixture').searchParams;
       expect(params.get('headRepoId')).toBe(String(pull.headRepoId)); expect(params.get('base')).toBe(baseSha); expect(params.get('head')).toBe(draftSha);
     }
-  } else await expect(page.getByText(/仅支持进行中的/)).toBeVisible();
+  } else await expect(page.getByText(/当前 PR 已关闭或合并/)).toBeVisible();
   for (const name of ['提交审核', '确认合并 PR', '关闭 PR', '重新打开 PR']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '打开 AI 协作助手', exact: true })).toHaveCount(0);
   expect(requests.some(url => /\/(diff|reviews)\?|FORBIDDEN_GATE/.test(url))).toBe(false);
   if (closed) expect(requests.filter(url => /fork-(diff|reviews)/.test(url))).toEqual([]);
   else {
     await page.getByLabel('评论内容', { exact: true }).fill('ordinary discussion remains supported');
-    await page.getByRole('button', { name: '发表评论', exact: true }).click();
+    await page.getByRole('button', { name: '发表评论', exact: true }).click(); await page.getByRole('button', { name: '刷新 PR 版本', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: '来源版本已变化' })).toHaveCount(2);
-    await expect(page.getByLabel('PR 文件差异')).toHaveCount(0);
+    await expect(page.getByLabel('跨 Fork PR 文件差异')).toHaveCount(0);
     await expect(page.getByText('old review', { exact: true })).toHaveCount(0);
   }
 });

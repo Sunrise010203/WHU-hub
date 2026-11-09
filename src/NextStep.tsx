@@ -5,6 +5,7 @@ import { CheckCircle2, X } from 'lucide-react';
 import { useDisplayMode } from './DisplayMode';
 import './next-step.css';
 import { useOverlayMotion } from './useOverlayMotion';
+import { holdOverlayBackground } from './overlay-background';
 
 type Action = { label: string; to: string } | { label: string; run: () => void };
 type Step = { title: string; summary: string; next: string; primary: Action; secondary?: Action };
@@ -32,9 +33,9 @@ function NextStepDialog({ step, dismiss }: { step: Step; dismiss: (disable: bool
   useEffect(() => { if (!open && disableRef.current) setEnabled(false); }, [open]);
   useEffect(() => { if (!motion.present) dismiss(disableRef.current); }, [motion.present]);
   useEffect(() => {
-    const background = document.getElementById('root'), wasInert = background?.inert;
-    const previous = document.activeElement as HTMLElement | null, overflow = document.body.style.overflow;
-    if (background) background.inert = true; document.body.style.overflow = 'hidden'; close.current?.focus();
+    const background = document.getElementById('root');
+    const previous = document.activeElement as HTMLElement | null;
+    const release = holdOverlayBackground(background ? [background] : []); close.current?.focus();
     const handle = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); setOpen(false); return; }
       if (event.key !== 'Tab') return;
@@ -47,7 +48,7 @@ function NextStepDialog({ step, dismiss }: { step: Step; dismiss: (disable: bool
     const pop = () => dismiss(disableRef.current);
     document.addEventListener('keydown', handle); window.addEventListener('popstate', pop);
     return () => {
-      if (background) background.inert = !!wasInert; document.body.style.overflow = overflow;
+      release();
       document.removeEventListener('keydown', handle); window.removeEventListener('popstate', pop);
       if (previous?.isConnected && previous.getClientRects().length) previous.focus(); else document.querySelector<HTMLElement>('#main-content a, .display-mode-switch [aria-checked="true"]')?.focus();
     };
