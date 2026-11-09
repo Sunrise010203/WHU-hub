@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Code2, GitBranch, GitCommitHorizontal, GitFork, GitPullRequest, MessageSquare, ShieldCheck, Upload, Users } from 'lucide-react';
+import { Code2, GitBranch, GitCommitHorizontal, GitFork, GitPullRequest, MessageSquare, Package, ShieldCheck, Upload, Users } from 'lucide-react';
 import type { Comment, Commit, DiffResponse, Discussion, MeResponse, Member, PageResult, PullRequest, RepoInput, Repository, RepoSettings, Review, MergeGate } from '../shared/contracts';
 import SecurityPage, { PullChecks } from './Security';
 import CodingAgent from './CodingAgent';
@@ -12,6 +12,8 @@ import RepositoryRefs from './RepositoryRefs';
 import ForkCollaboration, { CrossForkPullTools } from './ForkCollaboration';
 import { emptyMetadata, IssueMetadataFields, IssueMetadataPanel, PendingIssueCreation, useCreateIssue, type MetadataDraft } from './IssueMetadata';
 import PagesSettings from './PagesSettings';
+import RepositoryReleases from './RepositoryReleases';
+import RepositoryArchive, { ArchivedNotice } from './RepositoryArchive';
 import { useDisplayMode } from './DisplayMode';
 import { IssueSubscriptionControl, RepositoryWatch } from './Subscriptions';
 import { useNextStep } from './NextStep';
@@ -43,15 +45,16 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
   const root = `/repo/${repo.id}`, { mode } = useDisplayMode(), location = useLocation();
   const items = [
     { to: root, label: '代码', icon: Code2, end: true },
-    ...(repo.permissions.write ? [{ to: `${root}/upload`, label: '上传代码', icon: Upload }] : []),
+    ...(repo.permissions.write && !repo.archived ? [{ to: `${root}/upload`, label: '上传代码', icon: Upload }] : []),
     { to: `${root}/issues`, label: '问题讨论', icon: MessageSquare },
     { to: `${root}/pulls`, label: '修改审核', icon: GitPullRequest },
     { to: `${root}/commits`, label: '提交历史', icon: GitCommitHorizontal },
     { to: `${root}/refs`, label: '分支与标签', icon: GitBranch },
     { to: `${root}/forks`, label: 'Fork 协作', icon: GitFork },
+    { to: `${root}/releases`, label: '版本发布', icon: Package },
     { to: `${root}/builds`, label: '构建诊断', icon: ShieldCheck },
     { to: `${root}/security`, label: '安全与自动化', icon: ShieldCheck },
-    ...(repo.permissions.write ? [{ to: `${root}/agent`, label: 'Coding Agent', icon: Code2 }] : []),
+    ...(repo.permissions.write && !repo.archived ? [{ to: `${root}/agent`, label: 'Coding Agent', icon: Code2 }] : []),
     ...(repo.permissions.admin ? [{ to: `${root}/members`, label: '成员管理', icon: Users }, { to: `${root}/settings`, label: '项目设置', icon: ShieldCheck }] : [])
   ];
   const terms: Record<string, string> = { '代码': 'Code', '上传代码': 'Upload files', '问题讨论': 'Issues', '修改审核': 'Pull Requests', '提交历史': 'Commits' };
@@ -76,14 +79,16 @@ export function CollaborationPage({ me }: { me: MeResponse }) {
   if (repo.isPending) return <Wait />;
   if (repo.error) return <Failure error={repo.error} />;
   const data = repo.data;
-  return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepositoryNav repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
+  return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
 }
 function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; repo: Repository; section: string; rest: string }) {
+  if (section === 'releases') return <RepositoryReleases key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
+  if (repo.archived && (section === 'pulls' || section === 'agent' || section === 'issues' && rest === 'new')) return <><p className="collab-notice">归档期间不新增协作。审核详情可能暂时不可读取，请取消归档后核对已有记录。</p></>;
   if (section === 'upload') return <WebUpload me={me} repo={repo} />;
   if (section === 'agent') return <CodingAgent me={me} repo={repo} />;
   if (section === 'settings' || section === 'members') {
     if (!repo.permissions.admin) return <p role="alert">此页面需要项目管理员权限。</p>;
-    return section === 'settings' ? <><nav className="pages-settings-nav" aria-label="项目设置分类"><NavLink to={`/repo/${repo.id}/settings`} end>常规</NavLink><NavLink to={`/repo/${repo.id}/settings/pages`}>Pages</NavLink></nav>{rest === 'pages' ? <PagesSettings me={me} repo={repo} /> : <Settings me={me} repo={repo} />}</> : <Members me={me} repo={repo} />;
+    return section === 'settings' ? <><nav className="pages-settings-nav" aria-label="项目设置分类"><NavLink to={`/repo/${repo.id}/settings`} end>常规</NavLink><NavLink to={`/repo/${repo.id}/settings/pages`}>Pages</NavLink></nav>{rest === 'pages' ? <PagesSettings me={me} repo={repo} /> : <><Settings me={me} repo={repo} /><RepositoryArchive key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} /></>}</> : <Members me={me} repo={repo} />;
   }
   if (section === 'security') return <SecurityPage me={me} repo={repo} />;
   if (section === 'builds') return <><h2>构建日志诊断</h2><p className="collab-notice">打开右上角 AI 助手，提供已有日志或读取 Gitea Actions 日志。此页面不触发构建，不模拟 CI 记录，也不自动修复代码。</p><CollaborationAssistant me={me} repo={repo} /></>;
@@ -98,6 +103,9 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
 type Context = { me: MeResponse; repo: Repository };
 type DiscussionContext = Context & { kind: 'issues' | 'pulls' };
 function Settings({ me, repo }: Context) {
+  return repo.archived ? <p className="collab-notice">项目已归档，常规设置暂停修改。可在下方单独取消归档。</p> : <EditableSettings me={me} repo={repo} />;
+}
+function EditableSettings({ me, repo }: Context) {
   const [input, setInput] = useState<RepoSettings>({ name: repo.name, description: repo.description, visibility: repo.visibility, defaultBranch: repo.defaultBranch });
   const [saved, setSaved] = useState(false), [confirmed, setConfirmed] = useState(false);
   const branches = useRead<{ items: string[] }>(me, `/repos/${repo.id}/branches`);

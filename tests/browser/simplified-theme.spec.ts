@@ -7,11 +7,13 @@ test('new users get light workflow; advanced navigation stays available in More 
   await expect(page.getByRole('radio', { name: '轻量模式' })).toHaveAttribute('aria-checked', 'true');
   await page.goto('/repo/1');
   const nav = page.getByRole('navigation', { name: '项目导航' });
-  await expect(nav.locator('a')).toHaveCount(12);
+  await expect(nav.locator('a')).toHaveCount(13);
+  await expect(nav.getByRole('link', { name: '版本发布', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'Fork 协作', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeHidden();
   await nav.locator('summary').click();
+  await expect(nav.getByRole('link', { name: '版本发布', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Fork 协作', exact: true })).toBeVisible();

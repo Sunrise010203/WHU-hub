@@ -15,10 +15,11 @@ const app = await createApp({ env: {
   WEB_WRITE_ENABLED: 'true', AUTO_PR_ENABLED: 'true', AUTO_PR_APPEND_ENABLED: 'true', AUTO_PR_GIT_PATH: runtime.git,
   WEB_REFS_ENABLED: 'true', WEB_FORKS_ENABLED: 'true', WEB_FORK_DIFF_ENABLED: 'true', WEB_FORK_REVIEWS_ENABLED: 'true',
   WEB_SUBSCRIPTIONS_ENABLED: 'true', WEB_NOTIFICATIONS_ENABLED: 'true',
+  WEB_RELEASES_ENABLED: 'true', WEB_ORGANIZATION_READ_ENABLED: 'true', WEB_REPOSITORY_ARCHIVE_ENABLED: 'true',
   WEB_ISSUE_LABELS_ENABLED: 'true', WEB_ISSUE_ASSIGNEES_ENABLED: 'true', WEB_ISSUE_MILESTONES_ENABLED: 'true',
   SECURITY_DB_PATH: path.join(work, 'security.sqlite'), AGENT_ENABLED: 'false'
 } });
-app.get('/local-a04/health', async () => ({ profile: 'A04_LOCAL_REAL', mode: 'gitea', origin: 'http://127.0.0.1:4484', gitea: 'http://127.0.0.1:3180', webWrite: true, autoPr: true, appendEnabled: true, issueMetadata: true, subscriptions: true, notifications: true, refs: true, forks: true, forkDiff: true, forkReviews: true }));
+app.get('/local-a04/health', async () => ({ profile: 'A04_LOCAL_REAL', mode: 'gitea', origin: 'http://127.0.0.1:4484', gitea: 'http://127.0.0.1:3180', webWrite: true, autoPr: true, appendEnabled: true, issueMetadata: true, subscriptions: true, notifications: true, refs: true, forks: true, forkDiff: true, forkReviews: true, releases: true, organizations: true, archive: true }));
 await app.listen({ host: '127.0.0.1', port: 4484 });
 fs.writeFileSync(path.join(work, 'portal.pid.json'), JSON.stringify({ pid: process.pid, script: 'scripts/a04-local-server.ts', port: 4484 }));
 console.log('A-04 真实本机门户：http://127.0.0.1:4484；上传会保存到本机 Gitea。');

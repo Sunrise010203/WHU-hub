@@ -247,6 +247,8 @@ A工作区合并后的兼容回归、20接口接入规则及原前端待办见[B
 
 ## B 增量：Release读取与已有标签草稿（默认关闭）
 
+2026-11-09 A本机已接入Release列表、详情和已有标签草稿；同批接入本人组织/团队清单与管理员归档控制。只开启本机配置，保持通用及线上真实服务默认关闭。具体权限、未知结果处理、样例环境限制与实际验收见[设计记录](design.md)的本批章节；以下历史后端契约的“未接UI”描述不再代表当前前端进度。
+
 - GET `/api/portal/v1/repos/:id/releases?view=published&page=1`：view仅published/drafts，固定20项，返回`PageResult<RepositoryRelease>`，满页保守hasMore，不返回假total或过滤混合页。
 - GET `/api/portal/v1/repos/:id/releases/:releaseId`：按仓库作用域详情，禁止query/正文。
 - POST `/api/portal/v1/repos/:id/releases`：显式完整`{tagName,tagObjectSha,commitSha,name,body,prerelease}`；只能基于已有tag创建draft:true，成功201。拒绝客户端draft/target_commitish/author/URL/assets/force及未知字段，64KiB请求预算。

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { MeResponse } from '../shared/contracts';
 import { API, ApiFailure, request } from './api';
 
-export type WorkflowTarget = { operation: string; name?: string; kind?: 'branch' | 'tag'; baseSha?: string; headSha?: string; baseBranch?: string; headBranch?: string; headRepoId?: number };
+export type WorkflowTarget = { operation: string; name?: string; kind?: 'branch' | 'tag'; baseSha?: string; headSha?: string; baseBranch?: string; headBranch?: string; headRepoId?: number; owner?: string; archived?: boolean; expectedArchived?: boolean };
 type Pending = { target: WorkflowTarget; time: number };
-const disabled = (error: ApiFailure) => ['REF_WRITE_DISABLED', 'FORK_WRITE_DISABLED'].includes(error.code || '');
+const disabled = (error: ApiFailure) => ['REF_WRITE_DISABLED', 'FORK_WRITE_DISABLED', 'RELEASES_DISABLED', 'REPOSITORY_ARCHIVE_DISABLED'].includes(error.code || '');
 export function useWorkflowLeaveGuard(dirty: boolean, busy: boolean) {
   const current = useRef({ dirty, busy }); current.current = { dirty, busy };
   useEffect(() => { const unload = (event: BeforeUnloadEvent) => { if (current.current.dirty || current.current.busy) { event.preventDefault(); event.returnValue = ''; } }; const leave = (event: MouseEvent) => { const link = (event.target as HTMLElement).closest?.('a[href]'); if (link && link.getAttribute('target') !== '_blank' && (current.current.dirty || current.current.busy) && !window.confirm(current.current.busy ? '当前操作仍在进行，离开后需要核对创建结果。确认离开？' : '离开后，本页未提交的表单会丢失。确认离开？')) { event.preventDefault(); event.stopPropagation(); } }; window.addEventListener('beforeunload', unload); document.addEventListener('click', leave, true); return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', leave, true); }; }, []);
