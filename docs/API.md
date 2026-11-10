@@ -321,3 +321,7 @@ A工作区合并后的兼容回归、20接口接入规则及原前端待办见[B
 ## 仓库导入、模板、转移与删除/恢复
 
 新增13个生命周期接口、严格确认与持久化操作日志，完整请求/响应、默认关闭配置、权限、并发和不确定写入规则见 [backend-repository-lifecycle.md](backend-repository-lifecycle.md)，样例见 [repository-lifecycle.examples.json](contracts/repository-lifecycle.examples.json)。导入为白名单公开 Git 历史，不是外站协作数据迁移；普通删除为显式门户回收站，原生同一仓库 ID 保留供恢复；永久 DELETE 单独双确认且不可产品内恢复。恢复保持私有。原生全渠道撤权、生产出网/配额与灾备签收不能由本 API 验证替代。
+
+## 2026-11-10 协作写入补充
+
+新增独立默认关闭的正式 Release 发布、单条通知标已读、owner-only 组织/团队管理及同意绑定邀请、直接跨 Fork 普通合并。完整接口、精确 OAuth scope 替换、邀请持久化和恢复规则见 [协作写入契约](backend-management-writes.md)。基础只读接口继续保留；历史章节中的“尚未开放写入”描述对应当时批次，不覆盖本次独立开关。原生 Release/通知/组织设置和目标 base 无 CAS，不能把读回当事务锁。外部仓库导入仍默认关闭，未做生产启用。

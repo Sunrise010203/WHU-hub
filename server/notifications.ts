@@ -2,6 +2,7 @@ import type { PageResult, PortalNotification, Repository } from '../shared/contr
 import { missing, PortalError, type Identity } from './domain';
 import { GiteaAdapter, OAUTH_SCOPES } from './gitea';
 import { notificationSubjectNumber } from './notification-subject';
+import { requireManagementGrant } from './management-auth';
 
 export const NOTIFICATION_SCOPES = [...OAUTH_SCOPES, 'read:notification'] as const;
 export function notificationFlag(env: NodeJS.ProcessEnv) {
@@ -15,8 +16,7 @@ const changed = () => new PortalError(409, 'NOTIFICATION_CONTEXT_CHANGED', '通�
 const positive = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
 const text = (s: unknown, max: number): s is string => typeof s === 'string' && !!s && Buffer.byteLength(s) <= max && Buffer.from(s).toString('utf8') === s && !/[\x00-\x1f\x7f-\x9f]/.test(s);
 function grant(identity: Identity) {
-  const values = identity.oauthScopes;
-  if (!values || values.length !== NOTIFICATION_SCOPES.length || new Set(values).size !== values.length || values.some(s => !NOTIFICATION_SCOPES.includes(s as typeof NOTIFICATION_SCOPES[number]))) throw new PortalError(403, 'NOTIFICATION_REAUTH_REQUIRED', '读取通知需要重新登录并明确授权通知只读权限。');
+  requireManagementGrant(identity, 'read:notification');
   if (!positive(identity.user.id) || !text(identity.user.login, 100)) throw bad();
 }
 export type NotificationUser = () => Promise<Identity>;

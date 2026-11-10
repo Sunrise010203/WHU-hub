@@ -3,6 +3,7 @@ import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { ReleaseContext, releaseFlag, releaseId, releaseInput, releaseInvalid, type ReleaseAccess, type ReleaseAudit } from './releases';
+import { writeFlag } from './management-auth';
 
 export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
@@ -24,4 +25,13 @@ export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
   register('GET', '', (c, r) => c.list(r.query));
   register('GET', '/:releaseId', (c, _r, id) => c.detail(id!));
   register('POST', '', (c, r) => c.create(r.body));
+  app.post(root + '/:releaseId/publish', { bodyLimit: 128 * 1024 }, async request => {
+    await options.requireUser(request);
+    if (!enabled || !writeFlag(options.env, 'WEB_RELEASE_PUBLISH_ENABLED')) throw new PortalError(503, 'RELEASE_PUBLISH_DISABLED', '当前环境未开放正式版本发布。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_RELEASES', '演示环境不模拟真实版本发布。');
+    releaseInput(request.query, []);
+    const params = request.params as Record<string, string>;
+    const context = await ReleaseContext.open(adapter, releaseId(params.id), id => options.access(request, id), options.audit);
+    return context.publish(releaseId(params.releaseId), request.body);
+  });
 }

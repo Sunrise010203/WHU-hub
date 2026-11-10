@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { createApp } from './app';
 import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
 import { ReleaseContext, releaseFlag, validateReleaseDraft } from './releases';
+import { releaseObservation } from '../shared/management';
 
 const origin = 'http://127.0.0.1:4180', root = '/api/portal/v1/repos/10', sha = 'a'.repeat(40), tagSha = 'b'.repeat(40);
 const input = () => ({ tagName: 'v1/设计', tagObjectSha: sha, commitSha: sha, name: 'Release 1', body: '说明\n\tfixture\n', prerelease: false });
 const native = (id = 1, draft = false): any => ({ id, name: 'Release 1', body: 'PRIVATE-RELEASE-BODY', draft, prerelease: false, tag_name: 'v1/设计', author: { id: 2, login: 'writer', full_name: 'Writer', avatar_url: 'PRIVATE-URL' }, assets: [{ browser_download_url: 'PRIVATE-ASSET' }], html_url: 'PRIVATE-URL' });
-async function fixture(t: { after(fn: () => Promise<void>): void }, flag?: string) {
+async function fixture(t: { after(fn: () => Promise<void>): void }, flag?: string, extraEnv: NodeJS.ProcessEnv = {}) {
   const repo: any = { id: 10, owner: { id: 1, login: 'owner' }, name: 'target', private: true, archived: false, has_releases: true, empty: false, permissions: { pull: true, push: true, admin: false } };
   const state = { denied: false, actor: { id: 2, login: 'writer', full_name: 'Writer' }, rows: [native()], objectSha: sha, commitSha: sha, tagMissing: false,
     hook: undefined as undefined | ((p: string, m: string, url: URL) => Response | undefined | Promise<Response | undefined>) };
@@ -31,7 +32,7 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, flag?: strin
     return new Response(null, { status: 404 });
   };
   const config = { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: 'http://127.0.0.1:3980', GITEA_CLIENT_ID: 'fake', GITEA_CLIENT_SECRET: 'fake', WEB_RELEASES_ENABLED: flag ?? 'true' };
-  const app = await createApp({ env: config, fetch: fetcher, staticRoot: false }); t.after(() => app.close());
+  const app = await createApp({ env: { ...config, ...extraEnv }, fetch: fetcher, staticRoot: false }); t.after(() => app.close());
   const cookieOf = (r: any) => String(r.headers['set-cookie']).split(';')[0];
   const start = await app.inject('/auth/login'), oauthState = new URL(String(start.headers.location)).searchParams.get('state');
   const logged = await app.inject({ url: '/auth/callback?code=fake&state=' + oauthState, headers: { cookie: cookieOf(start) } }); assert.equal(logged.statusCode, 302);
@@ -45,6 +46,34 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, flag?: strin
 test('Release flag defaults false and rejects all nonliteral values', () => {
   assert.equal(releaseFlag({}), false); assert.equal(releaseFlag({ WEB_RELEASES_ENABLED: 'false' }), false); assert.equal(releaseFlag({ WEB_RELEASES_ENABLED: 'true' }), true);
   for (const value of ['', 'TRUE', '1', 'yes']) assert.throws(() => releaseFlag({ WEB_RELEASES_ENABLED: value }));
+});
+
+test('publication is separately default-off and requires CSRF and explicit confirmation', async t => {
+  const f = await fixture(t); const draft = { ...native(1, true), body: 'Draft' }; f.state.rows = [draft];
+  assert.equal((await f.send('POST', '/1/publish', { expected: 'snapshot', confirm: true })).statusCode, 503);
+  assert.equal(f.writes().length, 0);
+});
+test('publish only PATCHes draft=false after exact snapshot, tag and write revalidation', async t => {
+  const f = await fixture(t, 'true', { WEB_RELEASE_PUBLISH_ENABLED: 'true' }); f.state.rows = [{ ...native(1, true), body: 'Draft' }];
+  const before = (await f.send('GET', '/1')).json();
+  assert.equal((await f.send('POST', '/1/publish', { expected: releaseObservation(before), confirm: false })).statusCode, 400);
+  assert.equal((await f.send('POST', '/1/publish', { expected: 'stale', confirm: true })).statusCode, 409);
+  assert.equal(f.writes().length, 0);
+  f.state.hook = (p, m) => { if (p.endsWith('/releases/1') && m === 'PATCH') { f.state.rows[0].draft = false; return Response.json(f.state.rows[0]); } };
+  const response = await f.send('POST', '/1/publish', { expected: releaseObservation(before), confirm: true }); assert.equal(response.statusCode, 200); assert.equal(response.json().draft, false);
+  assert.deepEqual(f.writes().map(w => [w.method, JSON.parse(String(w.body))]), [['PATCH', { draft: false }]]);
+  assert.equal((await f.send('POST', '/1/publish', { expected: releaseObservation(before), confirm: true })).statusCode, 409); assert.equal(f.writes().length, 1);
+});
+test('archived, read-only and changed tags never dispatch a publication', async t => {
+  const f = await fixture(t, 'true', { WEB_RELEASE_PUBLISH_ENABLED: 'true' }); f.state.rows = [native(1, true)]; const before = (await f.send('GET', '/1')).json(), value = { expected: releaseObservation(before), confirm: true };
+  f.repo.archived = true; assert.equal((await f.send('POST', '/1/publish', value)).statusCode, 409);
+  f.repo.archived = false; f.repo.permissions.push = false; assert.equal((await f.send('POST', '/1/publish', value)).statusCode, 403);
+  f.repo.permissions.push = true; f.state.commitSha = 'c'.repeat(40); f.state.objectSha = f.state.commitSha; assert.equal((await f.send('POST', '/1/publish', value)).statusCode, 409); assert.equal(f.writes().length, 0);
+});
+test('publication network and changed readback outcomes are uncertain, with no automatic retry', async t => {
+  const f = await fixture(t, 'true', { WEB_RELEASE_PUBLISH_ENABLED: 'true' }); f.state.rows = [native(1, true)]; const before = (await f.send('GET', '/1')).json();
+  f.state.hook = (_p, m) => { if (m === 'PATCH') { f.state.rows[0].draft = false; f.state.rows[0].body = 'concurrent native edit'; return Response.json(f.state.rows[0]); } };
+  const r = await f.send('POST', '/1/publish', { expected: releaseObservation(before), confirm: true }); assert.equal(r.statusCode, 409); assert.equal(r.json().error.code, 'RELEASE_PUBLISH_UNCERTAIN'); assert.equal(f.writes().length, 1);
 });
 test('draft validation trims name, preserves body and normalizes complete SHAs', () => {
   assert.deepEqual(validateReleaseDraft({ ...input(), name: ' Release 1 ', tagObjectSha: sha.toUpperCase() }), input());

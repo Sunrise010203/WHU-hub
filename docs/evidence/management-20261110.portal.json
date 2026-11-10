@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-11-10T01:04:29.760Z",
+  "isolated": true,
+  "realOAuth": true,
+  "steps": [
+    "real OAuth exact write scopes, CSRF and owner separation",
+    "portal UI private organization/team creation and invitation",
+    "recipient accepts without membership, issuer explicitly confirms joining",
+    "real OAuth Release publication UI and no stale republish",
+    "personal notification UI writes only the explicitly selected thread",
+    "cross-Fork dedicated merge UI, native approval and double current grants",
+    "375px management layout and logout revoke portal write access"
+  ],
+  "complete": true,
+  "productionDeployment": false,
+  "externalImportEnabled": false
+}

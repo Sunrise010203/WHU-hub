@@ -1,0 +1,142 @@
+{
+  "scope": "selected changed source/config/test files, not all workspace files",
+  "files": [
+    {
+      "sha256": "c14fafec4223f8489a1cfd9e3bcb50e05ab69665befcba619e171dffad077786",
+      "path": ".env.example"
+    },
+    {
+      "sha256": "f073615cd4b7a58efebd00e2807865a89cc79051ce825adc79c46087c0b20b68",
+      "path": "scripts/a04-local-server.ts"
+    },
+    {
+      "sha256": "7304d05883d368ce90af851014158db2bb665f8cc6da7b5f873d85a69f94967e",
+      "path": "scripts/verify-collaboration.ts"
+    },
+    {
+      "sha256": "1a970d16d2f9bd5c0771d7265e3861016e84d5cdc40f8428dca0ba158c916f1f",
+      "path": "scripts/verify-management-portal.ts"
+    },
+    {
+      "sha256": "3c14b0c2cc846ca5456f9ae76d6c9b0b3d204d19dae3671dde1ab6662693bf7b",
+      "path": "scripts/verify-management.ts"
+    },
+    {
+      "sha256": "edcf65a9921eae10a856882ca3aa000a0f1ffde2277a693c630321ee53aa06f1",
+      "path": "server/app.ts"
+    },
+    {
+      "sha256": "f8ea3981bef98d78c8fea18455fb56b6774a3e148fbceb10b9e07620a097f516",
+      "path": "server/fork-merge-routes.ts"
+    },
+    {
+      "sha256": "53cb2623b2a32352ac107d465fca41e387c8fa18252b6b91fcdb493855b39ca8",
+      "path": "server/fork-merge.test.ts"
+    },
+    {
+      "sha256": "a517a315112ab8f05990c777b682dbbb05fb66832ec21853a1ed63bc12ddd7b6",
+      "path": "server/fork-merge.ts"
+    },
+    {
+      "sha256": "442187b452b72bf74eade5a0060ae31ad2d8063e34034c0d269b418e93e36405",
+      "path": "server/management-auth.test.ts"
+    },
+    {
+      "sha256": "70cd153f07a392a09de89389cd59f6ca3f8cde00f91701de33cee5b5ff6c9a5c",
+      "path": "server/management-auth.ts"
+    },
+    {
+      "sha256": "0e811610d7bb82f75428313d26af8faeab0286c028d9dd7e0399668b335548a4",
+      "path": "server/management-http.test.ts"
+    },
+    {
+      "sha256": "3eb46b4b02faac536a8c1c40b60035fafba3d0af60f1b6cad5b385ae68ac9209",
+      "path": "server/notification-routes.ts"
+    },
+    {
+      "sha256": "fba212c1881fb6464401864cf51c03d6d8b5fdf86850a940babfdf1868821018",
+      "path": "server/notification-write.test.ts"
+    },
+    {
+      "sha256": "44438673acfe78562d0c9d9159556a549f1a02a060abc03f3c9c9f6590c5df29",
+      "path": "server/notification-write.ts"
+    },
+    {
+      "sha256": "4059671518c90cc1d6073923d033f0da1b26496fbcd5e1dedc4706352605d1ed",
+      "path": "server/notifications.ts"
+    },
+    {
+      "sha256": "6bb5c8bcfce3d9be10a6a5e02fb764cbab3eb5659d708e93182d6bc161867abd",
+      "path": "server/organization-invitations.ts"
+    },
+    {
+      "sha256": "f7f4cb5bc37246a7d744bf7bb0113837c02be08888ed0fadcb7448e14eecb493",
+      "path": "server/organization-management-routes.ts"
+    },
+    {
+      "sha256": "fce40bb704b444275c6c2c33c0488f735b0856603a6a51d952a1300c448ba8b6",
+      "path": "server/organization-management.test.ts"
+    },
+    {
+      "sha256": "b66e6eb72e1ae864dfb441edcd7e0ebafe8573cf513bba50e1d0db327e33be3e",
+      "path": "server/organization-management.ts"
+    },
+    {
+      "sha256": "fbfbbac430558673899d424a41d246f42a85179cb28a25789f7099a5df50ddc4",
+      "path": "server/organizations.test.ts"
+    },
+    {
+      "sha256": "53fe36f6245e9eb5d36f810e1acf05a8f0ff217202f98a71b38d893019ec6e46",
+      "path": "server/release-routes.ts"
+    },
+    {
+      "sha256": "5a6f704198c3048cc03316260c35a1889c4d2b2a93fab28f0ff9ea385a68f056",
+      "path": "server/releases.test.ts"
+    },
+    {
+      "sha256": "8d069f99d65c4b79c5717e46fd79fb62b2253bd64f3a43c951f8036527ae8125",
+      "path": "server/releases.ts"
+    },
+    {
+      "sha256": "f5ca243b49fb0c00c9c5b2f96013912e477cfdda67eb064f2bfed1238aba9323",
+      "path": "shared/management.ts"
+    },
+    {
+      "sha256": "4d25d8a65083144527ac20d7e67002a25972b1368ec50eea94ed54e340c2cfb5",
+      "path": "src/ForkCollaboration.tsx"
+    },
+    {
+      "sha256": "5a2074ad480fb6802f9d4b45979117e80287b0e211df330dfab6f32370fa6d37",
+      "path": "src/ManagementWrites.tsx"
+    },
+    {
+      "sha256": "7ba549fd1f7ae2fd792f3f97c0b2dcb3197e6a6a628475f5f09059b487767ab3",
+      "path": "src/Notifications.tsx"
+    },
+    {
+      "sha256": "0aa41e4c472a6a8315c6d0729b71d7ea406e46c5d578ef69decb988185458c28",
+      "path": "src/OrganizationManagement.tsx"
+    },
+    {
+      "sha256": "456b8aa09a52ef353cb17e694d97325957c5407262949d55683070f54ae31c56",
+      "path": "src/OrganizationMemberships.tsx"
+    },
+    {
+      "sha256": "ef4cc97dae6a520763365ad200bdfe1f904f87d8fd535d4b61fb9a2e35887390",
+      "path": "src/RepositoryReleases.tsx"
+    },
+    {
+      "sha256": "b9b0470c33f1c09e77b7ab3714e094239cb8391c5720c1483b3b239f6abe26d7",
+      "path": "src/management.css"
+    },
+    {
+      "sha256": "33c48522c4641320922b65748242cef6aff2b8d601bf4bbfbaca0336f5267375",
+      "path": "src/workflow-write.tsx"
+    },
+    {
+      "sha256": "52bfcf72670d223553c6bb49c4c6e7d58e848a6aeceda20f6d829e846a2205f7",
+      "path": "tests/browser/management-writes.spec.ts"
+    }
+  ],
+  "baseline": "3f0244ee3820f8ae1ea29262b723c67f4deebd46"
+}

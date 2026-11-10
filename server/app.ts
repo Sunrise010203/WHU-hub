@@ -9,7 +9,7 @@ import { AI_MAX_QUESTION_CHARS } from '../shared/contracts';
 import { answerProjectQuestion, loadAiConfig, validateAiHistory } from './ai';
 import { buildProjectContext, withinDeadline } from './project-context';
 import { DemoAdapter, DEMO_USERS } from './demo';
-import { GiteaAdapter, OAUTH_SCOPES } from './gitea';
+import { GiteaAdapter } from './gitea';
 import { createAiBudget } from './ai-budget';
 import { aiCollaborationRoutes } from './ai-collaboration-routes';
 import { securityRoutes } from './security-routes';
@@ -32,9 +32,12 @@ import { issueMetadataRoutes } from './issue-metadata-routes';
 import { subscriptionRoutes } from './subscription-routes';
 import { releaseRoutes } from './release-routes';
 import { notificationRoutes } from './notification-routes';
-import { notificationFlag, NOTIFICATION_SCOPES } from './notifications';
+import { notificationFlag } from './notifications';
 import { organizationRoutes } from './organization-routes';
 import { organizationReadFlag } from './organizations';
+import { managementFlags, loginScopes } from './management-auth';
+import { organizationManagementRoutes } from './organization-management-routes';
+import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
 import { homeAiRoutes } from './home-ai';
@@ -80,6 +83,7 @@ export async function createApp(options: AppOptions = {}) {
   const config = loadConfig(options.env);
   const notificationsEnabled = notificationFlag(options.env ?? process.env);
   const organizationReadEnabled = organizationReadFlag(options.env ?? process.env);
+  const writeCapabilities = managementFlags(options.env ?? process.env);
   const aiConfig = loadAiConfig(options.env ?? process.env);
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false, requestTimeout: 30_000 });
   const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
@@ -147,6 +151,7 @@ export async function createApp(options: AppOptions = {}) {
     }
     return me(session);
   });
+  app.get('/api/portal/v1/write-capabilities', async request => { await currentUser(request); return Object.fromEntries(Object.entries(writeCapabilities).map(([key, value]) => [key, config.mode === 'gitea' && value])); });
   app.post('/auth/demo', async (request, reply) => {
     if (config.mode !== 'demo') throw missing();
     const login = (request.body as { login?: unknown })?.login;
@@ -157,7 +162,7 @@ export async function createApp(options: AppOptions = {}) {
   app.get('/auth/login', async (request, reply) => {
     if (config.mode !== 'gitea') return reply.redirect('/login');
     const session = sessionFor(request), state = token(), verifier = token();
-    const scopes = [...(notificationsEnabled ? NOTIFICATION_SCOPES : OAUTH_SCOPES)];
+    const scopes = loginScopes(options.env ?? process.env);
     session.oauth = { state, verifier, expiresAt: Date.now() + 10 * 60 * 1000, scopes };
     const query = new URLSearchParams({ client_id: config.clientId, redirect_uri: `${config.portalOrigin}/auth/callback`, response_type: 'code', state, scope: scopes.join(' '), code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' });
     return reply.redirect(`${config.giteaUrl}/login/oauth/authorize?${query}`);
@@ -263,13 +268,15 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
   forkDiffRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
   forkReviewRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
+  forkMergeRoutes(app, adapter, { enabled: writeCapabilities.forkMerge, current: currentUser, access: securityAccess, guard: security.guard,
+    audit: (repo, actor, detail) => security.store.audit(repo, 'fork.merged', String(actor), '', null, detail) });
   issueMetadataRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   subscriptionRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   releaseRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
-  notificationRoutes(app, adapter, { enabled: notificationsEnabled, access: securityAccess, current: async request => {
+  notificationRoutes(app, adapter, { enabled: notificationsEnabled, writeEnabled: writeCapabilities.notificationRead, access: securityAccess, current: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return identity;
@@ -279,6 +286,8 @@ export async function createApp(options: AppOptions = {}) {
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return identity;
   } });
+  organizationManagementRoutes(app, adapter, { env: options.env ?? process.env, enabled: writeCapabilities.organizationWrite, current: currentUser,
+    audit: (event, actor, detail) => security.store.audit(0, event, String(actor), '', null, detail) });
   agentRoutes(app, adapter, collaboration, { env: options.env ?? process.env, ai: aiConfig, budget: aiBudgets, aiFetch: options.aiFetch, verifierFetch: options.verifierFetch, access: securityAccess,
     audit: (repo, event, actor, sha, task) => security.store.audit(repo, event, actor, sha, null, task) });
   aiCollaborationRoutes(app, adapter, collaboration, { config: aiConfig, budget: aiBudgets, fetcher: options.aiFetch,
