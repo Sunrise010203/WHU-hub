@@ -100,7 +100,8 @@ test('GET/HEAD reject unknown/duplicate query, body and transfer encoding; HEAD 
     for (const method of ['GET', 'HEAD'] as const) assert.equal((await f.app.inject({ method, url: '/api/portal/v1/' + kind, headers: { cookie: f.cookie, 'content-type': 'application/json' }, payload: '{}' })).statusCode, 400);
     assert.equal((await f.app.inject({ url: '/api/portal/v1/' + kind, headers: { cookie: f.cookie, 'transfer-encoding': 'chunked' } })).statusCode, 400);
     const head = await f.app.inject({ method: 'HEAD', url: '/api/portal/v1/' + kind, headers: { cookie: f.cookie, 'content-length': '0' } }); assert.equal(head.statusCode, 200); assert.equal(head.body, '');
-    assert.equal((await f.app.inject({ method: 'POST', url: '/api/portal/v1/' + kind, headers: { cookie: f.cookie, origin, 'x-csrf-token': f.csrf }, payload: {} })).statusCode, 404);
+    // Organization creation is separately registered but default-off; no top-level team creation route.
+    assert.equal((await f.app.inject({ method: 'POST', url: '/api/portal/v1/' + kind, headers: { cookie: f.cookie, origin, 'x-csrf-token': f.csrf }, payload: {} })).statusCode, kind === 'orgs' ? 503 : 404);
   }
 });
 test('logout while native personal list is in flight invalidates the original response', async t => {

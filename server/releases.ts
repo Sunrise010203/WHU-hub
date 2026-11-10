@@ -2,6 +2,7 @@ import type { PageResult, ReleaseDraftInput, Repository, RepositoryRelease } fro
 import { missing, PortalError, validCommit, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { newName, resolveRef } from './refs';
+import { releaseObservation } from '../shared/management';
 
 export const releaseInvalid = () => new PortalError(400, 'INVALID_RELEASE_REQUEST', '版本发布请求格式、字段或容量无效。');
 const bad = () => new PortalError(502, 'INVALID_RELEASE_RESPONSE', '代码服务未返回完整有效的版本发布数据。');
@@ -123,5 +124,23 @@ export class ReleaseContext {
       this.audit('release.draft.created', this.id, this.actor.id, JSON.stringify({ releaseId: stored.id, tag: tag.name, objectSha: tag.objectSha, commitSha: tag.commitSha }));
       const { tagName: _tagName, ...value } = stored; return { ...value, tag };
     } catch { throw uncertain(); }
+  }
+  async publish(id: number, raw: unknown): Promise<RepositoryRelease> {
+    const input = releaseInput(raw, ['expected', 'confirm']);
+    if (input.confirm !== true || typeof input.expected !== 'string' || Buffer.byteLength(input.expected) > 100000) throw releaseInvalid();
+    await this.refresh(true, false, true);
+    const before = await this.detail(id);
+    if (!before.draft || releaseObservation(before) !== input.expected) throw changed();
+    // Re-read immediately before dispatch; the upstream has no release/tag CAS.
+    const latest = await this.detail(id); await this.refresh(true, false, true);
+    if (releaseObservation(latest) !== input.expected) throw changed();
+    try {
+      const response = await this.adapter.request<unknown>(`${this.root}/releases/${id}`, this.identity, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draft: false }) });
+      if (response.status !== 200) throw bad();
+      const returned = record(response.data), stored = await this.detail(id);
+      if (returned.id !== id || returned.draft || releaseObservation(stored) !== releaseObservation({ ...before, draft: false })) throw bad();
+      await this.refresh(true, false, true);
+      this.audit('release.published', this.id, this.actor.id, JSON.stringify({ releaseId: id, tag: stored.tag })); return stored;
+    } catch { throw new PortalError(409, 'RELEASE_PUBLISH_UNCERTAIN', '版本可能已经发布；请只读核对同一版本及标签，不要自动重发。'); }
   }
 }
