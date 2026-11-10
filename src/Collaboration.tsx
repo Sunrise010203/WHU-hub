@@ -14,6 +14,8 @@ import { emptyMetadata, IssueMetadataFields, IssueMetadataPanel, PendingIssueCre
 import PagesSettings from './PagesSettings';
 import RepositoryReleases from './RepositoryReleases';
 import RepositoryArchive, { ArchivedNotice } from './RepositoryArchive';
+import RepositoryLifecycle from './RepositoryLifecycle';
+import RepositoryMilestones from './RepositoryMilestones';
 import { useDisplayMode } from './DisplayMode';
 import { IssueSubscriptionControl, RepositoryWatch } from './Subscriptions';
 import { useNextStep } from './NextStep';
@@ -52,6 +54,8 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
     { to: `${root}/refs`, label: '分支与标签', icon: GitBranch },
     { to: `${root}/forks`, label: 'Fork 协作', icon: GitFork },
     { to: `${root}/releases`, label: '版本发布', icon: Package },
+    { to: `${root}/milestones`, label: '里程碑', icon: GitCommitHorizontal },
+    { to: `${root}/lifecycle`, label: '模板与所有权', icon: Users },
     { to: `${root}/builds`, label: '构建诊断', icon: ShieldCheck },
     { to: `${root}/security`, label: '安全与自动化', icon: ShieldCheck },
     ...(repo.permissions.write && !repo.archived ? [{ to: `${root}/agent`, label: 'Coding Agent', icon: Code2 }] : []),
@@ -70,7 +74,7 @@ export function CreateRepository({ me }: { me: MeResponse }) {
   const navigate = useNavigate(), [input, setInput] = useState<RepoInput>({ name: '', description: '', visibility: 'private', scenario: 'personal' });
   const nextStep = useNextStep();
   const action = useWrite<RepoInput, Repository>(me, '/repos', 'POST', repo => { navigate(`/repo/${repo.id}`); nextStep.offer({ title: '项目已创建', summary: me.mode === 'demo' ? '这是示例项目，可练习上传和核对差异；不会创建真实 Git 提交。' : `项目 ${repo.name} 已保存。`, next: '上传第一份文件，核对内容后提交给同伴审核。平台会为你管理审核分支。', primary: { label: '上传第一份文件', to: `/repo/${repo.id}/upload` } }); });
-  return <section className="collaboration"><div className="page-heading"><div><div className="eyebrow">从一个想法开始</div><h1>创建项目</h1><p>创建在你的个人账号下，并初始化 README 与 main 分支。</p></div></div><DemoNote me={me} /><form className="collab-form" onSubmit={e => { e.preventDefault(); action.mutate(input); }}><label>项目场景<select value={input.scenario} onChange={event => { const scenario = event.target.value as RepoInput['scenario']; setInput({ ...input, scenario, visibility: scenario === 'coursework' ? 'private' : input.visibility }); }}><option value="personal">个人项目</option><option value="coursework">课程作业</option><option value="research">科研项目</option><option value="open-source">开源分享</option></select></label>{input.scenario === 'coursework' && <p className="collab-notice">课程作业仅成员可见，服务端会阻止改为公开。</p>}<RepoFields value={input} change={setInput} /><Failure error={action.error} /><div className="collab-actions"><button className="button primary" disabled={action.isPending}>{action.isPending ? '正在创建…' : '创建项目'}</button><Link to="/projects" className="button secondary">取消</Link></div></form></section>;
+  return <section className="collaboration"><div className="page-heading"><div><div className="eyebrow">从一个想法开始</div><h1>创建项目</h1><p>创建在你的个人账号下，并初始化 README 与 main 分支。</p></div></div><DemoNote me={me} /><p className="admin-footnote">已有 Git 项目？<Link to="/project-tools">导入公开项目</Link>。从模板创建可在模板项目的「更多 → 模板与所有权」中操作。</p><form className="collab-form" onSubmit={e => { e.preventDefault(); action.mutate(input); }}><label>项目场景<select value={input.scenario} onChange={event => { const scenario = event.target.value as RepoInput['scenario']; setInput({ ...input, scenario, visibility: scenario === 'coursework' ? 'private' : input.visibility }); }}><option value="personal">个人项目</option><option value="coursework">课程作业</option><option value="research">科研项目</option><option value="open-source">开源分享</option></select></label>{input.scenario === 'coursework' && <p className="collab-notice">课程作业仅成员可见，服务端会阻止改为公开。</p>}<RepoFields value={input} change={setInput} /><Failure error={action.error} /><div className="collab-actions"><button className="button primary" disabled={action.isPending}>{action.isPending ? '正在创建…' : '创建项目'}</button><Link to="/projects" className="button secondary">取消</Link></div></form></section>;
 }
 function DemoNote({ me }: { me: MeResponse }) { return me.mode === 'demo' ? <p className="collab-notice">演示协作：数据仅保存在本次服务内存中，重启后清空；合并仅模拟示例分支，不执行真实 Git 操作。</p> : null; }
 export function CollaborationPage({ me }: { me: MeResponse }) {
@@ -82,6 +86,8 @@ export function CollaborationPage({ me }: { me: MeResponse }) {
   return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
 }
 function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; repo: Repository; section: string; rest: string }) {
+  if (section === 'lifecycle') return <RepositoryLifecycle key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
+  if (section === 'milestones') return <RepositoryMilestones key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'releases') return <RepositoryReleases key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
   if (repo.archived && (section === 'pulls' || section === 'agent' || section === 'issues' && rest === 'new')) return <><p className="collab-notice">归档期间不新增协作。审核详情可能暂时不可读取，请取消归档后核对已有记录。</p></>;
   if (section === 'upload') return <WebUpload me={me} repo={repo} />;

@@ -39,8 +39,15 @@ export function repositoryLifecycleRoutes(app: FastifyInstance, adapter: GiteaAd
     if (Object.keys(q).some(key => !paginated || key !== 'page') || paginated && q.page !== undefined && (typeof q.page !== 'string' || !/^[1-9]\d{0,4}$/.test(q.page))) throw lifecycleInvalid();
     if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw lifecycleInvalid();
     const result = await handler(request, service, () => options.current(request));
-    const final = await options.current(request);
-    if (final.user.id !== actor.id || final.user.login !== actor.login) throw new PortalError(409, 'REPOSITORY_LIFECYCLE_CHANGED', '当前登录身份已变化，请重新核对。');
+    try {
+      const final = await options.current(request);
+      if (final.user.id !== actor.id || final.user.login !== actor.login) throw new PortalError(409, 'REPOSITORY_LIFECYCLE_CHANGED', '当前登录身份已变化，请重新核对。');
+    } catch (error) {
+      // The handler already returned an operation: a command may have completed.
+      // Never disguise this final identity failure as a pre-dispatch rejection.
+      if (method === 'POST') throw new PortalError(503, 'REPOSITORY_LIFECYCLE_OUTCOME_UNKNOWN', '项目操作可能已经生效，请恢复原身份后按原操作编号核对，不要重复提交。');
+      throw error;
+    }
     return result;
   } });
   route('POST', 'repos/import', (r, s, c) => s.import(r.body, c));

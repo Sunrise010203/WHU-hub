@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createApp } from './app';
 import { OAUTH_SCOPE_STRING } from './gitea';
+import Fastify from 'fastify';
+import { GiteaAdapter } from './gitea';
+import { PortalError, type Identity } from './domain';
+import { repositoryLifecycleRoutes } from './repository-lifecycle-routes';
 
 const origin = 'http://127.0.0.1:4180', route = '/api/portal/v1/repos/3/template';
 async function fixture(overrides: NodeJS.ProcessEnv = {}) {
@@ -65,4 +69,21 @@ test('logout during native state read or applied PATCH cannot return private suc
 test('journal storage rejects public or nonpersistent configuration before enabling destructive operations', async () => {
   const env = { MODE: 'demo', NODE_ENV: 'test', WEB_REPOSITORY_LIFECYCLE_ENABLED: 'true' };
   for (const file of [undefined, 'relative.sqlite', new URL('../public/journal.sqlite', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')]) await assert.rejects(createApp({ env: { ...env, REPOSITORY_LIFECYCLE_DB_PATH: file }, staticRoot: false }));
+});
+
+test('final identity failure after completed command is UNKNOWN; original journal stays queryable without dispatching again', async t => {
+  for (const failure of ['logout', 'different-user']) {
+    let completed = false, patches = 0;
+    const identity: Identity = { user: { id: 1, login: 'alice', name: 'Alice' }, accessToken: 'ephemeral-fixture' };
+    const repo = { id: 3, name: 'repo', owner: identity.user, private: true, archived: false, template: false, permissions: { pull: true, push: true, admin: true } };
+    const adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3180', clientId: '', clientSecret: '', portalOrigin: origin }, async (_url, init) => { if (init?.method === 'PATCH') { patches++; Object.assign(repo, JSON.parse(String(init.body))); } return Response.json(repo); });
+    const app = Fastify(); t.after(() => app.close());
+    app.setErrorHandler((e, _r, reply) => { const error = e as PortalError; reply.code(error.status || 500).send({ error: { code: error.code } }); });
+    repositoryLifecycleRoutes(app, adapter, { env: { NODE_ENV: 'test', WEB_REPOSITORY_LIFECYCLE_ENABLED: 'true', REPOSITORY_LIFECYCLE_DB_PATH: ':memory:' }, current: async () => { if (completed) { if (failure === 'logout') throw new PortalError(401, 'NOT_AUTHENTICATED', 'fixture'); return { user: { id: 2, login: 'bob', name: 'Bob' } }; } return identity; }, audit: event => { if (event === 'repository.template.completed') completed = true; } });
+    const operationId = randomUUID(), response = await app.inject({ method: 'POST', url: route, payload: { operationId, owner: 'alice', name: 'repo', expectedTemplate: false, template: true, confirm: true } });
+    assert.equal(response.statusCode, 503); assert.equal(response.json().error.code, 'REPOSITORY_LIFECYCLE_OUTCOME_UNKNOWN'); assert.equal(patches, 1); assert.equal(repo.template, true);
+    completed = false;
+    const receipt = await app.inject(`/api/portal/v1/repository-operations/${operationId}`);
+    assert.equal(receipt.statusCode, 200); assert.equal(receipt.json().state, 'completed'); assert.equal(receipt.json().operationId, operationId); assert.equal(patches, 1);
+  }
 });

@@ -49,6 +49,7 @@ import { verifyManagement, MANAGEMENT_PROBE_SCOPES } from './verify-management';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dualModeOnly = process.argv.includes('--dual-mode-portal');
+const forkDiffOnly = process.argv.includes('--fork-diff-portal');
 const gitLeaseOnly = process.argv.includes('--git-lease-gate');
 const appendOnly = process.argv.includes('--auto-pr-append-portal');
 const reopenOnly = process.argv.includes('--auto-pr-reopen-portal');
@@ -183,7 +184,7 @@ try {
     assert.equal(reviews.items[0].state, 'APPROVED'); assert.equal(reviews.items[0].commitSha, pr.headSha);
     await assert.rejects(service.merge(alice, repo, pr.number, 'merge', '0'.repeat(40)), (e: unknown) => e instanceof PortalError && e.status === 409);
   });
-  if (!appendOnly && !reopenOnly && !lifecycleOnly) {
+  if (!appendOnly && !reopenOnly && !lifecycleOnly && !forkDiffOnly) {
   await step('real merge + commits + pinned file + access revocation', async () => {
     for (let i = 0; i < 20; i++) { pr = await service.detail(alice, repo, 'pulls', pr.number) as PullRequest; if (pr.mergeable === true) break; await new Promise(resolve => setTimeout(resolve, 300)); }
     await service.merge(alice, repo, pr.number, 'merge', pr.headSha);
@@ -205,7 +206,7 @@ try {
   await seed('/branches', { new_branch_name: 'ai-review', old_branch_name: 'main' });
   await seed('/contents/ai-context.ts', { branch: 'ai-review', message: 'AI fixture source', content: Buffer.from('export const phaseThree = 3;\n').toString('base64') });
   const aiPull = await service.open(alice, repo, 'pulls', { title: 'Phase three real AI context', body: 'AI integration fixture', base: 'main', head: 'ai-review' }) as PullRequest;
-  if (!dualModeOnly && !gitLeaseOnly && !appendOnly && !reopenOnly && !lifecycleOnly) {
+  if (!dualModeOnly && !gitLeaseOnly && !appendOnly && !reopenOnly && !lifecycleOnly && !forkDiffOnly) {
     report.push(await verifyRepositoryCapabilities(adapter, service, alice, bob, work));
     report.push(await verifyRefCapabilities(adapter, service, alice, bob, work));
     report.push(await verifyForkCapabilities(adapter, service, alice, bob, scanner, work));
@@ -274,6 +275,10 @@ try {
       await page.getByRole('button', { name: /^(登录|Sign In)$/ }).click();
       await page.getByRole('button', { name: /授权|Authorize/ }).click();
       await page.waitForURL(`${portalOrigin}/`);
+      if (forkDiffOnly) {
+        report.push(await verifyForkDiff(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work));
+        return;
+      }
       if (lifecycleOnly) {
         report.push(await verifyAutoPrLifecycle(page, portalOrigin, adapter, service, alice, bob, passwords.get(bob.user.login)!, work, () => { const token = oauthTokens.shift(); assert.ok(token); return token; }, lifecycleProbe));
         return;
@@ -377,10 +382,11 @@ try {
     if (child.exitCode === null) { const ended = new Promise<void>(resolve => child.once('exit', () => resolve())); child.kill(); await ended; }
     report.push(await verifyRepositoryLifecycleRecovery(work, exe, childEnv, origin, alice, bob));
   }
-  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
+  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: forkDiffOnly ? 'FORK_DIFF_REAL_PORTAL_OAUTH' : process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
   if (gitLeaseOnly) console.log('Git lease gate only: inspect GO/NO_GO in git-lease-capabilities.json; not product acceptance.');
   console.log(((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
 } finally {
   // Only the child created above is stopped. Existing portal/Gitea processes are untouched.
   child.kill();
 }
+

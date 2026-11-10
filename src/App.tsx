@@ -12,6 +12,7 @@ import StarLeaderboard from './StarLeaderboard';
 import { Bell, Trophy } from 'lucide-react';
 import Notifications from './Notifications';
 import OrganizationMemberships from './OrganizationMemberships';
+import ProjectTools from './ProjectTools';
 import { ArchivedNotice } from './RepositoryArchive';
 import { RepositoryWatch } from './Subscriptions';
 import HomeAssistant from './HomeAssistant';
@@ -43,7 +44,7 @@ function WorkspaceOptions() {
   const { mode } = useDisplayMode(), menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => { const outside = (event: PointerEvent) => { if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false; }; document.addEventListener('pointerdown', outside); return () => document.removeEventListener('pointerdown', outside); }, []);
   const close = () => { if (menu.current) menu.current.open = false; };
-  return <details ref={menu} className="workspace-options" onKeyDown={event => { if (event.key === 'Escape') { close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置"><Settings2 size={17} /><span>界面设置</span></summary><div><div className="workspace-setting"><span>外观</span><AppearancePicker /></div>{mode === 'light' && <NextStepPreference />}<button type="button" onClick={() => { resetWorkspaceLayout(); close(); }}>恢复默认布局</button><Link to="/help" onClick={close}>使用指南</Link><Link to="/design" onClick={close}>设计语言</Link></div></details>;
+  return <details ref={menu} className="workspace-options" onKeyDown={event => { if (event.key === 'Escape') { close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置"><Settings2 size={17} /><span>界面设置</span></summary><div><div className="workspace-setting"><span>外观</span><AppearancePicker /></div>{mode === 'light' && <NextStepPreference />}<button type="button" onClick={() => { resetWorkspaceLayout(); close(); }}>恢复默认布局</button><Link to="/project-tools" onClick={close}>项目工具</Link><Link to="/help" onClick={close}>使用指南</Link><Link to="/design" onClick={close}>设计语言</Link></div></details>;
 }
 function Empty({ title = '这里还没有项目', description = '创建一个项目，开始记录你的想法。', action }: { title?: string; description?: string; action?: ReactNode }) { return <div className="state-card"><Folder size={30} /><h3>{title}</h3><p>{description}</p>{action}</div>; }
 function Login({ me }: { me: MeResponse }) {
@@ -85,7 +86,7 @@ function Shell({ me }: { me: MeResponse }) {
     { to: '/organizations', icon: Users, text: '组织与团队', end: false },
   ];
   const sectionNames: Record<string, string> = {
-    '/': '首页', '/projects': '我的项目', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站',
+    '/': '首页', '/projects': '我的项目', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/project-tools': '项目工具', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站',
   };
   const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
 
@@ -142,7 +143,7 @@ function Shell({ me }: { me: MeResponse }) {
             <Route path="/explore" element={<ProjectsPage me={me} scope="campus" />} />
             <Route path="/leaderboard" element={<StarLeaderboard me={me} />} />
             <Route path="/notifications" element={<Notifications key={me.user!.id} me={me} />} />
-            <Route path="/organizations" element={<OrganizationMemberships key={me.user!.id} me={me} />} />
+            <Route path="/project-tools" element={<ProjectTools key={me.user!.id} me={me} />} /><Route path="/organizations" element={<OrganizationMemberships key={me.user!.id} me={me} />} />
             <Route path="/repo/:id" element={<RepoPageView me={me} />} />
             <Route path="/help" element={<HelpPage me={me} />} />
             <Route path="/design" element={<DesignPage />} />
