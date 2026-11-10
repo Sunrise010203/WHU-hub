@@ -8,6 +8,19 @@ async function login(page: Page) {
   await page.route('**/api/portal/v1/repos/1', route => route.fulfill({ json: { ...repo, fork: false, archived: false, releasesEnabled: true, pullsEnabled: true, permissions: { read: true, write: true, admin: true } } }));
   return { me, repo };
 }
+test('late publication success cannot reload a different page and keeps original receipt for later checking', async ({ page }) => {
+  const { me } = await login(page), item = { id: 17, name: 'Delayed release', body: 'Release text', draft: true, prerelease: false, author: me.user, tag: { name: 'v1', objectSha: a, commitSha: a } };
+  let finish: (() => Promise<void>) | undefined;
+  await page.route('**/api/portal/v1/repos/1/releases/17', r => r.fulfill({ json: item }));
+  await page.route('**/api/portal/v1/repos/1/releases/17/publish', r => new Promise<void>(resolve => { finish = async () => { item.draft = false; await r.fulfill({ json: item }); resolve(); }; }));
+  await page.goto('/repo/1/releases/17'); await page.getByRole('checkbox', { name: '我确认正式发布此版本', exact: true }).check(); await page.getByRole('button', { name: '正式发布此版本', exact: true }).click(); await expect.poll(() => !!finish).toBe(true);
+  await page.getByRole('link', { name: '我的项目', exact: true }).first().click(); await expect(page).toHaveURL(/\/projects$/);
+  await page.evaluate(() => { (window as any).__managementNavigationSentinel = 42; });
+  await finish!(); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => (window as any).__managementNavigationSentinel)).toBe(42);
+  const pending = await page.evaluate(() => Object.keys(sessionStorage).filter(k => k.endsWith(':release-publish-17')));
+  expect(pending).toHaveLength(1);
+});
 test('Release publication requires explicit confirmation and verifies exact existing draft', async ({ page }) => {
   const { me } = await login(page), item = { id: 17, name: 'Ready release', body: 'Release text', draft: true, prerelease: false, author: me.user, tag: { name: 'v1', objectSha: a, commitSha: a } }, posts: any[] = [];
   await page.route('**/api/portal/v1/repos/1/releases/17', route => route.fulfill({ json: item }));
@@ -67,3 +80,4 @@ test('team role update replaces the selected revision before another management 
   await page.getByText('邀请现有账号加入团队', { exact: true }).click(); await page.getByLabel('受邀账号', { exact: true }).fill('invitee'); await page.getByRole('checkbox', { name: '我确认发出团队邀请 invitee', exact: true }).check(); await page.getByRole('button', { name: '发出团队邀请 invitee', exact: true }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Fixture stop' })).toBeVisible();
   expect(posts[0].revision).toBe('a'.repeat(64)); expect(posts[1].revision).toBe('b'.repeat(64));
 });
+

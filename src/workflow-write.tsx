@@ -4,7 +4,7 @@ import { API, ApiFailure, request } from './api';
 
 export type WorkflowTarget = { operation: string; name?: string; kind?: 'branch' | 'tag'; baseSha?: string; headSha?: string; baseBranch?: string; headBranch?: string; headRepoId?: number; owner?: string; archived?: boolean; expectedArchived?: boolean };
 type Pending = { target: WorkflowTarget; time: number };
-const disabled = (error: ApiFailure) => ['REF_WRITE_DISABLED', 'FORK_WRITE_DISABLED', 'RELEASES_DISABLED', 'REPOSITORY_ARCHIVE_DISABLED', 'RELEASE_PUBLISH_DISABLED', 'NOTIFICATION_WRITE_DISABLED', 'ORGANIZATION_WRITE_DISABLED', 'FORK_MERGE_DISABLED'].includes(error.code || '');
+const disabled = (error: ApiFailure) => ['REF_WRITE_DISABLED', 'FORK_WRITE_DISABLED', 'RELEASES_DISABLED', 'REPOSITORY_ARCHIVE_DISABLED', 'ISSUE_METADATA_DISABLED', 'RELEASE_PUBLISH_DISABLED', 'NOTIFICATION_WRITE_DISABLED', 'ORGANIZATION_WRITE_DISABLED', 'FORK_MERGE_DISABLED'].includes(error.code || '');
 export function useWorkflowLeaveGuard(dirty: boolean, busy: boolean) {
   const current = useRef({ dirty, busy }); current.current = { dirty, busy };
   useEffect(() => { const unload = (event: BeforeUnloadEvent) => { if (current.current.dirty || current.current.busy) { event.preventDefault(); event.returnValue = ''; } }; const leave = (event: MouseEvent) => { const link = (event.target as HTMLElement).closest?.('a[href]'); if (link && link.getAttribute('target') !== '_blank' && (current.current.dirty || current.current.busy) && !window.confirm(current.current.busy ? '当前操作仍在进行，离开后需要核对创建结果。确认离开？' : '离开后，本页未提交的表单会丢失。确认离开？')) { event.preventDefault(); event.stopPropagation(); } }; window.addEventListener('beforeunload', unload); document.addEventListener('click', leave, true); return () => { window.removeEventListener('beforeunload', unload); document.removeEventListener('click', leave, true); }; }, []);
@@ -14,12 +14,12 @@ export function useWorkflowWrite(me: MeResponse, repoId: number, scope: string) 
   const [pending, setPending] = useState<Pending | null>(() => { try { const text = sessionStorage.getItem(key); if (!text) return null; const value = JSON.parse(text); return value && typeof value.target?.operation === 'string' ? value : { target: { operation: 'unknown' }, time: 0 }; } catch { return { target: { operation: 'unknown' }, time: 0 }; } });
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  async function run<T>(path: string, body: unknown, target: WorkflowTarget, validate: (value: T) => boolean): Promise<T | null> {
+  async function run<T>(path: string, body: unknown, target: WorkflowTarget, validate: (value: T) => boolean, method: 'POST' | 'PATCH' = 'POST'): Promise<T | null> {
     if (lock.current || pending || !mounted.current) return null;
     lock.current = true; setBusy(true); setError(''); let sent = false;
     try {
       const marker = { target, time: Date.now() }; sessionStorage.setItem(key, JSON.stringify(marker)); setPending(marker); sent = true;
-      const value = await request<T>(API + path, undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify(body) });
+      const value = await request<T>(API + path, undefined, { method, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify(body) });
       if (!validate(value)) throw Error('服务未返回完整、匹配的创建结果。');
       if (mounted.current) { sessionStorage.removeItem(key); setPending(null); }
       // A page that left before receiving its result must reconcile this exact target later.
@@ -40,3 +40,4 @@ export function WorkflowRecovery({ write, read, after, noun = '创建' }: { writ
   if (!write.pending || write.busy) return null;
   return <section className="workflow-recovery" role="alert"><h3>上次{noun}结果待核对</h3><p>原目标：{write.pending.target.name || write.pending.target.operation}。此处只读取，不重发请求。</p><button type="button" className="button secondary" disabled={reading} onClick={async () => { setReading(true); setVerified(false); setConfirm(false); try { setMessage(await read(write.pending!.target)); setVerified(true); } catch (error) { setMessage(error instanceof Error ? error.message : '仍无法核对'); } finally { setReading(false); } }}>核对原目标</button>{message && <p className="workflow-read-result">{message}</p>}{verified && <><label className="workflow-confirm"><input type="checkbox" checked={confirm} onChange={event => setConfirm(event.target.checked)} />我已核对原目标，之后的{noun}由我重新选择并确认</label><button type="button" className="button secondary" disabled={!confirm || reading} onClick={() => { write.acknowledge(); after?.(); }}>结束{noun}核对</button></>}</section>;
 }
+

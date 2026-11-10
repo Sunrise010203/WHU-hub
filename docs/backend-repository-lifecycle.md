@@ -26,7 +26,7 @@ WEB_REPOSITORY_IMPORT_EGRESS_POLICY=native-restricted
 
 每个命令都有浏览器产生的 UUIDv4 小写 `operationId` 及 `confirm:true`。仓库命令还必须提交当前显示的 `owner,name`。名称为1–100个 ASCII 字母/数字/点/下划线/横线，以字母或数字开头，不以点或 `.git` 结尾，不允许 Windows 保留名。严格拒绝缺失/额外字段、字符串布尔值、错误身份与旧状态。个人所有者命令要求 native owner ID 等于本人且 admin=true，普通 admin 协作者不能转移、删除或恢复。转移目标须由 native 明确返回 `type:'User'`，组织、机器人及缺失类型均在发送前422拒绝。
 
-成功200返回 `RepositoryOperation`：`{operationId,kind,state,repositoryId?,createdAt}`。state 为 pending/uncertain/completed/failed。提交前审计失败不发送；开始发送后断连、上游拒绝或复核失败均503 `REPOSITORY_LIFECYCLE_OUTCOME_UNKNOWN`，可能已生效。**不重试、不反向补偿、不删除创建出的目标**。
+成功200返回 `RepositoryOperation`：`{operationId,kind,state,repositoryId?,createdAt}`。state 为 pending/uncertain/completed/failed。提交前审计失败不发送；开始发送后断连、上游拒绝或复核失败均503 `REPOSITORY_LIFECYCLE_OUTCOME_UNKNOWN`，可能已生效。**不重试、不反向补偿、不删除创建出的目标**。2026-11-09 前端接入补充：命令 handler 已返回后，路由最终登录身份核验失败（包括会话失效或用户变化）也返回503 `REPOSITORY_LIFECYCLE_OUTCOME_UNKNOWN`，原日志保留供原身份核对；不冒充发送前401/409拒绝。
 
 SQLite 事务绑定 actor/resource/kind/规范化参数；相同 operationId 不会再次发送。已有 pending/uncertain 的同资源新命令409，重复编号换参数/用户409；前置状态变化也可能让重放提前409/404，不保证旧命令永远返回200。元数据没有 native CAS，门户锁不约束原生网页、管理员、其它数据库或外部 Git；双读不能保证捕获全部并发状态往返。
 

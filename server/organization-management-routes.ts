@@ -25,7 +25,15 @@ export function organizationManagementRoutes(app: FastifyInstance, adapter: Gite
     if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw new PortalError(400, 'INVALID_ORGANIZATION_REQUEST', '读取不接受请求正文。');
     const query = orgBody(request.query, method === 'GET' ? url === '/org-invitations' ? ['page', 'view'] : url.endsWith('/manage') || url === '/org-invitations/:invitationId' ? [] : ['page'] : []), page = query.page === undefined ? 1 : id(String(query.page)); if (page > 10000) throw new PortalError(400, 'INVALID_ORGANIZATION_REQUEST', '页码无效。');
     const result = await handler(request, { current, actor, native: adapter, invitations: store }, request.params as Record<string, string>, page);
-    await current(); if (method === 'POST') options.audit('organization.' + url.split('/').filter(Boolean).at(-1), actor.id, JSON.stringify({ org: (request.params as any)?.org, invitation: (request.params as any)?.invitationId })); return result;
+    try {
+      await current();
+      if (method === 'POST') options.audit('organization.' + url.split('/').filter(Boolean).at(-1), actor.id, JSON.stringify({ org: (request.params as any)?.org, invitation: (request.params as any)?.invitationId }));
+    } catch (error) {
+      // A successful handler may already have changed native membership or the invitation journal.
+      if (method === 'POST') throw new PortalError(409, 'ORGANIZATION_WRITE_UNCERTAIN', '组织操作可能已经生效，请恢复原身份后只读核对原目标，不要重复提交。');
+      throw error;
+    }
+    return result;
   } });
   const open = (c: Context, org: string) => OrganizationManagement.open(c.native, c.current, org);
   register('POST', '/orgs', (r, c) => OrganizationManagement.create(c.native, c.current, r.body));
@@ -66,3 +74,4 @@ export function organizationManagementRoutes(app: FastifyInstance, adapter: Gite
     return (await open(c, item.org.login)).applyInvitation(item, c.invitations, action === 'reconcile');
   });
 }
+

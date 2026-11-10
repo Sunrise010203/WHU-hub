@@ -41,7 +41,7 @@ export async function verifyForkDiff(page: Page, portal: string, adapter: GiteaA
     const ownerRead = await page.request.get(endpoint); assert.equal(ownerRead.status(), 200, await ownerRead.text()); assert.deepEqual(await ownerRead.json(), diff);
     checks.push('explicit source read grant enables the second OAuth reviewer without automatic authorization or source write');
     await reader.goto(`${portal}/repo/${repo.id}/pulls/${pull.number}`);
-    await reader.getByLabel('PR 文件差异', { exact: true }).filter({ hasText: 'PRIVATE-DIFF-SENTINEL' }).waitFor();
+    await reader.getByLabel('跨 Fork PR 文件差异', { exact: true }).filter({ hasText: 'PRIVATE-DIFF-SENTINEL' }).waitFor();
     assert.equal(await reader.getByRole('button', { name: '提交审核', exact: true }).count(), 0);
     assert.equal(await reader.getByRole('button', { name: '确认合并 PR', exact: true }).count(), 0);
     assert.equal(await reader.getByRole('button', { name: '打开 AI 协作助手', exact: true }).count(), 0);
