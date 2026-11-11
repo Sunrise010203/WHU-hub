@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue governance real OAuth: 6 groups; API-only plus existing read/comment UI"
+  ],
+  "giteaPort": 4601,
+  "isolated": true,
+  "scope": "ISSUE_GOVERNANCE_REAL_OAUTH_API_ONLY"
+}

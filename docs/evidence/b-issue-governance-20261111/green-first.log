@@ -1,0 +1,19 @@
+✔ Issue relation/governance modules are independently default-off and strict flags (363.016ms)
+✔ relations preserve native directions, project no body/URLs/users, permit readonly and archived reads (15.2782ms)
+✔ relations refuse PR/foreign relations, malformed rows, duplicates, disabled units and revoked access (107.1276ms)
+✔ relations require complete bounded pagination and stable double observations, not truncation (26.9173ms)
+✔ governance requires current admin even for author/write; archived/disabled/PR never dispatch (16.6169ms)
+✔ governance lock/unlock and pin/unpin dispatch only the narrow native operations (19.0672ms)
+✔ governance inputs and HTTP boundaries are strict; no-op and stale revisions do not write (25.406ms)
+✔ governance double precheck detects changed pins, lock, metadata and late admin revocation (87.7419ms)
+✔ governance malformed upstream pins/lock and pagination anomalies never become success (63.7786ms)
+✔ governance every dispatched error/readback failure is unknown and never retried or compensated (292.5027ms)
+✔ governance writes are denied in maintenance mode (9.7574ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1924.6581

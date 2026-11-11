@@ -1,0 +1,7 @@
+PASS Issue governance OAuth: readonly nonauthor reads exact dependency directions; admin-only governance rejects read and ordinary write
+PASS Issue governance OAuth: owner pins two Issues; stale revision refused and native ordered list preserved
+PASS Issue governance OAuth: nonowner admin locks pinned Issue; read author cannot comment or manage, write member can comment
+PASS Issue governance OAuth: owner unpins subject, nonowner admin unpins anchor; content, other pins and Git refs preserved
+PASS Issue governance OAuth: disabled Issue unit and archived repository cannot dispatch governance writes; archived relation reads remain valid
+PASS Issue governance OAuth: existing narrow read UI renders original Issue and comments; revocation clears private content and logout rejects reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794405171481\report.json

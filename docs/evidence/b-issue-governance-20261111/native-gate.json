@@ -1,0 +1,88 @@
+{
+  "completed": true,
+  "checks": [
+    "dependency add/list/reverse/cycle/self/duplicate/read/remove observed",
+    "admin-only lock/unlock; locked read denied but writer may comment; no CAS",
+    "admin-only pin/unpin, reader list, other pin order/content/refs preserved",
+    "disabled unit and archived native write statuses recorded; portal must guard independently"
+  ],
+  "observations": {
+    "schema": {
+      "/repos/{owner}/{repo}/issues/{index}/blocks": [
+        "get",
+        "post",
+        "delete"
+      ],
+      "/repos/{owner}/{repo}/issues/{index}/dependencies": [
+        "get",
+        "post",
+        "delete"
+      ],
+      "/repos/{owner}/{repo}/issues/{index}/lock": [
+        "put",
+        "delete"
+      ]
+    },
+    "definitions": {
+      "IssueMeta": {
+        "description": "IssueMeta basic issue information",
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Index"
+          },
+          "owner": {
+            "description": "owner of the issue's repo",
+            "type": "string",
+            "x-go-name": "Owner"
+          },
+          "repo": {
+            "type": "string",
+            "x-go-name": "Name"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "LockIssueOption": {
+        "description": "LockIssueOption options to lock an issue",
+        "type": "object",
+        "properties": {
+          "lock_reason": {
+            "type": "string",
+            "x-go-name": "Reason"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      }
+    },
+    "repoId": 1,
+    "addStatus": 201,
+    "directionAndPagination": true,
+    "cycleStatus": 500,
+    "selfStatus": 201,
+    "selfPersisted": true,
+    "duplicateStatus": 500,
+    "readonlyRemoveStatus": 404,
+    "removeStatus": 201,
+    "removeAgainStatus": 500,
+    "lockedReadCommentStatus": 403,
+    "lockedWriteCommentStatus": 201,
+    "nativeCAS": false,
+    "pinnedRow": {
+      "pinOrder": 1,
+      "listPinOrder": 1
+    },
+    "disabledUnit": {
+      "lockStatus": 403,
+      "pinStatus": 204
+    },
+    "archived": {
+      "lockStatus": 204,
+      "pinStatus": 204
+    }
+  },
+  "productionEnabled": false,
+  "scope": "NATIVE_ONLY"
+}
