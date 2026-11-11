@@ -12,7 +12,7 @@
 
 - 沿用当前worktree，新codex分支；学校SSO除外，不动真实.env/业务库/旧服务/共享依赖/他人文件，仅本地提交，不推送部署。备份历史证据后测试，串行build/browser/campus。
 - 不扩展旧里程碑PATCH(state)白名单，以新增 `/milestones/:milestoneId/management` GET/PATCH及POST `/milestones/:milestoneId/delete` 隔离新默认关闭WEB_MILESTONE_LIFECYCLE_ENABLED（依赖WEB_ISSUE_MILESTONES_ENABLED）。编辑title/description/dueOn，不能改state/counters；删除定义将解除所有Issue/PR绑定，要求confirmDetach，不删除Issue/PR。
-- 里程碑dueOn用规范UTC秒时间戳或null，必须先实测原生清空语义。若原生不满足则保留NO_GO，不自行猜测null或伪造成功。快照包含状态/计数/日期；不声称枚举或锁住所有绑定。
+- 初始拟用精确UTC时间戳，但原生首轮实际将12:00Z规范为服务端当日23:59:59+08:00，精确时刻写入NO_GO。因此实施改为dueDate（YYYY-MM-DD或null），原生due_on原值仍随快照保存/绑定revision，明确按原生日历日截止而非承诺具体UTC时刻。清空语义继续实测，不猜测null。快照包含状态/计数/日期；不声称枚举或锁住所有绑定。
 - 新 `/issues/:number/content` 与 `/pulls/:number/content` GET/PATCH，独立WEB_DISCUSSION_CONTENT_ENABLED。只编辑title/body，不更改state、metadata或Git refs；允许可读的作者或write成员，不将普通read成员视为编辑者。同仓未合并PR与普通Issue（含关闭）为本批支持范围，跨Fork/已合并PR继续明确拒绝，不借此绕过审核NO_GO。内容可能触发原生提及通知，不能承诺无通知副作用。
 - 最小复用现有Context，refresh返回已有当前授权结果供作者权限判断；不建设新的持久副本，不重构旧协作服务。新API无UI，交A联调，不冒称整业务UI完成。
 

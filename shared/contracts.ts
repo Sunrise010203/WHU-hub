@@ -41,6 +41,9 @@ export interface IssueLabelInput { name: string; color: string; description?: st
 export interface RepositoryLabelSnapshot { label: IssueLabel; revision: string; nonAtomic: true; deletionDetachesAll: true }
 export interface IssueMilestone { id: number; title: string; description: string; state: 'open' | 'closed'; openIssues: number; closedIssues: number }
 export interface IssueMilestoneInput { title: string; description?: string }
+export interface ManagedIssueMilestone extends IssueMilestone { dueDate: string | null; dueOn: string | null }
+export interface MilestoneManagementSnapshot { milestone: ManagedIssueMilestone; revision: string; nonAtomic: true; deletionDetachesAll: true }
+export interface DiscussionContentSnapshot { discussion: Discussion | PullRequest; revision: string; nonAtomic: true }
 export type RefKind = 'branch' | 'tag';
 export interface RepositoryRef { kind: RefKind; name: string; commitSha: string; objectSha: string }
 export type RefCreateRequest = { kind: 'branch'; name: string; baseBranch: string; baseSha: string } | { kind: 'tag'; name: string; baseBranch: string; baseSha: string; message?: string };

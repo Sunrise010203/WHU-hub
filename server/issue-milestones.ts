@@ -6,6 +6,7 @@ function parse(v: any): IssueMilestone {
   return { id: metadataNumber(v.id), title: metadataString(v.title, 2048), description: metadataString(v.description), state: v.state, openIssues: metadataNumber(v.open_issues, true), closedIssues: metadataNumber(v.closed_issues, true) };
 }
 async function source(c: MetadataContext, id: number) { const value = parse(await c.read(`/milestones/${id}`)); if (value.id !== id) throw metadataBad(); return value; }
+export { parse as parseMilestone };
 export async function listMilestones(c: MetadataContext, raw: unknown) {
   const page = metadataPage(raw, ['state']), q = metadataInput(raw, ['state', 'page']), state = q.state ?? 'open'; if (!['open', 'closed', 'all'].includes(state as string)) throw metadataInvalid();
   const items = metadataRows(await c.read(`/milestones?state=${state}&page=${page}&limit=20`), 20, parse); return c.finish({ items, page, hasMore: items.length === 20 });

@@ -7,6 +7,7 @@ import { changeLabel, createLabel, issueLabels, listLabels } from './issue-label
 import { assignableUsers, changeAssignee, issueAssignees } from './issue-assignees';
 import { createMilestone, issueMilestone, listMilestones, milestoneState, setMilestone } from './issue-milestones';
 import { labelSnapshot, mutateLabel } from './label-lifecycle';
+import { milestoneSnapshot, mutateMilestone } from './milestone-lifecycle';
 
 export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
@@ -14,6 +15,8 @@ export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter 
 }) {
   const enabled = { labels: metadataFlag(options.env, 'WEB_ISSUE_LABELS_ENABLED'), lifecycle: metadataFlag(options.env, 'WEB_LABEL_LIFECYCLE_ENABLED'), assignees: metadataFlag(options.env, 'WEB_ISSUE_ASSIGNEES_ENABLED'), milestones: metadataFlag(options.env, 'WEB_ISSUE_MILESTONES_ENABLED') }, root = '/api/portal/v1/repos/:id';
   if (enabled.lifecycle && !enabled.labels) throw new Error('WEB_LABEL_LIFECYCLE_ENABLED requires WEB_ISSUE_LABELS_ENABLED');
+  const milestoneLifecycle = metadataFlag(options.env, 'WEB_MILESTONE_LIFECYCLE_ENABLED');
+  if (milestoneLifecycle && !enabled.milestones) throw new Error('WEB_MILESTONE_LIFECYCLE_ENABLED requires WEB_ISSUE_MILESTONES_ENABLED');
   type Module = keyof typeof enabled;
   const register = (method: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT', path: string, module: Module, query: boolean, handler: (c: MetadataContext, r: FastifyRequest, params: Record<string, string>) => Promise<unknown>) => {
     app.route({ method, url: root + path, bodyLimit: 16 * 1024, handler: async (request, reply) => {
@@ -45,4 +48,14 @@ export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter 
   register('PATCH', '/milestones/:milestoneId', 'milestones', false, (c, r, p) => milestoneState(c, metadataId(p.milestoneId), r.body));
   register('GET', '/issues/:number/milestone', 'milestones', false, (c, _r, p) => issueMilestone(c, metadataId(p.number)));
   register('PUT', '/issues/:number/milestone', 'milestones', false, (c, r, p) => setMilestone(c, metadataId(p.number), r.body));
+  // Separate paths preserve the old state-only PATCH contract and independent default-off gate.
+  for (const [method, suffix] of [['GET', '/management'], ['PATCH', '/management'], ['POST', '/delete']] as const) app.route({ method, url: root + '/milestones/:milestoneId' + suffix, bodyLimit: 16 * 1024, handler: async request => {
+    await options.requireUser(request);
+    if (!milestoneLifecycle) throw new PortalError(503, 'MILESTONE_LIFECYCLE_DISABLED', '当前环境未开放里程碑编辑和删除。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_METADATA', '演示环境不模拟真实里程碑管理。');
+    metadataInput(request.query, []);
+    if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
+    const p = request.params as Record<string, string>, id = metadataId(p.milestoneId), c = await MetadataContext.open(adapter, metadataId(p.id), repo => options.access(request, repo), options.audit, true);
+    return method === 'GET' ? milestoneSnapshot(c, id) : mutateMilestone(c, id, request.body, method === 'POST');
+  } });
 }

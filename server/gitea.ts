@@ -31,6 +31,11 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid Release ID');
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/releases/${id}`, identity, {}, 'json', true);
   }
+  // Only this fixed milestone GET preserves actual404; hidden403 is not proof of deletion.
+  async readMilestoneAfterDelete(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, id: number) {
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid milestone ID');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/milestones/${id}`, identity, {}, 'json', true);
+  }
   private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false): Promise<{ data: T; headers: Headers; status: number }> {
     try {
       const headers = new Headers(init.headers);
