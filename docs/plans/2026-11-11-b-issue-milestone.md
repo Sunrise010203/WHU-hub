@@ -40,3 +40,10 @@ Files: scripts/verify-issue-content-portal.ts、scripts/verify-collaboration.ts�
 1. 新实例精确原四scope双角色真实OAuth；write/readonly作者/非作者边界、里程碑日期/删除Issue及PR绑定、内容正文及原生refs和其它metadata核对。
 2. 真页面只验证已有详情渲染和撤权清空；新管理API无UI，必须标记API-only。保存审计、截图和原始报告，不用page.route或业务种行。
 3. 全服务/build、206主浏览器后7campus严格串行；新原始报告随Git、206之外新增历史证据动态备份/逐字节恢复，SHA256核验、测试监听关闭，更新台账集中报告。
+
+## 执行结果
+
+- 三个限定批次完成：里程碑管理/编辑/删除和Issue/同仓未合并PR标题正文编辑API，独立默认关闭，无新UI；新增22项服务测试，先失败与原生观察修正均保留。精确时刻因原生归一化改为日历日期，禁用Issue仍可原生PATCH的行为由门户额外守卫拦截。
+- 最终原生四组、真实四scope OAuth七组/十条持久审计通过，既有桌面/移动详情显示新内容、撤权清私有数据；不是新管理UI验收。早期六组OAuth报告不冒称最终版本。
+- 最终785服务、TypeScript/Vite、206主浏览器后7课程/Pages串行通过，237份历史证据恢复；测试监听关闭，原两文档/共享安装不变。一次清理验证器时间精度误报已修正并保留失败报告，没有修改原环境。
+- 原始37文件、385份源码/测试/示例配置指纹及SHA256随Git；回执`docs/evidence/2026-11-11-b-issue-milestone.md`。仅本地提交，不推送部署；非CAS/删除解绑副作用、审核NO_GO及全B剩余差距继续保留。

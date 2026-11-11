@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue/milestone native: 4 groups; non-CAS, author permissions and detach semantics observed"
+  ],
+  "giteaPort": 4599,
+  "isolated": true,
+  "scope": "ISSUE_CONTENT_NATIVE_ONLY"
+}

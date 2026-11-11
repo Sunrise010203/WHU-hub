@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-11-11T21:31:04.4369949+08:00",
+  "ports": [
+    4180,
+    4480,
+    4482,
+    4599,
+    4496
+  ],
+  "listeners": [],
+  "testListenersClosed": true,
+  "originalDocuments": [
+    {
+      "path": "E:\\WHU-hub\\repository\\docs\\plans\\2026-11-09-autonomous-agent-convergence.md",
+      "sha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+      "previousSha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+      "unchanged": false,
+      "lastWrite": "2026-11-09T19:03:55.5888317+08:00",
+      "mtimeUnchanged": false
+    },
+    {
+      "path": "E:\\WHU-hub\\repository\\docs\\project-progress-and-ac-handoff-20261111.md",
+      "sha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+      "previousSha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+      "unchanged": false,
+      "lastWrite": "2026-11-11T12:38:04.0065844+08:00",
+      "mtimeUnchanged": false
+    }
+  ],
+  "originalDocumentsUnchanged": false,
+  "currentNodeModulesTarget": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\multi-batch-20261111\\dependency-runtime\\node_modules",
+  "originalStaticVersion": "10.1.7",
+  "currentStaticVersion": "10.1.10",
+  "dependenciesUnchanged": true,
+  "note": "Read-only checks. No real config/database/service/install changes or process termination."
+}

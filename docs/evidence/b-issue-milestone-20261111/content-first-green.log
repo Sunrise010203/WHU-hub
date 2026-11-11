@@ -1,0 +1,18 @@
+✔ discussion content editing is independently default-off and rejects nonliteral flags (263.0193ms)
+✔ Issue and same-repo PR content edits only title/body; identity, metadata and refs are preserved (35.4619ms)
+✔ readonly author can edit own content; readonly nonauthor cannot obtain editor snapshot or edit (20.3412ms)
+✔ closed Issues remain editable; cross-Fork and merged PRs are explicit unsupported rather than using Issue path (16.6231ms)
+✔ content requests strictly validate confirmations, whitelist, UTF8 byte limits and preserve body whitespace (27.2995ms)
+✔ content revision includes author/state/update time/metadata and PR head, not just title/body (19.5644ms)
+✔ content double precheck catches concurrent edits/role loss/actor change; archive, revoke and foreign IDs never dispatch (22.1039ms)
+✔ content applied writes with lost/network/status/metadata/context readback failures are unknown without retry (141.8633ms)
+✔ malformed upstream content, duplicate metadata and mismatched PR identities are rejected, not truncated (11.423ms)
+✔ content routes enforce auth/CSRF/maintenance/body budgets and do not expand the old state PATCH contract (20.2338ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1271.6431

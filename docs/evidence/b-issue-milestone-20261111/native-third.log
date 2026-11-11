@@ -1,0 +1,4 @@
+PASS Issue/milestone native: writer edits milestone dates and clearing requires observed native sentinel semantics
+PASS Issue/milestone native: writer and readonly author edit Issue/PR content without metadata or Git mutation; readonly nonauthor denied
+PASS Issue/milestone native: foreign milestone IDs cannot mutate source; deletion detaches both Issue and PR, preserving content and refs
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794402516249\report.json

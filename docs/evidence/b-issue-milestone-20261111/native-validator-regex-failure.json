@@ -1,0 +1,10 @@
+{
+  "completed": false,
+  "checks": [],
+  "observations": {
+    "version": "28.2.0",
+    "deadlineNormalized": "2026-12-02T23:59:59+08:00"
+  },
+  "scope": "NATIVE_ONLY_NOT_PORTAL_ACCEPTANCE",
+  "productionEnabled": false
+}

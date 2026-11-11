@@ -1,0 +1,7 @@
+PASS Issue/milestone OAuth: owner edits member Issue/PR and nonadmin writer edits owner Issue; raw metadata and refs are preserved
+PASS Issue/milestone OAuth: readonly author edits own Issue/PR and closed Issue; readonly nonauthor cannot obtain snapshots or write
+PASS Issue/milestone OAuth: owner sets calendar date, writer clears it; closed milestone edits preserve state and native deadline semantics
+PASS Issue/milestone OAuth: writer deletes milestone definition; Issue/PR bindings clear without changing other fields or refs
+PASS Issue/milestone OAuth: existing desktop/mobile read UI renders edited Markdown; new management capability remains API-only
+PASS Issue/milestone OAuth: revocation invalidates even author access, clears private UI, and logout rejects editor reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794403136228\report.json

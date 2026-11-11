@@ -1,0 +1,40 @@
+✔ discussion content editing is independently default-off and rejects nonliteral flags (289.3767ms)
+✔ Issue and same-repo PR content edits only title/body; identity, metadata and refs are preserved (34.4346ms)
+✔ readonly author can edit own content; readonly nonauthor cannot obtain editor snapshot or edit (17.9048ms)
+✔ closed Issues remain editable; cross-Fork and merged PRs are explicit unsupported rather than using Issue path (16.2609ms)
+✔ content requests strictly validate confirmations, whitelist, UTF8 byte limits and preserve body whitespace (32.2103ms)
+✔ content revision includes author/state/update time/metadata and PR head, not just title/body (19.7296ms)
+✔ content double precheck catches concurrent edits/role loss/actor change; archive, revoke and foreign IDs never dispatch (21.9812ms)
+✔ content applied writes with lost/network/status/metadata/context readback failures are unknown without retry (150.9098ms)
+✔ malformed upstream content, duplicate metadata and mismatched PR identities are rejected, not truncated (12.7266ms)
+✔ content routes enforce auth/CSRF/maintenance/body budgets and do not expand the old state PATCH contract (19.7868ms)
+✔ content audit is metadata-only and audit loss cannot return definite success (24.2905ms)
+✖ disabled Issue/PR units cannot be edited even if native detail remains accessible (13.8097ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1419.2406
+
+✖ failing tests:
+
+test at server\discussion-content.test.ts:81:1
+✖ disabled Issue/PR units cannot be edited even if native detail remains accessible (13.8097ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-content.test.ts:84:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

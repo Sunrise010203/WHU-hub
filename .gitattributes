@@ -7,3 +7,5 @@
 /docs/evidence/b-multi-batch-20261111/*.log whitespace=-blank-at-eol,cr-at-eol
 /docs/evidence/b-review-release-20261111/** -text whitespace=cr-at-eol
 /docs/evidence/b-review-release-20261111/*.log whitespace=-blank-at-eol,cr-at-eol
+/docs/evidence/b-issue-milestone-20261111/** -text whitespace=cr-at-eol
+/docs/evidence/b-issue-milestone-20261111/*.log whitespace=-blank-at-eol,cr-at-eol

@@ -1,0 +1,22 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^2026-12-02T23:59:59(?:Z|[+-]\\d{2}:\\d{2})$/. Input:
+
+'2026-12-02T23:59:59+08:00'
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-content-gate.ts:29:278)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-content-gate.ts:18:68)
+    at async verifyIssueContentGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-content-gate.ts:28:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:123:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '2026-12-02T23:59:59+08:00',
+  expected: /^2026-12-02T23:59:59(?:Z|[+-]\\d{2}:\\d{2})$/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

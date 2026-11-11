@@ -1,0 +1,9 @@
+{
+  "completed": false,
+  "checks": [],
+  "observations": {
+    "version": "28.2.0"
+  },
+  "scope": "NATIVE_ONLY_NOT_PORTAL_ACCEPTANCE",
+  "productionEnabled": false
+}
