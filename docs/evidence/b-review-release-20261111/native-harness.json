@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "review/release native: 5 groups; review NO_GO; Release non-CAS and asset deletion observed"
+  ],
+  "giteaPort": 4598,
+  "isolated": true,
+  "scope": "REVIEW_RELEASE_NATIVE_ONLY"
+}

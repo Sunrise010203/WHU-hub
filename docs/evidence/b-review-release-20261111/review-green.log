@@ -1,0 +1,43 @@
+✔ repository lifecycle, direct collaborators, read-only role and immediate revocation (278.5341ms)
+✔ Issue creation, safe Markdown content, discussion, author-only state and pagination (32.9182ms)
+✔ PR diff, reviews, stale head protection, merge, immutable merged state and fixed commit reads (25.2405ms)
+✔ all collaboration writes enforce CSRF; validation rejects mass assignment and injection (21.384ms)
+✔ Gitea same-repo review submissions are blocked for every event without publishing native drafts (12.1013ms)
+✔ Gitea writes carry user credentials, safe merge options, exact scope and handle 204 and raw diff (1.9148ms)
+✔ Gitea conflicts and validation stay safe; oversized responses and redirects are rejected (5.5821ms)
+✔ Diff is version-checked before and after retrieval and bounded for browser rendering (3.0103ms)
+✔ Fork validators reject spoofed destinations, unsafe names and malformed pinned PR inputs (3.4195ms)
+✔ Fork switch is opt-in, independent and strict (0.1286ms)
+✔ Fork creates once with current user namespace, verifies acceptance, and never claims ready (10.0641ms)
+✔ occupied non-Fork target is never adopted or overwritten (0.4293ms)
+✔ Fork rejects empty, archived, nested, own and missing-metadata upstreams before writing (2.2429ms)
+✔ Fork acceptance rejects wrong owner/name/parent/privacy/status and any uncertain native write without retry (2.162ms)
+✔ explicit native conflict remains conflict for Fork and PR (1.4224ms)
+✔ Fork ready checks exact default branch, immutable commit and final relation/authorization (0.7132ms)
+✔ status hides foreign/unrelated/missing Fork and missing upstream; never adopts by name (0.8849ms)
+✔ status rejects forged commit and late branch movement, and suppresses pending on final revocation (1.6102ms)
+✔ cross-Fork PR allows read-only upstream with personally owned writable direct Fork and same branch names (2.0377ms)
+✔ PR missing scopes/relationship/writable source/feature or stale base/head never writes (1.2173ms)
+✔ duplicate/concurrent PR calls yield exactly one success without overwrite, adoption or retry (1.5422ms)
+✔ PR mismatched returned/current IDs, author, branch or SHA and late movement are unknown after one POST (4.7652ms)
+✔ PR timeout, native error or unexpected success status is unknown without automatic retry (3.823ms)
+✔ both write types reauthorize identity/repository before write and after acceptance (1.0031ms)
+✔ audit is metadata-only and failure before write aborts, failure after write is unknown (5.5747ms)
+✔ Fork routes enforce OAuth/CSRF and preserve the old upstream-write PR guard (290.3303ms)
+✔ default-off writes, strict params/queries and request byte limits never create upstream objects (24.6735ms)
+✔ logout during status or before/after POST suppresses reads or reports uncertain writes (40.7833ms)
+✔ PR mapper retains dual identities; unsupported cross-Fork consumers fail before native actions (2.6834ms)
+✔ malformed or disagreeing native PR identities fail closed instead of assuming same repository (2.9653ms)
+✔ cross-Fork metadata read does not return content after concurrent portal logout (11.1336ms)
+✔ simultaneous Fork requests have one accepted identity and do not adopt the loser (0.4898ms)
+✔ Demo never simulates Fork success and maintenance rejects writes before native calls (34.6052ms)
+✔ changing principal or source repository identity during validation stops both write types (1.1386ms)
+✔ local same-PR in-flight guard prevents duplicates even when native concurrency accepts both (0.9487ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1316.1212

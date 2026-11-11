@@ -1,0 +1,21 @@
+[WebServer] (node:62796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:13012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:63468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:46968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [desktop] › tests\browser\collaboration.spec.ts:10:1 › create project, settings, members and commit history stay inside portal (1.4s)
+  ok 2 [desktop] › tests\browser\collaboration.spec.ts:46:1 › Issue Markdown, comment, close and reopen (897ms)
+  ok 3 [desktop] › tests\browser\collaboration.spec.ts:68:1 › Gitea mode hides unsafe same-repo review submission while keeping Diff and ordinary discussion (731ms)
+  ok 4 [desktop] › tests\browser\collaboration.spec.ts:79:1 › PR creation, colored Diff, review by teammate, merge and pinned code (2.1s)
+  ok 5 [desktop] › tests\browser\collaboration.spec.ts:107:1 › mobile collaboration fits viewport; read-only users cannot access admin or create PR (764ms)
+  ok 6 [desktop] › tests\browser\collaboration.spec.ts:121:1 › write failures remain visible and never pretend success (630ms)
+  ok 7 [desktop] › tests\browser\collaboration.spec.ts:132:1 › 375px PR form, Markdown and horizontally scrollable Diff stay contained (760ms)
+  ok 8 [desktop] › tests\browser\collaboration.spec.ts:144:1 › stale merge rejection does not mark a PR merged or retry the write (766ms)
+
+  8 passed (13.2s)

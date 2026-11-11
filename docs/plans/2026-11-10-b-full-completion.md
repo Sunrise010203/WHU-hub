@@ -25,7 +25,7 @@
 | F03 | HTTP Git、权限检查 | SSH/LFS/各协议撤权业务契约和真实验证 | BASELINE_PARTIAL；C 协议环境 |
 | F04 | 原子文本；本批独立二进制原子提交、refs创建/读取/删除、branch原生rename/default | 大文件/LFS边界与配额、签名/高级策略及A/C联调；REST预检不具备CAS | IN_PROGRESS；受限核心已作者验证，C 存储限制 |
 | F05 | 直接 Fork、跨 Fork PR；本批双仓库自身父图只读关系预览 | 实际上游同步写入、长历史、贡献关系 | IN_PROGRESS；旧compare仍NO_GO，新预览独立默认关闭 |
-| F06 | 同仓审核、跨 Fork Diff/审核读取；本批个人审核人请求/候选/撤销 | 行级/多行线程、解决、suggestion、团队审核人、草稿 PR、冲突、审核提交草稿隔离 | IN_PROGRESS；原生草稿风险未解除，不宣称旧同仓提交安全 |
+| F06 | 同仓Diff/审核读取、跨 Fork Diff/审核读取；个人审核人请求/候选/撤销、已提交行评论处理 | 完整多行线程、suggestion、团队审核人、草稿 PR、冲突、安全审核提交 | IN_PROGRESS；同仓旧危险提交已封堵，安全审核提交仍NO_GO |
 | F07 | 原生保护、提交检查、独立跨 Fork 普通合并；受限CODEOWNERS管理 | 可信必需检查/审核、签名、完整多规则治理、自动合并/队列业务 | IN_PROGRESS；CODEOWNERS单规则子集作者验证，签名写策略NO_GO；C 可信执行/队列 |
 | F08 | 标签/负责人/里程碑创建分配、里程碑状态；本批普通仓库标签定义编辑/删除 | 模板、子任务/关联/重复、批量及完整里程碑管理 | IN_PROGRESS；定义删除含Issue/PR绑定，非CAS且默认关闭 |
 | F09 | 无 Projects 业务 | 看板/表格、字段、绑定、筛选、迭代、路线图、自动化 | NOT_STARTED；不能把 Issue 列表改名 |
@@ -36,7 +36,7 @@
 | F14 | 私有组织/基本团队、邀请、成员/角色/绑定写入 | 继承、自定义角色、退出、高级组织治理 | BASELINE_PARTIAL |
 | F15 | 非学校 OAuth | 学校 SSO/身份绑定/学校离校停用暂缓；非学校企业身份及治理仍保留 | 学校子项 EXCLUDED；其余 NOT_STARTED |
 | F16/F17 | 状态/日志读取 | Actions 控制面、产物授权、环境/Secrets/变量、审批及部署状态机 | NOT_STARTED；C Runner/OIDC/存储 |
-| F18 | 列表/详情、草稿创建、正式发布 | 编辑/删除、附件上传下载及版本/签名策略 | BASELINE_PARTIAL；C 存储 |
+| F18 | 列表/详情、草稿创建、正式发布；本批默认关闭的非原子编辑/删除后端 | 编辑/删除UI、附件上传下载、发布隔离及完整版本/签名策略 | IN_PROGRESS；作者API切片验证，不等于全Release结项；C 存储 |
 | F19 | 无统一 Packages 业务 | 元数据、发布/拉取授权、配额/保留清理 | NOT_STARTED；C Registry |
 | F20 | Pages 固定/分支发布、回退；本批持续公开资格修复 | 域名/配额/部署治理、真实运行交接 | IN_PROGRESS；公开资格P1单列验证，不等于全F20完成；C 域名/TLS/隔离 |
 | F21/F22 | 静态/依赖扫描、局部审计 | 告警/修复、配额/导出删除/保留/滥用、全站治理及兼容迁移 | BASELINE_PARTIAL；C 扫描/审计基础设施 |
@@ -195,3 +195,12 @@
 - 只证明上述受限业务切片，不是“全部B双角色业务已验收”；未执行旧危险审核提交、合并、实际Fork同步、Runner/扫描或SSO。首次标签门禁的状态假设错误及修正后全轮报告、测试修正记录均保留。最终浏览器/课程与历史证据校验在合并回执记录，A/C非作者签收仍待办。
 - 本批是本地后续提交，与之前PR7 main交付分开；F04/F05/F06/F10及本三批仍未推送合main/部署。下一批继续审核草稿隔离与Release剩余业务的原生安全门禁，实际同步、可靠通知投递、Projects等全表缺口继续保留，学校统一登录仍排除。
 - 最终收尾：205主浏览器（4.5分钟）后7课程/Pages（17.0秒）串行通过，164份历史证据原字节恢复；本轮监听关闭、原共享安装与他人文档不变。合并回执 `docs/evidence/2026-11-11-b-multi-batch.md` 随Git保留原始失败/成功日志及四张真实UI截图；不能用这些作者结果替代A/C独立验收。
+
+### 连续批次：审核危险入口封堵、Release 编辑/删除及真 OAuth 回归（2026-11-11）
+
+- 执行 `docs/plans/2026-11-11-b-review-release.md`，延续学校SSO排除、仅本地分批提交、不推送部署/不动旧环境边界。不是全B结项。
+- 原生5组复现同仓POST COMMENT复用已有PENDING并发布隐藏行草稿；不能靠先查无草稿消除竞态。Gitea服务层对三类审核提交全部422且无原生POST，UI说明并移除表单；Diff/读取/普通评论/Demo保持。安全审核提交仍NO_GO，不把拒绝接口或普通讨论记为完成审核业务。契约 `docs/backend-review-draft-safety.md`。
+- Release新增默认关闭WEB_RELEASE_MANAGE_ENABLED，管理快照revision含精确tag/附件元数据，PATCH只编辑name/body/prerelease，POST /delete显式确认全部附件副作用但不删tag/refs；双预检非CAS、单派发、写后核对/未知503，不自动重试或补偿。精确404窄GET避免将原生403隐藏误当已删除。11新增Release测试/专项64、审核35服务及8浏览器通过；契约 `docs/backend-release-management.md`。没有管理UI、附件上传下载、完整版本/签名策略或发布隔离。
+- 新实例真OAuth精确四scope/两context五组通过；owner/非admin writer各编辑草稿与已发布Release、read拒绝，writer删草稿/owner删正式记录，附件404、所有refs/tag保持、6条持久ID-only审计；真实UI审核不可用、6次直接API拒绝后原生PENDING/行草稿原样、普通评论仍可用，撤权/退出与无运行错误通过。无mock上游/种业务数据，作者结果不替代A/C签收。
+- 最终763服务、TypeScript/Vite、206主浏览器（3.7分钟）后7课程/Pages（14.4秒）严格串行通过。说明措辞/窄屏断言更新后重跑完整最终源，不复用旧报告；206历史证据恢复、监听关闭、原两文档/共享安装不变。回执 `docs/evidence/2026-11-11-b-review-release.md` 与原始失败/成功日志、JSON、截图和SHA256随Git。
+- F06/F18仍IN_PROGRESS，完整安全审核、Release UI/附件/发布并发治理、实际Fork同步、Issue/Projects、可靠通知等全部剩余继续保留。F04/F05/F06/F10及前后本地批次仍未推送合main/部署；不混称已上线。

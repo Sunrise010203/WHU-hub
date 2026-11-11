@@ -1,0 +1,90 @@
+✔ Release flag defaults false and rejects all nonliteral values (0.9984ms)
+✔ Release management defaults off independently; dependency and literal flags are startup validated (287.7793ms)
+✔ management snapshot binds Release/tag/assets without exposing asset URLs; writer edits only three fields (35.6763ms)
+✔ management rejects unknown/unsafe/omitted fields, stale revision and missing explicit confirmations before dispatch (34.3063ms)
+✔ management refuses changed assets, exact tag object, permissions, actor, archive and disabled unit (15.1885ms)
+✔ management second precheck catches concurrent asset edits and identity changes without a write (17.6631ms)
+✖ management delete confirms Release absence and exact tag preservation, never sends ref or asset requests (21.3247ms)
+✔ management post-dispatch network/status/readback/auth/tag failures remain uncertain with single dispatch (144.7347ms)
+✔ delete does not treat authorization loss as proof of absence or retry on uncertain result (54.5858ms)
+✔ management guards CSRF, unexpected query, no-session reads, body-bearing GET and foreign IDs (10.3236ms)
+✔ publication is separately default-off and requires CSRF and explicit confirmation (9.7006ms)
+✔ publish only PATCHes draft=false after exact snapshot, tag and write revalidation (15.8726ms)
+✔ archived, read-only and changed tags never dispatch a publication (11.6955ms)
+✔ publication network and changed readback outcomes are uncertain, with no automatic retry (11.1846ms)
+✔ draft validation trims name, preserves body and normalizes complete SHAs (0.3601ms)
+✔ draft validation refuses omitted, unknown, unsafe and oversized input fields (0.4318ms)
+✔ published list and detail expose only declared fields with exact tag observation (9.5329ms)
+✔ annotated tag object differs from commit, and branch namespace is never queried (13.4743ms)
+✔ full pages use explicit native filters and conservative hasMore without a fake total (12.164ms)
+✔ draft reads require current write; read-only draft detail is hidden even if native leaks (17.4893ms)
+✔ all routes reject anonymous requests, disabled modules and missing write CSRF (8.8714ms)
+✔ GET/HEAD reject bodies and transfer framing, allowing only Content-Length0 (11.8972ms)
+✔ query, ID and body contracts reject noncanonical or unknown inputs before native Release calls (17.4848ms)
+✔ archived read works, but archived or missing archive flag never creates (9.903ms)
+✔ disabled or unknown native Release unit fails closed for every route, without native calls (21.2947ms)
+✔ malformed lists, mixed views, duplicates, author and text budgets refuse the entire page (120.4035ms)
+✔ native response ID must match requested repo-scoped detail ID (9.0378ms)
+✔ missing tags and unverifiable annotated objects are explicit errors, never partial lists (42.2936ms)
+✔ final read rechecks catch revocation, owner/name/visibility and identity changes (61.742ms)
+✔ draft POST forces draft:true, verifies readback and performs exactly one native mutation (10.4949ms)
+✔ stale tag SHAs, absent tag and last-moment logout prevent any native POST (50.0122ms)
+✔ post-write network yields uncertainty and never retry/rollback (8.396ms)
+✔ post-write 500 yields uncertainty and never retry/rollback (9.0975ms)
+✔ post-write 403 yields uncertainty and never retry/rollback (8.1859ms)
+✔ post-write 404 yields uncertainty and never retry/rollback (13.1972ms)
+✔ post-write 422 yields uncertainty and never retry/rollback (8.4184ms)
+✔ post-write 429 yields uncertainty and never retry/rollback (7.415ms)
+✔ post-write redirect yields uncertainty and never retry/rollback (8.0161ms)
+✔ post-write bad-status yields uncertainty and never retry/rollback (12.2788ms)
+✔ post-write bad-response yields uncertainty and never retry/rollback (7.8028ms)
+✔ post-write wrong-author yields uncertainty and never retry/rollback (6.9441ms)
+✔ post-write published yields uncertainty and never retry/rollback (8.3081ms)
+✔ post-write tag-deleted yields uncertainty and never retry/rollback (12.464ms)
+✔ post-write tag-moved yields uncertainty and never retry/rollback (8.939ms)
+✔ post-write revoke yields uncertainty and never retry/rollback (7.9593ms)
+✔ post-write changed-body yields uncertainty and never retry/rollback (8.7675ms)
+✔ confirmed duplicate native409 returns conflict without resubmission (12.221ms)
+✔ audit metadata excludes body and secrets; audit failure cannot report definite success (15.3697ms)
+✔ request/response transport budgets and malformed JSON fail closed (14.3355ms)
+✔ Demo with Release flag explicitly enabled never invents persistence (14.0986ms)
+✔ C1 controls in draft names and bodies are rejected before every native mutation (33.0816ms)
+✔ native C1 controls in release names, bodies or author names fail closed on reads (33.1875ms)
+✔ invalid Unicode repository names and owners are upstream502 before namespace encoding or release requests (42.8961ms)
+✔ read-only native draft details remain404 even when private fields are malformed or response IDs disagree (51.798ms)
+✔ native duplicate409 followed by revoke is uncertain, not an authorized conflict disclosure (18.7851ms)
+✔ native duplicate409 followed by role is uncertain, not an authorized conflict disclosure (11.9797ms)
+✔ native duplicate409 followed by owner is uncertain, not an authorized conflict disclosure (8.0289ms)
+✔ native duplicate409 followed by visibility is uncertain, not an authorized conflict disclosure (9.5477ms)
+✔ native duplicate409 followed by archive is uncertain, not an authorized conflict disclosure (12.8461ms)
+✔ native duplicate409 followed by unit is uncertain, not an authorized conflict disclosure (8.0984ms)
+✔ native duplicate409 followed by actor is uncertain, not an authorized conflict disclosure (9.6696ms)
+✔ native duplicate409 followed by logout is uncertain, not an authorized conflict disclosure (8.3177ms)
+ℹ tests 62
+ℹ suites 0
+ℹ pass 61
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2246.3654
+
+✖ failing tests:
+
+test at server\releases.test.ts:103:1
+✖ management delete confirms Release absence and exact tag preservation, never sends ref or asset requests (21.3247ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\releases.test.ts:104:158)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

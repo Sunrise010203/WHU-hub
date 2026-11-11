@@ -1,0 +1,6 @@
+PASS review/release OAuth: real same-repo UI explains unavailable reviews; direct OAuth submissions do not publish existing native drafts
+PASS review/release OAuth: OAuth owner and ordinary writer edit draft/published Releases while author, publication state, tags and assets stay fixed
+PASS review/release OAuth: readonly cannot get management snapshots/edit/delete; draft remains hidden and publication action stays disabled
+PASS review/release OAuth: OAuth writer deletes draft and owner deletes published Release; attachments disappear but all refs and tags stay fixed
+PASS review/release OAuth: revocation hides management/API context; logout invalidates private reads and UI has no runtime errors
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794401215146\report.json
