@@ -150,3 +150,11 @@
 - CODEOWNERS子批补齐契约和新实例原生3组/OAuth6组（`.runtime/phase2-isolated-1794382693742/`）。只交付单规则CODEOWNERS flag，签名正例未证实继续NO_GO；不因候选命名“高级PR/保护”误导成完整能力。
 - 交付入口 `docs/b-candidate-handoff-20261111.md`，计划 `docs/plans/2026-11-11-b-candidate-handoff.md`。完整源码/基线差异/manifest/回执包从包验证单列；不只交作者磁盘路径或裸SHA，不把打包当实际同步/审核草稿隔离/Release/通知投递业务完成。
 - 首包实际生成 `B-candidate-20261111.zip`：593源码文件、完整patch/manifest及13原生/OAuth报告，差异在新main导出目录应用后逐文件一致。解压独立npm安装、695服务/构建、200主浏览器后7课程串行通过，最终zip再次解压全部摘要匹配；见 `docs/evidence/2026-11-11-b-candidate-handoff.md`。锁定依赖3项moderate告警未处理且随包明列，不是生产批准；下一批开始工作台测量/安全优化，并保留依赖最小升级待办，不将后续工作移交C了事。
+
+### main交付及F04工作台性能（2026-11-11）
+
+- 用户授权后候选经PR7推送并合并main，提交 `9e072fa1ce3b4c2e3d9990fe955227f5294c4d6b`；A可拉取main。无CI工作流，未冒称远端自动门禁通过；未生产部署或启用新开关。
+- 接续独立分支 `codex/workspace-aggregation-20261111` 完成F04作者验证：卡片/最终复核各4worker、每请求原生身份仅开始/结束2次、逐库3N核验及跨Fork额外授权保留、本地会话前后校验，无跨请求缓存或部分私有卡片返回。
+- 固定旧源码与新代码分别完成12/20项目×50/200ms×5合成矩阵；请求111→87、183→143，p50减少78.0%～79.2%，不是生产SLA。list/PR嵌套fanout不在4worker全局限制内，底层early rejection/cancellation及跨服务TOCTOU限制公开记录。
+- 13新增测试，最终708服务/构建、新实例真正OAuth6组、现有浏览器200后课程/Pages7串行通过；旧77份证据摘要恢复，测试监听关闭、旧实例/真实配置/他人文档不动。
+- 契约 `docs/backend-workspace-aggregation.md`，完整证据 `docs/evidence/2026-11-11-workspace-aggregation.md` 及Git内原始报告。本项新改动尚未推送或合并，不把上一批main交付混称本项已上线；F05/F06/F10、依赖告警、实际同步/审核草稿隔离/Release/通知投递及全B继续保留，学校统一登录除外。

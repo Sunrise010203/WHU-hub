@@ -272,7 +272,17 @@ export async function createApp(options: AppOptions = {}) {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return identity;
-  }, access: securityAccess });
+  }, access: async (request, id) => {
+    // Native identity is checked at both workspace boundaries, never cached across requests.
+    const session = sessionFor(request), identity = session.identity;
+    if (!identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再访问项目。');
+    const userId = identity.user.id, login = identity.user.login;
+    const active = () => sessions.get(session.id) === session && session.identity === identity && session.expiresAt > Date.now() && identity.user.id === userId && identity.user.login === login;
+    if (!active()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    const repo = await adapter.repo(identity, id);
+    if (!active()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return { identity, repo };
+  } });
   autoPrRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
   webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,

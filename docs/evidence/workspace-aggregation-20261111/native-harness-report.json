@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Workspace aggregation: 6 real OAuth groups; no new UI or production deployment"
+  ],
+  "giteaPort": 4820,
+  "isolated": true,
+  "scope": "WORKSPACE_AGGREGATION_REAL_OAUTH"
+}

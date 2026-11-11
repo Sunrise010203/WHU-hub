@@ -1,0 +1,226 @@
+{
+  "simulation": true,
+  "realOAuth": false,
+  "percentile": "nearest-rank; n=5 p95 equals max sample, not a production tail SLA",
+  "sourceHashes": {
+    "server/app.ts": "98bae8a93f320c4f13c52540202b61b00aa24be60321daceb99790a309c4bef9",
+    "server/workspace-routes.ts": "4998e2d60a3384f30a41d4228971295cf79979b57fceb780ed1c68a93b1d93e4",
+    "server/gitea.ts": "309d83ca65a8e696848b97d8db420f1557b4cb3f714db9bb261146cf1d44c7a8",
+    "server/collaboration.ts": "eeb13f031745b33f64bbb4d51b3a3380a1a44f759a82cca2ff06e3509a754d43"
+  },
+  "complete": true,
+  "results": [
+    {
+      "repositories": 12,
+      "injectedLatencyMs": 50,
+      "samples": 5,
+      "timingsMs": [
+        6220,
+        6236,
+        6233,
+        6228,
+        6226
+      ],
+      "requests": [
+        111,
+        111,
+        111,
+        111,
+        111
+      ],
+      "metrics": [
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        }
+      ],
+      "p50Ms": 6228,
+      "p95Ms": 6236
+    },
+    {
+      "repositories": 12,
+      "injectedLatencyMs": 200,
+      "samples": 5,
+      "timingsMs": [
+        20351,
+        20335,
+        20313,
+        20408,
+        20388
+      ],
+      "requests": [
+        111,
+        111,
+        111,
+        111,
+        111
+      ],
+      "metrics": [
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 26,
+          "repos": 36,
+          "maxNativeInflight": 12,
+          "maxCollectionInflight": 1
+        }
+      ],
+      "p50Ms": 20351,
+      "p95Ms": 20408
+    },
+    {
+      "repositories": 20,
+      "injectedLatencyMs": 50,
+      "samples": 5,
+      "timingsMs": [
+        10196,
+        10198,
+        10192,
+        10197,
+        10180
+      ],
+      "requests": [
+        183,
+        183,
+        183,
+        183,
+        183
+      ],
+      "metrics": [
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        }
+      ],
+      "p50Ms": 10196,
+      "p95Ms": 10198
+    },
+    {
+      "repositories": 20,
+      "injectedLatencyMs": 200,
+      "samples": 5,
+      "timingsMs": [
+        33314,
+        33431,
+        33497,
+        33603,
+        33418
+      ],
+      "requests": [
+        183,
+        183,
+        183,
+        183,
+        183
+      ],
+      "metrics": [
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        },
+        {
+          "user": 42,
+          "repos": 60,
+          "maxNativeInflight": 20,
+          "maxCollectionInflight": 1
+        }
+      ],
+      "p50Ms": 33431,
+      "p95Ms": 33603
+    }
+  ]
+}

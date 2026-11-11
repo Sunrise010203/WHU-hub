@@ -1,0 +1,75 @@
+✖ workspace uses native identity only at both boundaries, never a cross-request permit (3492.0189ms)
+✖ workspace progresses cards concurrently with at most four collection reads and preserves list order (831.7233ms)
+✔ workspace final repository checks start only after every card has finished its private data reads (1046.3496ms)
+✔ workspace later card revocation suppresses all previously read private collaborator/PR data (19.6851ms)
+✖ workspace catches owner-ID reuse and admin downgrade at final repository verification (20.9032ms)
+✔ workspace rejects malformed topics rather than normalizing an invalid classification (26.507ms)
+✔ workspace fails the entire page and drains inflight workers before returning an upstream error (146.5649ms)
+✔ workspace logout while a collection read waits cannot return data or reuse the old session (22.0576ms)
+✔ workspace final native user check rejects disablement or changed identity during aggregation (80.8936ms)
+✔ workspace nonadmin cards never request collaborator lists or return invented member counts (30.9923ms)
+✔ workspace parallel PR reads preserve private Fork source authorization and fail closed (31.3984ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 8
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13532.9976
+
+✖ failing tests:
+
+test at server\workspace-performance.test.ts:1:222
+✖ workspace uses native identity only at both boundaries, never a cross-request permit (3492.0189ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  26 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\workspace-performance.test.ts:11:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 26,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\workspace-performance.test.ts:1:744
+✖ workspace progresses cards concurrently with at most four collection reads and preserves list order (831.7233ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(f.state.maxCollections > 1)
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\workspace-performance.test.ts:21:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at server\workspace-performance.test.ts:1:2048
+✖ workspace catches owner-ID reuse and admin downgrade at final repository verification (20.9032ms)
+  AssertionError [ERR_ASSERTION]: owner
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\workspace-performance.test.ts:46:37)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

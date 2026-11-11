@@ -1,0 +1,1043 @@
+{
+  "isolated": true,
+  "realOAuth": true,
+  "checks": [
+    "owner private cards preserve order and 3N repository checks with only two native identity reads per request",
+    "ordinary reader sees real private commits but no collaborator collection or invented counts",
+    "actual native revocation after a later card read discards the entire earlier private page, next request has no cached grant",
+    "actual native rename after card reads rejects stale owner/name metadata instead of returning a mixed page",
+    "injected upstream failure drains actual in-flight reads and never returns partial cards",
+    "real logout while a native collection is paused rejects the whole response and the old cookie"
+  ],
+  "complete": true,
+  "lastScenarioTraffic": [
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-6/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-7/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-5/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-8/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/5"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/7"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/topics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/commits"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/collaborators"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-2/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-3/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-4/pulls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/workspace-fixture-1/pulls"
+    }
+  ],
+  "maxCollectionInflight": 4,
+  "timingFaults": "upstream500 and paused collection injected; revocation/rename/logout actual native or portal writes",
+  "fixtureWrites": "outside portal traffic, only disposable repositories",
+  "productionDeployment": false
+}

@@ -1,0 +1,25 @@
+✔ workspace uses native identity only at both boundaries, never a cross-request permit (394.0836ms)
+✔ workspace progresses cards concurrently with at most four collection reads and preserves list order (136.6138ms)
+✔ workspace final repository checks start only after every card has finished its private data reads (280.7362ms)
+✔ workspace later card revocation suppresses all previously read private collaborator/PR data (22.7115ms)
+✔ workspace catches owner-ID reuse and admin downgrade at final repository verification (34.3933ms)
+✔ workspace rejects malformed topics rather than normalizing an invalid classification (66.0021ms)
+✔ workspace expiry during a repository await suppresses all data and drains workers (29.5684ms)
+✔ workspace final revalidation failure drains its bounded repository workers (283.0562ms)
+✔ workspace fails the entire page and drains inflight workers before returning an upstream error (168.9388ms)
+✔ workspace logout while a collection read waits cannot return data or reuse the old session (14.3829ms)
+✔ workspace final native user check rejects disablement or changed identity during aggregation (55.2625ms)
+✔ workspace nonadmin cards never request collaborator lists or return invented member counts (17.1194ms)
+✔ workspace parallel PR reads preserve private Fork source authorization and fail closed (24.5235ms)
+✔ workspace aggregate is shared by modes, permission aware, paginated and strict (377.4214ms)
+✔ workspace empty repositories have no fabricated commit; upstream failure is not empty success (21.7728ms)
+✔ workspace rechecks permissions after private collaborator data is read (16.9007ms)
+✔ workspace revalidates earlier cards after later cards finish reading (19.8044ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2481.259

@@ -1,0 +1,92 @@
+{
+  "scope": "F04_WORKSPACE_AUTHOR_VERIFIED_NOT_ALL_B",
+  "baseMain": "9e072fa1ce3b4c2e3d9990fe955227f5294c4d6b",
+  "branch": "codex/workspace-aggregation-20261111",
+  "serverTests": 708,
+  "browserTests": 200,
+  "campusTests": 7,
+  "buildPassed": true,
+  "realOAuthGroups": 6,
+  "comparison": [
+    {
+      "repositories": 12,
+      "injectedLatencyMs": 50,
+      "samplesPerVersion": 5,
+      "before": {
+        "requests": 111,
+        "p50Ms": 6228,
+        "p95Ms": 6236
+      },
+      "after": {
+        "requests": 87,
+        "p50Ms": 1362,
+        "p95Ms": 1364
+      },
+      "p50ReductionPercent": 78.1
+    },
+    {
+      "repositories": 12,
+      "injectedLatencyMs": 200,
+      "samplesPerVersion": 5,
+      "before": {
+        "requests": 111,
+        "p50Ms": 20351,
+        "p95Ms": 20408
+      },
+      "after": {
+        "requests": 87,
+        "p50Ms": 4487,
+        "p95Ms": 4519
+      },
+      "p50ReductionPercent": 78
+    },
+    {
+      "repositories": 20,
+      "injectedLatencyMs": 50,
+      "samplesPerVersion": 5,
+      "before": {
+        "requests": 183,
+        "p50Ms": 10196,
+        "p95Ms": 10198
+      },
+      "after": {
+        "requests": 143,
+        "p50Ms": 2118,
+        "p95Ms": 2150
+      },
+      "p50ReductionPercent": 79.2
+    },
+    {
+      "repositories": 20,
+      "injectedLatencyMs": 200,
+      "samplesPerVersion": 5,
+      "before": {
+        "requests": 183,
+        "p50Ms": 33431,
+        "p95Ms": 33603
+      },
+      "after": {
+        "requests": 143,
+        "p50Ms": 6947,
+        "p95Ms": 6970
+      },
+      "p50ReductionPercent": 79.2
+    }
+  ],
+  "sourceHashes": {
+    "server/app.ts": "684bd67ad46e02b438d63a91866cf1511424891444f06e873956a679ddbbeae4",
+    "server/workspace-routes.ts": "92c2ed32f7d3b6dd2aecf6bde087be9ffeca50dcd464868a87c0c5e866d54c53",
+    "server/workspace-performance.test.ts": "ed9f8587402eee4125ff77516c2e2b65eee0b51bb961304e0874223d0c2d7ff6",
+    "server/workspace-test-support.ts": "75ab9af7276f1cd1f76130641835c1d54f22620746592785d1ef006cfd9f5524",
+    "scripts/benchmark-workspace.ts": "5f6c6a5b6ffc768ea1794709dd0be9b4a6711f3b48030e5e78f64ad67687a096",
+    "scripts/verify-workspace-portal.ts": "34c070aa79e9119dfa392b61bc240eeef4c08bfdc20271efc2285d74cc1ee25f",
+    "scripts/verify-collaboration.ts": "b18e8fa519c0be3eb638dd8198e7a354dd5774bc978e0059c0c46014aef9848e"
+  },
+  "limits": [
+    "Synthetic latency matrix is not production capacity or an SLA",
+    "4 bounds workspace workers, not pre-existing list or PR fanout",
+    "Worker drain does not change underlying nested Promise.all early rejection or cancellation",
+    "No atomic cross-service snapshot; no new UI or A/C independent signoff"
+  ],
+  "productionDeployment": false
+}
