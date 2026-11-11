@@ -19,6 +19,7 @@ export interface PortalNotification {
 }
 export interface TreeEntry { name: string; path: string; type: 'file' | 'dir' | 'symlink' | 'submodule'; size: number }
 export interface TreeResponse { commitSha: string; ref: string; path: string; entries: TreeEntry[]; branches: string[] }
+export interface FixedTreeResponse { commitSha: string; complete: true; entries: TreeEntry[] }
 export interface FileResponse {
   commitSha: string; path: string; name: string; size: number; language: string;
   content: string | null; truncated: boolean; binary: boolean; downloadUrl: string;

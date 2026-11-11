@@ -1,0 +1,78 @@
+{
+  "simulation": true,
+  "realOAuth": false,
+  "directories": 100,
+  "branches": 300,
+  "entries": 200,
+  "sourceHashes": {
+    "server/app.ts": "706f0ad1ad44d6d2baec5e667d89a8b40d494133f6356505eff5763b68cb0af3",
+    "server/gitea.ts": "023f5924459d1075fb4838e343a25582ee60306b84f0ed7cf19763fd89cf1085",
+    "src/web-upload-data.ts": "394f312975d26f4ec24c47f316c78b8d8589237356c956a6c4ade0dbeeb20700",
+    "server/fixed-tree-test-support.ts": "2cdb51f2ea9111920f5792de51b58c77c0884dcd4aedc19b0845fe0e7c8b4f1e",
+    "scripts/benchmark-fixed-tree.ts": "99f4d3fcc8da1180db8856754043f671e4ef72bcf4e75bd8c30a86ff88fb473b"
+  },
+  "samples": [
+    {
+      "ms": 12,
+      "portalGET": 2,
+      "nativeGET": 17,
+      "branchesPages": 6,
+      "refResolution": 1,
+      "repository": 4,
+      "user": 3,
+      "commit": 1,
+      "contents": 1,
+      "recursiveTree": 1
+    },
+    {
+      "ms": 2,
+      "portalGET": 2,
+      "nativeGET": 17,
+      "branchesPages": 6,
+      "refResolution": 1,
+      "repository": 4,
+      "user": 3,
+      "commit": 1,
+      "contents": 1,
+      "recursiveTree": 1
+    },
+    {
+      "ms": 2,
+      "portalGET": 2,
+      "nativeGET": 17,
+      "branchesPages": 6,
+      "refResolution": 1,
+      "repository": 4,
+      "user": 3,
+      "commit": 1,
+      "contents": 1,
+      "recursiveTree": 1
+    },
+    {
+      "ms": 3,
+      "portalGET": 2,
+      "nativeGET": 17,
+      "branchesPages": 6,
+      "refResolution": 1,
+      "repository": 4,
+      "user": 3,
+      "commit": 1,
+      "contents": 1,
+      "recursiveTree": 1
+    },
+    {
+      "ms": 2,
+      "portalGET": 2,
+      "nativeGET": 17,
+      "branchesPages": 6,
+      "refResolution": 1,
+      "repository": 4,
+      "user": 3,
+      "commit": 1,
+      "contents": 1,
+      "recursiveTree": 1
+    }
+  ],
+  "note": "Protocol simulation without injected latency; timings are not real network or production SLA",
+  "complete": true
+}

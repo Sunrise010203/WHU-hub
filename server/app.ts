@@ -4,7 +4,7 @@ import serveStatic from '@fastify/static';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { MeResponse } from '../shared/contracts';
+import type { FixedTreeResponse, MeResponse } from '../shared/contracts';
 import { AI_MAX_QUESTION_CHARS } from '../shared/contracts';
 import { answerProjectQuestion, loadAiConfig, validateAiHistory } from './ai';
 import { buildProjectContext, withinDeadline } from './project-context';
@@ -255,6 +255,24 @@ export async function createApp(options: AppOptions = {}) {
     if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return { identity, repo };
   };
+  app.get('/api/portal/v1/repos/:id/fixed-tree', async (request): Promise<FixedTreeResponse> => {
+    const query = request.query as Record<string, unknown>;
+    if (Object.keys(query).some(key => key !== 'commit')) throw new PortalError(400, 'INVALID_QUERY', '请仅指定完整提交编号。');
+    const commit = validCommit(query.commit), id = repoId(request), initial = await securityAccess(request, id);
+    if (initial.repo.id !== id) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的项目。');
+    const session = sessionFor(request), identity = initial.identity, userId = identity.user.id, login = identity.user.login;
+    const snapshot = await adapter.snapshot(identity, id, commit);
+    if (snapshot.truncated || snapshot.complete !== true || snapshot.entries.length >= 1000) throw new PortalError(422, 'FIXED_TREE_INCOMPLETE', '项目清单不完整或达到网页修改上限，请使用 Git。');
+    const paths = new Set<string>();
+    for (const entry of snapshot.entries) {
+      if (paths.has(entry.path)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了重复的项目路径。');
+      paths.add(entry.path);
+    }
+    const final = await securityAccess(request, id), repo = initial.repo;
+    if (sessions.get(session.id) !== session || session.identity !== identity || session.expiresAt <= Date.now() || final.identity !== identity || final.identity.user.id !== userId || final.identity.user.login !== login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    if (final.repo.id !== repo.id || final.repo.ownerId !== repo.ownerId || final.repo.owner !== repo.owner || final.repo.name !== repo.name || final.repo.visibility !== repo.visibility || !final.repo.permissions.read || final.repo.permissions.write !== repo.permissions.write || final.repo.permissions.admin !== repo.permissions.admin) throw new PortalError(409, 'FIXED_TREE_CHANGED', '项目权限或身份已变化，请重新读取。');
+    return { commitSha: commit, complete: true, entries: snapshot.entries };
+  });
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
   const accountAudit = (event: string, actor: number, detail: string) => security.store.audit(0, event, String(actor), '', null, detail);
   accountRoutes(app, adapter, { flags: accountCapabilities, current: currentUser, audit: accountAudit });

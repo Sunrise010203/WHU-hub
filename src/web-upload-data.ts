@@ -1,4 +1,4 @@
-import type { FileResponse, Repository, TreeEntry, TreeResponse, WebChange } from '../shared/contracts';
+import type { FileResponse, FixedTreeResponse, Repository, TreeEntry, TreeResponse, WebChange } from '../shared/contracts';
 import { API, request } from './api';
 
 export const FILE_LIMIT = 48 * 1024, TOTAL_LIMIT = 192 * 1024, COUNT_LIMIT = 8;
@@ -46,18 +46,13 @@ export async function dropFiles(transfer: DataTransfer): Promise<File[]> {
 export async function readSnapshot(repo: Repository, ref: string) {
   const root = await request<TreeResponse>(`${API}/repos/${repo.id}/tree?${new URLSearchParams({ ref, path: '' })}`);
   if (!/^[a-f0-9]{40}$/i.test(root.commitSha)) throw Error('无法确认完整基线版本，请重新读取。');
+  const snapshot = await request<FixedTreeResponse>(`${API}/repos/${repo.id}/fixed-tree?${new URLSearchParams({ commit: root.commitSha })}`);
+  if (snapshot.commitSha !== root.commitSha || snapshot.complete !== true || !Array.isArray(snapshot.entries)) throw Error('目录版本不一致或清单不完整，请重新读取。');
   const entries = new Map<string, TreeEntry>();
-  const queue = [...root.entries];
-  while (queue.length) {
-    const entry = queue.shift()!;
+  for (const entry of snapshot.entries) {
     if (entries.has(entry.path)) throw Error('目录返回了重复路径，无法确认完整版本。');
     entries.set(entry.path, entry);
     if (entries.size >= 1000) throw Error('完整目录超过当前网页修改范围，请使用 Git。');
-    if (entry.type === 'dir') {
-      const children = await request<TreeResponse>(`${API}/repos/${repo.id}/tree?${new URLSearchParams({ ref: root.commitSha, path: entry.path })}`);
-      if (children.commitSha !== root.commitSha) throw Error('目录版本不一致，请重新读取。');
-      queue.push(...children.entries);
-    }
   }
   return { sha: root.commitSha, entries };
 }

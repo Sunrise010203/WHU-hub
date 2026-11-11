@@ -164,13 +164,23 @@ export class GiteaAdapter implements RepositoryAdapter {
   async snapshot(identity: Identity, id: number, commit: string): Promise<import('./domain').ProjectSnapshot> {
     const repo = await this.repo(identity, id);
     const { data: version } = await this.request<{ sha: string; commit: { tree: { sha: string } } }>(`${this.repoPath(repo)}/git/commits/${validCommit(commit)}`, identity);
-    if (version.sha !== commit) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的提交版本。');
-    const { data } = await this.request<{ tree: Array<{ path: string; type: string; mode: string; sha: string; size?: number }>; truncated?: boolean; total_count?: number }>(`${this.repoPath(repo)}/git/trees/${validCommit(version.commit?.tree?.sha)}?recursive=true&per_page=1000&page=1`, identity);
-    if (!Array.isArray(data.tree)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。');
+    if (!version || version.sha !== commit) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的提交版本。');
+    let treeSha: string;
+    try { treeSha = validCommit(version.commit?.tree?.sha); }
+    catch { throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的目录版本。'); }
+    const { data } = await this.request<{ tree: Array<{ path: string; type: string; mode: string; sha: string; size?: number }>; truncated?: boolean; total_count?: number }>(`${this.repoPath(repo)}/git/trees/${treeSha}?recursive=true&per_page=1000&page=1`, identity);
+    if (!data || !Array.isArray(data.tree)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。');
+    try {
+      for (const entry of data.tree) {
+        if (!entry || !({ tree: ['040000', '40000'], blob: ['100644', '100755', '120000'], commit: ['160000'] }[entry.type]?.includes(entry.mode)) || entry.size !== undefined && (!Number.isSafeInteger(entry.size) || entry.size < 0)) throw Error('Invalid tree entry');
+        validPath(entry.path, false); validCommit(entry.sha);
+      }
+    } catch { throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。'); }
     const blobs = new Map(data.tree.slice(0, 1000).filter(entry => entry.type === 'blob' && ['100644', '100755'].includes(entry.mode)).map(entry => [validPath(entry.path, false), entry]));
     return {
       entries: data.tree.slice(0, 1000).map(entry => ({ path: validPath(entry.path, false), name: entry.path.split('/').pop()!, type: (entry.mode === '120000' ? 'symlink' : entry.type === 'tree' ? 'dir' : entry.type === 'commit' ? 'submodule' : blobs.has(entry.path) ? 'file' : 'symlink') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 })),
       truncated: data.truncated === true || (data.total_count || 0) > data.tree.length || data.tree.length > 1000,
+      complete: data.truncated === false && Number.isSafeInteger(data.total_count) && data.total_count === data.tree.length && data.tree.length < 1000,
       readBytes: async (path: string) => {
         const entry = blobs.get(path);
         if (!entry) throw missing();

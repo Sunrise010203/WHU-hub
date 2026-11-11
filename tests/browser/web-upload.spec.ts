@@ -176,6 +176,7 @@ test('remote content conflict requires a per-file decision and fresh confirmatio
   const repo = await login(page); await realModeFixture(page);
   let advanced = false, posts = 0, sent: any;
   await page.route(`**/repos/${repo.id}/tree?*`, route => route.fulfill({ json: { commitSha: (advanced ? '2' : '1').repeat(40), ref: 'main', path: '', branches: ['main'], entries: [{ path: 'a04.txt', name: 'a04.txt', type: 'file', size: 10 }] } }));
+  await page.route(`**/repos/${repo.id}/fixed-tree?*`, route => { const commitSha = (advanced ? '2' : '1').repeat(40); expect(new URL(route.request().url()).searchParams.get('commit')).toBe(commitSha); return route.fulfill({ json: { commitSha, complete: true, entries: [{ path: 'a04.txt', name: 'a04.txt', type: 'file', size: 10 }] } }); });
   await page.route(`**/repos/${repo.id}/file?*`, route => route.fulfill({ json: { commitSha: (advanced ? '2' : '1').repeat(40), path: 'a04.txt', name: 'a04.txt', content: advanced ? 'remote edit\n' : 'old\n', size: 12, language: 'text', binary: false, truncated: false, downloadUrl: '' } }));
   await page.route(`**/repos/${repo.id}/changes`, route => {
     posts++; sent = route.request().postDataJSON();
@@ -217,4 +218,29 @@ test('folder picker preserves relative paths and filters nested caches', async (
   await expect(page.getByLabel('文件路径 1')).toHaveValue('folder/src/index.ts');
   await expect(page.locator('.upload-file')).toHaveCount(1);
   await expect(page.locator('.upload-notes')).toContainText('node_modules/cache.js');
+});
+
+test('upload preparation uses one fixed-tree snapshot for 100 directories without child tree requests', async ({ page }) => {
+  const repo = await login(page), sha = 'a'.repeat(40); let trees = 0, snapshots = 0;
+  await page.route(`**/repos/${repo.id}/tree?*`, route => { trees++; return route.fulfill({ json: { commitSha: sha, ref: 'main', path: '', branches: Array.from({ length: 300 }, (_, i) => 'branch-' + i), entries: [] } }); });
+  await page.route(`**/repos/${repo.id}/fixed-tree?*`, route => {
+    snapshots++; expect(new URL(route.request().url()).searchParams.get('commit')).toBe(sha);
+    return route.fulfill({ json: { commitSha: sha, complete: true, entries: Array.from({ length: 100 }, (_, i) => [{ name: 'dir-' + i, path: 'dir-' + i, type: 'dir', size: 0 }, { name: 'file.txt', path: `dir-${i}/file.txt`, type: 'file', size: 1 }]).flat() } });
+  });
+  await page.goto(`/repo/${repo.id}/upload`); await draft(page); expect(trees).toBe(1); expect(snapshots).toBe(1);
+});
+
+test('fixed-tree denial or incomplete response retains upload draft without a false preview or write', async ({ page }) => {
+  const repo = await login(page); let mode = 'denied', writes = 0;
+  await page.route(`**/repos/${repo.id}/fixed-tree?*`, async route => {
+    if (mode === 'denied') return route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: '项目权限已变化' } } });
+    const body = await (await route.fetch()).json(); return route.fulfill({ json: { ...body, complete: false } });
+  });
+  await page.route(`**/repos/${repo.id}/changes`, route => { writes++; return route.abort(); });
+  await page.goto(`/repo/${repo.id}/upload`);
+  await page.getByRole('button', { name: '新增文本文件', exact: true }).click(); await page.getByLabel('文件路径 1', { exact: true }).fill('keep.txt'); await page.getByLabel('文件内容 1', { exact: true }).fill('keep draft');
+  await page.getByRole('button', { name: '核对文件差异' }).click(); await expect(page.getByRole('alert')).toContainText('权限已变化');
+  await expect(page.getByRole('heading', { name: '提交前核对' })).toHaveCount(0); await expect(page.getByLabel('文件内容 1', { exact: true })).toHaveValue('keep draft');
+  mode = 'incomplete'; await page.getByRole('button', { name: '核对文件差异' }).click(); await expect(page.getByRole('alert')).toContainText('清单不完整');
+  await expect(page.getByRole('heading', { name: '提交前核对' })).toHaveCount(0); expect(writes).toBe(0);
 });

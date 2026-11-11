@@ -1,0 +1,19 @@
+✔ upload reads 100 directories and 300 branches with one complete fixed tree, no per-directory branch enumeration (267.7656ms)
+✔ fixed tree returns only a complete bounded projection, rereads authorization on the next HTTP request (19.6491ms)
+✔ fixed tree strictly rejects mutable refs, duplicate/extra query and invalid repository IDs (17.1743ms)
+✔ fixed tree rejects a truncated or inconsistent native tree, oversized list, malformed path and unexpected commit (110.2394ms)
+✔ fixed tree suppresses data on revocation, identity change and owner/name changes during native snapshot reads (44.5622ms)
+✔ fixed tree rejects logout during tree read and upstream errors without caching or partial entries (22.1695ms)
+✔ upload rejects incomplete, mismatching, duplicate and oversized fixed-tree responses before preview (15.7698ms)
+✔ fixed tree accepts 999 entries, preserves links as links and rejects missing native completeness evidence (15.1808ms)
+✔ fixed tree rejects foreign or malformed native commits and wrong repository identity (41.0452ms)
+✔ fixed tree final repository await cannot revive a session logged out after the final native user check (9.1041ms)
+✔ upload snapshot remains pinned to the resolved commit even if the branch advances before the recursive read (13.4249ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1137.3033
