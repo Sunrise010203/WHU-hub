@@ -47,6 +47,7 @@ export async function verifyReviewReleasePortal(adapter: GiteaAdapter, service: 
       assert.deepEqual(await native(`${rp}/${pending.id}`), reviewBefore); assert.deepEqual(await native(`${rp}/${pending.id}/comments`), commentsBefore);
       await a.page.getByLabel('评论内容', { exact: true }).fill('Ordinary discussion is not approval'); await a.page.getByRole('button', { name: '发表评论', exact: true }).click(); await expect(a.page.locator('.collab-comments')).toContainText('Ordinary discussion is not approval');
       assert.equal((await native(`/issues/${pr.number}/comments`))[0].body, 'Ordinary discussion is not approval'); assert.equal((await native(`${rp}/${pending.id}`)).state, 'PENDING');
+      await a.page.evaluate(() => window.scrollTo(0, 0));
       const shot = 'review-draft-safe-ui.png'; await a.page.screenshot({ path: path.join(work, shot), fullPage: true }); screenshots.push(shot);
       evidence.review = { blockedEventsPerRole: 3, unchangedNativePendingAndLineComments: true, ordinaryDiscussionNotApproval: true };
     });
