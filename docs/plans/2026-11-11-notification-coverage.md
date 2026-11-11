@@ -38,3 +38,7 @@ Files: `scripts/measure-notifications.ts`、`scripts/verify-notifications.ts`、
 1. `npm test`、`npm run build` → 完整 `npm run test:e2e` → `npm run test:campus`，严格顺序；新报告留独立路径，恢复旧证据并校验摘要。
 2. 更新 `docs/backend-notifications.md`、新增本批 evidence、更新全B台账；区分作者验证/独立签收、本地提交/main。
 3. 核对差异、秘密/产物、未提交文件、报告摘要，使用 per-command 已确认身份提交，不推送、不部署。
+
+## 执行结论
+
+四项均已完成作者验证：40通知专项/731全服务、TypeScript/Vite构建、205完整浏览器及最终26受影响复验、7课程全部通过；原生6组/真正OAuth10组通过。111份历史报告恢复一致，监听已关闭。完整HTTP合成矩阵保留原285GET，4worker降低串行等待，限制及首次失败见 `docs/evidence/2026-11-11-notification-coverage.md`。本地交付，不等于main或生产，也不等于全B结项。

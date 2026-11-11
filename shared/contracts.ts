@@ -26,6 +26,7 @@ export interface FileResponse {
 }
 export interface ApiError { error: { code: string; message: string } }
 export interface PageResult<T> { items: T[]; page: number; hasMore: boolean }
+export interface NotificationWindow extends PageResult<PortalNotification> { coverage: { scope: 'native-page'; complete: boolean } }
 export interface RepositoryRelease {
   id: number; name: string; body: string; draft: boolean; prerelease: boolean; author: User;
   tag: { name: string; objectSha: string; commitSha: string };

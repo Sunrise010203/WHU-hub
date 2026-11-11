@@ -1,0 +1,147 @@
+{
+  "source": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\notification-coverage\\before-source",
+  "mode": "legacy",
+  "synthetic": true,
+  "fullHttp": true,
+  "globalLoadTest": false,
+  "results": [
+    {
+      "latencyMs": 50,
+      "notifications": 20,
+      "samples": 5,
+      "p50Ms": 17692.585600000002,
+      "p95Ms": 17706.516300000003,
+      "runs": [
+        {
+          "durationMs": 17692.585600000002,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 17689.853199999998,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 17706.516300000003,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 17701.598600000005,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 17688.8499,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        }
+      ]
+    },
+    {
+      "latencyMs": 200,
+      "notifications": 20,
+      "samples": 5,
+      "p50Ms": 58026.981299999985,
+      "p95Ms": 58412.61809999996,
+      "runs": [
+        {
+          "durationMs": 57990.72400000002,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 58026.981299999985,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 58069.05780000001,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 57943.42339999997,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        },
+        {
+          "durationMs": 58412.61809999996,
+          "nativeGets": 285,
+          "peak": 1,
+          "counts": {
+            "/api/v1/user": 144,
+            "/api/v1/notifications": 1,
+            "/api/v1/repositories/10": 60,
+            "/api/v1/notifications/threads/:id": 40,
+            "/api/v1/repos/alice/project/issues/1": 40
+          }
+        }
+      ]
+    }
+  ]
+}

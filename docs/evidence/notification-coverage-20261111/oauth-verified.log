@@ -1,0 +1,17 @@
+PASS B notification native: existing scopes refused; adding only read:notification permits native reads and exact real OAuth grants
+PASS B notification native: unread/all page20/1/0; readonly repeated GET preserves unread and pinned state
+PASS B notification native: Issue/Pull subjects map to exact local API namespace and stable repository/subject IDs without URL requests
+PASS B notification native: personal threads cannot be read by another actual OAuth actor; GET has no state mutation
+PASS B notification native: current Issue API exposes explicit PR metadata while archived without relying on cached notification subject
+PASS B notifications real OAuth: actual read-only user OAuth grants exactly five scopes; current subject projection is private/no-store without native URLs
+PASS B notifications real OAuth: unread/all pagination20/1/0 and explicit empty page retain no total or cross-page snapshot claims
+PASS B notifications real OAuth: independent owner OAuth lists only its recipient threads; no cross-user or arbitrary URL query accepted
+PASS B notifications real OAuth: actual HTTP GET/HEAD bodies refused; plain HEAD/length0 works and no write endpoint exists
+PASS B notifications real OAuth: explicit window coverage preserves real OAuth pagination and exact projection; unknown and duplicate negotiation refused
+PASS B notifications real OAuth: archived readable repository remains available; current revocation blocks retained native notifications without partial output
+PASS B notifications real OAuth: real mixed window preserves readable notification while redacted repository threads disclose no metadata; restoring access restores coverage
+PASS B notifications real OAuth: logout invalidates notification reads and still emits no native notification writes
+PASS B notifications real OAuth: same native OAuth client switches notifications off to four scopes without accepting a cached overgrant
+PASS B notifications real OAuth: same native OAuth client switches notifications on to five scopes without accepting a cached overgrant
+PASS B notification native: archived repositories retain personal reads; revoked and deleted resources require current authorization
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794396326263\report.json

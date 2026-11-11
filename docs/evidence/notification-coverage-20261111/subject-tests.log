@@ -1,0 +1,13 @@
+✔ notification subject mapping accepts exact local Issue API and HTML namespaces (0.531ms)
+✔ Pull notification mapping permits its underlying Issue URL but does not infer kind from URL (0.1718ms)
+✔ notification mapping rejects external, credentials, query, fragment and normalized traversal URLs (0.1055ms)
+✔ notification mapping refuses a different repository, encoded delimiter and unsupported subject (0.074ms)
+✔ notification mapping requires canonical safe positive subject numbers and well-formed observations (0.6326ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 237.7499

@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2026-11-11T11:31:27.772Z",
+  "ports": [
+    {
+      "port": 4296,
+      "listening": false
+    },
+    {
+      "port": 4490,
+      "listening": false
+    },
+    {
+      "port": 4596,
+      "listening": false
+    },
+    {
+      "port": 4480,
+      "listening": false
+    },
+    {
+      "port": 4482,
+      "listening": false
+    },
+    {
+      "port": 4484,
+      "listening": false
+    },
+    {
+      "port": 3180,
+      "listening": false
+    }
+  ],
+  "oldServicesRestarted": false
+}

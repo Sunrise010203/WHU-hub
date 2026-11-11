@@ -141,3 +141,100 @@ test('notification demo cannot fake persistence, and enabled callbacks reject su
   assert.equal((await app.inject({ url: '/api/portal/v1/notifications', headers: { cookie: String(login.headers['set-cookie']).split(';')[0] } })).statusCode, 422);
   for (const extra of ['all', 'write:notification', 'read:notification']) { const f = await httpFixture(true, [...scopes, extra]); t.after(() => f.app.close()); assert.equal(f.callback.statusCode, 502); }
 });
+
+const windowList = (f: ReturnType<typeof fixture>, extra = {}) => list(f, { coverage: 'window', ...extra }) as Promise<any>;
+test('window coverage is explicit and legacy successful response shape stays unchanged', async () => {
+  const f = fixture(), legacy = await list(f), result = await windowList(f);
+  assert.deepEqual(result, { ...legacy, coverage: { scope: 'native-page', complete: true } });
+  f.rows([]); assert.deepEqual(await windowList(f), { items: [], page: 1, hasMore: false, coverage: { scope: 'native-page', complete: true } });
+});
+test('window mode omits only confirmed redacted and known unsupported rows without metadata', async () => {
+  const f = fixture(), redacted = { ...row(999), repository: null, subject: { title: 'REVOKED-SECRET' } }, unsupported = row(888); unsupported.subject.type = 'Commit';
+  f.rows([row(), redacted, unsupported]); const result = await windowList(f);
+  assert.deepEqual(result.items.map((r: any) => r.id), [1]); assert.deepEqual(result.coverage, { scope: 'native-page', complete: false });
+  assert.equal(result.hasMore, false); assert.deepEqual(Object.keys(result).sort(), ['coverage', 'hasMore', 'items', 'page']);
+  assert.doesNotMatch(JSON.stringify(result), /999|888|REVOKED|OLD PRIVATE|omitted|reason|https?:/);
+  assert.equal(f.calls.filter(p => p.endsWith('/threads/999')).length, 3);
+  await assert.rejects(list(f), (e: any) => e.status === 404);
+});
+test('all-omitted full native window still hasMore and never scans or fills the next page', async () => {
+  const f = fixture(); f.rows(Array.from({ length: 20 }, (_, i) => ({ ...row(i + 1), repository: null, subject: null })));
+  const r = await windowList(f); assert.deepEqual(r, { items: [], page: 1, hasMore: true, coverage: { scope: 'native-page', complete: false } });
+  assert.equal(f.calls.filter(p => p.startsWith('/api/v1/notifications?')).length, 1); assert.ok(f.calls.every(p => !p.includes('/repos/')));
+});
+test('window mode never swallows malformed data, unknown types, ordinary denials or transient errors', async () => {
+  for (const mutate of [
+    (f: ReturnType<typeof fixture>) => f.rows([{ ...row(), subject: { ...row().subject, type: 'FutureType' } }]),
+    (f: ReturnType<typeof fixture>) => f.rows([{ ...row(), repository: null, unread: null }]),
+    (f: ReturnType<typeof fixture>) => f.rows([row(), row()]),
+    (f: ReturnType<typeof fixture>) => f.rows([{ ...row(), subject: { ...row().subject, url: 'https://evil.invalid/x' } }]),
+    ...[403, 404, 500].flatMap(status => ['/api/v1/notifications/threads/1', '/api/v1/repos/alice/project/issues/1'].map(p => (f: ReturnType<typeof fixture>) => f.reply(p, () => Response.json({}, { status })))),
+    (f: ReturnType<typeof fixture>) => { f.repo.permissions.read = false; },
+  ]) { const f = fixture(); mutate(f); await assert.rejects(windowList(f), (e: any) => [404, 409, 422, 502, 503].includes(e.status)); }
+});
+test('redacted omissions require current recipient proof and stable redaction, even in final phase', async () => {
+  for (const status of [403, 404, 500]) {
+    const f = fixture(); f.rows([{ ...row(), repository: null }]); f.reply('/api/v1/notifications/threads/1', () => Response.json({}, { status }));
+    await assert.rejects(windowList(f));
+  }
+  for (const round of [1, 2, 3]) {
+    const f = fixture(); f.rows([{ ...row(), repository: null }]); let reads = 0;
+    f.reply('/api/v1/notifications/threads/1', () => Response.json(++reads === round ? row() : { ...row(), repository: null }));
+    await assert.rejects(windowList(f), (e: any) => e.status === 409);
+  }
+});
+test('unsupported rows still require recipient and final repository authorization', async () => {
+  for (const type of ['Commit', 'Repository']) {
+    const f = fixture(), r = row(); r.subject.type = type; f.rows([r]); assert.deepEqual((await windowList(f)).items, []);
+    let reads = 0; f.hook(p => { if (p.endsWith('/threads/1') && ++reads === 2) f.repo.permissions.read = false; });
+    await assert.rejects(windowList(f), (e: any) => e.status === 404);
+  }
+});
+test('window mode preserves final authorization for supported items rather than converting revocations to omissions', async () => {
+  for (const mutation of ['repo', 'session', 'grant']) {
+    const f = fixture(); f.hook(p => { if (p.endsWith('/issues/1')) { if (mutation === 'repo') f.repo.permissions.read = false; if (mutation === 'session') f.actor.user.id++; if (mutation === 'grant') f.actor.oauthScopes = OAUTH_SCOPES; } });
+    await assert.rejects(windowList(f), (e: any) => [401, 403, 404].includes(e.status));
+  }
+  const f = fixture(); let active = true; f.rows([{ ...row(), repository: null }]); f.hook(p => { if (p.endsWith('/threads/1')) active = false; });
+  await assert.rejects(NotificationContext.list(f.adapter, async () => { if (!active) throw Object.assign(Error('logout'), { status: 401 }); return f.actor; }, f.access, { coverage: 'window' }));
+});
+test('notification workers preserve order, bound concurrency and drain failures before returning', async () => {
+  for (const fail of [false, true]) {
+    const f = fixture(); f.rows(Array.from({ length: 12 }, (_, i) => row(i + 1))); let active = 0, peak = 0, calls = 0;
+    const adapter = new GiteaAdapter(f.adapter.config, async (url) => {
+      active++; calls++; peak = Math.max(peak, active); const p = new URL(String(url)).pathname + new URL(String(url)).search;
+      try { await new Promise(r => setTimeout(r, p.endsWith('/threads/1') ? 1 : 8)); if (fail && p.endsWith('/threads/1')) return Response.json({}, { status: 500 }); return Response.json((await f.adapter.request(p, f.actor)).data); }
+      finally { active--; }
+    });
+    const result = NotificationContext.list(adapter, f.current, f.access, { coverage: 'window' });
+    if (fail) await assert.rejects(result); else assert.deepEqual((await result).items.map(r => r.id), Array.from({ length: 12 }, (_, i) => i + 1));
+    assert.equal(active, 0); assert.equal(peak, 4); const atReturn = calls; await new Promise(r => setTimeout(r, 30)); assert.equal(calls, atReturn);
+    if (fail) assert.ok(!f.calls.some(p => p.endsWith('/threads/5')));
+  }
+});
+test('HTTP opt-in returns no-store coverage and rejects duplicate or unknown coverage values', async t => {
+  const f = await httpFixture(true); t.after(() => f.app.close());
+  const result = await f.app.inject({ url: '/api/portal/v1/notifications?coverage=window', headers: { cookie: f.cookie } });
+  assert.equal(result.statusCode, 200, result.body); assert.deepEqual(result.json().coverage, { scope: 'native-page', complete: true }); assert.equal(result.headers['cache-control'], 'no-store, private');
+  for (const query of ['coverage=', 'coverage=partial', 'coverage=window&coverage=window']) assert.equal((await f.app.inject({ url: '/api/portal/v1/notifications?' + query, headers: { cookie: f.cookie } })).statusCode, 400);
+});
+
+test('window final repository phase catches revocation during the last second-round subject read', async () => {
+  const f = fixture(), r = row(2); r.subject.url = upstream + '/alice/project/issues/2'; f.rows([row(), r]); let reads = 0;
+  f.reply('/api/v1/repos/alice/project/issues/2', () => { if (++reads === 2) f.repo.permissions.read = false; return Response.json({ number: 2, title: 'Stable second title', state: 'open' }); });
+  await assert.rejects(windowList(f), (e: any) => e.status === 404); assert.equal(reads, 2);
+});
+test('all-omitted and empty windows still enforce the final current-session boundary', async () => {
+  for (const empty of [false, true]) {
+    const f = fixture(); f.rows(empty ? [] : [{ ...row(), repository: null }]);
+    const current = async () => { const reads = f.calls.filter(p => p.endsWith('/threads/1')).length; if (empty ? f.calls.length > 0 : reads === 3) throw Object.assign(Error('final logout'), { status: 401 }); return f.actor; };
+    await assert.rejects(NotificationContext.list(f.adapter, current, f.access, { coverage: 'window' }), (e: any) => e.status === 401);
+    if (!empty) assert.equal(f.calls.filter(p => p.endsWith('/threads/1')).length, 3);
+  }
+});
+test('redacted thread state and ID mismatches never qualify as safe omissions', async () => {
+  for (const mutation of [{ id: 2 }, { unread: false }, { pinned: true }, { updated_at: '2026-11-11T00:00:00Z' }]) {
+    const f = fixture(); f.rows([{ ...row(), repository: null }]); f.reply('/api/v1/notifications/threads/1', () => Response.json({ ...row(), repository: null, ...mutation }));
+    await assert.rejects(windowList(f), (e: any) => e.status === 409);
+  }
+});

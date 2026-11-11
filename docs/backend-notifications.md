@@ -1,5 +1,7 @@
 # B：本人通知只读收件箱
 
+> 2026-11-11 补充：本文保留首批历史事实；新 `coverage=window`、有界并发和现有收件箱接入以 [F06 契约](backend-notification-coverage.md) 为准。未指定 coverage 的旧读取契约保持不变。后续已读写入是独立能力，本批不修改其安全边界。
+
 更新：2026-11-07。用户已批准[只读设计](superpowers/specs/2026-11-06-notification-inbox-read-design.md)和 `read:notification`，按[计划](plans/2026-11-06-notification-inbox-read-backend.md)实施。仅一个读取接口；不代表通知中心、F10或B全量完成。默认关闭，无前端控件或生产启用。
 
 ## 1. 接口与共享类型

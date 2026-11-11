@@ -1,0 +1,368 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node.js\\node.exe",
+      "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "tests/browser/subscriptions-notifications.spec.ts",
+      "--grep",
+      "partial inbox|all-omitted native|missing or malformed coverage"
+    ],
+    "configFile": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\playwright.config.ts",
+    "rootDir": "C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/tests/browser",
+        "testIgnore": [
+          "campus.spec.ts"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 35000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "desktop",
+        "testDir": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser",
+        "snapshotDir": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser",
+        "testIgnore": "campus.spec.ts",
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 35000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4296",
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "channel": "msedge"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "desktop"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/evidence/browser-tests.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node scripts/test-server.mjs",
+      "env": {
+        "CI": "true"
+      },
+      "url": "http://127.0.0.1:4296",
+      "reuseExistingServer": false,
+      "timeout": 45000
+    }
+  },
+  "suites": [
+    {
+      "title": "subscriptions-notifications.spec.ts",
+      "file": "subscriptions-notifications.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 812,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"window\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"window\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts:51:73",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                      "column": 73,
+                      "line": 51
+                    },
+                    "snippet": "  49 | test('partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning', async ({ page }) => {\n  50 |   await login(page); await page.route('**/api/portal/v1/notifications?*', route => {\n> 51 |     expect(new URL(route.request().url()).searchParams.get('coverage')).toBe('window');\n     |                                                                         ^\n  52 |     return route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage: { scope: 'native-page', complete: false } } });\n  53 |   });\n  54 |   await page.goto('/notifications'); await expect(page.locator('.notification-row')).toHaveCount(1);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                        "column": 73,
+                        "line": 51
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"window\"\u001b[39m\nReceived: \u001b[31mnull\u001b[39m\n\n  49 | test('partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning', async ({ page }) => {\n  50 |   await login(page); await page.route('**/api/portal/v1/notifications?*', route => {\n> 51 |     expect(new URL(route.request().url()).searchParams.get('coverage')).toBe('window');\n     |                                                                         ^\n  52 |     return route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage: { scope: 'native-page', complete: false } } });\n  53 |   });\n  54 |   await page.goto('/notifications'); await expect(page.locator('.notification-row')).toHaveCount(1);\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts:51:73"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                        "column": 86,
+                        "line": 54
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.notification-row')\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.notification-row') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.notification-row')\u001b[22m\n\u001b[2m    3 × locator resolved to 0 elements\u001b[22m\n\u001b[2m      - unexpected value \"0\"\u001b[22m\n\u001b[2m  - Test ended.\u001b[22m\n\n\n  52 |     return route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage: { scope: 'native-page', complete: false } } });\n  53 |   });\n> 54 |   await page.goto('/notifications'); await expect(page.locator('.notification-row')).toHaveCount(1);\n     |                                                                                      ^\n  55 |   await expect(page.getByRole('status')).toContainText('本页内容不完整'); await expect(page.getByText('本页可展示 1 条', { exact: true })).toBeVisible();\n  56 |   await expect(page.getByText(/省略了.*条|失权.*项目/)).toHaveCount(0);\n  57 | });\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts:54:86"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T11:18:51.916Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-eeb62-n-incomplete-window-warning-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-eeb62-n-incomplete-window-warning-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-eeb62-n-incomplete-window-warning-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                    "column": 73,
+                    "line": 51
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "fb557942bf85ff682f14-6f43a25e431a521a0711",
+          "file": "subscriptions-notifications.spec.ts",
+          "line": 49,
+          "column": 1
+        },
+        {
+          "title": "all-omitted native window never claims no notifications and can navigate to the next native page",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 8801,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: '本页没有可展示的通知', exact: true })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: '本页没有可展示的通知', exact: true }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: '本页没有可展示的通知', exact: true })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: '本页没有可展示的通知', exact: true })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: '本页没有可展示的通知', exact: true }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: '本页没有可展示的通知', exact: true })\u001b[22m\n\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts:63:115",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                      "column": 115,
+                      "line": 63
+                    },
+                    "snippet": "  61 |     return route.fulfill({ json: { items: p === 1 ? [] : [row(2)], page: p, hasMore: p === 1, coverage: { scope: 'native-page', complete: p !== 1 } } });\n  62 |   });\n> 63 |   await page.goto('/notifications'); await expect(page.getByRole('heading', { name: '本页没有可展示的通知', exact: true })).toBeVisible();\n     |                                                                                                                   ^\n  64 |   await expect(page.getByText('暂无未读通知', { exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: '下一页通知' })).toBeEnabled();\n  65 |   expect(calls).toEqual([1]); await page.getByRole('button', { name: '下一页通知' }).click(); await expect(page.locator('.notification-row')).toHaveCount(1); await expect(page.getByRole('status')).toHaveCount(0); expect(calls).toEqual([1, 2]);\n  66 | });"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                        "column": 115,
+                        "line": 63
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: '本页没有可展示的通知', exact: true })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: '本页没有可展示的通知', exact: true }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: '本页没有可展示的通知', exact: true })\u001b[22m\n\n\n  61 |     return route.fulfill({ json: { items: p === 1 ? [] : [row(2)], page: p, hasMore: p === 1, coverage: { scope: 'native-page', complete: p !== 1 } } });\n  62 |   });\n> 63 |   await page.goto('/notifications'); await expect(page.getByRole('heading', { name: '本页没有可展示的通知', exact: true })).toBeVisible();\n     |                                                                                                                   ^\n  64 |   await expect(page.getByText('暂无未读通知', { exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: '下一页通知' })).toBeEnabled();\n  65 |   expect(calls).toEqual([1]); await page.getByRole('button', { name: '下一页通知' }).click(); await expect(page.locator('.notification-row')).toHaveCount(1); await expect(page.getByRole('status')).toHaveCount(0); expect(calls).toEqual([1, 2]);\n  66 | });\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts:63:115"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T11:18:53.815Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-73864-ate-to-the-next-native-page-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-73864-ate-to-the-next-native-page-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-73864-ate-to-the-next-native-page-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                    "column": 115,
+                    "line": 63
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "fb557942bf85ff682f14-3fb753c2c3e62b5089aa",
+          "file": "subscriptions-notifications.spec.ts",
+          "line": 58,
+          "column": 1
+        },
+        {
+          "title": "missing or malformed coverage never downgrades to legacy success or shows private entries",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 8912,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('alert')\nExpected substring: \u001b[32m\"通知返回不完整\"\u001b[39m\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('alert') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('alert')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('alert')\nExpected substring: \u001b[32m\"通知返回不完整\"\u001b[39m\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('alert') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('alert')\u001b[22m\n\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts:70:96",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                      "column": 96,
+                      "line": 70
+                    },
+                    "snippet": "  68 |   await login(page); let coverage: unknown; await page.route('**/api/portal/v1/notifications?*', route => route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage } }));\n  69 |   for (const value of [undefined, null, { scope: 'all', complete: true }, { scope: 'native-page', complete: 'false' }, { scope: 'native-page', complete: false, reason: 'private' }]) {\n> 70 |     coverage = value; await page.goto('/notifications'); await expect(page.getByRole('alert')).toContainText('通知返回不完整'); await expect(page.locator('.notification-row')).toHaveCount(0);\n     |                                                                                                ^\n  71 |   }\n  72 | });\n  73 | test('inbox offers unread/all and bounded pages with correct Issue/PR links, without any notification write', async ({ page }) => {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                        "column": 96,
+                        "line": 70
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('alert')\nExpected substring: \u001b[32m\"通知返回不完整\"\u001b[39m\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('alert') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('alert')\u001b[22m\n\n\n  68 |   await login(page); let coverage: unknown; await page.route('**/api/portal/v1/notifications?*', route => route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage } }));\n  69 |   for (const value of [undefined, null, { scope: 'all', complete: true }, { scope: 'native-page', complete: 'false' }, { scope: 'native-page', complete: false, reason: 'private' }]) {\n> 70 |     coverage = value; await page.goto('/notifications'); await expect(page.getByRole('alert')).toContainText('通知返回不完整'); await expect(page.locator('.notification-row')).toHaveCount(0);\n     |                                                                                                ^\n  71 |   }\n  72 | });\n  73 | test('inbox offers unread/all and bounded pages with correct Issue/PR links, without any notification write', async ({ page }) => {\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts:70:96"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T11:19:03.806Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-12815-ss-or-shows-private-entries-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-12815-ss-or-shows-private-entries-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\test-results\\subscriptions-notification-12815-ss-or-shows-private-entries-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\tests\\browser\\subscriptions-notifications.spec.ts",
+                    "column": 96,
+                    "line": 70
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "fb557942bf85ff682f14-6a973f27b77b2393f143",
+          "file": "subscriptions-notifications.spec.ts",
+          "line": 67,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-11T11:18:48.345Z",
+    "duration": 26137.608,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

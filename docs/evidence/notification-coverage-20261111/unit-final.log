@@ -1,0 +1,48 @@
+✔ notifications flag is strict and defaults disabled (0.7519ms)
+✔ notification grants require the exact optional five-scope set and preserve old strict validator (0.2557ms)
+✔ read-only actor receives projected current subject and no native URL/body/old title (13.759ms)
+✔ Pull reads explicit current Issue PR metadata, including archived repositories, with no archive-sensitive pulls fallback (1.2928ms)
+✔ archived readable repositories remain available and empty page is explicitly empty (0.78ms)
+✔ unverified or wrong grants fail before native notification reads (0.5544ms)
+✔ unknown/duplicate/noncanonical query inputs fail before notification reads (0.6921ms)
+✔ duplicate, oversized and malformed notification pages fail without partial data (1.2999ms)
+✔ native repository:null redaction after revocation becomes generic404 with no cached subject access (0.3612ms)
+✔ malformed repository namespace and missing/wrong PR metadata cannot be fetched as another object (1.6268ms)
+✔ unsupported subject and arbitrary URLs are rejected, never followed (0.5541ms)
+✔ final notification authorization rejects revoke changes without private output (0.3829ms)
+✔ final notification authorization rejects owner changes without private output (0.3338ms)
+✔ final notification authorization rejects visibility changes without private output (0.3072ms)
+✔ final notification authorization rejects actor changes without private output (0.3822ms)
+✔ final notification authorization rejects grant changes without private output (0.3432ms)
+✔ disabled login retains four scopes and rejects a five-scope overgrant (324.7101ms)
+✔ enabled login requests exactly five scopes and verifies omitted scope via introspection (22.0366ms)
+✔ enabled callback does not accept an old four-scope grant (17.0306ms)
+✔ disabled notification module returns503 for a real old-scope login; anonymous remains401 (12.796ms)
+✔ HTTP GET/HEAD reject bodies and duplicate queries while plain HEAD works (17.984ms)
+✔ notification transport refuses malformed UTF8/JSON, oversize, redirects and unexpected status (5.2196ms)
+✔ native thread owner denial is never treated as empty or returned as another user data (0.3562ms)
+✔ thread identity, state and repository mismatch fail the whole page (1.6795ms)
+✔ missing subjects, malformed current titles and Issue/PR confusion do not produce stale notifications (2.2637ms)
+✔ a later subject read cannot revoke an earlier item and still return a partial page (0.5243ms)
+✔ empty and populated notification pages still check the final current session (0.6388ms)
+✔ notification demo cannot fake persistence, and enabled callbacks reject surplus or duplicate scopes (59.6983ms)
+✔ window coverage is explicit and legacy successful response shape stays unchanged (0.912ms)
+✔ window mode omits only confirmed redacted and known unsupported rows without metadata (0.8122ms)
+✔ all-omitted full native window still hasMore and never scans or fills the next page (4.5552ms)
+✔ window mode never swallows malformed data, unknown types, ordinary denials or transient errors (2.2758ms)
+✔ redacted omissions require current recipient proof and stable redaction, even in final phase (1.2411ms)
+✔ unsupported rows still require recipient and final repository authorization (0.767ms)
+✔ window mode preserves final authorization for supported items rather than converting revocations to omissions (1.4108ms)
+✔ notification workers preserve order, bound concurrency and drain failures before returning (291.5522ms)
+✔ HTTP opt-in returns no-store coverage and rejects duplicate or unknown coverage values (13.1907ms)
+✔ window final repository phase catches revocation during the last second-round subject read (0.6681ms)
+✔ all-omitted and empty windows still enforce the final current-session boundary (0.7609ms)
+✔ redacted thread state and ID mismatches never qualify as safe omissions (0.5842ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1574.84

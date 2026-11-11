@@ -1,0 +1,29 @@
+PASS B notification native: existing scopes refused; adding only read:notification permits native reads and exact real OAuth grants
+PASS B notification native: unread/all page20/1/0; readonly repeated GET preserves unread and pinned state
+PASS B notification native: Issue/Pull subjects map to exact local API namespace and stable repository/subject IDs without URL requests
+PASS B notification native: personal threads cannot be read by another actual OAuth actor; GET has no state mutation
+PASS B notification native: current Issue API exposes explicit PR metadata while archived without relying on cached notification subject
+PASS B notifications real OAuth: actual read-only user OAuth grants exactly five scopes; current subject projection is private/no-store without native URLs
+PASS B notifications real OAuth: unread/all pagination20/1/0 and explicit empty page retain no total or cross-page snapshot claims
+PASS B notifications real OAuth: independent owner OAuth lists only its recipient threads; no cross-user or arbitrary URL query accepted
+PASS B notifications real OAuth: actual HTTP GET/HEAD bodies refused; plain HEAD/length0 works and no write endpoint exists
+PASS B notifications real OAuth: explicit window coverage preserves real OAuth pagination and exact projection; unknown and duplicate negotiation refused
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\domain.ts:6
+export const missing = () => new PortalError(404, 'NOT_FOUND', '项目或文件不存在，或你没有访问权限。');
+                             ^
+
+PortalError: 项目或文件不存在，或你没有访问权限。
+    at missing (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\domain.ts:6:30)
+    at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:36:88)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-notifications.ts:74:20)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-notifications.ts:24:68)
+    at async verifyNotifications (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-notifications.ts:68:5)
+    at async verifyNotificationCapabilities (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-notification-capabilities.ts:125:76)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:162:17) {
+  status: 404,
+  code: 'NOT_FOUND',
+  upstreamStatus: undefined
+}
+
+Node.js v26.10.0

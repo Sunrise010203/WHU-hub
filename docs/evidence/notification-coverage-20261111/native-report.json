@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "B notification native: 6 groups; GO_NATIVE_ONLY; NOT_PORTAL_ACCEPTANCE"
+  ],
+  "giteaPort": 4596,
+  "isolated": true,
+  "scope": "NOTIFICATION_NATIVE_AND_PORTAL"
+}
