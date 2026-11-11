@@ -1,0 +1,71 @@
+{
+  "completed": true,
+  "phase": "logout through UI invalidates private reads; browser has no application runtime errors",
+  "realGitea": true,
+  "realOAuth": true,
+  "frontendVerified": true,
+  "upstreamMocked": false,
+  "seededBusinessRows": false,
+  "productionEnabled": false,
+  "fullBusinessAcceptance": false,
+  "noReviewSubmissionOrMerge": true,
+  "checks": [
+    {
+      "name": "two exact five-scope OAuth browser contexts; owner creates a real private repository through UI",
+      "layer": "UI+native"
+    },
+    {
+      "name": "ordinary read role sees private code and aggregated card; fixed-SHA tree matches native commit",
+      "layer": "UI+API+native"
+    },
+    {
+      "name": "non-admin writer uploads via real UI; one user-owned native commit/PR, main unchanged",
+      "layer": "UI+native"
+    },
+    {
+      "name": "owner reads native PR diff and comments through UI; author replies and real notification window is shown",
+      "layer": "UI+API+native"
+    },
+    {
+      "name": "real OAuth owner and non-admin writer edit ordinary labels; definition deletion removes Issue/PR bindings only",
+      "layer": "API+native (no label lifecycle UI)"
+    },
+    {
+      "name": "revoke collaborator access; APIs hide private repository/tree/PR and refreshed UI clears private content",
+      "layer": "UI+API+native"
+    },
+    {
+      "name": "logout through UI invalidates private reads; browser has no application runtime errors",
+      "layer": "UI+API"
+    }
+  ],
+  "evidence": {
+    "repository": {
+      "id": 1,
+      "owner": "sandbox-alice",
+      "name": "integrated-role-private"
+    },
+    "baseline": "b67a34d4d09e7acdb8ea024846fddb9763639156",
+    "pull": {
+      "number": 1,
+      "sha": "49abd16cd0573061e507ef68510ae2d6b0bfea5c",
+      "authorId": 2,
+      "branch": "auto-pr/sandbox-bob"
+    },
+    "fixedTreeUiReads": 1,
+    "labelLifecycle": {
+      "editedByOwnerAndNonAdmin": true,
+      "deletedByNonAdmin": true,
+      "issueAndPrBindingsDetached": true,
+      "unrelatedLabelPreserved": true,
+      "uiAvailable": false
+    }
+  },
+  "errors": [],
+  "screenshots": [
+    "integrated-reader-code.png",
+    "integrated-writer-receipt.png",
+    "integrated-owner-notifications.png",
+    "integrated-revoked.png"
+  ]
+}

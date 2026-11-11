@@ -6,4 +6,4 @@
 - 新静态回归覆盖JS/HEAD、SPA、dotfile与目录穿越不泄漏、未知api/auth不回退HTML；739服务测试及TypeScript/Vite构建通过。浏览器与真实整合验证在连续三批的最终回执中另列。
 - npm ci成功（226包）；npm提示esbuild现有postinstall未获allowScripts批准，未为消除提示修改全局策略；实际构建使用已安装平台二进制成功。仅声明当前Windows/Node v26.10.0验证，不冒称所有平台运行时通过。
 
-原始audit/安装/测试证据在三批合并回执随Git交付。后续定期审计仍需要；这不是生产上线批准。
+原始audit/安装/测试证据见[三批合并回执](evidence/2026-11-11-b-multi-batch.md)，随Git交付。后续定期审计仍需要；这不是生产上线批准。

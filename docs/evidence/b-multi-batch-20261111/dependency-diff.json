@@ -1,0 +1,35 @@
+{
+  "onlyDirectDependencyChanged": "@fastify/static",
+  "originalSharedInstallUnchangedVersion": "10.1.7",
+  "changes": [
+    {
+      "package": "root",
+      "before": "0.2.0",
+      "after": "0.2.0"
+    },
+    {
+      "package": "node_modules/@fastify/static",
+      "before": "10.1.7",
+      "after": "10.1.10"
+    },
+    {
+      "package": "node_modules/glob",
+      "before": "13.0.6",
+      "after": "14.0.4"
+    },
+    {
+      "package": "node_modules/minimatch",
+      "before": "10.2.6",
+      "after": "11.0.8"
+    },
+    {
+      "package": "node_modules/path-scurry",
+      "before": "2.0.2",
+      "after": "3.0.0"
+    },
+    {
+      "package": "node_modules/@isaacs/nonrecursive-glob-match",
+      "after": "1.1.0"
+    }
+  ]
+}

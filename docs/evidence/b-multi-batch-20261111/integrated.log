@@ -1,0 +1,8 @@
+PASS integrated roles: two exact five-scope OAuth browser contexts; owner creates a real private repository through UI
+PASS integrated roles: ordinary read role sees private code and aggregated card; fixed-SHA tree matches native commit
+PASS integrated roles: non-admin writer uploads via real UI; one user-owned native commit/PR, main unchanged
+PASS integrated roles: owner reads native PR diff and comments through UI; author replies and real notification window is shown
+PASS integrated roles: real OAuth owner and non-admin writer edit ordinary labels; definition deletion removes Issue/PR bindings only
+PASS integrated roles: revoke collaborator access; APIs hide private repository/tree/PR and refreshed UI clears private content
+PASS integrated roles: logout through UI invalidates private reads; browser has no application runtime errors
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794399821638\report.json

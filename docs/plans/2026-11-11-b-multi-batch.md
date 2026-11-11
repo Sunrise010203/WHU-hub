@@ -46,3 +46,11 @@ Files: scripts/verify-integrated-roles.ts、scripts/verify-collaboration.ts、do
 4. 保留页面错误、关键截图、原生提交/PR/评论核对和分步骤结果。仅实际覆盖的业务可称闭环，扫描/Runner/SSO及全业务签收不在内。
 5. 最终npm test/build后完整205主浏览器及7课程严格串行，保存新报告再恢复全部历史文件并逐字节校验，检查新测试监听关闭；原始日志/JSON随Git，排除秘密/DB/junction。
 6. 更新各批交接和B台账，校验Git内原始报告摘要、工作区clean，集中报告三批结果及仍未完成事项。
+
+## 执行结论（2026-11-11）
+
+- 三批均完成本轮限定目标：依赖补丁当日audit3→0；普通标签定义生命周期后端；新Gitea/真正静态门户双角色七组闭环。分别见 `docs/backend-dependency-security.md`、`docs/backend-label-lifecycle.md` 及 `docs/evidence/2026-11-11-b-multi-batch.md`。
+- 依赖隔离npm ci成功且原共享目标仍10.1.7；原生门禁五组证明非CAS、外库DELETE204无效果和归档原生不保护等真实边界，门户显式限制。首次错误状态假设/测试logout预期错误均保留，未放宽产品授权。
+- 新静态测试与12项标签测试；受影响55、全服务751及TypeScript/Vite通过，真实owner/非admin write的编辑/删除及ID-only持久审计通过。标签API没有新UI，不冒称全部Issue功能完成。
+- 205主浏览器后7课程/Pages严格串行通过；164历史证据恢复一致。四张真实UI截图已查看；无上游mock、业务数据种入、真实扫描/Runner、危险审核提交或合并。
+- 本轮测试监听关闭，原配置/数据库/服务/他人文件不动。仅本地提交，不推送合main或部署；全B剩余、A/C独立签收和学校SSO排除规则不变。

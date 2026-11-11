@@ -1,0 +1,22 @@
+{
+  "readOnly": true,
+  "source": "closed disposable integrated instance",
+  "confirmedRealOAuthAudit": true,
+  "rows": [
+    {
+      "event": "issue_label.updated",
+      "actor": "1",
+      "detail": "label:1"
+    },
+    {
+      "event": "issue_label.updated",
+      "actor": "2",
+      "detail": "label:1"
+    },
+    {
+      "event": "issue_label.deleted",
+      "actor": "2",
+      "detail": "label:1:all-bindings-detached"
+    }
+  ]
+}
