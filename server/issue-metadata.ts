@@ -86,6 +86,7 @@ export class MetadataContext {
   async read(suffix: string): Promise<any> { const r = await this.adapter.request<any>(this.root + suffix, this.identity); if (r.status !== 200) throw metadataBad(); return r.data; }
   async issue(number: number) { return metadataIssue(await this.read(`/issues/${number}`), number); }
   async finish<T>(value: T): Promise<T> { await this.refresh(); return value; }
+  recordWrite(event: string, detail: string) { this.audit(event, this.id, this.actor.id, detail); }
   async write<T>(suffix: string, method: string, body: unknown, expectedStatus: number, verify: (raw: any) => T | Promise<T>, event: string, detail: string | ((value: T) => string)): Promise<T> {
     await this.refresh(true);
     let raw: any;

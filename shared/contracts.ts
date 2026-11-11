@@ -37,6 +37,7 @@ export interface RepositorySubscription { state: 'none' | 'watching' }
 export interface IssueSubscription { subscribed: boolean }
 export interface IssueLabel { id: number; name: string; color: string; description: string; exclusive: boolean; archived: boolean }
 export interface IssueLabelInput { name: string; color: string; description?: string }
+export interface RepositoryLabelSnapshot { label: IssueLabel; revision: string; nonAtomic: true; deletionDetachesAll: true }
 export interface IssueMilestone { id: number; title: string; description: string; state: 'open' | 'closed'; openIssues: number; closedIssues: number }
 export interface IssueMilestoneInput { title: string; description?: string }
 export type RefKind = 'branch' | 'tag';

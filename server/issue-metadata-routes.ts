@@ -6,12 +6,14 @@ import { MetadataContext, metadataFlag, metadataId, metadataInput, metadataInval
 import { changeLabel, createLabel, issueLabels, listLabels } from './issue-labels';
 import { assignableUsers, changeAssignee, issueAssignees } from './issue-assignees';
 import { createMilestone, issueMilestone, listMilestones, milestoneState, setMilestone } from './issue-milestones';
+import { labelSnapshot, mutateLabel } from './label-lifecycle';
 
 export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
   access(request: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit;
 }) {
-  const enabled = { labels: metadataFlag(options.env, 'WEB_ISSUE_LABELS_ENABLED'), assignees: metadataFlag(options.env, 'WEB_ISSUE_ASSIGNEES_ENABLED'), milestones: metadataFlag(options.env, 'WEB_ISSUE_MILESTONES_ENABLED') }, root = '/api/portal/v1/repos/:id';
+  const enabled = { labels: metadataFlag(options.env, 'WEB_ISSUE_LABELS_ENABLED'), lifecycle: metadataFlag(options.env, 'WEB_LABEL_LIFECYCLE_ENABLED'), assignees: metadataFlag(options.env, 'WEB_ISSUE_ASSIGNEES_ENABLED'), milestones: metadataFlag(options.env, 'WEB_ISSUE_MILESTONES_ENABLED') }, root = '/api/portal/v1/repos/:id';
+  if (enabled.lifecycle && !enabled.labels) throw new Error('WEB_LABEL_LIFECYCLE_ENABLED requires WEB_ISSUE_LABELS_ENABLED');
   type Module = keyof typeof enabled;
   const register = (method: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT', path: string, module: Module, query: boolean, handler: (c: MetadataContext, r: FastifyRequest, params: Record<string, string>) => Promise<unknown>) => {
     app.route({ method, url: root + path, bodyLimit: 16 * 1024, handler: async (request, reply) => {
@@ -28,6 +30,9 @@ export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter 
   };
   register('GET', '/labels', 'labels', true, (c, r) => listLabels(c, r.query));
   register('POST', '/labels', 'labels', false, (c, r) => createLabel(c, r.body));
+  register('GET', '/labels/:labelId', 'lifecycle', false, (c, _r, p) => labelSnapshot(c, metadataId(p.labelId)));
+  register('PATCH', '/labels/:labelId', 'lifecycle', false, (c, r, p) => mutateLabel(c, metadataId(p.labelId), r.body, false));
+  register('POST', '/labels/:labelId/delete', 'lifecycle', false, (c, r, p) => mutateLabel(c, metadataId(p.labelId), r.body, true));
   register('GET', '/issues/:number/labels', 'labels', false, (c, _r, p) => issueLabels(c, metadataId(p.number)));
   register('POST', '/issues/:number/labels', 'labels', false, (c, r, p) => changeLabel(c, metadataId(p.number), r.body, true));
   register('DELETE', '/issues/:number/labels/:labelId', 'labels', false, (c, _r, p) => changeLabel(c, metadataId(p.number), metadataId(p.labelId), false));
