@@ -97,6 +97,12 @@ const identity = { user: { id: 1, login: 'lin', name: '林' }, accessToken: 'use
 const repo = { id: 1, owner: 'lin', name: 'repo', description: '', visibility: 'private' as const, language: '', updatedAt: '', stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], permissions: { read: true, write: true, admin: true } };
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
 const upstreamPull = { number: 1, title: 'PR', body: '', state: 'open', user: { id: 1, login: 'lin' }, created_at: '', updated_at: '', head: { ref: 'develop', sha: head, repo: { id: 1 } }, base: { ref: 'main', sha: base, repo: { id: 1 } }, merged: false, mergeable: true };
+test('Gitea same-repo review submissions are blocked for every event without publishing native drafts', async () => {
+  const calls: string[] = [];
+  const service = new GiteaCollaboration(new GiteaAdapter(config, async (_url, init) => { calls.push(init?.method || 'GET'); return Response.json(upstreamPull); }));
+  for (const event of ['COMMENT', 'APPROVED', 'REQUEST_CHANGES'] as const) await assert.rejects(service.review(identity, repo, 1, event, 'Visible text only', head), (e: unknown) => e instanceof PortalError && e.status === 422 && e.code === 'REVIEW_DRAFT_ISOLATION_UNSUPPORTED');
+  assert.ok(calls.every(method => method === 'GET'));
+});
 test('Gitea writes carry user credentials, safe merge options, exact scope and handle 204 and raw diff', async () => {
   const calls: Array<{ path: string; method: string; body?: Record<string, unknown> }> = [];
   const adapter = new GiteaAdapter(config, async (url, init) => {

@@ -145,11 +145,13 @@ export class GiteaCollaboration implements Collaboration {
     requireSameRepoPull(await this.detail(identity, repo, 'pulls', number) as PullRequest, repo.id);
     return pageOf((await this.send<UpComment[]>(identity, `${this.path(repo)}/pulls/${number}/reviews?page=${page}&limit=${pageSize}`)).map(review), page);
   }
-  async review(identity: Identity, repo: Repository, number: number, event: ReviewEvent, body: string, commit: string) {
+  async review(identity: Identity, repo: Repository, number: number, _event: ReviewEvent, _body: string, commit: string): Promise<Review> {
     const current = await this.detail(identity, repo, 'pulls', number) as PullRequest;
     requireSameRepoPull(current, repo.id);
     if (current.headSha !== commit || current.state !== 'open' || current.merged) throw conflict();
-    return review(await this.send<UpComment>(identity, `${this.path(repo)}/pulls/${number}/reviews`, 'POST', { event, body, commit_id: commit }));
+    // Native create can submit an existing PENDING review and its unseen line comments.
+    // A preflight draft lookup cannot close that race; no flag may bypass this guard.
+    throw new PortalError(422, 'REVIEW_DRAFT_ISOLATION_UNSUPPORTED', '原生审核创建无法隔离已有或并发草稿，门户暂不支持提交审核；可继续普通讨论，或在原生代码服务核对全部草稿后审核。');
   }
   async merge(identity: Identity, repo: Repository, number: number, method: MergeMethod, head: string) {
     const current = await this.detail(identity, repo, 'pulls', number) as PullRequest;
