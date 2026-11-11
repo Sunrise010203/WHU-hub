@@ -33,6 +33,7 @@ import { prReviewerRequestRoutes } from './pr-reviewer-request-routes';
 import { prReviewCommentRoutes } from './pr-review-comment-routes';
 import { advancedProtectionRoutes } from './advanced-protection-routes';
 import { issueMetadataRoutes } from './issue-metadata-routes';
+import { discussionContentRoutes } from './discussion-content-routes';
 import { subscriptionRoutes } from './subscription-routes';
 import { releaseRoutes } from './release-routes';
 import { notificationRoutes } from './notification-routes';
@@ -323,6 +324,8 @@ export async function createApp(options: AppOptions = {}) {
   forkMergeRoutes(app, adapter, { enabled: writeCapabilities.forkMerge, current: currentUser, access: securityAccess, guard: security.guard,
     audit: (repo, actor, detail) => security.store.audit(repo, 'fork.merged', String(actor), '', null, detail) });
   issueMetadataRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  discussionContentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   subscriptionRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

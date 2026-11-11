@@ -15,6 +15,7 @@
 - 初始拟用精确UTC时间戳，但原生首轮实际将12:00Z规范为服务端当日23:59:59+08:00，精确时刻写入NO_GO。因此实施改为dueDate（YYYY-MM-DD或null），原生due_on原值仍随快照保存/绑定revision，明确按原生日历日截止而非承诺具体UTC时刻。清空语义继续实测，不猜测null。快照包含状态/计数/日期；不声称枚举或锁住所有绑定。
 - 新 `/issues/:number/content` 与 `/pulls/:number/content` GET/PATCH，独立WEB_DISCUSSION_CONTENT_ENABLED。只编辑title/body，不更改state、metadata或Git refs；允许可读的作者或write成员，不将普通read成员视为编辑者。同仓未合并PR与普通Issue（含关闭）为本批支持范围，跨Fork/已合并PR继续明确拒绝，不借此绕过审核NO_GO。内容可能触发原生提及通知，不能承诺无通知副作用。
 - 最小复用现有Context，refresh返回已有当前授权结果供作者权限判断；不建设新的持久副本，不重构旧协作服务。新API无UI，交A联调，不冒称整业务UI完成。
+- 原生探测追加发现关闭Issue单元后读取404但PATCH仍201；门户因此在快照与写入前独立复核对应单元显式开启，缺失状态不猜测。先保存复现失败测试，再补保护与真实OAuth禁用单元测试。
 
 ## Batch 1：原生门禁及里程碑后端
 

@@ -16,3 +16,19 @@
 写前两次快照和最终授权；PATCH仅三白名单字段，返回及回读核对身份/状态/计数/日期。DELETE需204及仍有write下原生精确GET404，新增固定认证GET保留404但403仍失败；授权失效不能证明删除成功。之后任何回读、网络、状态、身份或审计错误503 `MILESTONE_WRITE_UNCERTAIN`，每请求只有一次派发。预检过期409 `MILESTONE_CONTEXT_CHANGED`，非法400、模块关闭503、无权403/404。
 
 旧PATCH(state)、创建、列表及分配契约不变；新路径query为空、GET/HEAD无body，bodyLimit16KiB。审计仅原编号/操作/非原子标记，不存自由文本。原生外库GET/PATCH/DELETE404、read写403、删除解除Issue/PR绑定且其它字段/refs不变；错误If-Match仍200，不能当CAS。首轮“精确时刻”假设失败与次轮验证器正则转义错误均保留，最终按观察修正规范，不放宽授权或伪造日期保持。
+
+## Issue/同仓 PR 标题正文编辑
+
+`WEB_DISCUSSION_CONTENT_ENABLED=false`，不依赖元数据模块开关。根 `/api/portal/v1/repos/:id/{issues|pulls}/:number/content`，GET返回 `{discussion,revision,nonAtomic:true}`，PATCH接受完整 `{expectedRevision,confirm:true,nonAtomic:true,title,body}` 并返回新快照；不扩展旧PATCH(state)或创建接口。
+
+- 标题原始UTF8≤200字节、非空trim且无控制符；正文≤32768字节，保留Markdown/空白/换行/tab/CR，拒绝不安全C0/C1及无效Unicode。未知字段、缺字段、错误revision/确认均400。bodyLimit64KiB、query必须为空、GET/HEAD无body。
+- 可读且非归档的作者或repo write成员允许编辑；readonly非作者不能读编辑快照或写入，旧普通详情读取不受影响。只有作者身份但仓库已撤权仍404。关闭Issue可编辑；跨Fork或已合并PR明确422，本批不支持，不借内容接口调用审核/合并或绕过Fork边界。Issue路径实际返回PR对象时404，PR目标身份不一致502。
+- 对应Issue/PR单元必须显式开启，关闭时在读快照/派发前422 `DISCUSSION_UNIT_DISABLED`，上游未提供可信布尔状态时502。原生实测关闭Issue单元后GET404但PATCH仍201；不能依赖原生读取隐藏来保证写入关闭，门户独立复核单元状态。
+- revision绑定仓库/类型/编号、标题/正文、state、作者ID/login、创建/更新时间、标签/负责人ID集、里程碑ID、观察到的锁定状态；PR另含双仓库ID、分支、精确head/base SHA和merged。不从动态mergeable推断编辑权限，不将缺失锁状态伪称false。
+- 双次完整快照和最后作者/write授权预检，原生PATCH仅title/body且实测成功201。回读核对新文本、作者/状态/创建时间/metadata和PR版本未改变，允许原生正常推进updatedAt；返回与回读的版本一致再最终授权。原生编辑可能产生提及/更新通知，不能承诺“无通知副作用”。
+- 无CAS，最后预检后的编辑/撤权/状态/头变化仍有竞态；nonAtomic明确接受此限制。派发后任意网络/状态/回读/身份/审计失败503 `DISCUSSION_CONTENT_UNCERTAIN`，只读核对，不自动重试/回滚。预检过期409 `DISCUSSION_CONTENT_CHANGED`；每请求至多一个原生PATCH，不操作任何refs、标签/负责人/里程碑或review端点。
+- 审计只记录repo/actor和类型/编号/非原子标记，不存标题、正文、令牌；审计失败不能返回确定成功。原生实测作者降为read后仍可编辑自己的Issue/PR，read非作者403，closed Issue可编辑、其它metadata及Git refs保持，错误If-Match仍201且实际改动，非CAS。
+
+## 验证范围
+
+两模块共22项新增服务测试（含多情形循环），完整785服务测试/构建通过。新管理API没有UI；真实OAuth/现有详情展示和总浏览器回归的最终结果见本轮 `docs/evidence/2026-11-11-b-issue-milestone.md`，不能把API-only后端或明确拒绝子集当全F06/F08完成。

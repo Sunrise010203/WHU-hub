@@ -7,7 +7,7 @@ export const editingOrigin = 'http://127.0.0.1:4180';
 export const milestoneRow = (): any => ({ id: 4, title: 'Original milestone', description: 'Original description', state: 'open', open_issues: 1, closed_issues: 0, due_on: '2026-12-01T00:00:00Z' });
 export const discussionRow = (pull = false): any => ({ id: pull ? 22 : 21, number: pull ? 2 : 1, title: 'Original title', body: 'PRIVATE-ORIGINAL-BODY', state: 'open', user: { id: 2, login: 'member', full_name: 'Member' }, created_at: '2026-11-11T00:00:00Z', updated_at: '2026-11-11T00:00:00Z', labels: [{ id: 7 }], assignees: [{ id: 1 }], milestone: { id: 4 }, is_locked: false, ...(pull ? { head: { ref: 'topic', sha: 'a'.repeat(40), repo: { id: 10 } }, base: { ref: 'main', sha: 'b'.repeat(40), repo: { id: 10 } }, merged: false, mergeable: true } : {}) });
 export async function issueEditingFixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = editingFlags) {
-  const repo: any = { id: 10, owner: { id: 1, login: 'owner' }, name: 'target', private: true, archived: false, permissions: { pull: true, push: true, admin: false } };
+  const repo: any = { id: 10, owner: { id: 1, login: 'owner' }, name: 'target', private: true, archived: false, has_issues: true, has_pull_requests: true, permissions: { pull: true, push: true, admin: false } };
   const state = { actor: 2, denied: false, milestone: milestoneRow(), issue: discussionRow(), pull: discussionRow(true), hook: undefined as undefined | ((p: string, m: string) => Response | void | Promise<Response | void>), afterWrite: undefined as undefined | (() => void | Promise<void>) };
   const calls: { path: string; method: string; body: any }[] = [];
   const fetcher: typeof fetch = async (url, init) => {

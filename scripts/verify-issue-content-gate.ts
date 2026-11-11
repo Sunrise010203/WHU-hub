@@ -52,6 +52,13 @@ export async function verifyIssueContentGate(adapter: GiteaAdapter, service: Git
       assert.deepEqual(await refs(), before);
       await ok(`/issues/${issue.number}`, 'PATCH', { state: 'closed' }); assert.equal((await send(`/issues/${issue.number}`, 'PATCH', { title: 'Closed Issue edit' }, member)).status, 201);
     });
+    await step('disabled native Issue/PR units are observed before portal policy decisions', async () => {
+      observations.disabledUnits = {};
+      for (const [kind, unit, number] of [['issues', 'has_issues', issue.number], ['pulls', 'has_pull_requests', pr.number]] as const) {
+        await ok('', 'PATCH', { [unit]: false }); const read = await send(`/${kind}/${number}`), write = await send(`/${kind}/${number}`, 'PATCH', { title: 'Disabled unit native fixture' }, member);
+        observations.disabledUnits[kind] = { readStatus: read.status, writeStatus: write.status, flag: (await ok(''))[unit] }; await ok('', 'PATCH', { [unit]: true });
+      }
+    });
     await step('foreign milestone IDs cannot mutate source; deletion detaches both Issue and PR, preserving content and refs', async () => {
       const foreign = await service.create(owner, { name: 'milestone-foreign', description: '', visibility: 'private' }), target = `/api/v1/repos/${foreign.owner}/${foreign.name}/milestones/${milestone.id}`, beforeMilestone = await ok('/milestones/' + milestone.id);
       observations.foreign = {}; for (const m of ['GET', 'PATCH', 'DELETE']) observations.foreign[m] = (await request(target, m, m === 'PATCH' ? { title: 'Foreign' } : undefined)).status;
