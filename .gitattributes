@@ -1,1 +1,3 @@
-/docs/evidence/notification-coverage-20261111/** -text
+/docs/evidence/notification-coverage-20261111/** -text whitespace=cr-at-eol
+# Raw reporter output includes trailing spaces; preserve it for checksum verification.
+/docs/evidence/notification-coverage-20261111/*.log whitespace=-blank-at-eol,cr-at-eol
