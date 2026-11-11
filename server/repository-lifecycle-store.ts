@@ -13,7 +13,8 @@ export class RepositoryLifecycleStore {
     this.db.exec(`PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
       CREATE TABLE IF NOT EXISTS repository_operations(id TEXT PRIMARY KEY, actor INTEGER NOT NULL, resource TEXT NOT NULL, kind TEXT NOT NULL, input TEXT NOT NULL, state TEXT NOT NULL, repo INTEGER, created TEXT NOT NULL);
       CREATE UNIQUE INDEX IF NOT EXISTS repository_operation_lock ON repository_operations(resource) WHERE state IN ('pending','uncertain');
-      CREATE TABLE IF NOT EXISTS repository_recycle(repo INTEGER PRIMARY KEY, owner INTEGER NOT NULL, active INTEGER NOT NULL, data TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS repository_recycle(repo INTEGER PRIMARY KEY, owner INTEGER NOT NULL, active INTEGER NOT NULL, data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS repository_recycle_owner_active ON repository_recycle(owner,active);`);
   }
   get(id: string): LifecycleRecord | undefined {
     const row = this.db.prepare('SELECT * FROM repository_operations WHERE id=?').get(id);
@@ -43,14 +44,17 @@ export class RepositoryLifecycleStore {
   }
   bin(id: number): BinRecord | undefined {
     const row = this.db.prepare('SELECT * FROM repository_recycle WHERE repo=?').get(id);
-    return row ? { ...JSON.parse(String(row.data)), ownerId: Number(row.owner), active: row.active === 1 } : undefined;
+    return row ? this.binRecord(row) : undefined;
+  }
+  private binRecord(row: Record<string, unknown>): BinRecord {
+    return { ...JSON.parse(String(row.data)), ownerId: Number(row.owner), active: row.active === 1 };
   }
   putBin(entry: BinRecord) {
     this.db.prepare('INSERT INTO repository_recycle VALUES(?,?,?,?) ON CONFLICT(repo) DO UPDATE SET owner=excluded.owner,active=excluded.active,data=excluded.data').run(entry.repositoryId, entry.ownerId, entry.active ? 1 : 0, JSON.stringify(entry));
   }
   blocked(id: number) { return this.bin(id)?.active === true; }
   bins(owner: number, page: number): BinRecord[] {
-    return (this.db.prepare('SELECT repo FROM repository_recycle WHERE owner=? AND active=1 ORDER BY repo DESC LIMIT 21 OFFSET ?').all(owner, (page - 1) * 20)).map(row => this.bin(Number(row.repo))!);
+    return (this.db.prepare('SELECT * FROM repository_recycle WHERE owner=? AND active=1 ORDER BY repo DESC LIMIT 21 OFFSET ?').all(owner, (page - 1) * 20)).map(row => this.binRecord(row));
   }
   close() { this.db.close(); }
 }

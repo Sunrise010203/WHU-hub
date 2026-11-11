@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "SQL query real OAuth: 5 groups; volume seeded; not full business acceptance"
+  ],
+  "giteaPort": 4595,
+  "isolated": true,
+  "scope": "SQL_QUERY_REAL_OAUTH_SEEDED_VOLUME"
+}

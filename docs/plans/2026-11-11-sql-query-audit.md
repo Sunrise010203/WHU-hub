@@ -45,3 +45,10 @@ Files: `server/campus-store.ts`、`server/repository-lifecycle-store.ts`、`serv
 1. `npm test`、`npm run build` → 完整主浏览器 → 课程/Pages，严格串行；保留新报告再恢复历史证据并逐字节校验。
 2. 新契约/评估报告记录所有SQL盘点、索引升级/锁/磁盘/回滚成本、真实验证和未解决热点；更新全B台账，区分A审查编号与全量编号。
 3. 随Git保留原始计数/计划/日志/摘要，不打包临时db或秘密。per-command已确认身份本地提交，不推送、部署或启用新开关。
+
+## 执行结论（2026-11-11）
+
+- Task 1–2：新增7项SQL测试先6失败/1通过，最小实现后受影响17/17；真实SQLite同driver六组结果摘要完全一致，课程满页41→2、回收站22→1，审计/jobs/部署使用repo索引。保留50样本、实际EXPLAIN、旧archive及driver指纹。
+- Task 3：新实例真正原四scope三角色OAuth五组通过，含两条真实原生私有快照、40条明确合成volume、原生空仓库回收、审计admin/read隔离及同DB重启。没有声称真实扫描、全UI或全业务签收。
+- Task 4：738服务、TypeScript/Vite、205主浏览器后7课程/Pages严格串行通过；初次测试闭包类型错误和修复后日志均保留。140历史证据恢复逐字节一致；旧版已关闭合成DB副本升级后表/数据摘要相同、二次重开成功，本轮测试监听关闭。
+- 交接 `docs/backend-sql-query-audit.md`、回执 `docs/evidence/2026-11-11-sql-query-audit.md` 及随Git原始报告。同步建索引的真实库写锁/空间/启动成本、未测其它SQL与审计治理仍保留。无真实库/配置/旧服务变更、无推送合并或部署，不代表全B结项。

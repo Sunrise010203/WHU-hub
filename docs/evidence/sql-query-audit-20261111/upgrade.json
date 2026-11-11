@@ -1,0 +1,47 @@
+{
+  "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\sql-query-upgrade-ed1ymA",
+  "oldSource": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\sql-query-audit\\before-source",
+  "synthetic": true,
+  "copiedClosedLegacyFiles": true,
+  "results": [
+    {
+      "database": "campus",
+      "beforeSha256": "a80806fd3280c82a5b218f8664dc4eac38605017f3c974aa9b32b2d2f273cb56",
+      "afterSha256": "a80806fd3280c82a5b218f8664dc4eac38605017f3c974aa9b32b2d2f273cb56",
+      "upgradeMs": 21.370400000000018,
+      "beforePages": 2232,
+      "afterPages": 2375,
+      "pageSize": 4096,
+      "indexes": [
+        "campus_submissions_recent",
+        "campus_reviews_submission",
+        "static_deployments_repo"
+      ]
+    },
+    {
+      "database": "security",
+      "beforeSha256": "5d5d8058cd3ee9330be60f432ec469212f8c31fc55c6e656c0010634cd35b8e8",
+      "afterSha256": "5d5d8058cd3ee9330be60f432ec469212f8c31fc55c6e656c0010634cd35b8e8",
+      "upgradeMs": 37.336400000000026,
+      "beforePages": 2373,
+      "afterPages": 2682,
+      "pageSize": 4096,
+      "indexes": [
+        "security_audit_repo",
+        "security_jobs_repo"
+      ]
+    },
+    {
+      "database": "lifecycle",
+      "beforeSha256": "ccb3b180c6a30c287e7f47c1ad1a7862b37226b7def26d0abc93dcfa336231b0",
+      "afterSha256": "ccb3b180c6a30c287e7f47c1ad1a7862b37226b7def26d0abc93dcfa336231b0",
+      "upgradeMs": 8.579399999999964,
+      "beforePages": 564,
+      "afterPages": 590,
+      "pageSize": 4096,
+      "indexes": [
+        "repository_recycle_owner_active"
+      ]
+    }
+  ]
+}

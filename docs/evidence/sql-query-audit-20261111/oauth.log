@@ -1,0 +1,6 @@
+PASS SQL real OAuth: three actual exact-scope OAuth identities; two students submit real private native snapshots without granting repository access to the teacher
+PASS SQL real OAuth: synthetic 42-row volume retains teacher/student pagination, current feedback order and no files; unrelated assignment remains hidden
+PASS SQL real OAuth: audit requires real repository admin, jobs retain native read authorization, sparse repository rows do not leak another repository events
+PASS SQL real OAuth: real native empty-repository recycle appears only in owner bin; read projection strips internal ownership/state metadata
+PASS SQL real OAuth: reopening indexed databases preserves native-backed recycle and course summaries while old sessions expire
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794397788181\report.json

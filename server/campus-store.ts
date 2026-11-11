@@ -13,9 +13,12 @@ export class CampusStore {
       CREATE TABLE IF NOT EXISTS campus_claims(task TEXT NOT NULL,student INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(task,student));
       CREATE TABLE IF NOT EXISTS campus_submissions(id TEXT PRIMARY KEY,task TEXT NOT NULL,student INTEGER NOT NULL,request TEXT NOT NULL,digest TEXT NOT NULL,data TEXT NOT NULL,UNIQUE(student,request));
       CREATE INDEX IF NOT EXISTS campus_submissions_task ON campus_submissions(task,student);
+      CREATE INDEX IF NOT EXISTS campus_submissions_recent ON campus_submissions(task);
       CREATE TABLE IF NOT EXISTS campus_reviews(id TEXT PRIMARY KEY,submission TEXT NOT NULL,data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS campus_reviews_submission ON campus_reviews(submission);
       CREATE TABLE IF NOT EXISTS static_sites(repo INTEGER PRIMARY KEY,active TEXT);
       CREATE TABLE IF NOT EXISTS static_deployments(id TEXT PRIMARY KEY,repo INTEGER NOT NULL,data TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS static_deployments_repo ON static_deployments(repo);
       CREATE TABLE IF NOT EXISTS static_files(deployment TEXT NOT NULL,path TEXT NOT NULL,mime TEXT NOT NULL,bytes BLOB NOT NULL,PRIMARY KEY(deployment,path));
       CREATE TABLE IF NOT EXISTS pages_sources(repo INTEGER PRIMARY KEY,data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS pages_runs(id TEXT PRIMARY KEY,repo INTEGER NOT NULL,data TEXT NOT NULL);
@@ -63,8 +66,21 @@ export class CampusStore {
     return value;
   }
   submissions(task: string, student: number | null, page: number) {
-    const rows = this.db.prepare('SELECT id FROM campus_submissions WHERE task=? AND (? IS NULL OR student=?) ORDER BY rowid DESC LIMIT 21 OFFSET ?').all(task, student, student, (page - 1) * 20);
-    return { items: rows.slice(0, 20).map(row => { const { files: _, ...summary } = this.submission(String(row.id))!; return summary; }), page, hasMore: rows.length > 20 };
+    const rows = student === null
+      ? this.db.prepare('SELECT id,data FROM campus_submissions WHERE task=? ORDER BY rowid DESC LIMIT 21 OFFSET ?').all(task, (page - 1) * 20)
+      : this.db.prepare('SELECT id,data FROM campus_submissions WHERE task=? AND student=? ORDER BY rowid DESC LIMIT 21 OFFSET ?').all(task, student, (page - 1) * 20);
+    const selected = rows.slice(0, 20), reviews = new Map<string, CampusReview[]>();
+    if (selected.length) {
+      const ids = selected.map(row => String(row.id));
+      for (const row of this.db.prepare(`SELECT submission,data FROM campus_reviews WHERE submission IN (${ids.map(() => '?').join(',')}) ORDER BY submission,rowid`).iterate(...ids)) {
+        const id = String(row.submission), values = reviews.get(id) || [];
+        values.push(JSON.parse(String(row.data))); reviews.set(id, values);
+      }
+    }
+    return { items: selected.map(row => {
+      const { files: _, ...summary } = JSON.parse(String(row.data)) as CampusSubmissionDetail;
+      return { ...summary, reviews: reviews.get(String(row.id)) || [] };
+    }), page, hasMore: rows.length > 20 };
   }
   review(submission: string, value: CampusReview) { this.db.prepare('INSERT INTO campus_reviews VALUES(?,?,?)').run(value.id, submission, JSON.stringify(value)); }
   active(repo: number): string | null { return (this.db.prepare('SELECT active FROM static_sites WHERE repo=?').get(repo)?.active as string) || null; }

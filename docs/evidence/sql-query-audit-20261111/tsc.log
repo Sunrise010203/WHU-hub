@@ -1,0 +1,4 @@
+server/sql-query-performance.test.ts(115,142): error TS2339: Property 'start' does not exist on type 'CampusStore | RepositoryLifecycleStore | SecurityStore'.
+  Property 'start' does not exist on type 'CampusStore'.
+server/sql-query-performance.test.ts(116,199): error TS2339: Property 'enqueue' does not exist on type 'CampusStore | RepositoryLifecycleStore | SecurityStore'.
+  Property 'enqueue' does not exist on type 'CampusStore'.

@@ -1,0 +1,138 @@
+✖ SQL: teacher submission page uses two reads without files, stale reviews, changed ordering or lost duplicates (5.5569ms)
+✖ SQL: exact task/student filtering, page boundaries and empty page retain the same bounded query count (2.0132ms)
+✔ SQL: batching never reads sentinel reviews, another task or an excluded student, but selected corrupt reviews still fail (2.4567ms)
+✖ SQL: submission and review execution plans use ordered task/student and review indexes (2.2508ms)
+✖ SQL: recycle list is one read, keeps 21-row sentinel and authoritative scalar ownership/state (2.2956ms)
+✖ SQL: audit/jobs/deployment indexes retain repository scope, ID/rowid ordering and pagination (3.89ms)
+✖ SQL: old-shaped databases reopen idempotently without rewriting data or releasing unknown operation/delivery locks (38.5731ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 1
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 309.9852
+
+✖ failing tests:
+
+test at server\sql-query-performance.test.ts:1:1794
+✖ SQL: teacher submission page uses two reads without files, stale reviews, changed ordering or lost duplicates (5.5569ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  41 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\sql-query-performance.test.ts:31:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 41,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\sql-query-performance.test.ts:1:2654
+✖ SQL: exact task/student filtering, page boundaries and empty page retain the same bounded query count (2.0132ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  41 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\sql-query-performance.test.ts:41:76)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 41,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\sql-query-performance.test.ts:1:4581
+✖ SQL: submission and review execution plans use ordered task/student and review indexes (2.2508ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  21 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\sql-query-performance.test.ts:65:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 21,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\sql-query-performance.test.ts:1:5687
+✖ SQL: recycle list is one read, keeps 21-row sentinel and authoritative scalar ownership/state (2.2956ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  22 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\sql-query-performance.test.ts:77:61)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 22,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\sql-query-performance.test.ts:1:6662
+✖ SQL: audit/jobs/deployment indexes retain repository scope, ID/rowid ordering and pagination (3.89ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /USING INDEX security_audit_repo/. Input:
+  
+  'SCAN security_audit'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\sql-query-performance.test.ts:87:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'SCAN security_audit',
+    expected: /USING INDEX security_audit_repo/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at server\sql-query-performance.test.ts:1:7697
+✖ SQL: old-shaped databases reopen idempotently without rewriting data or releasing unknown operation/delivery locks (38.5731ms)
+  AssertionError [ERR_ASSERTION]: campus_submissions_recent
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\sql-query-performance.test.ts:114:53)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
