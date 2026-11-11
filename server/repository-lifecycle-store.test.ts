@@ -18,8 +18,9 @@ test('durable idempotency, cross-connection resource locks, request binding and 
     b.state('id', 'completed'); assert.equal(a.start('next', 1, 'repo:1', 'purge', '{}', 1).fresh, true);
     a.putBin({ repositoryId: 1, ownerId: 1, owner: 'alice', originalName: 'repo', storedName: 'deleted', version: 'v', originalArchived: false, deletedAt: new Date().toISOString(), recovery: 'retained-native-repository', active: true });
     assert.equal(b.blocked(1), true); assert.equal(b.bins(2, 1).length, 0); assert.equal(b.bins(1, 1).length, 1);
+    a.start('org-transfer', 1, 'repo:9', 'transfer-organization', '{"organizationId":9}', 9); a.state('org-transfer', 'uncertain');
   } finally { a.close(); b.close(); }
   const restarted = new RepositoryLifecycleStore(file);
-  try { assert.equal(restarted.blocked(1), true); assert.equal(restarted.get('next')?.state, 'pending'); }
+  try { assert.equal(restarted.blocked(1), true); assert.equal(restarted.get('next')?.state, 'pending'); assert.equal(restarted.get('org-transfer')?.kind, 'transfer-organization'); assert.equal(restarted.get('org-transfer')?.state, 'uncertain'); assert.throws(() => restarted.start('new-org-transfer', 1, 'repo:9', 'transfer', '{}', 9)); }
   finally { restarted.close(); rmSync(root, { recursive: true }); }
 });

@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-11-10T11:16:50.004Z",
+  "isolated": true,
+  "realOAuth": true,
+  "checks": [
+    "real OAuth exact grants; native PAT management remains unavailable",
+    "own profile six fields, native readback, stale conflict and field/CSRF denial",
+    "SSH own creation/list/revoke; foreign deletion rejected before native call",
+    "GPG public-only import, matching key ID and own-collection revocation",
+    "own portal sessions only, independent handles and single-session revocation",
+    "revoke other sessions and self; native Gitea session is explicitly unaffected"
+  ],
+  "limitations": {
+    "patOAuthListStatus": 401,
+    "patOAuthCreateStatus": 401,
+    "patOAuthGo": false
+  },
+  "complete": true,
+  "productionDeployment": false,
+  "nativeSessionRevocation": false
+}

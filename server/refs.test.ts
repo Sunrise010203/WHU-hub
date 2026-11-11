@@ -29,7 +29,7 @@ function fixture() {
     const suffix = path.replace('/api/v1/repos/writer/repo', '');
     if (suffix.startsWith('/git/commits/')) { const sha = suffix.split('/').at(-1)!; return [a, b].includes(sha) ? Response.json({ sha }) : new Response(null, { status: 404 }); }
     if (suffix.startsWith('/git/tags/')) { const sha = suffix.split('/').at(-1)!, object = objects.get(sha); return object ? Response.json({ sha, object, message: 'Annotation\n' }) : new Response(null, { status: 404 }); }
-    const branchData = (name: string, sha: string) => ({ name, commit: { id: sha } });
+    const branchData = (name: string, sha: string) => ({ name, commit: { id: sha }, protected: false });
     const tagData = (name: string, tag: { id: string; commit: string }) => ({ name, id: tag.id, commit: { sha: tag.commit }, message: tag.id === tag.commit ? '' : 'Annotation\n' });
     if (suffix === '/branches' && method === 'POST') {
       if (branches.has(body.new_branch_name)) return new Response(null, { status: 409 });
@@ -214,14 +214,23 @@ test('audit contains metadata only, fails before write or returns unknown after 
   }
 });
 
-async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled = 'true') {
-  const f = fixture(), app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: config.giteaUrl, GITEA_CLIENT_ID: config.clientId, GITEA_CLIENT_SECRET: config.clientSecret, WEB_REFS_ENABLED: enabled }, fetch: f.fetcher, staticRoot: false }); t.after(() => app.close());
+async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled = 'true', env: NodeJS.ProcessEnv = {}) {
+  const f = fixture(), app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: config.giteaUrl, GITEA_CLIENT_ID: config.clientId, GITEA_CLIENT_SECRET: config.clientSecret, WEB_REFS_ENABLED: enabled, ...env }, fetch: f.fetcher, staticRoot: false }); t.after(() => app.close());
   const cookie = (res: { headers: Record<string, unknown> }) => String(res.headers['set-cookie']).split(';')[0];
   const start = await app.inject('/auth/login'), state = new URL(String(start.headers.location)).searchParams.get('state');
   const finish = await app.inject({ url: `/auth/callback?code=fake&state=${state}`, headers: { cookie: cookie(start) } }); assert.equal(finish.statusCode, 302);
   const me = await app.inject({ url: '/api/portal/v1/me', headers: { cookie: cookie(finish) } });
   return { ...f, app, headers: { cookie: cookie(finish), origin, 'x-csrf-token': me.json().csrfToken } };
 }
+test('ref management HTTP is separately disabled and enforces strict query, CSRF and current grants', async t => {
+  const url = '/api/portal/v1/repos/1/refs/manage', payload = { action: 'delete', kind: 'branch', name: 'same-name', objectSha: b, commitSha: b, nonAtomic: true, confirm: true };
+  const disabled = await portal(t); assert.equal((await disabled.app.inject({ method: 'POST', url, headers: disabled.headers, payload })).statusCode, 503);
+  const f = await portal(t, 'true', { WEB_REF_MANAGEMENT_ENABLED: 'true' });
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { ...f.headers, 'x-csrf-token': 'bad' }, payload })).statusCode, 403);
+  assert.equal((await f.app.inject({ method: 'POST', url: url + '?force=true', headers: f.headers, payload })).statusCode, 400);
+  f.state.hook = (path, init) => { if (init?.method === 'DELETE' && path.endsWith('/branches/same-name')) { f.branches.delete('same-name'); return new Response(null, { status: 204 }); } };
+  const result = await f.app.inject({ method: 'POST', url, headers: f.headers, payload }); assert.equal(result.statusCode, 200, result.body); assert.equal(result.headers['cache-control'], 'no-store, private');
+});
 const url = '/api/portal/v1/repos/1/refs';
 
 test('ref routes authenticate, preserve old branches and expose private non-cached typed reads', async t => {

@@ -14,7 +14,7 @@ export interface CampusSubmission {
 export interface CampusSubmissionDetail extends CampusSubmission { files: Array<{ path: string; content: string }> }
 export interface CampusTaskDetail { task: CampusTask; claimed: boolean; claims: CampusClaim[] }
 export interface CodeVersion { repositoryId: number; commitSha: string; paths: string[] }
-export interface StaticDeployment { id: string; repositoryId: number; repositoryName: string; commitSha: string; directory: string; createdAt: string; fileCount: number; bytes: number }
+export interface StaticDeployment { id: string; repositoryId: number; repositoryName: string; repositoryOwnerId?: number | null; commitSha: string; directory: string; createdAt: string; fileCount: number; bytes: number }
 export interface PagesSource {
   repositoryId: number; revision: string; branch: string; directory: string; enabled: boolean;
   repositoryOwner: string; repositoryOwnerId: number | null; configuredBy: number;
@@ -26,4 +26,4 @@ export interface PagesRun {
   startedAt: string; finishedAt: string | null; deploymentId: string | null; log: string[];
 }
 export interface StaticSite { repositoryId: number; activeId: string | null; url: string; deployments: StaticDeployment[]; source?: PagesSource | null; runs?: PagesRun[] }
-export interface PagesStatus { configured: boolean; origin?: string; automatic?: boolean; pollSeconds?: number; maintenance?: boolean }
+export interface PagesStatus { configured: boolean; origin?: string; automatic?: boolean; pollSeconds?: number; maintenance?: boolean; publicVerification?: 'per-request'; readerConfigured?: boolean }

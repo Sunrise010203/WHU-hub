@@ -1,0 +1,152 @@
+# B 全量任务实施台账（排除学校统一登录）
+
+> 执行流程：使用 executing-plans 分批实施、先失败测试再最小实现、逐项复验。本表保留全部 B 职责，首批交付不代表 B 全量完成。
+
+**Goal:** 完成 2026-11-05 总计划 F01–F27 中除学校统一登录及其学校生命周期接入之外的 B 业务职责。
+
+**Architecture:** 保留门户、Gitea 权威数据及既有授权边界。优先验证并适配原生能力，仅在原生不足时新增有明确归属、迁移及备份规则的业务存储；不建设第二套 Git/Issue/PR 真相源。C 的真实运行资源和 A 的页面/非作者签收单列，不用模拟替代。
+
+**Tech Stack:** TypeScript、Fastify、React、Gitea 28.2.0、SQLite、Node test、Playwright。
+
+## 授权、基线和结项规则
+
+- 用户于 2026-11-10 确认全量范围并要求开始。基线 `5ca8638cab18e066b8a6752b266d9da80f218c64`。
+- 在附加的独立工作区实施；现有 `.env`、数据库、运行服务和未跟踪文档不动。新写入默认关闭。
+- 原生门禁只使用新建虚构账号/仓库。付费服务、生产变更、不可信代码执行不包含在本次一般实现授权中。
+- 每项记录源码、服务测试、真实 Gitea/OAuth 证据和限制；接口存在不等于功能完整，作者验证不代替 A/C 签收。
+- 状态：BASELINE_PARTIAL / IN_PROGRESS / BACKEND_VERIFIED / RESOURCE_DEPENDENCY / NOT_STARTED。仅全域承诺均通过才能结项；不以缩小范围或增加拒绝接口凑完成。
+
+## 全量范围（按最新 main 修正历史台账，不覆盖历史事实）
+
+| ID | 已有 | 本轮仍须完成的 B 业务 | 当前状态 / 外部协作 |
+|---|---|---|---|
+| F01 | OAuth、当前身份 | 资料、SSH/GPG、PAT、MFA、门户与原生会话治理 | IN_PROGRESS；原生限制必须实测 |
+| F02 | 创建、导入后端、模板、归档、个人转移、回收/恢复/永久删除；本批个人转入本人组织 | 组织自有仓库向外转移/回收治理、完整设置/可见性、生命周期边界、兼容/交接验收 | BASELINE_PARTIAL；C 出网/配额/灾备 |
+| F03 | HTTP Git、权限检查 | SSH/LFS/各协议撤权业务契约和真实验证 | BASELINE_PARTIAL；C 协议环境 |
+| F04 | 原子文本；本批独立二进制原子提交、refs创建/读取/删除、branch原生rename/default | 大文件/LFS边界与配额、签名/高级策略及A/C联调；REST预检不具备CAS | IN_PROGRESS；受限核心已作者验证，C 存储限制 |
+| F05 | 直接 Fork、跨 Fork PR；本批双仓库自身父图只读关系预览 | 实际上游同步写入、长历史、贡献关系 | IN_PROGRESS；旧compare仍NO_GO，新预览独立默认关闭 |
+| F06 | 同仓审核、跨 Fork Diff/审核读取；本批个人审核人请求/候选/撤销 | 行级/多行线程、解决、suggestion、团队审核人、草稿 PR、冲突、审核提交草稿隔离 | IN_PROGRESS；原生草稿风险未解除，不宣称旧同仓提交安全 |
+| F07 | 原生保护、提交检查、独立跨 Fork 普通合并；受限CODEOWNERS管理 | 可信必需检查/审核、签名、完整多规则治理、自动合并/队列业务 | IN_PROGRESS；CODEOWNERS单规则子集作者验证，签名写策略NO_GO；C 可信执行/队列 |
+| F08 | 标签/负责人/里程碑创建分配、里程碑状态 | 标签编辑删除、模板、子任务/关联/重复、批量及完整里程碑管理 | NOT_STARTED |
+| F09 | 无 Projects 业务 | 看板/表格、字段、绑定、筛选、迭代、路线图、自动化 | NOT_STARTED；不能把 Issue 列表改名 |
+| F10 | 两态 Watch/订阅、收件箱、单条已读 | 未读统计、提及/忽略/偏好、可靠事件及投递业务 | BASELINE_PARTIAL；C 邮件/队列 |
+| F11 | 项目发现、Star 排行 | 个人主页/贡献、Star/关注写入、活动及私有活动过滤 | NOT_STARTED |
+| F12 | 项目/路径/语言筛选、当前文件查找 | 全仓/跨仓搜索、Blame、定义引用、结果最终授权 | NOT_STARTED；C 索引 |
+| F13 | 普通 Issue 讨论 | Wiki、真正独立的 Discussions/问答/分类/置顶/治理 | NOT_STARTED |
+| F14 | 私有组织/基本团队、邀请、成员/角色/绑定写入 | 继承、自定义角色、退出、高级组织治理 | BASELINE_PARTIAL |
+| F15 | 非学校 OAuth | 学校 SSO/身份绑定/学校离校停用暂缓；非学校企业身份及治理仍保留 | 学校子项 EXCLUDED；其余 NOT_STARTED |
+| F16/F17 | 状态/日志读取 | Actions 控制面、产物授权、环境/Secrets/变量、审批及部署状态机 | NOT_STARTED；C Runner/OIDC/存储 |
+| F18 | 列表/详情、草稿创建、正式发布 | 编辑/删除、附件上传下载及版本/签名策略 | BASELINE_PARTIAL；C 存储 |
+| F19 | 无统一 Packages 业务 | 元数据、发布/拉取授权、配额/保留清理 | NOT_STARTED；C Registry |
+| F20 | Pages 固定/分支发布、回退；本批持续公开资格修复 | 域名/配额/部署治理、真实运行交接 | IN_PROGRESS；公开资格P1单列验证，不等于全F20完成；C 域名/TLS/隔离 |
+| F21/F22 | 静态/依赖扫描、局部审计 | 告警/修复、配额/导出删除/保留/滥用、全站治理及兼容迁移 | BASELINE_PARTIAL；C 扫描/审计基础设施 |
+| F23 | 门户 REST、专用 Hook、受限导入 | 应用安装撤权、版本化 API/GraphQL、CLI、可靠通用事件/迁移 | NOT_STARTED |
+| F24/F25 | 单次受控 Agent、只读/协作 AI | 云开发控制面、工具策略/授权、成本、跨语言、自主循环及质量 | BASELINE_PARTIAL；C 独立执行/获准模型；未合并候选不算 main 已交付 |
+| F26/F27 | 本地质量/备份工具 | 各业务兼容、迁移恢复、运行约束、国际化配合及最终联调 | 持续；A/C 各自签收 |
+
+## 实施顺序
+
+1. 账号治理与网页版本生命周期。
+2. Fork/PR/保护规则。
+3. Issue/Projects。
+4. 通知、社交、搜索和知识协作。
+5. 组织和治理。
+6. CI/部署、Release、Packages/Pages。
+7. 生态、云开发和 AI。
+8. 全域兼容、迁移恢复和交接。
+
+2026-11-11用户确认临时优先A交接报告F01/P1的Pages持续公开资格（对应本总表F20），执行 `docs/plans/2026-11-11-pages-public-eligibility.md`。中断的CODEOWNERS子批保留，尚待自身完整回归/契约及签收，不因Pages修复标成完成。A交接另列F04工作台、F05遍历、F06通知、F10查询等待办继续保留；学校统一登录仍排除。
+
+受原生限制或外部资源阻断的子项保持未完成，并给出原因/所需输入；继续独立可实施项，不把所有 B 差距归为等 C。
+
+## 首批：账号治理三个任务
+
+### Task 1：原生门禁及证据
+
+**Files:** `scripts/verify-account-capabilities.ts`、`scripts/verify-collaboration.ts`。
+
+1. 添加 `--account-gate` 分支，只在新建的虚构实例测试个人资料、公钥和令牌 API。
+2. 以 `write:user` 和 `read:user` 分别验证写入拒绝；验证不能删除他人公钥；不在报告保存 token、密码或私钥。
+3. 验证 PAT/MFA 的真实可用授权方式，不能从 Swagger 有接口推断 OAuth 可用。
+4. Run: `node node_modules/tsx/dist/cli.mjs scripts/verify-collaboration.ts --account-gate`。
+5. PASS 仅指门禁实际结论；NO_GO 子项不标产品完成。
+
+### Task 2：资料及可安全实现的公钥业务
+
+**Files:** `shared/account.ts`、`server/account.ts`、`server/account-routes.ts`、`server/account.test.ts`、`server/account-http.test.ts`、`server/app.ts`、`.env.example`。
+
+1. 先写身份/严格字段/版本冲突/越权/禁用/CSRF/晚到回执测试；命令 `node --import tsx --test server/account*.test.ts` 应因缺模块或路由失败。
+2. 按原生门禁通过的子集实现个人资料和公钥读取/新增/撤销。客户端不得指定他人账号、邮箱、密码或管理员字段；只用当前人的已验证 grant。
+3. 资料用规范投影 hash 作为预检 revision；不是原生 CAS。派发后失败统一结果未知，不重发、不假装回滚。
+4. 公钥变更必须核对本人的当前集合及不可变 ID/指纹；仅接受公钥，绝不接收私钥。固定分页、私有响应不缓存。
+5. 新开关 `WEB_ACCOUNT_ENABLED`、`WEB_ACCOUNT_WRITE_ENABLED` 默认 false，写依赖读。不扩管理员/sudo，不自动启用。
+6. 重跑专项、`npm test`、`npm run build` 和真实 OAuth 验证。维护模式及会话撤销均须阻止写入。
+
+### Task 3：门户会话治理与交接
+
+**Files:** `server/account-session-routes.ts`、`server/account-session.test.ts`、`server/app.ts`、`shared/account.ts`、`scripts/verify-account-portal.ts`、`docs/backend-account.md`。
+
+1. 测试两个本人会话与另一个账号：仅本人列表、撤销单个/其他会话、旧 cookie 立即失效、CSRF/维护、过期及 in-flight 撤销后不得继续。
+2. 会话管理 ID 必须独立于认证 cookie；不返回 cookie、OAuth token、CSRF 或敏感设备数据。
+3. 在既有单实例 Map 上实现，明确重启全部失效及非原生 Gitea/学校会话语义；不冒称跨实例撤销。
+4. `requireUser` 在异步上游身份读取后再次证明会话未撤销，避免新撤销入口造成授权复活。
+5. 全新真实 OAuth 账号验证资料/公钥/会话；完整服务/构建/现有页面回归，输出独立证据和 A/C 接口交接。
+
+## 执行记录
+
+- 工作区基线：544 项服务端测试通过。其它批次仍未完成；详见后续追加记录。
+
+### 首批账户进展（2026-11-10）
+
+- Task 1 原生门禁完成：scoped PAT与真实OAuth分别验证并记录，不混为一种授权。SSH个人key不兑现read_only；GPG他人DELETE虽204但无效果；PAT管理401，MFA/native-session REST无已验证适配路径。
+- Task 2 资料/公钥后端完成作者验证：六字段白名单、hash预检（非CAS）、本人公钥集合证明、公钥包检查、写后读回与未知结果规则。仅普通SSH、v4 GPG；不缩小全量F01的结项范围。
+- Task 3 门户会话后端及交接完成作者验证：独立管理ID、固定分页、本人单个/其他/当前撤销、过期过滤、旧cookie和in-flight身份读取阻断；单实例Map语义不等于原生会话治理。
+- 19新增专项通过；全服务563通过；TypeScript/Vite构建通过。已有浏览器200及课程/Pages7通过；全新原生4组、真实OAuth6组通过；详情见 `docs/backend-account.md`、`docs/evidence/2026-11-10-b-account.md`。
+- 首批新增能力默认关闭，仅在独立工作区和新虚构实例验证，未合并/推送/改真实 `.env`/部署。PAT、MFA、原生会话保留未完成，F01仍为IN_PROGRESS。全量其它批次未完成，下一批为版本/仓库生命周期剩余职责；A/C签收单列。
+
+### 第二批：版本与个人转组织（2026-11-10）
+
+- 用户要求继续。执行细目 `docs/plans/2026-11-10-b-version-lifecycle.md`；三项为独立base64二进制原子提交、typed refs生命周期、个人转入本人拥有组织。复用现有提交器/SQLite日志，新增开关默认关闭。
+- 新增18用例，全服务581及受影响专项81通过；TypeScript/Vite构建通过。全新原生4组、真实OAuth6组通过；组织转移故障注入与正常原生验证明确分开。完整浏览器200及课程/Pages7通过，原4484/3180健康仍200。
+- 原生DELETE错误If-Match仍204，不具备CAS；管理接口要求nonAtomic:true且不能自动重试。Windows后台Git句柄占用转移500不被重试掩盖；持久UNKNOWN按同一ID/组织资格只读核对。
+- `src/lifecycle-operations.tsx`仅新增回执kind识别/中文label，未添加功能入口；交接见 `docs/backend-version-lifecycle.md`、`docs/evidence/2026-11-10-b-version-lifecycle.md`。组织自有生命周期、完整设置/可见性、SSH/LFS/配额及后续全B批次仍未完成；不缩小原范围。
+
+### 第三批：Fork 自身父图只读预览（2026-11-10）
+
+- 用户确认新方案后实施；设计 `docs/superpowers/specs/2026-11-10-fork-ancestry-preview-design.md`，计划 `docs/plans/2026-11-10-fork-ancestry-preview.md`。旧compare原生门禁NO_GO不变。
+- 独立默认关闭 `WEB_FORK_SYNC_PREVIEW_ENABLED`；严格双仓库/分支/SHA、双实时授权、各自父图完整遍历和返回前复核。四态只读，不调用跨库compare，不导入对象，不创建PR/ref，不执行同步写入。
+- 保守上限每库128提交、16父/提交、提交响应共8MiB、30秒阶段调度预算；超限/不完整/无关历史明确拒绝，不能把截断或同树当已同步。相同SHA仍分别证明对象，不要求完整相同历史到根。
+- 原生4组及真实OAuth6组通过；只读第三方、上游owner缺Fork授权、撤权、同树异史、外来对象及文件前后404均验证。合并/循环/超限/身份变化/logout等以31项服务测试验证，不冒称均为原生故障场景。
+- 全服务612与构建通过。最终浏览器200（4.3m）、课程/Pages7（17.8s）通过；首轮并行构建造成首页404的199/200及串行全绿复验均保留，见 `docs/evidence/2026-11-10-fork-sync-preview.md`；无新前端入口/实际环境部署，A/C签收及其它全B职责继续保留。
+
+### 第四批：PR个人审核人请求（2026-11-10）
+
+- 延续用户“继续”的全量授权，执行 `docs/plans/2026-11-10-pr-reviewer-requests.md`。同仓与个人直接Fork的请求集合、原生候选分页、单人添加/撤销；不另建审核数据源，不调用review POST，不启用旧危险开关。
+- 原生允许只读者发起请求（201），门户明确收紧为目标write；候选可为目标read用户，非成员原生422且无新仓库访问权限。此门户政策不控制原生其它渠道。
+- 双仓库/PR/分支/完整SHA及身份/会话复核、集合hash预检、精确login+ID、nonAtomic确认、写后成功集合读取。仅个人，无团队集合过滤；未知503不重试/补偿。100人已满时拒绝第101次添加；null团队数据不当作无团队。
+- 新增25专项、全服务637及构建通过；最终全新原生4组、真正OAuth6组通过，并证明源ForkPR模块关闭仍可请求目标PR审核、既有PENDING行草稿未发布。中途故障/配额与真实原生事实分开记录。
+- 最终现有浏览器200（4.3m）、课程/Pages7（18.8s）完全串行通过；初轮并行启动隐式重建dist导致199/200及404证据保留，见 `docs/evidence/2026-11-10-pr-reviewer-requests.md`。交接 `docs/backend-pr-reviewer-requests.md`；两个新开关默认false，无新前端入口、原部署不动、无合并/推送，A/C签收及全部其它B缺口保留。
+
+### 第五批：已提交PR行评论及解决状态（2026-11-10）
+
+- 用户继续B任务，执行 `docs/plans/2026-11-10-pr-review-threads.md`。实际可证明的交付为单review完整平面行评论GET、单comment解决/重新打开POST，不将原生缺失父/根关系的列表冒称完整线程树。
+- 双库授权/双SHA及审核/评论归属，PENDING在读评论前拒绝；历史锚点原样、nullable resolver严格证明；原生忽略分页，单集合100条/1MiB上限及comments_count核对，按ID规范hash排除原生重排干扰。
+- 写需目标write、明确nonAtomic/confirm、revision预检（非CAS）、单次原生resolve/unresolve与完整读回，晚到错误503未知，不重试补偿。独立开关默认false，无新UI/审核提交入口启用。
+- 新增22专项、全服务659与构建通过；最终全新原生5组及真正OAuth7组通过，包含同一行另一review、调用者自己的PENDING草稿不被连带改变或发布、私有Fork源授权及历史锚点。初轮OAuth失败仅为登录更新profile导致基线不当，修正夹具后完整复验，失败证据保留。
+- 主浏览器200（4.5m）后串行课程/Pages7通过；原服务不动，无提交/推送/部署。交接 `docs/backend-pr-review-comments.md`、证据 `docs/evidence/2026-11-10-pr-review-comments.md`。线程父子/回复、新行/多行审核和建议、旧审核草稿隔离、保护/冲突及其它全B缺口未完成，A/C签收另列。
+
+### 优先插入：Pages持续公开资格P1（2026-11-11）
+
+- 用户确认先解决A交接审查F01/P1（对应本表F20）。公开访问独立逐请求核验，暂停源/固定SHA/回滚不豁免；不以更多部署轮询或权限缓存掩盖缺口。
+- 明确失格404并撤被检查版本/暂停源，暂时失败及维护503不输出文件；旧缺ownerID绑定的历史不静默授权，保留记录且需管理员显式新发布。固定发布/回滚也依赖专用非admin只读身份。
+- 新增17项；最终Pages30、服务695、构建通过；最终新原生/真正OAuth/匿名HTTP8组，主浏览器200（3.4m）后串行课程/Pages7（14.2s）。复查用失败测试补上helper返回与route恢复间的active微任务竞态；首轮浏览器199/200的旧裸URL匹配断言修正后整轮复验，全部失败证据保留。
+- 契约 `docs/backend-pages-public-eligibility.md`、证据 `docs/evidence/2026-11-11-pages-public-eligibility.md`；源码327项指纹一致，旧截图/报告恢复。未提交/推送/部署，原4484/3180不可达未重启。不承诺后台30秒撤下、跨服务原子撤权或撤回已下载文件。
+- 此P1后端子项已作者验证；全F20、全B及A/C独立签收未完成。CODEOWNERS子批尚待自己的契约/最终交接，签名写策略仍NO_GO，不因本轮总测试通过而结项。A交接F04/F05/F06/F10及原全量待办继续保留。
+
+### B候选整合交付（2026-11-11，接上优先P1之后）
+
+- 用户确认图片中的B四项顺序，先整合A可接入候选，再性能修复/main整合真实闭环/继续剩余业务；学校统一登录仍排除，提交/推送/部署另行确认。
+- fetch及直接远端main核对与当前HEAD均 `5ca8638cab18e066b8a6752b266d9da80f218c64`，没有新增上游差异；不覆盖其它人的本地未提交改动。
+- CODEOWNERS子批补齐契约和新实例原生3组/OAuth6组（`.runtime/phase2-isolated-1794382693742/`）。只交付单规则CODEOWNERS flag，签名正例未证实继续NO_GO；不因候选命名“高级PR/保护”误导成完整能力。
+- 交付入口 `docs/b-candidate-handoff-20261111.md`，计划 `docs/plans/2026-11-11-b-candidate-handoff.md`。完整源码/基线差异/manifest/回执包从包验证单列；不只交作者磁盘路径或裸SHA，不把打包当实际同步/审核草稿隔离/Release/通知投递业务完成。
+- 首包实际生成 `B-candidate-20261111.zip`：593源码文件、完整patch/manifest及13原生/OAuth报告，差异在新main导出目录应用后逐文件一致。解压独立npm安装、695服务/构建、200主浏览器后7课程串行通过，最终zip再次解压全部摘要匹配；见 `docs/evidence/2026-11-11-b-candidate-handoff.md`。锁定依赖3项moderate告警未处理且随包明列，不是生产批准；下一批开始工作台测量/安全优化，并保留依赖最小升级待办，不将后续工作移交C了事。

@@ -17,11 +17,11 @@ export function loginScopes(env: NodeJS.ProcessEnv) {
   return [...OAUTH_SCOPES.map(s => s === 'read:organization' && flags.organizationWrite ? 'write:organization' : s), ...(env.WEB_NOTIFICATIONS_ENABLED === 'true' ? [flags.notificationRead ? 'write:notification' : 'read:notification'] : [])];
 }
 // Only exact supported profiles are accepted, not an arbitrary broad grant.
-export function requireManagementGrant(identity: Identity, scope: 'read:notification' | 'write:notification' | 'write:organization') {
+export function requireManagementGrant(identity: Identity, scope: 'read:notification' | 'write:notification' | 'write:organization' | 'write:user') {
   const values = identity.oauthScopes || [], org = values.includes('write:organization') ? 'write:organization' : 'read:organization';
   const notification = values.includes('write:notification') ? 'write:notification' : values.includes('read:notification') ? 'read:notification' : undefined;
   const expected = ['write:user', 'write:repository', 'write:issue', org, ...(notification ? [notification] : [])];
   if (values.length !== expected.length || new Set(values).size !== values.length || values.some(s => !expected.includes(s)) || (scope === 'read:notification' ? !notification : !values.includes(scope))) {
-    throw new PortalError(403, scope.includes('notification') ? 'NOTIFICATION_REAUTH_REQUIRED' : 'ORGANIZATION_REAUTH_REQUIRED', '当前会话缺少此操作的明确授权，请重新登录并核对授权范围。');
+    throw new PortalError(403, scope === 'write:user' ? 'ACCOUNT_REAUTH_REQUIRED' : scope.includes('notification') ? 'NOTIFICATION_REAUTH_REQUIRED' : 'ORGANIZATION_REAUTH_REQUIRED', '当前会话缺少此操作的明确授权，请重新登录并核对授权范围。');
   }
 }

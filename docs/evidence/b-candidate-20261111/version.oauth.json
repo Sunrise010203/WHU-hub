@@ -1,0 +1,15 @@
+{
+  "isolated": true,
+  "realOAuth": true,
+  "checks": [
+    "real OAuth binary bytes, empty file and single-parent atomic update/delete without touching main",
+    "strict binary contract, old text boundary, CSRF/read-only/revoked repository denial",
+    "native rename, default branch change and typed branch/annotated-tag deletion via portal",
+    "stale refs and protected branch never mutate; native tag protection remains authoritative",
+    "real OAuth personal-to-own-organization transfer; injected lost receipt is only read-reconciled",
+    "metadata-only audit and logout denial; no model, Runner or repository code execution"
+  ],
+  "complete": true,
+  "organizationReceiptLoss": "injected after real upstream response; not a natural network failure",
+  "productionDeployment": false
+}

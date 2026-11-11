@@ -146,3 +146,11 @@ export interface PersonalOrganization { id: number; login: string; name: string 
 export interface PersonalTeam { id: number; orgId: number; name: string }
 
 export type * from './repository-lifecycle';
+export type * from './account';
+export type * from './version-lifecycle';
+export type * from './fork-sync-preview';
+export type * from './pr-reviewer-requests';
+
+export type { ReviewLineComment, ReviewComments, ReviewResolution } from './pr-review-comments';
+
+export type { CodeownerProtection, CodeownerProtectionChange } from './advanced-protection';

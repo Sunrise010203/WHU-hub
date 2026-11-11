@@ -1,0 +1,459 @@
+{
+  "isolated": true,
+  "checks": [
+    "same-repository add/read/remove use PR request collection, not review submission",
+    "native requester permission and reviewer eligibility observed independently",
+    "existing pending line review is not submitted by reviewer requests",
+    "direct Fork request/remove uses target PR, preserves original PR identities"
+  ],
+  "complete": true,
+  "observations": {
+    "schema": {
+      "requestedReviewers": {
+        "post": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "create review requests for a pull request",
+          "operationId": "repoCreatePullReviewRequests",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "index of the pull request",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "required": true,
+              "schema": {
+                "$ref": "#/definitions/PullReviewRequestOptions"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/PullReviewList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        },
+        "delete": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "cancel review requests for a pull request",
+          "operationId": "repoDeletePullReviewRequests",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "index of the pull request",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "required": true,
+              "schema": {
+                "$ref": "#/definitions/PullReviewRequestOptions"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        }
+      },
+      "pull": {
+        "description": "PullRequest represents a pull request",
+        "type": "object",
+        "properties": {
+          "additions": {
+            "description": "The number of lines added in the pull request",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Additions"
+          },
+          "allow_maintainer_edit": {
+            "description": "Whether maintainers can edit the pull request",
+            "type": "boolean",
+            "x-go-name": "AllowMaintainerEdit"
+          },
+          "assignee": {
+            "$ref": "#/definitions/User"
+          },
+          "assignees": {
+            "description": "The list of users assigned to the pull request",
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/User"
+            },
+            "x-go-name": "Assignees"
+          },
+          "base": {
+            "$ref": "#/definitions/PRBranchInfo"
+          },
+          "body": {
+            "description": "The description body of the pull request",
+            "type": "string",
+            "x-go-name": "Body"
+          },
+          "changed_files": {
+            "description": "The number of files changed in the pull request",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "ChangedFiles"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "Closed"
+          },
+          "comments": {
+            "description": "The number of comments on the pull request",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Comments"
+          },
+          "content_version": {
+            "description": "The version of the pull request content for optimistic locking",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "ContentVersion"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "Created"
+          },
+          "deletions": {
+            "description": "The number of lines deleted in the pull request",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Deletions"
+          },
+          "diff_url": {
+            "description": "The URL to download the diff patch",
+            "type": "string",
+            "x-go-name": "DiffURL"
+          },
+          "draft": {
+            "description": "Whether the pull request is a draft",
+            "type": "boolean",
+            "x-go-name": "Draft"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "Deadline"
+          },
+          "head": {
+            "$ref": "#/definitions/PRBranchInfo"
+          },
+          "html_url": {
+            "description": "The HTML URL to view the pull request",
+            "type": "string",
+            "x-go-name": "HTMLURL"
+          },
+          "id": {
+            "description": "The unique identifier of the pull request",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "ID"
+          },
+          "is_locked": {
+            "description": "Whether the pull request conversation is locked",
+            "type": "boolean",
+            "x-go-name": "IsLocked"
+          },
+          "labels": {
+            "description": "The labels attached to the pull request",
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Label"
+            },
+            "x-go-name": "Labels"
+          },
+          "merge_base": {
+            "description": "The merge base commit SHA",
+            "type": "string",
+            "x-go-name": "MergeBase"
+          },
+          "merge_commit_sha": {
+            "description": "The SHA of the merge commit",
+            "type": "string",
+            "x-go-name": "MergedCommitID"
+          },
+          "mergeable": {
+            "description": "Whether the pull request can be merged",
+            "type": "boolean",
+            "x-go-name": "Mergeable"
+          },
+          "merged": {
+            "description": "Whether the pull request has been merged",
+            "type": "boolean",
+            "x-go-name": "HasMerged"
+          },
+          "merged_at": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "Merged"
+          },
+          "merged_by": {
+            "$ref": "#/definitions/User"
+          },
+          "milestone": {
+            "$ref": "#/definitions/Milestone"
+          },
+          "number": {
+            "description": "The pull request number",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Index"
+          },
+          "patch_url": {
+            "description": "The URL to download the patch file",
+            "type": "string",
+            "x-go-name": "PatchURL"
+          },
+          "pin_order": {
+            "description": "The pin order for the pull request",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "PinOrder"
+          },
+          "requested_reviewers": {
+            "description": "The users requested to review the pull request",
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/User"
+            },
+            "x-go-name": "RequestedReviewers"
+          },
+          "requested_reviewers_teams": {
+            "description": "The teams requested to review the pull request",
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Team"
+            },
+            "x-go-name": "RequestedReviewersTeams"
+          },
+          "review_comments": {
+            "description": "number of review comments made on the diff of a PR review (not including comments on commits or issues in a PR)",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "ReviewComments"
+          },
+          "state": {
+            "description": "The current state of the pull request",
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "x-go-enum-desc": "open StateOpen pr is opened\nclosed StateClosed pr is closed",
+            "x-go-name": "State"
+          },
+          "title": {
+            "description": "The title of the pull request",
+            "type": "string",
+            "x-go-name": "Title"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "Updated"
+          },
+          "url": {
+            "description": "The API URL of the pull request",
+            "type": "string",
+            "x-go-name": "URL"
+          },
+          "user": {
+            "$ref": "#/definitions/User"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "editPull": {
+        "description": "EditPullRequestOption options when modify pull request",
+        "type": "object",
+        "properties": {
+          "allow_maintainer_edit": {
+            "description": "Whether to allow maintainer edits",
+            "type": "boolean",
+            "x-go-name": "AllowMaintainerEdit"
+          },
+          "assignee": {
+            "description": "The new primary assignee username",
+            "type": "string",
+            "x-go-name": "Assignee"
+          },
+          "assignees": {
+            "description": "The new list of assignee usernames",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-go-name": "Assignees"
+          },
+          "base": {
+            "description": "The new base branch for the pull request",
+            "type": "string",
+            "x-go-name": "Base"
+          },
+          "body": {
+            "description": "The new description body for the pull request",
+            "type": "string",
+            "x-go-name": "Body"
+          },
+          "content_version": {
+            "description": "The current version of the pull request content to detect conflicts during editing",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "ContentVersion"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "Deadline"
+          },
+          "labels": {
+            "description": "The new list of label IDs for the pull request",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "x-go-name": "Labels"
+          },
+          "milestone": {
+            "description": "The new milestone ID for the pull request",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Milestone"
+          },
+          "state": {
+            "description": "The new state for the pull request",
+            "type": "string",
+            "x-go-name": "State"
+          },
+          "title": {
+            "description": "The new title for the pull request",
+            "type": "string",
+            "x-go-name": "Title"
+          },
+          "unset_due_date": {
+            "description": "Whether to remove the current deadline",
+            "type": "boolean",
+            "x-go-name": "RemoveDeadline"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "reviewerPaths": [
+        "/repos/{owner}/{repo}/assignees",
+        "/repos/{owner}/{repo}/issues/{index}/assignees",
+        "/repos/{owner}/{repo}/reviewers"
+      ],
+      "threadPaths": [
+        "/repos/{owner}/{repo}/pulls/comments/{id}/resolve",
+        "/repos/{owner}/{repo}/pulls/comments/{id}/unresolve",
+        "/repos/{owner}/{repo}/pulls/{index}/comments/{id}/replies",
+        "/repos/{owner}/{repo}/pulls/{index}/reviews/{id}/comments"
+      ]
+    },
+    "collectionShape": {
+      "usersArray": true,
+      "teamsArray": true,
+      "teamsNull": false
+    },
+    "addStatus": 201,
+    "removeStatus": 204,
+    "readOnlyWrite": 201,
+    "selfRequest": 422,
+    "readOnlyReviewer": 201,
+    "candidates": [
+      {
+        "id": 2,
+        "login": "sandbox-bob"
+      },
+      {
+        "id": 3,
+        "login": "sandbox-scanner"
+      },
+      {
+        "id": 1,
+        "login": "sandbox-alice"
+      }
+    ],
+    "outsiderRequest": 422,
+    "draftPreserved": {
+      "id": 4,
+      "state": "PENDING",
+      "commentsCount": 1
+    },
+    "draftSupport": {
+      "explicitDraftField": true,
+      "explicitDraftEdit": false,
+      "implemented": false
+    }
+  },
+  "portalOAuth": false
+}

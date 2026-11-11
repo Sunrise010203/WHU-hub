@@ -1,0 +1,16 @@
+{
+  "isolated": true,
+  "authentication": "fresh scoped PATs; real OAuth separate",
+  "checks": [
+    "batch contents preserves arbitrary binary bytes in one pinned commit",
+    "branch rename is native, default settings and deletion honor authorization",
+    "annotated tag deletes its own object namespace; REST If-Match is not a lease",
+    "personal repository transfers immediately into own organization with stable ID/history/issues"
+  ],
+  "observations": {
+    "tagDeleteWithMismatchedIfMatch": 204,
+    "branchDeleteWithMismatchedIfMatch": 204,
+    "organizationTransferStatus": 202
+  },
+  "complete": true
+}

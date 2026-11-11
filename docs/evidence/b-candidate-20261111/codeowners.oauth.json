@@ -1,0 +1,902 @@
+{
+  "isolated": true,
+  "realOAuth": true,
+  "checks": [
+    "real OAuth admin reads immutable CODEOWNERS text and precise native rule safeguards",
+    "enable/disable exactly one native option preserving status/review/push/signature safeguards",
+    "nonadmin/CSRF/unconfirmed/signature mutations and duplicate query are rejected",
+    "changed rule revision and overlapping rule reject writes without removing existing policies",
+    "lost PATCH receipt returns unknown once and read-only reconciliation proves actual flag",
+    "revocation/logout deny further access and all portal native writes contain only one field"
+  ],
+  "complete": true,
+  "traffic": [
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "PATCH",
+      "body": {
+        "block_on_codeowner_reviews": true
+      }
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "PATCH",
+      "body": {
+        "block_on_codeowner_reviews": false
+      }
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "PATCH",
+      "body": {
+        "block_on_codeowner_reviews": true
+      }
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/commits/532933c0f9557c337846de31d3f49e2031b327da",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/contents/.gitea",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/git/blobs/03865b843beae6d7b88b22720b1657a6f88d949c",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branch_protections",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/codeowner-protection-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/2",
+      "method": "GET"
+    }
+  ],
+  "receiptLoss": "injected after actual native PATCH; no automatic retry",
+  "productionDeployment": false
+}

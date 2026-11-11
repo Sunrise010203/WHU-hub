@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest, type FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { PagesSource, StaticDeployment, StaticSite } from '../shared/campus';
 import type { Repository } from '../shared/contracts';
@@ -7,7 +7,7 @@ import { campusBody, campusRepoId } from './campus-routes';
 import { missing, PortalError, validCommit, validPath, validRef, type Identity, type RepositoryAdapter } from './domain';
 import { GiteaAdapter } from './gitea';
 import { readStaticFiles, staticDirectory, staticPath } from './pages-files';
-import { PagesPublisher, publishableRepository } from './pages-service';
+import { PagesPublisher, PagesPublicAccess, publishableRepository, samePublicationOwner } from './pages-service';
 
 interface PagesConfig { origin: string; host: string; port: number }
 export function loadPagesConfig(env: NodeJS.ProcessEnv, portalOrigin: string, production: boolean): PagesConfig | null {
@@ -21,7 +21,7 @@ export function loadPagesConfig(env: NodeJS.ProcessEnv, portalOrigin: string, pr
   if ((env.MODE || 'demo') === 'demo' && !['127.0.0.1', 'localhost', '::1'].includes(host)) throw new Error('Demo Pages must bind to loopback');
   return { origin: url.origin, host, port };
 }
-export function createPagesApp(store: CampusStore, config: PagesConfig) {
+export function createPagesApp(store: CampusStore, config: PagesConfig, verify: (deployment: StaticDeployment) => Promise<void>) {
   const app = Fastify({ logger: false, bodyLimit: 1024 });
   app.addHook('onRequest', async (_request, reply) => {
     reply.header('Cache-Control', 'no-store').header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer')
@@ -29,11 +29,20 @@ export function createPagesApp(store: CampusStore, config: PagesConfig) {
       .header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
       .header('Content-Security-Policy', `sandbox allow-scripts; default-src 'none'; script-src ${config.origin} https: 'unsafe-inline' 'wasm-unsafe-eval'; style-src ${config.origin} https: 'unsafe-inline'; img-src ${config.origin} https: data: blob:; font-src ${config.origin} https: data:; connect-src ${config.origin} https:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
   });
+  const authorized = async (repo: number, reply: FastifyReply) => {
+    const active = store.active(repo), deployment = active && store.deployments(repo).find(d => d.id === active);
+    if (!deployment) { reply.code(404).type('text/plain').send('站点不存在。'); return null; }
+    try { await verify(deployment); }
+    catch (error) { reply.code(error instanceof PortalError && error.status === 404 ? 404 : 503).type('text/plain').send('站点已撤下或暂时无法核验公开资格。'); return null; }
+    return active;
+  };
   app.get<{ Params: { repo: string; '*': string } }>('/s/:repo/*', async (request, reply) => {
     const repo = Number(request.params.repo);
     if (!Number.isSafeInteger(repo) || repo <= 0) return reply.code(404).type('text/plain').send('站点不存在。');
     const path = request.params['*'];
     try { validPath(path.endsWith('/') ? path.slice(0, -1) : path); if (path.split('/').some(part => part.startsWith('.'))) throw missing(); } catch { return reply.code(404).type('text/plain').send('文件不存在。'); }
+    const active = await authorized(repo, reply); if (!active) return reply;
+    if (store.active(repo) !== active) return reply.code(503).type('text/plain').send('站点版本已变化，请重新访问。');
     const candidates = !path || path.endsWith('/') ? [`${path}index.html`] : [path, `${path}.html`];
     for (const candidate of candidates) {
       try { staticPath(candidate); } catch { continue; }
@@ -46,6 +55,10 @@ export function createPagesApp(store: CampusStore, config: PagesConfig) {
   });
   app.get<{ Params: { repo: string } }>('/s/:repo', async (request, reply) => {
     if (!/^[1-9]\d*$/.test(request.params.repo)) return reply.code(404).type('text/plain').send('站点不存在。');
+    const repo = Number(request.params.repo);
+    if (!Number.isSafeInteger(repo)) return reply.code(404).type('text/plain').send('站点不存在。');
+    const active = await authorized(repo, reply); if (!active) return reply;
+    if (store.active(repo) !== active) return reply.code(503).type('text/plain').send('站点版本已变化，请重新访问。');
     return reply.redirect(`/s/${request.params.repo}/`, 308);
   });
   app.setNotFoundHandler((_request, reply) => reply.code(404).type('text/plain').send('静态站点或文件不存在。'));
@@ -63,13 +76,14 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
   const automatic = !(adapter instanceof GiteaAdapter) || !!readToken;
   const reader = async (): Promise<Identity> => {
     if (!(adapter instanceof GiteaAdapter)) return { user: { id: 0, login: 'pages-reader', name: 'Pages' } };
-    if (!readToken) throw new PortalError(503, 'PAGES_READER_REQUIRED', '自动部署需要管理员配置专用只读账号 PAGES_READ_TOKEN（read:user、read:repository），不保存个人登录令牌。');
+    if (!readToken) throw new PortalError(503, 'PAGES_READER_REQUIRED', '公开托管及自动部署需要专用只读账号 PAGES_READ_TOKEN（read:user、read:repository），不保存个人登录令牌。');
     const identity: Identity = { user: { id: 0, login: '', name: 'Pages' }, accessToken: readToken };
-    const { data } = await adapter.request<{ id: number; login: string; is_admin: boolean }>('/api/v1/user', identity);
-    if (data.is_admin !== false || !Number.isSafeInteger(data.id) || typeof data.login !== 'string') throw new PortalError(503, 'PAGES_READER_REQUIRED', 'Pages 必须使用专用非站点管理员的只读账号。');
+    const { data } = await adapter.request<{ id: number; login: string; is_admin: boolean; active?: boolean; prohibit_login?: boolean }>('/api/v1/user', identity);
+    if (data.is_admin !== false || !Number.isSafeInteger(data.id) || data.id <= 0 || typeof data.login !== 'string' || !data.login || data.active === false || data.prohibit_login === true) throw new PortalError(503, 'PAGES_READER_REQUIRED', 'Pages 必须使用有效的专用非站点管理员只读账号。');
     identity.user = { id: data.id, login: data.login, name: 'Pages' }; return identity;
   };
   const publisher = new PagesPublisher(adapter, store, reader); publisher.recover();
+  const publicAccess = new PagesPublicAccess(adapter, store, reader, options.env.MAINTENANCE_MODE === 'true');
   let timer: ReturnType<typeof setInterval> | undefined, polling: Promise<void> | undefined;
   if (config && automatic && options.env.MAINTENANCE_MODE !== 'true') {
     app.addHook('onReady', async () => {
@@ -79,7 +93,7 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
   }
   app.addHook('onClose', async () => { clearInterval(timer); await polling; await publisher.close(); });
   if (config) {
-    const pages = createPagesApp(store, config);
+    const pages = createPagesApp(store, config, deployment => publicAccess.verify(deployment));
     app.addHook('onClose', async () => pages.close());
     if (options.listen !== false) app.addHook('onReady', async () => { await pages.listen({ host: config.host, port: config.port }); });
   }
@@ -95,7 +109,7 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
     if (body.confirmPublic !== true || body.expectedActiveId !== null && (typeof body.expectedActiveId !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.expectedActiveId))) throw new PortalError(400, 'PUBLIC_CONFIRM_REQUIRED', '请确认公开范围及当前发布版本。');
     return body.expectedActiveId as string | null;
   };
-  app.get('/api/portal/v1/sites/status', async request => { await options.requireUser(request); return config ? { configured: true, origin: config.origin, automatic, pollSeconds: 30, maintenance: options.env.MAINTENANCE_MODE === 'true' } : { configured: false }; });
+  app.get('/api/portal/v1/sites/status', async request => { await options.requireUser(request); return config ? { configured: true, origin: config.origin, automatic, pollSeconds: 30, maintenance: options.env.MAINTENANCE_MODE === 'true', publicVerification: 'per-request', readerConfigured: automatic } : { configured: false }; });
   app.get<{ Params: { id: string } }>('/api/portal/v1/sites/:id', async request => {
     const id = campusRepoId(Number(request.params.id)); await manage(request, id); return site(id);
   });
@@ -105,11 +119,12 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
     const body = campusBody(request.body, ['commitSha', 'directory', 'confirmPublic', 'expectedActiveId']), previous = expected(body);
     if (store.active(id) !== previous) throw new PortalError(409, 'SITE_CHANGED', '站点状态已变化，请刷新后重新确认。');
     const commitSha = validCommit(body.commitSha), directory = staticDirectory(body.directory);
+    await reader();
     store.pauseSource(id);
     const { files, bytes } = await readStaticFiles(adapter, identity, id, commitSha, directory);
     const final = await manage(request, id, true);
-    if (identity.user.id !== final.identity.user.id || repo.owner !== final.repo.owner || repo.name !== final.repo.name) throw missing();
-    const value: StaticDeployment = { id: randomUUID(), repositoryId: id, repositoryName: `${repo.owner}/${repo.name}`, commitSha, directory, createdAt: new Date().toISOString(), fileCount: files.length, bytes };
+    if (identity.user.id !== final.identity.user.id || repo.ownerId !== final.repo.ownerId || repo.owner !== final.repo.owner || repo.name !== final.repo.name) throw missing();
+    const value: StaticDeployment = { id: randomUUID(), repositoryId: id, repositoryName: `${repo.owner}/${repo.name}`, repositoryOwnerId: final.repo.ownerId ?? null, commitSha, directory, createdAt: new Date().toISOString(), fileCount: files.length, bytes };
     store.publish(value, files, previous); return reply.code(201).send(site(id));
   });
   app.post<{ Params: { id: string } }>('/api/portal/v1/sites/:id/activate', async request => {
@@ -117,7 +132,14 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
     const id = campusRepoId(Number(request.params.id)), body = campusBody(request.body, ['activeId', 'expectedActiveId', 'confirmPublic']);
     const previous = expected(body);
     if (body.activeId !== null && (typeof body.activeId !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.activeId))) throw new PortalError(400, 'INVALID_DEPLOYMENT', '发布版本无效。');
-    await manage(request, id, body.activeId !== null);
+    const { identity, repo } = await manage(request, id, body.activeId !== null);
+    if (body.activeId !== null) {
+      const deployment = store.deployments(id).find(d => d.id === body.activeId); if (!deployment) throw missing();
+      samePublicationOwner(deployment, repo, adapter instanceof GiteaAdapter);
+      await publicAccess.verify(deployment);
+      const final = await manage(request, id, true);
+      if (identity.user.id !== final.identity.user.id || repo.ownerId !== final.repo.ownerId || repo.owner !== final.repo.owner || repo.name !== final.repo.name) throw missing();
+    }
     store.activate(id, body.activeId as string | null, previous); store.pauseSource(id); return site(id);
   });
   app.put<{ Params: { id: string } }>('/api/portal/v1/sites/:id/source', async request => {

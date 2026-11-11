@@ -11,6 +11,8 @@ import { pagesRoutes } from './pages';
 import { PortalError } from './domain';
 
 const origin = 'http://127.0.0.1:4180', env = { MODE: 'demo', NODE_ENV: 'test', PAGES_ORIGIN: 'http://127.0.0.1:4182' };
+// Routing/header-only fixtures inject an explicit permit; production always injects PagesPublicAccess.
+const allowFictionalPublication = async () => {};
 async function login(app: Awaited<ReturnType<typeof createApp>>, user = 'lin') {
   const anon = await app.inject('/api/portal/v1/me');
   const r = await app.inject({ method: 'POST', url: '/auth/demo', headers: { cookie: String(anon.headers['set-cookie']).split(';')[0], origin, 'x-csrf-token': anon.json().csrfToken }, payload: { login: user } });
@@ -50,7 +52,7 @@ test('pages: publish fixed static folder, isolated serving, rollback, unpublish 
 
 test('pages: static listener never serves portal/API/cookies and sends sandbox/no-store on HTML and missing files', async t => {
   const store = new CampusStore(), config = loadPagesConfig(env, origin, false)!;
-  const app = createPagesApp(store, config); t.after(async () => { await app.close(); store.close(); });
+  const app = createPagesApp(store, config, allowFictionalPublication); t.after(async () => { await app.close(); store.close(); });
   store.publish({ id: 'v1', repositoryId: 1, repositoryName: 'lin/site', commitSha: '1'.repeat(40), directory: 'site', createdAt: new Date().toISOString(), fileCount: 2, bytes: 100 }, [
     { path: 'index.html', mime: 'text/html; charset=utf-8', bytes: Buffer.from('<h1>My site</h1><script>window.test=true</script>') },
     { path: 'main.js', mime: 'text/javascript; charset=utf-8', bytes: Buffer.from('export const x=1;') }
@@ -125,7 +127,7 @@ test('pages: branch source requires admin/CSRF/consent and current revision; fai
 });
 
 test('pages: clean URLs, directory redirects, custom 404 and JSON/HTTPS-compatible sandbox headers', async t => {
-  const store = new CampusStore(), app = createPagesApp(store, loadPagesConfig(env, origin, false)!);
+  const store = new CampusStore(), app = createPagesApp(store, loadPagesConfig(env, origin, false)!, allowFictionalPublication);
   t.after(async () => { await app.close(); store.close(); });
   const files = ['index.html', 'about.html', 'guide/index.html', '404.html', 'data.json'].map(path => ({ path, mime: path.endsWith('.json') ? 'application/json' : 'text/html', bytes: Buffer.from(path) }));
   store.publish({ id: 'clean', repositoryId: 1, repositoryName: 'lin/site', commitSha: '1'.repeat(40), directory: '', createdAt: '', fileCount: 5, bytes: 50 }, files, null);
@@ -148,13 +150,15 @@ test('pages: real automatic deployment requires a dedicated non-admin reader, ne
       const path = new URL(String(url)).pathname;
       if (path.endsWith('/topics')) return Response.json({ topics: [] });
       if (path.endsWith('/user')) return Response.json({ id: 99, login: 'unsafe-admin', is_admin: true });
-      return Response.json({ id: 1, owner: { id: 1, login: 'lin' }, name: 'site', private: false, default_branch: 'main', permissions: { pull: true, push: true, admin: true } });
+      return Response.json({ id: 1, owner: { id: 1, login: 'lin' }, name: 'site', private: false, archived: false, default_branch: 'main', permissions: { pull: true, push: true, admin: true } });
     });
     app.setErrorHandler((error, _request, reply) => reply.code(error instanceof PortalError ? error.status : 500).send({ message: error instanceof Error ? error.message : 'Request failed' }));
     await pagesRoutes(app, adapter, store, { env: { ...env, MODE: 'gitea', PAGES_READ_TOKEN: readToken }, portalOrigin: origin, production: false, listen: false, requireUser: async () => owner, access: async () => ({ identity: owner, repo: await adapter.repo(owner, 1) }) });
     try {
       const response = await app.inject({ method: 'PUT', url: '/api/portal/v1/sites/1/source', payload: { branch: 'main', directory: 'site', expectedRevision: null, confirmPublic: true } });
       assert.equal(response.statusCode, 503, response.body); assert.equal(store.source(1), null); assert.equal(store.active(1), null);
+      const manual = await app.inject({ method: 'POST', url: '/api/portal/v1/sites/1/deployments', payload: { commitSha: 'a'.repeat(40), directory: 'site', expectedActiveId: null, confirmPublic: true } });
+      assert.equal(manual.statusCode, 503, manual.body); assert.equal(store.active(1), null);
       assert.ok(!response.body.includes(owner.accessToken)); assert.ok(!readToken || !response.body.includes(readToken));
     } finally { await app.close(); store.close(); }
   }

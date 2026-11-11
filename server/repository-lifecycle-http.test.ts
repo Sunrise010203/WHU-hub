@@ -18,6 +18,9 @@ async function fixture(overrides: NodeJS.ProcessEnv = {}) {
     if (p === '/login/oauth/access_token') return Response.json({ access_token: 'ephemeral-test-token', expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
     assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer ephemeral-test-token');
     if (p === '/api/v1/user') return Response.json({ id: 1, login: 'alice', full_name: 'Alice' });
+    if (p === '/api/v1/orgs/lab') return Response.json({ id: 9, name: 'lab' });
+    if (p.endsWith('/orgs/lab/permissions')) return Response.json({ is_owner: true });
+    if (p.endsWith('/transfer') && init?.method === 'POST') { patches++; repo.owner = { id: 9, login: 'lab' }; return Response.json(repo, { status: 202 }); }
     if (p === '/api/v1/repositories/3') { await hook?.('read'); return Response.json(repo); }
     if (p === '/api/v1/repos/alice/repo' && init?.method === 'PATCH') { patches++; Object.assign(repo, JSON.parse(String(init.body))); await hook?.('reply'); return Response.json(repo); }
     return new Response(null, { status: 404 });
@@ -29,6 +32,16 @@ async function fixture(overrides: NodeJS.ProcessEnv = {}) {
   const input = () => ({ operationId: randomUUID(), owner: 'alice', name: 'repo', expectedTemplate: false, template: true, confirm: true });
   return { app, repo, headers, input, patches: () => patches, hook: (next: typeof hook) => { hook = next; } };
 }
+test('organization transfer HTTP requires independent flag, CSRF, strict visibility/identity and returns a queryable operation', async t => {
+  const url = '/api/portal/v1/repos/3/transfer-organization', payload = { operationId: randomUUID(), owner: 'alice', name: 'repo', organization: 'lab', organizationId: 9, expectedPrivate: true, confirm: true };
+  const disabled = await fixture(); t.after(() => disabled.app.close()); assert.equal((await disabled.app.inject({ method: 'POST', url, headers: disabled.headers, payload })).statusCode, 503);
+  const f = await fixture({ WEB_ORGANIZATION_TRANSFER_ENABLED: 'true' }); t.after(() => f.app.close());
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { ...f.headers, 'x-csrf-token': 'bad' }, payload })).statusCode, 403);
+  assert.equal((await f.app.inject({ method: 'POST', url: url + '?force=true', headers: f.headers, payload })).statusCode, 400);
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: f.headers, payload: { ...payload, operationId: randomUUID(), expectedPrivate: false } })).statusCode, 409);
+  const result = await f.app.inject({ method: 'POST', url, headers: f.headers, payload }); assert.equal(result.statusCode, 200, result.body); assert.equal(result.json().kind, 'transfer-organization'); assert.equal(f.patches(), 1);
+  assert.equal((await f.app.inject({ url: '/api/portal/v1/repository-operations/' + payload.operationId, headers: f.headers })).json().state, 'completed');
+});
 
 test('lifecycle routes enforce login, strict ID/query/body budget, Origin/CSRF and no-store', async t => {
   const f = await fixture(); t.after(() => f.app.close());

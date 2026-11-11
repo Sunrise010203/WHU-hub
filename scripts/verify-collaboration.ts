@@ -46,6 +46,19 @@ import { verifyNotificationCapabilities, NOTIFICATION_PROBE_SCOPES } from './ver
 import { verifyOrganizationCapabilities } from './verify-organization-capabilities';
 import { verifyCampus } from './verify-campus';
 import { verifyManagement, MANAGEMENT_PROBE_SCOPES } from './verify-management';
+import { verifyAccountCapabilities } from './verify-account-capabilities';
+import { verifyAccountPortal } from './verify-account-portal';
+import { verifyVersionLifecycle } from './verify-version-lifecycle';
+import { verifyVersionPortal } from './verify-version-portal';
+import { verifyForkAncestry } from './verify-fork-ancestry';
+import { verifyForkAncestryPortal } from './verify-fork-ancestry-portal';
+import { verifyPrReviewerRequests } from './verify-pr-reviewer-requests';
+import { verifyPrReviewerPortal } from './verify-pr-reviewer-portal';
+import { verifyPrReviewThreads } from './verify-pr-review-threads';
+import { verifyPrReviewCommentsPortal } from './verify-pr-review-comments-portal';
+import { verifyAdvancedProtection } from './verify-advanced-protection';
+import { verifyCodeownerProtectionPortal } from './verify-codeowner-protection-portal';
+import { verifyPagesEligibility } from './verify-pages-eligibility';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dualModeOnly = process.argv.includes('--dual-mode-portal');
@@ -77,7 +90,7 @@ function cli(args: string[]) {
 }
 cli(['migrate']);
 const passwords = new Map<string, string>();
-for (const login of ['sandbox-alice', 'sandbox-bob', 'sandbox-scanner', ...((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? ['sandbox-org-provisioner'] : [])]) {
+for (const login of ['sandbox-alice', 'sandbox-bob', 'sandbox-scanner', ...((process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--pr-reviewer-requests-portal')) ? ['sandbox-reviewer-outsider'] : []), ...((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? ['sandbox-org-provisioner'] : [])]) {
   const password = randomBytes(24).toString('base64url') + 'Aa1!'; passwords.set(login, password);
   cli(['admin', 'user', 'create', '--username', login, '--password', password, '--email', `${login}@example.invalid`, '--must-change-password=false']);
 }
@@ -97,7 +110,31 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
-  if (process.argv.includes('--management-gate') || process.argv.includes('--management-portal')) {
+  if (process.argv.includes('--pages-eligibility-portal')) {
+    const pagesReader = identity('sandbox-scanner', ['read:user', 'read:repository'], 'isolated-pages-public-readonly');
+    report.push(await verifyPagesEligibility(adapter, alice, bob, pagesReader, passwords, work));
+  } else if (process.argv.includes('--advanced-protection-gate') || process.argv.includes('--codeowner-protection-portal')) {
+    scanner.user = await adapter.currentUser(scanner); report.push(await verifyAdvancedProtection(adapter, service, alice, bob, scanner, work));
+    if (process.argv.includes('--codeowner-protection-portal')) report.push(await verifyCodeownerProtectionPortal(adapter, service, alice, bob, scanner, passwords, work));
+  } else if (process.argv.includes('--pr-review-threads-gate') || process.argv.includes('--pr-review-comments-portal')) {
+    scanner.user = await adapter.currentUser(scanner); report.push(await verifyPrReviewThreads(adapter, service, alice, bob, scanner, work));
+    if (process.argv.includes('--pr-review-comments-portal')) report.push(await verifyPrReviewCommentsPortal(adapter, service, alice, bob, scanner, passwords, work));
+  } else if (process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--pr-reviewer-requests-portal')) {
+    scanner.user = await adapter.currentUser(scanner); const outsider = identity('sandbox-reviewer-outsider'); outsider.user = await adapter.currentUser(outsider);
+    report.push(await verifyPrReviewerRequests(adapter, service, alice, bob, scanner, outsider, work));
+    if (process.argv.includes('--pr-reviewer-requests-portal')) report.push(await verifyPrReviewerPortal(adapter, service, alice, bob, scanner, passwords, work));
+  } else if (process.argv.includes('--fork-ancestry-gate') || process.argv.includes('--fork-ancestry-portal')) {
+    report.push(await verifyForkAncestry(adapter, service, alice, bob, work));
+    if (process.argv.includes('--fork-ancestry-portal')) { scanner.user = await adapter.currentUser(scanner); report.push(await verifyForkAncestryPortal(adapter, service, alice, bob, scanner, passwords, work)); }
+  } else if (process.argv.includes('--version-lifecycle-gate') || process.argv.includes('--version-lifecycle-portal')) {
+    const provisioner = identity(alice.user.login, ['write:user', 'write:repository', 'write:issue', 'write:organization'], 'version-provisioner');
+    report.push(await verifyVersionLifecycle(adapter, service, alice, bob, provisioner, work));
+    if (process.argv.includes('--version-lifecycle-portal')) report.push(await verifyVersionPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--account-gate') || process.argv.includes('--account-portal')) {
+    const reader = identity(alice.user.login, ['read:user'], 'account-readonly-gate'); reader.user = await adapter.currentUser(reader);
+    report.push(await verifyAccountCapabilities(adapter, alice, bob, reader, work, git));
+    if (process.argv.includes('--account-portal')) report.push(await verifyAccountPortal(adapter, alice, bob, passwords, work, git));
+  } else if (process.argv.includes('--management-gate') || process.argv.includes('--management-portal')) {
     const owner = identity(alice.user.login, MANAGEMENT_PROBE_SCOPES, 'isolated-management-writer'); owner.user = await adapter.currentUser(owner); owner.oauthScopes = MANAGEMENT_PROBE_SCOPES;
     const member = identity(bob.user.login, MANAGEMENT_PROBE_SCOPES, 'isolated-management-writer'); member.user = await adapter.currentUser(member); member.oauthScopes = MANAGEMENT_PROBE_SCOPES;
     report.push(await verifyManagement(adapter, owner, member, passwords, work, process.argv.includes('--management-portal')));
@@ -382,9 +419,9 @@ try {
     if (child.exitCode === null) { const ended = new Promise<void>(resolve => child.once('exit', () => resolve())); child.kill(); await ended; }
     report.push(await verifyRepositoryLifecycleRecovery(work, exe, childEnv, origin, alice, bob));
   }
-  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: forkDiffOnly ? 'FORK_DIFF_REAL_PORTAL_OAUTH' : process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
+  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--pages-eligibility-portal') ? 'PAGES_PUBLIC_ELIGIBILITY_REAL_OAUTH_NATIVE_HTTP' : process.argv.includes('--codeowner-protection-portal') ? 'CODEOWNER_PROTECTION_NATIVE_AND_REAL_OAUTH_SIGNATURE_NOT_GO' : process.argv.includes('--advanced-protection-gate') ? 'ADVANCED_PROTECTION_NATIVE_GATE_ONLY' : process.argv.includes('--pr-review-comments-portal') ? 'PR_SUBMITTED_COMMENTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-review-threads-gate') ? 'PR_SUBMITTED_COMMENTS_NATIVE_GATE_ONLY' : process.argv.includes('--pr-reviewer-requests-portal') ? 'PR_REVIEWER_REQUESTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-reviewer-requests-gate') ? 'PR_REVIEWER_REQUESTS_NATIVE_ONLY' : process.argv.includes('--fork-ancestry-portal') ? 'FORK_ANCESTRY_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--fork-ancestry-gate') ? 'FORK_ANCESTRY_NATIVE_GATE_ONLY' : process.argv.includes('--version-lifecycle-portal') ? 'VERSION_LIFECYCLE_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--version-lifecycle-gate') ? 'VERSION_LIFECYCLE_NATIVE_ONLY' : process.argv.includes('--account-portal') ? 'ACCOUNT_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--account-gate') ? 'ACCOUNT_NATIVE_GATE_ONLY' : forkDiffOnly ? 'FORK_DIFF_REAL_PORTAL_OAUTH' : process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
   if (gitLeaseOnly) console.log('Git lease gate only: inspect GO/NO_GO in git-lease-capabilities.json; not product acceptance.');
-  console.log(((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
+  console.log((process.argv.includes('--advanced-protection-gate') || process.argv.includes('--pr-review-threads-gate') || process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--fork-ancestry-gate') || process.argv.includes('--version-lifecycle-gate') || process.argv.includes('--account-gate') || (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
 } finally {
   // Only the child created above is stopped. Existing portal/Gitea processes are untouched.
   child.kill();

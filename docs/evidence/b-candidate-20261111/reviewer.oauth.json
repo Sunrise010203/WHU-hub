@@ -1,0 +1,1437 @@
+{
+  "isolated": true,
+  "realOAuth": true,
+  "checks": [
+    "real OAuth reads private requested/candidate collections, no approval or draft body",
+    "same-repository add/remove, exact account and stale revision without submitting existing draft",
+    "portal write permission, CSRF, exact fields and explicit nonAtomic boundaries",
+    "cross-Fork upstream owner needs source grant; request/remove on exact target PR",
+    "injected lost reply is unknown; read-only reconciliation finds one actual request, no resend",
+    "native review submissions remain absent; revocation/logout deny subsequent reads and writes"
+  ],
+  "complete": true,
+  "traffic": [
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/reviewers",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/reviewers",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1/requested_reviewers",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1/requested_reviewers",
+      "method": "DELETE"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/reviewers",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/reviewers",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2/requested_reviewers",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2/requested_reviewers",
+      "method": "DELETE"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/reviewer-portal-fork/git/commits/59077ef210aa2b64070ceb0306f858b10ac8ca11",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/reviewers",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1/requested_reviewers",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/6ae1e8508266d0d02ced441798df29205ea7d151",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/reviewer-portal/git/commits/89d9439da2cd250fe8a0c6c839bc624b74aaf640",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    }
+  ],
+  "receiptLoss": "injected after actual native response; no automatic retry",
+  "productionDeployment": false
+}

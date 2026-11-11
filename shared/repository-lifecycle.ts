@@ -1,5 +1,5 @@
 /** Native repository lifecycle. Ordinary delete is explicitly recoverable portal deletion. */
-export type RepositoryLifecycleKind = 'import' | 'generate' | 'template' | 'transfer' | 'accept' | 'reject' | 'recycle' | 'restore' | 'purge';
+export type RepositoryLifecycleKind = 'import' | 'generate' | 'template' | 'transfer' | 'transfer-organization' | 'accept' | 'reject' | 'recycle' | 'restore' | 'purge';
 export interface RepositoryOperation {
   operationId: string;
   kind: RepositoryLifecycleKind;

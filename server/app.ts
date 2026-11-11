@@ -27,7 +27,11 @@ import { repositoryLifecycleRoutes } from './repository-lifecycle-routes';
 import { refRoutes } from './ref-routes';
 import { forkRoutes } from './fork-routes';
 import { forkDiffRoutes } from './fork-diff-routes';
+import { forkSyncPreviewRoutes } from './fork-sync-preview-routes';
 import { forkReviewRoutes } from './fork-review-routes';
+import { prReviewerRequestRoutes } from './pr-reviewer-request-routes';
+import { prReviewCommentRoutes } from './pr-review-comment-routes';
+import { advancedProtectionRoutes } from './advanced-protection-routes';
 import { issueMetadataRoutes } from './issue-metadata-routes';
 import { subscriptionRoutes } from './subscription-routes';
 import { releaseRoutes } from './release-routes';
@@ -37,6 +41,9 @@ import { organizationRoutes } from './organization-routes';
 import { organizationReadFlag } from './organizations';
 import { managementFlags, loginScopes } from './management-auth';
 import { organizationManagementRoutes } from './organization-management-routes';
+import { accountFlags } from './account';
+import { accountRoutes } from './account-routes';
+import { accountSessionRoutes, type AccountSessionRecord } from './account-session-routes';
 import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
@@ -68,7 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return { mode: mode as Config['mode'], host, port, portalOrigin, giteaUrl: mode === 'gitea' ? giteaUrl : '', clientId: env.GITEA_CLIENT_ID || '', clientSecret: env.GITEA_CLIENT_SECRET || '', production };
 }
-interface Session { id: string; csrf: string; expiresAt: number; identity?: Identity; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[] } }
+interface Session extends AccountSessionRecord { csrf: string; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[] } }
 interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; securityFetch?: typeof fetch; verifierFetch?: typeof fetch; staticRoot?: string | false; pagesListen?: boolean }
 const sessionTTL = 8 * 60 * 60 * 1000;
 const token = () => randomBytes(32).toString('base64url');
@@ -84,6 +91,7 @@ export async function createApp(options: AppOptions = {}) {
   const notificationsEnabled = notificationFlag(options.env ?? process.env);
   const organizationReadEnabled = organizationReadFlag(options.env ?? process.env);
   const writeCapabilities = managementFlags(options.env ?? process.env);
+  const accountCapabilities = accountFlags(options.env ?? process.env);
   const aiConfig = loadAiConfig(options.env ?? process.env);
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false, requestTimeout: 30_000 });
   const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
@@ -98,7 +106,7 @@ export async function createApp(options: AppOptions = {}) {
   const setCookie = (reply: FastifyReply, session: Session) => reply.setCookie(cookieName, session.id, { httpOnly: true, secure: config.production || config.portalOrigin.startsWith('https:'), sameSite: 'lax', path: '/', maxAge: sessionTTL / 1000 });
   const newSession = (reply: FastifyReply, identity?: Identity) => {
     if (sessions.size >= 20_000) throw new PortalError(503, 'SESSION_CAPACITY', '当前登录人数较多，请稍后重试。');
-    const session: Session = { id: token(), csrf: token(), expiresAt: Date.now() + sessionTTL, identity };
+    const session: Session = { id: token(), managementId: randomBytes(24).toString('base64url'), createdAt: Date.now(), csrf: token(), expiresAt: Date.now() + sessionTTL, identity };
     sessions.set(session.id, session); setCookie(reply, session); return session;
   };
   const rotate = (request: FastifyRequest, reply: FastifyReply, identity?: Identity) => {
@@ -110,8 +118,14 @@ export async function createApp(options: AppOptions = {}) {
   const requireUser = async (request: FastifyRequest): Promise<Identity> => {
     const session = sessionFor(request);
     if (!session.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再访问项目。');
-    try { session.identity.user = await adapter.currentUser(session.identity); return session.identity; }
-    catch (error) { if (error instanceof PortalError && error.status === 401) session.identity = undefined; throw error; }
+    const identity = session.identity, id = identity.user.id, login = identity.user.login;
+    const active = () => sessions.get(session.id) === session && session.identity === identity && session.expiresAt > Date.now();
+    try {
+      if (!active()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      const user = await adapter.currentUser(identity);
+      if (!active() || user.id !== id || user.login !== login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      identity.user = user; return identity;
+    } catch (error) { if (error instanceof PortalError && error.status === 401 && session.identity === identity) session.identity = undefined; throw error; }
   };
   const currentUser = async (request: FastifyRequest) => {
     const identity = await requireUser(request), session = sessionFor(request);
@@ -146,7 +160,7 @@ export async function createApp(options: AppOptions = {}) {
   app.get('/api/portal/v1/me', async request => {
     const session = sessionFor(request);
     if (session.identity) {
-      try { session.identity.user = await adapter.currentUser(session.identity); }
+      try { await requireUser(request); }
       catch (error) { if (error instanceof PortalError && error.status === 401) session.identity = undefined; else throw error; }
     }
     return me(session);
@@ -242,6 +256,9 @@ export async function createApp(options: AppOptions = {}) {
     return { identity, repo };
   };
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
+  const accountAudit = (event: string, actor: number, detail: string) => security.store.audit(0, event, String(actor), '', null, detail);
+  accountRoutes(app, adapter, { flags: accountCapabilities, current: currentUser, audit: accountAudit });
+  accountSessionRoutes(app, { supported: adapter instanceof GiteaAdapter, flags: accountCapabilities, sessions, session: sessionFor, current: currentUser, audit: accountAudit });
   repositoryLifecycleRoutes(app, adapter, { env: options.env ?? process.env, current: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
@@ -267,7 +284,14 @@ export async function createApp(options: AppOptions = {}) {
   forkRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
   forkDiffRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
+  forkSyncPreviewRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
   forkReviewRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
+  prReviewerRequestRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, head, detail) => security.store.audit(repo, event, String(actor), head, null, detail) });
+  prReviewCommentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, head, detail) => security.store.audit(repo, event, String(actor), head, null, detail) });
+  advancedProtectionRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, head, detail) => security.store.audit(repo, event, String(actor), head, null, detail) });
   forkMergeRoutes(app, adapter, { enabled: writeCapabilities.forkMerge, current: currentUser, access: securityAccess, guard: security.guard,
     audit: (repo, actor, detail) => security.store.audit(repo, 'fork.merged', String(actor), '', null, detail) });
   issueMetadataRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,

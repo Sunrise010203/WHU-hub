@@ -1,0 +1,533 @@
+{
+  "isolated": true,
+  "realOAuth": true,
+  "complete": true,
+  "checks": [
+    "native private foreign objects and files absent before preview; both reader grants are read-only",
+    "all four graph states through exact real OAuth; no owner/write requirement",
+    "upstream ownership does not grant private Fork access; explicit grant works",
+    "no compare/import/write, no PR or ref changes and foreign objects still unavailable",
+    "same-tree different history remains ahead and stale branch/query input is rejected",
+    "revocation and logout deny reads; source revocation leaves no upstream copy"
+  ],
+  "repositoryTraffic": [
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/baseline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/baseline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/f2f3137fa063f3265b34e5a6884db08f6cf884c2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/baseline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/1d318f3220e98d643c688fa0d30aff911f34cc47"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/baseline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/f2f3137fa063f3265b34e5a6884db08f6cf884c2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/1d318f3220e98d643c688fa0d30aff911f34cc47"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/f2f3137fa063f3265b34e5a6884db08f6cf884c2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/1d318f3220e98d643c688fa0d30aff911f34cc47"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/f2f3137fa063f3265b34e5a6884db08f6cf884c2"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/1d318f3220e98d643c688fa0d30aff911f34cc47"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/baseline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/a092dd386daef983fcfeba5ec87b6d1c840330ac"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/1d318f3220e98d643c688fa0d30aff911f34cc47"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/git/commits/12ac2e62846cdc849d1947a1bf74d62c38ab3512"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/baseline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/ancestry-portal-upstream/branches/main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-bob/ancestry-portal-fork/branches/topic%2F%E8%AE%BE%E8%AE%A1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/4"
+    }
+  ],
+  "syncWrites": false,
+  "productionDeployment": false
+}

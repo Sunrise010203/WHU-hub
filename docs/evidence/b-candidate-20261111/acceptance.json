@@ -1,0 +1,51 @@
+{
+  "version": "B-candidate-20261111",
+  "verifiedAt": "2026-11-11T07:50:18.617Z",
+  "status": "READY_FOR_A_INTEGRATION_REVIEW_NOT_PRODUCTION",
+  "base": "5ca8638cab18e066b8a6752b266d9da80f218c64",
+  "candidateTree": "dc6f3075f6aa9577cefedec0275bfce641e8385c",
+  "committed": false,
+  "pushed": false,
+  "deployed": false,
+  "fromExportedArchive": true,
+  "cleanDependencyInstall": "npm ci --ignore-scripts; no original node_modules junction",
+  "node": "v26.10.0",
+  "sourceFiles": 593,
+  "patchAppliedToFreshBase": true,
+  "patchedFilesIdenticalToSource": true,
+  "serverTests": 695,
+  "build": "passed",
+  "browser": {
+    "passed": 200,
+    "unexpected": 0,
+    "flaky": 0,
+    "durationMs": 210637.742
+  },
+  "campus": {
+    "passed": 7,
+    "startedAfterMainBrowserExit": true
+  },
+  "codeowners": {
+    "realOAuthGroups": 6,
+    "nativeDecision": "GO_CODEOWNER_CONFIGURATION_ONLY",
+    "signatureWrite": "NO_GO"
+  },
+  "otherNativeEvidence": "Historical per-feature reports bundled with their original dates; not a new full UI business-loop acceptance",
+  "audit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 3,
+    "high": 0,
+    "critical": 0,
+    "total": 3
+  },
+  "risks": [
+    "3 moderate dependency advisories remain in existing lockfile; no forced upgrades",
+    "No new combined real two-role UI business-loop acceptance",
+    "Most new APIs have no new UI yet",
+    "Actual Fork sync, draft review isolation, Release extensions and reliable notification delivery remain B work",
+    "C independent environment/proxy/storage/protocol/security acceptance pending"
+  ],
+  "fullBComplete": false,
+  "nextBatch": "Measure workspace aggregation/permission amplification without caching authorization"
+}
