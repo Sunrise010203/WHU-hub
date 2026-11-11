@@ -1,0 +1,19 @@
+{
+  "isolated": true,
+  "nativeVersion": "28.2.0",
+  "authentication": "fresh scoped fixture PAT; real OAuth verified separately",
+  "checks": [
+    "write:user changes only own settings; read:user write rejected",
+    "SSH creation/list/deletion and other-user/read-scope denial; read_only behavior recorded separately",
+    "GPG public-key import/list/delete without private-key export; foreign deletion has no effect",
+    "PAT Bearer and native MFA/session REST availability recorded; real OAuth is a separate portal check"
+  ],
+  "sshReadOnlyHonored": false,
+  "gpgImportStatus": 201,
+  "gpgForeignDeleteStatus": 204,
+  "patBearerListStatus": 401,
+  "patBearerCreateStatus": 401,
+  "patBearerGo": false,
+  "mfaSessionRestPaths": [],
+  "completed": true
+}

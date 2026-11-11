@@ -55,6 +55,7 @@ export function repositoryLifecycleRoutes(app: FastifyInstance, adapter: GiteaAd
   route('POST', 'repos/:id/template', (r, s, c) => s.setTemplate(id(r), r.body, c));
   route('POST', 'repos/:id/generate', (r, s, c) => s.generate(id(r), r.body, c));
   route('POST', 'repos/:id/transfer', (r, s, c) => s.transfer(id(r), r.body, c));
+  route('POST', 'repos/:id/transfer-organization', (r, s, c) => s.transferOrganization(id(r), r.body, c));
   for (const decision of ['accept', 'reject'] as const) route('POST', `repos/:id/transfer/${decision}`, (r, s, c) => s.decide(id(r), decision, r.body, c));
   route('POST', 'repos/:id/recycle', (r, s, c) => s.recycle(id(r), r.body, c));
   route('GET', 'repository-recycle-bin', (r, s, c) => s.bin(c, Number((r.query as { page?: string }).page || 1)), true);

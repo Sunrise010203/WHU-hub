@@ -3,6 +3,7 @@ import type { RepositoryLifecycleKind, RepositoryLifecycleState, RepositoryOpera
 import { missing, PortalError, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { RepositoryLifecycleStore, type BinRecord, type LifecycleRecord } from './repository-lifecycle-store';
+import { requireManagementGrant } from './management-auth';
 
 type Current = () => Promise<Identity>;
 type Audit = (event: string, repo: number, actor: number, detail: string) => void;
@@ -10,7 +11,7 @@ interface NativeRepo {
   id: number; name: string; owner: { id: number; login: string }; private: boolean; archived: boolean; template: boolean; description?: string;
   permissions?: { pull?: boolean; admin?: boolean }; repo_transfer?: { recipient: { id: number; login: string } } | null;
 }
-export interface LifecycleConfig { enabled: boolean; importEnabled: boolean; importOrigins: string[] }
+export interface LifecycleConfig { enabled: boolean; importEnabled: boolean; importOrigins: string[]; organizationTransferEnabled?: boolean }
 export const lifecycleInvalid = () => new PortalError(400, 'INVALID_REPOSITORY_LIFECYCLE', '请核对操作编号、项目身份、预期状态与明确确认字段。');
 const changed = () => new PortalError(409, 'REPOSITORY_LIFECYCLE_CHANGED', '项目、所有者、接收方或预期状态已变化，请重新读取并核对。');
 const bad = () => new PortalError(502, 'INVALID_REPOSITORY_LIFECYCLE_RESPONSE', '代码服务未返回有效的项目生命周期状态。');
@@ -21,6 +22,8 @@ const flag = (env: NodeJS.ProcessEnv, name: string) => {
 };
 export function lifecycleConfig(env: NodeJS.ProcessEnv): LifecycleConfig {
   const enabled = flag(env, 'WEB_REPOSITORY_LIFECYCLE_ENABLED'), importEnabled = flag(env, 'WEB_REPOSITORY_IMPORT_ENABLED');
+  const organizationTransferEnabled = flag(env, 'WEB_ORGANIZATION_TRANSFER_ENABLED');
+  if (organizationTransferEnabled && !enabled) throw Error('WEB_ORGANIZATION_TRANSFER_ENABLED requires WEB_REPOSITORY_LIFECYCLE_ENABLED=true');
   const importOrigins = (env.WEB_REPOSITORY_IMPORT_ORIGINS || '').split(',').filter(Boolean);
   for (const value of importOrigins) {
     const u = new URL(value), loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
@@ -29,7 +32,7 @@ export function lifecycleConfig(env: NodeJS.ProcessEnv): LifecycleConfig {
   }
   // This prerequisite is not a proof of egress safety; deployment must enforce the documented native policy.
   if (importEnabled && (!enabled || !importOrigins.length || env.WEB_REPOSITORY_IMPORT_EGRESS_POLICY !== 'native-restricted')) throw new Error('Import requires lifecycle, explicit source origins and independently enforced native-restricted egress policy');
-  return { enabled, importEnabled, importOrigins };
+  return { enabled, importEnabled, importOrigins, organizationTransferEnabled };
 }
 export function lifecycleName(raw: unknown): string {
   if (typeof raw !== 'string' || raw.length > 100 || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(raw) || raw.endsWith('.') || raw.toLowerCase().endsWith('.git') || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(raw)) throw lifecycleInvalid();
@@ -183,6 +186,37 @@ export class RepositoryLifecycle {
     const verify = async () => { const c = await ctx.check(); if (c.repo.repo_transfer?.recipient.id !== v.newOwnerId || c.repo.repo_transfer?.recipient.login !== v.newOwner) throw changed(); return id; };
     return this.run('transfer', v, ctx.actor.id, `repo:${id}`, id, before, async () => { await this.send(ctx.identity, path(ctx.repo) + '/transfer', 'POST', { new_owner: v.newOwner }); return id; }, verify);
   }
+  private async organizationOwner(current: Current, actor: { id: number; login: string }, org: string, id: number) {
+    const identity = await current(); requireManagementGrant(identity, 'write:user');
+    if (identity.user.id !== actor.id || identity.user.login !== actor.login) throw changed();
+    const { data } = await this.adapter.request<{ id: number; name: string }>('/api/v1/orgs/' + encodeURIComponent(org), identity);
+    if (data.id !== id || data.name !== org) throw changed();
+    const permission = (await this.adapter.request<{ is_owner: boolean }>(`/api/v1/users/${encodeURIComponent(actor.login)}/orgs/${encodeURIComponent(org)}/permissions`, identity)).data;
+    if (permission?.is_owner !== true) throw new PortalError(403, 'ORGANIZATION_OWNER_REQUIRED', '转入组织需要当前账号为该组织所有者。');
+    const final = await current(); requireManagementGrant(final, 'write:user');
+    if (final.user.id !== actor.id || final.user.login !== actor.login) throw changed(); return final;
+  }
+  private async verifyOrganizationTransfer(id: number, v: Record<string, any>, current: Current, actor: { id: number; login: string }) {
+    const identity = await this.organizationOwner(current, actor, v.organization, v.organizationId), repo = await this.read(identity, id);
+    if (repo.owner.id !== v.organizationId || repo.owner.login !== v.organization || repo.name !== v.name || repo.private !== v.expectedPrivate || repo.archived || repo.repo_transfer || repo.permissions?.admin !== true || this.store.blocked(id)) throw changed();
+    await this.organizationOwner(current, actor, v.organization, v.organizationId); return id;
+  }
+  async transferOrganization(id: number, raw: unknown, current: Current) {
+    if (!this.config.organizationTransferEnabled) throw new PortalError(503, 'ORGANIZATION_TRANSFER_DISABLED', '当前环境未开放个人仓库转入组织。');
+    const v = input(raw, ['operationId', 'owner', 'name', 'organization', 'organizationId', 'expectedPrivate', 'confirm']); lifecycleName(v.organization);
+    if (!Number.isSafeInteger(v.organizationId) || v.organizationId < 1 || typeof v.expectedPrivate !== 'boolean') throw lifecycleInvalid();
+    const ctx = await this.context(current, id, v as any); this.ordinary(id, ctx.repo);
+    const before = async () => {
+      const c = await ctx.check(); this.ordinary(id, c.repo); if (c.repo.private !== v.expectedPrivate) throw changed();
+      await this.organizationOwner(current, ctx.actor, v.organization, v.organizationId);
+      try { await this.adapter.request(`/api/v1/repos/${encodeURIComponent(v.organization)}/${encodeURIComponent(v.name)}`, c.identity); }
+      catch (error) { if (error instanceof PortalError && error.status === 404) { await this.organizationOwner(current, ctx.actor, v.organization, v.organizationId); const latest = await ctx.check(); this.ordinary(id, latest.repo); if (latest.repo.private !== v.expectedPrivate) throw changed(); return; } throw error; }
+      throw changed();
+    };
+    return this.run('transfer-organization', v, ctx.actor.id, `repo:${id}`, id, before,
+      async () => { await this.send(ctx.identity, path(ctx.repo) + '/transfer', 'POST', { new_owner: v.organization }); return id; },
+      () => this.verifyOrganizationTransfer(id, v, current, ctx.actor));
+  }
   async decide(id: number, decision: 'accept' | 'reject', raw: unknown, current: Current) {
     const v = input(raw, ['operationId', 'owner', 'name', 'recipientId', 'confirm']);
     if (!Number.isSafeInteger(v.recipientId) || v.recipientId < 1) throw lifecycleInvalid();
@@ -272,6 +306,7 @@ export class RepositoryLifecycle {
       } else if (record.kind === 'template') { if (repo.owner.id !== identity.user.id || repo.owner.login !== v.owner || repo.name !== v.name || repo.template !== v.template || repo.permissions?.admin !== true) throw changed(); }
       else if (record.kind === 'transfer') { if (repo.owner.id !== identity.user.id || repo.name !== v.name || repo.repo_transfer?.recipient.id !== v.newOwnerId || repo.repo_transfer?.recipient.login !== v.newOwner) throw changed(); }
       else if (record.kind === 'accept') { if (repo.owner.id !== identity.user.id || repo.name !== v.name || repo.repo_transfer) throw changed(); }
+      else if (record.kind === 'transfer-organization') await this.verifyOrganizationTransfer(repoId, v, current, identity.user);
     }
     const final = await current(); if (final.user.id !== identity.user.id || final.user.login !== identity.user.login) throw changed();
     this.audit(`repository.${record.kind}.reconciled`, repoId ?? 0, identity.user.id, JSON.stringify({ operationId: id }));

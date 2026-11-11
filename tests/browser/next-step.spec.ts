@@ -5,7 +5,7 @@ async function login(page: Page) { await page.goto('/'); await page.getByRole('b
 async function create(page: Page) {
   const name = `next-step-${Date.now()}`;
   await page.goto('/projects/new'); await page.getByLabel('项目名称', { exact: true }).fill(name);
-  await page.getByRole('button', { name: '创建项目', exact: true }).click(); await page.waitForURL(/\/repo\/\d+$/); return name;
+  await page.getByRole('button', { name: '创建项目', exact: true }).click(); await page.waitForURL(url => /^\/repo\/\d+$/.test(url.pathname)); return name;
 }
 async function options(page: Page) { await page.locator('.workspace-options summary').click(); return page.getByRole('checkbox', { name: '操作完成后显示下一步引导', exact: true }); }
 

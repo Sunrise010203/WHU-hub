@@ -7,8 +7,8 @@ import { positiveId } from './admin-reads';
 const EVENT = 'luojia:lifecycle-receipt';
 export const uuid = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
 export const validName = (v: string) => /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(v) && !v.endsWith('.') && !v.toLowerCase().endsWith('.git') && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(v);
-const kinds: RepositoryLifecycleKind[] = ['import','generate','template','transfer','accept','reject','recycle','restore','purge'];
-export const operationLabels: Record<RepositoryLifecycleKind,string> = { import:'导入 Git',generate:'从模板生成',template:'模板标记',transfer:'发起转移',accept:'接受转移',reject:'拒绝转移',recycle:'移入回收站',restore:'恢复项目',purge:'永久删除' };
+const kinds: RepositoryLifecycleKind[] = ['import','generate','template','transfer','transfer-organization','accept','reject','recycle','restore','purge'];
+export const operationLabels: Record<RepositoryLifecycleKind,string> = { import:'导入 Git',generate:'从模板生成',template:'模板标记',transfer:'发起转移','transfer-organization':'转入组织',accept:'接受转移',reject:'拒绝转移',recycle:'移入回收站',restore:'恢复项目',purge:'永久删除' };
 export function validOperation(v: RepositoryOperation, id?: string, kind?: RepositoryLifecycleKind) { return !!v && uuid(v.operationId) && (!id || v.operationId === id) && kinds.includes(v.kind) && (!kind || v.kind === kind) && ['pending','uncertain','completed','failed'].includes(v.state) && typeof v.createdAt === 'string' && Number.isFinite(Date.parse(v.createdAt)) && (v.repositoryId === undefined || positiveId(v.repositoryId)); }
 type Receipt = { operationId:string; kind:RepositoryLifecycleKind; repositoryId?:number };
 const storageKey = (me:MeResponse) => `luojia:lifecycle-pending:${me.user!.id}`;

@@ -1,0 +1,29 @@
+{
+  "isolated": true,
+  "checks": [
+    "unique no-PR objects and files are not addressable in the other repository",
+    "own-repository fixed-SHA parent closure is complete for all four preview inputs",
+    "parent reads leave foreign reachability, refs and empty PR collections unchanged",
+    "source revocation does not leave private Fork commit or file readable through upstream"
+  ],
+  "decision": "GO_BOUNDED_OWN_PARENT_READS",
+  "observations": {
+    "graph": {
+      "upstreamRepoId": 1,
+      "forkRepoId": 2,
+      "base": "bfa8ef13cdd9b938bf5e7772a457d07049a067dd",
+      "upstreamHead": "411d002177bdd6aa8c269acc3d9663ff7f9f10a5",
+      "forkHead": "da4e873fe0558baccd3439becb6fb09d3f62139b",
+      "upstreamCommits": 2,
+      "forkCommits": 2
+    },
+    "foreignBeforeAndAfter": {
+      "forkCommitInUpstream": 404,
+      "forkFileInUpstream": 404,
+      "upstreamCommitInFork": 404,
+      "upstreamFileInFork": 404
+    }
+  },
+  "portalOAuth": false,
+  "syncWrites": false
+}

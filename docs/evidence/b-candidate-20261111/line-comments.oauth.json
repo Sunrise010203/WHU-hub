@@ -1,0 +1,2386 @@
+{
+  "isolated": true,
+  "realOAuth": true,
+  "checks": [
+    "real OAuth private submitted flat comments exclude draft and native identity extras",
+    "same-repository exact resolution and reopen preserve other comment and private pending draft",
+    "read-only, CSRF, strict confirmation and wrong comment ID deny writes",
+    "private direct Fork requires current source grant even for upstream owner",
+    "advanced head rejects old pin and retains historical native anchors under fresh pin",
+    "injected lost receipt is unknown; read-only reconciliation finds one native change without resend",
+    "no portal review submissions/imports, revoked read and logout deny further access"
+  ],
+  "complete": true,
+  "traffic": [
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/7",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/7",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/comments/16/resolve",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/comments/16/unresolve",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/ff6be96c6aea81da59e92084905d5af691881d34",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/comments/22/resolve",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/comments/22/unresolve",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2/reviews/8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-bob/review-comments-fork/git/commits/60debd5859819fad4d97818309cb3ee807b29317",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/2",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/4",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/comments/16/resolve",
+      "method": "POST"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6/comments",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1/reviews/6",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/pulls/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/main",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/136d1fca6003d7e6a73d29fe43e31de9db3056c8",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/branches/topic",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/review-comments-portal/git/commits/9506f22d62da9df11a4850eda2b49e12cc3f4206",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/3",
+      "method": "GET"
+    }
+  ],
+  "receiptLoss": "injected after actual native response; no automatic retry",
+  "productionDeployment": false
+}

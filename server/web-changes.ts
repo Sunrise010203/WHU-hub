@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Repository, WebChange, WebChangeRequest, WebChangeResult } from '../shared/contracts';
 import { PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
+import type { BinaryWebChangeRequest } from '../shared/version-lifecycle';
 
 const FILE_BYTES = 48 * 1024, TOTAL_BYTES = 192 * 1024;
 const invalid = () => new PortalError(400, 'INVALID_CHANGE', '修改参数、路径或分支名称无效。');
@@ -52,6 +53,26 @@ export function validateWebChange(value: unknown): WebChangeRequest {
   }
   return { baseBranch, baseSha, newBranch, message: data.message.trim(), files };
 }
+export function validateBinaryChange(raw: unknown): BinaryWebChangeRequest {
+  const v = object(raw, ['baseBranch', 'baseSha', 'newBranch', 'message', 'files', 'confirm']);
+  if (v.confirm !== true || !Array.isArray(v.files)) throw invalid();
+  let total = 0;
+  const files = v.files.map(raw => {
+    const f = object(raw, ['operation', 'path', 'contentBase64']);
+    if (f.operation === 'delete') { if (Object.hasOwn(f, 'contentBase64')) throw invalid(); return { operation: 'delete' as const, path: f.path as string }; }
+    if (!['create', 'update'].includes(String(f.operation)) || typeof f.contentBase64 !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(f.contentBase64)) throw invalid();
+    if (f.contentBase64.length > Math.ceil(FILE_BYTES / 3) * 4) throw tooLarge();
+    const bytes = Buffer.from(f.contentBase64, 'base64'); total += bytes.length;
+    if (bytes.toString('base64') !== f.contentBase64) throw invalid();
+    if (bytes.length > FILE_BYTES || total > TOTAL_BYTES) throw tooLarge();
+    return { operation: f.operation as 'create' | 'update', path: f.path as string, contentBase64: f.contentBase64 };
+  });
+  // Reuse all existing branch/path/alias/message/count validation without letting binary enter the text API.
+  const skeleton = validateWebChange({ baseBranch: v.baseBranch, baseSha: v.baseSha, newBranch: v.newBranch, message: v.message, files: files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, content: '' }) });
+  return { ...skeleton, files, confirm: true };
+}
+type ByteChange = { operation: 'create' | 'update'; path: string; bytes: Buffer } | { operation: 'delete'; path: string };
+const textBytes = (files: WebChange[]): ByteChange[] => files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, bytes: Buffer.from(f.content) });
 
 interface Entry { path: string; type: string; mode: string; sha: string; size?: number }
 interface Commit { sha: string; commit: { tree: { sha: string } }; parents: Array<{ sha: string }> }
@@ -78,6 +99,9 @@ export async function webSnapshot(adapter: GiteaAdapter, identity: Identity, rep
 }
 
 export async function prepareWebChanges(adapter: GiteaAdapter, identity: Identity, repo: Repository, baseSha: string, files: WebChange[]) {
+  return prepareByteChanges(adapter, identity, repo, baseSha, textBytes(files), false);
+}
+async function prepareByteChanges(adapter: GiteaAdapter, identity: Identity, repo: Repository, baseSha: string, files: ByteChange[], binary: boolean) {
   const root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
   const send = async <T>(suffix: string): Promise<T> => (await adapter.request<T>(root + suffix, identity)).data;
   const snapshot = await webSnapshot(adapter, identity, repo, baseSha), expected = new Map(snapshot.entries), operations: Array<Record<string, string>> = [];
@@ -94,12 +118,15 @@ export async function prepareWebChanges(adapter: GiteaAdapter, identity: Identit
       if (data.encoding !== 'base64' || typeof data.content !== 'string') throw unsupported();
       const bytes = Buffer.from(data.content, 'base64'); oldBytes += bytes.length;
       if (bytes.length > FILE_BYTES || oldBytes > TOTAL_BYTES) throw tooLarge();
-      if (bytes.includes(0) || blobSha(bytes) !== old.sha) throw unsupported();
-      try { new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw unsupported(); }
+      if (blobSha(bytes) !== old.sha) throw unsupported();
+      if (!binary) {
+        if (bytes.includes(0)) throw unsupported();
+        try { new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw unsupported(); }
+      }
     }
     if (file.operation === 'delete') { expected.delete(file.path); operations.push({ operation: 'delete', path: file.path, sha: old!.sha }); changed = true; }
     else {
-      const bytes = Buffer.from(file.content), sha = blobSha(bytes);
+      const bytes = file.bytes, sha = blobSha(bytes);
       expected.set(file.path, { path: file.path, type: 'blob', mode: old?.mode || '100644', sha }); changed ||= sha !== old?.sha;
       operations.push({ operation: file.operation, path: file.path, content: bytes.toString('base64'), ...(old ? { sha: old.sha } : {}) });
     }
@@ -109,12 +136,19 @@ export async function prepareWebChanges(adapter: GiteaAdapter, identity: Identit
 }
 
 export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, access: Access, audit?: WebChangeAudit): Promise<WebChangeResult> {
-  const input = validateWebChange(raw), initial = await access(), { identity, repo } = initial;
+  const v = validateWebChange(raw); return publishByteChanges(adapter, { ...v, files: textBytes(v.files) }, access, false, audit);
+}
+export async function publishBinaryChanges(adapter: GiteaAdapter, raw: unknown, access: Access, audit?: WebChangeAudit): Promise<WebChangeResult> {
+  const v = validateBinaryChange(raw);
+  return publishByteChanges(adapter, { ...v, files: v.files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, bytes: Buffer.from(f.contentBase64, 'base64') }) }, access, true, audit);
+}
+async function publishByteChanges(adapter: GiteaAdapter, input: Omit<WebChangeRequest, 'files'> & { files: ByteChange[] }, access: Access, binary: boolean, audit?: WebChangeAudit): Promise<WebChangeResult> {
+  const initial = await access(), { identity, repo } = initial, actor = { id: identity.user.id, login: identity.user.login };
   const writable = (current: typeof initial) => {
     if (!current.repo.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要项目写入权限。');
     if (current.repo.archived) throw new PortalError(422, 'REPOSITORY_READ_ONLY', '归档项目不能进行网页写入。');
     if (current.repo.empty) throw unsupported();
-    if (current.repo.id !== repo.id || current.repo.owner !== repo.owner || current.repo.name !== repo.name || current.identity.user.id !== identity.user.id) throw new PortalError(409, 'WRITE_CONFLICT', '项目或身份已变化，请停止提交并核对。');
+    if (current.repo.id !== repo.id || current.repo.owner !== repo.owner || current.repo.name !== repo.name || current.identity.user.id !== actor.id || current.identity.user.login !== actor.login) throw new PortalError(409, 'WRITE_CONFLICT', '项目或身份已变化，请停止提交并核对。');
   };
   writable(initial);
   const fresh = async () => writable(await access());
@@ -133,7 +167,7 @@ export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, acc
     return new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '提交结果待核对，请检查目标分支，不要自动重试或更换分支重复提交。');
   };
   if (await head(input.baseBranch) !== input.baseSha) throw new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新核对修改。');
-  const { expected, operations } = await prepareWebChanges(adapter, identity, repo, input.baseSha, input.files);
+  const { expected, operations } = await prepareByteChanges(adapter, identity, repo, input.baseSha, input.files, binary);
   try { await head(input.newBranch); throw new PortalError(409, 'BRANCH_EXISTS', '目标分支已存在，请先核对是否为前次提交的结果。'); }
   catch (error) { if (!(error instanceof PortalError && error.status === 404)) throw error; }
   await fresh(); note('web.change.started');

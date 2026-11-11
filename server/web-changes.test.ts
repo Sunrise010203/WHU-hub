@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
 import { PortalError } from './domain';
 import { createApp } from './app';
-import { publishWebChanges, validateWebChange, webWriteEnabled } from './web-changes';
+import { publishWebChanges, validateWebChange, webWriteEnabled, publishBinaryChanges, validateBinaryChange } from './web-changes';
 
 const origin = 'http://127.0.0.1:4180', base = 'a'.repeat(40);
 const identity = { user: { id: 1, login: 'writer', name: 'Writer' }, accessToken: 'fake-web-user-token' };
@@ -77,6 +77,30 @@ test('web change input is strict, Unicode-safe, bounded and never accepts comman
 test('web writes are opt-in and malformed enable flags fail closed', () => {
   assert.equal(webWriteEnabled({}), false); assert.equal(webWriteEnabled({ WEB_WRITE_ENABLED: 'false' }), false); assert.equal(webWriteEnabled({ WEB_WRITE_ENABLED: 'true' }), true);
   assert.throws(() => webWriteEnabled({ WEB_WRITE_ENABLED: 'yes' }));
+});
+test('binary changes require canonical bounded base64 and explicit confirmation without widening text writes', () => {
+  const raw = input({ files: [{ operation: 'create', path: 'data.bin', contentBase64: 'AP+A' }], confirm: true });
+  assert.equal(validateBinaryChange(raw).files[0].path, 'data.bin');
+  for (const contentBase64 of ['A', 'AA', 'AA= ', 'AA==\n', 'AB==', 'data:application/octet-stream;base64,AA==']) assert.throws(() => validateBinaryChange({ ...raw, files: [{ operation: 'create', path: 'data.bin', contentBase64 }] }));
+  assert.throws(() => validateBinaryChange({ ...raw, confirm: false }));
+  assert.throws(() => validateBinaryChange({ ...raw, files: [{ operation: 'create', path: '.git/config', contentBase64: '' }] }));
+  assert.throws(() => validateBinaryChange({ ...raw, files: [{ operation: 'create', path: 'data.bin', contentBase64: Buffer.alloc(48 * 1024 + 1).toString('base64') }] }), failure('CHANGE_TOO_LARGE'));
+  assert.throws(() => validateWebChange(raw), failure('INVALID_CHANGE'));
+});
+test('binary upload/update/delete reuses the atomic pinned commit and exact tree/mode checks', async () => {
+  const f = fixture(), raw = input({ confirm: true, files: [{ operation: 'create', path: 'data.bin', contentBase64: 'AP+ADQo=' }, { operation: 'update', path: 'README.md', contentBase64: 'AP8=' }, { operation: 'delete', path: 'remove.txt' }] });
+  const result = await publishBinaryChanges(f.adapter, raw, f.access); assert.equal(f.branches.get('main'), base);
+  const native = f.calls.filter(c => c.method === 'POST'); assert.equal(native.length, 2); assert.equal(native[1].body.files[0].content, 'AP+ADQo='); assert.equal(result.files.length, 3);
+  const second = await publishBinaryChanges(f.adapter, { ...raw, baseBranch: result.branch, baseSha: result.commitSha, newBranch: 'binary/next', files: [{ operation: 'update', path: 'data.bin', contentBase64: '/wAB' }] }, f.access); assert.notEqual(second.commitSha, result.commitSha);
+});
+test('binary upload rejects no-op, source aliases and old binary via the text API; lost binary receipt never retries', async () => {
+  const f = fixture(), raw = input({ confirm: true, files: [{ operation: 'create', path: 'data.bin', contentBase64: 'AP8=' }] });
+  const result = await publishBinaryChanges(f.adapter, raw, f.access);
+  await assert.rejects(publishWebChanges(f.adapter, { ...input(), baseBranch: result.branch, baseSha: result.commitSha, newBranch: 'text/no-binary', files: [{ operation: 'update', path: 'data.bin', content: 'text' }] }, f.access), failure('UNSUPPORTED_EDIT'));
+  await assert.rejects(publishBinaryChanges(f.adapter, { ...raw, baseBranch: result.branch, baseSha: result.commitSha, newBranch: 'binary/noop', files: [{ operation: 'update', path: 'data.bin', contentBase64: 'AP8=' }] }, f.access), failure('NO_CHANGES'));
+  f.state.hook = (path, init) => { if (path.endsWith('/contents') && init?.method === 'POST') throw Error('lost binary reply'); };
+  await assert.rejects(publishBinaryChanges(f.adapter, { ...raw, newBranch: 'binary/unknown' }, f.access), failure('WRITE_OUTCOME_UNKNOWN'));
+  assert.equal(f.calls.filter(c => c.path.endsWith('/contents') && c.method === 'POST').length, 2);
 });
 
 test('web write creates one pinned branch and atomic Unicode update/create/delete, never touching main', async () => {
@@ -219,14 +243,32 @@ test('unexpected parent, output tree, advanced target or forged contents respons
   }
 });
 
-async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled = 'true') {
-  const f = fixture(), app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: config.giteaUrl, GITEA_CLIENT_ID: config.clientId, GITEA_CLIENT_SECRET: config.clientSecret, WEB_WRITE_ENABLED: enabled }, fetch: f.fetcher, staticRoot: false }); t.after(() => app.close());
+async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled = 'true', env: NodeJS.ProcessEnv = {}) {
+  const f = fixture(), app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: config.giteaUrl, GITEA_CLIENT_ID: config.clientId, GITEA_CLIENT_SECRET: config.clientSecret, WEB_WRITE_ENABLED: enabled, ...env }, fetch: f.fetcher, staticRoot: false }); t.after(() => app.close());
   const cookie = (res: { headers: Record<string, unknown> }) => String(res.headers['set-cookie']).split(';')[0];
   const begin = await app.inject('/auth/login'), state = new URL(String(begin.headers.location)).searchParams.get('state');
   const finish = await app.inject({ url: `/auth/callback?code=fake&state=${state}`, headers: { cookie: cookie(begin) } }); assert.equal(finish.statusCode, 302);
   const me = await app.inject({ url: '/api/portal/v1/me', headers: { cookie: cookie(finish) } });
   return { ...f, app, headers: { cookie: cookie(finish), origin, 'x-csrf-token': me.json().csrfToken } };
 }
+test('binary route is independently gated, own-session/CSRF bound, strict and still denies revoked writes', async t => {
+  const url = '/api/portal/v1/repos/1/binary-changes', payload = input({ confirm: true, files: [{ operation: 'create', path: 'upload.bin', contentBase64: 'AP8=' }] });
+  const disabled = await portal(t); assert.equal((await disabled.app.inject({ method: 'POST', url, headers: disabled.headers, payload })).statusCode, 503);
+  const f = await portal(t, 'true', { WEB_BINARY_WRITE_ENABLED: 'true' });
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { ...f.headers, 'x-csrf-token': 'bad' }, payload })).statusCode, 403);
+  assert.equal((await f.app.inject({ method: 'POST', url: url + '?force=true', headers: f.headers, payload })).statusCode, 400);
+  f.state.writable = false; assert.equal((await f.app.inject({ method: 'POST', url, headers: f.headers, payload })).statusCode, 403); f.state.writable = true;
+  const result = await f.app.inject({ method: 'POST', url, headers: f.headers, payload }); assert.equal(result.statusCode, 201, result.body); assert.equal(result.headers['cache-control'], 'no-store, private');
+});
+test('binary validation observes logout before dispatch; a write already dispatched is unknown, not retried', async t => {
+  for (const late of [false, true]) {
+    const f = await portal(t, 'true', { WEB_BINARY_WRITE_ENABLED: 'true' }); let revoked = false;
+    f.state.hook = async (path, init) => { if (!revoked && (late ? path.endsWith('/contents') && init?.method === 'POST' : path.includes('/git/trees/'))) { revoked = true; await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers }); } };
+    const result = await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/binary-changes', headers: f.headers, payload: input({ confirm: true, files: [{ operation: 'create', path: 'late.bin', contentBase64: 'AP8=' }] }) });
+    assert.equal(result.statusCode, late ? 503 : 401, result.body); if (late) assert.equal(result.json().error.code, 'WRITE_OUTCOME_UNKNOWN');
+    assert.equal(f.calls.filter(c => c.path.endsWith('/contents') && c.method === 'POST').length, late ? 1 : 0);
+  }
+});
 
 test('web change route reuses OAuth/session/CSRF, returns 201 and ignores no permission checks', async t => {
   const f = await portal(t); const res = await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/changes', headers: f.headers, payload: input() });
