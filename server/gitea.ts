@@ -21,9 +21,15 @@ export class GiteaAdapter implements RepositoryAdapter {
   async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers; status: number }> {
     return this.requestUpstream<T>(path, identity, init, format);
   }
-  // Only this fixed GET can return a raw404 candidate;403 and all ordinary requests still fail closed.
+  // This fixed GET can return a raw404 candidate;403 and all ordinary requests still fail closed.
   async readRepositoryWatch(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>) {
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/subscription`, identity, {}, 'json', true);
+  }
+  // Release deletion verification must distinguish actual404 from hidden403.
+  // Keep this exception fixed to an authenticated GET, never arbitrary paths or writes.
+  async readReleaseAfterDelete(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, id: number) {
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid Release ID');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/releases/${id}`, identity, {}, 'json', true);
   }
   private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false): Promise<{ data: T; headers: Headers; status: number }> {
     try {

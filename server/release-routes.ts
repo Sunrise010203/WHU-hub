@@ -10,6 +10,8 @@ export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
   access(request: FastifyRequest, id: number): ReturnType<ReleaseAccess>; audit: ReleaseAudit;
 }) {
   const enabled = releaseFlag(options.env), root = '/api/portal/v1/repos/:id/releases';
+  const manage = writeFlag(options.env, 'WEB_RELEASE_MANAGE_ENABLED');
+  if (manage && !enabled) throw Error('WEB_RELEASE_MANAGE_ENABLED requires WEB_RELEASES_ENABLED=true');
   const register = (method: 'GET' | 'POST', suffix: string, handler: (c: ReleaseContext, r: FastifyRequest, release?: number) => Promise<unknown>) => {
     app.route({ method, url: root + suffix, bodyLimit: 64 * 1024, handler: async (request, reply) => {
       await options.requireUser(request);
@@ -34,4 +36,14 @@ export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
     const context = await ReleaseContext.open(adapter, releaseId(params.id), id => options.access(request, id), options.audit);
     return context.publish(releaseId(params.releaseId), request.body);
   });
+  for (const [method, suffix] of [['GET', '/:releaseId/management'], ['PATCH', '/:releaseId'], ['POST', '/:releaseId/delete']] as const) app.route({ method, url: root + suffix, bodyLimit: 64 * 1024, handler: async request => {
+    await options.requireUser(request);
+    if (!enabled || !manage) throw new PortalError(503, 'RELEASE_MANAGE_DISABLED', '当前环境未开放版本编辑和删除。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_RELEASES', '演示环境不模拟真实版本管理。');
+    releaseInput(request.query, []);
+    if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw releaseInvalid();
+    const p = request.params as Record<string, string>, id = releaseId(p.releaseId);
+    const context = await ReleaseContext.open(adapter, releaseId(p.id), repo => options.access(request, repo), options.audit);
+    return method === 'GET' ? context.managementSnapshot(id) : context.manage(id, request.body, method === 'POST');
+  } });
 }

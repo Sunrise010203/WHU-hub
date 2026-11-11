@@ -48,6 +48,114 @@ test('Release flag defaults false and rejects all nonliteral values', () => {
   for (const value of ['', 'TRUE', '1', 'yes']) assert.throws(() => releaseFlag({ WEB_RELEASES_ENABLED: value }));
 });
 
+const asset = () => ({ id: 8, name: 'fixture.txt', size: 7, uuid: 'fixture-uuid', created_at: '2026-11-11T00:00:00Z', browser_download_url: 'PRIVATE-ASSET-URL' });
+const manage = (revision: string) => ({ expectedRevision: revision, confirm: true, nonAtomic: true });
+const edit = (revision: string) => ({ ...manage(revision), name: ' Updated ', body: 'New\n\tbody', prerelease: true });
+async function management(t: Parameters<typeof fixture>[0]) {
+  const f = await fixture(t, 'true', { WEB_RELEASE_MANAGE_ENABLED: 'true' }); f.state.rows = [{ ...native(), assets: [asset()] }];
+  f.state.hook = (p, m) => {
+    if (p.endsWith('/releases/1') && m === 'PATCH') { Object.assign(f.state.rows[0], JSON.parse(String(f.calls.at(-1)!.body))); return Response.json(f.state.rows[0]); }
+    if (p.endsWith('/releases/1') && m === 'DELETE') { f.state.rows = []; return new Response(null, { status: 204 }); }
+  };
+  const snapshot = async () => { const r = await f.send('GET', '/1/management'); assert.equal(r.statusCode, 200); return r.json(); };
+  return { ...f, snapshot };
+}
+test('Release management defaults off independently; dependency and literal flags are startup validated', async t => {
+  const f = await fixture(t); assert.equal((await f.send('GET', '/1/management')).statusCode, 503);
+  for (const method of ['PATCH', 'POST']) assert.equal((await f.send(method, method === 'PATCH' ? '/1' : '/1/delete', edit('x'))).statusCode, 503);
+  assert.equal(f.writes().length, 0);
+  await assert.rejects(fixture(t, 'false', { WEB_RELEASE_MANAGE_ENABLED: 'true' }), /requires WEB_RELEASES_ENABLED/);
+  await assert.rejects(fixture(t, 'true', { WEB_RELEASE_MANAGE_ENABLED: 'yes' }), /must be true or false/);
+});
+test('management snapshot binds Release/tag/assets without exposing asset URLs; writer edits only three fields', async t => {
+  const f = await management(t), before = await f.snapshot(); assert.match(before.revision, /^[a-f0-9]{64}$/); assert.equal(before.assetCount, 1); assert.equal(before.nonAtomic, true); assert.equal(before.deletionRemovesAssets, true); assert.ok(!JSON.stringify(before).includes('PRIVATE-ASSET'));
+  for (const draft of [false, true]) {
+    f.state.rows[0].draft = draft; const current = await f.snapshot(), r = await f.send('PATCH', '/1', edit(current.revision)); assert.equal(r.statusCode, 200); assert.equal(r.json().release.name, 'Updated'); assert.equal(r.json().release.draft, draft); assert.equal(r.json().release.author.id, 2); assert.equal(r.json().assetCount, 1);
+  }
+  assert.deepEqual(f.writes().map(c => [c.method, JSON.parse(String(c.body))]), Array(2).fill(['PATCH', { name: 'Updated', body: 'New\n\tbody', prerelease: true }]));
+});
+test('management rejects unknown/unsafe/omitted fields, stale revision and missing explicit confirmations before dispatch', async t => {
+  const f = await management(t), s = await f.snapshot();
+  const bad: any[] = [null, [], {}, { ...edit(s.revision), confirm: false }, { ...edit(s.revision), nonAtomic: false }];
+  for (const key of Object.keys(edit(s.revision))) { const v: any = edit(s.revision); delete v[key]; bad.push(v); }
+  for (const [key, values] of Object.entries({ draft: [false], tag_name: ['other'], author: [{}], force: [true], name: ['', ' ', '\ud800', '\nx', '界'.repeat(86)], body: ['\0', '\ud800', 'x'.repeat(32769)], prerelease: ['true'], expectedRevision: ['x', 1] })) for (const value of values) bad.push({ ...edit(s.revision), [key]: value });
+  for (const value of bad) assert.equal((await f.send('PATCH', '/1', value)).statusCode, 400);
+  assert.equal((await f.send('PATCH', '/1', edit('a'.repeat(64)))).statusCode, 409);
+  for (const v of [{ ...manage(s.revision) }, { ...manage(s.revision), confirmDeleteAssets: false }, { ...manage(s.revision), confirmDeleteAssets: true, deleteTag: true }]) assert.equal((await f.send('POST', '/1/delete', v)).statusCode, 400);
+  assert.equal(f.writes().length, 0);
+});
+test('management refuses changed assets, exact tag object, permissions, actor, archive and disabled unit', async t => {
+  const f = await management(t), s = await f.snapshot();
+  f.state.rows[0].assets.push({ ...asset(), id: 9 }); assert.equal((await f.send('PATCH', '/1', edit(s.revision))).statusCode, 409); f.state.rows[0].assets.pop();
+  f.state.objectSha = tagSha; assert.equal((await f.send('PATCH', '/1', edit(s.revision))).statusCode, 409); f.state.objectSha = sha;
+  f.repo.permissions.push = false; assert.equal((await f.send('PATCH', '/1', edit(s.revision))).statusCode, 403); assert.equal((await f.send('GET', '/1/management')).statusCode, 403); f.repo.permissions.push = true;
+  f.repo.archived = true; assert.equal((await f.send('PATCH', '/1', edit(s.revision))).statusCode, 409); f.repo.archived = false;
+  f.repo.has_releases = false; assert.equal((await f.send('PATCH', '/1', edit(s.revision))).statusCode, 422); f.repo.has_releases = true;
+  f.state.denied = true; assert.equal((await f.send('POST', '/1/delete', { ...manage(s.revision), confirmDeleteAssets: true })).statusCode, 404); assert.equal(f.writes().length, 0);
+});
+test('management second precheck catches concurrent asset edits and identity changes without a write', async t => {
+  const f = await management(t), s = await f.snapshot(); let n = 0;
+  f.state.hook = (p, m) => { if (p.endsWith('/releases/1') && m === 'GET' && ++n === 2) f.state.rows[0].assets[0].name = 'Changed'; };
+  assert.equal((await f.send('PATCH', '/1', edit(s.revision))).statusCode, 409); assert.equal(f.writes().length, 0);
+  const latest = await f.snapshot(); n = 0; f.state.hook = (p, m) => { if (p.endsWith('/releases/1') && m === 'GET' && ++n === 2) f.state.actor = { id: 3, login: 'other', full_name: 'Other' }; };
+  assert.equal((await f.send('PATCH', '/1', edit(latest.revision))).statusCode, 401); assert.equal(f.writes().length, 0);
+});
+test('management delete confirms Release absence and exact tag preservation, never sends ref or asset requests', async t => {
+  const f = await management(t), s = await f.snapshot(), r = await f.send('POST', '/1/delete', { ...manage(s.revision), confirmDeleteAssets: true }); assert.equal(r.statusCode, 200); assert.deepEqual(r.json(), { deleted: true, releaseId: 1, nonAtomic: true, assetsDeleted: true });
+  assert.deepEqual(f.writes().map(c => [c.path, c.method, c.body]), [['/api/v1/repos/owner/target/releases/1', 'DELETE', undefined]]); assert.equal((await f.send('GET', '/1')).statusCode, 404);
+});
+test('management post-dispatch network/status/readback/auth/tag failures remain uncertain with single dispatch', async t => {
+  for (const mode of ['network', '403', '404', '429', '500', 'bad-response', 'stored-body', 'stored-draft', 'asset', 'revoked', 'tag']) {
+    const f = await management(t), s = await f.snapshot();
+    f.state.hook = (p, m) => {
+      if (p.endsWith('/releases/1') && m === 'PATCH') {
+        if (mode === 'network') throw Error('lost response');
+        if (/^\d+$/.test(mode)) return new Response(null, { status: Number(mode) });
+        const v = { ...f.state.rows[0], name: 'Updated', body: 'New\n\tbody', prerelease: true }; f.state.rows[0] = structuredClone(v);
+        if (mode === 'stored-body') f.state.rows[0].body = 'unexpected'; if (mode === 'stored-draft') f.state.rows[0].draft = true;
+        if (mode === 'asset') f.state.rows[0].assets = []; if (mode === 'revoked') f.state.denied = true; if (mode === 'tag') f.state.tagMissing = true;
+        return Response.json(mode === 'bad-response' ? {} : v);
+      }
+    };
+    const r = await f.send('PATCH', '/1', edit(s.revision)); assert.equal(r.statusCode, 503, mode); assert.equal(r.json().error.code, 'RELEASE_MANAGE_UNCERTAIN', mode); assert.equal(f.writes().length, 1, mode);
+  }
+});
+test('delete does not treat authorization loss as proof of absence or retry on uncertain result', async t => {
+  for (const mode of ['revoked', 'tag', 'not-deleted', 'wrong-status', 'row-forbidden']) {
+    const f = await management(t), s = await f.snapshot(); let dispatched = false; f.state.hook = (p, m) => { if (p.endsWith('/releases/1') && m === 'GET' && dispatched && mode === 'row-forbidden') return new Response(null, { status: 403 }); if (p.endsWith('/releases/1') && m === 'DELETE') { dispatched = true; if (mode === 'revoked') f.state.denied = true; else if (mode !== 'not-deleted') f.state.rows = []; if (mode === 'tag') f.state.tagMissing = true; return new Response(null, { status: mode === 'wrong-status' ? 200 : 204 }); } };
+    const r = await f.send('POST', '/1/delete', { ...manage(s.revision), confirmDeleteAssets: true }); assert.equal(r.statusCode, 503, mode); assert.equal(r.json().error.code, 'RELEASE_MANAGE_UNCERTAIN'); assert.equal(f.writes().length, 1);
+  }
+});
+test('management guards CSRF, unexpected query, no-session reads, body-bearing GET and foreign IDs', async t => {
+  const f = await management(t), s = await f.snapshot();
+  const csrf = await f.app.inject({ method: 'PATCH', url: root + '/releases/1', headers: { cookie: f.headers.cookie, origin }, payload: edit(s.revision) }); assert.equal(csrf.statusCode, 403);
+  assert.equal((await f.app.inject(root + '/releases/1/management')).statusCode, 401);
+  assert.equal((await f.send('GET', '/1/management?extra=1')).statusCode, 400);
+  assert.equal((await f.send('GET', '/1/management', { body: 'forbidden' })).statusCode, 400);
+  assert.equal((await f.send('PATCH', '/999', edit(s.revision))).statusCode, 404); assert.equal(f.writes().length, 0);
+});
+test('management rejects malformed or duplicate asset metadata instead of omitting it from the revision', async t => {
+  const f = await management(t);
+  for (const values of [undefined, null, {}, [asset(), asset()], [{ ...asset(), id: 0 }], [{ ...asset(), size: -1 }], [{ ...asset(), name: '\ud800' }], [{ ...asset(), uuid: null }], [{ ...asset(), created_at: 'bad' }], Array(1001).fill(asset())]) {
+    f.state.rows[0].assets = values; assert.equal((await f.send('GET', '/1/management')).statusCode, 502);
+    assert.equal((await f.send('POST', '/1/delete', { ...manage('a'.repeat(64)), confirmDeleteAssets: true })).statusCode, 502);
+  }
+  assert.equal(f.writes().length, 0);
+});
+test('management maintenance and request budgets prevent dispatch; audit stays ID-only and audit failure is uncertain', async t => {
+  const maintenance = await fixture(t, 'true', { WEB_RELEASE_MANAGE_ENABLED: 'true', MAINTENANCE_MODE: 'true' });
+  for (const [m, suffix] of [['PATCH', '/1'], ['POST', '/1/delete']]) assert.equal((await maintenance.send(m, suffix, {})).statusCode, 503); assert.equal(maintenance.writes().length, 0);
+  const f = await management(t), s = await f.snapshot(); assert.equal((await f.send('PATCH', '/1', { ...edit(s.revision), body: 'x'.repeat(65536) })).statusCode, 413); assert.equal(f.writes().length, 0);
+  for (const fail of [false, true]) {
+    f.state.rows = [{ ...native(), assets: [asset()] }];
+    const adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3980', clientId: '', clientSecret: '', portalOrigin: origin }, f.fetcher), events: unknown[][] = [], identity: any = { user: { id: 2, login: 'writer', name: 'Writer' }, accessToken: 'fake-release-token' };
+    const c = await ReleaseContext.open(adapter, 10, async () => ({ identity, repo: await adapter.repo(identity, 10) }), (...event: unknown[]) => { events.push(event); if (fail) throw Error('PRIVATE-AUDIT'); });
+    const current = await c.managementSnapshot(1);
+    if (fail) await assert.rejects(c.manage(1, edit(current.revision), false), (e: any) => e.code === 'RELEASE_MANAGE_UNCERTAIN'); else assert.equal((await c.manage(1, edit(current.revision), false) as any).release.name, 'Updated');
+    assert.equal(events.length, 1); assert.ok(!JSON.stringify(events).includes('New\\n')); assert.ok(!JSON.stringify(events).includes('fake-release-token')); assert.ok(!JSON.stringify(events).includes('PRIVATE-ASSET'));
+  }
+});
+
 test('publication is separately default-off and requires CSRF and explicit confirmation', async t => {
   const f = await fixture(t); const draft = { ...native(1, true), body: 'Draft' }; f.state.rows = [draft];
   assert.equal((await f.send('POST', '/1/publish', { expected: 'snapshot', confirm: true })).statusCode, 503);

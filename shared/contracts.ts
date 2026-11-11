@@ -32,6 +32,7 @@ export interface RepositoryRelease {
   tag: { name: string; objectSha: string; commitSha: string };
 }
 export interface ReleaseDraftInput { tagName: string; tagObjectSha: string; commitSha: string; name: string; body: string; prerelease: boolean }
+export interface ReleaseManagementSnapshot { release: RepositoryRelease; revision: string; assetCount: number; nonAtomic: true; deletionRemovesAssets: true }
 export interface BoundedList<T> { items: T[]; complete: true }
 export interface RepositorySubscription { state: 'none' | 'watching' }
 export interface IssueSubscription { subscribed: boolean }
