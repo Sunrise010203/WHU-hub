@@ -14,7 +14,7 @@
 
 初始限制：目标64KiB/2000行，完整祖先最多128提交；不完整/缺对象/超限均失败，不使用浅历史边界伪造来源。UTF8严格校验，空文件0行，末尾换行不虚构额外行，CRLF/Unicode保留。对每行检查Git porcelain行号、来源在祖先集合、正文和固定blob一致。重命名/合并依从普通Git blame，不启用-M/-C或忽略空白。服务运行时以真实门禁确定可用范围，算法单测不当成容器验收。
 
-容器禁网、只读root、只读单仓对象、非root、drop全部cap/no-new-privileges、1CPU/256MiB且禁额外swap、32PID、16MiB tmpfs；30秒计算/有界进程输出。仅预装digest固定镜像，绝不自动pull/build。任务结束/超时清理本任务容器，不能证明清理成功则worker停止接单。宿主服务令牌不传入容器，不回显stderr/凭据/路径。
+容器禁网、只读root、只读单仓对象、非root、drop全部cap/no-new-privileges、1CPU/256MiB且禁额外swap、32PID、16MiB tmpfs；Git单命令5秒、计算阶段20秒，容器attach30秒/有界进程输出，创建/检查/清理另有各5秒预算，不称整个请求30秒完成。仅预装digest固定镜像，绝不自动pull/build。任务结束/超时清理本任务容器，不能证明清理成功则worker停止接单。宿主服务令牌不传入容器，不回显stderr/凭据/路径。
 
 ## 门户与验收门禁
 
