@@ -140,7 +140,7 @@ test('Unicode and space filenames, binary download state', async ({ page }) => {
 });
 test('logout changes identity and clears cached private data', async ({ page }) => {
   await login(page); await page.goto('/repo/3');
-  await expect(page.getByRole('heading', { name: 'my-research-notes' })).toBeVisible();
+  await expect(page.locator('.repository-heading').getByRole('heading', { name: 'my-research-notes', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '退出登录' }).click();
   await page.getByRole('button', { name: '陈同学', exact: true }).click();
   await page.goto('/repo/3');

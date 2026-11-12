@@ -28,9 +28,9 @@ test('project scope has one badge and restricted member-list text is separate fr
   const cards = page.locator('.repository-card'); await expect(cards).not.toHaveCount(0);
   for (const card of await cards.all()) await expect(card.locator('.visibility')).toHaveCount(1);
   await page.getByRole('searchbox', { name: '搜索项目名称', exact: true }).fill('open-course-notes');
-  await expect(page.locator('.restricted-members').first()).toHaveText('成员名单需管理员权限');
-  expect(await page.locator('.restricted-members').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-  await expect(page.getByText('成员仅管理员可见', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.restricted-members').first()).toHaveText('成员仅管理员可见');
+  await expect(page.locator('.restricted-members').first()).toHaveAttribute('title', '查看成员名单需管理员权限');
+  await expect(page.locator('.restricted-members svg').first()).toBeVisible();
 });
 
 test('opt out saves immediately before closing and survives an immediate reload', async ({ page }) => {
@@ -61,11 +61,11 @@ test('closing and reopening an Issue gives a destination and keeps the item disc
   await page.getByLabel('标题', { exact: true }).fill(title); await page.getByRole('button', { name: '提交 Issue', exact: true }).click();
   await page.waitForURL(/\/issues\/\d+$/);
   await page.getByRole('button', { name: '关闭 Issue', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: '问题已关闭' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /问题 #\d+ 已关闭/ })).toBeVisible();
   await page.getByRole('link', { name: '← 返回列表', exact: true }).click(); await expect(page).toHaveURL(/issues\?state=closed$/);
   await page.getByRole('link').filter({ hasText: title }).click();
   await page.getByRole('button', { name: '重新打开 Issue', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: '问题已重新打开' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /问题 #\d+ 已重新打开/ })).toBeVisible();
   await page.getByRole('link', { name: '← 返回列表', exact: true }).click(); await expect(page).toHaveURL(/issues\?state=open$/);
   await expect(page.getByRole('link').filter({ hasText: title })).toBeVisible();
   await page.goto('/repo/1/issues?state=all'); await page.getByRole('link').filter({ hasText: title }).click();

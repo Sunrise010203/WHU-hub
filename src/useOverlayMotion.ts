@@ -1,15 +1,19 @@
 import { useLayoutEffect, useState } from 'react';
 import './overlay-motion.css';
+import { MOTION_PREFERENCE_EVENT } from './Appearance';
+
+const reduceEffects = () => document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Keep the surface and its focus/scroll guards alive until the exit finishes.
 export function useOverlayMotion(open: boolean) {
   const [retained, setRetained] = useState(open), [entered, setEntered] = useState(false);
-  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reduced, setReduced] = useState(reduceEffects);
   useLayoutEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(media.matches);
+    const update = () => setReduced(reduceEffects());
     media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
+    window.addEventListener(MOTION_PREFERENCE_EVENT, update);
+    return () => { media.removeEventListener('change', update); window.removeEventListener(MOTION_PREFERENCE_EVENT, update); };
   }, []);
   useLayoutEffect(() => {
     if (open) {

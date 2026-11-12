@@ -11,7 +11,7 @@ const groups: Record<string, string> = {
 export const helpTopics: HelpTopic[] = [...source.matchAll(/^## (.+) <!-- ([a-z-]+) -->\r?\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)]
   .map(([, title, id, body]) => ({ id, title, body: body.trim(), group: groups[id] || '其他帮助' }));
 export const helpGroups = [...new Set(helpTopics.map(topic => topic.group))];
-export const helpVersion = '0.2.0 · 2026-11-11';
+export const helpVersion = '0.2.0 · 2026-11-12';
 const searchTerms: Record<string, string> = {
   access: '无法登录 登录失败 没有权限 看不到项目',
   'light-upload': '上传失败 自动PR 上传代码',

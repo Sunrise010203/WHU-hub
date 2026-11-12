@@ -1,0 +1,2 @@
+import { defineConfig, devices } from '@playwright/test';
+export default defineConfig({testDir:'./tests/trial',outputDir:process.env.TRIAL_TEST_OUTPUT||'.runtime/trial-test-results',workers:1,timeout:35000,expect:{timeout:8000},reporter:'list',use:{...devices['Desktop Chrome'],channel:process.platform==='win32'?'msedge':undefined,baseURL:`http://127.0.0.1:${process.env.TRIAL_TEST_PORT||'4516'}`,viewport:{width:1440,height:1000},screenshot:'only-on-failure'}});

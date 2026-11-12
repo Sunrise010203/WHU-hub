@@ -2,7 +2,12 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import App from './App';
+import { lazy, Suspense } from 'react';
+import { TRIAL_SITE } from './environment';
+import { PagePending } from './PagePending';
+const App = lazy(() => import('./App'));
+const TestingRoot = lazy(() => import('./Testing'));
+import './retest.css';
 import { AppearanceProvider, initializeAppearance } from './Appearance';
 import './styles.css';
 import './readability.css';
@@ -14,5 +19,5 @@ initializeAppearance();
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0, refetchOnWindowFocus: true } } });
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><QueryClientProvider client={queryClient}><AppearanceProvider><BrowserRouter><App /></BrowserRouter></AppearanceProvider></QueryClientProvider></React.StrictMode>,
+  <React.StrictMode><QueryClientProvider client={queryClient}><AppearanceProvider><BrowserRouter><Suspense fallback={<PagePending />}>{TRIAL_SITE ? <TestingRoot><App /></TestingRoot> : <App />}</Suspense></BrowserRouter></AppearanceProvider></QueryClientProvider></React.StrictMode>,
 );

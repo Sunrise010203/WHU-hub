@@ -1,0 +1,8 @@
+.form-error-summary { padding:14px 16px; margin:0 0 18px; border:1px solid #c78981; border-left:3px solid #a12e26; border-radius:7px; color:#8e2922; background:#fff4f1; font-size:13px; line-height:1.8; }
+.form-error-summary ul { padding-left:20px; margin:6px 0 0; }
+.form-error-summary a { text-decoration:underline; text-underline-offset:3px; }
+.field-error { display:block; color:#a12e26; font-size:12px; line-height:1.8; margin-top:5px; }
+[aria-invalid="true"]:is(input,select,textarea) { border-color:#a12e26!important; box-shadow:0 0 0 1px #a12e2620; }
+html[data-theme="dark"] .form-error-summary { background:#352028; color:#ffbeb7; border-color:#a86661; }
+html[data-theme="dark"] .field-error { color:#ffbeb7; }
+html[data-theme="dark"] [aria-invalid="true"]:is(input,select,textarea) { border-color:#ef9a91!important; }

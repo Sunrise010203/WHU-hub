@@ -25,7 +25,7 @@ export default function HomeAssistant({ me }: { me: MeResponse }) {
   });
   if (status.isPending) return <aside className="home-ai-availability" role="status">正在检查 AI 配置…</aside>;
   if (status.error) return <aside className="home-ai-availability" role="alert">AI 配置暂不可读取。<button className="text-link" onClick={() => status.refetch()}>重试配置</button></aside>;
-  if (!status.data?.configured) return <aside className="home-ai-availability">AI 助手尚未配置。<Link className="text-link" to="/help">查看使用指南</Link></aside>;
+  if (!status.data?.configured) return <aside className="home-ai-availability"><Sparkles size={15} aria-hidden="true" />当前环境未启用 AI 问答。<Link className="text-link" to="/help?topic=environments">查看环境说明</Link></aside>;
   return <details className="campus-panel home-assistant" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}><summary>AI 问答{send.isPending ? ' · 正在回答' : turns.length ? ` · ${turns.length} 轮对话` : ' · 按需展开'}</summary><section aria-labelledby="home-ai-title">
     <header className="campus-panel-heading"><div><span className="campus-kicker"><Sparkles size={16} />从一个问题开始</span><h2 id="home-ai-title">你好，今天想创造什么？</h2><p>直接提问，无需先创建或进入项目。这里不会读取你的任何仓库。</p></div>{turns.length > 0 && <button className="button secondary" disabled={send.isPending} onClick={() => { setTurns([]); setConsentFor(null); send.reset(); }}>清空对话</button>}</header>
     {turns.length > 0 && <ol className="home-ai-turns" aria-label="首页 AI 对话">{turns.map((turn, index) => <li key={index}><p className="home-ai-question"><strong>你</strong>{turn.question}</p><div className="home-ai-answer"><AssistantMarkdown>{turn.answer}</AssistantMarkdown></div></li>)}</ol>}
