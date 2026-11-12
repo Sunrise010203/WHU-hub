@@ -26,7 +26,7 @@
 
 - Star是当前人的偏好：只需当前仓库read，不需write/admin；归档允许。前后实时仓库授权，撤权私库404，不因原生关系仍保留而泄漏目标。Star不授予访问权限，不改变Watch/Issue订阅；不是仓库内容写入。
 - 资料仅普通`User`，必须当前原生可读，login大小写输入映射到原生规范login，ID必须有效。其他用户只接受`public`；limited/private隐藏404。本人可读取自己的最小资料，包括私密资料，但不能关注自己。Organization/Bot不支持。
-- 不返回邮箱、头像/外站URL、活动、统计、管理或权限字段，不抓取资料中的任何链接。`active`等字段会被原生隐私过滤成false，不据此假定用户停用。
+- 不透传email/avatar_url/website/html_url、活动、统计、管理或权限字段，不抓取资料中的任何链接。name/description仍是用户自填文本，可能包含其主动填写的个人信息或链接，不承诺文本脱敏；A须按纯文本展示，不解释为HTML或自动加载链接。`active`等字段会被原生隐私过滤成false，不据此假定用户停用。
 - 关注和Star都只能操作当前actor的关系，目标ID/规范名/可见性与actor/凭据及关系纳入revision；不能借用其他人的快照。
 
 ## 非原子写入及失败恢复
@@ -39,6 +39,6 @@
 
 ## 原生验证结果与范围外
 
-Gitea28.2.0实测：read成员可Star/取消（含归档）；重复操作204，错误If-Match仍204。撤权后原生关系GET/DELETE404，重新授予read可看到保留的Star。关注自己原生204，limited/private关注原生也204；门户主动收紧。limited资料对已登录他人200，private404。`PATCH /user/settings`接受但忽略visibility，测试通过原生用户设置UI准备隐私夹具，产品不开放visibility写入。
+Gitea28.2.0实测：read成员可Star/取消（含归档）；重复PUT204，错误If-Match仍204。撤权后原生关系GET/DELETE404，重新授予read可看到保留的Star。关注自己原生204，limited/private关注原生也204；门户主动收紧。limited资料对已登录他人200，private404。`PATCH /user/settings`接受但忽略visibility，测试通过原生用户设置UI准备隐私夹具，产品不开放visibility写入。
 
 没有Star/关注列表、完整个人主页、贡献图、活动/私有活动过滤、推荐发现、计数、组织关注、批量或自动关注；未实现非作者签收或生产启用。API作者验证和既有页面兼容不等于新社交UI验收。原始报告见[本轮回执](evidence/2026-11-12-b-social-foundation.md)。
