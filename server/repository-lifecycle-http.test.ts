@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { OAUTH_SCOPE_STRING } from './gitea';
 import Fastify from 'fastify';
@@ -81,7 +82,7 @@ test('logout during native state read or applied PATCH cannot return private suc
 
 test('journal storage rejects public or nonpersistent configuration before enabling destructive operations', async () => {
   const env = { MODE: 'demo', NODE_ENV: 'test', WEB_REPOSITORY_LIFECYCLE_ENABLED: 'true' };
-  for (const file of [undefined, 'relative.sqlite', new URL('../public/journal.sqlite', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')]) await assert.rejects(createApp({ env: { ...env, REPOSITORY_LIFECYCLE_DB_PATH: file }, staticRoot: false }));
+  for (const file of [undefined, 'relative.sqlite', fileURLToPath(new URL('../public/journal.sqlite', import.meta.url))]) await assert.rejects(createApp({ env: { ...env, REPOSITORY_LIFECYCLE_DB_PATH: file }, staticRoot: false }));
 });
 
 test('final identity failure after completed command is UNKNOWN; original journal stays queryable without dispatching again', async t => {

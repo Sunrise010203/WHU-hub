@@ -1,0 +1,81 @@
+{
+  "browser": {
+    "passed": 252,
+    "failed": 12,
+    "total": 264
+  },
+  "campus": {
+    "passed": 6,
+    "failed": 1,
+    "total": 7
+  },
+  "productSourceChangedByC": false,
+  "releaseReady": false,
+  "failures": [
+    {
+      "suite": "browser",
+      "test": "ai-collaboration.spec.ts >> 375px dock traps focus, closes by Escape and avoids horizontal page overflow",
+      "error": "expect(locator).toBeVisible() failed"
+    },
+    {
+      "suite": "browser",
+      "test": "collaboration.spec.ts >> 375px PR form, Markdown and horizontally scrollable Diff stay contained",
+      "error": "expect(locator).toBeVisible() failed"
+    },
+    {
+      "suite": "browser",
+      "test": "collaboration.spec.ts >> mobile collaboration fits viewport; read-only users cannot access admin or create PR",
+      "error": "expect(locator).toBeVisible() failed"
+    },
+    {
+      "suite": "browser",
+      "test": "presentation-refinement.spec.ts >> cards separate owner and name while keeping upload, review and restricted member information",
+      "error": "expect(locator).toBeVisible() failed"
+    },
+    {
+      "suite": "browser",
+      "test": "presentation-refinement.spec.ts >> grouped settings persist reduced effects and preserve mode, input and keyboard dismissal",
+      "error": "expect(locator).toHaveCount(expected) failed"
+    },
+    {
+      "suite": "browser",
+      "test": "retest-polish.spec.ts >> layout settings close outside and Escape; mode switch never moves",
+      "error": "locator.evaluate: Test timeout of 35000ms exceeded."
+    },
+    {
+      "suite": "browser",
+      "test": "selection-refraction.spec.ts >> only two decorative selections use SVG and real edge pixels change",
+      "error": "expect(locator).toHaveCount(expected) failed"
+    },
+    {
+      "suite": "browser",
+      "test": "selection-refraction.spec.ts >> pointer resizing produces no maps until settling and restores both modes",
+      "error": "expect(locator).toHaveCount(expected) failed"
+    },
+    {
+      "suite": "browser",
+      "test": "selection-refraction.spec.ts >> reduced transparency stops SVG and mobile controls stay reachable",
+      "error": "expect(locator).toHaveCount(expected) failed"
+    },
+    {
+      "suite": "browser",
+      "test": "selection-refraction.spec.ts >> restricted image policy and unverified browser identity retain working frosted controls",
+      "error": "expect(locator).toHaveCount(expected) failed"
+    },
+    {
+      "suite": "browser",
+      "test": "selection-refraction.spec.ts >> route and query changes refresh the absolute filter URL without duplicate definitions",
+      "error": "expect(locator).toHaveCount(expected) failed"
+    },
+    {
+      "suite": "browser",
+      "test": "ui-cohesion.spec.ts >> project cards use three readable columns at 1280 and keep touch actions visible",
+      "error": "expect(received).toBe(expected) // Object.is equality"
+    },
+    {
+      "suite": "campus",
+      "test": "campus.spec.ts >> mobile: new pages fit screen and navigation exposes four entry points",
+      "error": "expect(locator).toBeVisible() failed"
+    }
+  ]
+}

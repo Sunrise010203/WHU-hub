@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { databaseInventory, FEATURE_DEPENDENCIES, FEATURE_FLAGS } from '../ops/runtime-policy';
+import { preflight } from '../scripts/production-preflight';
+
+export const productionFixture = () => ({ NODE_ENV: 'production', MODE: 'gitea', PORTAL_ORIGIN: 'https://forge.example.edu', GITEA_URL: 'https://git.example.edu', GITEA_CLIENT_ID: 'fixture', GITEA_CLIENT_SECRET: 's'.repeat(32), SECURITY_DB_PATH: '/data/security.sqlite', CAMPUS_DB_PATH: '/data/campus.sqlite', METRICS_TOKEN: 'm'.repeat(40), MAINTENANCE_MODE: 'false', AGENT_ENABLED: 'false', PORTAL_IMAGE: `registry.invalid/portal@sha256:${'a'.repeat(64)}` });
+
+test('C preflight catches missing lifecycle and organization stores without creating directories', () => {
+  const base = productionFixture(); assert.equal(preflight(base).ok, true);
+  for (const additions of [
+    { WEB_REPOSITORY_LIFECYCLE_ENABLED: 'true' },
+    { WEB_ORGANIZATION_WRITE_ENABLED: 'true', WEB_ORGANIZATION_READ_ENABLED: 'true' },
+    { WEB_PROJECT_CARD_PLACEMENT_ENABLED: 'true' },
+    { WEB_BINARY_WRITE_ENABLED: 'true' },
+    { WEB_FORK_REVIEW_WRITE_ENABLED: 'true' },
+    { PAGES_ORIGIN: 'https://pages.example.edu' },
+    { WEB_ORGANIZATION_READ_ENABLED: 'TRUE' },
+    { WEB_NOT_REVIEWED_ENABLED: 'false' },
+  ]) assert.equal(preflight({ ...base, ...additions }).ok, false, JSON.stringify(additions));
+  assert.equal(preflight({ ...base, WEB_REPOSITORY_LIFECYCLE_ENABLED: 'true', REPOSITORY_LIFECYCLE_DB_PATH: '/data/lifecycle.sqlite', WEB_ORGANIZATION_WRITE_ENABLED: 'true', WEB_ORGANIZATION_READ_ENABLED: 'true', ORGANIZATION_DB_PATH: '/data/invitations.sqlite', PAGES_ORIGIN: 'https://pages.example.edu', PAGES_READ_TOKEN: 'r'.repeat(40) }).ok, true);
+});
+
+test('C production dependencies fail closed for each write/read pair', () => {
+  for (const [write, read] of FEATURE_DEPENDENCIES) {
+    const env = { ...productionFixture(), [write]: 'true', [read]: 'false' };
+    assert.equal(preflight(env).ok, false, `${write} without ${read}`);
+  }
+});
+
+test('C inventories retained journals with disabled flags and rejects collisions or path escapes', () => {
+  const base = { ...productionFixture(), REPOSITORY_LIFECYCLE_DB_PATH: '/data/lifecycle.sqlite', WEB_REPOSITORY_LIFECYCLE_ENABLED: 'false', ORGANIZATION_DB_PATH: '/data/invitations.sqlite', AGENT_DB_PATH: '/data/agent.sqlite' };
+  assert.equal(databaseInventory(base).length, 5); assert.equal(preflight(base).ok, true);
+  for (const path of [':memory:', '.runtime/store.sqlite', '/app/public/db', '/data/../data/security.sqlite', '/data/security.sqlite-wal', '/data/security.sqlite', '/data/security.sqlite/child', '/data/', '/data']) {
+    assert.equal(preflight({ ...base, ORGANIZATION_DB_PATH: path }).ok, false, path);
+  }
+  assert.ok(!JSON.stringify(preflight({ ...base, PAGES_READ_TOKEN: 'do-not-echo-secret' })).includes('do-not-echo-secret'));
+});
+
+test('production template explicitly disables every reviewed flag', () => {
+  const text = readFileSync(new URL('../ops/production.env.example', import.meta.url), 'utf8');
+  for (const flag of FEATURE_FLAGS) assert.match(text, new RegExp(`^${flag}=false$`, 'm'), flag);
+});

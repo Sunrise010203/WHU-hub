@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "vmAvailable": false,
+  "bootBefore": null,
+  "bootAfter": null,
+  "recoveryVerified": false,
+  "residualResourcesCleared": false,
+  "imageDigest": null,
+  "sbomDigest": null,
+  "vulnerabilityDispositionApproved": false,
+  "licenseReviewApproved": false,
+  "imageApprovalReference": null,
+  "independentReviewer": null,
+  "daemonFailurePassed": false,
+  "clockFaultPassed": false,
+  "cancelAndCleanupPassed": false,
+  "networkIsolationPassed": false,
+  "supervisionAndAlertPassed": false,
+  "realModelAndDataExportApproved": false,
+  "budgetHardLimitVerified": false
+}

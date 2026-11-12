@@ -1,0 +1,13 @@
+{
+  "baseCommit": "214d8aa89426ed8afbb67164838f527a9dd06097",
+  "localRawSha256": "d6723c004b1be8887e92f73b8a1081d5c618d1a9404dadc15879ac90d27831b7",
+  "gitTextNormalizedSha256": "5cf22f0f5135cd757470a8d9ed9b3b128b8fccaa54deb7629d9f86c780fe4a81",
+  "normalization": "UTF-8 text CRLF to LF; non-UTF8 bytes unchanged",
+  "files": 488,
+  "packaging": {
+    ".dockerignore": "5897c33934fa3a48fd50de567fbaedda5f16ea3906bf6f2d009272be720866ac",
+    "ops/Dockerfile": "29a6d1425f192b7b3c6ce462c4fc2bab237af1707ae87cdac2d7fa442f29b236"
+  },
+  "dockerImageBuild": "NOT_RUN",
+  "productionAcceptance": false
+}
