@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Projects management real OAuth: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECTS_MANAGEMENT_REAL_OAUTH_API_ONLY"
+}

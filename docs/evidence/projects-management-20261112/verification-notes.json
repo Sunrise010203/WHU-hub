@@ -1,0 +1,41 @@
+{
+  "red": {
+    "log": "projects-red.log",
+    "tests": 12,
+    "failed": 12,
+    "reason": "New Projects management routes absent."
+  },
+  "firstImplementation": {
+    "log": "projects-1.log",
+    "passed": 11,
+    "failed": 1,
+    "reason": "Anonymous HTTP write hits existing global CSRF403 before route authentication401. Corrected test to403 and zero dispatch; anonymous management GET remains401. No security order change."
+  },
+  "typescript": {
+    "red": "tsc-1.log",
+    "green": "tsc-2.log",
+    "reason": "Spread Record inference did not retain expectedRevision/template/state. Explicit input projection fixes typing without broad casts."
+  },
+  "configFix": {
+    "red": "projects-config-red.log",
+    "green": "projects-3.log",
+    "reason": "Post-write late native card_type change initially returned200. Both create/update final management revisions must match expected native template/card configuration, not just public Project fields; now uncertain503."
+  },
+  "nativeFirst": {
+    "log": "native-1.log",
+    "completed": true,
+    "reason": "Read/write roles, metadata, close/reopen, archive423, unit403, actual revocation404, wrong If-Match200 and native duplicate title201 observed. Frozen verifier additionally asserts observed native guard statuses and nonadmin/card-type invariants."
+  },
+  "oauthFirst": {
+    "log": "oauth-1.log",
+    "completed": true,
+    "reason": "Earlier four-group acceptance. Later verifier adds native Issue card binding preserved across product close/reopen and actual SQLite ID-only audit assertions; oauth-2 and final both include these."
+  },
+  "mobile": {
+    "file": "projects-management-existing-mobile.png",
+    "observed": "Existing375px workspace project card loaded, no horizontal overflow; no new management UI acceptance."
+  },
+  "concurrency": "No native CAS. Revision preflight cannot prevent concurrent metadata overwrite, duplicate create or capacity race. Any dispatched failure is uncertain503; no automatic replay, compensation, delete or title-based claim. No persistent idempotency/operation receipt.",
+  "limits": "Management catalog at most24 fixed JSON GET, detail2, create63 plus1 write, update8 plus1 write, in addition to identity/repository checks. No overall deadline/cancellation/rate/concurrency/production capacity guarantee.",
+  "projection": "Creates repository Projects with none/basic_kanban and text_only; edits only title/description/state while checking native config. No Project deletion, column/card/binding writes, new UI, custom fields/iteration/automation or full F09/B completion."
+}

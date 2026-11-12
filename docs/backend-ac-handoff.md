@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-12 Projects 可逆元数据管理补充（待签收）
+
+- **A：** [管理快照与POST/PATCH契约](backend-projects-management.md)，类型`shared/projects.ts`。当前非归档write可管理，无需admin；必须明确confirm/nonAtomic和当前revision，关闭/重开分别提示。新管理UI尚未实施，标题/描述当纯文本，切换身份/退出清缓存。409重新读取核对；503停止写入，仅在仍获授权时人工只读核对，不能自动重发、按同名认领未知创建、删除或反向操作补偿。新revision不证明前次未执行，不以旧375px工作台兼容代替控件验收。
+- **C：** `WEB_PROJECTS_WRITE_ENABLED=false`依赖read，不扩原精确四scope、不新增持久层。复核非admin write、当前归档/单元/actor/token/grant/会话，revision绑定原生config、最终回读及ID-only审计。原生错误If-Match仍200、同名201，无CAS/全局唯一/持久幂等；最后预检后仍可能覆盖，创建容量也有竞态。任何派发后失败未知503不回滚。管理目录24/单项2/创建63/编辑8固定JSON GET（写接口另1原生写、另有身份仓库检查），整体deadline/取消/并发/限流/容量需独立预算及生产签收；关闭产品开关不撤销原生已执行操作。
+- **B：** [本批证据](evidence/2026-11-12-projects-management.md)含12专项/922服务、原生4/真OAuth4组、真实卡片绑定保留、实际审计2 created＋2 updated、206浏览器/7课程及666旧证据保全。当前只交付可逆元数据；Project删除、列/卡片/绑定写入、字段/筛选/迭代/路线图/自动化与F09/全B未完成。学校SSO排除，不代签非作者/生产，不推送/部署/改真实开关或向其它聊天自动派任务。
+
 ## 2026-11-12 仓库 Projects 目录与看板只读补充（待签收）
 
 - **A：** [两条Projects读取API](backend-projects-read.md)，类型`shared/projects.ts`。目录含open/closed，真实列和Issue/PR卡片摘要；id/number不要混用，PR数据库id不是全局Issue卡片id。无任意query/正文，complete仅有界原生投影；保留原生数组顺序，空color不合成颜色，空原生列不合成默认列；complete仅覆盖原生列/列内卡片集合，不是Project成员总账或未分配卡片覆盖证明。文本不当HTML/远端资源执行，失败/换身份/退出清缓存。没有新看板UI，不以旧375px工作台兼容充当控件验收。

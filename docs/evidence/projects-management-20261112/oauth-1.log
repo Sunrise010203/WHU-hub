@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --projects-management-portal
+
+PASS Projects management OAuth: exact four-scope owner and read-to-write member use actor-bound management snapshots and create both presets without admin
+PASS Projects management OAuth: writer edits metadata closes and reopens while template card configuration other Project and refs stay unchanged
+PASS Projects management OAuth: no-op duplicate stale archive disabled-unit downgrade and real revocation all block dispatch without deleting Projects
+PASS Projects management OAuth: strict HTTP CSRF management HEAD existing375px workspace and logout remain compatible with API-only management
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794481208126\report.json

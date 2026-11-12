@@ -1,0 +1,40 @@
+✔ Project management is default-off, depends on read, rejects invalid config and does not enable unrelated writes (327.87ms)
+✔ management snapshots are private minimal actor-bound revisions without creator metadata (24.2882ms)
+✔ nonadmin writer creates both presets and edits closes reopens with single native dispatch and preserved config (103.7766ms)
+✔ strict route bodies queries identifiers confirmation text and template inputs fail before dispatch (33.3658ms)
+✔ read members archive and current unknown or disabled Project unit cannot manage, old read stays separate (67.8612ms)
+✔ stale revision no-change and duplicate exact title stop without dispatch (24.6808ms)
+✔ late predispatch Project mutation downgrade logout and unit changes cannot write (61.4027ms)
+✔ any dispatched native error status timeout or malformed success is unknown503 and never retried (124.1318ms)
+✖ applied writes followed by read fault revocation logout or disabled unit are uncertain without rollback (73.4475ms)
+✔ creation cannot exceed100 or silently accept a different existing Project or concurrent catalog edit (87.248ms)
+✔ current exact scope token actor checks and audit failure do not hide applied write uncertainty (59.0141ms)
+✔ HTTP writes require real session Origin CSRF and maintenance allowance; management HEAD stays empty (31.9465ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1933.5613
+
+✖ failing tests:
+
+test at server\projects-management.test.ts:22:1
+✖ applied writes followed by read fault revocation logout or disabled unit are uncertain without rollback (73.4475ms)
+  AssertionError [ERR_ASSERTION]: lateConfig{"project":{"id":4,"title":"Changed","description":"New description","state":"closed"},"revision":"7006cb00463567495e8e859abd98c6024934106611bb3ae1c5d040d1b284ddf6","nonAtomic":true}
+  
+  200 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-management.test.ts:22:752)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

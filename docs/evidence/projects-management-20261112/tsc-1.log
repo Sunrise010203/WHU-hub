@@ -1,0 +1,9 @@
+server/projects-management.ts(16,169): error TS2339: Property 'expectedRevision' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(16,486): error TS2339: Property 'expectedRevision' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(17,210): error TS2339: Property 'template' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(17,481): error TS2339: Property 'template' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(19,183): error TS2339: Property 'expectedRevision' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(19,305): error TS2339: Property 'state' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(19,470): error TS2339: Property 'expectedRevision' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(20,207): error TS2339: Property 'state' does not exist on type '{ title: string; description: string; }'.
+server/projects-management.ts(20,718): error TS2339: Property 'state' does not exist on type '{ title: string; description: string; }'.

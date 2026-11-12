@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-12 最新增量：Projects 可逆元数据管理
+
+按用户直接继续开发指令补[仓库Project创建、标题/描述编辑、关闭/重开](backend-projects-management.md)，冻结受测源`cb55754`。独立默认关闭的write依赖Projects read，原精确四scope、非admin当前非归档write/单元/actor/token/会话复核；无删除、列/卡片/绑定写入、新UI/DB。
+
+管理revision、双快照与最后原始元数据/config预检，单次原生写、严格回读/最终revision、ID-only审计；任何派发后失败统一未知503，不重试/补偿。创建精确同名/容量预检不代表原生唯一或CAS。原生4组、真四scope双context OAuth4组，确认关闭/重开保留真实卡片绑定、control Project及refs。12新增专项、922服务、构建/类型、206浏览器/随后7课程、666历史证据与Git字节保全见[本批回执](evidence/2026-11-12-projects-management.md)。
+
+**新增1个限定可逆元数据管理能力，累计33＋1＝34个后端能力/修复子项，不是34个完整工作包。** 无CAS/持久幂等/自动未知创建认领；列/卡片/绑定、删除、字段/筛选/迭代/路线图/自动化及非作者/生产签收仍缺，F09/全B未完成。学校SSO排除，仅本地提交，不推送合main/部署；Blame真实资源阻塞未变。
+
 ## 2026-11-12 最新增量：仓库 Projects 目录与看板只读
 
 按用户直接继续开发指令补[原生仓库Projects只读后端](backend-projects-read.md)，冻结受测源`11a3938`。独立`WEB_PROJECTS_READ_ENABLED=false`、原精确四scope，无新UI/DB/产品写。完整有界原生all-state目录和真实列/卡片关系，支持普通Issue与PR摘要，不把Issue清单改名为Projects；当前Projects单元必需，卡片还需对应当前Issue/PR单元。
