@@ -4,7 +4,7 @@ export interface Repository {
   visibility: 'private' | 'campus'; language: string; updatedAt: string;
   stars: number; defaultBranch: string; htmlUrl: string; topics: string[];
   permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
-  ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; issuesEnabled?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean; wikiEnabled?: boolean; externalWiki?: boolean;
+  ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; projectsEnabled?: boolean; issuesEnabled?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean; wikiEnabled?: boolean; externalWiki?: boolean;
 }
 export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
 export type RepositorySort = 'updated' | 'stars' | 'created' | 'alpha';
