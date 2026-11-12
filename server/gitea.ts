@@ -32,6 +32,11 @@ export class GiteaAdapter implements RepositoryAdapter {
   async readUserFollowing(identity: Identity, login: string) {
     return this.requestUpstream<unknown>(`/api/v1/user/following/${encodeURIComponent(login)}`, identity, {}, 'json', true);
   }
+  // Only this fixed profile GET preserves actual404;403 still fails closed.
+  async readSocialListProfile(identity: Identity, login: string) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(login)) throw new Error('Invalid social login');
+    return this.requestUpstream<unknown>(`/api/v1/users/${encodeURIComponent(login)}`, identity, {}, 'json', true);
+  }
   // Narrow authenticated GETs only. A raw404 index is unavailable, never proof of an empty Wiki.
   async readRepositoryWikiIndex(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, page: number) {
     if (!Number.isSafeInteger(page) || page < 1 || page > 6) throw new Error('Invalid Wiki page');

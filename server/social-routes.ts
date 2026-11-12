@@ -3,10 +3,18 @@ import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataId, type MetadataAccess, type MetadataAudit } from './issue-metadata';
-import { SocialContext, socialFlags, socialInvalid, socialLogin, socialObject, repositoryStar, changeRepositoryStar } from './social';
+import { SocialContext, socialFlags, socialInvalid, socialLogin, socialObject, socialPage, repositoryStar, changeRepositoryStar } from './social';
 
 export function socialRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const flags = socialFlags(options.env);
+  for (const kind of ['following', 'followers'] as const) app.get('/api/portal/v1/social/' + kind, async r => {
+    await options.current(r);
+    if (!flags.lists) throw new PortalError(503, 'SOCIAL_DISABLED', '当前环境未开放此社交列表功能。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_SOCIAL', '演示环境不模拟真实关注列表。');
+    const page = socialPage(r.query);
+    if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw socialInvalid();
+    const c = await SocialContext.open(adapter, () => options.current(r), options.audit); return c.list(kind, page);
+  });
   for (const target of ['repos/:id/star', 'social/users/:login', 'social/following/:login']) for (const method of (target.includes('/users/') ? ['GET'] : ['GET', 'POST']) as Array<'GET' | 'POST'>) {
     app.route({ method, url: '/api/portal/v1/' + target, bodyLimit: 16 * 1024, handler: async r => {
       await options.current(r);

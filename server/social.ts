@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { RepositoryStar, SocialUser, UserFollowing } from '../shared/social';
+import type { RepositoryStar, SocialList, SocialUser, UserFollowing } from '../shared/social';
 import { missing, PortalError, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { MetadataContext, metadataFlag, metadataNumber, type MetadataAudit } from './issue-metadata';
@@ -12,8 +12,14 @@ const uncertain = () => new PortalError(503, 'SOCIAL_WRITE_UNCERTAIN', '关系�
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const actorKey = (i: Identity) => { requireManagementGrant(i, 'write:user'); return digest([i.user.id, i.user.login, i.accessToken]); };
 export function socialFlags(env: NodeJS.ProcessEnv) {
-  const read = metadataFlag(env, 'WEB_SOCIAL_ENABLED'), write = metadataFlag(env, 'WEB_SOCIAL_WRITE_ENABLED');
-  if (write && !read) throw Error('WEB_SOCIAL_WRITE_ENABLED requires WEB_SOCIAL_ENABLED=true'); return { read, write };
+  const read = metadataFlag(env, 'WEB_SOCIAL_ENABLED'), write = metadataFlag(env, 'WEB_SOCIAL_WRITE_ENABLED'), lists = metadataFlag(env, 'WEB_SOCIAL_LISTS_ENABLED');
+  if (write && !read) throw Error('WEB_SOCIAL_WRITE_ENABLED requires WEB_SOCIAL_ENABLED=true');
+  if (lists && !read) throw Error('WEB_SOCIAL_LISTS_ENABLED requires WEB_SOCIAL_ENABLED=true'); return { read, write, lists };
+}
+export function socialPage(raw: unknown): number {
+  const v = socialObject(raw, ['page']).page;
+  if (v === undefined) return 1;
+  if (typeof v !== 'string' || !/^[1-9][0-9]{0,4}$/.test(v) || Number(v) > 10000) throw socialInvalid(); return Number(v);
 }
 export function socialObject(raw: unknown, keys: string[]): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !keys.includes(k))) throw socialInvalid(); return raw as Record<string, unknown>;
@@ -42,6 +48,12 @@ function user(raw: any, login: string, actor: Identity, following: boolean) {
   const value: SocialUser = { id, login: raw.login, name: text(raw.full_name, 1024) || raw.login, description: text(raw.description, 16384, true) };
   return { value, key: digest([value, raw.visibility, raw.type]) };
 }
+function listIdentity(raw: any) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad();
+  const id = metadataNumber(raw.id);
+  if (typeof raw.login !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(raw.login) || !['User', 'Organization', 'Bot'].includes(raw.type) || !['public', 'limited', 'private'].includes(raw.visibility)) throw bad();
+  return { id, login: raw.login as string, type: raw.type as string, visibility: raw.visibility as string };
+}
 
 export class SocialContext {
   private readonly actor: string;
@@ -54,6 +66,33 @@ export class SocialContext {
   }
   async profile(login: string): Promise<SocialUser> {
     const a = await this.target(login), b = await this.target(login); await this.refresh(); if (a.key !== b.key) throw changed(); return b.value;
+  }
+  async list(kind: 'following' | 'followers', page: number): Promise<SocialList> {
+    const window = async () => {
+      const identity = await this.refresh(), r = await this.adapter.request<unknown>(`/api/v1/user/${kind}?page=${page}&limit=20`, identity);
+      if (r.status !== 200 || !Array.isArray(r.data) || r.data.length > 20) throw bad();
+      const rows = r.data.map(listIdentity);
+      if (new Set(rows.map(r => r.id)).size !== rows.length || new Set(rows.map(r => r.login.toLowerCase())).size !== rows.length) throw bad(); return rows;
+    };
+    const before = await window(), key = digest(before);
+    const profiles = async () => {
+      const values: Array<SocialUser | null> = [], states: unknown[] = [];
+      for (const candidate of before) {
+        const identity = await this.refresh(), r = await this.adapter.readSocialListProfile(identity, candidate.login);
+        if (r.status === 404) { states.push(null); values.push(null); continue; }
+        if (r.status !== 200) throw bad();
+        const current = listIdentity(r.data);
+        states.push(current);
+        if (current.id !== candidate.id || current.login !== candidate.login) throw changed();
+        if (candidate.id === identity.user.id && candidate.login !== identity.user.login) throw changed();
+        if (candidate.type !== 'User' || candidate.visibility !== 'public' || current.type !== 'User' || current.visibility !== 'public' || current.id === identity.user.id) { values.push(null); continue; }
+        values.push(user(r.data, candidate.login, identity, true).value);
+      }
+      return { values, states };
+    };
+    const a = await profiles(); if (digest(await window()) !== key) throw changed();
+    const b = await profiles(); if (digest(await window()) !== key || digest(a) !== digest(b)) throw changed(); await this.refresh();
+    return { users: b.values.filter((u): u is SocialUser => u !== null), page, hasMore: before.length === 20, windowComplete: b.values.every(u => u !== null), nonAtomic: true };
   }
   async following(login: string): Promise<UserFollowing> {
     const before = await this.target(login, true), a = relation(await this.adapter.readUserFollowing(this.identity, before.value.login)), b = relation(await this.adapter.readUserFollowing(this.identity, before.value.login)), after = await this.target(login, true); await this.refresh();
