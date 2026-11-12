@@ -1,0 +1,21 @@
+{
+  "discoveryFailure": {
+    "log": "native-annotation-discovery.log",
+    "instance": "phase2-isolated-1794464607656",
+    "completed": false,
+    "reason": "Broad annotat(e|ion) search matched GetAnnotatedTag. Gate stopped unresolved; inspecting the schema proved this is a tag object, not per-line file attribution. Final token-boundary matching and full API metadata catalog avoid this false positive."
+  },
+  "firstProbe": {
+    "log": "native-1.log",
+    "instance": "phase2-isolated-1794464495681",
+    "completed": true,
+    "gate": "NO_GO"
+  },
+  "finalProbe": {
+    "log": "native-final.log",
+    "instance": "phase2-isolated-1794464730421",
+    "completed": true,
+    "gate": "NO_GO"
+  },
+  "interpretation": "No supported authenticated fixed-commit Blame API was validated on this Gitea28.2.0 instance. Undocumented candidate404 is not proof that every unknown interface or future version lacks Blame. Native UI and local Git alternatives were not implemented."
+}

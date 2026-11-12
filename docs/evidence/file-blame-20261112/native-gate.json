@@ -1,0 +1,3013 @@
+{
+  "completed": true,
+  "gate": "NO_GO",
+  "checks": [
+    "authenticated actual Swagger inspected; schema discovery alone is not a GO",
+    "real two-commit UTF8/blank-line/final-newline fixture and authorized old/new content controls",
+    "no documented Blame API; candidate returns404 for authenticated owner/read and both valid commits",
+    "archived authorized file control, actual private revocation and refs invariant; candidate404 is not Blame semantics"
+  ],
+  "observations": {
+    "version": {
+      "version": "28.2.0"
+    },
+    "nonBlameAnnotatedTag": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "tags": [
+          "repository"
+        ],
+        "summary": "Gets the tag object of an annotated tag (not lightweight tags)",
+        "operationId": "GetAnnotatedTag",
+        "parameters": [
+          {
+            "type": "string",
+            "description": "owner of the repo",
+            "name": "owner",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "name of the repo",
+            "name": "repo",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "sha of the tag. The Git tags API only supports annotated tag objects, not lightweight tags.",
+            "name": "sha",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/responses/AnnotatedTag"
+          },
+          "400": {
+            "$ref": "#/responses/error"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          }
+        }
+      }
+    },
+    "apiCatalog": {
+      "/admin/actions/jobs": {
+        "get": {
+          "operationId": "listAdminWorkflowJobs",
+          "summary": "Lists all jobs"
+        }
+      },
+      "/admin/actions/runners": {
+        "get": {
+          "operationId": "getAdminRunners",
+          "summary": "Get all runners"
+        }
+      },
+      "/admin/actions/runners/registration-token": {
+        "post": {
+          "operationId": "adminCreateRunnerRegistrationToken",
+          "summary": "Get a global actions runner registration token"
+        }
+      },
+      "/admin/actions/runners/{runner_id}": {
+        "get": {
+          "operationId": "getAdminRunner",
+          "summary": "Get a global runner"
+        },
+        "delete": {
+          "operationId": "deleteAdminRunner",
+          "summary": "Delete a global runner"
+        },
+        "patch": {
+          "operationId": "updateAdminRunner",
+          "summary": "Update a global runner"
+        }
+      },
+      "/admin/actions/runs": {
+        "get": {
+          "operationId": "listAdminWorkflowRuns",
+          "summary": "Lists all runs"
+        }
+      },
+      "/admin/cron": {
+        "get": {
+          "operationId": "adminCronList",
+          "summary": "List cron tasks"
+        }
+      },
+      "/admin/cron/{task}": {
+        "post": {
+          "operationId": "adminCronRun",
+          "summary": "Run cron task"
+        }
+      },
+      "/admin/emails": {
+        "get": {
+          "operationId": "adminGetAllEmails",
+          "summary": "List all emails"
+        }
+      },
+      "/admin/emails/search": {
+        "get": {
+          "operationId": "adminSearchEmails",
+          "summary": "Search all emails"
+        }
+      },
+      "/admin/hooks": {
+        "get": {
+          "operationId": "adminListHooks",
+          "summary": "List system's webhooks"
+        },
+        "post": {
+          "operationId": "adminCreateHook",
+          "summary": "Create a hook"
+        }
+      },
+      "/admin/hooks/{id}": {
+        "get": {
+          "operationId": "adminGetHook",
+          "summary": "Get a hook"
+        },
+        "delete": {
+          "operationId": "adminDeleteHook",
+          "summary": "Delete a hook"
+        },
+        "patch": {
+          "operationId": "adminEditHook",
+          "summary": "Update a hook"
+        }
+      },
+      "/admin/orgs": {
+        "get": {
+          "operationId": "adminGetAllOrgs",
+          "summary": "List all organizations"
+        }
+      },
+      "/admin/packages": {
+        "get": {
+          "operationId": "adminListPackages",
+          "summary": "List all packages"
+        }
+      },
+      "/admin/unadopted": {
+        "get": {
+          "operationId": "adminUnadoptedList",
+          "summary": "List unadopted repositories"
+        }
+      },
+      "/admin/unadopted/{owner}/{repo}": {
+        "post": {
+          "operationId": "adminAdoptRepository",
+          "summary": "Adopt unadopted files as a repository"
+        },
+        "delete": {
+          "operationId": "adminDeleteUnadoptedRepository",
+          "summary": "Delete unadopted files"
+        }
+      },
+      "/admin/users": {
+        "get": {
+          "operationId": "adminSearchUsers",
+          "summary": "Search users according filter conditions"
+        },
+        "post": {
+          "operationId": "adminCreateUser",
+          "summary": "Create a user"
+        }
+      },
+      "/admin/users/{username}": {
+        "delete": {
+          "operationId": "adminDeleteUser",
+          "summary": "Delete a user"
+        },
+        "patch": {
+          "operationId": "adminEditUser",
+          "summary": "Edit an existing user"
+        }
+      },
+      "/admin/users/{username}/badges": {
+        "get": {
+          "operationId": "adminListUserBadges",
+          "summary": "List a user's badges"
+        },
+        "post": {
+          "operationId": "adminAddUserBadges",
+          "summary": "Add a badge to a user"
+        },
+        "delete": {
+          "operationId": "adminDeleteUserBadges",
+          "summary": "Remove a badge from a user"
+        }
+      },
+      "/admin/users/{username}/keys": {
+        "post": {
+          "operationId": "adminCreatePublicKey",
+          "summary": "Add a public key on behalf of a user"
+        }
+      },
+      "/admin/users/{username}/keys/{id}": {
+        "delete": {
+          "operationId": "adminDeleteUserPublicKey",
+          "summary": "Delete a user's public key"
+        }
+      },
+      "/admin/users/{username}/orgs": {
+        "post": {
+          "operationId": "adminCreateOrg",
+          "summary": "Create an organization"
+        }
+      },
+      "/admin/users/{username}/rename": {
+        "post": {
+          "operationId": "adminRenameUser",
+          "summary": "Rename a user"
+        }
+      },
+      "/admin/users/{username}/repos": {
+        "post": {
+          "operationId": "adminCreateRepo",
+          "summary": "Create a repository on behalf of a user"
+        }
+      },
+      "/gitignore/templates": {
+        "get": {
+          "operationId": "listGitignoresTemplates",
+          "summary": "Returns a list of all gitignore templates"
+        }
+      },
+      "/gitignore/templates/{name}": {
+        "get": {
+          "operationId": "getGitignoreTemplateInfo",
+          "summary": "Returns information about a gitignore template"
+        }
+      },
+      "/label/templates": {
+        "get": {
+          "operationId": "listLabelTemplates",
+          "summary": "Returns a list of all label templates"
+        }
+      },
+      "/label/templates/{name}": {
+        "get": {
+          "operationId": "getLabelTemplateInfo",
+          "summary": "Returns all labels in a template"
+        }
+      },
+      "/licenses": {
+        "get": {
+          "operationId": "listLicenseTemplates",
+          "summary": "Returns a list of all license templates"
+        }
+      },
+      "/licenses/{name}": {
+        "get": {
+          "operationId": "getLicenseTemplateInfo",
+          "summary": "Returns information about a license template"
+        }
+      },
+      "/markdown": {
+        "post": {
+          "operationId": "renderMarkdown",
+          "summary": "Render a markdown document as HTML"
+        }
+      },
+      "/markdown/raw": {
+        "post": {
+          "operationId": "renderMarkdownRaw",
+          "summary": "Render raw markdown as HTML"
+        }
+      },
+      "/markup": {
+        "post": {
+          "operationId": "renderMarkup",
+          "summary": "Render a markup document as HTML"
+        }
+      },
+      "/notifications": {
+        "get": {
+          "operationId": "notifyGetList",
+          "summary": "List users's notification threads"
+        },
+        "put": {
+          "operationId": "notifyReadList",
+          "summary": "Mark notification threads as read, pinned or unread"
+        }
+      },
+      "/notifications/new": {
+        "get": {
+          "operationId": "notifyNewAvailable",
+          "summary": "Check if unread notifications exist"
+        }
+      },
+      "/notifications/threads/{id}": {
+        "get": {
+          "operationId": "notifyGetThread",
+          "summary": "Get notification thread by ID"
+        },
+        "patch": {
+          "operationId": "notifyReadThread",
+          "summary": "Mark notification thread as read by ID"
+        }
+      },
+      "/org/{org}/repos": {
+        "post": {
+          "operationId": "createOrgRepoDeprecated",
+          "summary": "Create a repository in an organization"
+        }
+      },
+      "/orgs": {
+        "get": {
+          "operationId": "orgGetAll",
+          "summary": "Get list of organizations"
+        },
+        "post": {
+          "operationId": "orgCreate",
+          "summary": "Create an organization"
+        }
+      },
+      "/orgs/{org}": {
+        "get": {
+          "operationId": "orgGet",
+          "summary": "Get an organization"
+        },
+        "delete": {
+          "operationId": "orgDelete",
+          "summary": "Delete an organization"
+        },
+        "patch": {
+          "operationId": "orgEdit",
+          "summary": "Edit an organization"
+        }
+      },
+      "/orgs/{org}/actions/jobs": {
+        "get": {
+          "operationId": "getOrgWorkflowJobs",
+          "summary": "Get org-level workflow jobs"
+        }
+      },
+      "/orgs/{org}/actions/runners": {
+        "get": {
+          "operationId": "getOrgRunners",
+          "summary": "Get org-level runners"
+        }
+      },
+      "/orgs/{org}/actions/runners/registration-token": {
+        "post": {
+          "operationId": "orgCreateRunnerRegistrationToken",
+          "summary": "Get an organization's actions runner registration token"
+        }
+      },
+      "/orgs/{org}/actions/runners/{runner_id}": {
+        "get": {
+          "operationId": "getOrgRunner",
+          "summary": "Get an org-level runner"
+        },
+        "delete": {
+          "operationId": "deleteOrgRunner",
+          "summary": "Delete an org-level runner"
+        },
+        "patch": {
+          "operationId": "updateOrgRunner",
+          "summary": "Update an org-level runner"
+        }
+      },
+      "/orgs/{org}/actions/runs": {
+        "get": {
+          "operationId": "getOrgWorkflowRuns",
+          "summary": "Get org-level workflow runs"
+        }
+      },
+      "/orgs/{org}/actions/secrets": {
+        "get": {
+          "operationId": "orgListActionsSecrets",
+          "summary": "List an organization's actions secrets"
+        }
+      },
+      "/orgs/{org}/actions/secrets/{secretname}": {
+        "put": {
+          "operationId": "updateOrgSecret",
+          "summary": "Create or Update a secret value in an organization"
+        },
+        "delete": {
+          "operationId": "deleteOrgSecret",
+          "summary": "Delete a secret in an organization"
+        }
+      },
+      "/orgs/{org}/actions/variables": {
+        "get": {
+          "operationId": "getOrgVariablesList",
+          "summary": "Get an org-level variables list"
+        }
+      },
+      "/orgs/{org}/actions/variables/{variablename}": {
+        "get": {
+          "operationId": "getOrgVariable",
+          "summary": "Get an org-level variable"
+        },
+        "put": {
+          "operationId": "updateOrgVariable",
+          "summary": "Update an org-level variable"
+        },
+        "post": {
+          "operationId": "createOrgVariable",
+          "summary": "Create an org-level variable"
+        },
+        "delete": {
+          "operationId": "deleteOrgVariable",
+          "summary": "Delete an org-level variable"
+        }
+      },
+      "/orgs/{org}/activities/feeds": {
+        "get": {
+          "operationId": "orgListActivityFeeds",
+          "summary": "List an organization's activity feeds"
+        }
+      },
+      "/orgs/{org}/avatar": {
+        "post": {
+          "operationId": "orgUpdateAvatar",
+          "summary": "Update Avatar"
+        },
+        "delete": {
+          "operationId": "orgDeleteAvatar",
+          "summary": "Delete Avatar"
+        }
+      },
+      "/orgs/{org}/blocks": {
+        "get": {
+          "operationId": "organizationListBlocks",
+          "summary": "List users blocked by the organization"
+        }
+      },
+      "/orgs/{org}/blocks/{username}": {
+        "get": {
+          "operationId": "organizationCheckUserBlock",
+          "summary": "Check if a user is blocked by the organization"
+        },
+        "put": {
+          "operationId": "organizationBlockUser",
+          "summary": "Block a user"
+        },
+        "delete": {
+          "operationId": "organizationUnblockUser",
+          "summary": "Unblock a user"
+        }
+      },
+      "/orgs/{org}/hooks": {
+        "get": {
+          "operationId": "orgListHooks",
+          "summary": "List an organization's webhooks"
+        },
+        "post": {
+          "operationId": "orgCreateHook",
+          "summary": "Create a hook"
+        }
+      },
+      "/orgs/{org}/hooks/{id}": {
+        "get": {
+          "operationId": "orgGetHook",
+          "summary": "Get a hook"
+        },
+        "delete": {
+          "operationId": "orgDeleteHook",
+          "summary": "Delete a hook"
+        },
+        "patch": {
+          "operationId": "orgEditHook",
+          "summary": "Update a hook"
+        }
+      },
+      "/orgs/{org}/labels": {
+        "get": {
+          "operationId": "orgListLabels",
+          "summary": "List an organization's labels"
+        },
+        "post": {
+          "operationId": "orgCreateLabel",
+          "summary": "Create a label for an organization"
+        }
+      },
+      "/orgs/{org}/labels/{id}": {
+        "get": {
+          "operationId": "orgGetLabel",
+          "summary": "Get a single label"
+        },
+        "delete": {
+          "operationId": "orgDeleteLabel",
+          "summary": "Delete a label"
+        },
+        "patch": {
+          "operationId": "orgEditLabel",
+          "summary": "Update a label"
+        }
+      },
+      "/orgs/{org}/members": {
+        "get": {
+          "operationId": "orgListMembers",
+          "summary": "List an organization's members"
+        }
+      },
+      "/orgs/{org}/members/{username}": {
+        "get": {
+          "operationId": "orgIsMember",
+          "summary": "Check if a user is a member of an organization"
+        },
+        "delete": {
+          "operationId": "orgDeleteMember",
+          "summary": "Remove a member from an organization"
+        }
+      },
+      "/orgs/{org}/projects": {
+        "get": {
+          "operationId": "orgListProjects",
+          "summary": "List an organization's projects"
+        },
+        "post": {
+          "operationId": "orgCreateProject",
+          "summary": "Create a project owned by an organization"
+        }
+      },
+      "/orgs/{org}/projects/{id}": {
+        "get": {
+          "operationId": "orgGetProject",
+          "summary": "Get a project"
+        },
+        "delete": {
+          "operationId": "orgDeleteProject",
+          "summary": "Delete a project"
+        },
+        "patch": {
+          "operationId": "orgEditProject",
+          "summary": "Edit a project"
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns": {
+        "get": {
+          "operationId": "orgListProjectColumns",
+          "summary": "List a project's columns"
+        },
+        "post": {
+          "operationId": "orgCreateProjectColumn",
+          "summary": "Create a column in a project"
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/move": {
+        "post": {
+          "operationId": "orgMoveProjectColumns",
+          "summary": "Reorder a project's columns",
+          "description": "Reorders every column of the project at once. The body lists all column IDs in their new order."
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}": {
+        "get": {
+          "operationId": "orgGetProjectColumn",
+          "summary": "Get a project column"
+        },
+        "delete": {
+          "operationId": "orgDeleteProjectColumn",
+          "summary": "Delete a project column",
+          "description": "The default column cannot be deleted while it is still the column new issues land in."
+        },
+        "patch": {
+          "operationId": "orgEditProjectColumn",
+          "summary": "Edit a project column"
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}/default": {
+        "post": {
+          "operationId": "orgSetDefaultProjectColumn",
+          "summary": "Set a project's default column",
+          "description": "The default column is where newly assigned issues land."
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}/issues": {
+        "get": {
+          "operationId": "orgListProjectColumnIssues",
+          "summary": "List the issues in a project column"
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}/issues/{issue_id}": {
+        "post": {
+          "operationId": "orgAddIssueToProjectColumn",
+          "summary": "Add an issue to a project column",
+          "description": "Assigns the issue to the project if it is not a member yet, then places it in the column."
+        },
+        "delete": {
+          "operationId": "orgRemoveIssueFromProjectColumn",
+          "summary": "Remove an issue from a project column"
+        }
+      },
+      "/orgs/{org}/projects/{id}/issues/{issue_id}/move": {
+        "post": {
+          "operationId": "orgMoveProjectIssue",
+          "summary": "Move an issue between a project's columns"
+        }
+      },
+      "/orgs/{org}/public_members": {
+        "get": {
+          "operationId": "orgListPublicMembers",
+          "summary": "List an organization's public members"
+        }
+      },
+      "/orgs/{org}/public_members/{username}": {
+        "get": {
+          "operationId": "orgIsPublicMember",
+          "summary": "Check if a user is a public member of an organization"
+        },
+        "put": {
+          "operationId": "orgPublicizeMember",
+          "summary": "Publicize a user's membership"
+        },
+        "delete": {
+          "operationId": "orgConcealMember",
+          "summary": "Conceal a user's membership"
+        }
+      },
+      "/orgs/{org}/rename": {
+        "post": {
+          "operationId": "renameOrg",
+          "summary": "Rename an organization"
+        }
+      },
+      "/orgs/{org}/repos": {
+        "get": {
+          "operationId": "orgListRepos",
+          "summary": "List an organization's repos"
+        },
+        "post": {
+          "operationId": "createOrgRepo",
+          "summary": "Create a repository in an organization"
+        },
+        "delete": {
+          "operationId": "orgDeleteRepos",
+          "summary": "Delete all repositories in an organization"
+        }
+      },
+      "/orgs/{org}/teams": {
+        "get": {
+          "operationId": "orgListTeams",
+          "summary": "List an organization's teams"
+        },
+        "post": {
+          "operationId": "orgCreateTeam",
+          "summary": "Create a team"
+        }
+      },
+      "/orgs/{org}/teams/search": {
+        "get": {
+          "operationId": "teamSearch",
+          "summary": "Search for teams within an organization"
+        }
+      },
+      "/packages/{owner}": {
+        "get": {
+          "operationId": "listPackages",
+          "summary": "Gets all packages of an owner"
+        }
+      },
+      "/packages/{owner}/{type}/{name}": {
+        "get": {
+          "operationId": "listPackageVersions",
+          "summary": "Gets all versions of a package"
+        },
+        "delete": {
+          "operationId": "deletePackage",
+          "summary": "Delete a package"
+        }
+      },
+      "/packages/{owner}/{type}/{name}/-/latest": {
+        "get": {
+          "operationId": "getLatestPackageVersion",
+          "summary": "Gets the latest version of a package"
+        }
+      },
+      "/packages/{owner}/{type}/{name}/-/link/{repo_name}": {
+        "post": {
+          "operationId": "linkPackage",
+          "summary": "Link a package to a repository"
+        }
+      },
+      "/packages/{owner}/{type}/{name}/-/unlink": {
+        "post": {
+          "operationId": "unlinkPackage",
+          "summary": "Unlink a package from a repository"
+        }
+      },
+      "/packages/{owner}/{type}/{name}/{version}": {
+        "get": {
+          "operationId": "getPackage",
+          "summary": "Gets a package"
+        },
+        "delete": {
+          "operationId": "deletePackageVersion",
+          "summary": "Delete a package version"
+        }
+      },
+      "/packages/{owner}/{type}/{name}/{version}/files": {
+        "get": {
+          "operationId": "listPackageFiles",
+          "summary": "Gets all files of a package"
+        }
+      },
+      "/repos/issues/search": {
+        "get": {
+          "operationId": "issueSearchIssues",
+          "summary": "Search for issues across the repositories that the user has access to"
+        }
+      },
+      "/repos/migrate": {
+        "post": {
+          "operationId": "repoMigrate",
+          "summary": "Migrate a remote git repository"
+        }
+      },
+      "/repos/search": {
+        "get": {
+          "operationId": "repoSearch",
+          "summary": "Search for repositories"
+        }
+      },
+      "/repos/{owner}/{repo}": {
+        "get": {
+          "operationId": "repoGet",
+          "summary": "Get a repository"
+        },
+        "delete": {
+          "operationId": "repoDelete",
+          "summary": "Delete a repository"
+        },
+        "patch": {
+          "operationId": "repoEdit",
+          "summary": "Edit a repository's properties. Only fields that are set will be changed."
+        }
+      },
+      "/repos/{owner}/{repo}/actions/artifacts": {
+        "get": {
+          "operationId": "getArtifacts",
+          "summary": "Lists all artifacts for a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/artifacts/{artifact_id}": {
+        "get": {
+          "operationId": "getArtifact",
+          "summary": "Gets a specific artifact for a workflow run"
+        },
+        "delete": {
+          "operationId": "deleteArtifact",
+          "summary": "Deletes a specific artifact for a workflow run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/artifacts/{artifact_id}/zip": {
+        "get": {
+          "operationId": "downloadArtifact",
+          "summary": "Downloads a specific artifact for a workflow run redirects to blob url"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/jobs": {
+        "get": {
+          "operationId": "listWorkflowJobs",
+          "summary": "Lists all jobs for a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/jobs/{job_id}": {
+        "get": {
+          "operationId": "getWorkflowJob",
+          "summary": "Gets a specific workflow job for a workflow run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/jobs/{job_id}/logs": {
+        "get": {
+          "operationId": "downloadActionsRunJobLogs",
+          "summary": "Downloads the job logs for a workflow run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runners": {
+        "get": {
+          "operationId": "getRepoRunners",
+          "summary": "Get repo-level runners"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runners/registration-token": {
+        "post": {
+          "operationId": "repoCreateRunnerRegistrationToken",
+          "summary": "Get a repository's actions runner registration token"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runners/{runner_id}": {
+        "get": {
+          "operationId": "getRepoRunner",
+          "summary": "Get a repo-level runner"
+        },
+        "delete": {
+          "operationId": "deleteRepoRunner",
+          "summary": "Delete a repo-level runner"
+        },
+        "patch": {
+          "operationId": "updateRepoRunner",
+          "summary": "Update a repo-level runner"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs": {
+        "get": {
+          "operationId": "getWorkflowRuns",
+          "summary": "Lists all runs for a repository run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}": {
+        "get": {
+          "operationId": "GetWorkflowRun",
+          "summary": "Gets a specific workflow run"
+        },
+        "delete": {
+          "operationId": "deleteActionRun",
+          "summary": "Delete a workflow run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/approve": {
+        "post": {
+          "operationId": "approveWorkflowRun",
+          "summary": "Approve a workflow run that requires approval"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/artifacts": {
+        "get": {
+          "operationId": "getArtifactsOfRun",
+          "summary": "Lists all artifacts for a repository run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/attempts/{attempt}": {
+        "get": {
+          "operationId": "getWorkflowRunAttempt",
+          "summary": "Gets a specific workflow run attempt"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/attempts/{attempt}/jobs": {
+        "get": {
+          "operationId": "listWorkflowRunAttemptJobs",
+          "summary": "Lists all jobs for a workflow run attempt"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/cancel": {
+        "post": {
+          "operationId": "cancelWorkflowRun",
+          "summary": "Cancel a workflow run and its jobs"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/force-cancel": {
+        "post": {
+          "operationId": "forceCancelWorkflowRun",
+          "summary": "Force-cancel a workflow run",
+          "description": "Cancels a workflow run without waiting for its runners to acknowledge the cancellation.\nThe jobs are marked cancelled at once and anything a runner reports for them afterwards is discarded.\nOnly use this endpoint when the workflow run does not respond to `POST /repos/{owner}/{repo}/actions/runs/{run}/cancel`.\n"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/jobs": {
+        "get": {
+          "operationId": "listWorkflowRunJobs",
+          "summary": "Lists all jobs for a workflow run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/jobs/{job_id}/rerun": {
+        "post": {
+          "operationId": "rerunWorkflowJob",
+          "summary": "Reruns a specific workflow job in a run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/logs": {
+        "get": {
+          "operationId": "getWorkflowRunLogs",
+          "summary": "Download workflow run logs as archive"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/rerun": {
+        "post": {
+          "operationId": "rerunWorkflowRun",
+          "summary": "Reruns an entire workflow run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/runs/{run}/rerun-failed-jobs": {
+        "post": {
+          "operationId": "rerunFailedWorkflowRun",
+          "summary": "Reruns all failed jobs in a workflow run"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/secrets": {
+        "get": {
+          "operationId": "repoListActionsSecrets",
+          "summary": "List a repo's actions secrets"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/secrets/{secretname}": {
+        "put": {
+          "operationId": "updateRepoSecret",
+          "summary": "Create or Update a secret value in a repository"
+        },
+        "delete": {
+          "operationId": "deleteRepoSecret",
+          "summary": "Delete a secret in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/tasks": {
+        "get": {
+          "operationId": "ListActionTasks",
+          "summary": "List a repository's action tasks"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/variables": {
+        "get": {
+          "operationId": "getRepoVariablesList",
+          "summary": "Get repo-level variables list"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/variables/{variablename}": {
+        "get": {
+          "operationId": "getRepoVariable",
+          "summary": "Get a repo-level variable"
+        },
+        "put": {
+          "operationId": "updateRepoVariable",
+          "summary": "Update a repo-level variable"
+        },
+        "post": {
+          "operationId": "createRepoVariable",
+          "summary": "Create a repo-level variable"
+        },
+        "delete": {
+          "operationId": "deleteRepoVariable",
+          "summary": "Delete a repo-level variable"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/workflows": {
+        "get": {
+          "operationId": "ActionsListRepositoryWorkflows",
+          "summary": "List repository workflows"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/workflows/{workflow_id}": {
+        "get": {
+          "operationId": "ActionsGetWorkflow",
+          "summary": "Get a workflow"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable": {
+        "put": {
+          "operationId": "ActionsDisableWorkflow",
+          "summary": "Disable a workflow"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches": {
+        "post": {
+          "operationId": "ActionsDispatchWorkflow",
+          "summary": "Create a workflow dispatch event"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable": {
+        "put": {
+          "operationId": "ActionsEnableWorkflow",
+          "summary": "Enable a workflow"
+        }
+      },
+      "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs": {
+        "get": {
+          "operationId": "ActionsListWorkflowRuns",
+          "summary": "List runs for a workflow"
+        }
+      },
+      "/repos/{owner}/{repo}/activities/feeds": {
+        "get": {
+          "operationId": "repoListActivityFeeds",
+          "summary": "List a repository's activity feeds"
+        }
+      },
+      "/repos/{owner}/{repo}/archive/{archive}": {
+        "get": {
+          "operationId": "repoGetArchive",
+          "summary": "Get an archive of a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/assignees": {
+        "get": {
+          "operationId": "repoGetAssignees",
+          "summary": "Return all users that have write access and can be assigned to issues"
+        }
+      },
+      "/repos/{owner}/{repo}/assignees/{assignee}": {
+        "get": {
+          "operationId": "repoCheckAssignee",
+          "summary": "Check if a user can be assigned to issues in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/avatar": {
+        "post": {
+          "operationId": "repoUpdateAvatar",
+          "summary": "Update avatar"
+        },
+        "delete": {
+          "operationId": "repoDeleteAvatar",
+          "summary": "Delete avatar"
+        }
+      },
+      "/repos/{owner}/{repo}/branch_protections": {
+        "get": {
+          "operationId": "repoListBranchProtection",
+          "summary": "List branch protections for a repository"
+        },
+        "post": {
+          "operationId": "repoCreateBranchProtection",
+          "summary": "Create a branch protections for a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/branch_protections/priority": {
+        "post": {
+          "operationId": "repoUpdateBranchProtectionPriories",
+          "summary": "Update the priorities of branch protections for a repository."
+        }
+      },
+      "/repos/{owner}/{repo}/branch_protections/{name}": {
+        "get": {
+          "operationId": "repoGetBranchProtection",
+          "summary": "Get a specific branch protection for the repository"
+        },
+        "delete": {
+          "operationId": "repoDeleteBranchProtection",
+          "summary": "Delete a specific branch protection for the repository"
+        },
+        "patch": {
+          "operationId": "repoEditBranchProtection",
+          "summary": "Edit a branch protections for a repository. Only fields that are set will be changed"
+        }
+      },
+      "/repos/{owner}/{repo}/branches": {
+        "get": {
+          "operationId": "repoListBranches",
+          "summary": "List a repository's branches"
+        },
+        "post": {
+          "operationId": "repoCreateBranch",
+          "summary": "Create a branch"
+        }
+      },
+      "/repos/{owner}/{repo}/branches/{branch}": {
+        "get": {
+          "operationId": "repoGetBranch",
+          "summary": "Retrieve a specific branch from a repository, including its effective branch protection"
+        },
+        "put": {
+          "operationId": "repoUpdateBranch",
+          "summary": "Update a branch reference to a new commit"
+        },
+        "delete": {
+          "operationId": "repoDeleteBranch",
+          "summary": "Delete a specific branch from a repository"
+        },
+        "patch": {
+          "operationId": "repoRenameBranch",
+          "summary": "Rename a branch"
+        }
+      },
+      "/repos/{owner}/{repo}/collaborators": {
+        "get": {
+          "operationId": "repoListCollaborators",
+          "summary": "List a repository's collaborators"
+        }
+      },
+      "/repos/{owner}/{repo}/collaborators/{collaborator}": {
+        "get": {
+          "operationId": "repoCheckCollaborator",
+          "summary": "Check if a user is a collaborator of a repository"
+        },
+        "put": {
+          "operationId": "repoAddCollaborator",
+          "summary": "Add or Update a collaborator to a repository"
+        },
+        "delete": {
+          "operationId": "repoDeleteCollaborator",
+          "summary": "Delete a collaborator from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/collaborators/{collaborator}/permission": {
+        "get": {
+          "operationId": "repoGetRepoPermissions",
+          "summary": "Get repository permissions for a user"
+        }
+      },
+      "/repos/{owner}/{repo}/commits": {
+        "get": {
+          "operationId": "repoGetAllCommits",
+          "summary": "Get a list of all commits from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/commits/{ref}/status": {
+        "get": {
+          "operationId": "repoGetCombinedStatusByRef",
+          "summary": "Get a commit's combined status, by branch/tag/commit reference"
+        }
+      },
+      "/repos/{owner}/{repo}/commits/{ref}/statuses": {
+        "get": {
+          "operationId": "repoListStatusesByRef",
+          "summary": "Get a commit's statuses, by branch/tag/commit reference"
+        }
+      },
+      "/repos/{owner}/{repo}/commits/{sha}/pull": {
+        "get": {
+          "operationId": "repoGetCommitPullRequest",
+          "summary": "Get the merged pull request of the commit"
+        }
+      },
+      "/repos/{owner}/{repo}/compare/{basehead}": {
+        "get": {
+          "operationId": "repoCompareDiff",
+          "summary": "Get commit comparison information",
+          "description": "By default returns JSON commit comparison information. The raw diff or patch can be\nrequested with the `output` query parameter set to `diff` or `patch` respectively.\n"
+        }
+      },
+      "/repos/{owner}/{repo}/contents": {
+        "get": {
+          "operationId": "repoGetContentsList",
+          "summary": "Gets the metadata of all the entries of the root dir.",
+          "description": "This API follows GitHub's design, and it is not easy to use. Recommend users to use our \"contents-ext\" API instead."
+        },
+        "post": {
+          "operationId": "repoChangeFiles",
+          "summary": "Modify multiple files in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/contents-ext/{filepath}": {
+        "get": {
+          "operationId": "repoGetContentsExt",
+          "summary": "The extended \"contents\" API, to get file metadata and/or content, or list a directory.",
+          "description": "It guarantees that only one of the response fields is set if the request succeeds. Users can pass \"includes=file_content\" or \"includes=lfs_metadata\" to retrieve more fields. \"includes=file_content\" only works for single file, if you need to retrieve file contents in batch, use \"file-contents\" API after listing the directory."
+        }
+      },
+      "/repos/{owner}/{repo}/contents/{filepath}": {
+        "get": {
+          "operationId": "repoGetContents",
+          "summary": "Gets the metadata and contents (if a file) of an entry in a repository, or a list of entries if a dir.",
+          "description": "This API follows GitHub's design, and it is not easy to use. Recommend users to use the \"contents-ext\" API instead."
+        },
+        "put": {
+          "operationId": "repoUpdateFile",
+          "summary": "Update a file in a repository if SHA is set, or create the file if SHA is not set"
+        },
+        "post": {
+          "operationId": "repoCreateFile",
+          "summary": "Create a file in a repository"
+        },
+        "delete": {
+          "operationId": "repoDeleteFile",
+          "summary": "Delete a file in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/diffpatch": {
+        "post": {
+          "operationId": "repoApplyDiffPatch",
+          "summary": "Apply diff patch to repository"
+        }
+      },
+      "/repos/{owner}/{repo}/editorconfig/{filepath}": {
+        "get": {
+          "operationId": "repoGetEditorConfig",
+          "summary": "Get the EditorConfig definitions of a file in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/file-contents": {
+        "get": {
+          "operationId": "repoGetFileContents",
+          "summary": "Get the metadata and contents of requested files",
+          "description": "See the POST method. This GET method supports using JSON encoded request body in query parameter."
+        },
+        "post": {
+          "operationId": "repoGetFileContentsPost",
+          "summary": "Get the metadata and contents of requested files",
+          "description": "Uses automatic pagination based on default page size and max response size and returns the maximum allowed number of files. Files which could not be retrieved are null. Files which are too large are being returned with `encoding == null`, `content == null` and `size > 0`, they can be requested separately by using the `download_url`."
+        }
+      },
+      "/repos/{owner}/{repo}/forks": {
+        "get": {
+          "operationId": "listForks",
+          "summary": "List a repository's forks"
+        },
+        "post": {
+          "operationId": "createFork",
+          "summary": "Fork a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/git/blobs/{sha}": {
+        "get": {
+          "operationId": "GetBlob",
+          "summary": "Gets the blob of a repository."
+        }
+      },
+      "/repos/{owner}/{repo}/git/commits/{sha}": {
+        "get": {
+          "operationId": "repoGetSingleCommit",
+          "summary": "Get a single commit from a repository, it has a GitHub-compatible alias \"/repos/{owner}/{repo}/commits/{ref}\""
+        }
+      },
+      "/repos/{owner}/{repo}/git/commits/{sha}.{diffType}": {
+        "get": {
+          "operationId": "repoDownloadCommitDiffOrPatch",
+          "summary": "Get a commit's diff or patch"
+        }
+      },
+      "/repos/{owner}/{repo}/git/notes/{sha}": {
+        "get": {
+          "operationId": "repoGetNote",
+          "summary": "Get a note corresponding to a single commit from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/git/refs": {
+        "get": {
+          "operationId": "repoListAllGitRefs",
+          "summary": "Get specified ref or filtered repository's refs"
+        }
+      },
+      "/repos/{owner}/{repo}/git/refs/{ref}": {
+        "get": {
+          "operationId": "repoListGitRefs",
+          "summary": "Get specified ref or filtered repository's refs"
+        }
+      },
+      "/repos/{owner}/{repo}/git/tags/{sha}": {
+        "get": {
+          "operationId": "GetAnnotatedTag",
+          "summary": "Gets the tag object of an annotated tag (not lightweight tags)"
+        }
+      },
+      "/repos/{owner}/{repo}/git/trees/{sha}": {
+        "get": {
+          "operationId": "GetTree",
+          "summary": "Gets the tree of a repository."
+        }
+      },
+      "/repos/{owner}/{repo}/hooks": {
+        "get": {
+          "operationId": "repoListHooks",
+          "summary": "List the hooks in a repository"
+        },
+        "post": {
+          "operationId": "repoCreateHook",
+          "summary": "Create a hook"
+        }
+      },
+      "/repos/{owner}/{repo}/hooks/git": {
+        "get": {
+          "operationId": "repoListGitHooks",
+          "summary": "List the Git hooks in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/hooks/git/{id}": {
+        "get": {
+          "operationId": "repoGetGitHook",
+          "summary": "Get a Git hook"
+        },
+        "delete": {
+          "operationId": "repoDeleteGitHook",
+          "summary": "Delete a Git hook in a repository"
+        },
+        "patch": {
+          "operationId": "repoEditGitHook",
+          "summary": "Edit a Git hook in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/hooks/{id}": {
+        "get": {
+          "operationId": "repoGetHook",
+          "summary": "Get a hook"
+        },
+        "delete": {
+          "operationId": "repoDeleteHook",
+          "summary": "Delete a hook in a repository"
+        },
+        "patch": {
+          "operationId": "repoEditHook",
+          "summary": "Edit a hook in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/hooks/{id}/tests": {
+        "post": {
+          "operationId": "repoTestHook",
+          "summary": "Test a push webhook"
+        }
+      },
+      "/repos/{owner}/{repo}/issue_config": {
+        "get": {
+          "operationId": "repoGetIssueConfig",
+          "summary": "Returns the issue config for a repo"
+        }
+      },
+      "/repos/{owner}/{repo}/issue_config/validate": {
+        "get": {
+          "operationId": "repoValidateIssueConfig",
+          "summary": "Returns the validation information for a issue config"
+        }
+      },
+      "/repos/{owner}/{repo}/issue_templates": {
+        "get": {
+          "operationId": "repoGetIssueTemplates",
+          "summary": "Get available issue templates for a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/issues": {
+        "get": {
+          "operationId": "issueListIssues",
+          "summary": "List a repository's issues"
+        },
+        "post": {
+          "operationId": "issueCreateIssue",
+          "summary": "Create an issue. If using deadline only the date will be taken into account, and time of day ignored."
+        }
+      },
+      "/repos/{owner}/{repo}/issues/comments": {
+        "get": {
+          "operationId": "issueGetRepoComments",
+          "summary": "List all comments in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/comments/{id}": {
+        "get": {
+          "operationId": "issueGetComment",
+          "summary": "Get a comment"
+        },
+        "delete": {
+          "operationId": "issueDeleteComment",
+          "summary": "Delete a comment"
+        },
+        "patch": {
+          "operationId": "issueEditComment",
+          "summary": "Edit a comment"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/comments/{id}/assets": {
+        "get": {
+          "operationId": "issueListIssueCommentAttachments",
+          "summary": "List comment's attachments"
+        },
+        "post": {
+          "operationId": "issueCreateIssueCommentAttachment",
+          "summary": "Create a comment attachment"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/comments/{id}/assets/{attachment_id}": {
+        "get": {
+          "operationId": "issueGetIssueCommentAttachment",
+          "summary": "Get a comment attachment"
+        },
+        "delete": {
+          "operationId": "issueDeleteIssueCommentAttachment",
+          "summary": "Delete a comment attachment"
+        },
+        "patch": {
+          "operationId": "issueEditIssueCommentAttachment",
+          "summary": "Edit a comment attachment"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/comments/{id}/reactions": {
+        "get": {
+          "operationId": "issueGetCommentReactions",
+          "summary": "Get a list of reactions from a comment of an issue"
+        },
+        "post": {
+          "operationId": "issuePostCommentReaction",
+          "summary": "Add a reaction to a comment of an issue"
+        },
+        "delete": {
+          "operationId": "issueDeleteCommentReaction",
+          "summary": "Remove a reaction from a comment of an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/pinned": {
+        "get": {
+          "operationId": "repoListPinnedIssues",
+          "summary": "List a repo's pinned issues"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}": {
+        "get": {
+          "operationId": "issueGetIssue",
+          "summary": "Get an issue"
+        },
+        "delete": {
+          "operationId": "issueDelete",
+          "summary": "Delete an issue"
+        },
+        "patch": {
+          "operationId": "issueEditIssue",
+          "summary": "Edit an issue. If using deadline only the date will be taken into account, and time of day ignored.",
+          "description": "Pass `content_version` to enable optimistic locking on body edits.\nIf the version doesn't match the current value, the request fails with 409 Conflict.\n"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/assets": {
+        "get": {
+          "operationId": "issueListIssueAttachments",
+          "summary": "List issue's attachments"
+        },
+        "post": {
+          "operationId": "issueCreateIssueAttachment",
+          "summary": "Create an issue attachment"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/assets/{attachment_id}": {
+        "get": {
+          "operationId": "issueGetIssueAttachment",
+          "summary": "Get an issue attachment"
+        },
+        "delete": {
+          "operationId": "issueDeleteIssueAttachment",
+          "summary": "Delete an issue attachment"
+        },
+        "patch": {
+          "operationId": "issueEditIssueAttachment",
+          "summary": "Edit an issue attachment"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/assignees": {
+        "post": {
+          "operationId": "issueAddAssignees",
+          "summary": "Add assignees to an issue"
+        },
+        "delete": {
+          "operationId": "issueRemoveAssignees",
+          "summary": "Remove assignees from an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/assignees/{assignee}": {
+        "get": {
+          "operationId": "issueCheckAssignee",
+          "summary": "Check if a user can be assigned to an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/blocks": {
+        "get": {
+          "operationId": "issueListBlocks",
+          "summary": "List issues that are blocked by this issue"
+        },
+        "post": {
+          "operationId": "issueCreateIssueBlocking",
+          "summary": "Block the issue given in the body by the issue in path"
+        },
+        "delete": {
+          "operationId": "issueRemoveIssueBlocking",
+          "summary": "Unblock the issue given in the body by the issue in path"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/comments": {
+        "get": {
+          "operationId": "issueGetComments",
+          "summary": "List all comments on an issue"
+        },
+        "post": {
+          "operationId": "issueCreateComment",
+          "summary": "Add a comment to an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/comments/{id}": {
+        "delete": {
+          "operationId": "issueDeleteCommentDeprecated",
+          "summary": "Delete a comment"
+        },
+        "patch": {
+          "operationId": "issueEditCommentDeprecated",
+          "summary": "Edit a comment"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/deadline": {
+        "post": {
+          "operationId": "issueEditIssueDeadline",
+          "summary": "Set an issue deadline. If set to null, the deadline is deleted. If using deadline only the date will be taken into account, and time of day ignored."
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/dependencies": {
+        "get": {
+          "operationId": "issueListIssueDependencies",
+          "summary": "List an issue's dependencies, i.e all issues that block this issue."
+        },
+        "post": {
+          "operationId": "issueCreateIssueDependencies",
+          "summary": "Make the issue in the url depend on the issue in the form."
+        },
+        "delete": {
+          "operationId": "issueRemoveIssueDependencies",
+          "summary": "Remove an issue dependency"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/labels": {
+        "get": {
+          "operationId": "issueGetLabels",
+          "summary": "Get an issue's labels"
+        },
+        "put": {
+          "operationId": "issueReplaceLabels",
+          "summary": "Replace an issue's labels"
+        },
+        "post": {
+          "operationId": "issueAddLabel",
+          "summary": "Add a label to an issue"
+        },
+        "delete": {
+          "operationId": "issueClearLabels",
+          "summary": "Remove all labels from an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/labels/{id}": {
+        "delete": {
+          "operationId": "issueRemoveLabel",
+          "summary": "Remove a label from an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/lock": {
+        "put": {
+          "operationId": "issueLockIssue",
+          "summary": "Lock an issue"
+        },
+        "delete": {
+          "operationId": "issueUnlockIssue",
+          "summary": "Unlock an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/pin": {
+        "post": {
+          "operationId": "pinIssue",
+          "summary": "Pin an Issue"
+        },
+        "delete": {
+          "operationId": "unpinIssue",
+          "summary": "Unpin an Issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/pin/{position}": {
+        "patch": {
+          "operationId": "moveIssuePin",
+          "summary": "Moves the Pin to the given Position"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/reactions": {
+        "get": {
+          "operationId": "issueGetIssueReactions",
+          "summary": "Get a list reactions of an issue"
+        },
+        "post": {
+          "operationId": "issuePostIssueReaction",
+          "summary": "Add a reaction to an issue"
+        },
+        "delete": {
+          "operationId": "issueDeleteIssueReaction",
+          "summary": "Remove a reaction from an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/stopwatch/delete": {
+        "delete": {
+          "operationId": "issueDeleteStopWatch",
+          "summary": "Delete an issue's existing stopwatch."
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/stopwatch/start": {
+        "post": {
+          "operationId": "issueStartStopWatch",
+          "summary": "Start stopwatch on an issue."
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/stopwatch/stop": {
+        "post": {
+          "operationId": "issueStopStopWatch",
+          "summary": "Stop an issue's existing stopwatch."
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/subscriptions": {
+        "get": {
+          "operationId": "issueSubscriptions",
+          "summary": "Get users who subscribed on an issue."
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/subscriptions/check": {
+        "get": {
+          "operationId": "issueCheckSubscription",
+          "summary": "Check if user is subscribed to an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/subscriptions/{user}": {
+        "put": {
+          "operationId": "issueAddSubscription",
+          "summary": "Subscribe user to issue"
+        },
+        "delete": {
+          "operationId": "issueDeleteSubscription",
+          "summary": "Unsubscribe user from issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/timeline": {
+        "get": {
+          "operationId": "issueGetCommentsAndTimeline",
+          "summary": "List all comments and events on an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/times": {
+        "get": {
+          "operationId": "issueTrackedTimes",
+          "summary": "List an issue's tracked times"
+        },
+        "post": {
+          "operationId": "issueAddTime",
+          "summary": "Add tracked time to a issue"
+        },
+        "delete": {
+          "operationId": "issueResetTime",
+          "summary": "Reset a tracked time of an issue"
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/times/{id}": {
+        "delete": {
+          "operationId": "issueDeleteTime",
+          "summary": "Delete specific tracked time"
+        }
+      },
+      "/repos/{owner}/{repo}/keys": {
+        "get": {
+          "operationId": "repoListKeys",
+          "summary": "List a repository's keys"
+        },
+        "post": {
+          "operationId": "repoCreateKey",
+          "summary": "Add a key to a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/keys/tokens": {
+        "post": {
+          "operationId": "repoCreateDeployToken",
+          "summary": "Add a deploy token to a repository, it authenticates git over HTTPS"
+        }
+      },
+      "/repos/{owner}/{repo}/keys/{id}": {
+        "get": {
+          "operationId": "repoGetKey",
+          "summary": "Get a repository's key by id"
+        },
+        "delete": {
+          "operationId": "repoDeleteKey",
+          "summary": "Delete a key from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/labels": {
+        "get": {
+          "operationId": "issueListLabels",
+          "summary": "Get all of a repository's labels"
+        },
+        "post": {
+          "operationId": "issueCreateLabel",
+          "summary": "Create a label"
+        }
+      },
+      "/repos/{owner}/{repo}/labels/{id}": {
+        "get": {
+          "operationId": "issueGetLabel",
+          "summary": "Get a single label"
+        },
+        "delete": {
+          "operationId": "issueDeleteLabel",
+          "summary": "Delete a label"
+        },
+        "patch": {
+          "operationId": "issueEditLabel",
+          "summary": "Update a label"
+        }
+      },
+      "/repos/{owner}/{repo}/languages": {
+        "get": {
+          "operationId": "repoGetLanguages",
+          "summary": "Get languages and number of bytes of code written"
+        }
+      },
+      "/repos/{owner}/{repo}/licenses": {
+        "get": {
+          "operationId": "repoGetLicenses",
+          "summary": "Get repo licenses"
+        }
+      },
+      "/repos/{owner}/{repo}/media/{filepath}": {
+        "get": {
+          "operationId": "repoGetRawFileOrLFS",
+          "summary": "Get a file or it's LFS object from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/merge-upstream": {
+        "post": {
+          "operationId": "repoMergeUpstream",
+          "summary": "Merge a branch from upstream"
+        }
+      },
+      "/repos/{owner}/{repo}/milestones": {
+        "get": {
+          "operationId": "issueGetMilestonesList",
+          "summary": "Get all of a repository's opened milestones"
+        },
+        "post": {
+          "operationId": "issueCreateMilestone",
+          "summary": "Create a milestone"
+        }
+      },
+      "/repos/{owner}/{repo}/milestones/{id}": {
+        "get": {
+          "operationId": "issueGetMilestone",
+          "summary": "Get a milestone"
+        },
+        "delete": {
+          "operationId": "issueDeleteMilestone",
+          "summary": "Delete a milestone"
+        },
+        "patch": {
+          "operationId": "issueEditMilestone",
+          "summary": "Update a milestone"
+        }
+      },
+      "/repos/{owner}/{repo}/mirror-sync": {
+        "post": {
+          "operationId": "repoMirrorSync",
+          "summary": "Sync a mirrored repository"
+        }
+      },
+      "/repos/{owner}/{repo}/new_pin_allowed": {
+        "get": {
+          "operationId": "repoNewPinAllowed",
+          "summary": "Returns if new Issue Pins are allowed"
+        }
+      },
+      "/repos/{owner}/{repo}/notifications": {
+        "get": {
+          "operationId": "notifyGetRepoList",
+          "summary": "List users's notification threads on a specific repo"
+        },
+        "put": {
+          "operationId": "notifyReadRepoList",
+          "summary": "Mark notification threads as read, pinned or unread on a specific repo"
+        }
+      },
+      "/repos/{owner}/{repo}/projects": {
+        "get": {
+          "operationId": "repoListProjects",
+          "summary": "List a repository's projects"
+        },
+        "post": {
+          "operationId": "repoCreateProject",
+          "summary": "Create a project owned by a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}": {
+        "get": {
+          "operationId": "repoGetProject",
+          "summary": "Get a project"
+        },
+        "delete": {
+          "operationId": "repoDeleteProject",
+          "summary": "Delete a project"
+        },
+        "patch": {
+          "operationId": "repoEditProject",
+          "summary": "Edit a project"
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns": {
+        "get": {
+          "operationId": "repoListProjectColumns",
+          "summary": "List a project's columns"
+        },
+        "post": {
+          "operationId": "repoCreateProjectColumn",
+          "summary": "Create a column in a project"
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/move": {
+        "post": {
+          "operationId": "repoMoveProjectColumns",
+          "summary": "Reorder a project's columns",
+          "description": "Reorders every column of the project at once. The body lists all column IDs in their new order."
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}": {
+        "get": {
+          "operationId": "repoGetProjectColumn",
+          "summary": "Get a project column"
+        },
+        "delete": {
+          "operationId": "repoDeleteProjectColumn",
+          "summary": "Delete a project column",
+          "description": "The default column cannot be deleted while it is still the column new issues land in."
+        },
+        "patch": {
+          "operationId": "repoEditProjectColumn",
+          "summary": "Edit a project column"
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}/default": {
+        "post": {
+          "operationId": "repoSetDefaultProjectColumn",
+          "summary": "Set a project's default column",
+          "description": "The default column is where newly assigned issues land."
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}/issues": {
+        "get": {
+          "operationId": "repoListProjectColumnIssues",
+          "summary": "List the issues in a project column"
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}/issues/{issue_id}": {
+        "post": {
+          "operationId": "repoAddIssueToProjectColumn",
+          "summary": "Add an issue to a project column",
+          "description": "Assigns the issue to the project if it is not a member yet, then places it in the column."
+        },
+        "delete": {
+          "operationId": "repoRemoveIssueFromProjectColumn",
+          "summary": "Remove an issue from a project column"
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/issues/{issue_id}/move": {
+        "post": {
+          "operationId": "repoMoveProjectIssue",
+          "summary": "Move an issue between a project's columns"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls": {
+        "get": {
+          "operationId": "repoListPullRequests",
+          "summary": "List a repo's pull requests"
+        },
+        "post": {
+          "operationId": "repoCreatePullRequest",
+          "summary": "Create a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/comments/{id}/resolve": {
+        "post": {
+          "operationId": "repoResolvePullReviewComment",
+          "summary": "Resolve a pull request review comment"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/comments/{id}/unresolve": {
+        "post": {
+          "operationId": "repoUnresolvePullReviewComment",
+          "summary": "Unresolve a pull request review comment"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/pinned": {
+        "get": {
+          "operationId": "repoListPinnedPullRequests",
+          "summary": "List a repo's pinned pull requests"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{base}/{head}": {
+        "get": {
+          "operationId": "repoGetPullRequestByBaseHead",
+          "summary": "Get a pull request by base and head"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}": {
+        "get": {
+          "operationId": "repoGetPullRequest",
+          "summary": "Get a pull request"
+        },
+        "patch": {
+          "operationId": "repoEditPullRequest",
+          "summary": "Update a pull request. If using deadline only the date will be taken into account, and time of day ignored."
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}.{diffType}": {
+        "get": {
+          "operationId": "repoDownloadPullDiffOrPatch",
+          "summary": "Get a pull request diff or patch"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/comments/{id}/replies": {
+        "post": {
+          "operationId": "repoCreatePullReviewCommentReply",
+          "summary": "Reply to a pull request review comment"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/commits": {
+        "get": {
+          "operationId": "repoGetPullRequestCommits",
+          "summary": "Get commits for a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/files": {
+        "get": {
+          "operationId": "repoGetPullRequestFiles",
+          "summary": "Get changed files for a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/merge": {
+        "get": {
+          "operationId": "repoPullRequestIsMerged",
+          "summary": "Check if a pull request has been merged"
+        },
+        "post": {
+          "operationId": "repoMergePullRequest",
+          "summary": "Merge a pull request"
+        },
+        "delete": {
+          "operationId": "repoCancelScheduledAutoMerge",
+          "summary": "Cancel the scheduled auto merge for the given pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/requested_reviewers": {
+        "post": {
+          "operationId": "repoCreatePullReviewRequests",
+          "summary": "create review requests for a pull request"
+        },
+        "delete": {
+          "operationId": "repoDeletePullReviewRequests",
+          "summary": "cancel review requests for a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/reviews": {
+        "get": {
+          "operationId": "repoListPullReviews",
+          "summary": "List all reviews for a pull request"
+        },
+        "post": {
+          "operationId": "repoCreatePullReview",
+          "summary": "Create a review to a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/reviews/{id}": {
+        "get": {
+          "operationId": "repoGetPullReview",
+          "summary": "Get a specific review for a pull request"
+        },
+        "post": {
+          "operationId": "repoSubmitPullReview",
+          "summary": "Submit a pending review to a pull request"
+        },
+        "delete": {
+          "operationId": "repoDeletePullReview",
+          "summary": "Delete a specific review from a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/reviews/{id}/comments": {
+        "get": {
+          "operationId": "repoGetPullReviewComments",
+          "summary": "Get a specific review for a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/reviews/{id}/dismissals": {
+        "post": {
+          "operationId": "repoDismissPullReview",
+          "summary": "Dismiss a review for a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/reviews/{id}/undismissals": {
+        "post": {
+          "operationId": "repoUnDismissPullReview",
+          "summary": "Cancel to dismiss a review for a pull request"
+        }
+      },
+      "/repos/{owner}/{repo}/pulls/{index}/update": {
+        "post": {
+          "operationId": "repoUpdatePullRequest",
+          "summary": "Merge PR's baseBranch into headBranch"
+        }
+      },
+      "/repos/{owner}/{repo}/push_mirrors": {
+        "get": {
+          "operationId": "repoListPushMirrors",
+          "summary": "Get all push mirrors of the repository"
+        },
+        "post": {
+          "operationId": "repoAddPushMirror",
+          "summary": "add a push mirror to the repository"
+        }
+      },
+      "/repos/{owner}/{repo}/push_mirrors-sync": {
+        "post": {
+          "operationId": "repoPushMirrorSync",
+          "summary": "Sync all push mirrored repository"
+        }
+      },
+      "/repos/{owner}/{repo}/push_mirrors/{name}": {
+        "get": {
+          "operationId": "repoGetPushMirrorByRemoteName",
+          "summary": "Get push mirror of the repository by remoteName"
+        },
+        "delete": {
+          "operationId": "repoDeletePushMirror",
+          "summary": "deletes a push mirror from a repository by remoteName"
+        }
+      },
+      "/repos/{owner}/{repo}/raw/{filepath}": {
+        "get": {
+          "operationId": "repoGetRawFile",
+          "summary": "Get a file from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/releases": {
+        "get": {
+          "operationId": "repoListReleases",
+          "summary": "List a repo's releases"
+        },
+        "post": {
+          "operationId": "repoCreateRelease",
+          "summary": "Create a release"
+        }
+      },
+      "/repos/{owner}/{repo}/releases/latest": {
+        "get": {
+          "operationId": "repoGetLatestRelease",
+          "summary": "Gets the most recent non-prerelease, non-draft release of a repository, sorted by created_at"
+        }
+      },
+      "/repos/{owner}/{repo}/releases/tags/{tag}": {
+        "get": {
+          "operationId": "repoGetReleaseByTag",
+          "summary": "Get a release by tag name"
+        },
+        "delete": {
+          "operationId": "repoDeleteReleaseByTag",
+          "summary": "Delete a release by tag name"
+        }
+      },
+      "/repos/{owner}/{repo}/releases/{id}": {
+        "get": {
+          "operationId": "repoGetRelease",
+          "summary": "Get a release"
+        },
+        "delete": {
+          "operationId": "repoDeleteRelease",
+          "summary": "Delete a release"
+        },
+        "patch": {
+          "operationId": "repoEditRelease",
+          "summary": "Update a release"
+        }
+      },
+      "/repos/{owner}/{repo}/releases/{id}/assets": {
+        "get": {
+          "operationId": "repoListReleaseAttachments",
+          "summary": "List release's attachments"
+        },
+        "post": {
+          "operationId": "repoCreateReleaseAttachment",
+          "summary": "Create a release attachment"
+        }
+      },
+      "/repos/{owner}/{repo}/releases/{id}/assets/{attachment_id}": {
+        "get": {
+          "operationId": "repoGetReleaseAttachment",
+          "summary": "Get a release attachment"
+        },
+        "delete": {
+          "operationId": "repoDeleteReleaseAttachment",
+          "summary": "Delete a release attachment"
+        },
+        "patch": {
+          "operationId": "repoEditReleaseAttachment",
+          "summary": "Edit a release attachment"
+        }
+      },
+      "/repos/{owner}/{repo}/reviewers": {
+        "get": {
+          "operationId": "repoGetReviewers",
+          "summary": "Return all users that can be requested to review in this repo"
+        }
+      },
+      "/repos/{owner}/{repo}/signing-key.gpg": {
+        "get": {
+          "operationId": "repoSigningKey",
+          "summary": "Get signing-key.gpg for given repository"
+        }
+      },
+      "/repos/{owner}/{repo}/signing-key.pub": {
+        "get": {
+          "operationId": "repoSigningKeySSH",
+          "summary": "Get signing-key.pub for given repository"
+        }
+      },
+      "/repos/{owner}/{repo}/stargazers": {
+        "get": {
+          "operationId": "repoListStargazers",
+          "summary": "List a repo's stargazers"
+        }
+      },
+      "/repos/{owner}/{repo}/statuses/{sha}": {
+        "get": {
+          "operationId": "repoListStatuses",
+          "summary": "Get a commit's statuses"
+        },
+        "post": {
+          "operationId": "repoCreateStatus",
+          "summary": "Create a commit status"
+        }
+      },
+      "/repos/{owner}/{repo}/subscribers": {
+        "get": {
+          "operationId": "repoListSubscribers",
+          "summary": "List a repo's watchers"
+        }
+      },
+      "/repos/{owner}/{repo}/subscription": {
+        "get": {
+          "operationId": "userCurrentCheckSubscription",
+          "summary": "Check if the current user is watching a repo"
+        },
+        "put": {
+          "operationId": "userCurrentPutSubscription",
+          "summary": "Watch a repo"
+        },
+        "delete": {
+          "operationId": "userCurrentDeleteSubscription",
+          "summary": "Unwatch a repo"
+        }
+      },
+      "/repos/{owner}/{repo}/tag_protections": {
+        "get": {
+          "operationId": "repoListTagProtection",
+          "summary": "List tag protections for a repository"
+        },
+        "post": {
+          "operationId": "repoCreateTagProtection",
+          "summary": "Create a tag protections for a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/tag_protections/{id}": {
+        "get": {
+          "operationId": "repoGetTagProtection",
+          "summary": "Get a specific tag protection for the repository"
+        },
+        "delete": {
+          "operationId": "repoDeleteTagProtection",
+          "summary": "Delete a specific tag protection for the repository"
+        },
+        "patch": {
+          "operationId": "repoEditTagProtection",
+          "summary": "Edit a tag protections for a repository. Only fields that are set will be changed"
+        }
+      },
+      "/repos/{owner}/{repo}/tags": {
+        "get": {
+          "operationId": "repoListTags",
+          "summary": "List a repository's tags"
+        },
+        "post": {
+          "operationId": "repoCreateTag",
+          "summary": "Create a new git tag in a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/tags/{tag}": {
+        "get": {
+          "operationId": "repoGetTag",
+          "summary": "Get the tag of a repository by tag name"
+        },
+        "delete": {
+          "operationId": "repoDeleteTag",
+          "summary": "Delete a repository's tag by name"
+        }
+      },
+      "/repos/{owner}/{repo}/teams": {
+        "get": {
+          "operationId": "repoListTeams",
+          "summary": "List a repository's teams"
+        }
+      },
+      "/repos/{owner}/{repo}/teams/{team}": {
+        "get": {
+          "operationId": "repoCheckTeam",
+          "summary": "Check if a team is assigned to a repository"
+        },
+        "put": {
+          "operationId": "repoAddTeam",
+          "summary": "Add a team to a repository"
+        },
+        "delete": {
+          "operationId": "repoDeleteTeam",
+          "summary": "Delete a team from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/times": {
+        "get": {
+          "operationId": "repoTrackedTimes",
+          "summary": "List a repo's tracked times"
+        }
+      },
+      "/repos/{owner}/{repo}/times/{user}": {
+        "get": {
+          "operationId": "userTrackedTimes",
+          "summary": "List a user's tracked times in a repo"
+        }
+      },
+      "/repos/{owner}/{repo}/topics": {
+        "get": {
+          "operationId": "repoListTopics",
+          "summary": "Get list of topics that a repository has"
+        },
+        "put": {
+          "operationId": "repoUpdateTopics",
+          "summary": "Replace list of topics for a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/topics/{topic}": {
+        "put": {
+          "operationId": "repoAddTopic",
+          "summary": "Add a topic to a repository"
+        },
+        "delete": {
+          "operationId": "repoDeleteTopic",
+          "summary": "Delete a topic from a repository"
+        }
+      },
+      "/repos/{owner}/{repo}/transfer": {
+        "post": {
+          "operationId": "repoTransfer",
+          "summary": "Transfer a repo ownership"
+        }
+      },
+      "/repos/{owner}/{repo}/transfer/accept": {
+        "post": {
+          "operationId": "acceptRepoTransfer",
+          "summary": "Accept a repo transfer"
+        }
+      },
+      "/repos/{owner}/{repo}/transfer/reject": {
+        "post": {
+          "operationId": "rejectRepoTransfer",
+          "summary": "Reject a repo transfer"
+        }
+      },
+      "/repos/{owner}/{repo}/wiki/new": {
+        "post": {
+          "operationId": "repoCreateWikiPage",
+          "summary": "Create a wiki page"
+        }
+      },
+      "/repos/{owner}/{repo}/wiki/page/{pageName}": {
+        "get": {
+          "operationId": "repoGetWikiPage",
+          "summary": "Get a wiki page"
+        },
+        "delete": {
+          "operationId": "repoDeleteWikiPage",
+          "summary": "Delete a wiki page"
+        },
+        "patch": {
+          "operationId": "repoEditWikiPage",
+          "summary": "Edit a wiki page"
+        }
+      },
+      "/repos/{owner}/{repo}/wiki/pages": {
+        "get": {
+          "operationId": "repoGetWikiPages",
+          "summary": "Get all wiki pages"
+        }
+      },
+      "/repos/{owner}/{repo}/wiki/revisions/{pageName}": {
+        "get": {
+          "operationId": "repoGetWikiPageRevisions",
+          "summary": "Get revisions of a wiki page"
+        }
+      },
+      "/repos/{template_owner}/{template_repo}/generate": {
+        "post": {
+          "operationId": "generateRepo",
+          "summary": "Create a repository using a template"
+        }
+      },
+      "/repositories/{id}": {
+        "get": {
+          "operationId": "repoGetByID",
+          "summary": "Get a repository by id"
+        }
+      },
+      "/settings/api": {
+        "get": {
+          "operationId": "getGeneralAPISettings",
+          "summary": "Get instance's global settings for api"
+        }
+      },
+      "/settings/attachment": {
+        "get": {
+          "operationId": "getGeneralAttachmentSettings",
+          "summary": "Get instance's global settings for Attachment"
+        }
+      },
+      "/settings/repository": {
+        "get": {
+          "operationId": "getGeneralRepositorySettings",
+          "summary": "Get instance's global settings for repositories"
+        }
+      },
+      "/settings/ui": {
+        "get": {
+          "operationId": "getGeneralUISettings",
+          "summary": "Get instance's global settings for ui"
+        }
+      },
+      "/signing-key.gpg": {
+        "get": {
+          "operationId": "getSigningKey",
+          "summary": "Get default signing-key.gpg"
+        }
+      },
+      "/signing-key.pub": {
+        "get": {
+          "operationId": "getSigningKeySSH",
+          "summary": "Get default signing-key.pub"
+        }
+      },
+      "/teams/{id}": {
+        "get": {
+          "operationId": "orgGetTeam",
+          "summary": "Get a team"
+        },
+        "delete": {
+          "operationId": "orgDeleteTeam",
+          "summary": "Delete a team"
+        },
+        "patch": {
+          "operationId": "orgEditTeam",
+          "summary": "Edit a team"
+        }
+      },
+      "/teams/{id}/activities/feeds": {
+        "get": {
+          "operationId": "orgListTeamActivityFeeds",
+          "summary": "List a team's activity feeds"
+        }
+      },
+      "/teams/{id}/members": {
+        "get": {
+          "operationId": "orgListTeamMembers",
+          "summary": "List a team's members"
+        }
+      },
+      "/teams/{id}/members/{username}": {
+        "get": {
+          "operationId": "orgListTeamMember",
+          "summary": "List a particular member of team"
+        },
+        "put": {
+          "operationId": "orgAddTeamMember",
+          "summary": "Add a team member"
+        },
+        "delete": {
+          "operationId": "orgRemoveTeamMember",
+          "summary": "Remove a team member"
+        }
+      },
+      "/teams/{id}/repos": {
+        "get": {
+          "operationId": "orgListTeamRepos",
+          "summary": "List a team's repos"
+        }
+      },
+      "/teams/{id}/repos/{org}/{repo}": {
+        "get": {
+          "operationId": "orgListTeamRepo",
+          "summary": "List a particular repo of team"
+        },
+        "put": {
+          "operationId": "orgAddTeamRepository",
+          "summary": "Add a repository to a team"
+        },
+        "delete": {
+          "operationId": "orgRemoveTeamRepository",
+          "summary": "Remove a repository from a team",
+          "description": "This does not delete the repository, it only removes the repository from the team."
+        }
+      },
+      "/token": {
+        "get": {
+          "operationId": "getCurrentToken",
+          "summary": "Get the currently authenticated token"
+        },
+        "delete": {
+          "operationId": "deleteCurrentToken",
+          "summary": "Delete the currently authenticated token"
+        }
+      },
+      "/topics/search": {
+        "get": {
+          "operationId": "topicSearch",
+          "summary": "search topics via keyword"
+        }
+      },
+      "/user": {
+        "get": {
+          "operationId": "userGetCurrent",
+          "summary": "Get the authenticated user"
+        }
+      },
+      "/user/actions/jobs": {
+        "get": {
+          "operationId": "getUserWorkflowJobs",
+          "summary": "Get workflow jobs"
+        }
+      },
+      "/user/actions/runners": {
+        "get": {
+          "operationId": "getUserRunners",
+          "summary": "Get user-level runners"
+        }
+      },
+      "/user/actions/runners/registration-token": {
+        "post": {
+          "operationId": "userCreateRunnerRegistrationToken",
+          "summary": "Get a user's actions runner registration token"
+        }
+      },
+      "/user/actions/runners/{runner_id}": {
+        "get": {
+          "operationId": "getUserRunner",
+          "summary": "Get a user-level runner"
+        },
+        "delete": {
+          "operationId": "deleteUserRunner",
+          "summary": "Delete a user-level runner"
+        },
+        "patch": {
+          "operationId": "updateUserRunner",
+          "summary": "Update a user-level runner"
+        }
+      },
+      "/user/actions/runs": {
+        "get": {
+          "operationId": "getUserWorkflowRuns",
+          "summary": "Get workflow runs"
+        }
+      },
+      "/user/actions/secrets/{secretname}": {
+        "put": {
+          "operationId": "updateUserSecret",
+          "summary": "Create or Update a secret value in a user scope"
+        },
+        "delete": {
+          "operationId": "deleteUserSecret",
+          "summary": "Delete a secret in a user scope"
+        }
+      },
+      "/user/actions/variables": {
+        "get": {
+          "operationId": "getUserVariablesList",
+          "summary": "Get the user-level list of variables which is created by current doer"
+        }
+      },
+      "/user/actions/variables/{variablename}": {
+        "get": {
+          "operationId": "getUserVariable",
+          "summary": "Get a user-level variable which is created by current doer"
+        },
+        "put": {
+          "operationId": "updateUserVariable",
+          "summary": "Update a user-level variable which is created by current doer"
+        },
+        "post": {
+          "operationId": "createUserVariable",
+          "summary": "Create a user-level variable"
+        },
+        "delete": {
+          "operationId": "deleteUserVariable",
+          "summary": "Delete a user-level variable which is created by current doer"
+        }
+      },
+      "/user/applications/oauth2": {
+        "get": {
+          "operationId": "userGetOauth2Application",
+          "summary": "List the authenticated user's oauth2 applications"
+        },
+        "post": {
+          "operationId": "userCreateOAuth2Application",
+          "summary": "creates a new OAuth2 application"
+        }
+      },
+      "/user/applications/oauth2/{id}": {
+        "get": {
+          "operationId": "userGetOAuth2Application",
+          "summary": "get an OAuth2 Application"
+        },
+        "delete": {
+          "operationId": "userDeleteOAuth2Application",
+          "summary": "delete an OAuth2 Application"
+        },
+        "patch": {
+          "operationId": "userUpdateOAuth2Application",
+          "summary": "update an OAuth2 Application, this includes regenerating the client secret"
+        }
+      },
+      "/user/avatar": {
+        "post": {
+          "operationId": "userUpdateAvatar",
+          "summary": "Update Avatar"
+        },
+        "delete": {
+          "operationId": "userDeleteAvatar",
+          "summary": "Delete Avatar"
+        }
+      },
+      "/user/blocks": {
+        "get": {
+          "operationId": "userListBlocks",
+          "summary": "List users blocked by the authenticated user"
+        }
+      },
+      "/user/blocks/{username}": {
+        "get": {
+          "operationId": "userCheckUserBlock",
+          "summary": "Check if a user is blocked by the authenticated user"
+        },
+        "put": {
+          "operationId": "userBlockUser",
+          "summary": "Block a user"
+        },
+        "delete": {
+          "operationId": "userUnblockUser",
+          "summary": "Unblock a user"
+        }
+      },
+      "/user/emails": {
+        "get": {
+          "operationId": "userListEmails",
+          "summary": "List the authenticated user's email addresses"
+        },
+        "post": {
+          "operationId": "userAddEmail",
+          "summary": "Add email addresses"
+        },
+        "delete": {
+          "operationId": "userDeleteEmail",
+          "summary": "Delete email addresses"
+        }
+      },
+      "/user/followers": {
+        "get": {
+          "operationId": "userCurrentListFollowers",
+          "summary": "List the authenticated user's followers"
+        }
+      },
+      "/user/following": {
+        "get": {
+          "operationId": "userCurrentListFollowing",
+          "summary": "List the users that the authenticated user is following"
+        }
+      },
+      "/user/following/{username}": {
+        "get": {
+          "operationId": "userCurrentCheckFollowing",
+          "summary": "Check whether a user is followed by the authenticated user"
+        },
+        "put": {
+          "operationId": "userCurrentPutFollow",
+          "summary": "Follow a user"
+        },
+        "delete": {
+          "operationId": "userCurrentDeleteFollow",
+          "summary": "Unfollow a user"
+        }
+      },
+      "/user/gpg_key_token": {
+        "get": {
+          "operationId": "getVerificationToken",
+          "summary": "Get a Token to verify"
+        }
+      },
+      "/user/gpg_key_verify": {
+        "post": {
+          "operationId": "userVerifyGPGKey",
+          "summary": "Verify a GPG key"
+        }
+      },
+      "/user/gpg_keys": {
+        "get": {
+          "operationId": "userCurrentListGPGKeys",
+          "summary": "List the authenticated user's GPG keys"
+        },
+        "post": {
+          "operationId": "userCurrentPostGPGKey",
+          "summary": "Create a GPG key"
+        }
+      },
+      "/user/gpg_keys/{id}": {
+        "get": {
+          "operationId": "userCurrentGetGPGKey",
+          "summary": "Get a GPG key"
+        },
+        "delete": {
+          "operationId": "userCurrentDeleteGPGKey",
+          "summary": "Remove a GPG key"
+        }
+      },
+      "/user/hooks": {
+        "get": {
+          "operationId": "userListHooks",
+          "summary": "List the authenticated user's webhooks"
+        },
+        "post": {
+          "operationId": "userCreateHook",
+          "summary": "Create a hook"
+        }
+      },
+      "/user/hooks/{id}": {
+        "get": {
+          "operationId": "userGetHook",
+          "summary": "Get a hook"
+        },
+        "delete": {
+          "operationId": "userDeleteHook",
+          "summary": "Delete a hook"
+        },
+        "patch": {
+          "operationId": "userEditHook",
+          "summary": "Update a hook"
+        }
+      },
+      "/user/keys": {
+        "get": {
+          "operationId": "userCurrentListKeys",
+          "summary": "List the authenticated user's public keys"
+        },
+        "post": {
+          "operationId": "userCurrentPostKey",
+          "summary": "Create a public key"
+        }
+      },
+      "/user/keys/{id}": {
+        "get": {
+          "operationId": "userCurrentGetKey",
+          "summary": "Get a public key"
+        },
+        "delete": {
+          "operationId": "userCurrentDeleteKey",
+          "summary": "Delete a public key"
+        }
+      },
+      "/user/orgs": {
+        "get": {
+          "operationId": "orgListCurrentUserOrgs",
+          "summary": "List the current user's organizations"
+        }
+      },
+      "/user/projects": {
+        "get": {
+          "operationId": "userCurrentListProjects",
+          "summary": "List your projects"
+        },
+        "post": {
+          "operationId": "userCurrentCreateProject",
+          "summary": "Create a project owned by the authenticated user"
+        }
+      },
+      "/user/projects/{id}": {
+        "get": {
+          "operationId": "userCurrentGetProject",
+          "summary": "Get a project"
+        },
+        "delete": {
+          "operationId": "userCurrentDeleteProject",
+          "summary": "Delete a project"
+        },
+        "patch": {
+          "operationId": "userCurrentEditProject",
+          "summary": "Edit a project"
+        }
+      },
+      "/user/projects/{id}/columns": {
+        "get": {
+          "operationId": "userCurrentListProjectColumns",
+          "summary": "List a project's columns"
+        },
+        "post": {
+          "operationId": "userCurrentCreateProjectColumn",
+          "summary": "Create a column in a project"
+        }
+      },
+      "/user/projects/{id}/columns/move": {
+        "post": {
+          "operationId": "userCurrentMoveProjectColumns",
+          "summary": "Reorder a project's columns",
+          "description": "Reorders every column of the project at once. The body lists all column IDs in their new order."
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}": {
+        "get": {
+          "operationId": "userCurrentGetProjectColumn",
+          "summary": "Get a project column"
+        },
+        "delete": {
+          "operationId": "userCurrentDeleteProjectColumn",
+          "summary": "Delete a project column",
+          "description": "The default column cannot be deleted while it is still the column new issues land in."
+        },
+        "patch": {
+          "operationId": "userCurrentEditProjectColumn",
+          "summary": "Edit a project column"
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}/default": {
+        "post": {
+          "operationId": "userCurrentSetDefaultProjectColumn",
+          "summary": "Set a project's default column",
+          "description": "The default column is where newly assigned issues land."
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}/issues": {
+        "get": {
+          "operationId": "userCurrentListProjectColumnIssues",
+          "summary": "List the issues in a project column"
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}/issues/{issue_id}": {
+        "post": {
+          "operationId": "userCurrentAddIssueToProjectColumn",
+          "summary": "Add an issue to a project column",
+          "description": "Assigns the issue to the project if it is not a member yet, then places it in the column."
+        },
+        "delete": {
+          "operationId": "userCurrentRemoveIssueFromProjectColumn",
+          "summary": "Remove an issue from a project column"
+        }
+      },
+      "/user/projects/{id}/issues/{issue_id}/move": {
+        "post": {
+          "operationId": "userCurrentMoveProjectIssue",
+          "summary": "Move an issue between a project's columns"
+        }
+      },
+      "/user/repos": {
+        "get": {
+          "operationId": "userCurrentListRepos",
+          "summary": "List the repos that the authenticated user owns"
+        },
+        "post": {
+          "operationId": "createCurrentUserRepo",
+          "summary": "Create a repository"
+        }
+      },
+      "/user/settings": {
+        "get": {
+          "operationId": "getUserSettings",
+          "summary": "Get user settings"
+        },
+        "patch": {
+          "operationId": "updateUserSettings",
+          "summary": "Update user settings"
+        }
+      },
+      "/user/starred": {
+        "get": {
+          "operationId": "userCurrentListStarred",
+          "summary": "The repos that the authenticated user has starred"
+        }
+      },
+      "/user/starred/{owner}/{repo}": {
+        "get": {
+          "operationId": "userCurrentCheckStarring",
+          "summary": "Whether the authenticated is starring the repo"
+        },
+        "put": {
+          "operationId": "userCurrentPutStar",
+          "summary": "Star the given repo"
+        },
+        "delete": {
+          "operationId": "userCurrentDeleteStar",
+          "summary": "Unstar the given repo"
+        }
+      },
+      "/user/stopwatches": {
+        "get": {
+          "operationId": "userGetStopWatches",
+          "summary": "Get list of all existing stopwatches"
+        }
+      },
+      "/user/subscriptions": {
+        "get": {
+          "operationId": "userCurrentListSubscriptions",
+          "summary": "List repositories watched by the authenticated user"
+        }
+      },
+      "/user/teams": {
+        "get": {
+          "operationId": "userListTeams",
+          "summary": "List all the teams a user belongs to"
+        }
+      },
+      "/user/times": {
+        "get": {
+          "operationId": "userCurrentTrackedTimes",
+          "summary": "List the current user's tracked times"
+        }
+      },
+      "/users/search": {
+        "get": {
+          "operationId": "userSearch",
+          "summary": "Search for users"
+        }
+      },
+      "/users/{username}": {
+        "get": {
+          "operationId": "userGet",
+          "summary": "Get a user"
+        }
+      },
+      "/users/{username}/activities/feeds": {
+        "get": {
+          "operationId": "userListActivityFeeds",
+          "summary": "List a user's activity feeds"
+        }
+      },
+      "/users/{username}/followers": {
+        "get": {
+          "operationId": "userListFollowers",
+          "summary": "List the given user's followers"
+        }
+      },
+      "/users/{username}/following": {
+        "get": {
+          "operationId": "userListFollowing",
+          "summary": "List the users that the given user is following"
+        }
+      },
+      "/users/{username}/following/{target}": {
+        "get": {
+          "operationId": "userCheckFollowing",
+          "summary": "Check if one user is following another user"
+        }
+      },
+      "/users/{username}/gpg_keys": {
+        "get": {
+          "operationId": "userListGPGKeys",
+          "summary": "List the given user's GPG keys"
+        }
+      },
+      "/users/{username}/heatmap": {
+        "get": {
+          "operationId": "userGetHeatmapData",
+          "summary": "Get a user's heatmap"
+        }
+      },
+      "/users/{username}/keys": {
+        "get": {
+          "operationId": "userListKeys",
+          "summary": "List the given user's public keys"
+        }
+      },
+      "/users/{username}/orgs": {
+        "get": {
+          "operationId": "orgListUserOrgs",
+          "summary": "List a user's organizations"
+        }
+      },
+      "/users/{username}/orgs/{org}/permissions": {
+        "get": {
+          "operationId": "orgGetUserPermissions",
+          "summary": "Get user permissions in organization"
+        }
+      },
+      "/users/{username}/projects": {
+        "get": {
+          "operationId": "userListProjects",
+          "summary": "List a user's projects"
+        }
+      },
+      "/users/{username}/repos": {
+        "get": {
+          "operationId": "userListRepos",
+          "summary": "List the repos owned by the given user"
+        }
+      },
+      "/users/{username}/starred": {
+        "get": {
+          "operationId": "userListStarred",
+          "summary": "The repos that the given user has starred"
+        }
+      },
+      "/users/{username}/subscriptions": {
+        "get": {
+          "operationId": "userListSubscriptions",
+          "summary": "List the repositories watched by a user"
+        }
+      },
+      "/users/{username}/tokens": {
+        "get": {
+          "operationId": "userGetTokens",
+          "summary": "List the authenticated user's access tokens"
+        },
+        "post": {
+          "operationId": "userCreateToken",
+          "summary": "Create an access token"
+        }
+      },
+      "/users/{username}/tokens/{token}": {
+        "delete": {
+          "operationId": "userDeleteAccessToken",
+          "summary": "delete an access token"
+        }
+      },
+      "/version": {
+        "get": {
+          "operationId": "getVersion",
+          "summary": "Returns the version of the Gitea application"
+        }
+      }
+    },
+    "catalog": {
+      "info": {
+        "description": "This documentation describes the Gitea API.",
+        "title": "Gitea API",
+        "license": {
+          "name": "MIT",
+          "url": "http://opensource.org/licenses/MIT"
+        },
+        "version": "28.2.0"
+      },
+      "totalPaths": 342,
+      "blamePaths": [],
+      "relatedPaths": [
+        "/repos/{owner}/{repo}/commits",
+        "/repos/{owner}/{repo}/commits/{ref}/status",
+        "/repos/{owner}/{repo}/commits/{ref}/statuses",
+        "/repos/{owner}/{repo}/commits/{sha}/pull",
+        "/repos/{owner}/{repo}/contents",
+        "/repos/{owner}/{repo}/contents/{filepath}",
+        "/repos/{owner}/{repo}/git/blobs/{sha}",
+        "/repos/{owner}/{repo}/git/commits/{sha}",
+        "/repos/{owner}/{repo}/git/commits/{sha}.{diffType}",
+        "/repos/{owner}/{repo}/pulls/{index}/commits"
+      ],
+      "blameOperations": {},
+      "blameDefinitions": {}
+    },
+    "fixture": {
+      "repoId": 1,
+      "oldSha": "5c6235c9f0a29e13454247f3ee3e288407941c20",
+      "newSha": "3d21e1418154112d69ee7d877e04879bb5404f6d",
+      "oldText": "first 中文\n\nlast",
+      "newText": "first 中文\nchanged\nlast\n"
+    },
+    "oldFileControl": {
+      "status": 200,
+      "blobSha": "6089dd64bd683597a1894a493f9dc6f14d454280",
+      "bodyMatches": true
+    },
+    "newFileControl": {
+      "status": 200,
+      "blobSha": "9c7efcdbe45afe6b7212d74f8df50f6dba635bca",
+      "bodyMatches": true
+    },
+    "refsBeforeProbes": [
+      [
+        "refs/heads/main",
+        "3d21e1418154112d69ee7d877e04879bb5404f6d"
+      ]
+    ],
+    "candidateNotDocumented": true,
+    "candidatePath": "/api/v1/repos/sandbox-alice/file-blame-native/blame/history.txt?ref=5c6235c9f0a29e13454247f3ee3e288407941c20",
+    "ownerOldCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "readerOldCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "readerNewCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "archivedFileControl": {
+      "status": 200,
+      "bodyMatches": true
+    },
+    "archivedCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "revokedFileControl": {
+      "status": 404
+    },
+    "revokedCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "refsAfterProbes": [
+      [
+        "refs/heads/main",
+        "3d21e1418154112d69ee7d877e04879bb5404f6d"
+      ]
+    ]
+  },
+  "reason": "Actual Swagger exposes no Blame operation; explicitly undocumented candidate404 with successful authorized commit/file controls. No line attribution protocol was validated.",
+  "scope": "NATIVE_ONLY",
+  "realProductOAuth": false,
+  "productImplemented": false,
+  "localGitBlameFallback": false,
+  "uiScrapingFallback": false,
+  "productionEnabled": false
+}

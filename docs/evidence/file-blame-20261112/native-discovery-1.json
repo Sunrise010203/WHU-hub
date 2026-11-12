@@ -1,0 +1,109 @@
+{
+  "completed": true,
+  "gate": "NO_GO",
+  "checks": [
+    "authenticated actual Swagger inspected; schema discovery alone is not a GO",
+    "real two-commit UTF8/blank-line/final-newline fixture and authorized old/new content controls",
+    "no documented Blame API; candidate returns404 for authenticated owner/read and both valid commits",
+    "archived authorized file control, actual private revocation and refs invariant; candidate404 is not Blame semantics"
+  ],
+  "observations": {
+    "catalog": {
+      "info": {
+        "description": "This documentation describes the Gitea API.",
+        "title": "Gitea API",
+        "license": {
+          "name": "MIT",
+          "url": "http://opensource.org/licenses/MIT"
+        },
+        "version": "28.2.0"
+      },
+      "totalPaths": 342,
+      "blamePaths": [],
+      "relatedPaths": [
+        "/repos/{owner}/{repo}/commits",
+        "/repos/{owner}/{repo}/commits/{ref}/status",
+        "/repos/{owner}/{repo}/commits/{ref}/statuses",
+        "/repos/{owner}/{repo}/commits/{sha}/pull",
+        "/repos/{owner}/{repo}/contents",
+        "/repos/{owner}/{repo}/contents/{filepath}",
+        "/repos/{owner}/{repo}/git/blobs/{sha}",
+        "/repos/{owner}/{repo}/git/commits/{sha}",
+        "/repos/{owner}/{repo}/git/commits/{sha}.{diffType}",
+        "/repos/{owner}/{repo}/pulls/{index}/commits"
+      ],
+      "blameOperations": {},
+      "blameDefinitions": {}
+    },
+    "fixture": {
+      "repoId": 1,
+      "oldSha": "55645fd7b7545c27740132043820386e16f5a8a2",
+      "newSha": "2237e5480a429eba7097e944687d09d0f513a090",
+      "oldText": "first 中文\n\nlast",
+      "newText": "first 中文\nchanged\nlast\n"
+    },
+    "oldFileControl": {
+      "status": 200,
+      "blobSha": "6089dd64bd683597a1894a493f9dc6f14d454280",
+      "bodyMatches": true
+    },
+    "newFileControl": {
+      "status": 200,
+      "blobSha": "9c7efcdbe45afe6b7212d74f8df50f6dba635bca",
+      "bodyMatches": true
+    },
+    "refsBeforeProbes": [
+      [
+        "refs/heads/main",
+        "2237e5480a429eba7097e944687d09d0f513a090"
+      ]
+    ],
+    "candidateNotDocumented": true,
+    "candidatePath": "/api/v1/repos/sandbox-alice/file-blame-native/blame/history.txt?ref=55645fd7b7545c27740132043820386e16f5a8a2",
+    "ownerOldCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "readerOldCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "readerNewCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "archivedFileControl": {
+      "status": 200,
+      "bodyMatches": true
+    },
+    "archivedCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "revokedFileControl": {
+      "status": 404
+    },
+    "revokedCandidate": {
+      "status": 404,
+      "contentType": "text/plain; charset=utf-8",
+      "data": "404 page not found\n"
+    },
+    "refsAfterProbes": [
+      [
+        "refs/heads/main",
+        "2237e5480a429eba7097e944687d09d0f513a090"
+      ]
+    ]
+  },
+  "reason": "Actual Swagger exposes no Blame operation; explicitly undocumented candidate404 with successful authorized commit/file controls. No line attribution protocol was validated.",
+  "scope": "NATIVE_ONLY",
+  "realProductOAuth": false,
+  "productImplemented": false,
+  "localGitBlameFallback": false,
+  "uiScrapingFallback": false,
+  "productionEnabled": false
+}

@@ -31,7 +31,7 @@
 | F09 | 无 Projects 业务 | 看板/表格、字段、绑定、筛选、迭代、路线图、自动化 | NOT_STARTED；不能把 Issue 列表改名 |
 | F10 | 两态 Watch/订阅、收件箱、单条已读 | 未读统计、提及/忽略/偏好、可靠事件及投递业务 | BASELINE_PARTIAL；C 邮件/队列 |
 | F11 | 项目发现、Star排行；本人Star/取消、关注/取消及普通个人最小资料API | 完整个人主页/贡献、关系列表/计数、活动及私有活动过滤、新UI/产品交接 | IN_PROGRESS；新三项默认关闭、非CAS、API-only |
-| F12 | 项目/路径/语言筛选、当前文件查找 | 全仓/跨仓搜索、Blame、定义引用、结果最终授权 | NOT_STARTED；C 索引 |
+| F12 | 项目/路径/语言筛选、当前文件查找；Blame原生门禁已探测但未实现 | 全仓/跨仓搜索、Blame、定义引用、结果最终授权 | NOT_STARTED；Blame原生适配NO_GO，C索引 |
 | F13 | 普通 Issue 讨论；限定原生Wiki列表/正文及创建编辑删除后端 | 完整Wiki历史/附件/重命名/名称覆盖/UI、真正独立的Discussions/问答/分类/置顶/治理 | IN_PROGRESS；Wiki基础API默认关闭、非CAS |
 | F14 | 私有组织/基本团队、邀请、成员/角色/绑定写入 | 继承、自定义角色、退出、高级组织治理 | BASELINE_PARTIAL |
 | F15 | 非学校 OAuth | 学校 SSO/身份绑定/学校离校停用暂缓；非学校企业身份及治理仍保留 | 学校子项 EXCLUDED；其余 NOT_STARTED |
@@ -231,3 +231,12 @@
 - Swagger称编辑title可省略，真实PATCH省略422，导致首轮真OAuth503（没有产生编辑提交）。按真实拒绝先修mock复现，再只转发原生原标题；安全标题/slug映射以外派发前422，不接受客户端重命名。不把先前假设失败隐去。
 - 新增22项服务测试，842服务/构建及最终类型检查通过；新实例真四scope/双context OAuth八组，owner/read/非admin writer、UTF8/legacy标题保留/复杂codec拒绝、旧revision/no-op/CSRF、归档/禁用/外部Wiki、历史保留/清空重建、375px既有阅读器/撤权清内容/退出，10条摘要审计通过。无mock上游/业务表种行，API-only不算新Wiki UI或A/C独立验收。
 - 原始失败/成功报告、完整浏览器/课程、348历史证据保全、监听/他人文档/共享安装及源码/Git摘要详见 `docs/evidence/2026-11-12-b-wiki-foundation.md`。F13仍IN_PROGRESS，完整历史/附件/重命名/名称覆盖/新UI和真正独立Discussions继续保留；其余B任务不因本切片结项，学校SSO排除。仅本地提交，没有推送合main/部署或启用真实开关。
+
+
+### 最新门禁：固定提交文件 Blame（2026-11-12，NO_GO）
+
+- 用户确认先门禁再实现，设计 `docs/superpowers/specs/2026-11-12-file-blame-design.md`、计划 `docs/plans/2026-11-12-file-blame.md`；计划457b3a2、验证器与边界文档a0c1afe。
+- 新Gitea28.2.0认证Swagger342路径及operation metadata无文件Blame/annotate API；未文档化候选对owner/read/有效旧新SHA均404，同一身份的旧新commit/contents200、正文与blobSHA吻合。归档文件可读、真实撤权文件404、探测前后refs不变。不能将候选404当作所有未知接口/未来版本无能力的绝对证明，更不能当逐行权限与完整性验收。
+- 宽annotation检索曾误报AnnotatedTag，门禁停止为UNRESOLVED；独立核对tag对象非文件annotate后修正匹配，完整API metadata、该失败及最终四组NO_GO证据全部保留。
+- Task 2条件未满足，产品Blame未实现：无新开关/路由/DTO/UI、无Git进程/克隆/HTML抓取/管理员代理、无scope增加。既有842服务/构建/类型检查通过，产品源与a71a633不变；真实产品OAuth/主浏览器/课程本批NOT_RUN。394历史证据只读核对，21原始文件及404源指纹见 `docs/evidence/2026-11-12-file-blame.md`。
+- 本批新增完成0、累计28不变，F12/全B不结项。需要受支持原生API/扩展，或另行确认鉴权/对象/资源隔离的只读Git计算新方案；不能从一般全量授权擅自给门户增加Git执行/私库克隆。学校SSO排除，仅本地提交、不推送部署，原环境不动。
