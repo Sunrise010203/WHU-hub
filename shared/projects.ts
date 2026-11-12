@@ -8,3 +8,5 @@ export interface ProjectCreationContext { projects: RepositoryProject[]; revisio
 export type ProjectColumnMetadata = Omit<ProjectColumn, 'cards'>;
 export interface ProjectColumnsManagement { project: RepositoryProject; columns: ProjectColumnMetadata[]; revision: string; nonAtomic: true }
 export interface ProjectColumnResult { column: ProjectColumnMetadata; revision: string; nonAtomic: true }
+export interface ProjectCardPlacementManagement { project: RepositoryProject; card: ProjectCard; columns: Array<{ id: number; title: string }>; columnId: number | null; revision: string; nonAtomic: true }
+export interface ProjectCardPlacementResult { card: ProjectCard; columnId: number; revision: string; nonAtomic: true }
