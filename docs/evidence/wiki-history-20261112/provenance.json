@@ -1,0 +1,26 @@
+{
+  "native": "phase2-isolated-1794468778280",
+  "oauth": "phase2-isolated-1794468948174",
+  "discoveries": [
+    {
+      "type": "native",
+      "instance": "phase2-isolated-1794467868646",
+      "file": "native-discovery-1.json"
+    },
+    {
+      "type": "native",
+      "instance": "phase2-isolated-1794468074537",
+      "file": "native-discovery-2.json"
+    },
+    {
+      "type": "oauth",
+      "instance": "phase2-isolated-1794468434586",
+      "file": "oauth-discovery-1.json"
+    },
+    {
+      "type": "oauth",
+      "instance": "phase2-isolated-1794468545706",
+      "file": "oauth-discovery-2.json"
+    }
+  ]
+}

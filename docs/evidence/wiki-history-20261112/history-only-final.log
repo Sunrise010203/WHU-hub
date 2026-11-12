@@ -1,0 +1,19 @@
+✔ Wiki history is independently default-off, validates flags/dependency and does not enable writes (311.4181ms)
+✔ Wiki history projects only page/complete/SHA/message, reads to empty page twice and never leaks identities (16.1285ms)
+✔ Wiki history supports read members and archive, but denies disabled/external/unknown Wiki without history reads (52.6236ms)
+✔ Wiki history GET/HEAD reject body/query/path traversal; anonymous and demo fail closed (30.1533ms)
+✔ Wiki history is complete for exactly100, rejects101 and never treats short native pages as EOF (16.9999ms)
+✔ Wiki history rejects duplicate/missing/extra commits, inconsistent counts, malformed SHA/messages without private partial data (106.5081ms)
+✔ Wiki history discards data on between-pass changes, last-commit mismatch or current page mutation (47.0421ms)
+✔ Wiki history rechecks identity/repo/visibility/unit and revocation after private data reads (55.8034ms)
+✔ Wiki history native404/403/redirect/429/network failures cannot produce empty success (60.0521ms)
+✔ Wiki history requires valid numeric totals and a current ordinary supported page, never deleted-page recovery (101.1784ms)
+✔ Wiki history success HEAD is bodyless and unusual upstream success status is not accepted (9.3916ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1488.2341

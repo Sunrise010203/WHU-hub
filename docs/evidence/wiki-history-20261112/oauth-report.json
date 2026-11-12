@@ -1,0 +1,245 @@
+{
+  "completed": true,
+  "phase": "existing mobile reader stays compatible, actual membership revocation clears private data, logout blocks history",
+  "checks": [
+    "owner and ordinary reader see complete exact per-page history, without author/email/URL or writes",
+    "existing Wiki content remains compatible, HEAD is bodyless, strict read input and write-off stay enforced",
+    "archive keeps exact history readable; disabled and external Wiki are independently denied",
+    "existing mobile reader stays compatible, actual membership revocation clears private data, logout blocks history"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "history": {
+      "currentCommitSha": "db6d77b6e533d31bb7df992516c2d4415718c134",
+      "commits": [
+        {
+          "sha": "db6d77b6e533d31bb7df992516c2d4415718c134",
+          "message": "History Home 51 中文\n"
+        },
+        {
+          "sha": "62a1fd33a1440fe3f16be24dfc750e61d3babd69",
+          "message": "History Home 50 中文\n"
+        },
+        {
+          "sha": "51d6e1bf8b55e84aa13218216b3c394821fa6efb",
+          "message": "History Home 49 中文\n"
+        },
+        {
+          "sha": "115ea8a7c8208c87b1b58399d8ea2a8ca598f649",
+          "message": "History Home 48 中文\n"
+        },
+        {
+          "sha": "818ddd4cf680eda040f903a3d221fb0b534e716f",
+          "message": "History Home 47 中文\n"
+        },
+        {
+          "sha": "58df20e818f487f03c72d2d8b3a655b2ba4f187f",
+          "message": "History Home 46 中文\n"
+        },
+        {
+          "sha": "b78236a23a110129fbc95516c2057d114fc786bd",
+          "message": "History Home 45 中文\n"
+        },
+        {
+          "sha": "f1df32e41a090be7d03795ccb08821d3feecebd7",
+          "message": "History Home 44 中文\n"
+        },
+        {
+          "sha": "ac44020e313787474e18967f85b316311cdf417a",
+          "message": "History Home 43 中文\n"
+        },
+        {
+          "sha": "7e2bad9c62c3a48f846515e3553baff4ec75100b",
+          "message": "History Home 42 中文\n"
+        },
+        {
+          "sha": "7723a354748da581ead0bc23770c6c0d84c3ab0e",
+          "message": "History Home 41 中文\n"
+        },
+        {
+          "sha": "3eb2039a5003ba0bf7bc44873bc24deed663f0a8",
+          "message": "History Home 40 中文\n"
+        },
+        {
+          "sha": "98f42baf7e93f685758c650e079f2ac17729e967",
+          "message": "History Home 39 中文\n"
+        },
+        {
+          "sha": "e9df2f52401a7af249f82784ab1aa63a5be46a77",
+          "message": "History Home 38 中文\n"
+        },
+        {
+          "sha": "52a75d1a4b7396dfd58a36c90945689dbf83ff78",
+          "message": "History Home 37 中文\n"
+        },
+        {
+          "sha": "4b27ac564fe20c9abb5f60bf37d86f5f8504d193",
+          "message": "History Home 36 中文\n"
+        },
+        {
+          "sha": "a61fdc33be120e64722eaf8ca1b323f6a10ebf1f",
+          "message": "History Home 35 中文\n"
+        },
+        {
+          "sha": "abde2995e3b8aee8fd767dbb0645bbe735b976a9",
+          "message": "History Home 34 中文\n"
+        },
+        {
+          "sha": "07f8f2825f012326194621685d86e639ba18599d",
+          "message": "History Home 33 中文\n"
+        },
+        {
+          "sha": "77d0ff80771ba84de4b91ce708dedbca11344756",
+          "message": "History Home 32 中文\n"
+        },
+        {
+          "sha": "fd4b9d26ab6e45f95b5d30ef91c4742c46d38f5c",
+          "message": "History Home 31 中文\n"
+        },
+        {
+          "sha": "26753f7c820302cea8db6f475b3f4f3ad307a0f9",
+          "message": "History Home 30 中文\n"
+        },
+        {
+          "sha": "30ec9b2fcf72a85e2307c1fd0c4d5208402c60c0",
+          "message": "History Home 29 中文\n"
+        },
+        {
+          "sha": "209fde34e5d477835b470ee172567ccae7d37fe4",
+          "message": "History Home 28 中文\n"
+        },
+        {
+          "sha": "5dfb3cec9493ea31a02c7e76f15b138ad65c2b17",
+          "message": "History Home 27 中文\n"
+        },
+        {
+          "sha": "2948cc29a6fe3598fdb77a8b56878de78600f841",
+          "message": "History Home 26 中文\n"
+        },
+        {
+          "sha": "6758a8630e4862eef474aff6f762ad0fc0a59fd7",
+          "message": "History Home 25 中文\n"
+        },
+        {
+          "sha": "e34cc7b1fa02ef42246566dc3b8ccbd211d78ba6",
+          "message": "History Home 24 中文\n"
+        },
+        {
+          "sha": "9b92913f696a968dab2d6b8f060a22950555d27f",
+          "message": "History Home 23 中文\n"
+        },
+        {
+          "sha": "dc22ab1cf2a417916940f8210935e174854123ee",
+          "message": "History Home 22 中文\n"
+        },
+        {
+          "sha": "6f743707e77ca7258c2561026aa4297f447cbb2a",
+          "message": "History Home 21 中文\n"
+        },
+        {
+          "sha": "152a41e6f43184579b168e4f82614b7825ede907",
+          "message": "History Home 20 中文\n"
+        },
+        {
+          "sha": "acfec907e630d6275d44c08f35573df6f27a03d4",
+          "message": "History Home 19 中文\n"
+        },
+        {
+          "sha": "e731fdcad3ea5d62b9b7009e076e06249f12071d",
+          "message": "History Home 18 中文\n"
+        },
+        {
+          "sha": "aad6c8fe794a08bdbadb418662515bfe46e9b9b2",
+          "message": "History Home 17 中文\n"
+        },
+        {
+          "sha": "17f0ce6e6c0ad646a2a9273faab9e09b1493dc55",
+          "message": "History Home 16 中文\n"
+        },
+        {
+          "sha": "015c4bb145b9b08301187813b29fd9881bca1724",
+          "message": "History Home 15 中文\n"
+        },
+        {
+          "sha": "8449f9c2c14945ffce63fba9623aebfe10fa0dc4",
+          "message": "History Home 14 中文\n"
+        },
+        {
+          "sha": "3fd1cd1510e3729dd880594a313a92e235442b35",
+          "message": "History Home 13 中文\n"
+        },
+        {
+          "sha": "398bc9323630aee1b27b13a6d8491565f238617f",
+          "message": "History Home 12 中文\n"
+        },
+        {
+          "sha": "22c19b5ccbaba9ec2990133dcdf6c8f9b0bea9d9",
+          "message": "History Home 11 中文\n"
+        },
+        {
+          "sha": "e5b3e97684245514def02df86934ce9ef96a5f4b",
+          "message": "History Home 10 中文\n"
+        },
+        {
+          "sha": "5b88f5ffb18dd670a05f83466d33364d2b4892f1",
+          "message": "History Home 9 中文\n"
+        },
+        {
+          "sha": "c66cf8e3f536e922a58eae8f31f04c917c2a734b",
+          "message": "History Home 8 中文\n"
+        },
+        {
+          "sha": "0a08abb6aaf1c587ff236e8a8e787ae2f6e7398a",
+          "message": "History Home 7 中文\n"
+        },
+        {
+          "sha": "8bb8595a646509b04aeb81a84651ce60fbd969a0",
+          "message": "History Home 6 中文\n"
+        },
+        {
+          "sha": "7b8d02fde86aaf06d3a69298d84be32c15514de8",
+          "message": "History Home 5 中文\n"
+        },
+        {
+          "sha": "55adff33005aadc006e420e548885fdefb10c0e6",
+          "message": "History Home 4 中文\n"
+        },
+        {
+          "sha": "0574c412b57885f0b234dc18bf5867e35ace3864",
+          "message": "History Home 3 中文\n"
+        },
+        {
+          "sha": "d5c905215c819b5887359c35dff81df0e43a3370",
+          "message": "History Home 2 中文\n"
+        },
+        {
+          "sha": "9c2e50f0cd3f64610ce2c3ea0bf39e8d6c666240",
+          "message": "History Home 1 中文\n"
+        },
+        {
+          "sha": "60afd7a542b66f2864ec032565fec552808e21ff",
+          "message": "History Home 0 中文\n"
+        }
+      ],
+      "guideCommit": "0555e1035e9af3ce72a2fa4e94754b93d4338be4"
+    },
+    "externalWikiRejected": true,
+    "refsUnchanged": true,
+    "productWikiWrites": 0
+  },
+  "errors": [],
+  "screenshots": [
+    "wiki-history-existing-reader-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newWikiUi": false,
+  "productionEnabled": false
+}

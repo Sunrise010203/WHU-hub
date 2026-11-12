@@ -32,7 +32,7 @@
 | F10 | 两态 Watch/订阅、收件箱、单条已读 | 未读统计、提及/忽略/偏好、可靠事件及投递业务 | BASELINE_PARTIAL；C 邮件/队列 |
 | F11 | 项目发现、Star排行；本人Star/取消、关注/取消及普通个人最小资料API | 完整个人主页/贡献、关系列表/计数、活动及私有活动过滤、新UI/产品交接 | IN_PROGRESS；新三项默认关闭、非CAS、API-only |
 | F12 | 项目/路径/语言筛选、当前文件查找；Blame原生NO_GO，独立worker组件已单测但未真实隔离验收 | 全仓/跨仓搜索、完整Blame产品接入、定义引用、结果最终授权 | IN_PROGRESS / RESOURCE_DEPENDENCY；Blame未交付，C隔离运行资源/索引 |
-| F13 | 普通 Issue 讨论；限定原生Wiki列表/正文及创建编辑删除后端 | 完整Wiki历史/附件/重命名/名称覆盖/UI、真正独立的Discussions/问答/分类/置顶/治理 | IN_PROGRESS；Wiki基础API默认关闭、非CAS |
+| F13 | 普通 Issue 讨论；限定原生Wiki列表/正文及创建编辑删除、当前页完整有界提交历史读取后端 | 历史正文/恢复、附件/重命名/名称覆盖/UI、真正独立的Discussions/问答/分类/置顶/治理 | IN_PROGRESS；Wiki基础及历史独立默认关闭、非CAS |
 | F14 | 私有组织/基本团队、邀请、成员/角色/绑定写入 | 继承、自定义角色、退出、高级组织治理 | BASELINE_PARTIAL |
 | F15 | 非学校 OAuth | 学校 SSO/身份绑定/学校离校停用暂缓；非学校企业身份及治理仍保留 | 学校子项 EXCLUDED；其余 NOT_STARTED |
 | F16/F17 | 状态/日志读取 | Actions 控制面、产物授权、环境/Secrets/变量、审批及部署状态机 | NOT_STARTED；C Runner/OIDC/存储 |

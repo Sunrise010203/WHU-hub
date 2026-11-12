@@ -1,0 +1,20 @@
+PASS Wiki history OAuth: owner and ordinary reader see complete exact per-page history, without author/email/URL or writes
+PASS Wiki history OAuth: existing Wiki content remains compatible, HEAD is bodyless, strict read input and write-off stay enforced
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:66
+      if ([400, 422].includes(response.status)) throw new PortalError(422, 'UPSTREAM_VALIDATION', '代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。');
+                                                      ^
+
+PortalError: 代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。
+    at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:66:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async native (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:29:170)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:52:7)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:17:82)
+    at async verifyWikiHistoryPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:48:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:132:17) {
+  status: 422,
+  code: 'UPSTREAM_VALIDATION',
+  upstreamStatus: undefined
+}
+
+Node.js v26.10.0

@@ -1,0 +1,1 @@
+server/wiki.ts(87,69): error TS18048: 'total' is possibly 'undefined'.

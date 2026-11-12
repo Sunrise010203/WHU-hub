@@ -1,0 +1,42 @@
+{
+  "baseline": "e0ed1f2f79488f60f33a2d8acef24765967f63a7",
+  "testedSourceCommit": "30ddde723a68907960c468848edd6d700da0b095",
+  "service": {
+    "baseline": 858,
+    "passed": 869,
+    "failed": 0,
+    "addedTests": 11
+  },
+  "wikiHistory": 11,
+  "wikiCombined": 33,
+  "build": "PASS",
+  "tsc": "PASS",
+  "nativeGroups": 4,
+  "realOAuthGroups": 4,
+  "realOAuthContexts": 2,
+  "exactOAuthScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "browser": {
+    "passed": 206,
+    "failed": 0,
+    "flaky": 0
+  },
+  "campus": {
+    "passed": 7,
+    "failed": 0
+  },
+  "historicalFilesPreserved": 444,
+  "newWikiUi": false,
+  "productWikiWrites": 0,
+  "completedBackendItemsAdded": 1,
+  "cumulativeBackendItems": 29,
+  "fullBComplete": false,
+  "fullF13Complete": false,
+  "blameDelivered": false,
+  "productionDeployment": false,
+  "pushed": false
+}

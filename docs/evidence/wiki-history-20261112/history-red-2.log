@@ -1,0 +1,206 @@
+✖ Wiki history is independently default-off, validates flags/dependency and does not enable writes (315.1019ms)
+✖ Wiki history projects only page/complete/SHA/message, reads to empty page twice and never leaks identities (18.0049ms)
+✖ Wiki history supports read members and archive, but denies disabled/external/unknown Wiki without history reads (17.7437ms)
+✖ Wiki history GET/HEAD reject body/query/path traversal; anonymous and demo fail closed (17.4635ms)
+✖ Wiki history is complete for exactly100, rejects101 and never treats short native pages as EOF (15.787ms)
+✖ Wiki history rejects duplicate/missing/extra commits, inconsistent counts, malformed SHA/messages without private partial data (17.9876ms)
+✖ Wiki history discards data on between-pass changes, last-commit mismatch or current page mutation (14.7345ms)
+✖ Wiki history rechecks identity/repo/visibility/unit and revocation after private data reads (17.8104ms)
+✖ Wiki history native404/403/redirect/429/network failures cannot produce empty success (46.679ms)
+✖ Wiki history requires valid numeric totals and a current ordinary supported page, never deleted-page recovery (17.1249ms)
+✖ Wiki history success HEAD is bodyless and unusual upstream success status is not accepted (9.7342ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 0
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1365.057
+
+✖ failing tests:
+
+test at server\wiki-history.test.ts:20:1
+✖ Wiki history is independently default-off, validates flags/dependency and does not enable writes (315.1019ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:21:70)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:26:1
+✖ Wiki history projects only page/complete/SHA/message, reads to empty page twice and never leaks identities (18.0049ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/wiki/pages/Home/history not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:27:68)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:32:1
+✖ Wiki history supports read members and archive, but denies disabled/external/unknown Wiki without history reads (17.7437ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:33:71)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:37:1
+✖ Wiki history GET/HEAD reject body/query/path traversal; anonymous and demo fail closed (17.4635ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:38:87)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:43:1
+✖ Wiki history is complete for exactly100, rejects101 and never treats short native pages as EOF (15.787ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'length')
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:44:152)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\wiki-history.test.ts:50:1
+✖ Wiki history rejects duplicate/missing/extra commits, inconsistent counts, malformed SHA/messages without private partial data (17.9876ms)
+  AssertionError [ERR_ASSERTION]: duplicate{"message":"Route GET:/api/portal/v1/repos/10/wiki/pages/Home/history not found","error":"Not Found","statusCode":404}
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:56:48)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:60:1
+✖ Wiki history discards data on between-pass changes, last-commit mismatch or current page mutation (14.7345ms)
+  AssertionError [ERR_ASSERTION]: history{"message":"Route GET:/api/portal/v1/repos/10/wiki/pages/Home/history not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:65:48)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:69:1
+✖ Wiki history rechecks identity/repo/visibility/unit and revocation after private data reads (17.8104ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:72:48)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:76:1
+✖ Wiki history native404/403/redirect/429/network failures cannot produce empty success (46.679ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:77:296)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:81:1
+✖ Wiki history requires valid numeric totals and a current ordinary supported page, never deleted-page recovery (17.1249ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:83:170)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-history.test.ts:91:1
+✖ Wiki history success HEAD is bodyless and unusual upstream success status is not accepted (9.7342ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-history.test.ts:92:72)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

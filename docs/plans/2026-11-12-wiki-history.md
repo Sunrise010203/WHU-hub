@@ -8,6 +8,8 @@
 
 **Tech Stack:** TypeScript/Fastify/Gitea28.2.0/node:test/真实OAuth。
 
+执行记录：源提交30ddde7；新增专项11/11、受影响33/33、全服务869/869、构建/tsc通过；最终原生4组/精确四scope双context OAuth4组通过，52条历史真实跨页。最终浏览器/课程及444历史保全结果见 `docs/evidence/2026-11-12-wiki-history.md`。新增限定能力1，累计29；非全F13/B结项，仅本地提交，Blame资源依赖不变。
+
 1. 全新实例原生门禁验证真实schema、分页/计数/目标页归属、read/归档/禁用/外部/撤权、refs不变；通过才实现。
 2. 先写失败测试：开关/严格输入/脱敏、完整分页/预算/异常count/重复/缺失/正文上限、前后身份权限及当前页变化。
 3. 最小实现shared/wiki.ts、server/wiki.ts/wiki-routes.ts与.env.example；无新UI/DB/写操作。运行专项/全服务/构建。
