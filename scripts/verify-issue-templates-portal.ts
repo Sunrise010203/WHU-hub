@@ -29,7 +29,7 @@ export async function verifyIssueTemplatesPortal(adapter: GiteaAdapter, service:
     const project=(r:any)=>({fileName:r.file_name,name:r.name,about:r.about,title:r.title,labels:r.labels??[],ref:r.ref,format:r.file_name.endsWith('.md')?'markdown':'form',content:r.file_name.endsWith('.md')?r.content:null});
     await step('owner and read-member exact four-scope OAuth return full native catalog with Markdown content and explicit form summaries',async()=>{
       const native=(await adapter.request<any[]>(f.root+'/issue_templates',member)).data;assert.equal(native.length,3);
-      for(const session of [a,b]){const r=await call(session,route);assert.deepEqual(r,{templates:native.map(project),complete:true,nonAtomic:true});assert.equal(r.templates.find((t:any)=>t.format==='form').content,null);assert.deepEqual(r.templates.find((t:any)=>t.name==='Simple').labels,[]);assert.doesNotMatch(JSON.stringify(r),/assignees|attributes|validations|html_url|avatar_url|email/);}
+      for(const session of [a,b]){const r=await call(session,route);assert.deepEqual(r,{templates:native.map(project),complete:true,nonAtomic:true});const form=r.templates.find(t=>t.format==='form'),simple=r.templates.find(t=>t.name==='Simple');assert.ok(form);assert.ok(simple);assert.equal(form.content,null);assert.deepEqual(simple.labels,[]);assert.doesNotMatch(JSON.stringify(r),/assignees|attributes|validations|html_url|avatar_url|email/);}
       assert.deepEqual(await refs(),expectedRefs);evidence.catalogCount=3;evidence.markdownAndFormSummaries=true;
     });
     await step('native Markdown edits are visible, empty native200 null is authorized empty, no automatic Issue creation',async()=>{
