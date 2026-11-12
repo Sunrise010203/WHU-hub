@@ -35,7 +35,13 @@ export async function issueTemplates(c: MetadataContext): Promise<IssueTemplates
     if (repo.defaultBranch !== branch) throw changed();
   };
   const observe = async () => {
-    await access(); const raw = await c.read('/issue_templates');
+    await access();
+    const response = await c.adapter.request<Uint8Array>(c.root + '/issue_templates', c.identity, {}, 'bytes');
+    if (response.status !== 200) throw bad();
+    const bytes = Buffer.from(response.data), body = bytes.toString('utf8');
+    if (!Buffer.from(body).equals(bytes)) throw bad();
+    let raw: unknown;
+    try { raw = JSON.parse(body); } catch { throw bad(); }
     // This exact native200/null means an available empty catalog;404/403 never reach here.
     if (raw === null) return [];
     if (!Array.isArray(raw)) throw bad(); if (raw.length > 50) throw limit();
