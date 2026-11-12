@@ -1,0 +1,25 @@
+{
+  "completed": false,
+  "phase": "current native Project column and Issue edits are visible; empty board has real native columns, reads preserve refs",
+  "checks": [
+    "owner and read member exact four-scope OAuth read22 native Projects and real columns with21 Issues plus one PR"
+  ],
+  "evidence": {
+    "catalogCount": 22,
+    "cardCount": 22,
+    "closedIssueAndPull": true
+  },
+  "errors": [],
+  "screenshots": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newProjectsUi": false,
+  "productionEnabled": false
+}

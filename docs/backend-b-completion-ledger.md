@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-12 最新增量：仓库 Projects 目录与看板只读
+
+按用户直接继续开发指令补[原生仓库Projects只读后端](backend-projects-read.md)，冻结受测源`11a3938`。独立`WEB_PROJECTS_READ_ENABLED=false`、原精确四scope，无新UI/DB/产品写。完整有界原生all-state目录和真实列/卡片关系，支持普通Issue与PR摘要，不把Issue清单改名为Projects；当前Projects单元必需，卡片还需对应当前Issue/PR单元。
+
+两次完整有序投影及逐卡当前讨论核对，最后仓库/单元/actor/token/精确grant/本地会话复核。目录最多100 Project，看板20列/总100卡片，原生20/页只以空页终止、超限拒绝；有效UTF8 JSON数组才可空，403/404/空正文/畸形不当空。11新增专项、910服务、构建/类型、原生3组及双context真四scope OAuth4组、完整浏览器/课程与617历史证据保全见[本批回执](evidence/2026-11-12-projects-read.md)。
+
+**新增1个限定目录/看板读取能力，累计32＋1＝33个后端能力/修复子项，不是33个完整工作包。** F09现为IN_PROGRESS，Project/列/卡片管理、绑定写入、自定义字段/迭代/路线图/自动化、新UI/A/C非作者/生产签收仍缺；全B未完成。原生禁用Issue/PR后列仍可能200，但当前alias404，门户主动拒绝残留卡片。学校SSO排除，仅本地提交，默认关闭，不推送合main/部署；Blame真实资源阻塞未变。
+
 ## 2026-11-12 最新增量：Issue 模板目录与 Markdown 读取
 
 按用户直接继续开发指令补[限定Issue模板只读能力](backend-issue-templates.md)，冻结受测源`28bdde9`。独立`WEB_ISSUE_TEMPLATES_ENABLED=false`、原精确四scope，无新UI/数据库/产品写。固定GET/HEAD无query/正文；最多50模板、单Markdown32KiB、投影256KiB。Markdown返回原生剥离frontmatter后的纯文本，YAML表单仅摘要且content=null，不解析/执行body/assignees或自动应用/建Issue。
@@ -111,7 +119,7 @@ F06/F08仍缺安全审核隔离、跨Fork/已合并PR内容支持、Issue模板/
 | F06 精细PR协作 | 固定版本跨Fork Diff与只读审核列表 | 安全审核写入/草稿、行级多行线程、解决/suggestion、审核人、草稿PR与冲突处理；原生审核创建NO_GO未解决 |
 | F07 受保护合并 | 现有同仓库合并/原生保护基础 | 跨Fork安全合并、CODEOWNERS、必需审核/可信检查、签名、自动合并/合并队列；涉及C的可信执行结果 |
 | F08 Issue元数据 | 基础Issue/评论/状态；标签/负责人/基础里程碑14接口实现并通过隔离原生/真实OAuth验证，默认关闭 | A/C评审及产品验收；模板/子任务/关联/重复与批量操作、标签编辑/删除和里程碑其它管理；标签分页旧契约NO_GO保留，仅本批批准的有界快照契约已交付，不代表F08完成 |
-| F09 Projects | 总计划与待核验原生能力 | 基础看板及Issue绑定、字段/筛选/迭代/路线图/自动化；高级能力不能假定Gitea已有 |
+| F09 Projects | 仓库原生目录及真实列/Issue与PR卡片只读后端，见backend-projects-read.md | Project/列/卡片与绑定写入、字段/筛选/迭代/路线图/自动化及新UI/A/C非作者/生产签收；不把只读看板当F09完成 |
 | F10 通知 | 三态Watch NO_GO保留；两态Watch＋Issue本人订阅6接口已实现；用户批准的本人通知只读列表已实现，原生/真实OAuth见最新批次，默认关闭 | A/C评审、UI与产品验收；已读写入、未读总数、提及语义、忽略/自定义偏好及可靠通知投递仍未完成，邮件服务由C提供；不把只读未读标记当完整通知生命周期 |
 | F11 社交与发现 | 有限定展示 | 个人主页/贡献、Star/关注、活动流完整后端闭环与私有活动过滤 |
 | F12 搜索导航 | 基础仓库/文件查找 | 跨仓搜索、筛选、Blame/导航；索引依赖C，返回前授权不能省略 |

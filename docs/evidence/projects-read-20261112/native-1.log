@@ -1,0 +1,30 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --projects-read-gate
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    20,
+-   1,
+    0,
++   0
+  ]
+
+    at verifyProjectsReadGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-projects-read-gate.ts:30:170)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:140:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 20, 0, 0 ],
+  expected: [ 20, 1, 0 ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

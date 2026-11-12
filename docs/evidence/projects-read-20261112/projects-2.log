@@ -1,0 +1,19 @@
+✔ Projects read is independent default-off and strict with no product writes (284.1432ms)
+✔ native Project catalog and columns/cards project minimal real board structures without creator body or URLs (20.602ms)
+✔ complete pagination scans past short pages, includes closed Projects and real PR cards; HEAD is empty (36.3728ms)
+✔ empty catalogs and empty real boards remain explicit, null empty-body and invalid raw UTF8 are not empty success (63.6783ms)
+✔ unknown query malformed IDs body and transfer markers are rejected without native Project reads; anonymous denied (14.3869ms)
+✔ current Project unit and read permission are mandatory, archive reads allowed; card Issue/PR units are checked (76.6661ms)
+✔ malformed or duplicate Projects columns and cards, unknown state and foreign repo/project identities fail whole result (150.813ms)
+✔ catalog columns total cards and text caps reject instead of truncating (52.1551ms)
+✔ upstream404403 redirects failure status and network faults never become empty boards (65.1002ms)
+✔ catalog board ordering membership text and current Issue detail changes discard complete result (39.4304ms)
+✔ late revocation owner visibility Project unit actor and logout cannot expose cached board text (64.694ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1619.7945

@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-12 仓库 Projects 目录与看板只读补充（待签收）
+
+- **A：** [两条Projects读取API](backend-projects-read.md)，类型`shared/projects.ts`。目录含open/closed，真实列和Issue/PR卡片摘要；id/number不要混用，PR数据库id不是全局Issue卡片id。无任意query/正文，complete仅有界原生投影；保留原生数组顺序，空color不合成颜色，空原生列不合成默认列；complete仅覆盖原生列/列内卡片集合，不是Project成员总账或未分配卡片覆盖证明。文本不当HTML/远端资源执行，失败/换身份/退出清缓存。没有新看板UI，不以旧375px工作台兼容充当控件验收。
+- **C：** 独立`WEB_PROJECTS_READ_ENABLED=false`、原四scope，无写操作/新持久层。最多100 Project、20列、全看板100卡片；二轮完整扫描及逐卡当前讨论校验、最后单元/仓库/actor/token/grant/会话复核。禁用Issue/PR后原生列仍200、alias404，不能展示残留卡片；Projects禁用原生403。严格原始UTF8 JSON，403/404不当空，跨仓/组织/个人Project不作过滤后部分成功。顺序观察非原子，最坏448固定JSON GET另加仓库/身份检查，整体deadline/取消/并发/速率/生产容量需独立预算及签收。
+- **B：** [本批真实证据](evidence/2026-11-12-projects-read.md)仅限定只读目录/看板，Project/列/卡片创建编辑删除、移动绑定、自定义字段/迭代/路线图/自动化与F09/全B仍缺。不代签非作者/生产，不推送/部署/改真实开关或自动向其它聊天派任务；学校SSO排除。
+
 ## 2026-11-12 Issue 模板目录与 Markdown 读取补充（待签收）
 
 - **A：** [只读目录API](backend-issue-templates.md)，类型`shared/issue-templates.ts`；无query/正文，Markdown只读正文，form/content:null明确仅摘要，不是空表单或完整表单支持。name/about/title/labels/ref/fileName均为用户文本，labels不是可用标签ID，ref不保证现存分支。禁用原始HTML/远端资源自动加载，不执行模板规则/按fileName额外抓取/自动建Issue；失败、身份切换/退出清缓存。没有新模板UI。

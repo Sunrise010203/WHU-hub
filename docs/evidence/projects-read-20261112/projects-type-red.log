@@ -1,0 +1,39 @@
+✔ Projects read is independent default-off and strict with no product writes (368.2971ms)
+✔ native Project catalog and columns/cards project minimal real board structures without creator body or URLs (27.6116ms)
+✔ complete pagination scans past short pages, includes closed Projects and real PR cards; HEAD is empty (68.9587ms)
+✔ empty catalogs and empty real boards remain explicit, null empty-body and invalid raw UTF8 are not empty success (99.4755ms)
+✔ unknown query malformed IDs body and transfer markers are rejected without native Project reads; anonymous denied (11.7678ms)
+✔ current Project unit and read permission are mandatory, archive reads allowed; card Issue/PR units are checked (103.1109ms)
+✖ malformed or duplicate Projects columns and cards, unknown state and foreign repo/project identities fail whole result (48.7049ms)
+✔ catalog columns total cards and text caps reject instead of truncating (73.3979ms)
+✔ upstream404403 redirects failure status and network faults never become empty boards (86.8618ms)
+✔ catalog board ordering membership text and current Issue detail changes discard complete result (59.1702ms)
+✔ late revocation owner visibility Project unit actor and logout cannot expose cached board text (101.0986ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2213.5141
+
+✖ failing tests:
+
+test at server\projects-read.test.ts:39:1
+✖ malformed or duplicate Projects columns and cards, unknown state and foreign repo/project identities fail whole result (48.7049ms)
+  AssertionError [ERR_ASSERTION]: projectType{"error":{"code":"INVALID_PROJECTS_RESPONSE","message":"代码服务未返回完整有效的项目看板。"}}
+  
+  502 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:40:1053)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
