@@ -3,16 +3,17 @@ import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataId, type MetadataAccess, type MetadataAudit } from './issue-metadata';
-import { wikiFlags, wikiInvalid, wikiName, wikiObject, wikiIndex, wikiPage, createWikiPage, editWikiPage, deleteWikiPage } from './wiki';
+import { wikiFlags, wikiInvalid, wikiName, wikiObject, wikiIndex, wikiPage, wikiHistory, createWikiPage, editWikiPage, deleteWikiPage } from './wiki';
 
 export function wikiRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const flags = wikiFlags(options.env);
-  for (const suffix of ['', '/:name', '/:name/delete']) for (const method of (suffix.endsWith('/delete') ? ['POST'] : ['GET', 'POST']) as Array<'GET' | 'POST'>) {
+  for (const suffix of ['', '/:name', '/:name/delete', '/:name/history']) for (const method of (suffix.endsWith('/history') ? ['GET'] : suffix.endsWith('/delete') ? ['POST'] : ['GET', 'POST']) as Array<'GET' | 'POST'>) {
     app.route({ method, url: '/api/portal/v1/repos/:id/wiki/pages' + suffix, bodyLimit: 64 * 1024, handler: async (r, reply) => {
-      await options.current(r); if (!flags.read || method === 'POST' && !flags.write) throw new PortalError(503, 'WIKI_DISABLED', '当前环境未开放此Wiki读取或写入功能。');
+      await options.current(r); if (!flags.read || method === 'POST' && !flags.write || suffix.endsWith('/history') && !flags.history) throw new PortalError(503, 'WIKI_DISABLED', '当前环境未开放此Wiki读取或写入功能。');
       if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_WIKI', '演示环境不模拟真实Wiki。');
       wikiObject(r.query, []); if (method === 'GET' && (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined)) throw wikiInvalid();
       const p = r.params as Record<string, string>, name = suffix ? wikiName(p.name) : '', c = await MetadataContext.open(adapter, metadataId(p.id), id => options.access(r, id), options.audit, false);
+      if (suffix.endsWith('/history')) return wikiHistory(c, name);
       if (method === 'POST' && !suffix) return reply.code(201).send(await createWikiPage(c, r.body));
       return method === 'GET' ? suffix ? wikiPage(c, name) : wikiIndex(c) : suffix.endsWith('/delete') ? deleteWikiPage(c, name, r.body) : editWikiPage(c, name, r.body);
     } });

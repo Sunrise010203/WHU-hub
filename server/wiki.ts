@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { WikiDeletion, WikiIndex, WikiPageContent, WikiPageSnapshot, WikiPageSummary } from '../shared/wiki';
+import type { WikiDeletion, WikiIndex, WikiPageContent, WikiPageSnapshot, WikiPageSummary, WikiPageHistory } from '../shared/wiki';
 import { PortalError } from './domain';
 import { MetadataContext, metadataFlag } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
@@ -11,7 +11,7 @@ const changed = () => new PortalError(409, 'WIKI_CHANGED', 'Wiki、身份或项�
 const uncertain = () => new PortalError(503, 'WIKI_WRITE_UNCERTAIN', 'Wiki可能已改变，请只读核对，不要自动重试或反向恢复。');
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function wikiFlags(env: NodeJS.ProcessEnv) {
-  const read = metadataFlag(env, 'WEB_WIKI_ENABLED'), write = metadataFlag(env, 'WEB_WIKI_WRITE_ENABLED'); if (write && !read) throw Error('WEB_WIKI_WRITE_ENABLED requires WEB_WIKI_ENABLED=true'); return { read, write };
+  const read = metadataFlag(env, 'WEB_WIKI_ENABLED'), write = metadataFlag(env, 'WEB_WIKI_WRITE_ENABLED'), history = metadataFlag(env, 'WEB_WIKI_HISTORY_ENABLED'); if (write && !read) throw Error('WEB_WIKI_WRITE_ENABLED requires WEB_WIKI_ENABLED=true'); if (history && !read) throw Error('WEB_WIKI_HISTORY_ENABLED requires WEB_WIKI_ENABLED=true'); return { read, write, history };
 }
 export function wikiObject(raw: unknown, keys: string[]): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !keys.includes(k))) throw wikiInvalid(); return raw as Record<string, unknown>;
@@ -73,6 +73,27 @@ class WikiContext {
     if (before.revision !== after.revision) throw changed(); if (!after.available) throw bad(); const entry = after.pages.find(p => p.name === name); if (!entry || JSON.stringify(entry) !== JSON.stringify(summary(r.data))) throw changed();
     return { snapshot: { page, revision: this.revision([after, page]), nonAtomic: true, historyRetainedOnDelete: true } as WikiPageSnapshot, index: after };
   }
+  async historyPage(name: string) {
+    await this.access(); const r = await this.c.adapter.request<any>(this.c.root + '/wiki/page/' + encodeURIComponent(name), this.c.identity); if (r.status !== 200) throw bad();
+    const page = summary(r.data), count = r.data.commit_count; if (page.name !== name || /^0+$/.test(page.commitSha) || !Number.isSafeInteger(count) || count < 1) throw bad(); if (count > 100) throw limit(); return { ...page, count };
+  }
+  async observeHistory(name: string) {
+    const commits: WikiPageHistory['commits'] = []; let total: number | undefined;
+    for (let page = 1; page <= 6; page++) {
+      await this.access(); const r = await this.c.adapter.request<any>(`${this.c.root}/wiki/revisions/${encodeURIComponent(name)}?page=${page}`, this.c.identity), data = r.data;
+      if (r.status !== 200 || !data || typeof data !== 'object' || Array.isArray(data) || !Number.isSafeInteger(data.count) || data.count < 1 || !Array.isArray(data.commits)) throw bad();
+      if (data.count > 100 || data.commits.length > 100) throw limit(); if (total !== undefined && total !== data.count) throw changed(); total = data.count;
+      for (const raw of data.commits) { if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.sha !== 'string' || !/^[a-f0-9]{40}$/.test(raw.sha) || /^0+$/.test(raw.sha)) throw bad(); commits.push({ sha: raw.sha, message: text(raw.message, 4096, true) }); }
+      if (commits.length > 100) throw limit(); if (commits.length > data.count || new Set(commits.map(c => c.sha)).size !== commits.length) throw bad();
+      if (!data.commits.length) { if (commits.length !== total) throw bad(); return commits; }
+    }
+    throw limit();
+  }
+  async history(name: string): Promise<WikiPageHistory> {
+    const before = await this.historyPage(name), a = await this.observeHistory(name), b = await this.observeHistory(name), after = await this.historyPage(name); await this.access();
+    if (JSON.stringify(before) !== JSON.stringify(after) || JSON.stringify(a) !== JSON.stringify(b) || b.length !== before.count || b[0]?.sha !== before.commitSha) throw changed();
+    return { name, currentCommitSha: before.commitSha, complete: true, commits: b, nonAtomic: true };
+  }
   input(raw: unknown, keys: string[]) {
     const v = wikiObject(raw, ['expectedRevision', 'confirm', 'nonAtomic', ...keys]); if (typeof v.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(v.expectedRevision) || v.confirm !== true || v.nonAtomic !== true) throw wikiInvalid(); return v;
   }
@@ -111,6 +132,7 @@ class WikiContext {
 }
 export const wikiIndex = (c: MetadataContext) => new WikiContext(c).index();
 export const wikiPage = async (c: MetadataContext, name: string) => (await new WikiContext(c).page(name)).snapshot;
+export const wikiHistory = (c: MetadataContext, name: string) => new WikiContext(c).history(name);
 export const createWikiPage = (c: MetadataContext, raw: unknown) => new WikiContext(c).create(raw);
 export const editWikiPage = (c: MetadataContext, name: string, raw: unknown) => new WikiContext(c).edit(name, raw);
 export const deleteWikiPage = (c: MetadataContext, name: string, raw: unknown) => new WikiContext(c).remove(name, raw);
