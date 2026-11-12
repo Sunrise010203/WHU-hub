@@ -1,5 +1,7 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-12 用户已明确授权阶段性push并合并main，统一入口见[B阶段性交付与A/C参考](b-milestone-ac-handoff-20261112.md)。旧“未推送/不合main”记载保留当时事实；本次不启用生产开关，不代替A/C签收。
+
 ## 2026-11-12 Projects 卡片绑定与跨列移动补充（待签收）
 
 - **A：** [管理快照与placement契约](backend-project-card-placement.md)，类型`shared/projects.ts`。仓库内讨论number不是PR数据库ID或全局Issue ID；只支持明确列attach和同Project跨列move，closed讨论允许、closed Project拒绝。显式revision/confirm/nonAtomic/action/columnId，不能自报issueId。无解绑/排序/批量/跨仓或新UI。409刷新核对，503停止写入，仅仍获授权时只读人工核对，不自动重试/解绑/反向移动；新revision不证明前次未执行。375px旧工作台兼容不当新控件验收。

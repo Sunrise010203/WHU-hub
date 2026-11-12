@@ -1,5 +1,7 @@
 # B 任务完成台账
 
+> 2026-11-12阶段发布：用户明确要求先形成阶段成果，再push并合main供A/C参考。入口见[集中交付](b-milestone-ac-handoff-20261112.md)，验证见[发布回执](evidence/2026-11-12-b-milestone-main.md)。旧未发布记录保持历史事实；不增加能力完成数、不启生产、不代签，累计仍36个能力/修复子项，B全量未完成。
+
 ## 2026-11-12 最新增量：Projects 卡片绑定与跨列移动
 
 按用户继续指令补[同仓普通Issue/PR绑定到明确列及同Project跨列移动](backend-project-card-placement.md)，冻结受测源`b41a2c5`。独立`WEB_PROJECT_CARD_PLACEMENT_ENABLED=false`依赖read，不启元数据write/列管理；原四scope，当前非归档write/open Project/讨论单元及身份会话必需。仓库number读取真实Issue alias，不信客户端全局ID或PR数据库ID。完整有界看板/候选指纹与成员ID绑定revision，两次预检、单次派发、严格回读/保留核验及ID-only审计，派发后失败未知503，不重试/解绑/反向补偿。
