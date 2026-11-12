@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Wiki native: 4 groups; inspect actual limits, not product acceptance"
+  ],
+  "giteaPort": 4605,
+  "isolated": true,
+  "scope": "WIKI_NATIVE_ONLY"
+}

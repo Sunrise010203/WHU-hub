@@ -1,0 +1,20 @@
+{
+  "readOnly": true,
+  "instance": "phase2-isolated-1794462979284",
+  "commits": [
+    {
+      "sha": "ecac0c5f384f10af29c672704180ef50d5a28e95",
+      "message": "Portal Wiki create"
+    },
+    {
+      "sha": "d9b1f011bf814b8db14eb6747ab6ed21cb5bca41",
+      "message": "Portal Wiki create"
+    },
+    {
+      "sha": "b74206a892cf836e9f07b9272656c0b4baf9ff01",
+      "message": "Portal Wiki create"
+    }
+  ],
+  "noEditCommitObserved": true,
+  "scope": "Failed first OAuth Wiki Git history only; not a general guarantee for 503 outcomes."
+}

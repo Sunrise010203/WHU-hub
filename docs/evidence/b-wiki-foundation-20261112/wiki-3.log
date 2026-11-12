@@ -1,0 +1,47 @@
+✔ Wiki default/read-only flags, strict flags and write dependency (306.8789ms)
+✔ Wiki index and page project exact safe fields, never author/email/URL/sidebar (19.8624ms)
+✔ actual first-page404 is explicitly unavailable, not an empty complete list;403 never becomes unavailable (16.2946ms)
+✔ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (20.2862ms)
+✔ writer creates, edits without rename, and deletes one page while other pages are preserved (32.5492ms)
+✔ read can read but cannot create/edit/delete; archived can read but not write (19.6164ms)
+✔ disabled/external/unknown Wiki units fail closed without reading Wiki content (36.9709ms)
+✔ Wiki list reads to empty native page, not requested page length; bounds and duplicate pages never truncate (13.491ms)
+✔ strict input confirmations, name/path/query/HEAD/size and CSRF boundaries never write (26.4351ms)
+✔ duplicate, stale list/content revision and no-op editing are rejected before dispatch (18.3518ms)
+✔ malformed base64/UTF8/name/commit/page consistency cannot become successful Wiki data (76.3615ms)
+✔ final authorization, identity or Wiki unit changes discard private read results (42.0741ms)
+✔ native hidden403 after delete never proves absence; every dispatched error is single uncertain write (381.3414ms)
+✔ Wiki maintenance and anonymous requests cannot dispatch (14.6542ms)
+✔ Wiki revision binds repository owner identity and visibility across requests (21.9173ms)
+✔ Wiki requires exact consistent totals and valid index rows, not partial/truncated success (53.3454ms)
+✔ Wiki rejects late pre-dispatch changes in list, current actor, write role or unit (41.3605ms)
+✔ create forbids native name normalization and edit never forwards a title/rename (14.6938ms)
+✔ deleting the last page returns a proven available empty Wiki, not history erasure (16.5323ms)
+✖ Wiki rejects direct unsupported grants and detects logout during private reads (8.1405ms)
+✔ Wiki audit is ID/digest-only and failed audit becomes one uncertain write (21.356ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 20
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1895.6956
+
+✖ failing tests:
+
+test at server\wiki.test.ts:113:1
+✖ Wiki rejects direct unsupported grants and detects logout during private reads (8.1405ms)
+  Error: 当前会话缺少此操作的明确授权，请重新登录并核对授权范围。
+      at requireManagementGrant (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\management-auth.ts:25:11)
+      at WikiContext.actorKey (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.ts:44:24)
+      at new WikiContext (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.ts:42:23)
+      at wikiIndex (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.ts:111:50)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.test.ts:115:358)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    status: 403,
+    code: 'ACCOUNT_REAUTH_REQUIRED',
+    upstreamStatus: undefined
+  }

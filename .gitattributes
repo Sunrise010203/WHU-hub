@@ -13,3 +13,5 @@
 /docs/evidence/b-issue-governance-20261111/*.log whitespace=-blank-at-eol,cr-at-eol
 /docs/evidence/b-social-foundation-20261112/** -text whitespace=cr-at-eol
 /docs/evidence/b-social-foundation-20261112/*.log whitespace=-blank-at-eol,cr-at-eol
+/docs/evidence/b-wiki-foundation-20261112/** -text whitespace=cr-at-eol
+/docs/evidence/b-wiki-foundation-20261112/*.log whitespace=-blank-at-eol,cr-at-eol

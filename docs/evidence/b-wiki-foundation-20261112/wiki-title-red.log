@@ -1,0 +1,29 @@
+✔ Wiki default/read-only flags, strict flags and write dependency (296.689ms)
+✔ Wiki index and page project exact safe fields, never author/email/URL/sidebar (17.426ms)
+✔ actual first-page404 is explicitly unavailable, not an empty complete list;403 never becomes unavailable (11.5062ms)
+✔ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (26.7959ms)
+✔ writer creates, edits without rename, and deletes one page while other pages are preserved (28.9465ms)
+✔ read can read but cannot create/edit/delete; archived can read but not write (23.6516ms)
+✔ disabled/external/unknown Wiki units fail closed without reading Wiki content (30.2734ms)
+✔ Wiki list reads to empty native page, not requested page length; bounds and duplicate pages never truncate (16.7959ms)
+✔ strict input confirmations, name/path/query/HEAD/size and CSRF boundaries never write (19.235ms)
+✔ duplicate, stale list/content revision and no-op editing are rejected before dispatch (21.6288ms)
+✔ malformed base64/UTF8/name/commit/page consistency cannot become successful Wiki data (75.1746ms)
+✔ final authorization, identity or Wiki unit changes discard private read results (39.6212ms)
+✔ native hidden403 after delete never proves absence; every dispatched error is single uncertain write (378.8726ms)
+✔ Wiki maintenance and anonymous requests cannot dispatch (22.6989ms)
+✔ Wiki revision binds repository owner identity and visibility across requests (32.4491ms)
+✔ Wiki requires exact consistent totals and valid index rows, not partial/truncated success (84.4791ms)
+✔ Wiki rejects late pre-dispatch changes in list, current actor, write role or unit (49.9732ms)
+✔ create forbids native name normalization and edit never forwards a title/rename (26.8005ms)
+✔ deleting the last page returns a proven available empty Wiki, not history erasure (16.7728ms)
+✔ Wiki rejects direct unsupported grants and detects logout during private reads (10.3206ms)
+✔ Wiki audit is ID/digest-only and failed audit becomes one uncertain write (28.9984ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1895.7018

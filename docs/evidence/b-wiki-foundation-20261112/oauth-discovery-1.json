@@ -1,0 +1,24 @@
+{
+  "completed": false,
+  "phase": "writer edits UTF8 body and canonical legacy slug without renaming or changing unrelated pages",
+  "checks": [
+    "unavailable is not empty; read cannot initialize, owner explicitly creates Home",
+    "reader sees exact Wiki projection; nonadmin writer creates Guide; owner creates independent Anchor"
+  ],
+  "evidence": {
+    "repoId": 1
+  },
+  "errors": [],
+  "screenshots": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newWikiUi": false,
+  "productionEnabled": false
+}

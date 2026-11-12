@@ -1,0 +1,30 @@
+✔ Wiki default/read-only flags, strict flags and write dependency (441.5868ms)
+✔ Wiki index and page project exact safe fields, never author/email/URL/sidebar (20.7973ms)
+✔ actual first-page404 is explicitly unavailable, not an empty complete list;403 never becomes unavailable (14.3713ms)
+✔ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (42.4095ms)
+✔ writer creates, edits without rename, and deletes one page while other pages are preserved (41.6314ms)
+✔ read can read but cannot create/edit/delete; archived can read but not write (34.1872ms)
+✔ disabled/external/unknown Wiki units fail closed without reading Wiki content (47.4139ms)
+✔ Wiki list reads to empty native page, not requested page length; bounds and duplicate pages never truncate (21.0944ms)
+✔ strict input confirmations, name/path/query/HEAD/size and CSRF boundaries never write (29.2357ms)
+✔ duplicate, stale list/content revision and no-op editing are rejected before dispatch (31.2522ms)
+✔ malformed base64/UTF8/name/commit/page consistency cannot become successful Wiki data (103.4489ms)
+✔ final authorization, identity or Wiki unit changes discard private read results (54.8025ms)
+✔ native hidden403 after delete never proves absence; every dispatched error is single uncertain write (486.1844ms)
+✔ Wiki maintenance and anonymous requests cannot dispatch (22.3302ms)
+✔ Wiki revision binds repository owner identity and visibility across requests (47.3548ms)
+✔ Wiki requires exact consistent totals and valid index rows, not partial/truncated success (85.8064ms)
+✔ Wiki rejects late pre-dispatch changes in list, current actor, write role or unit (57.845ms)
+✔ create forbids native name normalization and edit forwards only the unchanged native title (20.3668ms)
+✔ deleting the last page returns a proven available empty Wiki, not history erasure (18.5748ms)
+✔ Wiki rejects direct unsupported grants and detects logout during private reads (10.8772ms)
+✔ Wiki audit is ID/digest-only and failed audit becomes one uncertain write (36.4037ms)
+✔ complex native title codec is readable and deletable but editing is rejected before dispatch (76.62ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2765.2304

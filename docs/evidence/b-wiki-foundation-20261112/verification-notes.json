@@ -1,0 +1,28 @@
+{
+  "titleFailureReproduction": {
+    "log": "wiki-title-red-2.log",
+    "tests": 21,
+    "passed": 19,
+    "failed": 2,
+    "reason": "Mock now matches actual native missing-title422; product still omitted title."
+  },
+  "misnamedLog": {
+    "log": "wiki-title-red.log",
+    "tests": 21,
+    "passed": 21,
+    "failed": 0,
+    "reason": "First local patch attempt failed due to the Python default decoder; unchanged tests passed. This is not a red reproduction."
+  },
+  "firstOAuth": {
+    "log": "oauth-1.log",
+    "completed": false,
+    "failedPhase": "writer edits UTF8 body and canonical legacy slug without renaming or changing unrelated pages",
+    "reason": "Native missing-title422 became portal uncertain503 as designed; product edit compatibility was incorrect."
+  },
+  "finalOAuth": {
+    "log": "oauth-final.log",
+    "completed": true,
+    "groups": 8
+  },
+  "limits": "Only bounded Wiki API lifecycle and existing reader compatibility; not full F13, new Wiki UI or production acceptance."
+}

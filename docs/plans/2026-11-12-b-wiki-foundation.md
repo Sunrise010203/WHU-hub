@@ -35,3 +35,11 @@ Files: scripts/verify-wiki-portal.ts、docs/backend-wiki.md、docs/evidence/2026
 2. 只验证已有页面兼容，不冒称新Wiki UI；构建、真OAuth、206主浏览器、7课程/Pages严格串行。348份历史证据先备份、本轮另存、原字节恢复。
 3. 保存所有成功/失败日志、JSON、源码指纹/SHA256；检查测试监听关闭、原两文档SHA/mtime/junction/共享依赖不变，磁盘/index/HEAD摘要一致并最终clean。
 4. 原累计27个后端子项，本批按实际交付能力明确归并，不拆接口凑数量，不将F13/B全量结项。独立Discussions、完整Wiki历史/附件/重命名/UI/非作者/生产仍单列。
+
+
+## 执行结果（2026-11-12）
+
+- Batch 1完成：最终原生四组通过，实际title必填/codec/分页/404/外部Wiki/非CAS/历史保留边界见契约；此前失败原样保留。
+- Batch 2完成：ca3d095，22新增专项、842全服务/构建及最终类型检查通过。首次真OAuth发现mock缺title约束，按真实拒绝先复现再修复；不接受客户端rename、复杂codec派发前拒绝。
+- Batch 3完成：真实四scope双context OAuth八组/10条摘要审计、206主浏览器后7课程/Pages串行通过；348份旧证据恢复、44份原始证据及403源码指纹保全，测试监听/他人文档/共享依赖检查通过。回执 `docs/evidence/2026-11-12-b-wiki-foundation.md`。
+- 本批限定Wiki基础生命周期按1个子项计，累计27→28；F13仍IN_PROGRESS。仅本地提交，未推送合main/部署/启用真实开关，学校SSO排除。完整Wiki/独立Discussions与其余全B缺口不结项。
