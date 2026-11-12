@@ -1,4 +1,6 @@
-/* Role tokens retain the existing light palette via inline fallbacks. */
+/* Shared operating surfaces. Legacy component tokens continue to work. */
+:root { --ui-page: #f6f8f7; --ui-panel: #fff; --ui-soft: #f0f4f2; --ui-edge: #dce4df; --ui-text: #243141; --ui-muted: #526171; --ui-accent: #115740; --ui-selected: #e6f1eb; --ui-radius: 10px; }
+html[data-theme="dark"] { --ui-page: #10161f; --ui-panel: #18212d; --ui-soft: #1d2b35; --ui-edge: #3c4b5f; --ui-text: #dce6f1; --ui-muted: #a9b7c7; --ui-accent: #9adfba; --ui-selected: #1b332c; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .appearance-picker { display: inline-flex; flex-shrink: 0; }
 .appearance-picker select { width: 96px; height: 32px; padding: 0 8px; border: 1px solid #bdcbd7; border-radius: 5px; background: #fff; color: #344353; font: inherit; font-size: 12px; cursor: pointer; }
@@ -15,6 +17,7 @@ html[data-theme="dark"] .workspace-options button:hover, html[data-theme="dark"]
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="dark"] { color-scheme: dark; background: #10161f; color: #dce6f1; --green: #9adfba; --navy: #a8ceff; --muted: #a9b7c7; --line: #3c4b5f; --paper: #18212d; }
 html[data-theme="dark"] .app-layout { --line: #3c4b5f; --muted: #a9b7c7; --text: #dce6f1; background: #10161f; }
+html[data-theme="dark"] .sliding-selection { background: var(--ui-selected); border-color: #477e67; box-shadow: inset 0 1px 0 #9adfba12; }
 html[data-theme="dark"] .main-shell { background: #10161f; }
 html[data-theme="dark"] .app-layout .button.primary, html[data-theme="dark"] .button.primary { background: #176446; border-color: #39775e; color: #f5fff9; }
 html[data-theme="dark"] .button.primary:hover { background: #207a56; }
@@ -304,17 +307,17 @@ html[data-theme="dark"] {
   --surface-95a578: #24624b;
   --surface-99aa87: #726024;
   --surface-aebfb7: #726024;
-  --surface-b4c9ba: #39331e;
+  --surface-b4c9ba: #466959;
   --surface-bac7a9: #39331e;
   --surface-bdcab0: #39331e;
-  --surface-c3d5c8: #39331e;
+  --surface-c3d5c8: #466959;
   --surface-c6ad66: #726024;
   --surface-c7e0d1-80: rgba(57, 51, 30, 0.502);
   --surface-cee2d6-33: rgba(57, 51, 30, 0.200);
   --surface-cfe1d4: #39331e;
   --surface-d1e4d9-2e: rgba(57, 51, 30, 0.180);
   --surface-d6c166: #726024;
-  --surface-dcebe3: #39331e;
+  --surface-dcebe3: #1b332c;
   --surface-e5eee4: #39331e;
   --surface-e6ecdf: #39331e;
   --surface-e6edf4: #1b2c40;

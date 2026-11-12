@@ -29,6 +29,22 @@ async function draft(page: Page, path = 'a04.txt', content = 'hello\n') {
 }
 const confirm = (page: Page) => page.getByRole('checkbox', { name: /我已核对以上/ });
 
+test('light upload hint follows the prepared stage without exposing acceptance notes', async ({ page }) => {
+  const repo = await login(page, true); await page.goto(`/repo/${repo.id}/upload`);
+  await page.getByRole('button', { name: '新增文本文件', exact: true }).click();
+  await page.getByLabel('文件路径 1', { exact: true }).fill('stage-hint.txt');
+  await page.getByLabel('文件内容 1', { exact: true }).fill('本机示例文件');
+  await expect(page.locator('.upload-next-hint')).toContainText('点击“核对文件差异”');
+  await page.getByLabel('提交说明', { exact: true }).fill('检查阶段提示');
+  await page.getByRole('button', { name: '核对文件差异', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '提交前核对', exact: true })).toBeVisible();
+  await expect(page.locator('.upload-next-hint')).toHaveText('请确认目标版本、文件差异和提交说明，再勾选确认。');
+  await expect(page.locator('.upload-drawer')).not.toContainText('本机 Gitea 验收');
+  await expect(page.locator('.upload-drawer')).not.toContainText('。。');
+  await page.getByLabel('文件内容 1', { exact: true }).fill('修改后重新核对');
+  await expect(page.locator('.upload-next-hint')).toContainText('点击“核对文件差异”');
+});
+
 for (const light of [true, false]) test(`${light ? 'light' : 'professional'} drawer closes on outside click, animates out and preserves the prepared draft`, async ({ page }) => {
   const repo = await login(page, light);
   await page.goto(`/repo/${repo.id}/upload`); await draft(page);

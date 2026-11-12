@@ -17,3 +17,4 @@ export default function OrganizationMemberships({ me }: { me: MeResponse }) {
       <p className="admin-footnote">本人清单为只读；启用组织写管理后，由所有者在独立确认界面管理。团队所属组织按数字编号显示，不从另一页推断名称。</p></>}
   </section>;
 }
+

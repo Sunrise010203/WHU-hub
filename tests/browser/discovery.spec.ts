@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { appearance } from './ui-helpers';
 import type { StarRanking } from '../../shared/contracts';
 
-test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible(); });
+test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await page.getByRole('link', { name: '我的项目', exact: true }).first().click(); await expect(page).toHaveURL(/\/projects$/); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible(); });
 
 test('project search menu sorts all results, preserves keyword/filter and restores URL state', async ({ page }) => {
   const menu = page.locator('.repository-search-options'); await menu.locator('summary').click(); await page.getByRole('menuitemradio', { name: 'Star 最多', exact: true }).click();

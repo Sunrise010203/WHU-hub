@@ -7,6 +7,7 @@ test('one personal-project destination and separate campus catalogue, search and
   await expect(nav.getByRole('link', { name: '工作台' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '校内分享', exact: true })).toHaveCount(0);
   await expect(page.locator('.repository-light .language').first()).toBeVisible();
+  await nav.getByRole('link', { name: '我的项目', exact: true }).click();
   await page.getByRole('searchbox', { name: '搜索项目名称' }).fill('remote-sensing'); await expect(page.locator('.repository-card')).toHaveCount(1);
   await nav.getByRole('link', { name: '校内分享', exact: true }).click(); await expect(page.getByRole('heading', { name: '校内分享', exact: true })).toBeVisible(); await expect(page.locator('.project-tabs')).toHaveCount(0);
   await page.setViewportSize({ width: 375, height: 844 }); await page.getByRole('button', { name: '打开导航', exact: true }).click();

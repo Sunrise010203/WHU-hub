@@ -19,4 +19,6 @@
 .file-toolbar > div:first-child { min-width: 0; }
 .file-toolbar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .local-mode-note { margin: 15px 0; padding: 12px; background: var(--surface-f2f6ed, #f2f6ed); border-radius: 8px; color: var(--ink-3e5747, #3e5747); font-size: 12px; line-height: 1.8; }
+.directory-toggle { padding:0 10px; }
+@media(min-width:741px) { .directory-toggle>span { display:none; } }
 @media (max-width: 640px) { .reader-tools { padding: 10px; gap: 8px; } .reader-search { flex-basis: 100%; } .reader-line-tools { width: 100%; justify-content: space-between; } .reader-search .icon-button { width: 25px; min-width: 25px; } .reader-match-count { font-size: 10px; } }

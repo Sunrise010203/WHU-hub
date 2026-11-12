@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 export const SIDEBAR_SIZE_KEY = 'luojia:sidebar-width';
 export const TREE_SIZE_KEY = 'luojia:tree-width';
 export const ASSISTANT_SIZE_KEY = 'luojia:assistant-width';
+export const COLLAPSE_TREE_EVENT = 'luojia:collapse-file-tree';
 const RESET_LAYOUT_EVENT = 'luojia:reset-layout';
 const clamp = (value: number, minimum: number, maximum: number) => Math.min(maximum, Math.max(minimum, value));
 
@@ -120,7 +121,7 @@ export function ResizeHandle({ panel, label, className, direction = 1 }: {
         event.preventDefault();
         panel.resize(values[event.key], true);
       }}
-    />
+    ><span className="resize-hint" aria-hidden="true">拖动调宽 · 双击恢复</span></div>
   );
 }
 

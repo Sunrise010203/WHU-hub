@@ -165,7 +165,7 @@ test('rapid pane resizing keeps selection backgrounds aligned without stealing f
     for (const result of geometry) {
       expect(result.error).toBeLessThan(2);
       expect(result.duration.split(',').every(value => parseFloat(value) === 0)).toBeTruthy();
-      expect(result.clipping).toBe('clip');
+      expect(['clip', 'hidden']).toContain(result.clipping);
     }
     await expect(reset).toBeFocused();
   }

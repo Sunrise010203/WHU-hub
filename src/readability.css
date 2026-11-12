@@ -31,3 +31,17 @@
   .repo-card .visibility, .repo-card.compact .visibility { font-size: 10px; }
   .login-small, .demo-note, .login-copy > p { font-size: 12px; }
 }
+.discussion-composer { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 12px; }
+.discussion-composer > button { justify-self: start; }
+.discussion-recovery { padding: 14px 16px; margin: 14px 0; border-left: 3px solid var(--ink-115740, #115740); background: var(--surface-ffffff, #fff); }
+.discussion-recovery label { display: block; margin: 10px 0; }
+.discussion-notice { color: var(--ink-115740, #115740); }
+/* Informational small text must remain legible on both page and card surfaces. */
+.breadcrumb-site, .breadcrumb-site > strong, .back-link,
+.brand small, .sidebar .brand small, .login-header .brand small,
+.code-content .line-number { color: var(--ink-526171, #526171); }
+.breadcrumb-site, .back-link { font-size: 12px; }
+.breadcrumb-site { white-space: nowrap; min-width: 0; overflow: hidden; }
+.breadcrumb-site > a, .breadcrumb-site > span { flex-shrink: 0; }
+.breadcrumb-site > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand small, .sidebar .brand small, .login-header .brand small { font-size: 10px; letter-spacing: 1.4px; }

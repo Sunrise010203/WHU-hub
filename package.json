@@ -12,6 +12,7 @@
     "start": "tsx server/index.ts",
     "test": "tsx --test server/**/*.test.ts",
     "test:e2e": "playwright test",
+    "test:trial": "tsx --test ops/trial-*.test.ts",
     "test:campus": "playwright test --config playwright.campus.config.ts",
     "test:live": "playwright test --config playwright.live.config.ts",
     "verify:gitea": "tsx scripts/verify-gitea.ts",
