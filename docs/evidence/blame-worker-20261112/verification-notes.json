@@ -1,0 +1,31 @@
+{
+  "initialRed": {
+    "log": "worker-red.log",
+    "tests": 1,
+    "failed": 1,
+    "reason": "Missing module: file-level failure, not all 16 cases red."
+  },
+  "firstRun": {
+    "log": "worker-1.log",
+    "passed": 6,
+    "failed": 1,
+    "reason": "Wrong expected attribution for adding a terminal LF; corrected test expectation, not product algorithm."
+  },
+  "typingFailure": {
+    "log": "tsc-3.log",
+    "reason": "Test fetch Buffer type not BodyInit; explicit Uint8Array used, final tsc/build passed."
+  },
+  "bomRed": {
+    "log": "bom-red.log",
+    "tests": 1,
+    "failed": 1,
+    "reason": "UTF8 TextDecoder default strips leading BOM, so exact body check rejected it; preserve BOM and rerun all tests."
+  },
+  "priorGreen": {
+    "worker": "worker-before-bom.log",
+    "service": "service-before-bom.log",
+    "tests": 857,
+    "reason": "Earlier green run retained before adding BOM regression and original-metadata isolation case."
+  },
+  "simulationBoundary": "Docker command substitutes test controller behavior only; direct fixture Git tests are not real container isolation or product OAuth."
+}

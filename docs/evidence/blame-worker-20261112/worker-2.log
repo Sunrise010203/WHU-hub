@@ -1,0 +1,15 @@
+✔ Blame worker strict credential-free job and bounded complete response binding (2.9786ms)
+✔ Blame registry is fixed, unique and relative; Docker is offline least privilege with read-only mounts (0.7094ms)
+✔ direct fixture Git algorithm: fixed old/new SHA, Unicode, blank lines, no final LF and no author projection (2410.5295ms)
+✔ direct fixture Git algorithm: CRLF, empty file and literal option-like path (3028.0789ms)
+✔ direct fixture Git algorithm: rename/merge retain last-modifying ancestor, not current HEAD (3726.5394ms)
+✔ direct fixture Git algorithm fails closed for blob/content/line mismatch, binary and alternates (2476.8511ms)
+✔ worker HTTP authenticates service only, resolves trusted mapping, binds results and denies concurrent jobs (198.4313ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12208.4759

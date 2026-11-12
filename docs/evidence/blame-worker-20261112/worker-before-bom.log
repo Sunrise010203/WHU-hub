@@ -1,0 +1,23 @@
+✔ Blame worker strict credential-free job and bounded complete response binding (1.8914ms)
+✔ Blame registry is fixed, unique and relative; Docker is offline least privilege with read-only mounts (0.6576ms)
+✔ direct fixture Git algorithm: fixed old/new SHA, Unicode, blank lines, no final LF and no author projection (2702.9283ms)
+✔ simulated Docker lifecycle binds response and verifies ownership immediately before cleanup (4.6286ms)
+✔ simulated Docker rejects unsafe actual config before start and never removes unowned containers (1.7852ms)
+✔ Docker subprocess environment never inherits credentials, Git config or remote Docker selection (0.3562ms)
+✔ runtime preflight is read-only and never reports an isolation GO, even with available prerequisites (2.1015ms)
+✔ worker HTTP rejects malformed/oversized requests and forged results; cleanup uncertainty stops future jobs (221.7285ms)
+✔ trusted object mapping rejects junctions/symlinks including an indirect storage root (158.0765ms)
+✔ direct fixture Git rejects incomplete/over-budget history without truncating attribution (2459.2433ms)
+✔ direct fixture Git rejects invalid UTF8, non-regular files and protocol/budget violations (2465.0467ms)
+✔ direct fixture Git algorithm: CRLF, empty file and literal option-like path (3518.1309ms)
+✔ direct fixture Git algorithm: rename/merge retain last-modifying ancestor, not current HEAD (4508.3485ms)
+✔ direct fixture Git algorithm fails closed for blob/content/line mismatch, binary and alternates (3093.8338ms)
+✔ worker HTTP authenticates service only, resolves trusted mapping, binds results and denies concurrent jobs (179.0954ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19576.2191

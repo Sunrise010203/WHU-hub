@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-12 最新进展：独立只读 Blame worker 组件，真实隔离仍待资源
+
+用户批准替代方案后，已实现[严格内部协议、离线 Git 算法和独立宿主控制器](backend-blame-worker.md)，本地实现提交 `8b27c6f`。只读单仓 objects/fresh bare 元数据、固定 blob/正文/祖先/逐行核对；容器禁网/只读/硬限制参数及实际配置核验，清理前检查所有权，不能确认清理则停止接单。服务 token 与 OAuth 分离，门户不导入 Docker 控制器。
+
+新增16项专项、完整858服务及构建/类型检查通过；包含虚构 Git、HTTP 和模拟 Docker 生命周期，**不等于真实容器隔离验收**。只读前置检查 `RESOURCE_UNAVAILABLE`：本地 Linux 引擎不可用，获准预装 digest 镜像未配置；没有启动引擎、拉取/构建镜像或执行容器。Task 2 未通过，未开发门户 API/开关/UI，真实 OAuth/浏览器/课程 NOT_RUN。417份历史证据与环境只读核对见[本批回执](evidence/2026-11-12-blame-worker.md)。
+
+**本批新增业务完成0，累计仍28；Blame/F12/全B均未完成。** 原生方案 NO_GO 不改写。需真实资源门禁成功后再做门户前后授权及产品联调，非作者/生产签收另列；本批仅本地提交，无推送、合 main 或部署。
+
 ## 2026-11-12 最新门禁：固定提交 Blame 原生适配 NO_GO
 
 用户确认的[固定提交文件Blame方案](backend-file-blame.md)先门禁后实现。本批在新Gitea28.2.0核对342个API路径及operation metadata，未发现文件Blame/annotate接口；明确未文档化候选对owner/read和有效旧新提交均404，而同身份/提交的文件与commit对照200、正文/blob精确吻合。归档对照、真实成员撤权与探测前后refs不变验证完成，**只证明原生适配门禁NO_GO，不证明逐行来源或Blame授权已验收**。AnnotatedTag是Git标签对象，不是文件逐行annotate；一次宽匹配误报的失败及修正探测均保留。

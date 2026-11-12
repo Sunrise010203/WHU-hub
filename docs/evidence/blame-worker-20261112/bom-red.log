@@ -1,0 +1,21 @@
+✖ direct fixture Git algorithm: CRLF, empty file and literal option-like path (2569.3187ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2902.623
+
+✖ failing tests:
+
+test at server\blame-worker.test.ts:140:1
+✖ direct fixture Git algorithm: CRLF, empty file and literal option-like path (2569.3187ms)
+  Error: Blame computation rejected
+      at fail (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/ops/blame-compute.mjs:9:30)
+      at Module.computeBlame (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/ops/blame-compute.mjs:36:105)
+      at Object.compute (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\blame-worker.test.ts:45:38)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\blame-worker.test.ts:142:216)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

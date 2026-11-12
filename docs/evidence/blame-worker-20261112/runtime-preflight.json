@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-11-12T07:00:35.745Z",
+  "status": "RESOURCE_UNAVAILABLE",
+  "localEndpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+  "linuxEngine": false,
+  "approvedDigestConfigured": false,
+  "preinstalledLinuxImage": false,
+  "containerExecuted": false,
+  "isolationVerified": false,
+  "portalIntegration": false,
+  "note": "Read-only prerequisite check only. Even PREFLIGHT_ONLY is not an isolation GO. No engine start, image pull/build or container execution."
+}

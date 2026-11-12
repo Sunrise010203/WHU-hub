@@ -8,6 +8,13 @@
 
 **Tech Stack:** TypeScript、Node、Git porcelain、Docker Linux、node:test。
 
+## 2026-11-12 执行回执
+
+- Task 1 组件代码/单元验证已完成，本地 `8b27c6f`；专项16/16、全服务858/858、构建/tsc通过。Git算法与模拟Docker检查不算真实隔离。
+- Task 2 `RESOURCE_UNAVAILABLE`，未完成：Linux引擎不可用，获准预装digest镜像未配置；只读检查脚本已实现，不启动引擎/不pull/build。
+- Task 3 未开始：真实隔离未GO，不接入门户或新增假成功/拒绝接口。
+- Task 4 受限交接见 `docs/evidence/2026-11-12-blame-worker.md`，保存失败/成功日志、417旧证据只读摘要、含ops的源指纹和环境核对；新增业务完成0，累计28不变。
+
 ## Task 1：worker组件（先做）
 
 Files: shared/blame-worker.ts、ops/blame-compute.mjs、ops/blame-worker.ts、server/blame-worker.test.ts。
