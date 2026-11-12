@@ -155,6 +155,7 @@ export interface PersonalTeam { id: number; orgId: number; name: string }
 export type * from './repository-lifecycle';
 export type * from './account';
 export type * from './issue-governance';
+export type * from './social';
 export type * from './version-lifecycle';
 export type * from './fork-sync-preview';
 export type * from './pr-reviewer-requests';

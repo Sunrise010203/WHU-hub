@@ -25,6 +25,13 @@ export class GiteaAdapter implements RepositoryAdapter {
   async readRepositoryWatch(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>) {
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/subscription`, identity, {}, 'json', true);
   }
+  // Fixed authenticated relationship GETs only: actual404 means absent;403 still fails closed.
+  async readRepositoryStar(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>) {
+    return this.requestUpstream<unknown>(`/api/v1/user/starred/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`, identity, {}, 'json', true);
+  }
+  async readUserFollowing(identity: Identity, login: string) {
+    return this.requestUpstream<unknown>(`/api/v1/user/following/${encodeURIComponent(login)}`, identity, {}, 'json', true);
+  }
   // Release deletion verification must distinguish actual404 from hidden403.
   // Keep this exception fixed to an authenticated GET, never arbitrary paths or writes.
   async readReleaseAfterDelete(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, id: number) {
