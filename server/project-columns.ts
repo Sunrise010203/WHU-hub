@@ -1,0 +1,40 @@
+import { createHash } from 'node:crypto';
+import type { ProjectColumnMetadata, ProjectColumnsManagement, ProjectColumnResult } from '../shared/projects';
+import { missing, PortalError } from './domain';
+import { MetadataContext, metadataInput, metadataInvalid } from './issue-metadata';
+import { parseProjectColumn, projectsActor, readProjectsJson } from './projects-read';
+import { projectManagement } from './projects-management';
+
+const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const changed=()=>new PortalError(409,'PROJECT_COLUMNS_CHANGED','项目或列状态已变化，请重新读取核对。');
+const bad=()=>new PortalError(502,'INVALID_PROJECT_COLUMNS','代码服务未返回完整有效的项目列。');
+const limit=()=>new PortalError(413,'PROJECT_COLUMNS_LIMIT','项目列超过容量上限，不会截断或继续创建。');
+const uncertain=()=>new PortalError(503,'PROJECT_COLUMN_WRITE_UNCERTAIN','列操作可能已执行，请在仍获授权时只读人工核对，不要自动重发或按同名认领。');
+async function access(c:MetadataContext,key:string){const {identity,repo}=await c.refresh(true);if(projectsActor(identity)!==key)throw new PortalError(401,'SESSION_EXPIRED','登录身份或授权已变化，请重新登录。');if(repo.projectsEnabled===false)throw new PortalError(422,'PROJECT_UNIT_DISABLED','仓库未开启Projects单元。');if(repo.projectsEnabled!==true)throw bad();}
+function column(raw:any,projectId:number):ProjectColumnMetadata{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw bad();const {cards,...value}=parseProjectColumn(raw,projectId);return value;}
+async function observe(c:MetadataContext,projectId:number,key:string){
+  await access(c,key);const before=await projectManagement(c,projectId),project=before.project;if(!project)throw bad();if(project.state!=='open')throw new PortalError(409,'PROJECT_CLOSED','已关闭项目不能修改列，请先明确重新打开项目。');
+  const columns:ProjectColumnMetadata[]=[];let ended=false;
+  for(let page=1;page<=2;page++){await access(c,key);const rows=await readProjectsJson(c,`/projects/${projectId}/columns?limit=20&page=${page}`);if(!Array.isArray(rows))throw bad();if(rows.length>20)throw limit();if(!rows.length){ended=true;break;}columns.push(...rows.map(r=>column(r,projectId)));if(columns.length>20)throw limit();if(new Set(columns.map(r=>r.id)).size!==columns.length)throw bad();}
+  if(!ended)throw limit();const after=await projectManagement(c,projectId);await access(c,key);if(after.revision!==before.revision)throw changed();
+  return{projectRevision:before.revision,value:{project,columns,revision:hash([before.revision,columns]),nonAtomic:true as const} satisfies ProjectColumnsManagement};
+}
+async function snapshot(c:MetadataContext,projectId:number,key:string){const a=await observe(c,projectId,key),b=await observe(c,projectId,key);if(a.value.revision!==b.value.revision)throw changed();await access(c,key);return b;}
+export async function projectColumnsManagement(c:MetadataContext,projectId:number){return(await snapshot(c,projectId,projectsActor(c.identity))).value;}
+function input(raw:unknown){const v=metadataInput(raw,['expectedRevision','confirm','nonAtomic','title','color']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||typeof v.title!=='string'||typeof v.color!=='string')throw metadataInvalid();const title=v.title.trim(),color=v.color;if(!title||Buffer.byteLength(title)>1024||Buffer.from(title).toString('utf8')!==title||/[\x00-\x1f\x7f-\x9f]/.test(title)||(color!==''&&!/^#[a-fA-F0-9]{6}$/.test(color)))throw metadataInvalid();return{expectedRevision:v.expectedRevision,title,color};}
+export async function writeProjectColumn(c:MetadataContext,projectId:number,columnId:number|undefined,raw:unknown):Promise<ProjectColumnResult>{
+  const v=input(raw),key=projectsActor(c.identity),a=await snapshot(c,projectId,key),before=a.value;if(before.revision!==v.expectedRevision)throw changed();
+  const old=columnId===undefined?undefined:before.columns.find(r=>r.id===columnId);if(columnId!==undefined&&!old)throw missing();
+  if(columnId===undefined){if(before.columns.length>=20)throw limit();if(before.columns.some(r=>r.title===v.title))throw new PortalError(409,'PROJECT_COLUMN_TITLE_CONFLICT','当前已有精确同名列，请先核对，不会重复创建。');}
+  const expected=old?{...old,title:v.title,color:v.color}:undefined;if(old&&hash(old)===hash(expected))throw new PortalError(409,'PROJECT_COLUMN_NO_CHANGE','列已处于此状态，没有派发操作。');
+  const b=await snapshot(c,projectId,key);if(b.value.revision!==v.expectedRevision)throw changed();await access(c,key);
+  try{
+    const r=await c.adapter.request<any>(c.root+`/projects/${projectId}/columns`+(columnId===undefined?'':'/'+columnId),c.identity,{method:columnId===undefined?'POST':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:v.title,color:v.color})});
+    if(r.status!==(columnId===undefined?201:200))throw bad();const result=column(r.data,projectId);if(result.title!==v.title||result.color!==v.color)throw bad();
+    if(old?hash(result)!==hash(expected):result.default||before.columns.some(p=>p.id===result.id))throw bad();
+    const after=await snapshot(c,projectId,key);if(after.projectRevision!==a.projectRevision)throw bad();
+    if(old){if(hash(after.value.columns)!==hash(before.columns.map(p=>p.id===columnId?expected:p)))throw bad();}
+    else if(after.value.columns.length!==before.columns.length+1||hash(after.value.columns.filter(p=>p.id!==result.id))!==hash(before.columns))throw bad();
+    if(hash(after.value.columns.find(p=>p.id===result.id))!==hash(result))throw bad();await access(c,key);c.recordWrite(columnId===undefined?'project_columns.created':'project_columns.updated',`${projectId}:${result.id}:non-atomic`);return{column:result,revision:after.value.revision,nonAtomic:true};
+  }catch{throw uncertain();}
+}

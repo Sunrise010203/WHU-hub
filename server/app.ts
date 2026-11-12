@@ -38,6 +38,7 @@ import { issueGovernanceRoutes } from './issue-governance-routes';
 import { socialRoutes } from './social-routes';
 import { issueSearchRoutes } from './issue-search-routes';
 import { projectsManagementRoutes } from './projects-management-routes';
+import { projectColumnsRoutes } from './project-columns-routes';
 import { projectsReadRoutes } from './projects-read-routes';
 import { issueTemplatesRoutes } from './issue-templates-routes';
 import { wikiRoutes } from './wiki-routes';
@@ -338,6 +339,8 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   issueSearchRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
   projectsManagementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  projectColumnsRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectsReadRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
   issueTemplatesRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });

@@ -5,3 +5,6 @@ export interface ProjectCatalog { projects: RepositoryProject[]; complete: true;
 export interface ProjectBoard { project: RepositoryProject; columns: ProjectColumn[]; complete: true; nonAtomic: true }
 export interface ProjectManagement { project: RepositoryProject; revision: string; nonAtomic: true }
 export interface ProjectCreationContext { projects: RepositoryProject[]; revision: string; nonAtomic: true }
+export type ProjectColumnMetadata = Omit<ProjectColumn, 'cards'>;
+export interface ProjectColumnsManagement { project: RepositoryProject; columns: ProjectColumnMetadata[]; revision: string; nonAtomic: true }
+export interface ProjectColumnResult { column: ProjectColumnMetadata; revision: string; nonAtomic: true }

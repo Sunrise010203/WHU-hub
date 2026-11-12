@@ -5,6 +5,7 @@ import { MetadataContext } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
 
 export { project as parseRepositoryProject, read as readProjectsJson, actor as projectsActor };
+export { column as parseProjectColumn };
 
 const bad=()=>new PortalError(502,'INVALID_PROJECTS_RESPONSE','代码服务未返回完整有效的项目看板。');
 const limit=()=>new PortalError(413,'PROJECTS_READ_LIMIT','项目看板超过读取容量限制，不会截断返回。');
