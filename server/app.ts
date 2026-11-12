@@ -36,6 +36,7 @@ import { issueMetadataRoutes } from './issue-metadata-routes';
 import { discussionContentRoutes } from './discussion-content-routes';
 import { issueGovernanceRoutes } from './issue-governance-routes';
 import { socialRoutes } from './social-routes';
+import { issueSearchRoutes } from './issue-search-routes';
 import { wikiRoutes } from './wiki-routes';
 import { subscriptionRoutes } from './subscription-routes';
 import { releaseRoutes } from './release-routes';
@@ -332,6 +333,7 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   issueGovernanceRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  issueSearchRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
   socialRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   wikiRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
