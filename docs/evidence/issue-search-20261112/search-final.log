@@ -1,0 +1,18 @@
+✔ Issue search is independently default-off and strict without enabling writes (276.738ms)
+✔ Issue search returns exact minimal cross-repository summaries with three windows and two current detail passes (17.9361ms)
+✔ strict q state page and bodyless GET/HEAD reject before any search dispatch (16.304ms)
+✔ native20/1/0 windows and state/query are fixed bounded authenticated reads, HEAD is empty (37.7827ms)
+✔ malformed oversized duplicate PR or invalid native hits fail whole page, never truncate (156.9657ms)
+✔ current read and Issue unit are required per repository; archive is read-only allowed (52.0382ms)
+✔ current Issue detail must match search identity state timestamp and repository (104.3009ms)
+✔ 403 actual404 redirect 429500 and network failures are fatal rather than omission (59.4647ms)
+✔ membership order and detail changes between windows discard all results (39.5771ms)
+✔ late repository authorization owner visibility unit and session changes discard earlier hits (90.6684ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1489.3902

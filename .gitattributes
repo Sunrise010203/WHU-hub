@@ -23,3 +23,5 @@
 /docs/evidence/wiki-history-20261112/*.log whitespace=-blank-at-eol,cr-at-eol
 /docs/evidence/social-lists-20261112/** -text whitespace=cr-at-eol
 /docs/evidence/social-lists-20261112/*.log whitespace=-blank-at-eol,cr-at-eol
+/docs/evidence/issue-search-20261112/** -text whitespace=cr-at-eol
+/docs/evidence/issue-search-20261112/*.log whitespace=-blank-at-eol,cr-at-eol

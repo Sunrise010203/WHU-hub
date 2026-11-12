@@ -1,0 +1,200 @@
+✖ Issue search is independently default-off and strict without enabling writes (252.2302ms)
+✖ Issue search returns exact minimal cross-repository summaries with three windows and two current detail passes (17.4129ms)
+✖ strict q state page and bodyless GET/HEAD reject before any search dispatch (15.3911ms)
+✖ native20/1/0 windows and state/query are fixed bounded authenticated reads, HEAD is empty (14.6317ms)
+✖ malformed oversized duplicate PR or invalid native hits fail whole page, never truncate (11.738ms)
+✖ current read and Issue unit are required per repository; archive is read-only allowed (25.7651ms)
+✖ current Issue detail must match search identity state timestamp and repository (11.6184ms)
+✖ 403 actual404 redirect 429500 and network failures are fatal rather than omission (35.6744ms)
+✖ membership order and detail changes between windows discard all results (11.0161ms)
+✖ late repository authorization owner visibility unit and session changes discard earlier hits (24.9344ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 0
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1278.3436
+
+✖ failing tests:
+
+test at server\issue-search.test.ts:15:1
+✖ Issue search is independently default-off and strict without enabling writes (252.2302ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:16:40)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:19:1
+✖ Issue search returns exact minimal cross-repository summaries with three windows and two current detail passes (17.4129ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/search/issues?q=needle not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:20:58)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:22:1
+✖ strict q state page and bodyless GET/HEAD reject before any search dispatch (15.3911ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:23:253)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:25:1
+✖ native20/1/0 windows and state/query are fixed bounded authenticated reads, HEAD is empty (14.6317ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/search/issues?q=needle&state=all&page=1 not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:26:313)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:29:1
+✖ malformed oversized duplicate PR or invalid native hits fail whole page, never truncate (11.738ms)
+  AssertionError [ERR_ASSERTION]: oversize{"message":"Route GET:/api/portal/v1/search/issues?q=needle not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:30:865)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:32:1
+✖ current read and Issue unit are required per repository; archive is read-only allowed (25.7651ms)
+  AssertionError [ERR_ASSERTION]: unit{"message":"Route GET:/api/portal/v1/search/issues?q=needle not found","error":"Not Found","statusCode":404}
+  
+  404 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:33:342)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:35:1
+✖ current Issue detail must match search identity state timestamp and repository (11.6184ms)
+  AssertionError [ERR_ASSERTION]: id{"message":"Route GET:/api/portal/v1/search/issues?q=needle not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:36:612)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:38:1
+✖ 403 actual404 redirect 429500 and network failures are fatal rather than omission (35.6744ms)
+  AssertionError [ERR_ASSERTION]: 302{"message":"Route GET:/api/portal/v1/search/issues?q=needle not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:39:188)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:41:1
+✖ membership order and detail changes between windows discard all results (11.0161ms)
+  AssertionError [ERR_ASSERTION]: order{"message":"Route GET:/api/portal/v1/search/issues?q=needle not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:42:423)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-search.test.ts:44:1
+✖ late repository authorization owner visibility unit and session changes discard earlier hits (24.9344ms)
+  AssertionError [ERR_ASSERTION]: owner{"message":"Route GET:/api/portal/v1/search/issues?q=needle not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.test.ts:45:518)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

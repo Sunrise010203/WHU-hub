@@ -1,0 +1,142 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --issue-search-portal
+
+PASS Issue search OAuth: two exact four-scope OAuth actors get own authorized cross-repository ordinary Issue20/1/0 windows and state filters
+PASS Issue search OAuth: native Issue edits and state transitions are reflected without caching or search-body disclosure
+PASS Issue search OAuth: archive permits reading, disabled unit rejects stale native hits, actual membership revocation hides private hits
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(locator).toBeVisible() failed
+
+Locator: getByText('search-beta', { exact: true }).first()
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByText('search-beta', { exact: true }).first() with timeout 5000ms
+  - waiting for getByText('search-beta', { exact: true }).first()
+
+    at captureRawStack (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\b-completion\multi-batch-20261111\dependency-runtime\node_modules\playwright-core\lib\coreBundle.js:9282:17)
+    at callMatcherAsStep (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\b-completion\multi-batch-20261111\dependency-runtime\node_modules\playwright\lib\matchers\expect.js:13316:57)
+    at Object.toBeVisible (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\b-completion\multi-batch-20261111\dependency-runtime\node_modules\playwright\lib\matchers\expect.js:13308:23)
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-search-portal.ts:49:157)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-search-portal.ts:18:68)
+    at async verifyIssueSearchPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-search-portal.ts:46:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:137:17) {
+  matcherResult: {
+    message: 'expect(locator).toBeVisible() failed\n' +
+      '\n' +
+      "Locator: getByText('search-beta', { exact: true }).first()\n" +
+      'Expected: visible\n' +
+      'Timeout: 5000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      `  - Expect "toBeVisible" getByText('search-beta', { exact: true }).first() with timeout 5000ms\n` +
+      "  - waiting for getByText('search-beta', { exact: true }).first()\n",
+    pass: false,
+    actual: undefined,
+    name: 'toBeVisible',
+    expected: 'visible',
+    log: [
+      `  - Expect "toBeVisible" getByText('search-beta', { exact: true }).first() with timeout 5000ms`,
+      "  - waiting for getByText('search-beta', { exact: true }).first()"
+    ],
+    timeout: 5000,
+    ariaSnapshot: '- link "跳转到主要内容":\n' +
+      '  - /url: "#main-content"\n' +
+      '- banner:\n' +
+      '  - link "珞珈代码首页":\n' +
+      '    - /url: /\n' +
+      '    - strong: 珞珈代码.\n' +
+      '    - text: LUOJIA CODE\n' +
+      '  - button "打开导航"\n' +
+      '- complementary:\n' +
+      '  - text: 你的空间\n' +
+      '  - navigation "主要导航":\n' +
+      '    - link "首页":\n' +
+      '      - /url: /\n' +
+      '    - link "我的项目":\n' +
+      '      - /url: /projects\n' +
+      '    - link "课程作业":\n' +
+      '      - /url: /teaching\n' +
+      '    - link "揭榜挂帅":\n' +
+      '      - /url: /challenges\n' +
+      '    - link "静态网站":\n' +
+      '      - /url: /sites\n' +
+      '    - link "校内分享":\n' +
+      '      - /url: /explore\n' +
+      '    - link "Star 排行":\n' +
+      '      - /url: /leaderboard\n' +
+      '    - link "通知收件箱":\n' +
+      '      - /url: /notifications\n' +
+      '    - link "组织与团队":\n' +
+      '      - /url: /organizations\n' +
+      '  - text: 了解与支持\n' +
+      '  - navigation "支持导航":\n' +
+      '    - link "使用指南":\n' +
+      '      - /url: /help\n' +
+      '  - text: 自强 · 弘毅 · 求是 · 拓新 s\n' +
+      '  - strong: sandbox-bob\n' +
+      '  - text: "@sandbox-bob"\n' +
+      '  - button "退出登录"\n' +
+      '- banner:\n' +
+      '  - text: 珞珈代码 /\n' +
+      '  - strong: 首页\n' +
+      '  - radiogroup "界面模式":\n' +
+      '    - radio "轻量模式" [checked]\n' +
+      '    - radio "专业 Git"\n' +
+      '  - group: Git 术语对照\n' +
+      '  - group\n' +
+      '- main:\n' +
+      '  - region "你好，今天想创造什么？":\n' +
+      '    - text: 从一个问题开始\n' +
+      '    - heading "你好，今天想创造什么？" [level=2]\n' +
+      '    - paragraph: 直接提问，无需先创建或进入项目。这里不会读取你的任何仓库。\n' +
+      '    - paragraph: AI 助手尚未配置。请管理员设置模型服务；当前不会生成示例回答。\n' +
+      '    - button "帮我规划一个课程项目" [disabled]\n' +
+      '    - button "解释 Git 协作流程" [disabled]\n' +
+      '    - button "如何制作并发布静态网页" [disabled]\n' +
+      '    - text: 向 AI 提问\n' +
+      '    - textbox "向 AI 提问" [disabled]:\n' +
+      '      - /placeholder: 描述你的问题或想法…\n' +
+      '    - checkbox "我同意将问题和最近对话发送至管理员配置的模型服务，不会包含仓库内容。请勿输入密钥或敏感信息。" [disabled]\n' +
+      '    - text: 我同意将问题和最近对话发送至管理员配置的模型服务，不会包含仓库内容。请勿输入密钥或敏感信息。\n' +
+      '    - button "发送问题" [disabled]\n' +
+      '    - text: 0/2000 · AI 可能出错\n' +
+      '    - paragraph:\n' +
+      '      - text: 仅显示最近 5 轮，发送最近 3 轮的限长内容。离开首页后清空，不持久保存。需要分析项目代码？\n' +
+      '      - link "进入项目使用项目助手":\n' +
+      '        - /url: /projects\n' +
+      '      - text: 。\n' +
+      '  - heading "我的项目" [level=1]\n' +
+      '  - text: "1"\n' +
+      '  - link "创建项目":\n' +
+      '    - /url: /projects/new\n' +
+      '  - searchbox "搜索项目名称"\n' +
+      '  - group: 最近更新\n' +
+      '  - button "显示协作指引": 协作指引\n' +
+      '  - link "使用指南":\n' +
+      '    - /url: /help\n' +
+      '  - group: 本页待合并审核 · 0 ⌄\n' +
+      '  - region "我的项目":\n' +
+      '    - article:\n' +
+      '      - text: 成员可见 0\n' +
+      '      - heading "sandbox-alice / search-beta" [level=3]:\n' +
+      '        - link "sandbox-alice / search-beta":\n' +
+      '          - /url: /repo/2\n' +
+      '      - paragraph: 暂无项目说明\n' +
+      '      - text: 成员仅管理员可见\n' +
+      '      - link "查看审核":\n' +
+      '        - /url: /repo/2/pulls\n' +
+      '      - time: 11月12日更新\n' +
+      '      - text: Text\n' +
+      '- contentinfo: 珞珈代码 · 知识因分享而生长'
+  }
+}
+
+Node.js v26.10.0

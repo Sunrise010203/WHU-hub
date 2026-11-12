@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --issue-search-portal
+
+PASS Issue search OAuth: two exact four-scope OAuth actors get own authorized cross-repository ordinary Issue20/1/0 windows and state filters
+PASS Issue search OAuth: native Issue edits and state transitions are reflected without caching or search-body disclosure
+PASS Issue search OAuth: archive permits reading, disabled unit rejects stale native hits, actual membership revocation hides private hits
+PASS Issue search OAuth: strict HTTP and existing loaded mobile workspace stay compatible; logout invalidates Issue search
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794471933101\report.json
