@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-12 最新增量：Projects 卡片绑定与跨列移动
+
+按用户继续指令补[同仓普通Issue/PR绑定到明确列及同Project跨列移动](backend-project-card-placement.md)，冻结受测源`b41a2c5`。独立`WEB_PROJECT_CARD_PLACEMENT_ENABLED=false`依赖read，不启元数据write/列管理；原四scope，当前非归档write/open Project/讨论单元及身份会话必需。仓库number读取真实Issue alias，不信客户端全局ID或PR数据库ID。完整有界看板/候选指纹与成员ID绑定revision，两次预检、单次派发、严格回读/保留核验及ID-only审计，派发后失败未知503，不重试/解绑/反向补偿。
+
+16专项、952服务、构建/类型、原生4/真四scope双context OAuth4组、206浏览器/随后7课程及745历史证据/467源码字节保全见[本批回执](evidence/2026-11-12-project-card-placement.md)。真实Issue绑定/closed移动及PR绑定/移动，保留另一Project列绑定、非目标卡片、正文/config/refs，实际2 attached＋2 moved审计。原生无CAS，重复/错If-Match及关闭Issue/PR单元仍可能201，门户独立守卫。
+
+**新增1个限定卡片绑定/移动能力，累计35＋1＝36个后端能力/修复子项，不是36个完整工作包。** 解绑/排序/批量/跨仓、Project/列删除、列排序/默认切换、字段/筛选/迭代/路线图/自动化及非作者/生产仍缺，F09/全B未完成。请求放大较高：管理最多454固定JSON GET，放置1362加1写，另有身份/仓库复核；无整体deadline/并发/速率容量保证，C独立评估且默认关闭。学校SSO排除，仅本地提交，不推送部署。
+
 ## 2026-11-12 最新增量：Projects 列元数据管理
 
 按用户继续指令补[列创建及标题/颜色编辑后端](backend-project-columns.md)，冻结受测源`6f01871`。独立`WEB_PROJECT_COLUMNS_ENABLED=false`依赖read，不开启Project元数据write；原四scope，当前非归档write、open Project、单元/actor/token/grant/会话必需。最多20列，管理revision绑定完整有序列及Project配置；单次派发、严格完整回读、ID-only审计，任何派发后失败未知503，不重试/补偿。

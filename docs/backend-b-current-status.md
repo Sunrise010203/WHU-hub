@@ -7,7 +7,7 @@
 - 已完成数沿既有归并口径计**后端能力/修复子项**，不是完整F域/工作包；当前数以[最新台账](backend-b-completion-ledger.md)为准。接口/测试/提交数量不叠加计完成。
 - F域大小不等，不能用“完成子项数÷27”算百分比。下列剩余包含尚需进一步拆分的业务范围，**没有冻结到同一粒度的剩余子项总数或可信总工期**；不得编造精确剩余数或进度百分比。
 - 后端受限切片作者验证、A的UI/产品、C的真实资源/运行和非作者验收分别记录；A/C依赖不代表B实现已完成。默认关闭/本地提交不等于main已可用、生产启用或全产品结项。
-- 本次仅核对文档与既有交付，不重跑每个历史功能的原生门禁，不将本批列管理测试充当所有F域新验收。
+- 本表核对既有交付，不重跑每个历史功能的原生门禁，不将最新卡片绑定/移动测试充当所有F域新验收。
 
 ## 当前分域矩阵
 
@@ -21,7 +21,7 @@
 | F06 PR协作 | 跨Fork读取；[个人审核人请求](backend-pr-reviewer-requests.md)、[已提交平面行评论与resolve](backend-pr-review-comments.md)、同仓未合并PR内容编辑 | [安全审核提交仍NO_GO](backend-review-draft-safety.md)，完整多行线程/suggestion、团队审核人、草稿PR/冲突、其它PR内容支持 |
 | F07 保护合并 | 独立跨Fork普通合并，[受限单规则CODEOWNERS管理](backend-codeowner-protection.md) | 完整多规则治理、可信必需检查/审核、签名信任、自动合并/队列；context名字不等于可信发布者绑定 |
 | F08 Issue | 标签/负责人/里程碑及生命周期、标题/正文、依赖/阻塞读取、锁定/置顶；[模板Markdown读取/表单摘要](backend-issue-templates.md) | 完整模板填写/校验/应用及管理、可靠依赖写入、子任务/重复/批量和高级治理；依赖读取不是DAG写入 |
-| F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md) | Project/列删除、列排序/默认切换、卡片/绑定管理、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，完整UI尚缺 |
+| F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md) | Project/列删除、列排序/默认切换、卡片解绑/排序/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
 | F10 通知 | 两态Watch/本人订阅、收件箱、单条已读及[窗口覆盖](backend-notification-coverage.md) | 未读统计、完整提及/忽略/自定义偏好、可靠事件/投递与跨通道语义；不是只读收件箱阶段，也不是完整通知生命周期 |
 | F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md) | 完整主页/贡献、关系计数/他人图、活动流及私有活动过滤；不另造同义Star列表重复计数 |
 | F12 搜索导航 | 仓库/路径/语言/文件查找，[跨仓普通Issue关键词搜索](backend-issue-search.md)；Blame worker组件 | 跨仓代码/评论/PR搜索、定义引用、完整Blame产品接入；[Blame真实隔离门禁未通过](backend-blame-worker.md)，组件单测不算交付 |

@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-12 Projects 卡片绑定与跨列移动补充（待签收）
+
+- **A：** [管理快照与placement契约](backend-project-card-placement.md)，类型`shared/projects.ts`。仓库内讨论number不是PR数据库ID或全局Issue ID；只支持明确列attach和同Project跨列move，closed讨论允许、closed Project拒绝。显式revision/confirm/nonAtomic/action/columnId，不能自报issueId。无解绑/排序/批量/跨仓或新UI。409刷新核对，503停止写入，仅仍获授权时只读人工核对，不自动重试/解绑/反向移动；新revision不证明前次未执行。375px旧工作台兼容不当新控件验收。
+- **C：** `WEB_PROJECT_CARD_PLACEMENT_ENABLED=false`依赖read，不启Project write/列管理，精确原四scope。当前非归档write/open Project/Projects与讨论单元、actor/token/grant/本地会话复核。完整有界20列/100卡片与候选正文/成员指纹、单次POST/严格201空确认、回读及ID-only审计；派发后任意失败未知503。原生重复/错If-Match仍201，关闭Issue/PR单元仍可能放置，不能只依赖原生准入。无CAS/持久幂等/全站成员总账；**管理最多454固定JSON GET，放置1362加1写，另有多次身份仓库复核，请求放大较高**。无整体deadline/取消/全局并发或速率容量保证，必须独立预算和签收，默认关闭；关闭开关不撤销已执行放置。
+- **B：** [本批回执](evidence/2026-11-12-project-card-placement.md)含16专项/952服务、原生4/真OAuth4组、实际2 attached＋2 moved审计、另一Project列绑定/非目标卡片/正文/config/refs保留、206浏览器/7课程、745旧证据与467源码保全。不将真实夹具额外核对解释为运行时扫描其它Project全部列。解绑/排序/批量/跨仓、Project/列删除、字段/筛选/迭代/路线图/自动化等B业务仍未完成；非作者/UI/生产PENDING，不代签、不推送部署，不自动向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-12 Projects 列元数据管理补充（待签收）
 
 - **A：** [列管理快照/POST/PATCH契约](backend-project-columns.md)，类型`shared/projects.ts`。只管理open Project的title/color，当前非归档write无需admin；color仅六位hex或空，空看板首列仍default:false。没有删除/排序/默认切换/卡片写控件或新UI；纯文本及安全颜色渲染。显式revision/confirm/nonAtomic，409刷新核对，503停止操作，仅在仍获授权时只读人工核对，不按同名认领/重试/删除补偿，新revision不证明前次没执行。旧375px工作台兼容不当新控件验收。

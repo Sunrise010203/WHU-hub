@@ -2,7 +2,9 @@
 
 > 当前状态统一查阅[2026-11-12 F01–F27核对表](backend-b-current-status.md)及[台账顶部](backend-b-completion-ledger.md)。本页早期R队列/分域表存在只读阶段的历史状态，不再作为当前未实现项计数，不能把已交付的通知已读/组织管理/账户/二进制/Release管理/Pages等重算缺口。
 
-> 本批已补[Project列创建及标题/颜色编辑](backend-project-columns.md)，默认关闭、原四scope，当前非归档write/open Project准入。元数据快照、单次写/未知503、卡片绑定真实保留；无CAS/持久幂等。列删除/排序/默认切换、卡片/绑定、字段/筛选/迭代/路线图/自动化及新UI/非作者/生产仍缺；F09/全B未完成。
+> 最新已补[同仓Issue/PR到明确列的绑定与同Project跨列移动](backend-project-card-placement.md)，默认关闭且依赖read、原四scope，不启Project write/列管理。完整有界看板与候选指纹、单次写/未知503、其它成员/卡片/正文/config保留；无CAS/持久幂等/全站成员账本。管理最多454固定JSON GET、放置1362加1写，另有身份仓库复核，请求放大需C独立预算。累计36个能力/修复子项，不是完整工作包。解绑/排序/批量/跨仓、Project/列删除、列排序/默认切换、字段/筛选/迭代/路线图/自动化及新UI/非作者/生产仍缺；F09/全B未完成。
+
+> 前批已补[Project列创建及标题/颜色编辑](backend-project-columns.md)，默认关闭、原四scope，当前非归档write/open Project准入。元数据快照、单次写/未知503、卡片绑定真实保留；无CAS/持久幂等。原先列出的卡片绑定/移动缺口已由最新切片部分补齐，其余范围以顶部及当前核对表为准。
 
 > 2026-11-12后续：F09已补[Project创建、标题/描述编辑及关闭/重开后端](backend-projects-management.md)。默认关闭且依赖read，原四scope，当前非归档write无需admin；管理revision/单次派发/回读及未知503，不重试或按同名自动认领。原生无CAS/唯一标题/持久幂等保障，关闭重开真实卡片绑定保留。删除、列/卡片/绑定管理、字段/筛选/迭代/路线图/自动化、新UI/非作者/生产仍缺；全B未完成，累计见台账。
 

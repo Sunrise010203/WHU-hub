@@ -1,0 +1,31 @@
+{
+  "red": {
+    "log": "cards-red.log",
+    "tests": 16,
+    "failed": 16,
+    "reason": "New candidate management/placement routes and module absent."
+  },
+  "firstImplementation": {
+    "log": "cards-1.log",
+    "passed": 16,
+    "failed": 0,
+    "reason": "First implementation passed all16 tests; no hidden fix claimed. cards-2 adds nonempty201 and empty201-without-effect negative acknowledgements plus cleanup of an unused test snapshot, still16 passing."
+  },
+  "nativeFirst": {
+    "log": "native-1.log",
+    "completed": true,
+    "reason": "Native null unbound membership, additive Project memberships, Issue global alias for PR, duplicate/wrong If-Match201, disabled Issue/PR placement201, foreign IDs404, closed Project403/archive423 and real revocation404 observed. Frozen final additionally asserts recorded membership/content/card invariants and guard statuses."
+  },
+  "oauthFirst": {
+    "log": "oauth-1.log",
+    "completed": true,
+    "reason": "Four real groups passed with Issue attach/closed move and PR attach/move, disabled alias404, actual revocation, native other Project column binding/content/config/non-target cards/refs and four ID-only audit rows. Frozen final new instance authoritative."
+  },
+  "mobile": {
+    "file": "project-card-placement-existing-mobile.png",
+    "observed": "Existing375px workspace project card loaded, no horizontal overflow; not new card UI acceptance."
+  },
+  "concurrency": "No native expected-placement CAS. Complete bounded board plus candidate body/version and observed embedded Project member IDs is not an atomic/full global membership ledger. Candidate updatedAt may change on placement; other-card projection/order and current Project config are rechecked. No automatic replay/detach/reverse move/compensation or persistent operation receipt.",
+  "limits": "Management snapshot at most454 fixed JSON GET, placement at most1362 plus1 native POST, in addition to identity/repository checks. High request amplification is explicit; no overall deadline/cancellation/rate/global concurrency/production capacity guarantee.",
+  "projection": "Attach current-repo ordinary Issue/PR to explicit current-Project column; move within same Project. Candidate raw.projects null supported; unenumerated/foreign membership rejected. No detach/sorting/batch/cross-repo/cross-Project relocation/new UI/full F09/B completion."
+}
