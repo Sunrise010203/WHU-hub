@@ -1,0 +1,754 @@
+{
+  "completed": true,
+  "checks": [
+    "read denied; nonadmin writer creates and edits native columns, wrong If-Match and duplicate/clear behavior recorded",
+    "empty-template first-column default and cross-Project column identity recorded",
+    "closed archive and disabled Project behavior recorded independently",
+    "actual downgrade and membership revocation denied, existing card binding and refs preserved"
+  ],
+  "observations": {
+    "schema": {
+      "CreateProjectColumnOption": {
+        "description": "CreateProjectColumnOption represents options for creating a project column",
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "color": {
+            "description": "Column color in 6-digit hex format, e.g. #FF0000",
+            "type": "string",
+            "x-go-name": "Color"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "EditProjectColumnOption": {
+        "description": "EditProjectColumnOption represents options for editing a project column",
+        "type": "object",
+        "properties": {
+          "color": {
+            "description": "Column color in 6-digit hex format, e.g. #FF0000",
+            "type": "string",
+            "x-go-name": "Color"
+          },
+          "sorting": {
+            "description": "Position of the column within the project, between -128 and 127",
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Sorting"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "ProjectColumn": {
+        "description": "ProjectColumn represents a project column (board)",
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "x-go-name": "Color"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "CreatedAt"
+          },
+          "creator": {
+            "$ref": "#/definitions/User"
+          },
+          "default": {
+            "type": "boolean",
+            "x-go-name": "Default"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "ID"
+          },
+          "project_id": {
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "ProjectID"
+          },
+          "sorting": {
+            "type": "integer",
+            "format": "int64",
+            "x-go-name": "Sorting"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          },
+          "updated_at": {
+            "description": "null only for legacy rows that carry no update timestamp",
+            "type": "string",
+            "format": "date-time",
+            "x-go-name": "UpdatedAt"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      }
+    },
+    "beforeColumns": [
+      {
+        "id": 1,
+        "title": "Backlog",
+        "default": true,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      },
+      {
+        "id": 2,
+        "title": "To Do",
+        "default": false,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      },
+      {
+        "id": 3,
+        "title": "In Progress",
+        "default": false,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      },
+      {
+        "id": 4,
+        "title": "Done",
+        "default": false,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      }
+    ],
+    "readCreate": {
+      "status": 403,
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "readEdit": {
+      "status": 403,
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "created": {
+      "status": 201,
+      "data": {
+        "id": 5,
+        "title": "Added column",
+        "default": false,
+        "sorting": 1,
+        "color": "#112233",
+        "project_id": 1,
+        "creator": {
+          "id": 2,
+          "login": "sandbox-bob",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-bob@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+          "html_url": "http://127.0.0.1:4580/sandbox-bob",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-bob"
+        },
+        "created_at": "2026-11-12T19:31:34+08:00",
+        "updated_at": "2026-11-12T19:31:34+08:00"
+      }
+    },
+    "afterCreate": [
+      {
+        "id": 1,
+        "title": "Backlog",
+        "default": true,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      },
+      {
+        "id": 2,
+        "title": "To Do",
+        "default": false,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      },
+      {
+        "id": 3,
+        "title": "In Progress",
+        "default": false,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      },
+      {
+        "id": 4,
+        "title": "Done",
+        "default": false,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:33+08:00"
+      },
+      {
+        "id": 5,
+        "title": "Added column",
+        "default": false,
+        "sorting": 1,
+        "color": "#112233",
+        "project_id": 1,
+        "creator": {
+          "id": 2,
+          "login": "sandbox-bob",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-bob@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+          "html_url": "http://127.0.0.1:4580/sandbox-bob",
+          "language": "",
+          "is_admin": false,
+          "last_login": "0001-01-01T00:00:00Z",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": false,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-bob"
+        },
+        "created_at": "2026-11-12T19:31:34+08:00",
+        "updated_at": "2026-11-12T19:31:34+08:00"
+      }
+    ],
+    "edited": {
+      "status": 200,
+      "data": {
+        "id": 1,
+        "title": "Edited column",
+        "default": true,
+        "sorting": 0,
+        "color": "#AABBCC",
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "0001-01-01T00:00:00Z",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": false,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:34+08:00"
+      }
+    },
+    "cleared": {
+      "status": 200,
+      "data": {
+        "id": 1,
+        "title": "Edited column",
+        "default": true,
+        "sorting": 0,
+        "project_id": 1,
+        "creator": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "0001-01-01T00:00:00Z",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": false,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "created_at": "2026-11-12T19:31:33+08:00",
+        "updated_at": "2026-11-12T19:31:34+08:00"
+      }
+    },
+    "duplicate": {
+      "status": 201,
+      "data": {
+        "id": 6,
+        "title": "Added column",
+        "default": false,
+        "sorting": 2,
+        "project_id": 1,
+        "creator": {
+          "id": 2,
+          "login": "sandbox-bob",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-bob@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+          "html_url": "http://127.0.0.1:4580/sandbox-bob",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-bob"
+        },
+        "created_at": "2026-11-12T19:31:34+08:00",
+        "updated_at": "2026-11-12T19:31:34+08:00"
+      }
+    },
+    "emptyBefore": [],
+    "first": {
+      "status": 201,
+      "data": {
+        "id": 7,
+        "title": "First",
+        "default": false,
+        "sorting": 0,
+        "project_id": 2,
+        "creator": {
+          "id": 2,
+          "login": "sandbox-bob",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-bob@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+          "html_url": "http://127.0.0.1:4580/sandbox-bob",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-bob"
+        },
+        "created_at": "2026-11-12T19:31:34+08:00",
+        "updated_at": "2026-11-12T19:31:34+08:00"
+      }
+    },
+    "emptyAfter": [
+      {
+        "id": 7,
+        "title": "First",
+        "default": false,
+        "sorting": 0,
+        "project_id": 2,
+        "creator": {
+          "id": 2,
+          "login": "sandbox-bob",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-bob@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+          "html_url": "http://127.0.0.1:4580/sandbox-bob",
+          "language": "",
+          "is_admin": false,
+          "last_login": "0001-01-01T00:00:00Z",
+          "created": "2026-11-12T19:31:24+08:00",
+          "restricted": false,
+          "active": false,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-bob"
+        },
+        "created_at": "2026-11-12T19:31:34+08:00",
+        "updated_at": "2026-11-12T19:31:34+08:00"
+      }
+    ],
+    "crossProject": {
+      "status": 404,
+      "data": {
+        "message": "project column does not exist [id: 1]",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "crossProjectWrite": {
+      "status": 404,
+      "data": {
+        "message": "project column does not exist [id: 1]",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "crossRepo": {
+      "status": 404,
+      "data": {
+        "message": "projects does not exist [id: 1]",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "closedCreate": {
+      "status": 403,
+      "data": {
+        "message": "project is closed",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "closedEdit": {
+      "status": 403,
+      "data": {
+        "message": "project is closed",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "archivedCreate": {
+      "status": 423,
+      "data": {
+        "message": "repo is archived",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "archivedEdit": {
+      "status": 423,
+      "data": {
+        "message": "repo is archived",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "disabledCreate": {
+      "status": 403,
+      "data": {
+        "message": "user should have specific read permission or be a repo admin or a site admin",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "disabledEdit": {
+      "status": 403,
+      "data": {
+        "message": "user should have specific read permission or be a repo admin or a site admin",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "downgraded": {
+      "status": 403,
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "revokedRead": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "revokedWrite": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "cardBindingPreserved": true,
+    "refsPreserved": true
+  },
+  "realOAuth": false,
+  "scope": "NATIVE_ONLY"
+}

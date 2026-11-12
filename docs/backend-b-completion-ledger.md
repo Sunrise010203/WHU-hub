@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-12 最新增量：Projects 列元数据管理
+
+按用户继续指令补[列创建及标题/颜色编辑后端](backend-project-columns.md)，冻结受测源`6f01871`。独立`WEB_PROJECT_COLUMNS_ENABLED=false`依赖read，不开启Project元数据write；原四scope，当前非归档write、open Project、单元/actor/token/grant/会话必需。最多20列，管理revision绑定完整有序列及Project配置；单次派发、严格完整回读、ID-only审计，任何派发后失败未知503，不重试/补偿。
+
+14新增专项、936服务、构建/类型、原生4组、真四scope双context OAuth4组、206浏览器/随后7课程及709历史证据/462受测源码/Git字节保全见[本批回执](evidence/2026-11-12-project-columns.md)。真实创建两列、编辑/清色两次，保留已有卡片绑定、default/sorting、其它列和Project配置/refs；空看板首列default:false，不合成默认列。原生错If-Match200、同名201，仍无CAS/持久幂等。
+
+**新增1个限定列元数据管理能力，累计34＋1＝35个后端能力/修复子项，不是35个完整工作包。** 删除/排序/默认切换、卡片/绑定、字段/筛选/迭代/路线图/自动化及非作者/生产仍缺，F09/全B未完成。学校SSO排除，仅本地提交，不推送部署。另补[当前F01–F27核对表](backend-b-current-status.md)纠正旧表过期条目；文档核对不另计完成，不编造剩余总数/百分比。
+
 ## 2026-11-12 最新增量：Projects 可逆元数据管理
 
 按用户直接继续开发指令补[仓库Project创建、标题/描述编辑、关闭/重开](backend-projects-management.md)，冻结受测源`cb55754`。独立默认关闭的write依赖Projects read，原精确四scope、非admin当前非归档write/单元/actor/token/会话复核；无删除、列/卡片/绑定写入、新UI/DB。
@@ -115,7 +123,9 @@ F06/F08仍缺安全审核隔离、跨Fork/已合并PR内容支持、Issue模板/
 - 不把“B完成”擅自改成“标签完成”或“V1完成”；总计划还包括V2/V3的B职责。缺外部条件的条目保留差距，不能用mock结项。
 - 继续保留默认关闭、无生产部署、无提交/推送、无旧实例/真实凭据操作、无真实模型/Runner执行的边界。
 
-## 已有成果与剩余工作
+## 历史分域清单（早期阶段）
+
+以下保留早期只读/基础交付时的状态，不作为当前剩余数量；后续账户/二进制/组织管理/通知已读/Release管理/Pages等子集已经交付。最新跨域状态见[当前F01–F27核对表](backend-b-current-status.md)，最新计数见本页顶部，不从本旧表重复计未完成。
 
 | 总计划条目 | 当前可复用成果 | B仍需完成的内容 |
 |---|---|---|

@@ -1,0 +1,253 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --project-columns-gate
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      assets: [],
+      assignee: null,
+      assignees: null,
+...
+          type: 'repository',
++         updated_at: '2026-11-12T19:21:13+08:00'
+-         updated_at: '2026-11-12T19:21:12+08:00'
+        }
+      ],
+      pull_request: null,
+      ref: '',
+      repository: {
+
+    at verifyProjectColumnsGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-columns-gate.ts:24:632)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:144:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    {
+      id: 1,
+      url: 'http://127.0.0.1:4580/api/v1/repos/sandbox-alice/project-columns-native/issues/1',
+      html_url: 'http://127.0.0.1:4580/sandbox-alice/project-columns-native/issues/1',
+      number: 1,
+      user: {
+        id: 1,
+        login: 'sandbox-alice',
+        type: 'User',
+        login_name: '',
+        source_id: 0,
+        full_name: '',
+        email: 'sandbox-alice@example.invalid',
+        avatar_url: 'http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104',
+        html_url: 'http://127.0.0.1:4580/sandbox-alice',
+        language: '',
+        is_admin: false,
+        last_login: '1970-01-01T08:00:00+08:00',
+        created: '2026-11-12T19:21:01+08:00',
+        restricted: false,
+        active: true,
+        prohibit_login: false,
+        location: '',
+        website: '',
+        description: '',
+        visibility: 'public',
+        followers_count: 0,
+        following_count: 0,
+        starred_repos_count: 0,
+        username: 'sandbox-alice'
+      },
+      original_author: '',
+      original_author_id: 0,
+      title: 'Preserved card',
+      body: '',
+      ref: '',
+      assets: [],
+      labels: [],
+      milestone: null,
+      projects: [
+        {
+          id: 1,
+          title: 'Board',
+          description: '',
+          owner_id: 0,
+          repo_id: 1,
+          creator: {
+            id: 1,
+            login: 'sandbox-alice',
+            type: 'User',
+            login_name: '',
+            source_id: 0,
+            full_name: '',
+            email: 'sandbox-alice@example.invalid',
+            avatar_url: 'http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104',
+            html_url: 'http://127.0.0.1:4580/sandbox-alice',
+            language: '',
+            is_admin: false,
+            last_login: '1970-01-01T08:00:00+08:00',
+            created: '2026-11-12T19:21:01+08:00',
+            restricted: false,
+            active: true,
+            prohibit_login: false,
+            location: '',
+            website: '',
+            description: '',
+            visibility: 'public',
+            followers_count: 0,
+            following_count: 0,
+            starred_repos_count: 0,
+            username: 'sandbox-alice'
+          },
+          creator_id: 1,
+          state: 'open',
+          is_closed: false,
+          template_type: 'basic_kanban',
+          card_type: 'text_only',
+          type: 'repository',
+          num_open_issues: 0,
+          num_closed_issues: 0,
+          num_issues: 0,
+          created_at: '2026-11-12T19:21:12+08:00',
+          updated_at: '2026-11-12T19:21:13+08:00',
+          html_url: 'http://127.0.0.1:4580/sandbox-alice/project-columns-native/projects/1'
+        }
+      ],
+      assignee: null,
+      assignees: null,
+      state: 'open',
+      is_locked: false,
+      comments: 0,
+      created_at: '2026-11-12T19:21:12+08:00',
+      updated_at: '2026-11-12T19:21:12+08:00',
+      closed_at: null,
+      due_date: null,
+      time_estimate: 0,
+      pull_request: null,
+      repository: {
+        id: 1,
+        name: 'project-columns-native',
+        owner: 'sandbox-alice',
+        full_name: 'sandbox-alice/project-columns-native'
+      },
+      pin_order: 0,
+      content_version: 0
+    }
+  ],
+  expected: [
+    {
+      id: 1,
+      url: 'http://127.0.0.1:4580/api/v1/repos/sandbox-alice/project-columns-native/issues/1',
+      html_url: 'http://127.0.0.1:4580/sandbox-alice/project-columns-native/issues/1',
+      number: 1,
+      user: {
+        id: 1,
+        login: 'sandbox-alice',
+        type: 'User',
+        login_name: '',
+        source_id: 0,
+        full_name: '',
+        email: 'sandbox-alice@example.invalid',
+        avatar_url: 'http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104',
+        html_url: 'http://127.0.0.1:4580/sandbox-alice',
+        language: '',
+        is_admin: false,
+        last_login: '1970-01-01T08:00:00+08:00',
+        created: '2026-11-12T19:21:01+08:00',
+        restricted: false,
+        active: true,
+        prohibit_login: false,
+        location: '',
+        website: '',
+        description: '',
+        visibility: 'public',
+        followers_count: 0,
+        following_count: 0,
+        starred_repos_count: 0,
+        username: 'sandbox-alice'
+      },
+      original_author: '',
+      original_author_id: 0,
+      title: 'Preserved card',
+      body: '',
+      ref: '',
+      assets: [],
+      labels: [],
+      milestone: null,
+      projects: [
+        {
+          id: 1,
+          title: 'Board',
+          description: '',
+          owner_id: 0,
+          repo_id: 1,
+          creator: {
+            id: 1,
+            login: 'sandbox-alice',
+            type: 'User',
+            login_name: '',
+            source_id: 0,
+            full_name: '',
+            email: 'sandbox-alice@example.invalid',
+            avatar_url: 'http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104',
+            html_url: 'http://127.0.0.1:4580/sandbox-alice',
+            language: '',
+            is_admin: false,
+            last_login: '1970-01-01T08:00:00+08:00',
+            created: '2026-11-12T19:21:01+08:00',
+            restricted: false,
+            active: true,
+            prohibit_login: false,
+            location: '',
+            website: '',
+            description: '',
+            visibility: 'public',
+            followers_count: 0,
+            following_count: 0,
+            starred_repos_count: 0,
+            username: 'sandbox-alice'
+          },
+          creator_id: 1,
+          state: 'open',
+          is_closed: false,
+          template_type: 'basic_kanban',
+          card_type: 'text_only',
+          type: 'repository',
+          num_open_issues: 0,
+          num_closed_issues: 0,
+          num_issues: 0,
+          created_at: '2026-11-12T19:21:12+08:00',
+          updated_at: '2026-11-12T19:21:12+08:00',
+          html_url: 'http://127.0.0.1:4580/sandbox-alice/project-columns-native/projects/1'
+        }
+      ],
+      assignee: null,
+      assignees: null,
+      state: 'open',
+      is_locked: false,
+      comments: 0,
+      created_at: '2026-11-12T19:21:12+08:00',
+      updated_at: '2026-11-12T19:21:12+08:00',
+      closed_at: null,
+      due_date: null,
+      time_estimate: 0,
+      pull_request: null,
+      repository: {
+        id: 1,
+        name: 'project-columns-native',
+        owner: 'sandbox-alice',
+        full_name: 'sandbox-alice/project-columns-native'
+      },
+      pin_order: 0,
+      content_version: 0
+    }
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

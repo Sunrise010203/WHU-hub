@@ -1,0 +1,22 @@
+✔ column management is independently default-off and requires read but not Project metadata write (300.7517ms)
+✔ column snapshots contain minimal complete ordered metadata including real empty lists and no card reads (26.588ms)
+✔ nonadmin writer creates and edits title/color then clears color with single native dispatch and fixed non-target fields (72.3774ms)
+✔ strict inputs reject query body markers noncanonical IDs fields confirmations invalid Unicode colors and bytes (45.8032ms)
+✔ read role archive closed Project and unknown or disabled current Project unit fail before any write (61.0049ms)
+✔ column list needs strict UTF8 JSON arrays and valid unique Project-bound metadata; errors never become empty (113.4696ms)
+✔ full twenty-column snapshot reads terminal empty page and capacity twenty prevents creating a twenty-first (15.3778ms)
+✔ stale revision no-op duplicate title and absent foreign column IDs all reject without dispatch (26.8872ms)
+✔ late predispatch mutation downgrade logout and unit changes block writes (98.685ms)
+✔ any dispatched native failure timeout or malformed response yields unknown503 and exactly one attempt (143.1775ms)
+✔ applied edits followed by non-target/default/order/config/closed/read fault or revocation remain uncertain without compensation (176.63ms)
+✔ creation rejects response old ID foreign Project unexpected default and late catalog changes without retries (85.7833ms)
+✔ actor token exact grant and audit revalidation do not hide unknown applied writes (58.6643ms)
+✔ Origin CSRF anonymous maintenance and empty HEAD behavior preserve global HTTP guards (28.943ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1995.0595

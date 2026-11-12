@@ -1,0 +1,38 @@
+{
+  "red": {
+    "log": "columns-red.log",
+    "tests": 14,
+    "failed": 14,
+    "reason": "New Project column management routes/module absent."
+  },
+  "firstImplementation": {
+    "log": "columns-1.log",
+    "passed": 13,
+    "failed": 1,
+    "green": "columns-2.log",
+    "reason": "In-place token/profile mutation during column scan changed nested Project revision before outer actor check, returning409 instead of401. Reordered existing outer authorization before revision comparison; no write dispatched, exact grant failures still403."
+  },
+  "nativeFirst": {
+    "log": "native-1.log",
+    "completed": false,
+    "reason": "Fixture incorrectly required entire nested Issue Project object unchanged after deliberate Project close/reopen. Native nested Project.updated_at correctly changed; assert existing card identity/number/title/state binding, not full unrelated timestamp. Original failure and partial observations retained; product logic not relaxed."
+  },
+  "nativeSecond": {
+    "log": "native-2.log",
+    "completed": true,
+    "reason": "Recorded native first column default:false even on none template, explicit empty color omitted in response, wrong If-Match200, duplicate title201, cross-Project404, closed/disabled403, archive423, actual revocation404. Frozen final verifier adds accessible-other-repo foreign Project/column404."
+  },
+  "oauthFirst": {
+    "log": "oauth-1.log",
+    "completed": true,
+    "reason": "Four real groups including two creates/two edits, native card/config/non-target-column/refs preservation, actual ID-only SQLite audit. Frozen final new instance authoritative."
+  },
+  "mobile": {
+    "file": "project-columns-existing-mobile.png",
+    "observed": "Existing375px workspace project card loaded, no horizontal overflow; no new column UI acceptance."
+  },
+  "concurrency": "No native CAS. Metadata snapshot does not bind cards/creator/timestamps or guarantee global Project membership. Preflight cannot prevent concurrent overwrite/duplicate/capacity race. Any dispatched failure uncertain503; no replay/compensation/delete/title-based claim/persistent operation receipt.",
+  "limits": "Management snapshot at most12 fixed JSON GET; create/update at most36 plus1 write, in addition to identity/repository checks. No overall deadline/cancellation/rate/concurrency/production capacity guarantee.",
+  "projection": "Creates native default:false columns and edits only title/color; preserves observed default/sorting/non-target columns and Project config. No deletion/reorder/default switching/card/binding write/new UI or full F09/B completion.",
+  "scopeReconciliation": "Added current F01-F27 evidence-linked matrix; obsolete read-only-era tables marked historical, current full-plan rows synchronized. Not a fresh acceptance of every historical module and not a comparable-granularity remaining-task total."
+}

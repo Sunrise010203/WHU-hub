@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-12 Projects 列元数据管理补充（待签收）
+
+- **A：** [列管理快照/POST/PATCH契约](backend-project-columns.md)，类型`shared/projects.ts`。只管理open Project的title/color，当前非归档write无需admin；color仅六位hex或空，空看板首列仍default:false。没有删除/排序/默认切换/卡片写控件或新UI；纯文本及安全颜色渲染。显式revision/confirm/nonAtomic，409刷新核对，503停止操作，仅在仍获授权时只读人工核对，不按同名认领/重试/删除补偿，新revision不证明前次没执行。旧375px工作台兼容不当新控件验收。
+- **C：** `WEB_PROJECT_COLUMNS_ENABLED=false`依赖read但不启Project write，原精确四scope不变。复核完整20列/两窗口、Project配置及列投影绑定、最终授权/ID-only审计/任何派发后失败未知503。原生错If-Match200/同名201，最后检查后仍有覆盖、创建同名/容量竞态，无CAS/持久幂等；卡片/creator/时间不属于管理revision快照。管理最多12固定JSON GET，创建/编辑36加1写，另有身份仓库检查，整体deadline/取消/并发/限流/容量独立签收。关闭开关不撤销已执行操作。
+- **B：** [本批证据](evidence/2026-11-12-project-columns.md)含14专项/936服务、原生4/真OAuth4组、2 created＋2 updated实际审计、真实卡片/其它列/config/refs保留、206浏览器/7课程及709旧证据保全。删除/列排序/默认切换/卡片与绑定、字段/筛选/迭代/路线图/自动化和F09/全B继续保留。最新跨域分工见[核对表](backend-b-current-status.md)，不是所有缺口转交A/C；学校SSO排除，不代签、不推送部署或自动向其它聊天派任务。
+
 ## 2026-11-12 Projects 可逆元数据管理补充（待签收）
 
 - **A：** [管理快照与POST/PATCH契约](backend-projects-management.md)，类型`shared/projects.ts`。当前非归档write可管理，无需admin；必须明确confirm/nonAtomic和当前revision，关闭/重开分别提示。新管理UI尚未实施，标题/描述当纯文本，切换身份/退出清缓存。409重新读取核对；503停止写入，仅在仍获授权时人工只读核对，不能自动重发、按同名认领未知创建、删除或反向操作补偿。新revision不证明前次未执行，不以旧375px工作台兼容代替控件验收。
