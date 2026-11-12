@@ -1,0 +1,18 @@
+✔ social lists are independently off by default and strictly depend on social read, not writes (283.0558ms)
+✔ both own relation directions expose exact minimal public projection with three windows and two profile passes (14.4349ms)
+✔ native20/1/0 windows preserve order and hasMore from native size, not visible result length (24.7352ms)
+✔ known nonpublic/nonordinary/self and actual profile404 are omitted without counts reasons or refill (76.5952ms)
+✔ strict page/query/GET-HEAD body and anonymous boundaries dispatch no relation reads (13.5914ms)
+✔ malformed oversized or duplicate native windows fail whole response, never truncate/filter damage (89.4104ms)
+✔ current public profile must match stable id/login and valid UTF8 bounded text (63.965ms)
+✔ 403/redirect/429/500/network on any profile are fatal, never treated as known omission (50.2413ms)
+✔ window order/membership/profile/privacy changes between observations discard all results (66.6683ms)
+✔ late actor change and local logout discard private relation windows; success HEAD is empty (19.0976ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1419.9844

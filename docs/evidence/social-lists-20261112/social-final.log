@@ -1,0 +1,38 @@
+✔ social lists are independently off by default and strictly depend on social read, not writes (308.1921ms)
+✔ both own relation directions expose exact minimal public projection with three windows and two profile passes (21.6389ms)
+✔ native20/1/0 windows preserve order and hasMore from native size, not visible result length (20.8613ms)
+✔ known nonpublic/nonordinary/self and actual profile404 are omitted without counts reasons or refill (85.4943ms)
+✔ strict page/query/GET-HEAD body and anonymous boundaries dispatch no relation reads (14.0231ms)
+✔ malformed oversized or duplicate native windows fail whole response, never truncate/filter damage (98.4046ms)
+✔ current public profile must match stable id/login and valid UTF8 bounded text (67.2028ms)
+✔ 403/redirect/429/500/network on any profile are fatal, never treated as known omission (52.6631ms)
+✔ window order/membership/profile/privacy changes between observations discard all results (82.3267ms)
+✔ late actor change and local logout discard private relation windows; success HEAD is empty (21.218ms)
+✔ social is off by default, read does not enable write, flags are strict and dependent (319.4166ms)
+✔ read-only repository member may star and unstar an archived repository without repository writes (22.3743ms)
+✔ minimal public personal profile is canonical, excludes all extra fields and does not reject privacy-redacted active=false (15.1704ms)
+✔ following and unfollowing is actor-only with narrow PUT/DELETE (14.6334ms)
+✔ nonpublic, organization and bot targets are hidden; private self profile allowed but self following denied (15.0143ms)
+✔ inputs require all confirmations and scalar target state; stale and no-op requests never dispatch (24.6542ms)
+✔ HTTP query/body/HEAD/path/authentication/CSRF/size boundaries do not dispatch (17.3648ms)
+✔ maintenance denies relationship writes but permits reads (14.9977ms)
+✔ relationship GET accepts only native 204 and actual404, never hidden403, 200 or malformed bodies (127.5095ms)
+✔ malformed, mismatched or excessive target fields fail closed without echoing sensitive data (73.6962ms)
+✔ profile double observation rejects target identity, description, visibility and session changes (53.8572ms)
+✔ star revision binds actor, repository identity, visibility and relationship; revoked repository never leaks state (82.295ms)
+✔ double prechecks reject late relationship or target changes before dispatch (62.7094ms)
+✔ every post-dispatch error is uncertain with exactly one write and no retry or compensation (201.7685ms)
+✔ only exact supported grants can read or change social relationships (17.3474ms)
+✔ service scope validation rejects missing, duplicate and overbroad grants without calling upstream (0.2836ms)
+✔ relationship revision rejects target identity replacement or changed projected profile (28.0288ms)
+✔ following revision is bound to the immutable actor and credential (8.0796ms)
+✔ context detects token replacement and session logout during a target read (9.4708ms)
+✔ social audits contain only numeric IDs and operation; failed audit never claims definite success (39.5862ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1858.9491

@@ -41,4 +41,6 @@
 
 Gitea28.2.0实测：read成员可Star/取消（含归档）；重复PUT204，错误If-Match仍204。撤权后原生关系GET/DELETE404，重新授予read可看到保留的Star。关注自己原生204，limited/private关注原生也204；门户主动收紧。limited资料对已登录他人200，private404。`PATCH /user/settings`接受但忽略visibility，测试通过原生用户设置UI准备隐私夹具，产品不开放visibility写入。
 
-没有Star/关注列表、完整个人主页、贡献图、活动/私有活动过滤、推荐发现、计数、组织关注、批量或自动关注；未实现非作者签收或生产启用。API作者验证和既有页面兼容不等于新社交UI验收。原始报告见[本轮回执](evidence/2026-11-12-b-social-foundation.md)。
+本基础批次未包含Star/关注列表、完整个人主页、贡献图、活动/私有活动过滤、推荐发现、计数、组织关注、批量或自动关注；未实现非作者签收或生产启用。API作者验证和既有页面兼容不等于新社交UI验收。原始报告见[本轮回执](evidence/2026-11-12-b-social-foundation.md)。
+
+后续[本人双向关系窗口](backend-social-lists.md)独立补充following/followers只读清单，不提供他人关系或精确计数。该批已关注夹具的private资料仍200，证明上文private404只是基础夹具观察，并非原生通用隐私保证；门户始终主动拒绝向他人投影非公开资料。
