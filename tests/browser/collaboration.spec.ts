@@ -57,7 +57,7 @@ test('Issue Markdown, comment, close and reopen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /检查校园检索/ })).toBeVisible();
   await page.getByLabel('评论内容', { exact: true }).fill('已复现，**准备处理**');
   await page.getByRole('button', { name: '发表评论' }).click();
-  await expect(page.locator('.collab-comments strong')).toHaveText('准备处理');
+  await expect(page.locator('.collab-comments .collab-markdown strong')).toHaveText('准备处理');
   await page.getByRole('button', { name: '关闭 Issue', exact: true }).click();
   await expect(page.getByText('已关闭', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '重新打开 Issue', exact: true }).click();

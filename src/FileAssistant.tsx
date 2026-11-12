@@ -50,7 +50,7 @@ export default function FileAssistant({ repoId, repoName, commit, currentPath, m
       <div className="ai-context"><span>项目范围</span><code>{repoName}</code><code title={commit}>@{commit.slice(0, 8)}</code>{currentPath && <><span>阅读位置</span><code>{currentPath}</code></>}</div>
       {status.isPending && <p role="status" className="ai-note">正在检查模型配置…</p>}
       {status.error && <p role="alert" className="inline-error">无法读取 AI 配置，请重试。 <button className="text-link" onClick={() => status.refetch()}>重试配置</button></p>}
-      {status.data && !status.data.configured && <div className="ai-unavailable"><strong>AI 助手尚未配置</strong><p>请管理员按运行说明设置 AI_BASE_URL、AI_MODEL 和 AI_API_KEY 后重启服务。当前不会发送代码或生成示例回答。</p></div>}
+      {status.data && !status.data.configured && <div className="ai-unavailable"><strong>当前环境未启用 AI 问答</strong><p>如需使用，请联系环境维护者。当前不会发送代码或生成回答。</p></div>}
       {status.data?.configured && <p className="ai-provider">模型服务 <strong>{status.data.providerOrigin}</strong><span>{status.data.model}</span></p>}
       {turns.length > 0 && <ol className="ai-turns" aria-label="当前项目问答">{turns.map((turn, index) => <li key={index}><p className="ai-question"><strong>你的问题</strong>{turn.question}</p><div className="ai-answer"><AssistantMarkdown>{turn.answer}</AssistantMarkdown></div>
         <details className="ai-sources"><summary>参考片段 · {turn.sources.length} 个文件</summary><p>以下代码片段已提供给模型，不代表模型每条结论都已验证。</p><ul>{turn.sources.map(source => <li key={`${source.path}:${source.startLine}`}><Link to={`/repo/${repoId}?${new URLSearchParams({ ref: commit, path: source.path })}#L${source.startLine}`} onClick={() => { if (window.matchMedia('(max-width: 1199px)').matches) setOpen(false); }}>{source.path}:L{source.startLine}-L{source.endLine}</Link></li>)}</ul>

@@ -11,6 +11,7 @@
 .next-step-dialog footer label, .next-step-preference label { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.7; cursor: pointer; }
 .next-step-dialog input, .next-step-preference input { flex-shrink: 0; width: 16px; height: 16px; margin: 2px 0 0; accent-color: #115740; }
 .next-step-dialog small { display: block; margin-top: 12px; font-size: 11px; color: #637183; line-height: 1.7; }
+.next-step-saved { margin:10px 0 0; min-height:22px; font-size:12px; color:var(--ink-526071,#526071); }
 .next-step-preference { padding: 12px; }
 .next-step-preference p { font-size: 11px; margin-top: 8px; }
 .next-step-preference small { display: block; margin-top: 7px; font-size: 11px; line-height: 1.7; color: #637183; }

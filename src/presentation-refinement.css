@@ -1,0 +1,41 @@
+/* Typography and receipts share the existing light/dark operating surfaces. */
+.app-layout .repository-card .repository-title-link { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.app-layout .repository-card .repository-owner { font-size: 12px; line-height: 1.4; font-weight: 400; color: var(--ui-muted); overflow-wrap: anywhere; }
+.app-layout .repository-card .repository-name { font-size: 16px; line-height: 1.5; font-weight: 600; color: var(--ui-text); overflow-wrap: anywhere; }
+.app-layout .repository-card .repository-card-activity { flex-wrap: wrap; gap: 10px; }
+.app-layout .repository-card .repository-quick-actions { margin-left: auto; }
+.app-layout .repository-card .restricted-members { display: inline-flex; align-items: center; gap: 5px; min-height: 27px; padding: 3px 6px; border: 1px solid var(--ui-edge); border-radius: 5px; background: var(--ui-soft); color: var(--ui-muted); font-size: 12px; line-height: 1.4; }
+.app-layout .repository-card .review-idle { color: var(--ui-muted); }
+.app-layout .repository-card .review-idle:hover { color: var(--ui-accent); text-decoration: underline; }
+
+.app-layout .workspace-options > .settings-panel { width: min(340px, calc(100vw - 32px)); min-width: 0; padding: 4px 16px; }
+.settings-panel .settings-section { padding: 15px 0; border-bottom: 1px solid var(--ui-edge); }
+.settings-panel .settings-section h3 { margin: 0 0 12px; color: var(--ui-text); font-size: 13px; line-height: 1.5; }
+.settings-panel .settings-section > p { margin: 0 0 10px; color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
+.app-layout .settings-panel .workspace-setting { padding: 0 0 10px; border: 0; }
+.settings-panel .motion-preference { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.7; cursor: pointer; }
+.motion-preference input { flex-shrink: 0; margin: 4px 0 0; width: 16px; height: 16px; accent-color: var(--ui-accent); }
+.motion-preference small { display: block; margin-top: 3px; color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
+.settings-panel .settings-section .next-step-preference { padding: 0; border: 0; }
+.app-layout .settings-panel .settings-section .button { display: inline-flex; width: auto; padding: 0 10px; text-align: center; }
+.app-layout .settings-panel .settings-help-link { display: inline-flex; width: auto; margin-left: 12px; padding: 6px 0; color: var(--ui-muted); font-size: 12px; }
+.settings-links { display: flex; flex-wrap: wrap; gap: 16px; padding: 10px 0; }
+.app-layout .settings-links a { display: inline-flex; width: auto; padding: 6px 0; color: var(--ui-muted); font-size: 12px; }
+.app-layout .settings-links a:hover, .app-layout .settings-help-link:hover { color: var(--ui-accent); text-decoration: underline; background: transparent; }
+
+.result-summary { display: grid; gap: 10px; margin: 18px 0; padding: 14px 16px; border: 1px solid var(--ui-edge); border-radius: 8px; background: var(--ui-soft); }
+.result-summary > div { display: grid; grid-template-columns: minmax(88px, .8fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
+.result-summary dt { color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
+.result-summary dd { margin: 0; color: var(--ui-text); font-size: 13px; line-height: 1.7; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.result-summary dd code { font-family: Consolas, "SFMono-Regular", monospace; font-size: 12px; }
+.upload-review .result-summary { margin-bottom: 20px; }
+
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+:root[data-motion="reduce"] .sliding-selection.workspace-glass[data-lg-renderer] > .lg__surface { visibility: hidden; }
+:root[data-motion="reduce"] .sliding-selection.workspace-glass[data-lg-renderer]::before { visibility: visible; }
+@media (max-width: 740px) {
+  .app-layout .workspace-options > .settings-panel { width: min(300px, calc(100vw - 32px)); }
+}

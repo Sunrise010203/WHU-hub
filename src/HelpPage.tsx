@@ -1,33 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import type { MeResponse, RepoPage } from '../shared/contracts';
-import { API, request } from './api';
-import { useDisplayMode } from './DisplayMode';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Search } from 'lucide-react';
+import type { MeResponse } from '../shared/contracts';
+import FirstUploadGuide from './FirstUploadGuide';
+import HelpTopicPicker from './HelpTopicPicker';
+import { helpGroups, helpTopics, helpVersion, searchHelp } from './help-content';
 import './help.css';
-import { NextStepPreference } from './NextStep';
 
 export default function HelpPage({ me }: { me: MeResponse }) {
-  const { mode, setMode } = useDisplayMode(), [params] = useSearchParams();
-  const [selected, select] = useState(params.get('repo') || ''), [step, setStep] = useState(0);
-  const key = `luojia:guide-progress:${me.user!.id}`;
-  const [done, setDone] = useState<number[]>(() => { try { const data = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(data) ? data.filter(value => Number.isInteger(value) && value >= 0 && value < 4) : []; } catch { return []; } });
-  const repos = useQuery({ queryKey: ['repos', me.user!.id, 'guide'], queryFn: ({ signal }) => request<RepoPage>(`${API}/repos?scope=mine&page=1&limit=12`, signal) });
-  const options = repos.data?.items.filter(repo => repo.permissions.write && !repo.empty && !repo.archived) || [];
-  const current = options.find(repo => String(repo.id) === selected), target = current ? `/repo/${current.id}` : '/projects';
-  const steps = [
-    { title: '选择项目', action: '打开我的项目', to: '/projects', text: '打开你有写入权限的项目。还没有项目时，先创建一个，保持“成员可见”即可。', expected: '能看到项目名称，以及“上传代码”入口。' },
-    { title: '选择文件', action: '前往上传代码', to: current ? `${target}/upload` : '/projects', text: '点击“上传代码”，选择一个文本文件。可下载下面的 hello.py 作为第一次练习，不需要安装 Git。', expected: '上传面板列出 hello.py，文件路径和内容正确。' },
-    { title: '核对并提交', action: '前往上传面板', to: current ? `${target}/upload` : '/projects', text: mode === 'light' ? '填写一句修改说明，点击“核对文件差异”。检查新增与删除内容，勾选确认，再点“上传代码并提交审核”。平台会自动管理审核分支。' : '填写说明与独立新分支，核对文件差异并确认提交。保存成功后点“继续创建修改审核”，检查目标和来源分支，再提交 PR。', expected: me.mode === 'demo' ? '示例环境只能预览差异，真实提交按钮禁用。' : '看到“提交已完成”及查看审核或继续创建审核的入口。' },
-    { title: '找到审核记录', action: '打开修改审核', to: current ? `${target}/pulls` : '/projects', text: '打开修改审核，查看自己的文件差异，再邀请同伴阅读和评论。审核提交成功不代表已经合并，是否合并要看记录的状态。', expected: '找到自己的审核编号、修改内容和“进行中”状态。轻量模式再次上传，会追加到同一个未关闭的审核。' },
-  ];
-  const active = steps[step];
-  function mark() { const next = done.includes(step) ? done.filter(x => x !== step) : [...done, step]; setDone(next); try { localStorage.setItem(key, JSON.stringify(next)); } catch {} }
-  return <div className="task-guide"><header className="task-guide-heading"><h1>完成第一次上传与审核</h1><p>用一个示例文件走完流程。提交前，你始终可以核对修改。</p>{mode === 'professional' && <button className="button secondary" onClick={() => setMode('light')}>使用轻量模式跟随教程</button>}</header>
-    {me.mode === 'demo' && <p className="collab-notice">当前为示例环境，可练习选择文件和预览差异；创建真实提交与审核需要连接 Gitea。</p>}
-    <div className="guide-project"><label>练习项目（最近 12 个项目中的可写项目）<select value={current ? selected : ''} onChange={event => select(event.target.value)}><option value="">先选择一个项目</option>{options.map(repo => <option key={repo.id} value={repo.id}>{repo.owner}/{repo.name}</option>)}</select></label><Link className="button secondary" to="/projects/new">创建项目</Link><Link className="text-link" to="/projects">查看所有项目</Link></div>
-    {repos.error && <p role="alert">项目列表读取失败。<button className="text-link" onClick={() => repos.refetch()}>重新读取</button></p>}
-    <section className="guide-next-step-setting" aria-label="操作引导设置"><NextStepPreference /></section><div className="guide-task-layout"><nav className="guide-task-steps" aria-label="首次协作步骤">{steps.map((item, i) => <button key={item.title} aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}><span>{done.includes(i) ? '✓' : i + 1}</span>{item.title}</button>)}</nav><section className="guide-task-content" aria-live="polite"><h2>{step + 1}. {active.title}</h2><p>{active.text}</p><div className="guide-expected"><strong>完成后应看到</strong><p>{active.expected}</p></div><div className="guide-task-actions"><Link className="button primary" to={active.to}>{!current && step > 0 ? '先选择一个项目' : active.action}</Link>{step === 1 && <a className="button secondary" href="/samples/hello.py" download="hello.py">下载示例 hello.py</a>}</div><label className="guide-self-check"><input type="checkbox" checked={done.includes(step)} onChange={mark} />我已完成这一步</label><small>勾选仅记录你的学习进度，不代表服务器操作已完成。</small><div className="guide-pagination"><button className="button secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>上一步</button><button className="button secondary" disabled={step === 3} onClick={() => setStep(step + 1)}>下一步</button><span>已自查 {done.length}/4 步</span></div></section></div>
-    <section className="guide-recovery"><h2>遇到这些情况怎么办</h2><details><summary>提示版本已变化或文件冲突</summary><p>点击“读取最新版本并重新核对”。逐个选择保留现有版本或采用本次上传；需要保留双方内容时先手工编辑，再核对并重新确认。不要直接重复提交旧版本。</p></details><details><summary>上传结果待核对，或网络中断</summary><p>用“核对原目标状态”和审核列表检查原分支与提交。页面锁定重复写入时，不要另换分支重发，以免重复提交。</p></details><details><summary>没有上传权限，或文件不被支持</summary><p>联系项目负责人分配写入权限。网页上传仅支持小批量 UTF-8 文本；限制会在上传面板列出，大文件或二进制请使用原生协作空间与 Git。</p></details><details><summary>如何邀请同伴或使用专业 Git</summary><p>管理员在项目“更多 → 成员管理”添加成员；专业模式在顶部直接显示全部栏目。可分配只读、写入或管理员，课程作业保持成员可见。学校统一登录尚未接入，当前账号不等同于学校身份认证。</p><Link className="text-link" to={current?.permissions.admin ? `${target}/members` : '/projects'}>选择项目管理成员</Link></details><details><summary>原审核已关闭或合并</summary><p>未合并的已关闭自动审核需单独确认重新打开，再核对和上传。已合并后的新周期、已删除草稿分支恢复目前不支持自动处理，请使用专业模式独立新分支或原生协作空间。</p></details></section>
+  const [params, setParams] = useSearchParams(), topicId = params.get('topic') || 'quick-start', query = params.get('q') || '';
+  const topic = helpTopics.find(item => item.id === topicId), matches = searchHelp(query);
+  const heading = useRef<HTMLHeadingElement>(null), previous = useRef(topicId);
+  useEffect(() => { if (previous.current !== topicId && !query.trim()) heading.current?.focus(); previous.current = topicId; }, [topicId, query]);
+  const destination = (id: string) => {
+    const next = new URLSearchParams(); next.set('topic', id);
+    const repo = params.get('repo'); if (repo && /^\d+$/.test(repo)) next.set('repo', repo);
+    return `/help?${next}`;
+  };
+  const clearSearch = () => setParams(current => { const next = new URLSearchParams(current); next.delete('q'); return next; });
+  const prose = topic ? (<ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{ a: ({ href, children }) => href?.startsWith('/help?topic=') ? <Link to={destination(new URLSearchParams(href.split('?')[1]).get('topic') || 'quick-start')}>{children}</Link> : href?.startsWith('/') && !href.startsWith('//') ? <Link to={href}>{children}</Link> : <span>{children}</span>, table: ({ children }) => <div className="help-table-scroll" tabIndex={0} role="region" aria-label="帮助说明表格"><table>{children}</table></div> }}>{topic.body}</ReactMarkdown>) : null;
+  return <div className="help-center">
+    <header className="help-center-heading"><div><h1>帮助中心</h1><p>查操作步骤，或按提示排查问题。</p></div><small>适用 {helpVersion}</small></header>
+    <label className="help-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="搜索帮助" placeholder="搜索上传、权限、冲突、结果待核对…" value={query} onChange={event => { const value = event.target.value; setParams(current => { const next = new URLSearchParams(current); if (value) next.set('q', value); else next.delete('q'); return next; }, { replace: true }); }} /></label>
+    <p className="help-environment">{me.mode === 'demo' ? '当前：示例环境。上传只预览，真实 Git 提交与自动 PR 不开放。' : '当前：已连接代码服务。具体可用操作取决于环境配置与账号权限。'} <Link to={destination('environments')}>查看环境与功能限制</Link></p>
+    <div className="help-layout">
+      <nav className="help-catalog" aria-label="帮助主题目录"><p className="help-catalog-title">帮助目录</p>{helpGroups.map(group => <section key={group}><h2>{group}</h2>{helpTopics.filter(item => item.group === group).map(item => <Link key={item.id} to={destination(item.id)} aria-current={!query.trim() && topicId === item.id ? 'page' : undefined}>{item.title}</Link>)}</section>)}</nav>
+      <HelpTopicPicker value={topicId} choose={id => setParams(new URLSearchParams(destination(id).split('?')[1]))} />
+      <div className="help-main">
+        {query.trim() ? <section className="help-results" aria-labelledby="help-results-title"><h2 id="help-results-title">搜索结果</h2><p role="status">找到 {matches.length} 篇帮助</p>{matches.length ? <ul>{matches.map(item => <li key={item.id}><Link to={destination(item.id)}>{item.title}</Link><p>{item.body.replace(/[#*`\[\]<>]/g, '').slice(0, 120)}…</p></li>)}</ul> : <p>没有找到匹配内容。试试“权限”“冲突”或“结果未知”，也可从主题目录查找。</p>}<button className="text-link" onClick={clearSearch}>清空帮助搜索</button></section>
+        : topic ? <article className="help-article" aria-labelledby="help-topic-title"><header className="help-article-heading"><span>{topic.group}</span><h2 id="help-topic-title" ref={heading} tabIndex={-1}>{topic.title}</h2>{topic.id === 'quick-start' && <p>选定练习项目，按四步操作；每一步都可核对预期结果。</p>}</header><div className="help-prose">{topic.id === 'quick-start' ? <details className="help-quick-text"><summary>查看文字版步骤</summary>{prose}</details> : prose}</div>{topic.id === 'quick-start' && (me.user ? <FirstUploadGuide key={me.user.id} me={me} /> : <p className="help-environment">登录后可使用练习项目选择器与四步自查教程。<Link to="/">返回登录</Link></p>)}
+          <footer className="help-article-footer"><p>仍未解决？<Link to={destination('feedback')}>查看反馈需要提供的信息</Link></p><Link to={me.user ? '/projects' : '/'}>{me.user ? '返回我的项目' : '返回登录'}</Link></footer>
+        </article> : <section className="help-not-found"><h2 ref={heading} tabIndex={-1}>没有找到这个帮助主题</h2><p>链接可能已过期。使用搜索或返回首次上传教程。</p><Link to={destination('quick-start')}>打开首次上传教程</Link></section>}
+      </div>
+    </div>
   </div>;
 }

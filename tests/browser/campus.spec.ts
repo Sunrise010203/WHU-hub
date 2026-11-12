@@ -98,6 +98,7 @@ test('home AI: explicit simulated model, no project required, consent gates send
   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: { configured: true, providerOrigin: 'https://browser-simulation.example', model: 'simulated-test-only' } }));
   await page.route('**/api/portal/v1/assistant', route => { payload = route.request().postDataJSON(); return route.fulfill({ json: { answer: '## 网页入门\n\n从 HTML 开始。<script>alert(1)</script>' } }); });
   await login(page);
+  await page.locator('summary').filter({ hasText: /^AI 问答/ }).click();
   await expect(page.getByRole('heading', { name: '你好，今天想创造什么？' })).toBeVisible();
   await page.getByLabel('向 AI 提问', { exact: true }).fill('如何制作网页');
   await expect(page.getByRole('button', { name: '发送问题', exact: true })).toBeDisabled();

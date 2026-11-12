@@ -58,8 +58,11 @@
 .ai-backdrop { position: fixed; inset: 0; z-index: 49; background: rgb(18 35 27 / 35%); }
 @media (min-width: 1200px) {
   .ai-assistant { width: var(--assistant-width, 380px); }
-  .app-layout:has(.ai-assistant) .main-shell { margin-right: var(--assistant-width, 380px); }
+  .app-layout:has(.ai-assistant[role="complementary"]) .main-shell { margin-right: var(--assistant-width, 380px); }
 }
+.ai-assistant[role="dialog"] { width: min(460px, 100vw); box-shadow: -8px 0 30px rgb(18 35 27 / 12%); }
+.ai-reading-space { padding: 8px 16px; border-bottom: 1px solid var(--edge-dce5d8, #dce5d8); }
+.ai-reading-space p { margin: 4px 0 0; font-size: 12px; }
 .assistant-resize-handle { position: absolute; inset: 0 auto 0 -5px; width: 9px; z-index: 1; }
 .assistant-resize-handle::before { content: ''; position: absolute; top: 50%; left: 3px; width: 2px; height: 40px; border-radius: 2px; background: var(--surface-aebfb7, #aebfb7); }
 @media (max-width: 1199px) { .ai-assistant { box-shadow: -8px 0 30px rgb(18 35 27 / 12%); } }

@@ -84,7 +84,7 @@ test('dark upload header is opaque dark and Diff keeps distinct add/remove surfa
 
 test('tutorial offers project actions, downloadable sample and explicitly self-reported progress', async ({ page }) => {
   await page.goto('/help');
-  await expect(page.getByRole('heading', { name: '完成第一次上传与审核' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '第一次上传与审核' })).toBeVisible();
   const select = page.getByLabel('练习项目', { exact: false });
   const value = await select.locator('option').nth(1).getAttribute('value');
   await select.selectOption(value!);
@@ -108,6 +108,6 @@ test('375/390px modes and appearance stay within viewport without moving mode bu
     expect(Math.abs(before!.x - after!.x)).toBeLessThan(1); expect(Math.abs(before!.y - after!.y)).toBeLessThan(1);
     await page.goto('/help');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await expect(page.getByRole('heading', { name: '完成第一次上传与审核' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '第一次上传与审核' })).toBeVisible();
   }
 });

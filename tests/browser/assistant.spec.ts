@@ -43,7 +43,7 @@ test('unconfigured file assistant explains setup and never sends a question', as
   let calls = 0;
   await page.route('**/api/portal/v1/repos/*/assistant', route => { calls++; return route.fulfill({ status: 503, json: {} }); });
   await openFile(page, false);
-  await expect(page.getByText('AI 助手尚未配置', { exact: true })).toBeVisible();
+  await expect(page.getByText('当前环境未启用 AI 问答', { exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toBeDisabled();
   await expect(send(page)).toBeDisabled();
   expect(calls).toBe(0);
@@ -169,7 +169,7 @@ test('assistant is opt-in and docks to the page right without covering desktop c
   await page.setViewportSize({ width: 1200, height: 900 });
   await trigger.click();
   await settlePanel(page);
-  await expect(panel).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'AI 项目助手', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   await page.getByRole('button', { name: '关闭 AI 项目助手', exact: true }).click();
   await page.getByRole('link', { name: '我的项目', exact: true }).click();
@@ -177,6 +177,7 @@ test('assistant is opt-in and docks to the page right without covering desktop c
 });
 
 test('AI panel resizes with the pointer, remembers width and keeps the editor usable', async ({ page }) => {
+  await page.setViewportSize({ width: 1700, height: 1000 });
   await openFile(page);
   const input = page.getByRole('textbox', { name: '向 AI 提问' });
   await input.fill('调整面板时保留这个问题');
@@ -197,8 +198,14 @@ test('AI panel resizes with the pointer, remembers width and keeps the editor us
   expect(panelBounds.width).toBe(520);
   expect(mainBounds.x + mainBounds.width).toBeLessThanOrEqual(panelBounds.x + 1);
   await page.setViewportSize({ width: 1200, height: 1000 });
-  await expect(handle).toHaveAttribute('aria-valuenow', '320');
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(page.getByRole('dialog', { name: 'AI 项目助手', exact: true })).toBeVisible();
+  await expect(handle).toHaveCount(0);
+  await page.getByRole('button', { name: '收起文件目录，扩大代码区', exact: true }).click();
+  await expect(page.locator('.file-tree')).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'AI 项目助手', exact: true })).toBeVisible();
+  expect(await page.locator('.code-main').evaluate(e => e.clientWidth)).toBeGreaterThanOrEqual(420);
+  expect(await page.evaluate(() => localStorage.getItem('luojia:assistant-width'))).toBe('520');
+  await page.setViewportSize({ width: 1700, height: 1000 });
   await expect(handle).toHaveAttribute('aria-valuenow', '520');
   await page.reload();
   await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
@@ -231,6 +238,23 @@ test('closing and reopening preserves this file conversation but Escape closes t
   await page.keyboard.press('Escape');
   await expect(page.locator('.ai-assistant')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '打开 AI 项目助手', exact: true })).toBeFocused();
+});
+
+test('wide saved panels use an overlay before squeezing code; collapsing tree restores room without losing preferences', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('luojia:sidebar-width', '320');
+    localStorage.setItem('luojia:tree-width', '480');
+    localStorage.setItem('luojia:assistant-width', '520');
+  });
+  await openFile(page, false);
+  await expect(page.getByRole('dialog', { name: 'AI 项目助手', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '收起文件目录，扩大代码区', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'AI 项目助手', exact: true })).toBeVisible();
+  expect(await page.locator('.code-main').evaluate(e => e.clientWidth)).toBeGreaterThanOrEqual(420);
+  expect(await page.evaluate(() => localStorage.getItem('luojia:tree-width'))).toBe('480');
+  expect(await page.evaluate(() => localStorage.getItem('luojia:assistant-width'))).toBe('520');
+  const breadcrumb = page.locator('.breadcrumb-site');
+  expect((await breadcrumb.boundingBox())!.height).toBeLessThan(30);
 });
 
 test('mobile drawer traps focus, closes and restores the underlying page', async ({ page }) => {

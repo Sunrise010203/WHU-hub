@@ -50,8 +50,8 @@ test('opt-out persists per account and can be re-enabled without replaying past 
 test('professional mode retains direct creation flow; tutorial also exposes guidance preference', async ({ page }) => {
   await login(page); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
   await create(page); await expect(page.getByRole('dialog', { name: '项目已创建' })).toHaveCount(0);
-  await page.goto('/help'); const toggle = page.getByRole('checkbox', { name: '操作完成后显示下一步引导', exact: true });
-  await expect(toggle).toBeChecked(); await toggle.uncheck(); await page.reload(); await expect(toggle).not.toBeChecked();
+  await page.goto('/help'); await page.locator('.guide-preferences summary').click(); const toggle = page.getByRole('checkbox', { name: '操作完成后显示下一步引导', exact: true });
+  await expect(toggle).toBeChecked(); await toggle.uncheck(); await page.reload(); await page.locator('.guide-preferences summary').click(); await expect(toggle).not.toBeChecked();
 });
 
 test('375px dark guide fits, primary action replaces the prompt with upload instead of stacking dialogs', async ({ page }) => {

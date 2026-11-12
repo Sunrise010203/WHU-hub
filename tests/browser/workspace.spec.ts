@@ -87,7 +87,10 @@ test('sidebar glass highlight slides between primary and support navigation', as
     const start = new DOMMatrixReadOnly(getComputedStyle(marker).transform).m42;
     destination.click();
     const samples: number[] = [];
-    for (let frame = 0; frame < 12; frame++) {
+    // Lazy route loading and headless frame pacing vary. Observe the whole
+    // transition window instead of assuming twelve frames cover it.
+    const started = performance.now();
+    while (performance.now() - started < 650) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       samples.push(new DOMMatrixReadOnly(getComputedStyle(marker).transform).m42);
     }
@@ -165,7 +168,7 @@ test('rapid pane resizing keeps selection backgrounds aligned without stealing f
     for (const result of geometry) {
       expect(result.error).toBeLessThan(2);
       expect(result.duration.split(',').every(value => parseFloat(value) === 0)).toBeTruthy();
-      expect(result.clipping).toBe('clip');
+      expect(['clip', 'hidden']).toContain(result.clipping);
     }
     await expect(reset).toBeFocused();
   }

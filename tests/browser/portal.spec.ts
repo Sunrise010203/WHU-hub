@@ -24,7 +24,7 @@ test('explicit demo login, usable home, create entry and logout', async ({ page 
   await page.screenshot({ path: `${screenshots}/02-workbench.png`, fullPage: true });
   await page.getByRole('link', { name: '创建项目', exact: true }).click();
   await expect(page.getByRole('heading', { name: '创建项目', exact: true })).toBeVisible();
-  await expect(page.getByLabel('可见范围')).toHaveValue('private');
+  await expect(page.getByRole('radio', { name: '成员可见', exact: true })).toBeChecked();
   await page.getByRole('link', { name: '取消', exact: true }).click();
   await page.getByRole('button', { name: '退出登录' }).click();
   await expect(page.getByRole('button', { name: '进入示例工作台' })).toBeVisible();
@@ -54,7 +54,7 @@ test('empty project list offers a clear first-project action', async ({ page }) 
   await page.goto('/projects');
   await page.getByRole('link', { name: '创建第一个项目', exact: true }).click();
   await expect(page.getByRole('heading', { name: '创建项目', exact: true })).toBeVisible();
-  await expect(page.getByLabel('可见范围')).toHaveValue('private');
+  await expect(page.getByRole('radio', { name: '成员可见', exact: true })).toBeChecked();
 });
 
 for (const canWrite of [true, false]) {
@@ -140,7 +140,7 @@ test('Unicode and space filenames, binary download state', async ({ page }) => {
 });
 test('logout changes identity and clears cached private data', async ({ page }) => {
   await login(page); await page.goto('/repo/3');
-  await expect(page.getByRole('heading', { name: 'my-research-notes' })).toBeVisible();
+  await expect(page.locator('.repository-heading').getByRole('heading', { name: 'my-research-notes', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '退出登录' }).click();
   await page.getByRole('button', { name: '陈同学', exact: true }).click();
   await page.goto('/repo/3');

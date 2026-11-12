@@ -62,13 +62,14 @@ test('mode preference is isolated by account and sample upload stays explicit', 
 });
 
 test('aggregate cards respect member rights and recover from failed reads without false zeros', async ({ page }) => {
+  await page.goto('/projects');
   await page.getByRole('radio', { name: '轻量模式' }).click();
   await expect(page.locator('.restricted-members').first()).toBeVisible();
   await page.route('**/api/portal/v1/workspace/repos?*', route => route.fulfill({ status: 503, json: { error: { message: '模拟聚合读取失败' } } }));
   await page.reload(); await expect(page.getByRole('button', { name: '重新尝试' }).first()).toBeVisible(); await expect(page.locator('.repository-card')).toHaveCount(0);
   await page.unroute('**/api/portal/v1/workspace/repos?*'); await page.getByRole('button', { name: '重新尝试' }).first().click();
   await expect(page.locator('.repository-card')).not.toHaveCount(0);
-  await page.locator('.repository-card').first().getByRole('link', { name: '查看审核', exact: true }).click(); await expect(page).toHaveURL(/\/pulls$/);
+  await page.locator('.repository-card').first().getByRole('link', { name: '修改审核', exact: true }).click(); await expect(page).toHaveURL(/\/pulls$/);
 });
 
 test('mobile modes and terminology are reachable without overflow', async ({ page }) => {

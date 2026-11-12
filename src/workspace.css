@@ -1,5 +1,18 @@
 :root { --workspace-gutter: clamp(24px, 2.4vw, 52px); }
 
+/* Navigation may scroll; identity and logout remain in the visible viewport. */
+.app-layout .sidebar { overflow: hidden; padding-top: 22px; }
+.sidebar > .brand, .sidebar > .sidebar-campus { flex-shrink: 0; }
+.app-layout .sidebar-campus { margin-block: 12px 20px; }
+.app-layout .sidebar-navigation { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; overscroll-behavior: contain; padding-bottom: 6px; }
+.app-layout .sidebar-bottom { flex-shrink: 0; margin-top: 0; padding-top: 10px; }
+.app-layout .sidebar .nav-item { min-height: 38px; padding-block: 8px; }
+.app-layout .sidebar .sidebar-divider { margin-block: 14px; }
+.app-layout .sidebar-quote { height: 100px; }
+.app-layout .sidebar .user-row { padding-block: 12px; }
+@media (max-height: 850px) { .app-layout .sidebar-quote { height: 44px; } .app-layout .sidebar-quote img { display: none; } }
+@media (max-height: 620px) { .app-layout .sidebar-quote { display: none; } }
+
 .selection-track, .sidebar-navigation, .project-tabs { position: relative; isolation: isolate; overflow: clip; }
 .sliding-selection {
   position: absolute;
@@ -45,6 +58,10 @@
 .sidebar-resize-handle::before { content: ''; position: absolute; top: 50%; left: 3px; width: 2px; height: 40px; border-radius: 2px; background: var(--surface-c3d5c8, #c3d5c8); }
 .tree-resize-handle { position: relative; width: 9px; background: var(--surface-f6f9f6, #f6f9f6); border-inline: 1px solid var(--edge-e2e9e3, #e2e9e3); }
 .tree-resize-handle::before { content: ''; position: absolute; top: 45%; left: 3px; height: 38px; width: 2px; border-radius: 2px; background: var(--surface-b4c9ba, #b4c9ba); }
+.app-layout .resize-handle::before { content:''; position:absolute; top:calc(50% - 13px); left:3px; width:3px; height:26px; border-radius:2px; background:repeating-linear-gradient(to bottom,var(--ink-637183,#637183) 0 3px,transparent 3px 8px); opacity:.7; }
+.resize-hint { display:none; pointer-events:none; position:absolute; top:calc(50% - 12px); left:12px; z-index:2; padding:5px 8px; border-radius:5px; background:var(--surface-ffffff,#fff); color:var(--ink-243141,#243141); box-shadow:0 3px 12px #001c3426; border:1px solid var(--edge-dfe5eb,#dfe5eb); font-size:11px; white-space:nowrap; }
+.resize-handle:hover .resize-hint, .resize-handle:focus-visible .resize-hint { display:block; }
+.layout-guidance { margin:0; padding:6px 0; max-width:24ch; font-size:12px; line-height:1.7; color:var(--ink-637183,#637183); }
 .layout-reset { font-size: 12px; min-height: 32px; white-space: nowrap; }
 
 @media (min-width: 741px) {

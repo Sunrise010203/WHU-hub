@@ -67,3 +67,4 @@ function InvitationInbox({ me }: Props) {
       return <ConfirmedAction key={action} me={me} scope={`invite-${item.id}-${action}`} path={`/org-invitations/${item.id}/${action}`} input={{}} label={label} description={action === 'accept' ? '接受不立即授予权限；等待发起邀请的所有者核对团队角色后确认加入。' : action === 'apply' ? '使用你当前的组织所有者权限，把已接受邀请的账号加入原团队。' : '仅处理此邀请，不会自动重复加入请求。'} validate={v => invitation(v) && v.id === item.id && v.state === ({ accept: 'accepted', decline: 'declined', cancel: 'cancelled', apply: 'applied', reconcile: 'applied' })[action]} read={async () => { const value = await readJson('/org-invitations/' + item.id); if (!invitation(value) || value.id !== item.id) throw Error('邀请不可核验。'); return `原邀请状态：${states[value.state as OrganizationInvitation['state']]}。`; }} after={read.refresh} />;
     })}</li>)}</ul>{!read.data.items.length && <p>本页没有邀请。</p>}<AdminPages label="组织邀请" page={page} hasMore={read.data.hasMore} change={setPage} /></>}</section>;
 }
+

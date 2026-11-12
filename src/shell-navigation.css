@@ -1,0 +1,12 @@
+/* Global navigation can disappear completely; page-specific menus remain local. */
+.topbar-location { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.app-layout .sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 34px; height: 34px; border: 1px solid var(--edge-dfe5eb, #dfe5eb); border-radius: 6px; color: var(--ink-586574, #586574); background: var(--surface-ffffff, #fff); }
+.app-layout .sidebar-toggle:hover { color: var(--green); background: var(--surface-f1f5f2, #f1f5f2); }
+@media (min-width: 741px) {
+  .app-layout[data-sidebar-collapsed="true"] > .sidebar,
+  .app-layout[data-sidebar-collapsed="true"] > .sidebar-resize-handle { display: none; }
+  .app-layout[data-sidebar-collapsed="true"] > .main-shell { margin-left: 0; }
+}
+@media (max-width: 740px) {
+  .app-layout .topbar-location { display: none; }
+}

@@ -1,56 +1,69 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Clipboard, Code2, ExternalLink, File, FileCode2, Files, Folder, GitBranch, GitCommitHorizontal, GitPullRequest, Globe2, Home, LibraryBig, Link2, LoaderCircle, LockKeyhole, LogOut, Menu, Palette, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import type { FileResponse, MeResponse, RepoPage, Repository, RepositoryRef, TreeEntry, TreeResponse } from '../shared/contracts';
-import FileViewer from './FileViewer';
+const FileViewer = lazy(() => import('./FileViewer'));
 import RepositoryDownload from './RepositoryDownload';
 import { RepositoryVersionPicker } from './RepositoryRefs';
 import Workbench from './Workbench';
 import RepositorySearch, { useRepositoryQuery } from './RepositorySearch';
-import StarLeaderboard from './StarLeaderboard';
+const StarLeaderboard = lazy(() => import('./StarLeaderboard'));
 import { Bell, Trophy } from 'lucide-react';
-import Notifications from './Notifications';
-import OrganizationMemberships from './OrganizationMemberships';
-import ProjectTools from './ProjectTools';
+const Notifications = lazy(() => import('./Notifications'));
+const OrganizationMemberships = lazy(() => import('./OrganizationMemberships'));
+const ProjectTools = lazy(() => import('./ProjectTools'));
 import { ArchivedNotice } from './RepositoryArchive';
 import { RepositoryWatch } from './Subscriptions';
-import HomeAssistant from './HomeAssistant';
-import CampusPage from './Campus';
-import StaticSites from './StaticSites';
-import HelpPage from './HelpPage';
-import { AppearancePicker } from './Appearance';
+const HomeAssistant = lazy(() => import('./HomeAssistant'));
+const CampusPage = lazy(() => import('./Campus'));
+const StaticSites = lazy(() => import('./StaticSites'));
+const HelpPage = lazy(() => import('./HelpPage'));
+import { AppearancePicker, MotionPreference } from './Appearance';
+import './presentation-refinement.css';
 import { NextStepProvider, NextStepPreference } from './NextStep';
 import './simplified.css';
 import NativeAction from './NativeAction';
 import { DisplayModeProvider, ModeSwitcher, useDisplayMode } from './DisplayMode';
-import RepoCard from './RepositoryCard';
+import RepoCard, { Visibility } from './RepositoryCard';
 import FileAssistant from './FileAssistant';
-import { ResizeHandle, SlidingSelection, SIDEBAR_SIZE_KEY, TREE_SIZE_KEY, resetWorkspaceLayout, useElementWidth, usePanelWidth, useViewportWidth } from './Workspace';
+import { COLLAPSE_TREE_EVENT, ResizeHandle, SlidingSelection, SIDEBAR_SIZE_KEY, TREE_SIZE_KEY, resetWorkspaceLayout, useElementWidth, usePanelWidth, useSidebarCollapsed, useViewportWidth } from './Workspace';
+import './shell-navigation.css';
 import './reader.css';
 import { API, ApiFailure, request } from './api';
-import { CollaborationPage, CreateRepository, RepositoryNav } from './Collaboration';
+import { RepositoryNav } from './RepositoryNav';
+const CollaborationPage = lazy(() => import('./Collaboration').then(module => ({ default: module.CollaborationPage })));
+const CreateRepository = lazy(() => import('./Collaboration').then(module => ({ default: module.CreateRepository })));
+import { TRIAL_SITE } from './environment';
+import TrialCapabilities, { trialCapabilities } from './TrialCapabilities';
+import { PagePending } from './PagePending';
+import { clearUploadDrafts } from './upload-draft';
 
 const localGitea = (me: MeResponse) => me.mode === 'gitea' && /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(me.giteaUrl);
 function useMe() { return useQuery({ queryKey: ['me'], queryFn: ({ signal }) => request<MeResponse>(`${API}/me`, signal) }); }
 const sizeLabel = (size: number) => size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 
 function Brand({ small = false }: { small?: boolean }) { return <Link to="/" className={`brand ${small ? 'small' : ''}`} aria-label="珞珈代码首页"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none"><path d="m8 17 13-9 13 9M6 20h30M10 23v10m7-10v10m8-10v10m7-10v10M6 35h30M15 15v-3m12 3v-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M16 26 13 29l3 3m10-6 3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg></span><span><strong>珞珈代码<span className="brand-dot">.</span></strong><small>LUOJIA CODE</small></span></Link>; }
-function Tag({ visibility }: { visibility: Repository['visibility'] }) { return <span className={`visibility ${visibility}`} title={visibility === 'private' ? '仅项目成员能够读取' : '登录的校内用户能够读取'}>{visibility === 'private' ? <LockKeyhole size={11} /> : <Globe2 size={11} />}{visibility === 'private' ? '成员可见' : '全校可见'}</span>; }
+function Tag({ visibility }: { visibility: Repository['visibility'] }) { return <Visibility value={visibility} />; }
 function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) { const message = error instanceof Error ? error.message : '暂时无法读取内容。'; return <div className="state-card" role="alert"><ShieldCheck size={30} /><h3>{error instanceof ApiFailure && error.status === 404 ? '项目或内容不可访问' : '暂时无法加载'}</h3><p>{message}</p>{retry && <button className="button secondary" onClick={retry}>重新尝试</button>}<Link className="text-link" to="/projects">返回项目列表 <ArrowRight size={14} /></Link></div>; }
 function Loading({ text = '正在读取内容…' }: { text?: string }) { return <div className="loading" role="status"><LoaderCircle className="spin" size={20} />{text}</div>; }
 
 function WorkspaceOptions() {
-  const { mode } = useDisplayMode(), menu = useRef<HTMLDetailsElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => { const outside = (event: PointerEvent) => { if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false; }; document.addEventListener('pointerdown', outside); return () => document.removeEventListener('pointerdown', outside); }, []);
   const close = () => { if (menu.current) menu.current.open = false; };
-  return <details ref={menu} className="workspace-options" onKeyDown={event => { if (event.key === 'Escape') { close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置"><Settings2 size={17} /><span>界面设置</span></summary><div><div className="workspace-setting"><span>外观</span><AppearancePicker /></div>{mode === 'light' && <NextStepPreference />}<button type="button" onClick={() => { resetWorkspaceLayout(); close(); }}>恢复默认布局</button><Link to="/project-tools" onClick={close}>项目工具</Link><Link to="/help" onClick={close}>使用指南</Link><Link to="/design" onClick={close}>设计语言</Link></div></details>;
+  return <details ref={menu} className="workspace-options" onKeyDown={event => { if (event.key === 'Escape') { close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置"><Settings2 size={17} /><span>界面设置</span></summary><div className="workspace-glass settings-panel" data-glass-surface="popover">
+    <section className="settings-section" aria-labelledby="settings-appearance"><h3 id="settings-appearance">外观与动态效果</h3><div className="workspace-setting"><span>外观</span><AppearancePicker /></div><MotionPreference /></section>
+    <section className="settings-section" aria-labelledby="settings-guidance"><h3 id="settings-guidance">操作引导</h3><NextStepPreference /></section>
+    <section className="settings-section" aria-labelledby="settings-layout"><h3 id="settings-layout">工作区布局</h3><p>恢复导航、文件目录和 AI 面板的默认宽度。</p><button className="button secondary small" type="button" onClick={() => { resetWorkspaceLayout(); close(); }}>恢复默认布局</button><Link className="settings-help-link" to="/help?topic=modes" onClick={close}>布局调整说明</Link></section>
+    <nav className="settings-links" aria-label="工具与帮助"><Link to="/project-tools" onClick={close}>项目工具</Link><Link to="/help" onClick={close}>使用指南</Link><Link to="/design" onClick={close}>设计语言</Link></nav>
+  </div></details>;
 }
 function Empty({ title = '这里还没有项目', description = '创建一个项目，开始记录你的想法。', action }: { title?: string; description?: string; action?: ReactNode }) { return <div className="state-card"><Folder size={30} /><h3>{title}</h3><p>{description}</p>{action}</div>; }
 function Login({ me }: { me: MeResponse }) {
   const client = useQueryClient();
   const login = useMutation({ mutationFn: (login: string) => request('/auth/demo', undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ login }) }), onSuccess: async () => { client.removeQueries({ predicate: q => q.queryKey[0] !== 'me' }); await client.invalidateQueries({ queryKey: ['me'] }); } });
-  return <main className="login-page"><header className="login-header"><Brand /><AppearancePicker /><span className="environment-badge">{me.mode === 'demo' ? '示例环境 · 非正式服务' : localGitea(me) ? '本机协作测试 · 非正式服务' : '武汉大学师生代码协作平台'}</span></header><section className="login-layout"><div className="login-copy"><div className="eyebrow"><span /> 让知识相遇，让想法生长</div><h1>每一行代码，<br />都可以成为<br /><em>新的起点。</em></h1><p>在珞珈，共同探索代码的可能。<br />记录灵感，分享知识，让教学与科研在协作中向前。</p><div className="login-caption"><span className="caption-line" /> 求知 · 创造 · 共享</div></div><div className="login-card"><span className="section-kicker">WELCOME TO LUOJIA CODE</span><h2>从这里，开启协作</h2><p>属于武汉大学师生的代码空间。</p>{me.mode === 'demo' ? <><div className="demo-note"><Sparkles size={18} /><span>当前为示例环境，使用虚构项目与示例身份。学校统一登录尚未接入。</span></div><button className="button primary full-width" disabled={login.isPending} onClick={() => login.mutate('lin')}>{login.isPending ? <LoaderCircle className="spin" size={17} /> : <>进入示例工作台 <ArrowRight size={17} /></>}</button><div className="demo-accounts"><span>其他示例身份</span><button disabled={login.isPending} onClick={() => login.mutate('zhou')}>周老师</button><button disabled={login.isPending} onClick={() => login.mutate('chen')}>陈同学</button></div><p className="login-small">不同身份拥有不同项目权限，可用于验证成员可见与全校分享。</p></> : <><a className="button primary full-width" href="/auth/login">登录代码平台 <ArrowRight size={17} /></a><p className="login-small">通过代码服务授权访问。学校账号接入情况以学校正式配置为准。</p>{localGitea(me) && <div className="local-mode-note">这里可以创建并保存真实项目。请双击项目文件夹中的“查看本机测试账号.cmd”获取测试账号，再点击上方登录。学校统一登录尚未接入。</div>}</>}{login.error && <p role="alert" className="inline-error">{login.error.message}</p>}<div className="login-assurance"><LockKeyhole size={14} /><span>项目默认仅对成员开放</span></div></div></section><img className="login-landscape" src="/luojia-landscape.svg" alt="自创校园建筑与山水线描" /><footer className="login-footer">珞珈代码 <span>让创造在校园里发生</span><a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">学校视觉标识参考 <ArrowUpRight size={13} /></a></footer></main>;
+  return <main className="login-page"><header className="login-header"><Brand /><AppearancePicker /><span className="environment-badge">{me.mode === 'demo' ? '示例环境 · 非正式服务' : localGitea(me) ? '本机协作测试 · 非正式服务' : '武汉大学师生代码协作平台'}</span></header><section className="login-layout"><div className="login-copy"><div className="eyebrow"><span /> 让知识相遇，让想法生长</div><h1>每一行代码，<br />都可以成为<br /><em>新的起点。</em></h1><p>在珞珈，共同探索代码的可能。<br />记录灵感，分享知识，让教学与科研在协作中向前。</p><div className="login-caption"><span className="caption-line" /> 求知 · 创造 · 共享</div></div><div className="login-card"><span className="section-kicker">WELCOME TO LUOJIA CODE</span><h2>从这里，开启协作</h2><p>属于武汉大学师生的代码空间。</p>{me.mode === 'demo' ? <><div className="demo-note"><Sparkles size={18} /><span>本次使用虚构数据，不会创建真实 Git 提交。学校统一登录尚未接入。</span></div><button className="button primary full-width" disabled={login.isPending} onClick={() => login.mutate('lin')}>{login.isPending ? <LoaderCircle className="spin" size={17} /> : <>进入示例工作台 <ArrowRight size={17} /></>}</button><div className="demo-accounts"><span>也可以其他身份进入</span><button aria-label="周老师" disabled={login.isPending} onClick={() => login.mutate('zhou')}><span className="demo-avatar" aria-hidden="true">周</span><span><strong>周老师</strong><small>教师示例账号</small></span></button><button aria-label="陈同学" disabled={login.isPending} onClick={() => login.mutate('chen')}><span className="demo-avatar" aria-hidden="true">陈</span><span><strong>陈同学</strong><small>学生示例账号</small></span></button></div><p className="login-small">默认以林同学进入；不同示例身份拥有各自的项目权限。</p></> : <><a className="button primary full-width" href="/auth/login">登录代码平台 <ArrowRight size={17} /></a><p className="login-small">通过代码服务授权访问。学校账号接入情况以学校正式配置为准。</p>{localGitea(me) && <div className="local-mode-note">这里可以创建并保存真实项目。请双击项目文件夹中的“查看本机测试账号.cmd”获取测试账号，再点击上方登录。学校统一登录尚未接入。</div>}</>}{login.error && <p role="alert" className="inline-error">{login.error.message}</p>}<Link className="text-link login-help" to="/help?topic=access">登录与使用帮助</Link><div className="login-assurance"><LockKeyhole size={14} /><span>项目默认仅对成员开放</span></div></div></section><img className="login-landscape" src="/luojia-landscape.svg" alt="自创校园建筑与山水线描" /><footer className="login-footer">珞珈代码 <span>让创造在校园里发生</span><a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">学校视觉标识参考 <ArrowUpRight size={13} /></a></footer></main>;
 }
 
 function Shell({ me }: { me: MeResponse }) {
@@ -61,6 +74,8 @@ function Shell({ me }: { me: MeResponse }) {
   const navigate = useNavigate();
   const navigation = useRef<HTMLDivElement>(null);
   const viewport = useViewportWidth();
+  const { collapsed, toggle: toggleSidebar } = useSidebarCollapsed();
+  const sidebarHidden = viewport <= 740 ? !menuOpen : collapsed;
   const sidebar = usePanelWidth(SIDEBAR_SIZE_KEY, 240, 180, Math.min(560, Math.max(180, viewport - 720)));
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   const logout = useMutation({
@@ -68,6 +83,7 @@ function Shell({ me }: { me: MeResponse }) {
       method: 'POST', headers: { 'X-CSRF-Token': me.csrfToken },
     }),
     onSuccess: async anonymous => {
+      clearUploadDrafts();
       await client.cancelQueries();
       client.removeQueries({ predicate: query => query.queryKey[0] !== 'me' });
       client.setQueryData(['me'], anonymous);
@@ -91,24 +107,25 @@ function Shell({ me }: { me: MeResponse }) {
   const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
 
   return (
-    <div className="app-layout" data-display-mode={mode} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties}>
+    <div className="app-layout" data-display-mode={mode} data-sidebar-collapsed={collapsed} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties}>
       <a className="skip-link" href="#main-content">跳转到主要内容</a>
       <header className="mobile-header">
         <Brand small />
-        <button className="icon-button" aria-label={menuOpen ? '关闭导航' : '打开导航'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+        <button className="icon-button" aria-label={menuOpen ? '关闭导航' : '打开导航'} aria-controls="global-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
           {menuOpen ? <X /> : <Menu />}
         </button>
       </header>
       {menuOpen && <button className="sidebar-backdrop" aria-label="关闭导航" onClick={() => setMenuOpen(false)} />}
-      <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
+      <aside id="global-navigation" aria-label="珞珈代码导航" aria-hidden={sidebarHidden} inert={sidebarHidden} className={menuOpen ? 'sidebar open' : 'sidebar'} onKeyDown={event => { if (viewport <= 740 && event.key === 'Escape') { setMenuOpen(false); document.querySelector<HTMLButtonElement>('.mobile-header button')?.focus(); } }}>
         <Brand />
         <div className="sidebar-campus">武汉大学 · 代码协作空间</div>
         <div className="sidebar-navigation" ref={navigation}>
-          <SlidingSelection container={navigation} selectedKey={location.pathname} selector="a[aria-current='page']" />
+          <SlidingSelection glass container={navigation} selectedKey={location.pathname} selector="a[aria-current='page']" />
           <div className="nav-label">你的空间</div>
           <nav aria-label="主要导航">
-            {links.map(({ to, icon: Icon, text, end }) => { const selected = end ? location.pathname === to : location.pathname.startsWith(to); return <Link key={to} to={to} onClick={() => setMenuOpen(false)} aria-current={selected ? 'page' : undefined} className={'nav-item' + (selected ? ' active' : '')}><Icon size={18} /><span>{text}</span></Link>; })}
+            {links.filter(item => !TRIAL_SITE || !trialCapabilities.some(capability => capability.to === item.to)).map(({ to, icon: Icon, text, end }) => { const selected = end ? location.pathname === to : location.pathname.startsWith(to); return <Link key={to} to={to} onClick={() => setMenuOpen(false)} aria-current={selected ? 'page' : undefined} className={'nav-item' + (selected ? ' active' : '')}><Icon size={18} /><span>{text}</span></Link>; })}
           </nav>
+          {TRIAL_SITE && <details className="trial-capability-nav" open={trialCapabilities.some(item => location.pathname.startsWith(item.to))}><summary>未开放能力 <span>3</span></summary><nav aria-label="未开放能力">{trialCapabilities.map(({ to, text, icon: Icon }) => <Link key={to} to={to} className="nav-item" aria-current={location.pathname.startsWith(to) ? 'page' : undefined}><Icon size={17} /><span>{text}<small>本测试站未开放</small></span></Link>)}</nav></details>}
           <div className="sidebar-divider" />
           <div className="nav-label">了解与支持</div>
           <nav aria-label="支持导航">
@@ -122,33 +139,33 @@ function Shell({ me }: { me: MeResponse }) {
             <span className="user-meta"><strong>{me.user?.name || me.user?.login}</strong><small>{me.mode === 'demo' ? '示例账号' : '@' + me.user?.login}</small></span>
             <button className="icon-button" title="退出登录" aria-label="退出登录" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut size={17} /></button>
           </div>
-          {logout.error && <p role="alert" className="inline-error">退出失败，请重试。</p>}
+          {logout.error && <p role="alert" className="inline-error">退出失败：{logout.error instanceof Error ? logout.error.message : '请重试。'}</p>}
         </div>
       </aside>
       <ResizeHandle panel={sidebar} label="调整左侧导航宽度" className="sidebar-resize-handle" />
       <div className="main-shell">
         <header className="topbar">
-          <div className="breadcrumb-site">珞珈代码 <span>/</span><strong>{sectionName}</strong></div>
+          <div className="topbar-location"><button type="button" className="icon-button sidebar-toggle" aria-label={collapsed ? '展开全局导航' : '收起全局导航'} title={collapsed ? '展开珞珈代码导航' : '收起珞珈代码导航'} aria-controls="global-navigation" aria-expanded={!collapsed} onClick={toggleSidebar}>{collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}</button><div className="breadcrumb-site">珞珈代码 <span>/</span><strong>{sectionName}</strong></div></div>
           <div className="topbar-actions"><ModeSwitcher /><div id="file-assistant-launcher" /><WorkspaceOptions />
-            {(me.mode === 'demo' || localGitea(me)) && <span className="environment-badge" data-short={me.mode === 'demo' ? '示例环境' : '本机测试'}><span />{me.mode === 'demo' ? '示例环境 · 非正式服务' : '本机协作测试 · 非正式服务'}</span>}
+            {!TRIAL_SITE && (me.mode === 'demo' || localGitea(me)) && <span className="environment-badge" data-short={me.mode === 'demo' ? '示例环境' : '本机测试'}><span />{me.mode === 'demo' ? '示例环境 · 非正式服务' : '本机协作测试 · 非正式服务'}</span>}
           </div>
         </header>
         <main id="main-content" className={location.pathname.startsWith('/repo') ? 'page-content repo-page-content' : 'page-content'}>
-          <Routes><Route path="/projects/new" element={<CreateRepository me={me} />} /><Route path="/repo/:id/:section/*" element={<CollaborationPage me={me} />} />
-            <Route path="/" element={<><HomeAssistant key={me.user!.id} me={me} /><Workbench me={me} /></>} />
+          <Suspense key={location.pathname} fallback={<PagePending />}><Routes><Route path="/projects/new" element={<CreateRepository me={me} />} /><Route path="/repo/:id/:section/*" element={<CollaborationPage me={me} />} />
+            <Route path="/" element={<><Workbench me={me} overview />{!TRIAL_SITE && <HomeAssistant key={me.user!.id} me={me} />}</>} />
             <Route path="/projects" element={<Workbench me={me} />} />
-            <Route path="/teaching/*" element={<CampusPage key={`teaching:${me.user!.id}`} me={me} kind="assignment" />} />
-            <Route path="/challenges/*" element={<CampusPage key={`challenges:${me.user!.id}`} me={me} kind="challenge" />} />
-            <Route path="/sites" element={<StaticSites key={me.user!.id} me={me} />} />
+            <Route path="/teaching/*" element={TRIAL_SITE ? <TrialCapabilities path="/teaching" /> : <CampusPage key={`teaching:${me.user!.id}`} me={me} kind="assignment" />} />
+            <Route path="/challenges/*" element={TRIAL_SITE ? <TrialCapabilities path="/challenges" /> : <CampusPage key={`challenges:${me.user!.id}`} me={me} kind="challenge" />} />
+            <Route path="/sites" element={TRIAL_SITE ? <TrialCapabilities path="/sites" /> : <StaticSites key={me.user!.id} me={me} />} />
             <Route path="/explore" element={<ProjectsPage me={me} scope="campus" />} />
             <Route path="/leaderboard" element={<StarLeaderboard me={me} />} />
             <Route path="/notifications" element={<Notifications key={me.user!.id} me={me} />} />
             <Route path="/project-tools" element={<ProjectTools key={me.user!.id} me={me} />} /><Route path="/organizations" element={<OrganizationMemberships key={me.user!.id} me={me} />} />
             <Route path="/repo/:id" element={<RepoPageView me={me} />} />
-            <Route path="/help" element={<HelpPage me={me} />} />
+            <Route path="/help" element={<HelpPage key={me.user!.id} me={me} />} />
             <Route path="/design" element={<DesignPage />} />
             <Route path="*" element={<Empty title="这一页还不存在" description="换个入口，继续探索。" action={<Link className="button primary" to="/">返回工作台</Link>} />} />
-          </Routes>
+          </Routes></Suspense>
         </main>
         <footer className="page-footer"><span>珞珈代码 <i>·</i> 知识因分享而生长</span><span>{me.mode === 'demo' ? '示例环境' : '校园代码协作空间'} <i>·</i> <Link to="/help">使用指南</Link></span></footer>
       </div>
@@ -179,6 +196,7 @@ function RepoPageView({ me }: { me: MeResponse }) {
   const codePanel = useElementWidth<HTMLDivElement>();
   const treePanel = usePanelWidth(TREE_SIZE_KEY, 240, 180, Math.max(180, Math.min(560, Math.floor((codePanel.width || 900) - 380))));
   const { id = '' } = useParams(); const [params, setParams] = useSearchParams(); const ref = params.get('ref') || ''; const path = params.get('path') || ''; const branch = params.get('branch') || ''; const [treeOpen, setTreeOpen] = useState(() => window.innerWidth >= 900); const [linkCopied, setLinkCopied] = useState(false); const [linkError, setLinkError] = useState(false);
+  useEffect(() => { const collapse = () => setTreeOpen(false); window.addEventListener(COLLAPSE_TREE_EVENT, collapse); return () => window.removeEventListener(COLLAPSE_TREE_EVENT, collapse); }, []);
   const repo = useQuery({ queryKey: ['repo', me.user!.id, id], queryFn: ({ signal }) => request<Repository>(`${API}/repos/${id}`, signal) });
   const requestedRef = ref || repo.data?.defaultBranch || '';
   const root = useQuery({ queryKey: ['tree', me.user!.id, id, requestedRef, ''], queryFn: ({ signal }) => request<TreeResponse>(`${API}/repos/${id}/tree?${new URLSearchParams({ ref: requestedRef, path: '' })}`, signal), enabled: !!repo.data && !repo.data.empty });
@@ -219,9 +237,9 @@ function RepoPageView({ me }: { me: MeResponse }) {
       />
     </>
   );
-  return <><Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link><div className="repository-heading"><div className="repository-title"><span className="large-repo-icon"><Folder size={25} strokeWidth={1.4} /></span><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div><div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div></div><p className="repo-description">{data.description || '这个项目还没有填写描述。'}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><div className="code-actionbar"><div><button className="icon-button" aria-label={treeOpen ? '折叠文件目录' : '展开文件目录'} aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><Files size={18} /></button><RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />{commit && <span className="commit-badge" title={commit}><GitCommitHorizontal size={15} />{commit.slice(0, 8)}</span>}</div><div className="repository-download-actions"><RepositoryDownload repoId={id!} commit={commit} /><button className="button small secondary" disabled={!commit} onClick={copyLink}>{linkCopied ? <Check size={14} /> : <Link2 size={14} />}{linkCopied ? '已复制链接' : '固定版本链接'}</button></div></div>{linkError && <p className="inline-error">复制失败。地址栏已经包含固定版本，可以直接复制。</p>}{root.isPending ? <Loading text="正在读取项目目录…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> : <div ref={codePanel.ref} style={{ '--tree-width': treePanel.width + 'px' } as CSSProperties} className={`code-workspace ${treeOpen ? '' : 'tree-collapsed'}`}>{treeOpen && <aside className="file-tree"><header><span>项目文件</span><button className="icon-button" onClick={() => setExpanded([])} title="折叠所有文件夹" aria-label="折叠所有文件夹"><ChevronsLeft size={15} /></button></header><div className="tree-root"><Folder size={15} /><span>{data.name}</span></div><ul className="tree-list">{root.data.entries.map(entry => <TreeFolder key={entry.path} entry={entry} repoId={id} commit={commit} selected={path} expanded={expanded} toggle={folder => setExpanded(expanded.includes(folder) ? expanded.filter(item => item !== folder) : [...expanded, folder])} openFile={openFile} depth={0} userId={me.user!.id} />)}</ul>{root.data.entries.length === 0 && <p className="tree-loading">项目还没有文件。</p>}<div className="tree-bottom"><LockKeyhole size={12} />依照当前账号权限读取</div></aside>}{treeOpen && <ResizeHandle panel={treePanel} label="调整代码目录宽度" className="tree-resize-handle" />}<div className="code-main"><div className="file-breadcrumb"><Code2 size={14} /><span>{data.name}</span>{path.split('/').filter(Boolean).map((part, index) => <span className="path-part" key={index}><ChevronRight size={12} />{part}</span>)}</div>{!path ? <Empty title="选择一个文件，开始阅读" description={root.data.entries.length ? '从左侧目录打开文件。当前目录与文件将使用同一个提交版本。' : '项目目前为空。连接 Gitea 后可以上传第一份代码。'} /> : file.isPending ? <Loading text="正在读取文件…" /> : file.error ? <ErrorState error={file.error} retry={() => file.refetch()} /> : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} />}</div></div>}<FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} /><div className="code-footnote"><ShieldCheck size={14} /><span>当前为代码浏览。使用上方上传代码、问题讨论与修改审核进行协作。</span></div></>;
+  return <><Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link><div className="repository-heading"><div className="repository-title"><span className="large-repo-icon"><Folder size={25} strokeWidth={1.4} /></span><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div><div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div></div><p className="repo-description">{data.description || '这个项目还没有填写描述。'}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><div className="code-actionbar"><div><button className="button secondary directory-toggle" aria-label={treeOpen ? '折叠文件目录' : '展开文件目录'} aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><Files size={18} /><span>文件目录</span></button><RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />{commit && <span className="commit-badge" title={commit}><GitCommitHorizontal size={15} />{commit.slice(0, 8)}</span>}</div><div className="repository-download-actions"><RepositoryDownload repoId={id!} commit={commit} /><button className="button small secondary" disabled={!commit} onClick={copyLink}>{linkCopied ? <Check size={14} /> : <Link2 size={14} />}{linkCopied ? '已复制链接' : '固定版本链接'}</button></div></div>{linkError && <p className="inline-error">复制失败。地址栏已经包含固定版本，可以直接复制。</p>}{root.isPending ? <Loading text="正在读取项目目录…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> : <div ref={codePanel.ref} style={{ '--tree-width': treePanel.width + 'px' } as CSSProperties} className={`code-workspace ${treeOpen ? '' : 'tree-collapsed'}`}>{treeOpen && <aside className="file-tree"><header><span>项目文件</span><button className="icon-button" onClick={() => setExpanded([])} title="折叠所有文件夹" aria-label="折叠所有文件夹"><ChevronsLeft size={15} /></button></header><div className="tree-root"><Folder size={15} /><span>{data.name}</span></div><ul className="tree-list">{root.data.entries.map(entry => <TreeFolder key={entry.path} entry={entry} repoId={id} commit={commit} selected={path} expanded={expanded} toggle={folder => setExpanded(expanded.includes(folder) ? expanded.filter(item => item !== folder) : [...expanded, folder])} openFile={openFile} depth={0} userId={me.user!.id} />)}</ul>{root.data.entries.length === 0 && <p className="tree-loading">项目还没有文件。</p>}<div className="tree-bottom"><LockKeyhole size={12} />依照当前账号权限读取</div></aside>}{treeOpen && <ResizeHandle panel={treePanel} label="调整代码目录宽度" className="tree-resize-handle" />}<div className="code-main"><div className="file-breadcrumb"><Code2 size={14} /><span>{data.name}</span>{path.split('/').filter(Boolean).map((part, index) => <span className="path-part" key={index}><ChevronRight size={12} />{part}</span>)}</div>{!path ? <Empty title="选择一个文件，开始阅读" description={root.data.entries.length ? '从左侧目录打开文件。当前目录与文件将使用同一个提交版本。' : '项目目前为空。连接 Gitea 后可以上传第一份代码。'} /> : file.isPending ? <Loading text="正在读取文件…" /> : file.error ? <ErrorState error={file.error} retry={() => file.refetch()} /> : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} />}</div></div>}<FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} /><div className="code-footnote"><ShieldCheck size={14} /><span>当前为代码浏览。使用上方上传代码、问题讨论与修改审核进行协作。</span></div></>;
 }
 
 function DesignPage() { return <div className="reading-page design-page"><div className="page-heading"><div><div className="eyebrow">校园气质，融入日常协作</div><h1>清晰，也有温度<span className="heading-period">。</span></h1><p>珞珈代码 · 第一版设计语言与组件参考</p></div></div><div className="design-hero"><div className="section-kicker">LUOJIA · DESIGN NOTES</div><h2>留白，让思想呼吸。<br />秩序，让创造发生。</h2><img src="/luojia-landscape.svg" alt="原创校园意象线稿" /></div><section className="design-section"><h2>01 / 从学校品牌出发</h2><p>品牌色采用武汉大学官方公布的珞珈蓝与珞珈绿。工作台采用冷灰白背景与紧凑布局；校园建筑线描保留在导航与登录页。</p><div className="color-swatches"><div style={{ background: '#002554', color: 'white' }}><strong>珞珈蓝</strong><code>#002554</code></div><div style={{ background: '#115740', color: 'white' }}><strong>珞珈绿</strong><code>#115740</code></div><div style={{ background: '#f8fafc' }}><strong>冷灰白 · 工作区</strong><code>#F8FAFC</code></div></div><p className="source-note">官方品牌参考：<a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">武汉大学官方标识 <ArrowUpRight size={12} /></a>。智慧珞珈登录后内页尚未核验，本设计不声称复刻其产品规范。平台图标及线稿为原创意象，不是官方校徽或官方校名组合。</p></section><section className="design-section"><h2>02 / 以阅读为中心</h2><div className="type-sample"><h3>每一行代码，都可以成为新的起点。</h3><p>正文和工作台控件采用系统中文无衬线体；登录介绍和空状态保留少量宋体；仓库路径、分支和提交编号使用等宽字体。正文保持清晰对比，代码区域不加入装饰背景。</p><code>const idea = await createTogether();</code></div></section><section className="design-section"><h2>03 / 有明确含义的组件</h2><div className="component-demo"><Link className="button primary" to="/projects"><Folder size={16} />主要操作</Link><Link className="button secondary" to="/help">次要操作 <ArrowRight size={16} /></Link><button className="button secondary" disabled>不可用状态</button><Tag visibility="private" /><Tag visibility="campus" /></div><p>可见性同时使用文字和图标表达。所有交互提供键盘焦点，错误与空状态提供清楚的下一步。</p><div className="demo-empty"><Empty title="想法，正在这里萌芽" description="项目为空时，说明当前状态，并给出可以采取的行动。" action={<Link className="text-link" to="/help">了解如何开始 <ArrowRight size={14} /></Link>} /></div></section></div>; }
 
-export default function App() { const me = useMe(); if (me.isPending) return <div className="startup"><Brand /><Loading text="正在准备你的代码空间…" /></div>; if (me.error) return <div className="startup"><Brand /><ErrorState error={me.error} retry={() => me.refetch()} /></div>; return me.data.user ? <DisplayModeProvider key={me.data.user.id} userId={me.data.user.id} serviceMode={me.data.mode}><NextStepProvider key={me.data.user.id} userId={me.data.user.id}><Shell me={me.data} /></NextStepProvider></DisplayModeProvider> : <Login me={me.data} />; }
+export default function App() { const location = useLocation(), me = useMe(); if (me.isPending) return <div className="startup"><Brand /><Loading text="正在准备你的代码空间…" /></div>; if (me.error) return <div className="startup"><Brand /><ErrorState error={me.error} retry={() => me.refetch()} /></div>; return me.data.user ? <DisplayModeProvider key={me.data.user.id} userId={me.data.user.id} serviceMode={me.data.mode}><NextStepProvider key={me.data.user.id} userId={me.data.user.id}><Shell me={me.data} /></NextStepProvider></DisplayModeProvider> : location.pathname === "/help" ? <div className="public-help"><header><Brand /><AppearancePicker /><Link className="button secondary" to="/">返回登录</Link></header><main><Suspense fallback={<PagePending />}><HelpPage me={me.data} /></Suspense></main></div> : <Login me={me.data} />; }
