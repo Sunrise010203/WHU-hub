@@ -10,7 +10,7 @@ export function validateScopes(scope: unknown, expected: readonly string[] = OAU
   }
 }
 export interface GiteaConfig { giteaUrl: string; clientId: string; clientSecret: string; portalOrigin: string }
-type GiteaRepo = { id: number; owner: { id?: number; login: string; type?: string }; name: string; description?: string; private: boolean; language?: string; created_at?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_issues?: boolean; has_pull_requests?: boolean; has_releases?: boolean; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
+type GiteaRepo = { id: number; owner: { id?: number; login: string; type?: string }; name: string; description?: string; private: boolean; language?: string; created_at?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_issues?: boolean; has_pull_requests?: boolean; has_releases?: boolean; has_wiki?: boolean; external_wiki?: unknown; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
 interface GiteaContent { name: string; path: string; type: string; size: number; sha: string }
 const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
 export class GiteaAdapter implements RepositoryAdapter {
@@ -31,6 +31,15 @@ export class GiteaAdapter implements RepositoryAdapter {
   }
   async readUserFollowing(identity: Identity, login: string) {
     return this.requestUpstream<unknown>(`/api/v1/user/following/${encodeURIComponent(login)}`, identity, {}, 'json', true);
+  }
+  // Narrow authenticated GETs only. A raw404 index is unavailable, never proof of an empty Wiki.
+  async readRepositoryWikiIndex(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, page: number) {
+    if (!Number.isSafeInteger(page) || page < 1 || page > 6) throw new Error('Invalid Wiki page');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/pages?page=${page}&limit=50`, identity, {}, 'json', true);
+  }
+  async readRepositoryWikiPage(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, name: string) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/.test(name)) throw new Error('Invalid Wiki name');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/page/${encodeURIComponent(name)}`, identity, {}, 'json', true);
   }
   // Release deletion verification must distinguish actual404 from hidden403.
   // Keep this exception fixed to an authenticated GET, never arbitrary paths or writes.
@@ -111,7 +120,7 @@ export class GiteaAdapter implements RepositoryAdapter {
     // Revalidate authorization on every request; no application-level permission cache.
     const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
     if (data.permissions?.pull === false || this.repositoryUnavailable(id)) throw missing();
-    return { ...this.mapRepo(data), createdAt: data.created_at, empty: data.empty === true, ownerId: data.owner.id, ownerType: data.owner.type === 'User' ? 'individual' : data.owner.type === 'Organization' ? 'organization' : undefined, fork: data.fork, parentId: data.parent?.id, archived: data.archived, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases, ...(typeof data.has_issues === 'boolean' ? { issuesEnabled: data.has_issues } : {}) };
+    return { ...this.mapRepo(data), createdAt: data.created_at, empty: data.empty === true, ownerId: data.owner.id, ownerType: data.owner.type === 'User' ? 'individual' : data.owner.type === 'Organization' ? 'organization' : undefined, fork: data.fork, parentId: data.parent?.id, archived: data.archived, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases, ...(typeof data.has_issues === 'boolean' ? { issuesEnabled: data.has_issues } : {}), ...(typeof data.has_wiki === 'boolean' ? { wikiEnabled: data.has_wiki, externalWiki: data.external_wiki !== undefined && data.external_wiki !== null } : {}) };
   }
   async list(identity: Identity, options: ListOptions) {
     const sort = options.sort || 'updated';
