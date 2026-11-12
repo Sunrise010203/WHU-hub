@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "File Blame native gate: 4 groups; NO_GO (no validated authenticated fixed-commit Blame API), not product acceptance"
+  ],
+  "giteaPort": 4606,
+  "isolated": true,
+  "scope": "FILE_BLAME_NATIVE_ONLY"
+}

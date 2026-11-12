@@ -1,0 +1,4 @@
+# Preserve report bytes so SHA256 checks survive checkout line-ending settings.
+* -text whitespace=cr-at-eol
+# Assertion diagnostics intentionally contain whitespace-only output lines.
+*.log -whitespace

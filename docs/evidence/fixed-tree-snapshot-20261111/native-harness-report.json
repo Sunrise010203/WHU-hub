@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Fixed tree snapshot: 6 real OAuth groups; API verification, not a complete upload/PR/merge/notification workflow"
+  ],
+  "giteaPort": 4860,
+  "isolated": true,
+  "scope": "FIXED_TREE_REAL_OAUTH"
+}

@@ -1,4 +1,5 @@
-import type { PageResult, ReleaseDraftInput, Repository, RepositoryRelease } from '../shared/contracts';
+import { createHash } from 'node:crypto';
+import type { PageResult, ReleaseDraftInput, ReleaseManagementSnapshot, Repository, RepositoryRelease } from '../shared/contracts';
 import { missing, PortalError, validCommit, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { newName, resolveRef } from './refs';
@@ -26,10 +27,13 @@ export function validateReleaseDraft(raw: unknown): ReleaseDraftInput {
   const data = releaseInput(raw, ['tagName', 'tagObjectSha', 'commitSha', 'name', 'body', 'prerelease']);
   let tagName: string, tagObjectSha: string, commitSha: string;
   try { tagName = newName(data.tagName); tagObjectSha = validCommit(data.tagObjectSha); commitSha = validCommit(data.commitSha); } catch { throw releaseInvalid(); }
+  return { tagName, tagObjectSha, commitSha, ...releaseText(data) };
+}
+function releaseText(data: Record<string, unknown>) {
   // Check text safety before trimming: control characters must not disappear into an apparently valid name.
   if (typeof data.name !== 'string' || Buffer.from(data.name).toString('utf8') !== data.name || /[\x00-\x1f\x7f-\x9f]/.test(data.name)) throw releaseInvalid();
   const name = text(data.name.trim(), 256, false, releaseInvalid), body = text(data.body, 32768, true, releaseInvalid);
-  if (!name || typeof data.prerelease !== 'boolean') throw releaseInvalid(); return { tagName, tagObjectSha, commitSha, name, body, prerelease: data.prerelease };
+  if (!name || typeof data.prerelease !== 'boolean') throw releaseInvalid(); return { name, body, prerelease: data.prerelease };
 }
 export type ReleaseAccess = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 export type ReleaseAudit = (event: string, repo: number, actor: number, detail: string) => void;
@@ -40,6 +44,17 @@ function record(raw: any): ReleaseRecord {
   return { id: raw.id, name: text(raw.name, 1024, false, bad), body: text(raw.body, 65536, true, bad), draft: raw.draft, prerelease: raw.prerelease,
     author: { id: raw.author.id, login: raw.author.login, name: raw.author.full_name === undefined ? raw.author.login : text(raw.author.full_name, 1000, false, bad) || raw.author.login }, tagName };
 }
+
+function assets(raw: any) {
+  if (!Array.isArray(raw?.assets) || raw.assets.length > 1000) throw bad();
+  const values = raw.assets.map((a: any) => {
+    if (!a || !positive(a.id) || !Number.isSafeInteger(a.size) || a.size < 0 || typeof a.created_at !== 'string' || !Number.isFinite(Date.parse(a.created_at))) throw bad();
+    return [a.id, text(a.name, 1024, false, bad), a.size, text(a.uuid, 128, false, bad), a.created_at];
+  }).sort((a: any[], b: any[]) => a[0] - b[0]);
+  if (new Set(values.map((a: any[]) => a[0])).size !== values.length) throw bad(); return values;
+}
+const managementRevision = (release: RepositoryRelease, attachments: unknown[]) => createHash('sha256').update(JSON.stringify([releaseObservation(release), attachments])).digest('hex');
+const manageUncertain = () => new PortalError(503, 'RELEASE_MANAGE_UNCERTAIN', '版本或附件可能已修改/删除，结果无法确认；请只读核对同一版本与标签，不要自动重试、回滚或清理。');
 
 export class ReleaseContext {
   private readonly actor: { id: number; login: string };
@@ -63,7 +78,7 @@ export class ReleaseContext {
     if (identity.user.id !== this.actor.id || identity.user.login !== this.actor.login) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份已变化，请重新登录。');
     if (this.key(repo) !== this.snapshot) throw changed();
     if (write && !repo.permissions.write) { if (hide) throw missing(); throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要项目写入权限。'); }
-    if (modifying && repo.archived) throw new PortalError(409, 'REPO_ARCHIVED', '归档项目不允许创建版本草稿。');
+    if (modifying && repo.archived) throw new PortalError(409, 'REPO_ARCHIVED', '归档项目不允许修改版本发布。');
     return current;
   }
   private async read(suffix: string) { const r = await this.adapter.request<unknown>(this.root + suffix, this.identity); if (r.status !== 200) throw bad(); return r.data; }
@@ -142,5 +157,45 @@ export class ReleaseContext {
       await this.refresh(true, false, true);
       this.audit('release.published', this.id, this.actor.id, JSON.stringify({ releaseId: id, tag: stored.tag })); return stored;
     } catch { throw new PortalError(409, 'RELEASE_PUBLISH_UNCERTAIN', '版本可能已经发布；请只读核对同一版本及标签，不要自动重发。'); }
+  }
+  private async managementState(id: number) {
+    await this.refresh(true);
+    const raw = await this.read(`/releases/${id}`), row = record(raw); if (row.id !== id) throw bad();
+    const release = await this.expand(row, true), attachments = assets(raw); await this.refresh(true);
+    return { release, attachments, revision: managementRevision(release, attachments) };
+  }
+  async managementSnapshot(id: number): Promise<ReleaseManagementSnapshot> {
+    const value = await this.managementState(id);
+    return { release: value.release, revision: value.revision, assetCount: value.attachments.length, nonAtomic: true, deletionRemovesAssets: true };
+  }
+  async manage(id: number, raw: unknown, deleting: boolean): Promise<ReleaseManagementSnapshot | { deleted: true; releaseId: number; nonAtomic: true; assetsDeleted: true }> {
+    const input = releaseInput(raw, ['expectedRevision', 'confirm', 'nonAtomic', ...(deleting ? ['confirmDeleteAssets'] : ['name', 'body', 'prerelease'])]);
+    if (input.confirm !== true || input.nonAtomic !== true || typeof input.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(input.expectedRevision) || deleting && input.confirmDeleteAssets !== true) throw releaseInvalid();
+    let edited: Pick<RepositoryRelease, 'name' | 'body' | 'prerelease'> | undefined;
+    if (!deleting) edited = releaseText(input);
+    await this.refresh(true, false, true);
+    const before = await this.managementState(id); if (before.revision !== input.expectedRevision) throw changed();
+    const latest = await this.managementState(id); await this.refresh(true, false, true);
+    if (latest.revision !== input.expectedRevision) throw changed();
+    // Two observations are not CAS. The caller explicitly accepts the final dispatch race,
+    // including deletion of any attachments added after the last observation.
+    try {
+      const r = await this.adapter.request<unknown>(`${this.root}/releases/${id}`, this.identity, { method: deleting ? 'DELETE' : 'PATCH', ...(deleting ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edited) }) });
+      if (r.status !== (deleting ? 204 : 200)) throw bad();
+      if (deleting) {
+        const { repo } = await this.refresh(true, false, true);
+        if ((await this.adapter.readReleaseAfterDelete(this.identity, repo, id)).status !== 404) throw bad();
+        await this.refresh(true, false, true);
+        if (JSON.stringify(await this.tag(before.release.tag.name, true, false, true)) !== JSON.stringify(before.release.tag)) throw changed();
+        await this.refresh(true, false, true);
+        this.audit('release.deleted', this.id, this.actor.id, JSON.stringify({ releaseId: id, observedAssetCount: before.attachments.length, nonAtomic: true, tag: before.release.tag }));
+        return { deleted: true, releaseId: id, nonAtomic: true, assetsDeleted: true };
+      }
+      const expected = managementRevision({ ...before.release, ...edited }, before.attachments), returned = record(r.data);
+      const { tagName, ...value } = returned;
+      if (tagName !== before.release.tag.name || managementRevision({ ...value, tag: before.release.tag }, assets(r.data)) !== expected) throw bad();
+      const stored = await this.managementSnapshot(id); if (stored.revision !== expected) throw bad(); await this.refresh(true, false, true);
+      this.audit('release.edited', this.id, this.actor.id, JSON.stringify({ releaseId: id, nonAtomic: true, tag: stored.release.tag })); return stored;
+    } catch { throw manageUncertain(); }
   }
 }

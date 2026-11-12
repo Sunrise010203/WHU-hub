@@ -10,7 +10,7 @@ export function validateScopes(scope: unknown, expected: readonly string[] = OAU
   }
 }
 export interface GiteaConfig { giteaUrl: string; clientId: string; clientSecret: string; portalOrigin: string }
-type GiteaRepo = { id: number; owner: { id?: number; login: string; type?: string }; name: string; description?: string; private: boolean; language?: string; created_at?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_pull_requests?: boolean; has_releases?: boolean; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
+type GiteaRepo = { id: number; owner: { id?: number; login: string; type?: string }; name: string; description?: string; private: boolean; language?: string; created_at?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_issues?: boolean; has_projects?: boolean; has_pull_requests?: boolean; has_releases?: boolean; has_wiki?: boolean; external_wiki?: unknown; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
 interface GiteaContent { name: string; path: string; type: string; size: number; sha: string }
 const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
 export class GiteaAdapter implements RepositoryAdapter {
@@ -21,9 +21,41 @@ export class GiteaAdapter implements RepositoryAdapter {
   async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers; status: number }> {
     return this.requestUpstream<T>(path, identity, init, format);
   }
-  // Only this fixed GET can return a raw404 candidate;403 and all ordinary requests still fail closed.
+  // This fixed GET can return a raw404 candidate;403 and all ordinary requests still fail closed.
   async readRepositoryWatch(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>) {
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/subscription`, identity, {}, 'json', true);
+  }
+  // Fixed authenticated relationship GETs only: actual404 means absent;403 still fails closed.
+  async readRepositoryStar(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>) {
+    return this.requestUpstream<unknown>(`/api/v1/user/starred/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`, identity, {}, 'json', true);
+  }
+  async readUserFollowing(identity: Identity, login: string) {
+    return this.requestUpstream<unknown>(`/api/v1/user/following/${encodeURIComponent(login)}`, identity, {}, 'json', true);
+  }
+  // Only this fixed profile GET preserves actual404;403 still fails closed.
+  async readSocialListProfile(identity: Identity, login: string) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(login)) throw new Error('Invalid social login');
+    return this.requestUpstream<unknown>(`/api/v1/users/${encodeURIComponent(login)}`, identity, {}, 'json', true);
+  }
+  // Narrow authenticated GETs only. A raw404 index is unavailable, never proof of an empty Wiki.
+  async readRepositoryWikiIndex(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, page: number) {
+    if (!Number.isSafeInteger(page) || page < 1 || page > 6) throw new Error('Invalid Wiki page');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/pages?page=${page}&limit=50`, identity, {}, 'json', true);
+  }
+  async readRepositoryWikiPage(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, name: string) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/.test(name)) throw new Error('Invalid Wiki name');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/page/${encodeURIComponent(name)}`, identity, {}, 'json', true);
+  }
+  // Release deletion verification must distinguish actual404 from hidden403.
+  // Keep this exception fixed to an authenticated GET, never arbitrary paths or writes.
+  async readReleaseAfterDelete(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, id: number) {
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid Release ID');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/releases/${id}`, identity, {}, 'json', true);
+  }
+  // Only this fixed milestone GET preserves actual404; hidden403 is not proof of deletion.
+  async readMilestoneAfterDelete(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, id: number) {
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid milestone ID');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/milestones/${id}`, identity, {}, 'json', true);
   }
   private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false): Promise<{ data: T; headers: Headers; status: number }> {
     try {
@@ -93,7 +125,7 @@ export class GiteaAdapter implements RepositoryAdapter {
     // Revalidate authorization on every request; no application-level permission cache.
     const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
     if (data.permissions?.pull === false || this.repositoryUnavailable(id)) throw missing();
-    return { ...this.mapRepo(data), createdAt: data.created_at, empty: data.empty === true, ownerId: data.owner.id, ownerType: data.owner.type === 'User' ? 'individual' : data.owner.type === 'Organization' ? 'organization' : undefined, fork: data.fork, parentId: data.parent?.id, archived: data.archived, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases };
+    return { ...this.mapRepo(data), createdAt: data.created_at, empty: data.empty === true, ownerId: data.owner.id, ownerType: data.owner.type === 'User' ? 'individual' : data.owner.type === 'Organization' ? 'organization' : undefined, fork: data.fork, parentId: data.parent?.id, archived: data.archived, projectsEnabled: data.has_projects, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases, ...(typeof data.has_issues === 'boolean' ? { issuesEnabled: data.has_issues } : {}), ...(typeof data.has_wiki === 'boolean' ? { wikiEnabled: data.has_wiki, externalWiki: data.external_wiki !== undefined && data.external_wiki !== null } : {}) };
   }
   async list(identity: Identity, options: ListOptions) {
     const sort = options.sort || 'updated';
@@ -164,13 +196,23 @@ export class GiteaAdapter implements RepositoryAdapter {
   async snapshot(identity: Identity, id: number, commit: string): Promise<import('./domain').ProjectSnapshot> {
     const repo = await this.repo(identity, id);
     const { data: version } = await this.request<{ sha: string; commit: { tree: { sha: string } } }>(`${this.repoPath(repo)}/git/commits/${validCommit(commit)}`, identity);
-    if (version.sha !== commit) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的提交版本。');
-    const { data } = await this.request<{ tree: Array<{ path: string; type: string; mode: string; sha: string; size?: number }>; truncated?: boolean; total_count?: number }>(`${this.repoPath(repo)}/git/trees/${validCommit(version.commit?.tree?.sha)}?recursive=true&per_page=1000&page=1`, identity);
-    if (!Array.isArray(data.tree)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。');
+    if (!version || version.sha !== commit) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的提交版本。');
+    let treeSha: string;
+    try { treeSha = validCommit(version.commit?.tree?.sha); }
+    catch { throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的目录版本。'); }
+    const { data } = await this.request<{ tree: Array<{ path: string; type: string; mode: string; sha: string; size?: number }>; truncated?: boolean; total_count?: number }>(`${this.repoPath(repo)}/git/trees/${treeSha}?recursive=true&per_page=1000&page=1`, identity);
+    if (!data || !Array.isArray(data.tree)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。');
+    try {
+      for (const entry of data.tree) {
+        if (!entry || !({ tree: ['040000', '40000'], blob: ['100644', '100755', '120000'], commit: ['160000'] }[entry.type]?.includes(entry.mode)) || entry.size !== undefined && (!Number.isSafeInteger(entry.size) || entry.size < 0)) throw Error('Invalid tree entry');
+        validPath(entry.path, false); validCommit(entry.sha);
+      }
+    } catch { throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目清单。'); }
     const blobs = new Map(data.tree.slice(0, 1000).filter(entry => entry.type === 'blob' && ['100644', '100755'].includes(entry.mode)).map(entry => [validPath(entry.path, false), entry]));
     return {
       entries: data.tree.slice(0, 1000).map(entry => ({ path: validPath(entry.path, false), name: entry.path.split('/').pop()!, type: (entry.mode === '120000' ? 'symlink' : entry.type === 'tree' ? 'dir' : entry.type === 'commit' ? 'submodule' : blobs.has(entry.path) ? 'file' : 'symlink') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 })),
       truncated: data.truncated === true || (data.total_count || 0) > data.tree.length || data.tree.length > 1000,
+      complete: data.truncated === false && Number.isSafeInteger(data.total_count) && data.total_count === data.tree.length && data.tree.length < 1000,
       readBytes: async (path: string) => {
         const entry = blobs.get(path);
         if (!entry) throw missing();

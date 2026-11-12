@@ -1,0 +1,137 @@
+✖ upload reads 100 directories and 300 branches with one complete fixed tree, no per-directory branch enumeration (395.9096ms)
+✖ fixed tree returns only a complete bounded projection, rereads authorization on the next HTTP request (17.2001ms)
+✖ fixed tree strictly rejects mutable refs, duplicate/extra query and invalid repository IDs (15.7103ms)
+✖ fixed tree rejects a truncated or inconsistent native tree, oversized list, malformed path and unexpected commit (15.7162ms)
+✖ fixed tree suppresses data on revocation, identity change and owner/name changes during native snapshot reads (22.4603ms)
+✖ fixed tree rejects logout during tree read and upstream errors without caching or partial entries (9.3214ms)
+✖ upload rejects incomplete, mismatching, duplicate and oversized fixed-tree responses before preview (9.3068ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3009.6477
+
+✖ failing tests:
+
+test at server\fixed-tree.test.ts:1:185
+✖ upload reads 100 directories and 300 branches with one complete fixed tree, no per-directory branch enumeration (395.9096ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  101 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fixed-tree.test.ts:10:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 101,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fixed-tree.test.ts:1:920
+✖ fixed tree returns only a complete bounded projection, rereads authorization on the next HTTP request (17.2001ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/1/fixed-tree?commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fixed-tree.test.ts:20:48)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fixed-tree.test.ts:1:1756
+✖ fixed tree strictly rejects mutable refs, duplicate/extra query and invalid repository IDs (15.7103ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fixed-tree.test.ts:29:173)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fixed-tree.test.ts:1:2356
+✖ fixed tree rejects a truncated or inconsistent native tree, oversized list, malformed path and unexpected commit (15.7162ms)
+  AssertionError [ERR_ASSERTION]: truncated: {"message":"Route GET:/api/portal/v1/repos/1/fixed-tree?commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa not found","error":"Not Found","statusCode":404}
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fixed-tree.test.ts:44:37)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at server\fixed-tree.test.ts:1:3345
+✖ fixed tree suppresses data on revocation, identity change and owner/name changes during native snapshot reads (22.4603ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/1/fixed-tree?commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa not found","error":"Not Found","statusCode":404}
+  
+  404 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fixed-tree.test.ts:52:37)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fixed-tree.test.ts:1:3954
+✖ fixed tree rejects logout during tree read and upstream errors without caching or partial entries (9.3214ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/1/fixed-tree?commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa not found","error":"Not Found","statusCode":404}
+  
+  404 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fixed-tree.test.ts:60:37)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fixed-tree.test.ts:1:4481
+✖ upload rejects incomplete, mismatching, duplicate and oversized fixed-tree responses before preview (9.3068ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection: incomplete
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fixed-tree.test.ts:73:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

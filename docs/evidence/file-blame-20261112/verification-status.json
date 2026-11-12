@@ -1,0 +1,34 @@
+{
+  "baseline": "a71a633bf7dee5ad385c5b44b7ce705e5959f914",
+  "verifierCommit": "a0c1afef21f247ae0ca1fe862e73f2f06033e902",
+  "productPaths": [
+    "server",
+    "src",
+    "shared",
+    ".env.example",
+    "package.json",
+    "package-lock.json",
+    "tests",
+    "playwright*.ts",
+    "tsconfig.json",
+    "vite.config.ts"
+  ],
+  "productSourceUnchanged": true,
+  "service": {
+    "passed": 842,
+    "failed": 0,
+    "addedTests": 0
+  },
+  "build": "PASS",
+  "tsc": "PASS",
+  "nativeGate": "NO_GO",
+  "nativeProbeGroups": 4,
+  "realProductOAuth": "NOT_RUN",
+  "browser": "NOT_RUN",
+  "campus": "NOT_RUN",
+  "newBlameUi": false,
+  "completedBackendItemsAdded": 0,
+  "cumulativeBackendItems": 28,
+  "productionDeployment": false,
+  "pushed": false
+}

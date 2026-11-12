@@ -1,0 +1,3 @@
+# Preserve original report bytes, including diagnostic whitespace.
+* -text whitespace=cr-at-eol
+*.log -whitespace

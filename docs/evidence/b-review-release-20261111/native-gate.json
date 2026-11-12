@@ -1,0 +1,61 @@
+{
+  "completed": true,
+  "scope": "NATIVE_ONLY_NOT_OAUTH_ACCEPTANCE",
+  "checks": [
+    "same-repository create review can publish an existing unseen line draft",
+    "writer edits draft and published releases without changing author, publication state, tags or refs",
+    "wrong If-Match is not Release CAS and cross-repository IDs cannot mutate the source",
+    "read-only writes denied and archived repository behavior is recorded",
+    "deleting draft/published Release deletes its assets but preserves lightweight and annotated refs"
+  ],
+  "observations": {
+    "version": "28.2.0",
+    "review": {
+      "pendingId": 1,
+      "submittedId": 1,
+      "reusedId": true,
+      "pendingAfterState": "COMMENT",
+      "commentsCount": 1,
+      "hiddenLinePublished": true,
+      "atomicIsolationEstablished": false,
+      "decision": "NO_GO"
+    },
+    "edit": {
+      "nonAdminWriter": true,
+      "draftAndPublished": true,
+      "authorAndStatePreserved": true,
+      "refsUnchanged": true
+    },
+    "ifMatch": {
+      "status": 200,
+      "changed": true
+    },
+    "crossRepository": {
+      "GET": 404,
+      "PATCH": 404,
+      "DELETE": 404
+    },
+    "readOnly": {
+      "PATCH": 403,
+      "DELETE": 403
+    },
+    "archivedEditStatus": 500,
+    "deletion": [
+      {
+        "draft": true,
+        "deleteStatus": 204,
+        "assetUnavailable": true,
+        "tagUnchanged": true,
+        "refsUnchanged": true
+      },
+      {
+        "draft": false,
+        "deleteStatus": 204,
+        "assetUnavailable": true,
+        "tagUnchanged": true,
+        "refsUnchanged": true
+      }
+    ]
+  },
+  "productionEnabled": false
+}

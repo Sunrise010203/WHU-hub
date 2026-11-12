@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "review/release real OAuth: 5 groups; review safety UI and Release API-only slice"
+  ],
+  "giteaPort": 4598,
+  "isolated": true,
+  "scope": "REVIEW_RELEASE_REAL_OAUTH_UI_AND_API_SLICE"
+}

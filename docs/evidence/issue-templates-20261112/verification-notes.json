@@ -1,0 +1,60 @@
+{
+  "red": {
+    "log": "templates-red.log",
+    "tests": 10,
+    "failed": 10,
+    "reason": "New catalog route absent."
+  },
+  "firstImplementation": {
+    "log": "templates-1.log",
+    "passed": 10,
+    "failed": 0,
+    "typeCheck": "tsc-1.log",
+    "reason": "Initial minimal implementation passed planned cases; token/scope profile guards subsequently included in same late-identity case."
+  },
+  "nativeFirst": {
+    "log": "native-1.log",
+    "completed": false,
+    "reason": "Available empty catalog actually returned200/null, not assumed[]. Kept raw finding, narrowed null normalization to successful fixed catalog GET with current authorization."
+  },
+  "nativeSecond": {
+    "log": "native-2.log",
+    "completed": true,
+    "reason": "Two templates and nil empty semantics observed; not final three-sample acceptance."
+  },
+  "nativeThird": {
+    "log": "native-3.log",
+    "completed": true,
+    "reason": "Added minimal Markdown sample to prove null labels / empty title / unresolved ref defaults, plus ignored pagination query and exact source-content control."
+  },
+  "verifierTypeFailure": {
+    "source": "9cec812",
+    "typeCheck": "tsc-2.log",
+    "build": "build-1.log",
+    "service": "service-1.log",
+    "reason": "Runtime OAuth passed, but TypeScript rejected possibly undefined Array.find results after assertion narrowing. Added explicit assert.ok for both known fixture entries; product behavior unchanged. That intermediate source was5fe1e9b; final raw-response fix source is28bdde9."
+  },
+  "rawResponseFix": {
+    "source": "28bdde9",
+    "red": "templates-raw-red-both.log",
+    "green": "templates-raw-green.log",
+    "reason": "Both empty HTTP200 body and invalid raw UTF8 incorrectly returned200. Fixed only fixed catalog GET to read bounded bytes, validate roundtrip UTF8 and parse complete JSON; genuine JSON null remains authorized empty. Intermediate5fe1e9b all-service/build/native/OAuth results preserved as pre-raw-fix logs, not final acceptance."
+  },
+  "oauthEarlier": {
+    "log": "oauth-1.log",
+    "completed": true,
+    "reason": "All four groups passed; frozen final rerun is authoritative."
+  },
+  "auxiliaryIntegration": {
+    "log": "extra-integration-wrong-flag.log",
+    "report": "extra-integration-report.json",
+    "completed": true,
+    "reason": "Invocation used unrecognized --issue-templates-native instead of --issue-templates-gate and therefore ran existing COMPLETE_INTEGRATION. Allowed harness to finish its own disposable children normally; preserved this additional pass separately and reran intended native gate and real OAuth. This does not establish full B or production; model/OSV/verifier paths in that suite remain mock and no project execution."
+  },
+  "projection": "Complete means complete native-recognized catalog projection, not full form body or complete Git-tree files. Form content=null is intentional unsupported-content indicator, never an empty Markdown claim. Ignored form body/assignees are not part of projected-state stability.",
+  "mobile": {
+    "file": "issue-templates-existing-mobile.png",
+    "observed": "Existing375px workspace template repository card fully loaded, no horizontal overflow; no new template UI acceptance."
+  },
+  "limits": "Sequential non-atomic observations, no fixed commit snapshot, overall deadline or production capacity guarantee."
+}

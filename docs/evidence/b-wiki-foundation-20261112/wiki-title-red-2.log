@@ -1,0 +1,67 @@
+✔ Wiki default/read-only flags, strict flags and write dependency (487.811ms)
+✔ Wiki index and page project exact safe fields, never author/email/URL/sidebar (30.1675ms)
+✔ actual first-page404 is explicitly unavailable, not an empty complete list;403 never becomes unavailable (23.0044ms)
+✔ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (29.4891ms)
+✖ writer creates, edits without rename, and deletes one page while other pages are preserved (40.3976ms)
+✔ read can read but cannot create/edit/delete; archived can read but not write (46.0687ms)
+✔ disabled/external/unknown Wiki units fail closed without reading Wiki content (54.2135ms)
+✔ Wiki list reads to empty native page, not requested page length; bounds and duplicate pages never truncate (28.8624ms)
+✔ strict input confirmations, name/path/query/HEAD/size and CSRF boundaries never write (41.9291ms)
+✔ duplicate, stale list/content revision and no-op editing are rejected before dispatch (32.267ms)
+✔ malformed base64/UTF8/name/commit/page consistency cannot become successful Wiki data (120.2357ms)
+✔ final authorization, identity or Wiki unit changes discard private read results (66.757ms)
+✔ native hidden403 after delete never proves absence; every dispatched error is single uncertain write (611.3232ms)
+✔ Wiki maintenance and anonymous requests cannot dispatch (12.3326ms)
+✔ Wiki revision binds repository owner identity and visibility across requests (38.6924ms)
+✔ Wiki requires exact consistent totals and valid index rows, not partial/truncated success (78.9656ms)
+✔ Wiki rejects late pre-dispatch changes in list, current actor, write role or unit (63.8234ms)
+✖ create forbids native name normalization and edit never forwards a title/rename (24.8493ms)
+✔ deleting the last page returns a proven available empty Wiki, not history erasure (28.3428ms)
+✔ Wiki rejects direct unsupported grants and detects logout during private reads (14.8797ms)
+✔ Wiki audit is ID/digest-only and failed audit becomes one uncertain write (35.2343ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 19
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3047.4225
+
+✖ failing tests:
+
+test at server\wiki.test.ts:48:1
+✖ writer creates, edits without rename, and deletes one page while other pages are preserved (40.3976ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"WIKI_WRITE_UNCERTAIN","message":"Wiki可能已改变，请只读核对，不要自动重试或反向恢复。"}}
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.test.ts:51:119)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki.test.ts:106:1
+✖ create forbids native name normalization and edit never forwards a title/rename (24.8493ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"WIKI_WRITE_UNCERTAIN","message":"Wiki可能已改变，请只读核对，不要自动重试或反向恢复。"}}
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.test.ts:108:197)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

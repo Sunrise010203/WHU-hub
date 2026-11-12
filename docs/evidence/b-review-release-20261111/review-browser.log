@@ -1,0 +1,63 @@
+[WebServer] (node:7924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:53304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:63908) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [desktop] › tests\browser\collaboration.spec.ts:10:1 › create project, settings, members and commit history stay inside portal (1.4s)
+  ok 2 [desktop] › tests\browser\collaboration.spec.ts:46:1 › Issue Markdown, comment, close and reopen (927ms)
+  ok 3 [desktop] › tests\browser\collaboration.spec.ts:68:1 › Gitea mode hides unsafe same-repo review submission while keeping Diff and ordinary discussion (728ms)
+  x  4 [desktop] › tests\browser\collaboration.spec.ts:77:1 › PR creation, colored Diff, review by teammate, merge and pinned code (8.8s)
+(node:63548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 5 [desktop] › tests\browser\collaboration.spec.ts:105:1 › mobile collaboration fits viewport; read-only users cannot access admin or create PR (957ms)
+  ok 6 [desktop] › tests\browser\collaboration.spec.ts:119:1 › write failures remain visible and never pretend success (679ms)
+  ok 7 [desktop] › tests\browser\collaboration.spec.ts:130:1 › 375px PR form, Markdown and horizontally scrollable Diff stay contained (752ms)
+  ok 8 [desktop] › tests\browser\collaboration.spec.ts:142:1 › stale merge rejection does not mark a PR merged or retry the write (701ms)
+
+
+  1) [desktop] › tests\browser\collaboration.spec.ts:77:1 › PR creation, colored Diff, review by teammate, merge and pinned code 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByLabel('PR 文件差异')
+    Expected substring: "+## 开发分支"
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByLabel('PR 文件差异') with timeout 8000ms
+      - waiting for getByLabel('PR 文件差异')
+
+
+      83 |   await page.getByLabel('正文', { exact: true }).fill('## 变更\n补充开发分支说明');
+      84 |   await page.getByRole('button', { name: '提交 PR', exact: true }).click();
+    > 85 |   await expect(page.getByLabel('PR 文件差异')).toContainText('+## 开发分支');
+         |                                            ^
+      86 |   const url = page.url(), other = await browser.newContext();
+      87 |   try {
+      88 |     const reviewer = await other.newPage(); await login(reviewer, 'zhou'); await reviewer.goto(url);
+        at C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\tests\browser\collaboration.spec.ts:85:44
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\collaboration-PR-creation--a5701-mmate-merge-and-pinned-code-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\collaboration-PR-creation--a5701-mmate-merge-and-pinned-code-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\collaboration-PR-creation--a5701-mmate-merge-and-pinned-code-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\collaboration-PR-creation--a5701-mmate-merge-and-pinned-code-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests\browser\collaboration.spec.ts:77:1 › PR creation, colored Diff, review by teammate, merge and pinned code 
+  7 passed (22.3s)

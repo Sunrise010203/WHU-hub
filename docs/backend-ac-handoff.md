@@ -1,5 +1,49 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-12 用户已明确授权阶段性push并合并main，统一入口见[B阶段性交付与A/C参考](b-milestone-ac-handoff-20261112.md)。旧“未推送/不合main”记载保留当时事实；本次不启用生产开关，不代替A/C签收。
+
+## 2026-11-12 Projects 卡片绑定与跨列移动补充（待签收）
+
+- **A：** [管理快照与placement契约](backend-project-card-placement.md)，类型`shared/projects.ts`。仓库内讨论number不是PR数据库ID或全局Issue ID；只支持明确列attach和同Project跨列move，closed讨论允许、closed Project拒绝。显式revision/confirm/nonAtomic/action/columnId，不能自报issueId。无解绑/排序/批量/跨仓或新UI。409刷新核对，503停止写入，仅仍获授权时只读人工核对，不自动重试/解绑/反向移动；新revision不证明前次未执行。375px旧工作台兼容不当新控件验收。
+- **C：** `WEB_PROJECT_CARD_PLACEMENT_ENABLED=false`依赖read，不启Project write/列管理，精确原四scope。当前非归档write/open Project/Projects与讨论单元、actor/token/grant/本地会话复核。完整有界20列/100卡片与候选正文/成员指纹、单次POST/严格201空确认、回读及ID-only审计；派发后任意失败未知503。原生重复/错If-Match仍201，关闭Issue/PR单元仍可能放置，不能只依赖原生准入。无CAS/持久幂等/全站成员总账；**管理最多454固定JSON GET，放置1362加1写，另有多次身份仓库复核，请求放大较高**。无整体deadline/取消/全局并发或速率容量保证，必须独立预算和签收，默认关闭；关闭开关不撤销已执行放置。
+- **B：** [本批回执](evidence/2026-11-12-project-card-placement.md)含16专项/952服务、原生4/真OAuth4组、实际2 attached＋2 moved审计、另一Project列绑定/非目标卡片/正文/config/refs保留、206浏览器/7课程、745旧证据与467源码保全。不将真实夹具额外核对解释为运行时扫描其它Project全部列。解绑/排序/批量/跨仓、Project/列删除、字段/筛选/迭代/路线图/自动化等B业务仍未完成；非作者/UI/生产PENDING，不代签、不推送部署，不自动向其它聊天派任务，学校SSO排除。
+
+## 2026-11-12 Projects 列元数据管理补充（待签收）
+
+- **A：** [列管理快照/POST/PATCH契约](backend-project-columns.md)，类型`shared/projects.ts`。只管理open Project的title/color，当前非归档write无需admin；color仅六位hex或空，空看板首列仍default:false。没有删除/排序/默认切换/卡片写控件或新UI；纯文本及安全颜色渲染。显式revision/confirm/nonAtomic，409刷新核对，503停止操作，仅在仍获授权时只读人工核对，不按同名认领/重试/删除补偿，新revision不证明前次没执行。旧375px工作台兼容不当新控件验收。
+- **C：** `WEB_PROJECT_COLUMNS_ENABLED=false`依赖read但不启Project write，原精确四scope不变。复核完整20列/两窗口、Project配置及列投影绑定、最终授权/ID-only审计/任何派发后失败未知503。原生错If-Match200/同名201，最后检查后仍有覆盖、创建同名/容量竞态，无CAS/持久幂等；卡片/creator/时间不属于管理revision快照。管理最多12固定JSON GET，创建/编辑36加1写，另有身份仓库检查，整体deadline/取消/并发/限流/容量独立签收。关闭开关不撤销已执行操作。
+- **B：** [本批证据](evidence/2026-11-12-project-columns.md)含14专项/936服务、原生4/真OAuth4组、2 created＋2 updated实际审计、真实卡片/其它列/config/refs保留、206浏览器/7课程及709旧证据保全。删除/列排序/默认切换/卡片与绑定、字段/筛选/迭代/路线图/自动化和F09/全B继续保留。最新跨域分工见[核对表](backend-b-current-status.md)，不是所有缺口转交A/C；学校SSO排除，不代签、不推送部署或自动向其它聊天派任务。
+
+## 2026-11-12 Projects 可逆元数据管理补充（待签收）
+
+- **A：** [管理快照与POST/PATCH契约](backend-projects-management.md)，类型`shared/projects.ts`。当前非归档write可管理，无需admin；必须明确confirm/nonAtomic和当前revision，关闭/重开分别提示。新管理UI尚未实施，标题/描述当纯文本，切换身份/退出清缓存。409重新读取核对；503停止写入，仅在仍获授权时人工只读核对，不能自动重发、按同名认领未知创建、删除或反向操作补偿。新revision不证明前次未执行，不以旧375px工作台兼容代替控件验收。
+- **C：** `WEB_PROJECTS_WRITE_ENABLED=false`依赖read，不扩原精确四scope、不新增持久层。复核非admin write、当前归档/单元/actor/token/grant/会话，revision绑定原生config、最终回读及ID-only审计。原生错误If-Match仍200、同名201，无CAS/全局唯一/持久幂等；最后预检后仍可能覆盖，创建容量也有竞态。任何派发后失败未知503不回滚。管理目录24/单项2/创建63/编辑8固定JSON GET（写接口另1原生写、另有身份仓库检查），整体deadline/取消/并发/限流/容量需独立预算及生产签收；关闭产品开关不撤销原生已执行操作。
+- **B：** [本批证据](evidence/2026-11-12-projects-management.md)含12专项/922服务、原生4/真OAuth4组、真实卡片绑定保留、实际审计2 created＋2 updated、206浏览器/7课程及666旧证据保全。当前只交付可逆元数据；Project删除、列/卡片/绑定写入、字段/筛选/迭代/路线图/自动化与F09/全B未完成。学校SSO排除，不代签非作者/生产，不推送/部署/改真实开关或向其它聊天自动派任务。
+
+## 2026-11-12 仓库 Projects 目录与看板只读补充（待签收）
+
+- **A：** [两条Projects读取API](backend-projects-read.md)，类型`shared/projects.ts`。目录含open/closed，真实列和Issue/PR卡片摘要；id/number不要混用，PR数据库id不是全局Issue卡片id。无任意query/正文，complete仅有界原生投影；保留原生数组顺序，空color不合成颜色，空原生列不合成默认列；complete仅覆盖原生列/列内卡片集合，不是Project成员总账或未分配卡片覆盖证明。文本不当HTML/远端资源执行，失败/换身份/退出清缓存。没有新看板UI，不以旧375px工作台兼容充当控件验收。
+- **C：** 独立`WEB_PROJECTS_READ_ENABLED=false`、原四scope，无写操作/新持久层。最多100 Project、20列、全看板100卡片；二轮完整扫描及逐卡当前讨论校验、最后单元/仓库/actor/token/grant/会话复核。禁用Issue/PR后原生列仍200、alias404，不能展示残留卡片；Projects禁用原生403。严格原始UTF8 JSON，403/404不当空，跨仓/组织/个人Project不作过滤后部分成功。顺序观察非原子，最坏448固定JSON GET另加仓库/身份检查，整体deadline/取消/并发/速率/生产容量需独立预算及签收。
+- **B：** [本批真实证据](evidence/2026-11-12-projects-read.md)仅限定只读目录/看板，Project/列/卡片创建编辑删除、移动绑定、自定义字段/迭代/路线图/自动化与F09/全B仍缺。不代签非作者/生产，不推送/部署/改真实开关或自动向其它聊天派任务；学校SSO排除。
+
+## 2026-11-12 Issue 模板目录与 Markdown 读取补充（待签收）
+
+- **A：** [只读目录API](backend-issue-templates.md)，类型`shared/issue-templates.ts`；无query/正文，Markdown只读正文，form/content:null明确仅摘要，不是空表单或完整表单支持。name/about/title/labels/ref/fileName均为用户文本，labels不是可用标签ID，ref不保证现存分支。禁用原始HTML/远端资源自动加载，不执行模板规则/按fileName额外抓取/自动建Issue；失败、身份切换/退出清缓存。没有新模板UI。
+- **C：** 独立`WEB_ISSUE_TEMPLATES_ENABLED=false`，原四scope，最多50/单正文32KiB/总投影256KiB。复核两轮完整投影/顺序及最终仓库/单元/默认分支/actor/token/精确grant/会话守卫；原生禁用Issue仍返回目录，门户须主动拒绝。固定GET以bounded bytes严格校验完整UTF8 JSON，只有真正200/null才是已知空语义，不能把空正文/403/404当空。顺序观察非原子，不保证未返回表单body稳定；整体deadline/取消/并发/限流/生产容量仍待独立签收。
+- **B：** [本批真实证据](evidence/2026-11-12-issue-templates.md)只确认限定读取切片，完整表单/模板管理/自动应用及F08/全B仍缺。旧375px工作台兼容不当新模板UI验收，A/C非作者与生产PENDING；学校SSO排除，无推送/部署/真实开关或自动向其它聊天派任务。
+
+## 2026-11-12 跨仓普通 Issue 关键词搜索补充（待签收）
+
+- **A：** [只读搜索API](backend-issue-search.md)，类型`shared/issue-search.ts`；仅q/state/page，固定20。命中仅最小仓库身份/Issue摘要，无正文/作者/URL/total，不是代码/评论/PR搜索。hasMore不保证下一页非空；409提示重新搜索，不自动重试，不保留失败请求的旧私有结果。切换身份/登出清缓存，按纯文本展示标题与项目名；新搜索UI尚未实现。
+- **C：** `WEB_ISSUE_SEARCH_ENABLED=false`，原四scope，不加索引资源/产品写。独立复核三窗口、两轮当前Issue/仓库校验及最后所有仓库/单元/身份/token/grant/会话守卫；关闭Issue后原生仍命中，必须拒绝残留结果。原生索引异步更新可导致409，顺序扫描不是原子权限/搜索快照；整体deadline/取消/并发/速率与容量仍需运行预算及独立签收。
+- **B：** [本批真实证据](evidence/2026-11-12-issue-search.md)只确认限定后端切片。跨仓代码/评论/PR、Blame真实资源、完整F12/全B未完成。复核发现Star筛选已有发现接口，不新造重复清单或重复计数。学校SSO排除，无生产启用、推送或自动向其它聊天派任务。
+
+## 2026-11-12 本人关注 / 粉丝只读窗口补充（待签收）
+
+- **A：** 两条[本人双向关系窗口API](backend-social-lists.md)，类型在`shared/social.ts`。只读取当前actor，不提供他人关系/精确计数。`hasMore`来自原生20条窗口，不保证下一页有可见用户；`windowComplete`只指本窗口，不是全图完整。省略不凑满，错误不显示旧私有结果；资料文本不当HTML，切换身份/退出清缓存。没有新列表UI，作者旧移动端壳兼容测试不算新控件验收。
+- **C：** 独立`WEB_SOCIAL_LISTS_ENABLED=false`且依赖社交read，不启write/不扩四scope。已关注私密资料在原生仍可能200，需核对主动过滤、实际404与403不混淆、三窗口/两轮资料/最终会话守卫，以及最坏请求放大、取消/整体deadline/并发/限流预算。顺序读取不是原子隐私快照，未做生产容量签收。
+- **B：** 限定实现与最终证据见[本批回执](evidence/2026-11-12-social-lists.md)。完整主页/贡献、Star清单、精确计数、活动流与私有活动过滤等仍缺；学校SSO排除，不据此宣称F11/全B完成。不向其他聊天自动发任务，不代签或生产启用。
+
 > 2026-11-07 发布补充：用户已授权将已完成 B 后端切片提交到新 `b` 分支；旧“无提交/推送”记载为当时事实。本次纯 B 候选验证为服务 391、辅助 33、既有浏览器 57、完整联调 28 组，通知 6/8、组织 6/9；详见[B 分支发布前验收](backend-b-publication-20261107.md)。B 全量及 A/C 签收仍未完成，不启用生产或扩大权限。
 
 更新：2026-11-06。依据[三人总计划](plans/2026-11-05-github-parity-three-person-plan.md)和[B台账](backend-b-completion-ledger.md)。本文件是实际待办，不代表已向其他聊天发送消息、A/C已签收、生产已启用或B全量完成。

@@ -1,0 +1,12 @@
+{
+  "version": "10.1.10",
+  "dependencies": {
+    "glob": "^14.0.0",
+    "fastq": "^1.17.1",
+    "@fastify/send": "^4.2.0",
+    "@fastify/error": "^4.0.0",
+    "fastify-plugin": "^6.0.0",
+    "content-disposition": "^3.0.0",
+    "@fastify/accept-negotiator": "^2.0.0"
+  }
+}

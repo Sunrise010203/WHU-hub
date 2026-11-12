@@ -1,0 +1,151 @@
+[WebServer] (node:61876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:54212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:47064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 [desktop] › tests\browser\subscriptions-notifications.spec.ts:49:1 › partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning (812ms)
+(node:54072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 [desktop] › tests\browser\subscriptions-notifications.spec.ts:58:1 › all-omitted native window never claims no notifications and can navigate to the next native page (8.8s)
+(node:15428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  3 [desktop] › tests\browser\subscriptions-notifications.spec.ts:67:1 › missing or malformed coverage never downgrades to legacy success or shows private entries (8.9s)
+
+
+  1) [desktop] › tests\browser\subscriptions-notifications.spec.ts:49:1 › partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "window"
+    Received: null
+
+      49 | test('partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning', async ({ page }) => {
+      50 |   await login(page); await page.route('**/api/portal/v1/notifications?*', route => {
+    > 51 |     expect(new URL(route.request().url()).searchParams.get('coverage')).toBe('window');
+         |                                                                         ^
+      52 |     return route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage: { scope: 'native-page', complete: false } } });
+      53 |   });
+      54 |   await page.goto('/notifications'); await expect(page.locator('.notification-row')).toHaveCount(1);
+        at C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\tests\browser\subscriptions-notifications.spec.ts:51:73
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('.notification-row')
+    Expected: 1
+    Received: 0
+
+    Call log:
+      - Expect "toHaveCount" locator('.notification-row') with timeout 8000ms
+      - waiting for locator('.notification-row')
+        3 × locator resolved to 0 elements
+          - unexpected value "0"
+      - Test ended.
+
+
+      52 |     return route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage: { scope: 'native-page', complete: false } } });
+      53 |   });
+    > 54 |   await page.goto('/notifications'); await expect(page.locator('.notification-row')).toHaveCount(1);
+         |                                                                                      ^
+      55 |   await expect(page.getByRole('status')).toContainText('本页内容不完整'); await expect(page.getByText('本页可展示 1 条', { exact: true })).toBeVisible();
+      56 |   await expect(page.getByText(/省略了.*条|失权.*项目/)).toHaveCount(0);
+      57 | });
+        at C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\tests\browser\subscriptions-notifications.spec.ts:54:86
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\subscriptions-notification-eeb62-n-incomplete-window-warning-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\subscriptions-notification-eeb62-n-incomplete-window-warning-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\subscriptions-notification-eeb62-n-incomplete-window-warning-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\subscriptions-notification-eeb62-n-incomplete-window-warning-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests\browser\subscriptions-notifications.spec.ts:58:1 › all-omitted native window never claims no notifications and can navigate to the next native page 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: '本页没有可展示的通知', exact: true })
+    Expected: visible
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: '本页没有可展示的通知', exact: true }) with timeout 8000ms
+      - waiting for getByRole('heading', { name: '本页没有可展示的通知', exact: true })
+
+
+      61 |     return route.fulfill({ json: { items: p === 1 ? [] : [row(2)], page: p, hasMore: p === 1, coverage: { scope: 'native-page', complete: p !== 1 } } });
+      62 |   });
+    > 63 |   await page.goto('/notifications'); await expect(page.getByRole('heading', { name: '本页没有可展示的通知', exact: true })).toBeVisible();
+         |                                                                                                                   ^
+      64 |   await expect(page.getByText('暂无未读通知', { exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: '下一页通知' })).toBeEnabled();
+      65 |   expect(calls).toEqual([1]); await page.getByRole('button', { name: '下一页通知' }).click(); await expect(page.locator('.notification-row')).toHaveCount(1); await expect(page.getByRole('status')).toHaveCount(0); expect(calls).toEqual([1, 2]);
+      66 | });
+        at C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\tests\browser\subscriptions-notifications.spec.ts:63:115
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\subscriptions-notification-73864-ate-to-the-next-native-page-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\subscriptions-notification-73864-ate-to-the-next-native-page-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\subscriptions-notification-73864-ate-to-the-next-native-page-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\subscriptions-notification-73864-ate-to-the-next-native-page-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [desktop] › tests\browser\subscriptions-notifications.spec.ts:67:1 › missing or malformed coverage never downgrades to legacy success or shows private entries 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "通知返回不完整"
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 8000ms
+      - waiting for getByRole('alert')
+
+
+      68 |   await login(page); let coverage: unknown; await page.route('**/api/portal/v1/notifications?*', route => route.fulfill({ json: { items: [row(1)], page: 1, hasMore: false, coverage } }));
+      69 |   for (const value of [undefined, null, { scope: 'all', complete: true }, { scope: 'native-page', complete: 'false' }, { scope: 'native-page', complete: false, reason: 'private' }]) {
+    > 70 |     coverage = value; await page.goto('/notifications'); await expect(page.getByRole('alert')).toContainText('通知返回不完整'); await expect(page.locator('.notification-row')).toHaveCount(0);
+         |                                                                                                ^
+      71 |   }
+      72 | });
+      73 | test('inbox offers unread/all and bounded pages with correct Issue/PR links, without any notification write', async ({ page }) => {
+        at C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\tests\browser\subscriptions-notifications.spec.ts:70:96
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\subscriptions-notification-12815-ss-or-shows-private-entries-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\subscriptions-notification-12815-ss-or-shows-private-entries-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\subscriptions-notification-12815-ss-or-shows-private-entries-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\subscriptions-notification-12815-ss-or-shows-private-entries-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [desktop] › tests\browser\subscriptions-notifications.spec.ts:49:1 › partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning 
+    [desktop] › tests\browser\subscriptions-notifications.spec.ts:58:1 › all-omitted native window never claims no notifications and can navigate to the next native page 
+    [desktop] › tests\browser\subscriptions-notifications.spec.ts:67:1 › missing or malformed coverage never downgrades to legacy success or shows private entries 

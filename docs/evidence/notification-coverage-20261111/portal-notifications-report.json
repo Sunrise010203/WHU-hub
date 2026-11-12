@@ -1,0 +1,29 @@
+{
+  "completed": true,
+  "realOAuth": true,
+  "realGitea": true,
+  "checks": [
+    "actual read-only user OAuth grants exactly five scopes; current subject projection is private/no-store without native URLs",
+    "unread/all pagination20/1/0 and explicit empty page retain no total or cross-page snapshot claims",
+    "independent owner OAuth lists only its recipient threads; no cross-user or arbitrary URL query accepted",
+    "actual HTTP GET/HEAD bodies refused; plain HEAD/length0 works and no write endpoint exists",
+    "explicit window coverage preserves real OAuth pagination and exact projection; unknown and duplicate negotiation refused",
+    "archived readable repository remains available; current revocation blocks retained native notifications without partial output",
+    "real mixed window preserves readable notification while redacted repository threads disclose no metadata; restoring access restores coverage",
+    "logout invalidates notification reads and still emits no native notification writes",
+    "same native OAuth client switches notifications off to four scopes without accepting a cached overgrant",
+    "same native OAuth client switches notifications on to five scopes without accepting a cached overgrant"
+  ],
+  "endpointCount": 1,
+  "productionEnabled": false,
+  "frontendVerified": false,
+  "notificationWrites": 0,
+  "grants": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization",
+    "read:notification"
+  ],
+  "modelOrRunnerUsed": false
+}

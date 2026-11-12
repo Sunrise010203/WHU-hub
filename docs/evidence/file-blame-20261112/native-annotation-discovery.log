@@ -1,0 +1,10 @@
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-file-blame-gate.ts:45
+    if (blamePaths.length) throw Error('Native Blame operations discovered: freeze and verify their actual protocol before declaring GO/NO_GO.');
+                                 ^
+
+Error: Native Blame operations discovered: freeze and verify their actual protocol before declaring GO/NO_GO.
+    at verifyFileBlameGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-file-blame-gate.ts:45:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:130:17)
+
+Node.js v26.10.0

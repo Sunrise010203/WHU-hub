@@ -122,7 +122,7 @@ export async function verifyNotificationCapabilities(adapter: GiteaAdapter, serv
       }
       observations.archivedCurrentSubjects = states; assert.equal((await send(root, owner, 'PATCH', { archived: false })).status, 200);
     });
-    if (portalVerification && blockers.length === 0) observations.portal = await verifyNotifications(adapter, service, owner, member, repo, passwords, work);
+    if (portalVerification && blockers.length === 0) observations.portal = await verifyNotifications(adapter, service, owner, member, repo, passwords, work, memberRead);
     await step('archived repositories retain personal reads; revoked and deleted resources require current authorization', async () => {
       assert.equal((await send(root, owner, 'PATCH', { archived: true })).status, 200);
       const archived = await notifications(memberRead); assert.equal(archived.status, 200); assert.equal(archived.data.length, 20);

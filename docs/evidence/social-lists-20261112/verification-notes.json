@@ -1,0 +1,39 @@
+{
+  "red": {
+    "log": "lists-red.log",
+    "tests": 10,
+    "failed": 10,
+    "reason": "Both new static routes were absent."
+  },
+  "nativeFirst": {
+    "log": "native-1.log",
+    "completed": false,
+    "reason": "Already-followed private profile actually returned200, not assumed404; assert exact native visibility, retain stricter product filtering."
+  },
+  "nativeSecond": {
+    "log": "native-2.log",
+    "completed": false,
+    "reason": "Native own-list anonymous request is403 under REQUIRE_SIGNIN_VIEW, not401. Portal anonymous401 remains unchanged."
+  },
+  "nativeEarlierPass": {
+    "log": "native-3.log",
+    "completed": true,
+    "reason": "Superseded by final native run on frozen source."
+  },
+  "unitFirst": {
+    "log": "social-1.log",
+    "passed": 29,
+    "failed": 1,
+    "reason": "Oversized-window fixture sliced21 input rows down to20 before dispatch; corrected fixture to send actual21-response, no product limit relaxation."
+  },
+  "oauthEarlierPass": {
+    "log": "oauth-1.log",
+    "completed": true,
+    "reason": "Four groups passed; harness scope label was still generic. Added exact API-only scope before frozen final rerun."
+  },
+  "mobile": {
+    "file": "social-lists-existing-mobile.png",
+    "observed": "Existing375px header/shell has no horizontal overflow. Repository area is loading in screenshot; not a new social UI or loaded repository-card acceptance."
+  },
+  "limits": "Sequential observations are non-atomic; no full social graph, exact count, whole-request deadline or production capacity guarantee."
+}

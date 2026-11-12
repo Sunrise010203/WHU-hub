@@ -1,0 +1,45 @@
+{
+  "red": {
+    "first": "history-red.log",
+    "final": "history-red-2.log",
+    "tests": 11,
+    "failed": 11,
+    "reason": "Route absent; all 11 final planned cases failed before implementation."
+  },
+  "firstImplementation": {
+    "log": "history-1.log",
+    "passed": 32,
+    "failed": 1,
+    "reason": "Demo test lacked a signed-in session; type checker also rejected optional total comparison. Product type narrowing corrected, Demo fixture fixed with actual user and CSRF login; no auth relaxation."
+  },
+  "additionalFixtureFailures": [
+    "history-2.log",
+    "history-3.log"
+  ],
+  "nativeFirst": {
+    "log": "native-1.log",
+    "completed": false,
+    "reason": "33 entries fit the actual native page size 50, so fixture did not prove pagination. Increased to52."
+  },
+  "nativeSuperseded": {
+    "log": "native-2.log",
+    "completed": true,
+    "reason": "Pagination worked, but attempted external URL clearing was not asserted. Revocation404 on an external unit was ambiguous, not accepted as final authorization proof."
+  },
+  "oauthFirst": {
+    "log": "oauth-1.log",
+    "completed": false,
+    "reason": "Malformed-path probe omitted /repos/:id and hit nonexistent route. Corrected verifier URL, not product rule."
+  },
+  "oauthSecond": {
+    "log": "oauth-2.log",
+    "completed": false,
+    "reason": "Native API rejected blank external Wiki URL422. Separate external fixture used so primary internal history remains independently readable before actual membership revocation."
+  },
+  "final": {
+    "native": "native-final.log",
+    "oauth": "oauth-final.log",
+    "independentExternalFixture": true,
+    "beforeRevocationReadable": true
+  }
+}

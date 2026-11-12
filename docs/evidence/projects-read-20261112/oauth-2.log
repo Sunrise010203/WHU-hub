@@ -1,0 +1,26 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --projects-read-portal
+
+PASS Projects OAuth: owner and read member exact four-scope OAuth read22 native Projects and real columns with21 Issues plus one PR
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(e.columns.length>0)
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-projects-read-portal.ts:28:652)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-projects-read-portal.ts:17:68)
+    at async verifyProjectsReadPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-projects-read-portal.ts:27:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:141:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

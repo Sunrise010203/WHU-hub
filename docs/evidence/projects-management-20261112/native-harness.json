@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Projects management native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECTS_MANAGEMENT_NATIVE_ONLY"
+}

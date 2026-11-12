@@ -1,0 +1,24 @@
+PASS label lifecycle native: ordinary reader can read but cannot edit or delete repository label definitions
+PASS label lifecycle native: non-admin writer edits only fields; stale If-Match is ignored, not a compare-and-swap
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+204 !== 404
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-label-lifecycle.ts:45:63)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-label-lifecycle.ts:16:68)
+    at async verifyLabelLifecycle (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-label-lifecycle.ts:44:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:118:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 204,
+  expected: 404,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

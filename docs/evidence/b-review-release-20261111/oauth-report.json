@@ -1,0 +1,81 @@
+{
+  "completed": true,
+  "phase": "revocation hides management/API context; logout invalidates private reads and UI has no runtime errors",
+  "checks": [
+    "real same-repo UI explains unavailable reviews; direct OAuth submissions do not publish existing native drafts",
+    "OAuth owner and ordinary writer edit draft/published Releases while author, publication state, tags and assets stay fixed",
+    "readonly cannot get management snapshots/edit/delete; draft remains hidden and publication action stays disabled",
+    "OAuth writer deletes draft and owner deletes published Release; attachments disappear but all refs and tags stay fixed",
+    "revocation hides management/API context; logout invalidates private reads and UI has no runtime errors"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "review": {
+      "blockedEventsPerRole": 3,
+      "unchangedNativePendingAndLineComments": true,
+      "ordinaryDiscussionNotApproval": true
+    },
+    "releaseEdits": {
+      "ownerAndNonAdminWriter": true,
+      "draftAndPublished": true,
+      "originalAuthorPreserved": true,
+      "assetsPreserved": true,
+      "uiAvailable": false
+    },
+    "deletion": {
+      "writerDeletedDraft": true,
+      "ownerDeletedPublished": true,
+      "assetsDeleted": true,
+      "refsUnchanged": true,
+      "uiAvailable": false
+    },
+    "audit": [
+      {
+        "event": "release.edited",
+        "actor": "1",
+        "detail": "{\"releaseId\":1,\"nonAtomic\":true,\"tag\":{\"name\":\"light\",\"objectSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\",\"commitSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\"}}"
+      },
+      {
+        "event": "release.edited",
+        "actor": "2",
+        "detail": "{\"releaseId\":1,\"nonAtomic\":true,\"tag\":{\"name\":\"light\",\"objectSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\",\"commitSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\"}}"
+      },
+      {
+        "event": "release.edited",
+        "actor": "1",
+        "detail": "{\"releaseId\":2,\"nonAtomic\":true,\"tag\":{\"name\":\"annotated\",\"objectSha\":\"a9fc6766d9e56f7da4943648a10a87762aabe7d9\",\"commitSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\"}}"
+      },
+      {
+        "event": "release.edited",
+        "actor": "2",
+        "detail": "{\"releaseId\":2,\"nonAtomic\":true,\"tag\":{\"name\":\"annotated\",\"objectSha\":\"a9fc6766d9e56f7da4943648a10a87762aabe7d9\",\"commitSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\"}}"
+      },
+      {
+        "event": "release.deleted",
+        "actor": "2",
+        "detail": "{\"releaseId\":1,\"observedAssetCount\":1,\"nonAtomic\":true,\"tag\":{\"name\":\"light\",\"objectSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\",\"commitSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\"}}"
+      },
+      {
+        "event": "release.deleted",
+        "actor": "1",
+        "detail": "{\"releaseId\":2,\"observedAssetCount\":1,\"nonAtomic\":true,\"tag\":{\"name\":\"annotated\",\"objectSha\":\"a9fc6766d9e56f7da4943648a10a87762aabe7d9\",\"commitSha\":\"cb3300d3a2db2e7f9d89053f75236c6ff9bb7eb8\"}}"
+      }
+    ]
+  },
+  "errors": [],
+  "screenshots": [
+    "review-draft-safe-ui.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "releaseUiImplemented": false,
+  "safeReviewSubmissionImplemented": false,
+  "productionEnabled": false
+}

@@ -1,0 +1,60 @@
+{
+  "completed": true,
+  "checks": [
+    "milestone dates normalize to native calendar day; explicit null and zero-time clearing are observed",
+    "writer and readonly author edit Issue/PR content without metadata or Git mutation; readonly nonauthor denied",
+    "disabled native Issue/PR units are observed before portal policy decisions",
+    "foreign milestone IDs cannot mutate source; deletion detaches both Issue and PR, preserving content and refs"
+  ],
+  "observations": {
+    "version": "28.2.0",
+    "deadlineNormalized": "2026-12-02T23:59:59+08:00",
+    "nullDateClears": true,
+    "clearSentinel": {
+      "dueOn": null
+    },
+    "midnightInput": "2026-12-03T23:59:59+08:00",
+    "milestoneCAS": false,
+    "content": [
+      {
+        "kind": "issues",
+        "patchStatus": 201,
+        "readonlyAuthorStatus": 201,
+        "readonlyNonauthorStatus": 403,
+        "nativeCAS": false,
+        "metadataUnchanged": true
+      },
+      {
+        "kind": "pulls",
+        "patchStatus": 201,
+        "readonlyAuthorStatus": 201,
+        "readonlyNonauthorStatus": 403,
+        "nativeCAS": false,
+        "metadataUnchanged": true
+      }
+    ],
+    "disabledUnits": {
+      "issues": {
+        "readStatus": 404,
+        "writeStatus": 201,
+        "flag": false
+      },
+      "pulls": {
+        "readStatus": 404,
+        "writeStatus": 404,
+        "flag": false
+      }
+    },
+    "foreign": {
+      "GET": 404,
+      "PATCH": 404,
+      "DELETE": 404
+    },
+    "deletion": {
+      "detachesIssueAndPr": true,
+      "preservesOtherMetadataAndRefs": true
+    }
+  },
+  "scope": "NATIVE_ONLY_NOT_PORTAL_ACCEPTANCE",
+  "productionEnabled": false
+}

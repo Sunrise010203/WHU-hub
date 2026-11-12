@@ -1,0 +1,110 @@
+{
+  "synthetic": true,
+  "allResultsEqual": true,
+  "samples": 50,
+  "sqlite": "3.53.4",
+  "results": [
+    {
+      "name": "submissions-teacher",
+      "sameResult": true,
+      "resultSha256": "22472439a05c142c715fca1162f2d44b77e89d80bbd701967ff13bbb9c71a5a3",
+      "statementCount": {
+        "before": 41,
+        "after": 2
+      },
+      "p50Ms": {
+        "before": 69.83359999999993,
+        "after": 0.1272000000000162
+      },
+      "p95Ms": {
+        "before": 84.17889999999989,
+        "after": 0.30579999999997654
+      }
+    },
+    {
+      "name": "submissions-student",
+      "sameResult": true,
+      "resultSha256": "8fde234c8a265dd9d68826156b56bfd7d7e88d31290d8fdabaf19d8381852f39",
+      "statementCount": {
+        "before": 41,
+        "after": 2
+      },
+      "p50Ms": {
+        "before": 63.33800000000065,
+        "after": 0.12569999999993797
+      },
+      "p95Ms": {
+        "before": 75.04799999999977,
+        "after": 0.3830000000000382
+      }
+    },
+    {
+      "name": "recycle-owner",
+      "sameResult": true,
+      "resultSha256": "e094a38b3ef67ec7b95ae9260ba65503dd617f677c6b3ecb4f2e1dd041a8d252",
+      "statementCount": {
+        "before": 22,
+        "after": 1
+      },
+      "p50Ms": {
+        "before": 1.975399999999354,
+        "after": 0.02940000000000964
+      },
+      "p95Ms": {
+        "before": 4.032199999999648,
+        "after": 0.04579999999998563
+      }
+    },
+    {
+      "name": "audit-repository",
+      "sameResult": true,
+      "resultSha256": "536c679be35f82ef3c64055c89bcc33c2117619672e753a225fe156fb5b1a03e",
+      "statementCount": {
+        "before": 1,
+        "after": 1
+      },
+      "p50Ms": {
+        "before": 7.534300000000258,
+        "after": 0.03049999999996089
+      },
+      "p95Ms": {
+        "before": 10.28570000000036,
+        "after": 0.039800000000013824
+      }
+    },
+    {
+      "name": "jobs-repository",
+      "sameResult": true,
+      "resultSha256": "8b238747530f34dbd4e4e37e7027ae83c2980350585d70172e674025b82edaaa",
+      "statementCount": {
+        "before": 1,
+        "after": 1
+      },
+      "p50Ms": {
+        "before": 0.34289999999964493,
+        "after": 0.03379999999992833
+      },
+      "p95Ms": {
+        "before": 0.7070000000003347,
+        "after": 0.048499999999989996
+      }
+    },
+    {
+      "name": "deployments-repository",
+      "sameResult": true,
+      "resultSha256": "09daf1e77ef92ecef3d05e1f4eb319d88f0229b7eb56eb9c6152017c8ab4a193",
+      "statementCount": {
+        "before": 1,
+        "after": 1
+      },
+      "p50Ms": {
+        "before": 1.483100000000377,
+        "after": 0.009300000000052933
+      },
+      "p95Ms": {
+        "before": 2.0214999999998327,
+        "after": 0.011399999999980537
+      }
+    }
+  ]
+}

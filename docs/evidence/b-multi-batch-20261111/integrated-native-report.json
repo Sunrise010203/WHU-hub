@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "integrated real roles: 7 groups; real built UI/native writes; limited business slice"
+  ],
+  "giteaPort": 4597,
+  "isolated": true,
+  "scope": "INTEGRATED_REAL_UI_TWO_ROLES_LIMITED_SLICE"
+}

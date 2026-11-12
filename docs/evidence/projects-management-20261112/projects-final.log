@@ -1,0 +1,20 @@
+✔ Project management is default-off, depends on read, rejects invalid config and does not enable unrelated writes (298.6062ms)
+✔ management snapshots are private minimal actor-bound revisions without creator metadata (23.7926ms)
+✔ nonadmin writer creates both presets and edits closes reopens with single native dispatch and preserved config (73.8524ms)
+✔ strict route bodies queries identifiers confirmation text and template inputs fail before dispatch (16.5944ms)
+✔ read members archive and current unknown or disabled Project unit cannot manage, old read stays separate (55.4999ms)
+✔ stale revision no-change and duplicate exact title stop without dispatch (23.9588ms)
+✔ late predispatch Project mutation downgrade logout and unit changes cannot write (48.2548ms)
+✔ any dispatched native error status timeout or malformed success is unknown503 and never retried (101.8331ms)
+✔ applied writes followed by read fault revocation logout or disabled unit are uncertain without rollback (68.3832ms)
+✔ creation cannot exceed100 or silently accept a different existing Project or concurrent catalog edit (67.9553ms)
+✔ current exact scope token actor checks and audit failure do not hide applied write uncertainty (43.4094ms)
+✔ HTTP writes require real session Origin CSRF and maintenance allowance; management HEAD stays empty (25.6626ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1554.793

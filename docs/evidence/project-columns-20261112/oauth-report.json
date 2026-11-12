@@ -1,0 +1,38 @@
+{
+  "completed": true,
+  "phase": "strict HTTP CSRF empty HEAD existing375px workspace and logout are compatible without new column UI",
+  "checks": [
+    "exact four-scope actor-bound snapshots allow nonadmin write to create on both populated and truly empty boards",
+    "title color edit and explicit color clear preserve native default sorting other columns Project config cards and refs",
+    "no-op duplicate stale foreign column closed archive disabled downgrade and actual revocation all stop product writes",
+    "strict HTTP CSRF empty HEAD existing375px workspace and logout are compatible without new column UI"
+  ],
+  "evidence": {
+    "emptyFirstNotDefault": true,
+    "nonadminWriter": true,
+    "createdColumns": 2,
+    "columnMetadataPreserved": true,
+    "projectConfigPreserved": true,
+    "cardBindingPreserved": true,
+    "guardsDenied": true,
+    "revocationDeniesContent": true,
+    "refsPreserved": true,
+    "productColumnWrites": 4,
+    "idOnlyAudit": true
+  },
+  "errors": [],
+  "screenshots": [
+    "project-columns-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newColumnsUi": false,
+  "productionEnabled": false
+}

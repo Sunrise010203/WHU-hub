@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "label lifecycle native gate: 5 groups; no CAS; deletion detaches Issues/PR"
+  ],
+  "giteaPort": 4597,
+  "isolated": true,
+  "scope": "LABEL_LIFECYCLE_NATIVE_GATE_NOT_OAUTH"
+}

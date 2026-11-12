@@ -1,0 +1,40 @@
+✔ Blame worker strict credential-free job and bounded complete response binding (1.8379ms)
+✔ Blame registry is fixed, unique and relative; Docker is offline least privilege with read-only mounts (0.49ms)
+✖ direct fixture Git algorithm: fixed old/new SHA, Unicode, blank lines, no final LF and no author projection (2375.1057ms)
+✔ direct fixture Git algorithm: CRLF, empty file and literal option-like path (3328.5531ms)
+✔ direct fixture Git algorithm: rename/merge retain last-modifying ancestor, not current HEAD (3791.3177ms)
+✔ direct fixture Git algorithm fails closed for blob/content/line mismatch, binary and alternates (2812.0743ms)
+✔ worker HTTP authenticates service only, resolves trusted mapping, binds results and denies concurrent jobs (257.5688ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12871.798
+
+✖ failing tests:
+
+test at server\blame-worker.test.ts:46:1
+✖ direct fixture Git algorithm: fixed old/new SHA, Unicode, blank lines, no final LF and no author projection (2375.1057ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'bb91b62a1e0166f01de0934eeb8d22e48ea38ca9',
+      '48ceeebf23518e624a1c60cd534cab4c3efc1036',
+  +   '48ceeebf23518e624a1c60cd534cab4c3efc1036'
+  -   'bb91b62a1e0166f01de0934eeb8d22e48ea38ca9'
+    ]
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\blame-worker.test.ts:49:83)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bb91b62a1e0166f01de0934eeb8d22e48ea38ca9', '48ceeebf23518e624a1c60cd534cab4c3efc1036', '48ceeebf23518e624a1c60cd534cab4c3efc1036' ],
+    expected: [ 'bb91b62a1e0166f01de0934eeb8d22e48ea38ca9', '48ceeebf23518e624a1c60cd534cab4c3efc1036', 'bb91b62a1e0166f01de0934eeb8d22e48ea38ca9' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

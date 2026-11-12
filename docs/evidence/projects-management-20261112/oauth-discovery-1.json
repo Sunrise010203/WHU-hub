@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "phase": "strict HTTP CSRF management HEAD existing375px workspace and logout remain compatible with API-only management",
+  "checks": [
+    "exact four-scope owner and read-to-write member use actor-bound management snapshots and create both presets without admin",
+    "writer edits metadata closes and reopens while template card configuration other Project and refs stay unchanged",
+    "no-op duplicate stale archive disabled-unit downgrade and real revocation all block dispatch without deleting Projects",
+    "strict HTTP CSRF management HEAD existing375px workspace and logout remain compatible with API-only management"
+  ],
+  "evidence": {
+    "createdPresets": 2,
+    "nonadminWriter": true,
+    "metadataCloseReopen": true,
+    "controlPreserved": true,
+    "guardsDenied": true,
+    "revocationDeniesContent": true,
+    "refsPreserved": true,
+    "productProjectWrites": 4
+  },
+  "errors": [],
+  "screenshots": [
+    "projects-management-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newProjectsUi": false,
+  "productionEnabled": false
+}

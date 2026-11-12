@@ -1,0 +1,40 @@
+✔ Project management is default-off, depends on read, rejects invalid config and does not enable unrelated writes (283.0634ms)
+✔ management snapshots are private minimal actor-bound revisions without creator metadata (20.8821ms)
+✔ nonadmin writer creates both presets and edits closes reopens with single native dispatch and preserved config (70.7011ms)
+✔ strict route bodies queries identifiers confirmation text and template inputs fail before dispatch (24.5293ms)
+✔ read members archive and current unknown or disabled Project unit cannot manage, old read stays separate (48.4625ms)
+✔ stale revision no-change and duplicate exact title stop without dispatch (16.3985ms)
+✔ late predispatch Project mutation downgrade logout and unit changes cannot write (52.2797ms)
+✔ any dispatched native error status timeout or malformed success is unknown503 and never retried (101.4141ms)
+✔ applied writes followed by read fault revocation logout or disabled unit are uncertain without rollback (58.312ms)
+✔ creation cannot exceed100 or silently accept a different existing Project or concurrent catalog edit (68.7397ms)
+✔ current exact scope token actor checks and audit failure do not hide applied write uncertainty (43.6032ms)
+✖ HTTP writes require real session Origin CSRF and maintenance allowance; management HEAD stays empty (12.7166ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1584.4378
+
+✖ failing tests:
+
+test at server\projects-management.test.ts:25:1
+✖ HTTP writes require real session Origin CSRF and maintenance allowance; management HEAD stays empty (12.7166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-management.test.ts:25:354)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

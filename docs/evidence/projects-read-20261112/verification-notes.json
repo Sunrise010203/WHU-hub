@@ -1,0 +1,59 @@
+{
+  "red": {
+    "log": "projects-red.log",
+    "tests": 11,
+    "failed": 11,
+    "reason": "New native Projects routes absent."
+  },
+  "firstImplementation": {
+    "log": "projects-1.log",
+    "passed": 10,
+    "failed": 1,
+    "reason": "Malformed color test used9 bytes, correctly hit7-byte capacity413 before format502. Changed fixture to7-byte invalid format to exercise intended shape guard; production bound not relaxed."
+  },
+  "ownerFix": {
+    "red": "projects-owner-red.log",
+    "green": "projects-2.log",
+    "reason": "Malformed native repository owner with lone surrogate caused encodeURIComponent URIError500. Validate owner/name text before encoding; regression now returns502."
+  },
+  "typeFix": {
+    "red": "projects-type-red.log",
+    "green": "projects-5.log",
+    "reason": "Check unsupported Project type before repository id so native organization/individual repo_id0 consistently yields422, not malformed502; no content accepted."
+  },
+  "nativeFirst": {
+    "log": "native-1.log",
+    "completed": false,
+    "reason": "Fixture incorrectly used PR database id as global Issue id, moving existing closed Issue instead of adding PR, leaving20/0/0. Corrected using current Issue alias id; no product write or filtering relaxation."
+  },
+  "nativeSecond": {
+    "log": "native-2.log",
+    "completed": true,
+    "reason": "Correct real PR global Issue identity and21/1/0 card pagination; initial optional empty color omitted in native data."
+  },
+  "nativeThird": {
+    "log": "native-3.log",
+    "completed": true,
+    "reason": "Native custom color, archive PR alias and independent Issue/PR unit observations. Disabled Project403; disabled Issue/PR column lists still200 while current discussion aliases404."
+  },
+  "oauthFirst": {
+    "log": "oauth-1.log",
+    "completed": false,
+    "reason": "Native column PATCH after closing Project returned404. Reordered fixture edits before native close, leaving product read logic unchanged."
+  },
+  "oauthSecond": {
+    "log": "oauth-2.log",
+    "completed": false,
+    "reason": "none template native empty board has zero columns, not assumed one or more. Added explicit native[] and portal[] equality; no synthetic default column."
+  },
+  "oauthThird": {
+    "log": "oauth-3.log",
+    "reason": "Earlier full real acceptance; frozen final rerun authoritative."
+  },
+  "projection": "Complete bounded native repository Project/column/card projection, including closed Issue and PR; not a Project total-membership/unassigned-card inventory reconciliation, personal/organization Projects, notes, custom fields, iteration, automation or all F09.",
+  "mobile": {
+    "file": "projects-existing-mobile.png",
+    "observed": "Existing375px workspace project card loaded, no horizontal overflow; no new board UI acceptance."
+  },
+  "limits": "Sequential non-atomic observations and final authorization checks, no global deadline/cancellation/rate/concurrency/production capacity guarantee. Two observations bound up to448 fixed JSON GET plus identity/repository checks."
+}

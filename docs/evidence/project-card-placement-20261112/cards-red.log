@@ -1,0 +1,322 @@
+✖ placement is default-off independently depends on read and does not open other Project writes (2734.1406ms)
+✖ minimal actor-bound candidate management supports native null membership without exposing body or other Projects (45.542ms)
+✖ nonadmin attaches and moves ordinary Issue PR and closed discussion preserving content other cards and memberships (40.4085ms)
+✖ strict HTTP identifiers fields confirmations action and target IDs reject before dispatch (32.9341ms)
+✖ current read archive closed Project and Projects or candidate discussion unit states gate management and writes (31.7975ms)
+✖ candidate identity repository membership and bounded content must be valid; hidden unenumerated membership is not attachable (29.1462ms)
+✖ malformed unstable or foreign board data cannot be filtered into a successful candidate snapshot (31.7664ms)
+✖ 100-card capacity refuses attach but permits an existing card move without increasing count (34.6497ms)
+✖ stale revisions same column mismatched attach/move intent and foreign destination stop before dispatch (38.7492ms)
+✖ late predispatch content config membership downgrade or logout changes block writes (31.4767ms)
+✖ every dispatched upstream status timeout or malformed acknowledgement is unknown503 and one attempt (33.3561ms)
+✖ applied placement with wrong target non-target card changes lost other membership content or late config stays uncertain (30.4175ms)
+✖ applied placement followed by revocation logout unit or malformed read cannot compensate or return partial success (26.8378ms)
+✖ current token profile and exact grant changes are rejected before dispatch (7.5887ms)
+✖ post-write audit failure is unknown and never repeated or undone (9.2062ms)
+✖ global Origin CSRF anonymous maintenance and HEAD guards retain existing behavior (25.6667ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 0
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10318.8641
+
+✖ failing tests:
+
+test at server\project-card-placement.test.ts:20:1
+✖ placement is default-off independently depends on read and does not open other Project writes (2734.1406ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:20:179)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:21:1
+✖ minimal actor-bound candidate management supports native null membership without exposing body or other Projects (45.542ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:21:158)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:22:1
+✖ nonadmin attaches and moves ordinary Issue PR and closed discussion preserving content other cards and memberships (40.4085ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:22:401)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:23:1
+✖ strict HTTP identifiers fields confirmations action and target IDs reject before dispatch (32.9341ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:23:135)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:24:1
+✖ current read archive closed Project and Projects or candidate discussion unit states gate management and writes (31.7975ms)
+  AssertionError [ERR_ASSERTION]: read
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:24:690)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:25:1
+✖ candidate identity repository membership and bounded content must be valid; hidden unenumerated membership is not attachable (29.1462ms)
+  AssertionError [ERR_ASSERTION]: id{"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:25:774)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:26:1
+✖ malformed unstable or foreign board data cannot be filtered into a successful candidate snapshot (31.7664ms)
+  AssertionError [ERR_ASSERTION]: duplicate
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:26:494)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:27:1
+✖ 100-card capacity refuses attach but permits an existing card move without increasing count (34.6497ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:27:340)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:28:1
+✖ stale revisions same column mismatched attach/move intent and foreign destination stop before dispatch (38.7492ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:28:148)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:29:1
+✖ late predispatch content config membership downgrade or logout changes block writes (31.4767ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:29:195)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:30:1
+✖ every dispatched upstream status timeout or malformed acknowledgement is unknown503 and one attempt (33.3561ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:30:200)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:31:1
+✖ applied placement with wrong target non-target card changes lost other membership content or late config stays uncertain (30.4175ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:31:273)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:32:1
+✖ applied placement followed by revocation logout unit or malformed read cannot compensate or return partial success (26.8378ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:32:214)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-placement.test.ts:33:1
+✖ current token profile and exact grant changes are rejected before dispatch (7.5887ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement' imported from C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+      at moduleResolve (node:internal/modules/esm/resolve:846:10)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+      at resolveDirectorySync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+      at resolveTsPathsSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+      at resolve (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/server/project-card-placement'
+  }
+
+test at server\project-card-placement.test.ts:34:1
+✖ post-write audit failure is unknown and never repeated or undone (9.2062ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement' imported from C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+      at moduleResolve (node:internal/modules/esm/resolve:846:10)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+      at resolveDirectorySync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+      at resolveTsPathsSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+      at resolve (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/server/project-card-placement'
+  }
+
+test at server\project-card-placement.test.ts:35:1
+✖ global Origin CSRF anonymous maintenance and HEAD guards retain existing behavior (25.6667ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:16:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-placement.test.ts:35:127)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

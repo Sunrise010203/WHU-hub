@@ -1,0 +1,60 @@
+✔ Wiki default/read-only flags, strict flags and write dependency (304.0731ms)
+✔ Wiki index and page project exact safe fields, never author/email/URL/sidebar (20.6121ms)
+✔ actual first-page404 is explicitly unavailable, not an empty complete list;403 never becomes unavailable (11.3554ms)
+✖ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (30.6118ms)
+✖ writer creates, edits without rename, and deletes one page while other pages are preserved (18.3415ms)
+✔ read can read but cannot create/edit/delete; archived can read but not write (21.6986ms)
+✔ disabled/external/unknown Wiki units fail closed without reading Wiki content (37.6747ms)
+✔ Wiki list reads to empty native page, not requested page length; bounds and duplicate pages never truncate (18.4189ms)
+✔ strict input confirmations, name/path/query/HEAD/size and CSRF boundaries never write (30.3098ms)
+✔ duplicate, stale list/content revision and no-op editing are rejected before dispatch (22.593ms)
+✔ malformed base64/UTF8/name/commit/page consistency cannot become successful Wiki data (73.8969ms)
+✔ final authorization, identity or Wiki unit changes discard private read results (42.4168ms)
+✔ native hidden403 after delete never proves absence; every dispatched error is single uncertain write (392.7945ms)
+✔ Wiki maintenance and anonymous requests cannot dispatch (10.6046ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 12
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1739.994
+
+✖ failing tests:
+
+test at server\wiki.test.ts:40:1
+✖ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (30.6118ms)
+  AssertionError [ERR_ASSERTION]: {"page":{"name":"Home","title":"Home","commitSha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","body":"# 中文 Home"},"revision":"d91857bb66d965ce4e795345c22d6586f45d6802d3e946f325959ffc60868e59","nonAtomic":true,"historyRetainedOnDelete":true}
+  
+  200 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.test.ts:43:123)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki.test.ts:45:1
+✖ writer creates, edits without rename, and deletes one page while other pages are preserved (18.3415ms)
+  AssertionError [ERR_ASSERTION]: {"page":{"name":"NewPage","title":"NewPage","commitSha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","body":"New body"},"revision":"bf599ee1a6a29e6c176cb255d5865d01ee61fe4adabb6901048db5f8c3995da7","nonAtomic":true,"historyRetainedOnDelete":true}
+  
+  200 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.test.ts:47:105)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

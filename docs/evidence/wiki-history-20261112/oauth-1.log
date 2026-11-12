@@ -1,0 +1,23 @@
+PASS Wiki history OAuth: owner and ordinary reader see complete exact per-page history, without author/email/URL or writes
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: GET /wiki/pages/bad%2Fname/history: 404 {"error":{"code":"NOT_FOUND","message":"页面或接口不存在。"}}
+
+404 !== 400
+
+    at call (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:25:258)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:44:69)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:17:82)
+    at async verifyWikiHistoryPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-history-portal.ts:41:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:132:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 404,
+  expected: 400,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

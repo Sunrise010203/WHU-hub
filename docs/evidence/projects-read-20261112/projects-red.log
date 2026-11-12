@@ -1,0 +1,219 @@
+✖ Projects read is independent default-off and strict with no product writes (1888.6579ms)
+✖ native Project catalog and columns/cards project minimal real board structures without creator body or URLs (20.2185ms)
+✖ complete pagination scans past short pages, includes closed Projects and real PR cards; HEAD is empty (19.2929ms)
+✖ empty catalogs and empty real boards remain explicit, null empty-body and invalid raw UTF8 are not empty success (12.5823ms)
+✖ unknown query malformed IDs body and transfer markers are rejected without native Project reads; anonymous denied (23.4899ms)
+✖ current Project unit and read permission are mandatory, archive reads allowed; card Issue/PR units are checked (33.6531ms)
+✖ malformed or duplicate Projects columns and cards, unknown state and foreign repo/project identities fail whole result (16.5443ms)
+✖ catalog columns total cards and text caps reject instead of truncating (20.3074ms)
+✖ upstream404403 redirects failure status and network faults never become empty boards (39.4556ms)
+✖ catalog board ordering membership text and current Issue detail changes discard complete result (15.2792ms)
+✖ late revocation owner visibility Project unit actor and logout cannot expose cached board text (20.0691ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 0
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2876.1935
+
+✖ failing tests:
+
+test at server\projects-read.test.ts:16:1
+✖ Projects read is independent default-off and strict with no product writes (1888.6579ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:17:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:19:1
+✖ native Project catalog and columns/cards project minimal real board structures without creator body or URLs (20.2185ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:20:78)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:22:1
+✖ complete pagination scans past short pages, includes closed Projects and real PR cards; HEAD is empty (19.2929ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:23:170)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:25:1
+✖ empty catalogs and empty real boards remain explicit, null empty-body and invalid raw UTF8 are not empty success (12.5823ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  
+  undefined !== []
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:26:54)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:28:1
+✖ unknown query malformed IDs body and transfer markers are rejected without native Project reads; anonymous denied (23.4899ms)
+  AssertionError [ERR_ASSERTION]: /projects?page=1
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:29:146)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:31:1
+✖ current Project unit and read permission are mandatory, archive reads allowed; card Issue/PR units are checked (33.6531ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:32:282)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:34:1
+✖ malformed or duplicate Projects columns and cards, unknown state and foreign repo/project identities fail whole result (16.5443ms)
+  AssertionError [ERR_ASSERTION]: projectRepo{"message":"Route GET:/api/portal/v1/repos/10/projects/4 not found","error":"Not Found","statusCode":404}
+  
+  404 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:35:978)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:37:1
+✖ catalog columns total cards and text caps reject instead of truncating (20.3074ms)
+  AssertionError [ERR_ASSERTION]: projects{"message":"Route GET:/api/portal/v1/repos/10/projects not found","error":"Not Found","statusCode":404}
+  
+  404 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:38:552)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:40:1
+✖ upstream404403 redirects failure status and network faults never become empty boards (39.4556ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:41:161)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:43:1
+✖ catalog board ordering membership text and current Issue detail changes discard complete result (15.2792ms)
+  AssertionError [ERR_ASSERTION]: catalog{"message":"Route GET:/api/portal/v1/repos/10/projects not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:44:578)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\projects-read.test.ts:46:1
+✖ late revocation owner visibility Project unit actor and logout cannot expose cached board text (20.0691ms)
+  AssertionError [ERR_ASSERTION]: owner{"message":"Route GET:/api/portal/v1/repos/10/projects/4 not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\projects-read.test.ts:47:523)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

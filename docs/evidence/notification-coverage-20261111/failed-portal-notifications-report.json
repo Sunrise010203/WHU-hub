@@ -1,0 +1,24 @@
+{
+  "completed": false,
+  "realOAuth": true,
+  "realGitea": true,
+  "checks": [
+    "actual read-only user OAuth grants exactly five scopes; current subject projection is private/no-store without native URLs",
+    "unread/all pagination20/1/0 and explicit empty page retain no total or cross-page snapshot claims",
+    "independent owner OAuth lists only its recipient threads; no cross-user or arbitrary URL query accepted",
+    "actual HTTP GET/HEAD bodies refused; plain HEAD/length0 works and no write endpoint exists",
+    "explicit window coverage preserves real OAuth pagination and exact projection; unknown and duplicate negotiation refused"
+  ],
+  "endpointCount": 1,
+  "productionEnabled": false,
+  "frontendImplemented": false,
+  "notificationWrites": 0,
+  "grants": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization",
+    "read:notification"
+  ],
+  "modelOrRunnerUsed": false
+}

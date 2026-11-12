@@ -1,0 +1,6 @@
+PASS label lifecycle native: ordinary reader can read but cannot edit or delete repository label definitions
+PASS label lifecycle native: non-admin writer edits only fields; stale If-Match is ignored, not a compare-and-swap
+PASS label lifecycle native: foreign ID lookup/edit rejected; native DELETE may acknowledge a no-op, foreign state must remain intact
+PASS label lifecycle native: definition deletion detaches both Issues and PR; unrelated label and issue/PR content survive
+PASS label lifecycle native: archived native behavior recorded, portal must enforce its own archive prohibition
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794399326733\report.json

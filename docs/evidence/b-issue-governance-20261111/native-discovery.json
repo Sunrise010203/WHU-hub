@@ -1,0 +1,673 @@
+{
+  "completed": true,
+  "checks": [
+    "schema and fresh native Issue fixtures observed"
+  ],
+  "observations": {
+    "schema": {
+      "/repos/{owner}/{repo}/issues/pinned": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "List a repo's pinned issues",
+          "operationId": "repoListPinnedIssues",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/IssueList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/blocks": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "List issues that are blocked by this issue",
+          "operationId": "issueListBlocks",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/IssueList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "post": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "Block the issue given in the body by the issue in path",
+          "operationId": "issueCreateIssueBlocking",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/IssueMeta"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/Issue"
+            },
+            "404": {
+              "description": "the issue does not exist"
+            }
+          }
+        },
+        "delete": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "Unblock the issue given in the body by the issue in path",
+          "operationId": "issueRemoveIssueBlocking",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/IssueMeta"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/Issue"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/dependencies": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "List an issue's dependencies, i.e all issues that block this issue.",
+          "operationId": "issueListIssueDependencies",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/IssueList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "post": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "Make the issue in the url depend on the issue in the form.",
+          "operationId": "issueCreateIssueDependencies",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/IssueMeta"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/Issue"
+            },
+            "404": {
+              "description": "the issue does not exist"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        },
+        "delete": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "Remove an issue dependency",
+          "operationId": "issueRemoveIssueDependencies",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/IssueMeta"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/Issue"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/lock": {
+        "put": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "Lock an issue",
+          "operationId": "issueLockIssue",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/LockIssueOption"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "delete": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "issue"
+          ],
+          "summary": "Unlock an issue",
+          "operationId": "issueUnlockIssue",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "index of the issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/pin": {
+        "post": {
+          "tags": [
+            "issue"
+          ],
+          "summary": "Pin an Issue",
+          "operationId": "pinIssue",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "index of issue to pin",
+              "name": "index",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "issue"
+          ],
+          "summary": "Unpin an Issue",
+          "operationId": "unpinIssue",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "index of issue to unpin",
+              "name": "index",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/issues/{index}/pin/{position}": {
+        "patch": {
+          "tags": [
+            "issue"
+          ],
+          "summary": "Moves the Pin to the given Position",
+          "operationId": "moveIssuePin",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "index of issue",
+              "name": "index",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "the new position",
+              "name": "position",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      }
+    },
+    "definitions": {
+      "LockIssueOption": {
+        "description": "LockIssueOption options to lock an issue",
+        "type": "object",
+        "properties": {
+          "lock_reason": {
+            "type": "string",
+            "x-go-name": "Reason"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      }
+    },
+    "issue": {
+      "id": 1,
+      "url": "http://127.0.0.1:4601/api/v1/repos/sandbox-alice/issue-governance-native/issues/1",
+      "html_url": "http://127.0.0.1:4601/sandbox-alice/issue-governance-native/issues/1",
+      "number": 1,
+      "user": {
+        "id": 2,
+        "login": "sandbox-bob",
+        "type": "User",
+        "login_name": "",
+        "source_id": 0,
+        "full_name": "",
+        "email": "sandbox-bob@example.invalid",
+        "avatar_url": "http://127.0.0.1:4601/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+        "html_url": "http://127.0.0.1:4601/sandbox-bob",
+        "language": "",
+        "is_admin": false,
+        "last_login": "1970-01-01T08:00:00+08:00",
+        "created": "2026-11-11T21:35:44+08:00",
+        "restricted": false,
+        "active": true,
+        "prohibit_login": false,
+        "location": "",
+        "website": "",
+        "description": "",
+        "visibility": "public",
+        "followers_count": 0,
+        "following_count": 0,
+        "starred_repos_count": 0,
+        "username": "sandbox-bob"
+      },
+      "original_author": "",
+      "original_author_id": 0,
+      "title": "Issue A",
+      "body": "A body",
+      "ref": "",
+      "assets": [],
+      "labels": [],
+      "milestone": null,
+      "projects": null,
+      "assignee": null,
+      "assignees": null,
+      "state": "open",
+      "is_locked": false,
+      "comments": 0,
+      "created_at": "2026-11-11T21:35:55+08:00",
+      "updated_at": "2026-11-11T21:35:55+08:00",
+      "closed_at": null,
+      "due_date": null,
+      "time_estimate": 0,
+      "pull_request": null,
+      "repository": {
+        "id": 1,
+        "name": "issue-governance-native",
+        "owner": "sandbox-alice",
+        "full_name": "sandbox-alice/issue-governance-native"
+      },
+      "pin_order": 0,
+      "content_version": 0
+    },
+    "repoId": 1
+  },
+  "productionEnabled": false,
+  "scope": "NATIVE_ONLY"
+}

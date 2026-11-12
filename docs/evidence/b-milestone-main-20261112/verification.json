@@ -1,0 +1,40 @@
+{
+  "sourceCommit": "78cbc9c02e08110bf4e0ad516230e0f0ed6792e5",
+  "remoteMainBaseline": "9e072fa1ce3b4c2e3d9990fe955227f5294c4d6b",
+  "branch": "codex/b-milestone-20261112",
+  "cleanGitArchive": true,
+  "independentLockInstall": "npm ci --ignore-scripts; 226 packages",
+  "service": {
+    "passed": 952,
+    "failed": 0,
+    "skipped": 0
+  },
+  "buildAndTypecheck": "PASS",
+  "browser": {
+    "passed": 206,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "campusPages": {
+    "passed": 7,
+    "failed": 0
+  },
+  "auditKnownVulnerabilities": 0,
+  "platform": "win32",
+  "node": "v26.10.0",
+  "sourceUnchangedFiles": 467,
+  "historicalChecksummedContentFiles": 630,
+  "nativeOAuthThisPublication": "NOT_RERUN; per-slice reports retained; latest card slice 4 native / 4 real OAuth groups",
+  "existingScreenshotsRestoredInAuthorWorkspace": "Clean-export browser output isolated; no author workspace reporter run",
+  "cumulativeBackendItems": 36,
+  "newlyCountedItemsThisPublication": 0,
+  "fullBComplete": false,
+  "blameRuntimeGate": "NOT_PASSED; no portal integration",
+  "authorizesPushAndMainMerge": true,
+  "enablesFeatureFlags": false,
+  "productionDeployment": false,
+  "nonAuthorACAcceptance": "PENDING",
+  "realEnvDatabaseServicesModified": false,
+  "notes": "Windows tar extraction failed on Unicode filenames before tests; preserve partial ignored export and use git archive ZIP with Python zipfile instead. Test source unchanged. No initial test failure or weakened assertions claimed."
+}

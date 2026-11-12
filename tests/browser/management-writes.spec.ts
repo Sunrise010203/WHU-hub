@@ -39,7 +39,7 @@ test('unknown publication is locked across reload and only read-reconciled, neve
 });
 test('notification navigation does not mark read; selected confirmation performs one exact thread write', async ({ page }) => {
   await login(page); const item = { id: 7, repoId: 1, kind: 'issue', number: 1, title: 'Selected private notice', state: 'open', unread: true, updatedAt: '2026-11-10T00:00:00Z' }, posts: any[] = [];
-  await page.route(/\/api\/portal\/v1\/notifications\?/, route => route.fulfill({ json: { items: item.unread ? [item] : [], page: 1, hasMore: false } }));
+  await page.route(/\/api\/portal\/v1\/notifications\?/, route => route.fulfill({ json: { items: item.unread ? [item] : [], page: 1, hasMore: false, ...(new URL(route.request().url()).searchParams.has('coverage') ? { coverage: { scope: 'native-page', complete: true } } : {}) } }));
   await page.route('**/api/portal/v1/notifications/7/read', route => { posts.push(route.request().postDataJSON()); item.unread = false; return route.fulfill({ json: item }); });
   await page.goto('/notifications'); await expect(page.getByText(item.title)).toBeVisible(); expect(posts).toHaveLength(0); await page.getByText('标为已读', { exact: true }).click();
   await expect(page.getByRole('button', { name: '标记此通知为已读', exact: true })).toBeDisabled(); await page.getByRole('checkbox', { name: '我确认标记此通知为已读', exact: true }).check(); await page.getByRole('button', { name: '标记此通知为已读', exact: true }).click();

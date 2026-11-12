@@ -1,0 +1,30 @@
+✔ discussion content editing is independently default-off and rejects nonliteral flags (284.2161ms)
+✔ Issue and same-repo PR content edits only title/body; identity, metadata and refs are preserved (38.5988ms)
+✔ readonly author can edit own content; readonly nonauthor cannot obtain editor snapshot or edit (20.9851ms)
+✔ closed Issues remain editable; cross-Fork and merged PRs are explicit unsupported rather than using Issue path (17.3557ms)
+✔ content requests strictly validate confirmations, whitelist, UTF8 byte limits and preserve body whitespace (29.8347ms)
+✔ content revision includes author/state/update time/metadata and PR head, not just title/body (19.6368ms)
+✔ content double precheck catches concurrent edits/role loss/actor change; archive, revoke and foreign IDs never dispatch (23.26ms)
+✔ content applied writes with lost/network/status/metadata/context readback failures are unknown without retry (154.517ms)
+✔ malformed upstream content, duplicate metadata and mismatched PR identities are rejected, not truncated (15.4207ms)
+✔ content routes enforce auth/CSRF/maintenance/body budgets and do not expand the old state PATCH contract (21.5794ms)
+✔ content audit is metadata-only and audit loss cannot return definite success (22.6938ms)
+✔ disabled Issue/PR units cannot be edited even if native detail remains accessible (23.8776ms)
+✔ milestone lifecycle is default-off, literal-only and requires milestone base module (298.6887ms)
+✔ milestone snapshot and editor preserve identity/state/counters while setting and clearing deadline (23.3757ms)
+✔ milestone deletion explicitly detaches Issue/PR bindings without deleting either discussion (18.7631ms)
+✔ milestone editor rejects unsupported fields, unsafe Unicode/controls, invalid dates and missing confirmations (29.8544ms)
+✔ milestone stale revision includes state, counts and deadline; foreign IDs never dispatch (13.6806ms)
+✔ milestone readonly/archived/context changes and second-read races are rejected before dispatch (18.0327ms)
+✔ milestone post-dispatch failures are uniformly uncertain, never retry and never disclose body (196.1946ms)
+✔ milestone routes enforce CSRF, session, query/body, maintenance and old state-only contract (21.8862ms)
+✔ milestone closed-state editing, invalid upstream deadlines and repository Unicode remain fail-closed (20.9019ms)
+✔ milestone audit excludes free text and audit failures after dispatch are uncertain (44.0804ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1484.4745

@@ -1,0 +1,237 @@
+✔ notifications flag is strict and defaults disabled (1.0155ms)
+✔ notification grants require the exact optional five-scope set and preserve old strict validator (0.1944ms)
+✔ read-only actor receives projected current subject and no native URL/body/old title (12.2284ms)
+✔ Pull reads explicit current Issue PR metadata, including archived repositories, with no archive-sensitive pulls fallback (1.0444ms)
+✔ archived readable repositories remain available and empty page is explicitly empty (0.7208ms)
+✔ unverified or wrong grants fail before native notification reads (0.4422ms)
+✔ unknown/duplicate/noncanonical query inputs fail before notification reads (0.3312ms)
+✔ duplicate, oversized and malformed notification pages fail without partial data (1.3091ms)
+✔ native repository:null redaction after revocation becomes generic404 with no cached subject access (0.3968ms)
+✔ malformed repository namespace and missing/wrong PR metadata cannot be fetched as another object (1.4224ms)
+✔ unsupported subject and arbitrary URLs are rejected, never followed (0.3822ms)
+✔ final notification authorization rejects revoke changes without private output (0.3319ms)
+✔ final notification authorization rejects owner changes without private output (0.2696ms)
+✔ final notification authorization rejects visibility changes without private output (0.2193ms)
+✔ final notification authorization rejects actor changes without private output (0.5666ms)
+✔ final notification authorization rejects grant changes without private output (0.3259ms)
+✔ disabled login retains four scopes and rejects a five-scope overgrant (269.9977ms)
+✔ enabled login requests exactly five scopes and verifies omitted scope via introspection (19.3688ms)
+✔ enabled callback does not accept an old four-scope grant (15.078ms)
+✔ disabled notification module returns503 for a real old-scope login; anonymous remains401 (13.3066ms)
+✔ HTTP GET/HEAD reject bodies and duplicate queries while plain HEAD works (52.7205ms)
+✔ notification transport refuses malformed UTF8/JSON, oversize, redirects and unexpected status (8.1652ms)
+✔ native thread owner denial is never treated as empty or returned as another user data (0.7216ms)
+✔ thread identity, state and repository mismatch fail the whole page (1.931ms)
+✔ missing subjects, malformed current titles and Issue/PR confusion do not produce stale notifications (3.2548ms)
+✔ a later subject read cannot revoke an earlier item and still return a partial page (1.3228ms)
+✔ empty and populated notification pages still check the final current session (1.9335ms)
+✔ notification demo cannot fake persistence, and enabled callbacks reject surplus or duplicate scopes (121.9366ms)
+✖ window coverage is explicit and legacy successful response shape stays unchanged (1.0636ms)
+✖ window mode omits only confirmed redacted and known unsupported rows without metadata (0.2363ms)
+✖ all-omitted full native window still hasMore and never scans or fills the next page (0.1283ms)
+✖ window mode never swallows malformed data, unknown types, ordinary denials or transient errors (4.9554ms)
+✖ redacted omissions require current recipient proof and stable redaction, even in final phase (0.8534ms)
+✖ unsupported rows still require recipient and final repository authorization (0.3484ms)
+✖ window mode preserves final authorization for supported items rather than converting revocations to omissions (0.5582ms)
+✖ notification workers preserve order, bound concurrency and drain failures before returning (0.4208ms)
+✖ HTTP opt-in returns no-store coverage and rejects duplicate or unknown coverage values (43.9016ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 28
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3382.2979
+
+✖ failing tests:
+
+test at server\notifications.test.ts:1:14285
+✖ window coverage is explicit and legacy successful response shape stays unchanged (1.0636ms)
+  Error: 通知请求参数无效。
+      at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+      at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+      at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+      at list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:26:90)
+      at windowList (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:145:67)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:147:63)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    status: 400,
+    code: 'INVALID_NOTIFICATION_REQUEST',
+    upstreamStatus: undefined
+  }
+
+test at server\notifications.test.ts:1:14659
+✖ window mode omits only confirmed redacted and known unsupported rows without metadata (0.2363ms)
+  Error: 通知请求参数无效。
+      at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+      at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+      at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+      at list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:26:90)
+      at windowList (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:145:67)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:153:64)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_NOTIFICATION_REQUEST',
+    upstreamStatus: undefined
+  }
+
+test at server\notifications.test.ts:1:15430
+✖ all-omitted full native window still hasMore and never scans or fills the next page (0.1283ms)
+  Error: 通知请求参数无效。
+      at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+      at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+      at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+      at list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:26:90)
+      at windowList (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:145:67)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:162:19)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_NOTIFICATION_REQUEST',
+    upstreamStatus: undefined
+  }
+
+test at server\notifications.test.ts:1:15893
+✖ window mode never swallows malformed data, unknown types, ordinary denials or transient errors (4.9554ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 通知请求参数无效。
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:173:40)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 通知请求参数无效。
+        at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+        at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+        at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+        at list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:26:90)
+        at windowList (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:145:67)
+        at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:173:61)
+        at Test.runInAsyncScope (node:async_hooks:226:14)
+        at Test.run (node:internal/test_runner/test:1402:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+        at Test.postRun (node:internal/test_runner/test:1542:19),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notifications.test.ts:1:16561
+✖ redacted omissions require current recipient proof and stable redaction, even in final phase (0.8534ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 通知请求参数无效。
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:183:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 通知请求参数无效。
+        at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+        at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+        at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+        at list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:26:90)
+        at windowList (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:145:67)
+        at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:183:26)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notifications.test.ts:1:17132
+✖ unsupported rows still require recipient and final repository authorization (0.3484ms)
+  Error: 通知请求参数无效。
+      at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+      at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+      at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+      at list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:26:90)
+      at windowList (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:145:67)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:188:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_NOTIFICATION_REQUEST',
+    upstreamStatus: undefined
+  }
+
+test at server\notifications.test.ts:1:17527
+✖ window mode preserves final authorization for supported items rather than converting revocations to omissions (0.5582ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 通知请求参数无效。
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:196:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 通知请求参数无效。
+        at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+        at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+        at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+        at list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:26:90)
+        at windowList (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:145:67)
+        at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:196:26)
+        at Test.runInAsyncScope (node:async_hooks:226:14)
+        at Test.run (node:internal/test_runner/test:1402:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+        at Test.postRun (node:internal/test_runner/test:1542:19),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notifications.test.ts:1:18290
+✖ notification workers preserve order, bound concurrency and drain failures before returning (0.4208ms)
+  Error: 通知请求参数无效。
+      at invalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:13:23)
+      at query (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:25:129)
+      at NotificationContext.list (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.ts:42:19)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:209:40)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    status: 400,
+    code: 'INVALID_NOTIFICATION_REQUEST',
+    upstreamStatus: undefined
+  }
+
+test at server\notifications.test.ts:1:19331
+✖ HTTP opt-in returns no-store coverage and rejects duplicate or unknown coverage values (43.9016ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_NOTIFICATION_REQUEST","message":"通知请求参数无效。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notifications.test.ts:218:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

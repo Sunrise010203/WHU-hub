@@ -1,0 +1,72 @@
+{
+  "scope": "A_FOLLOWUP_F05_UPLOAD_FIXED_TREE_AUTHOR_VERIFIED_NOT_ALL_B",
+  "base": "3520cb8",
+  "branch": "codex/fixed-tree-snapshot-20261111",
+  "simulation": {
+    "directories": 100,
+    "branches": 300,
+    "entries": 200,
+    "samplesPerVersion": 5,
+    "before": {
+      "ms": 76,
+      "portalGET": 101,
+      "nativeGET": 1010,
+      "branchesPages": 606,
+      "refResolution": 1,
+      "repository": 101,
+      "user": 101,
+      "commit": 100,
+      "contents": 101,
+      "recursiveTree": 0
+    },
+    "after": {
+      "ms": 12,
+      "portalGET": 2,
+      "nativeGET": 17,
+      "branchesPages": 6,
+      "refResolution": 1,
+      "repository": 4,
+      "user": 3,
+      "commit": 1,
+      "contents": 1,
+      "recursiveTree": 1
+    },
+    "timingIsProductionSLA": false
+  },
+  "tests": {
+    "unit": 11,
+    "server": 719,
+    "browser": 202,
+    "campus": 7,
+    "realOAuthGroups": 6,
+    "typeScriptViteBuild": "passed"
+  },
+  "evidenceRestore": {
+    "matched": true,
+    "files": 94
+  },
+  "sourceHashes": {
+    "server/app.ts": "706f0ad1ad44d6d2baec5e667d89a8b40d494133f6356505eff5763b68cb0af3",
+    "server/domain.ts": "d0f07c565a6b0be1ad4e725028a1040d6d3aa18ca0aa7055b717d1a5bf8a564c",
+    "server/gitea.ts": "023f5924459d1075fb4838e343a25582ee60306b84f0ed7cf19763fd89cf1085",
+    "server/demo.ts": "307a3a49a4951f08111ed35da602cdf6ad5586a2a8276f507fbe41a4796bb9ca",
+    "shared/contracts.ts": "0d5473111564eac84b4f30278e14ba1039a5da48b64cf7fdf5dcfa70ab457770",
+    "src/web-upload-data.ts": "394f312975d26f4ec24c47f316c78b8d8589237356c956a6c4ade0dbeeb20700",
+    "server/fixed-tree.test.ts": "12eb4dfb21336de2bed3100bc1cb3d38e416ed118ef716fe7c504f0bf5a97f10",
+    "server/fixed-tree-test-support.ts": "2cdb51f2ea9111920f5792de51b58c77c0884dcd4aedc19b0845fe0e7c8b4f1e",
+    "tests/browser/web-upload.spec.ts": "46ee1e7f3a90571e9ddce0ee5f064665c7a46db7024792386ac26a9fdecd0c7d",
+    "tests/browser/integration-repairs.spec.ts": "26df1078e4e191dd9c83242b9d68eed86bffeb1967f865c92cb37841921ce2d2",
+    "scripts/benchmark-fixed-tree.ts": "99f4d3fcc8da1180db8856754043f671e4ef72bcf4e75bd8c30a86ff88fb473b",
+    "scripts/verify-fixed-tree-portal.ts": "1d31b85a37fa93100ba962bdce4972bcf9e452a61e6a6f530f8b8d1fbfee7cf7",
+    "scripts/verify-collaboration.ts": "cfed077f89c6622a0355cbc452c5e547bf691c1243238995bb0a4ffa0ed7404c"
+  },
+  "limits": [
+    "<1000 entries inclusive of directories/links/submodules; no truncated partial success",
+    "Root legacy tree still enumerates branches once; code browser child tree is unchanged",
+    "Each fixed-tree call rechecks native identity twice and repo three times; no cross-request permit cache",
+    "Final cross-service permission check is not atomic; complete true is native metadata acknowledgement, not a second Git truth source",
+    "Real OAuth API checks plus Demo/transport UI tests are not a full native upload/PR/merge/notification workflow"
+  ],
+  "productionDeployment": false,
+  "allBComplete": false
+}

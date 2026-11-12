@@ -1,0 +1,123 @@
+{
+  "completed": false,
+  "realGitea": true,
+  "realOAuth": false,
+  "scopedFixtureTokens": true,
+  "productScopeChanged": false,
+  "productionEnabled": false,
+  "observations": {
+    "version": "28.2.0",
+    "wrongIfMatchAccepted": true
+  },
+  "checks": [
+    "ordinary reader can read but cannot edit or delete repository label definitions",
+    "non-admin writer edits only fields; stale If-Match is ignored, not a compare-and-swap"
+  ],
+  "traffic": [
+    {
+      "path": "/version",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-foreign/labels",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/1",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/1",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/1",
+      "method": "PATCH",
+      "status": 403
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/1",
+      "method": "DELETE",
+      "status": 403
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/1",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/branches",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/contents/lifecycle.txt",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/issues/1/labels",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/issues/2/labels",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/issues/3/labels",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/1",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/issues/1/labels",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/issues/2/labels",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/issues/3/labels",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/3",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/3",
+      "method": "PATCH",
+      "status": 404
+    },
+    {
+      "path": "/repos/sandbox-alice/label-lifecycle-native/labels/3",
+      "method": "DELETE",
+      "status": 204
+    }
+  ]
+}

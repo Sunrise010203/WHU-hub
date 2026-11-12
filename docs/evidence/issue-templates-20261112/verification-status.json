@@ -1,0 +1,42 @@
+{
+  "baseline": "16c7476e999835500ccf401420026394c786bbf4",
+  "testedSourceCommit": "28bdde9720dec1d97911fe1401504a6733c783dd",
+  "service": {
+    "baseline": 889,
+    "passed": 899,
+    "failed": 0,
+    "addedTests": 10
+  },
+  "issueTemplates": 10,
+  "build": "PASS",
+  "tsc": "PASS",
+  "nativeGroups": 3,
+  "realOAuthGroups": 4,
+  "realOAuthContexts": 2,
+  "exactOAuthScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "browser": {
+    "passed": 206,
+    "failed": 0,
+    "flaky": 0
+  },
+  "campus": {
+    "passed": 7,
+    "failed": 0
+  },
+  "historicalFilesPreserved": 561,
+  "newTemplatesUi": false,
+  "fullFormSupport": false,
+  "productTemplateWrites": 0,
+  "completedBackendItemsAdded": 1,
+  "cumulativeBackendItems": 32,
+  "fullBComplete": false,
+  "fullF08Complete": false,
+  "blameDelivered": false,
+  "productionDeployment": false,
+  "pushed": false
+}

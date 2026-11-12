@@ -10,8 +10,10 @@ export class SecurityStore {
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
       CREATE TABLE IF NOT EXISTS security_jobs(id INTEGER PRIMARY KEY,repo INTEGER NOT NULL,sha TEXT NOT NULL,source TEXT NOT NULL,state TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,due INTEGER NOT NULL,created TEXT NOT NULL,finished TEXT,error TEXT,report TEXT);
       CREATE UNIQUE INDEX IF NOT EXISTS security_active ON security_jobs(repo,sha) WHERE state IN ('queued','running','retry');
+      CREATE INDEX IF NOT EXISTS security_jobs_repo ON security_jobs(repo);
       CREATE TABLE IF NOT EXISTS security_deliveries(repo INTEGER NOT NULL,delivery TEXT NOT NULL,digest TEXT NOT NULL,job INTEGER,PRIMARY KEY(repo,delivery));
-      CREATE TABLE IF NOT EXISTS security_audit(id INTEGER PRIMARY KEY,repo INTEGER NOT NULL,event TEXT NOT NULL,actor TEXT NOT NULL,sha TEXT NOT NULL,job INTEGER,created TEXT NOT NULL,detail TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS security_audit(id INTEGER PRIMARY KEY,repo INTEGER NOT NULL,event TEXT NOT NULL,actor TEXT NOT NULL,sha TEXT NOT NULL,job INTEGER,created TEXT NOT NULL,detail TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS security_audit_repo ON security_audit(repo);`);
     // No browser OAuth credentials are persisted; interrupted manual scans must be requested again.
     const interrupted = this.db.prepare("SELECT * FROM security_jobs WHERE state IN ('queued','running','retry') AND (source='manual' OR attempts>=3 OR state='running')").all() as Row[];
     this.db.exec("UPDATE security_jobs SET state='failed',error='服务重启中断了手动扫描或已用尽重试，请重新扫描。',finished=datetime('now') WHERE state IN ('queued','running','retry') AND (source='manual' OR attempts>=3); UPDATE security_jobs SET state='retry',due=0 WHERE source='webhook' AND state='running' AND attempts<3;");

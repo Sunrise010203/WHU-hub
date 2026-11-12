@@ -1,0 +1,24 @@
+
+> luojia-forge@0.2.0 test:campus
+> playwright test --config playwright.campus.config.ts
+
+[WebServer] (node:17032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:52592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:18248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [campus-desktop] › tests\browser\campus.spec.ts:29:1 › coursework: teacher publishes, student submits, teacher reads frozen code and writes feedback (2.9s)
+  ok 2 [campus-desktop] › tests\browser\campus.spec.ts:53:1 › challenge: student claims before submitting, teacher sees claimant and accepts work (2.0s)
+  ok 3 [campus-desktop] › tests\browser\campus.spec.ts:73:1 › static hosting: publish, open real isolated origin, update, rollback and withdraw (1.4s)
+  ok 4 [campus-desktop] › tests\browser\campus.spec.ts:96:1 › home AI: explicit simulated model, no project required, consent gates send and Markdown is safe (770ms)
+  ok 5 [campus-desktop] › tests\browser\campus.spec.ts:113:1 › mobile: new pages fit screen and navigation exposes four entry points (1.0s)
+  ok 6 [campus-desktop] › tests\browser\campus.spec.ts:124:1 › Pages settings: save branch source, real resources, failed source retains site, rollback pauses updates (1.7s)
+  ok 7 [campus-desktop] › tests\browser\campus.spec.ts:154:1 › Pages settings: private projects cannot enable a source and mobile controls fit (784ms)
+
+  7 passed (15.9s)

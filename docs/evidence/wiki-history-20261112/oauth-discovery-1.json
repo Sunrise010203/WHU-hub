@@ -1,0 +1,45 @@
+{
+  "completed": false,
+  "phase": "existing Wiki content remains compatible, HEAD is bodyless, strict read input and write-off stay enforced",
+  "checks": [
+    "owner and ordinary reader see complete exact per-page history, without author/email/URL or writes"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "history": {
+      "currentCommitSha": "3bd76417c2d8d4c6710e186865e8e449894eee60",
+      "commits": [
+        {
+          "sha": "3bd76417c2d8d4c6710e186865e8e449894eee60",
+          "message": "History Home 3 中文\n"
+        },
+        {
+          "sha": "c27afb25d11069ec5302ba76430a4c7310d9a286",
+          "message": "History Home 2 中文\n"
+        },
+        {
+          "sha": "025af4741a53669b341ccb5f7d334e2641ef1575",
+          "message": "History Home 1 中文\n"
+        },
+        {
+          "sha": "ddf4286f03674844f8004f4aacf23300fff41760",
+          "message": "History Home 0 中文\n"
+        }
+      ],
+      "guideCommit": "10b7d93c9028e668307fbc711411e7e79ecd810f"
+    }
+  },
+  "errors": [],
+  "screenshots": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newWikiUi": false,
+  "productionEnabled": false
+}

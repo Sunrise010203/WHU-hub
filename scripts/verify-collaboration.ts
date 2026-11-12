@@ -59,6 +59,38 @@ import { verifyPrReviewCommentsPortal } from './verify-pr-review-comments-portal
 import { verifyAdvancedProtection } from './verify-advanced-protection';
 import { verifyCodeownerProtectionPortal } from './verify-codeowner-protection-portal';
 import { verifyPagesEligibility } from './verify-pages-eligibility';
+import { verifyWorkspacePortal } from './verify-workspace-portal';
+import { verifyFixedTreePortal } from './verify-fixed-tree-portal';
+import { verifySqlQueryPortal } from './verify-sql-query-portal';
+import { verifyLabelLifecycle } from './verify-label-lifecycle';
+import { verifyIntegratedRoles } from './verify-integrated-roles';
+import { verifyReviewReleaseGate } from './verify-review-release-gate';
+import { verifyReviewReleasePortal } from './verify-review-release-portal';
+import { verifyIssueContentGate } from './verify-issue-content-gate';
+import { verifyIssueContentPortal } from './verify-issue-content-portal';
+import { verifyFileBlameGate } from './verify-file-blame-gate';
+import { verifyWikiPortal } from './verify-wiki-portal';
+import { verifyWikiGate } from './verify-wiki-gate';
+import { verifyWikiHistoryGate } from './verify-wiki-history-gate';
+import { verifyWikiHistoryPortal } from './verify-wiki-history-portal';
+import { verifySocialPortal } from './verify-social-portal';
+import { verifySocialGate } from './verify-social-gate';
+import { verifySocialListsGate } from './verify-social-lists-gate';
+import { verifySocialListsPortal } from './verify-social-lists-portal';
+import { verifyIssueSearchGate } from './verify-issue-search-gate';
+import { verifyIssueSearchPortal } from './verify-issue-search-portal';
+import { verifyProjectCardPlacementPortal } from './verify-project-card-placement-portal';
+import { verifyProjectCardPlacementGate } from './verify-project-card-placement-gate';
+import { verifyProjectColumnsPortal } from './verify-project-columns-portal';
+import { verifyProjectColumnsGate } from './verify-project-columns-gate';
+import { verifyProjectsManagementPortal } from './verify-projects-management-portal';
+import { verifyProjectsManagementGate } from './verify-projects-management-gate';
+import { verifyProjectsReadPortal } from './verify-projects-read-portal';
+import { verifyProjectsReadGate } from './verify-projects-read-gate';
+import { verifyIssueTemplatesGate } from './verify-issue-templates-gate';
+import { verifyIssueTemplatesPortal } from './verify-issue-templates-portal';
+import { verifyIssueGovernanceGate } from './verify-issue-governance-gate';
+import { verifyIssueGovernancePortal } from './verify-issue-governance-portal';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dualModeOnly = process.argv.includes('--dual-mode-portal');
@@ -90,7 +122,8 @@ function cli(args: string[]) {
 }
 cli(['migrate']);
 const passwords = new Map<string, string>();
-for (const login of ['sandbox-alice', 'sandbox-bob', 'sandbox-scanner', ...((process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--pr-reviewer-requests-portal')) ? ['sandbox-reviewer-outsider'] : []), ...((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? ['sandbox-org-provisioner'] : [])]) {
+const socialListNames = (process.argv.includes('--social-lists-gate') || process.argv.includes('--social-lists-portal')) ? Array.from({ length: 20 }, (_, n) => 'sandbox-social-' + String(n + 1).padStart(2, '0')) : [];
+for (const login of ['sandbox-alice', 'sandbox-bob', 'sandbox-scanner', ...socialListNames, ...((process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--pr-reviewer-requests-portal')) ? ['sandbox-reviewer-outsider'] : []), ...((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? ['sandbox-org-provisioner'] : [])]) {
   const password = randomBytes(24).toString('base64url') + 'Aa1!'; passwords.set(login, password);
   cli(['admin', 'user', 'create', '--username', login, '--password', password, '--email', `${login}@example.invalid`, '--must-change-password=false']);
 }
@@ -110,7 +143,79 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
-  if (process.argv.includes('--pages-eligibility-portal')) {
+  if (process.argv.includes('--project-card-placement-portal')) {
+    report.push(await verifyProjectCardPlacementPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-card-placement-gate')) {
+    report.push(await verifyProjectCardPlacementGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--project-columns-portal')) {
+    report.push(await verifyProjectColumnsPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-columns-gate')) {
+    report.push(await verifyProjectColumnsGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--projects-management-portal')) {
+    report.push(await verifyProjectsManagementPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--projects-management-gate')) {
+    report.push(await verifyProjectsManagementGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--projects-read-portal')) {
+    report.push(await verifyProjectsReadPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--projects-read-gate')) {
+    report.push(await verifyProjectsReadGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-templates-portal')) {
+    report.push(await verifyIssueTemplatesPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-templates-gate')) {
+    report.push(await verifyIssueTemplatesGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-search-portal')) {
+    report.push(await verifyIssueSearchPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-search-gate')) {
+    report.push(await verifyIssueSearchGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--social-lists-gate')) {
+    const peers = socialListNames.map(n => identity(n, OAUTH_SCOPES, 'social-lists-fixture')); for (const p of peers) p.user = await adapter.currentUser(p);
+    report.push(await verifySocialListsGate(adapter, alice, bob, peers, passwords, work));
+  } else if (process.argv.includes('--social-lists-portal')) {
+    const peers = socialListNames.map(n => identity(n, OAUTH_SCOPES, 'social-lists-fixture')); for (const p of peers) p.user = await adapter.currentUser(p);
+    report.push(await verifySocialListsPortal(adapter, service, alice, bob, peers, passwords, work));
+  } else if (process.argv.includes('--wiki-history-portal')) {
+    report.push(await verifyWikiHistoryPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--wiki-history-gate')) {
+    const reader = identity('sandbox-scanner', OAUTH_SCOPES, 'wiki-history-reader'), low = identity(bob.user.login, ['read:user'], 'wiki-history-low'); reader.user = await adapter.currentUser(reader); low.user = await adapter.currentUser(low);
+    report.push(await verifyWikiHistoryGate(adapter, service, alice, bob, reader, low, work));
+  } else if (process.argv.includes('--file-blame-gate')) {
+    report.push(await verifyFileBlameGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--wiki-portal')) {
+    report.push(await verifyWikiPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--wiki-gate')) {
+    const reader = identity('sandbox-scanner', OAUTH_SCOPES, 'wiki-reader'), low = identity(bob.user.login, ['read:user', 'read:repository'], 'wiki-low'); reader.user = await adapter.currentUser(reader); low.user = await adapter.currentUser(low);
+    report.push(await verifyWikiGate(adapter, service, alice, bob, reader, low, work));
+  } else if (process.argv.includes('--social-portal')) {
+    report.push(await verifySocialPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--social-gate')) {
+    const reader = identity('sandbox-scanner', OAUTH_SCOPES, 'social-reader'), low = identity(bob.user.login, ['read:user'], 'social-low'); reader.user = await adapter.currentUser(reader); low.user = await adapter.currentUser(low);
+    report.push(await verifySocialGate(adapter, service, alice, bob, reader, low, passwords, work));
+  } else if (process.argv.includes('--issue-governance-portal')) {
+    report.push(await verifyIssueGovernancePortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-governance-gate')) {
+    const reader = identity('sandbox-scanner', OAUTH_SCOPES, 'issue-governance-reader'); reader.user = await adapter.currentUser(reader);
+    report.push(await verifyIssueGovernanceGate(adapter, service, alice, bob, reader, work));
+  } else if (process.argv.includes('--issue-content-portal')) {
+    report.push(await verifyIssueContentPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-content-gate')) {
+    const reader = identity('sandbox-scanner', OAUTH_SCOPES, 'issue-content-reader'); reader.user = await adapter.currentUser(reader);
+    report.push(await verifyIssueContentGate(adapter, service, alice, bob, reader, work));
+  } else if (process.argv.includes('--review-release-portal')) {
+    report.push(await verifyReviewReleasePortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--review-release-gate')) {
+    report.push(await verifyReviewReleaseGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--integrated-roles-portal')) {
+    report.push(await verifyIntegratedRoles(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--label-lifecycle-gate')) {
+    report.push(await verifyLabelLifecycle(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--sql-query-portal')) {
+    const other = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-sql-query-student'); other.user = await adapter.currentUser(other);
+    report.push(await verifySqlQueryPortal(adapter, service, alice, bob, other, passwords, work));
+  } else if (process.argv.includes('--fixed-tree-portal')) {
+    report.push(await verifyFixedTreePortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--workspace-portal')) {
+    report.push(await verifyWorkspacePortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--pages-eligibility-portal')) {
     const pagesReader = identity('sandbox-scanner', ['read:user', 'read:repository'], 'isolated-pages-public-readonly');
     report.push(await verifyPagesEligibility(adapter, alice, bob, pagesReader, passwords, work));
   } else if (process.argv.includes('--advanced-protection-gate') || process.argv.includes('--codeowner-protection-portal')) {
@@ -215,8 +320,10 @@ try {
     assert.equal((await service.state(alice, repo, 'pulls', pr.number, 'closed')).state, 'closed');
     assert.equal((await service.state(alice, repo, 'pulls', pr.number, 'open')).state, 'open');
   });
-  await step('review + current commit + stale merge rejection', async () => {
-    await service.review(bob, repo, pr.number, 'APPROVED', '通过', pr.headSha);
+  await step('portal review NO_GO + native fixture review read + stale merge rejection', async () => {
+    await assert.rejects(service.review(bob, repo, pr.number, 'APPROVED', '通过', pr.headSha), (e: unknown) => e instanceof PortalError && e.code === 'REVIEW_DRAFT_ISOLATION_UNSUPPORTED');
+    // Explicit native fixture only, not a portal review submission success.
+    await adapter.request(`/api/v1/repos/${repo.owner}/${repo.name}/pulls/${pr.number}/reviews`, bob, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'APPROVED', body: 'Native fixture only', commit_id: pr.headSha }) });
     const reviews = await service.reviews(alice, repo, pr.number, 1);
     assert.equal(reviews.items[0].state, 'APPROVED'); assert.equal(reviews.items[0].commitSha, pr.headSha);
     await assert.rejects(service.merge(alice, repo, pr.number, 'merge', '0'.repeat(40)), (e: unknown) => e instanceof PortalError && e.status === 409);
@@ -419,9 +526,9 @@ try {
     if (child.exitCode === null) { const ended = new Promise<void>(resolve => child.once('exit', () => resolve())); child.kill(); await ended; }
     report.push(await verifyRepositoryLifecycleRecovery(work, exe, childEnv, origin, alice, bob));
   }
-  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--pages-eligibility-portal') ? 'PAGES_PUBLIC_ELIGIBILITY_REAL_OAUTH_NATIVE_HTTP' : process.argv.includes('--codeowner-protection-portal') ? 'CODEOWNER_PROTECTION_NATIVE_AND_REAL_OAUTH_SIGNATURE_NOT_GO' : process.argv.includes('--advanced-protection-gate') ? 'ADVANCED_PROTECTION_NATIVE_GATE_ONLY' : process.argv.includes('--pr-review-comments-portal') ? 'PR_SUBMITTED_COMMENTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-review-threads-gate') ? 'PR_SUBMITTED_COMMENTS_NATIVE_GATE_ONLY' : process.argv.includes('--pr-reviewer-requests-portal') ? 'PR_REVIEWER_REQUESTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-reviewer-requests-gate') ? 'PR_REVIEWER_REQUESTS_NATIVE_ONLY' : process.argv.includes('--fork-ancestry-portal') ? 'FORK_ANCESTRY_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--fork-ancestry-gate') ? 'FORK_ANCESTRY_NATIVE_GATE_ONLY' : process.argv.includes('--version-lifecycle-portal') ? 'VERSION_LIFECYCLE_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--version-lifecycle-gate') ? 'VERSION_LIFECYCLE_NATIVE_ONLY' : process.argv.includes('--account-portal') ? 'ACCOUNT_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--account-gate') ? 'ACCOUNT_NATIVE_GATE_ONLY' : forkDiffOnly ? 'FORK_DIFF_REAL_PORTAL_OAUTH' : process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
+  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--project-card-placement-portal') ? 'PROJECT_CARD_PLACEMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-card-placement-gate') ? 'PROJECT_CARD_PLACEMENT_NATIVE_ONLY' : process.argv.includes('--project-columns-portal') ? 'PROJECT_COLUMNS_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-columns-gate') ? 'PROJECT_COLUMNS_NATIVE_ONLY' : process.argv.includes('--projects-management-portal') ? 'PROJECTS_MANAGEMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--projects-management-gate') ? 'PROJECTS_MANAGEMENT_NATIVE_ONLY' : process.argv.includes('--projects-read-portal') ? 'PROJECTS_READ_REAL_OAUTH_API_ONLY' : process.argv.includes('--projects-read-gate') ? 'PROJECTS_READ_NATIVE_ONLY' : process.argv.includes('--issue-templates-portal') ? 'ISSUE_TEMPLATES_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-templates-gate') ? 'ISSUE_TEMPLATES_NATIVE_ONLY' : process.argv.includes('--issue-search-portal') ? 'ISSUE_SEARCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-search-gate') ? 'ISSUE_SEARCH_NATIVE_ONLY' : process.argv.includes('--social-lists-portal') ? 'SOCIAL_LISTS_REAL_OAUTH_API_ONLY' : process.argv.includes('--social-lists-gate') ? 'SOCIAL_LISTS_NATIVE_ONLY' : process.argv.includes('--wiki-history-portal') ? 'WIKI_HISTORY_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-history-gate') ? 'WIKI_HISTORY_NATIVE_ONLY' : process.argv.includes('--file-blame-gate') ? 'FILE_BLAME_NATIVE_ONLY' : process.argv.includes('--wiki-portal') ? 'WIKI_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-gate') ? 'WIKI_NATIVE_ONLY' : process.argv.includes('--social-portal') ? 'SOCIAL_REAL_OAUTH_API_ONLY' : process.argv.includes('--social-gate') ? 'SOCIAL_NATIVE_ONLY' : process.argv.includes('--issue-governance-portal') ? 'ISSUE_GOVERNANCE_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-governance-gate') ? 'ISSUE_GOVERNANCE_NATIVE_ONLY' : process.argv.includes('--issue-content-portal') ? 'ISSUE_CONTENT_REAL_OAUTH_API_AND_EXISTING_READ_UI' : process.argv.includes('--issue-content-gate') ? 'ISSUE_CONTENT_NATIVE_ONLY' : process.argv.includes('--review-release-portal') ? 'REVIEW_RELEASE_REAL_OAUTH_UI_AND_API_SLICE' : process.argv.includes('--review-release-gate') ? 'REVIEW_RELEASE_NATIVE_ONLY' : process.argv.includes('--integrated-roles-portal') ? 'INTEGRATED_REAL_UI_TWO_ROLES_LIMITED_SLICE' : process.argv.includes('--label-lifecycle-gate') ? 'LABEL_LIFECYCLE_NATIVE_GATE_NOT_OAUTH' : process.argv.includes('--sql-query-portal') ? 'SQL_QUERY_REAL_OAUTH_SEEDED_VOLUME' : process.argv.includes('--fixed-tree-portal') ? 'FIXED_TREE_REAL_OAUTH' : process.argv.includes('--workspace-portal') ? 'WORKSPACE_AGGREGATION_REAL_OAUTH' : process.argv.includes('--pages-eligibility-portal') ? 'PAGES_PUBLIC_ELIGIBILITY_REAL_OAUTH_NATIVE_HTTP' : process.argv.includes('--codeowner-protection-portal') ? 'CODEOWNER_PROTECTION_NATIVE_AND_REAL_OAUTH_SIGNATURE_NOT_GO' : process.argv.includes('--advanced-protection-gate') ? 'ADVANCED_PROTECTION_NATIVE_GATE_ONLY' : process.argv.includes('--pr-review-comments-portal') ? 'PR_SUBMITTED_COMMENTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-review-threads-gate') ? 'PR_SUBMITTED_COMMENTS_NATIVE_GATE_ONLY' : process.argv.includes('--pr-reviewer-requests-portal') ? 'PR_REVIEWER_REQUESTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-reviewer-requests-gate') ? 'PR_REVIEWER_REQUESTS_NATIVE_ONLY' : process.argv.includes('--fork-ancestry-portal') ? 'FORK_ANCESTRY_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--fork-ancestry-gate') ? 'FORK_ANCESTRY_NATIVE_GATE_ONLY' : process.argv.includes('--version-lifecycle-portal') ? 'VERSION_LIFECYCLE_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--version-lifecycle-gate') ? 'VERSION_LIFECYCLE_NATIVE_ONLY' : process.argv.includes('--account-portal') ? 'ACCOUNT_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--account-gate') ? 'ACCOUNT_NATIVE_GATE_ONLY' : forkDiffOnly ? 'FORK_DIFF_REAL_PORTAL_OAUTH' : process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
   if (gitLeaseOnly) console.log('Git lease gate only: inspect GO/NO_GO in git-lease-capabilities.json; not product acceptance.');
-  console.log((process.argv.includes('--advanced-protection-gate') || process.argv.includes('--pr-review-threads-gate') || process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--fork-ancestry-gate') || process.argv.includes('--version-lifecycle-gate') || process.argv.includes('--account-gate') || (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
+  console.log((process.argv.includes('--project-card-placement-gate') || process.argv.includes('--project-columns-gate') || process.argv.includes('--projects-management-gate') || process.argv.includes('--projects-read-gate') || process.argv.includes('--issue-templates-gate') || process.argv.includes('--issue-search-gate') || process.argv.includes('--social-lists-gate') || process.argv.includes('--wiki-history-gate') || process.argv.includes('--file-blame-gate') || process.argv.includes('--wiki-gate') || process.argv.includes('--social-gate') || process.argv.includes('--issue-governance-gate') || process.argv.includes('--advanced-protection-gate') || process.argv.includes('--pr-review-threads-gate') || process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--fork-ancestry-gate') || process.argv.includes('--version-lifecycle-gate') || process.argv.includes('--account-gate') || (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
 } finally {
   // Only the child created above is stopped. Existing portal/Gitea processes are untouched.
   child.kill();

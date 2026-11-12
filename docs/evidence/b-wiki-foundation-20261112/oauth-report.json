@@ -1,0 +1,109 @@
+{
+  "completed": true,
+  "phase": "existing mobile code reader stays compatible; private revocation clears content; logout blocks Wiki reads",
+  "checks": [
+    "unavailable is not empty; read cannot initialize, owner explicitly creates Home",
+    "reader sees exact Wiki projection; nonadmin writer creates Guide; owner creates independent Anchor",
+    "writer edits UTF8 body and canonical legacy slug without renaming or changing unrelated pages",
+    "stale actor/content revisions, no-op, CSRF and read-only edits/deletion are refused",
+    "archived reads allowed; archive, disabled and external Wiki independently stop writes",
+    "writer deletes only Guide; native Wiki Git history retains content and main refs remain unchanged",
+    "owner and writer delete remaining pages; proven initialized empty Wiki differs from unavailable and can create again",
+    "existing mobile code reader stays compatible; private revocation clears content; logout blocks Wiki reads"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "complexEditRefusedWithoutChange": true,
+    "externalWikiRejected": true,
+    "deletedContentRetained": true,
+    "writeOperations": [
+      "wiki.created",
+      "wiki.created",
+      "wiki.created",
+      "wiki.edited",
+      "wiki.edited",
+      "wiki.deleted",
+      "wiki.deleted",
+      "wiki.deleted",
+      "wiki.deleted",
+      "wiki.created"
+    ],
+    "audit": [
+      {
+        "repo": 1,
+        "event": "wiki.created",
+        "actor": "1",
+        "detail": "d2187d527809f5324ca15ce87ab5b2f1364f08638da56782c4111c4a89c2cf43:6b8409baf21b35576bd015aadc2cd827b107ac03:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.created",
+        "actor": "2",
+        "detail": "1344ea2602e3aa9eb9c6cd82255ef6146664e6afd1f2523069608c9d7a6f4cf1:d1c39109a3c0a6dc05b565e23313b5a42ebbc57b:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.created",
+        "actor": "1",
+        "detail": "d58944c627977f0c8cc18429a6453ad1260fb3b909cc6d65d1b86379cb3ab1dc:70ab3fab0cab6690085da7752f43736c46c6c94f:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.edited",
+        "actor": "2",
+        "detail": "1344ea2602e3aa9eb9c6cd82255ef6146664e6afd1f2523069608c9d7a6f4cf1:d3ce56d400fa940096b15fd657c8909b25f40488:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.edited",
+        "actor": "2",
+        "detail": "21b87fca5ef3a4dfefe594c889250eda96d6ff7e89989ba18b85b7309bc8bdb4:12b3fff4b6e68336e511b853643dcdd442b5326f:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.deleted",
+        "actor": "2",
+        "detail": "1344ea2602e3aa9eb9c6cd82255ef6146664e6afd1f2523069608c9d7a6f4cf1:d3ce56d400fa940096b15fd657c8909b25f40488:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.deleted",
+        "actor": "1",
+        "detail": "21b87fca5ef3a4dfefe594c889250eda96d6ff7e89989ba18b85b7309bc8bdb4:12b3fff4b6e68336e511b853643dcdd442b5326f:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.deleted",
+        "actor": "1",
+        "detail": "d58944c627977f0c8cc18429a6453ad1260fb3b909cc6d65d1b86379cb3ab1dc:70ab3fab0cab6690085da7752f43736c46c6c94f:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.deleted",
+        "actor": "2",
+        "detail": "d2187d527809f5324ca15ce87ab5b2f1364f08638da56782c4111c4a89c2cf43:6b8409baf21b35576bd015aadc2cd827b107ac03:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "wiki.created",
+        "actor": "2",
+        "detail": "d2187d527809f5324ca15ce87ab5b2f1364f08638da56782c4111c4a89c2cf43:81f794a251d36ac712a6cbf1c9aaf98d4e007b30:non-atomic"
+      }
+    ]
+  },
+  "errors": [],
+  "screenshots": [
+    "wiki-existing-reader-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newWikiUi": false,
+  "productionEnabled": false
+}

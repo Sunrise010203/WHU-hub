@@ -68,7 +68,7 @@ export class MetadataContext {
   private static check(repo: Repository, id: number, write: boolean) {
     if (repo.id !== id || !repo.permissions.read) throw metadataBad();
     metadataNumber(repo.ownerId);
-    if (typeof repo.owner !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(repo.owner) || typeof repo.name !== 'string' || !repo.name || Buffer.byteLength(repo.name) > 255 || /[\\/\x00-\x1f\x7f?#]/.test(repo.name) || ['.', '..'].includes(repo.name) || !['private', 'campus'].includes(repo.visibility)) throw metadataBad();
+    if (typeof repo.owner !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(repo.owner) || typeof repo.name !== 'string' || !repo.name || Buffer.byteLength(repo.name) > 255 || Buffer.from(repo.name).toString('utf8') !== repo.name || /[\\/\x00-\x1f\x7f?#]/.test(repo.name) || ['.', '..'].includes(repo.name) || !['private', 'campus'].includes(repo.visibility)) throw metadataBad();
     if (write) {
       if (!repo.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要项目写入权限。');
       if (repo.archived === true) throw new PortalError(409, 'REPO_ARCHIVED', '归档项目不允许修改元数据。');
@@ -82,10 +82,12 @@ export class MetadataContext {
     const { identity, repo } = await this.access(this.id); MetadataContext.check(repo, this.id, write);
     if (identity.user.id !== this.actor.id || identity.user.login !== this.actor.login) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份已变化，请重新登录。');
     if (this.repoKey(repo) !== this.snapshot) throw new PortalError(409, 'METADATA_CONTEXT_CHANGED', '项目身份或状态已变化，请刷新。');
+    return { identity, repo };
   }
   async read(suffix: string): Promise<any> { const r = await this.adapter.request<any>(this.root + suffix, this.identity); if (r.status !== 200) throw metadataBad(); return r.data; }
   async issue(number: number) { return metadataIssue(await this.read(`/issues/${number}`), number); }
   async finish<T>(value: T): Promise<T> { await this.refresh(); return value; }
+  recordWrite(event: string, detail: string) { this.audit(event, this.id, this.actor.id, detail); }
   async write<T>(suffix: string, method: string, body: unknown, expectedStatus: number, verify: (raw: any) => T | Promise<T>, event: string, detail: string | ((value: T) => string)): Promise<T> {
     await this.refresh(true);
     let raw: any;

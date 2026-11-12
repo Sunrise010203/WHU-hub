@@ -4,7 +4,7 @@ import serveStatic from '@fastify/static';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { MeResponse } from '../shared/contracts';
+import type { FixedTreeResponse, MeResponse } from '../shared/contracts';
 import { AI_MAX_QUESTION_CHARS } from '../shared/contracts';
 import { answerProjectQuestion, loadAiConfig, validateAiHistory } from './ai';
 import { buildProjectContext, withinDeadline } from './project-context';
@@ -33,6 +33,16 @@ import { prReviewerRequestRoutes } from './pr-reviewer-request-routes';
 import { prReviewCommentRoutes } from './pr-review-comment-routes';
 import { advancedProtectionRoutes } from './advanced-protection-routes';
 import { issueMetadataRoutes } from './issue-metadata-routes';
+import { discussionContentRoutes } from './discussion-content-routes';
+import { issueGovernanceRoutes } from './issue-governance-routes';
+import { socialRoutes } from './social-routes';
+import { issueSearchRoutes } from './issue-search-routes';
+import { projectsManagementRoutes } from './projects-management-routes';
+import { projectColumnsRoutes } from './project-columns-routes';
+import { projectCardPlacementRoutes } from './project-card-placement-routes';
+import { projectsReadRoutes } from './projects-read-routes';
+import { issueTemplatesRoutes } from './issue-templates-routes';
+import { wikiRoutes } from './wiki-routes';
 import { subscriptionRoutes } from './subscription-routes';
 import { releaseRoutes } from './release-routes';
 import { notificationRoutes } from './notification-routes';
@@ -255,6 +265,24 @@ export async function createApp(options: AppOptions = {}) {
     if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return { identity, repo };
   };
+  app.get('/api/portal/v1/repos/:id/fixed-tree', async (request): Promise<FixedTreeResponse> => {
+    const query = request.query as Record<string, unknown>;
+    if (Object.keys(query).some(key => key !== 'commit')) throw new PortalError(400, 'INVALID_QUERY', '请仅指定完整提交编号。');
+    const commit = validCommit(query.commit), id = repoId(request), initial = await securityAccess(request, id);
+    if (initial.repo.id !== id) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不同的项目。');
+    const session = sessionFor(request), identity = initial.identity, userId = identity.user.id, login = identity.user.login;
+    const snapshot = await adapter.snapshot(identity, id, commit);
+    if (snapshot.truncated || snapshot.complete !== true || snapshot.entries.length >= 1000) throw new PortalError(422, 'FIXED_TREE_INCOMPLETE', '项目清单不完整或达到网页修改上限，请使用 Git。');
+    const paths = new Set<string>();
+    for (const entry of snapshot.entries) {
+      if (paths.has(entry.path)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了重复的项目路径。');
+      paths.add(entry.path);
+    }
+    const final = await securityAccess(request, id), repo = initial.repo;
+    if (sessions.get(session.id) !== session || session.identity !== identity || session.expiresAt <= Date.now() || final.identity !== identity || final.identity.user.id !== userId || final.identity.user.login !== login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    if (final.repo.id !== repo.id || final.repo.ownerId !== repo.ownerId || final.repo.owner !== repo.owner || final.repo.name !== repo.name || final.repo.visibility !== repo.visibility || !final.repo.permissions.read || final.repo.permissions.write !== repo.permissions.write || final.repo.permissions.admin !== repo.permissions.admin) throw new PortalError(409, 'FIXED_TREE_CHANGED', '项目权限或身份已变化，请重新读取。');
+    return { commitSha: commit, complete: true, entries: snapshot.entries };
+  });
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
   const accountAudit = (event: string, actor: number, detail: string) => security.store.audit(0, event, String(actor), '', null, detail);
   accountRoutes(app, adapter, { flags: accountCapabilities, current: currentUser, audit: accountAudit });
@@ -272,7 +300,17 @@ export async function createApp(options: AppOptions = {}) {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return identity;
-  }, access: securityAccess });
+  }, access: async (request, id) => {
+    // Native identity is checked at both workspace boundaries, never cached across requests.
+    const session = sessionFor(request), identity = session.identity;
+    if (!identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再访问项目。');
+    const userId = identity.user.id, login = identity.user.login;
+    const active = () => sessions.get(session.id) === session && session.identity === identity && session.expiresAt > Date.now() && identity.user.id === userId && identity.user.login === login;
+    if (!active()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    const repo = await adapter.repo(identity, id);
+    if (!active()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return { identity, repo };
+  } });
   autoPrRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
   webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
@@ -295,6 +333,23 @@ export async function createApp(options: AppOptions = {}) {
   forkMergeRoutes(app, adapter, { enabled: writeCapabilities.forkMerge, current: currentUser, access: securityAccess, guard: security.guard,
     audit: (repo, actor, detail) => security.store.audit(repo, 'fork.merged', String(actor), '', null, detail) });
   issueMetadataRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  discussionContentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  issueGovernanceRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  issueSearchRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
+  projectsManagementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  projectColumnsRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  projectCardPlacementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  projectsReadRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
+  issueTemplatesRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
+  socialRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  wikiRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   subscriptionRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

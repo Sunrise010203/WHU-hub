@@ -1,0 +1,82 @@
+✔ metadata flags strictly default off and inputs do not coerce IDs or permit unknown keys (2.1215ms)
+✔ all five label endpoints work without changing legacy Issue content (346.4587ms)
+✔ all four assignee endpoints preserve another assignee and use stable IDs (35.4487ms)
+✔ all five milestone endpoints support close, closed assignment and explicit null clear (34.5019ms)
+✔ all metadata mutations reject read-only with zero native writes (28.702ms)
+✔ all metadata mutations reject archived with zero native writes (19.6056ms)
+✔ all metadata mutations reject unknown-archive with zero native writes (18.4016ms)
+✔ all metadata mutations reject revoked with zero native writes (22.3908ms)
+✔ all Issue metadata routes reject PR numbers before native writes (16.2718ms)
+✔ three flags independently disable whole modules and never call native metadata (27.3612ms)
+✔ authentication, no-store, CSRF, origin and body budgets apply (20.3487ms)
+✔ bad inputs, unknown queries and unsupported advanced labels cannot write (33.5499ms)
+✔ complete snapshot /issues/1/labels accepts its budget and rejects one extra row without truncation (20.9648ms)
+✔ complete snapshot /issues/1/assignees accepts its budget and rejects one extra row without truncation (20.3162ms)
+✔ complete snapshot /assignees accepts its budget and rejects one extra row without truncation (17.8073ms)
+✔ existing advanced attributes survive reads, raw URLs and credentials do not (13.545ms)
+✔ malformed arrays, rows, duplicate IDs, missing flags and counters fail closed (30.0453ms)
+✔ native null assignees is an explicitly supported empty snapshot, not a missing field fallback (18.4983ms)
+✔ read-time logout or permission loss discards fetched metadata (45.4384ms)
+✔ final validation rejects logout or archive changes before native write (27.7076ms)
+✔ successful HTTP no-op, malformed write response and failed final verification are uncertain, never retried (37.8732ms)
+✔ transport limits, malformed JSON, unexpected success and redirects cannot leak partial read results (36.9186ms)
+✔ removing a no-longer-assignable user preserves others; repeated removal is idempotent (7.8977ms)
+✔ a full label binding set refuses adding another without native writes (9.3879ms)
+✔ Demo does not fabricate metadata even with all opt-ins (22.8672ms)
+✔ approved Unicode byte boundaries succeed; optional nulls, unpaired surrogates and oversized fields reject before writes (11.9907ms)
+✔ paged repository collections preserve page boundaries and reject oversized native pages (10.4726ms)
+✔ wrong source resource IDs are rejected before binding writes (21.6612ms)
+✔ every mutation rechecks write permission immediately before its first native write (77.9324ms)
+✔ assignee identity mismatches and milestone no-op responses are uncertain after one native write (17.4682ms)
+✔ malformed repository identity never constructs a different native metadata namespace (30.8487ms)
+✔ bodyless metadata read /labels rejects payloads and transfer framing before native resource access (10.45ms)
+✔ bodyless metadata read /issues/1/labels rejects payloads and transfer framing before native resource access (11.1851ms)
+✔ bodyless metadata read /assignees rejects payloads and transfer framing before native resource access (13.0019ms)
+✔ bodyless metadata read /issues/1/assignees rejects payloads and transfer framing before native resource access (10.6713ms)
+✔ bodyless metadata read /milestones rejects payloads and transfer framing before native resource access (12.0341ms)
+✔ bodyless metadata read /issues/1/milestone rejects payloads and transfer framing before native resource access (9.6915ms)
+✔ A workspace Issue contract survives all 20 metadata/subscription endpoints with flags off (26.163ms)
+✔ A workspace Issue contract survives all 20 metadata/subscription endpoints with flags on (26.4718ms)
+✔ A workspace read-only boundary keeps metadata protected without disabling personal subscriptions (18.7184ms)
+✔ A workspace archived boundary keeps metadata protected without disabling personal subscriptions (11.6214ms)
+✔ metadata GET and HEAD reject framed bodies over a real loopback HTTP connection (35.1059ms)
+✔ metadata DELETE body rejection preserves bindings and valid bodyless removal (16.6192ms)
+✔ label lifecycle defaults off and depends on the existing label module (368.7427ms)
+✔ label detail is a bound no-store snapshot; edit preserves definition identity and flags (37.7557ms)
+✔ label deletion explicitly confirms all bindings and verifies absence without altering other bindings (18.6264ms)
+✔ label stale observation, foreign ID and unsupported definitions reject before dispatch (32.0163ms)
+✔ label strict input rejects missing confirmations, unknown fields, invalid revisions and unsafe fields (37.8029ms)
+✔ label read-only and archived writes remain blocked (16.8062ms)
+✔ label second observation catches concurrent changes and last preflight catches revocation (20.8322ms)
+✔ label context rename or native identity change discards detail (16.9617ms)
+✔ label applied PATCH or DELETE with lost reply is unknown and never retried (32.2889ms)
+✔ label post-write failure or revocation cannot become a success or leak a snapshot (50.2279ms)
+✖ label CSRF, logout and maintenance block writes independently (15.5011ms)
+ℹ tests 54
+ℹ suites 0
+ℹ pass 53
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2099.5171
+
+✖ failing tests:
+
+test at server\label-lifecycle.test.ts:1:9396
+✖ label CSRF, logout and maintenance block writes independently (15.5011ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\label-lifecycle.test.ts:99:123)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

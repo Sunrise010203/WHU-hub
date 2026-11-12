@@ -1,0 +1,28 @@
+{
+  "completed": false,
+  "phase": "native Issue edits and state transitions are reflected without caching or search-body disclosure",
+  "checks": [
+    "two exact four-scope OAuth actors get own authorized cross-repository ordinary Issue20/1/0 windows and state filters"
+  ],
+  "evidence": {
+    "pagination": [
+      20,
+      1,
+      0
+    ],
+    "hiddenRepositoryExcluded": true
+  },
+  "errors": [],
+  "screenshots": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newSearchUi": false,
+  "productionEnabled": false
+}

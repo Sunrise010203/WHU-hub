@@ -1,0 +1,285 @@
+✖ column management is independently default-off and requires read but not Project metadata write (1672.5021ms)
+✖ column snapshots contain minimal complete ordered metadata including real empty lists and no card reads (22.1384ms)
+✖ nonadmin writer creates and edits title/color then clears color with single native dispatch and fixed non-target fields (17.3326ms)
+✖ strict inputs reject query body markers noncanonical IDs fields confirmations invalid Unicode colors and bytes (18.0625ms)
+✖ read role archive closed Project and unknown or disabled current Project unit fail before any write (13.6382ms)
+✖ column list needs strict UTF8 JSON arrays and valid unique Project-bound metadata; errors never become empty (16.2613ms)
+✖ full twenty-column snapshot reads terminal empty page and capacity twenty prevents creating a twenty-first (13.0272ms)
+✖ stale revision no-op duplicate title and absent foreign column IDs all reject without dispatch (13.0011ms)
+✖ late predispatch mutation downgrade logout and unit changes block writes (13.5738ms)
+✖ any dispatched native failure timeout or malformed response yields unknown503 and exactly one attempt (11.7328ms)
+✖ applied edits followed by non-target/default/order/config/closed/read fault or revocation remain uncertain without compensation (13.4593ms)
+✖ creation rejects response old ID foreign Project unexpected default and late catalog changes without retries (9.9666ms)
+✖ actor token exact grant and audit revalidation do not hide unknown applied writes (3.1443ms)
+✖ Origin CSRF anonymous maintenance and empty HEAD behavior preserve global HTTP guards (12.0877ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 0
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2641.0479
+
+✖ failing tests:
+
+test at server\project-columns.test.ts:15:1
+✖ column management is independently default-off and requires read but not Project metadata write (1672.5021ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:15:181)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:16:1
+✖ column snapshots contain minimal complete ordered metadata including real empty lists and no card reads (22.1384ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:16:149)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:17:1
+✖ nonadmin writer creates and edits title/color then clears color with single native dispatch and fixed non-target fields (17.3326ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:17:165)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:18:1
+✖ strict inputs reject query body markers noncanonical IDs fields confirmations invalid Unicode colors and bytes (18.0625ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:18:156)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:19:1
+✖ read role archive closed Project and unknown or disabled current Project unit fail before any write (13.6382ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:19:532)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:20:1
+✖ column list needs strict UTF8 JSON arrays and valid unique Project-bound metadata; errors never become empty (16.2613ms)
+  AssertionError [ERR_ASSERTION]: body
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:20:939)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:21:1
+✖ full twenty-column snapshot reads terminal empty page and capacity twenty prevents creating a twenty-first (13.0272ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:21:216)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:22:1
+✖ stale revision no-op duplicate title and absent foreign column IDs all reject without dispatch (13.0011ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:22:140)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:23:1
+✖ late predispatch mutation downgrade logout and unit changes block writes (13.5738ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:23:180)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:24:1
+✖ any dispatched native failure timeout or malformed response yields unknown503 and exactly one attempt (11.7328ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:24:198)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:25:1
+✖ applied edits followed by non-target/default/order/config/closed/read fault or revocation remain uncertain without compensation (13.4593ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:25:277)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:26:1
+✖ creation rejects response old ID foreign Project unexpected default and late catalog changes without retries (9.9666ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:26:217)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-columns.test.ts:27:1
+✖ actor token exact grant and audit revalidation do not hide unknown applied writes (3.1443ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns' imported from C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+      at moduleResolve (node:internal/modules/esm/resolve:846:10)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+      at resolveDirectorySync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+      at resolveTsPathsSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+      at resolve (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/server/project-columns'
+  }
+
+test at server\project-columns.test.ts:28:1
+✖ Origin CSRF anonymous maintenance and empty HEAD behavior preserve global HTTP guards (12.0877ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:28:131)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

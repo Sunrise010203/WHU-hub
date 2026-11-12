@@ -1,0 +1,52 @@
+✔ column management is independently default-off and requires read but not Project metadata write (282.0474ms)
+✔ column snapshots contain minimal complete ordered metadata including real empty lists and no card reads (26.0914ms)
+✔ nonadmin writer creates and edits title/color then clears color with single native dispatch and fixed non-target fields (58.476ms)
+✔ strict inputs reject query body markers noncanonical IDs fields confirmations invalid Unicode colors and bytes (25.5941ms)
+✔ read role archive closed Project and unknown or disabled current Project unit fail before any write (90.2053ms)
+✔ column list needs strict UTF8 JSON arrays and valid unique Project-bound metadata; errors never become empty (131.6122ms)
+✔ full twenty-column snapshot reads terminal empty page and capacity twenty prevents creating a twenty-first (21.7864ms)
+✔ stale revision no-op duplicate title and absent foreign column IDs all reject without dispatch (35.8663ms)
+✔ late predispatch mutation downgrade logout and unit changes block writes (94.6025ms)
+✔ any dispatched native failure timeout or malformed response yields unknown503 and exactly one attempt (160.0467ms)
+✔ applied edits followed by non-target/default/order/config/closed/read fault or revocation remain uncertain without compensation (187.8449ms)
+✔ creation rejects response old ID foreign Project unexpected default and late catalog changes without retries (107.2306ms)
+✖ actor token exact grant and audit revalidation do not hide unknown applied writes (26.2234ms)
+✔ Origin CSRF anonymous maintenance and empty HEAD behavior preserve global HTTP guards (26.3725ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 13
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2016.6165
+
+✖ failing tests:
+
+test at server\project-columns.test.ts:27:1
+✖ actor token exact grant and audit revalidation do not hide unknown applied writes (26.2234ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 项目或列状态已变化，请重新读取核对。
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:27:951)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 项目或列状态已变化，请重新读取核对。
+        at changed (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.ts:9:19)
+        at observe (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.ts:19:118)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.ts:22:80)
+        at async Module.writeProjectColumn (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.ts:30:11)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-columns.test.ts:27:951)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }

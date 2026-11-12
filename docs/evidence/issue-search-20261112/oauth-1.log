@@ -1,0 +1,27 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --issue-search-portal
+
+PASS Issue search OAuth: two exact four-scope OAuth actors get own authorized cross-repository ordinary Issue20/1/0 windows and state filters
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":{"code":"ISSUE_SEARCH_CHANGED","message":"搜索结果、项目或身份已变化，请重新读取。"}}
+
+409 !== 200
+
+    at call (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-search-portal.ts:25:183)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-search-portal.ts:36:137)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-search-portal.ts:18:68)
+    at async verifyIssueSearchPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-search-portal.ts:35:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:137:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 409,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

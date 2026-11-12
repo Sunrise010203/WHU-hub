@@ -1,0 +1,25 @@
+PASS Wiki OAuth: unavailable is not empty; read cannot initialize, owner explicitly creates Home
+PASS Wiki OAuth: reader sees exact Wiki projection; nonadmin writer creates Guide; owner creates independent Anchor
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: POST /repos/1/wiki/pages/Guide: 503 {"error":{"code":"WIKI_WRITE_UNCERTAIN","message":"Wiki可能已改变，请只读核对，不要自动重试或反向恢复。"}}
+
+503 !== 200
+
+    at call (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-portal.ts:26:258)
+    at async edit (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-portal.ts:34:120)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-portal.ts:46:21)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-portal.ts:18:82)
+    at async verifyWikiPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-portal.ts:45:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:129:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 503,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

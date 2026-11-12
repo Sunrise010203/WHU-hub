@@ -1,0 +1,32 @@
+✔ repository lifecycle, direct collaborators, read-only role and immediate revocation (286.7392ms)
+✔ Issue creation, safe Markdown content, discussion, author-only state and pagination (32.7286ms)
+✔ PR diff, reviews, stale head protection, merge, immutable merged state and fixed commit reads (37.0699ms)
+✔ all collaboration writes enforce CSRF; validation rejects mass assignment and injection (14.5063ms)
+✖ Gitea same-repo review submissions are blocked for every event without publishing native drafts (12.0108ms)
+✔ Gitea writes carry user credentials, safe merge options, exact scope and handle 204 and raw diff (1.9335ms)
+✔ Gitea conflicts and validation stay safe; oversized responses and redirects are rejected (3.5496ms)
+✔ Diff is version-checked before and after retrieval and bounded for browser rendering (2.7364ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1184.5436
+
+✖ failing tests:
+
+test at server\collaboration.test.ts:100:1
+✖ Gitea same-repo review submissions are blocked for every event without publishing native drafts (12.0108ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\collaboration.test.ts:103:76)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

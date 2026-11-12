@@ -1,0 +1,38 @@
+✔ Issue templates are independently default-off, strict and never enable product writes (326.7652ms)
+✔ full native catalog projects Markdown text and explicit form summaries, no execution fields or extra fetches (18.6671ms)
+✖ native200 null and empty arrays normalize to available empty, optional labels remain hints (15.3599ms)
+✔ unknown query and GET/HEAD body or transfer markers fail before catalog reads; anonymous is denied (15.8561ms)
+✔ read access and known active Issue unit are mandatory; archive remains readable and HEAD empty (70.8323ms)
+✔ malformed duplicate or unknown native template shapes never turn into an empty or partial catalog (177.5048ms)
+✔ template count per-field content and total projection limits fail without truncation (105.3575ms)
+✔ actual404403 redirects rate limits and network failures are fatal, never empty (62.6302ms)
+✔ catalog text order membership and default-branch changes between observations discard results (40.9967ms)
+✔ late repository owner visibility unit actor and logout changes discard all template content (97.1758ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1865.4528
+
+✖ failing tests:
+
+test at server\issue-templates.test.ts:25:1
+✖ native200 null and empty arrays normalize to available empty, optional labels remain hints (15.3599ms)
+  AssertionError [ERR_ASSERTION]: empty
+  
+  200 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:26:323)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

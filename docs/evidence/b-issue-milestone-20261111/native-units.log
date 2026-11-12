@@ -1,0 +1,5 @@
+PASS Issue/milestone native: milestone dates normalize to native calendar day; explicit null and zero-time clearing are observed
+PASS Issue/milestone native: writer and readonly author edit Issue/PR content without metadata or Git mutation; readonly nonauthor denied
+PASS Issue/milestone native: disabled native Issue/PR units are observed before portal policy decisions
+PASS Issue/milestone native: foreign milestone IDs cannot mutate source; deletion detaches both Issue and PR, preserving content and refs
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794403235926\report.json

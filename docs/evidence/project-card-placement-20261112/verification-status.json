@@ -1,0 +1,43 @@
+{
+  "baseline": "edc3dd63207e965a45120502cd00dc7dd11baa00",
+  "testedSourceCommit": "b41a2c5fcfac1b0776dc8ddeb890a44d07faa037",
+  "service": {
+    "baseline": 936,
+    "passed": 952,
+    "failed": 0,
+    "addedTests": 16
+  },
+  "projectCardPlacement": 16,
+  "build": "PASS",
+  "tsc": "PASS",
+  "nativeGroups": 4,
+  "realOAuthGroups": 4,
+  "realOAuthContexts": 2,
+  "exactOAuthScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "browser": {
+    "passed": 206,
+    "failed": 0,
+    "flaky": 0
+  },
+  "campus": {
+    "passed": 7,
+    "failed": 0
+  },
+  "historicalFilesPreserved": 745,
+  "newCardUi": false,
+  "productCardWrites": 4,
+  "controlBindingPreserved": true,
+  "idOnlyAudit": true,
+  "completedBackendItemsAdded": 1,
+  "cumulativeBackendItems": 36,
+  "fullBComplete": false,
+  "fullF09Complete": false,
+  "blameDelivered": false,
+  "productionDeployment": false,
+  "pushed": false
+}

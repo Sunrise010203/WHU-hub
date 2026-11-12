@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project columns real OAuth: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_COLUMNS_REAL_OAUTH_API_ONLY"
+}

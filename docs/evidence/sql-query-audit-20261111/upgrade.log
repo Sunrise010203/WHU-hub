@@ -1,0 +1,3 @@
+PASS old database upgrade: campus
+PASS old database upgrade: security
+PASS old database upgrade: lifecycle

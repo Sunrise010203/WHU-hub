@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project card placement native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_CARD_PLACEMENT_NATIVE_ONLY"
+}

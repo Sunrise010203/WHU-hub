@@ -1,0 +1,55 @@
+Visibility settings controls []
+Visibility fields [ '<input type="hidden" id="visibility" name="visibility" value="0">' ] [
+  {
+    action: 'http://127.0.0.1:4603/user/settings',
+    text: '\n\t\t\t\t\t\n\t\t\t\t'
+  },
+  {
+    action: 'http://127.0.0.1:4603/user/settings',
+    text: '\n\t\t\t\t\t\n\t\t\t\t'
+  },
+  {
+    action: 'http://127.0.0.1:4603/user/settings',
+    text: '用户名 \n' +
+      '自定义名称\n' +
+      '邮箱地址\n' +
+      '\n' +
+      'sandbox-alice@example.invalid\n' +
+      '\n' +
+      '简历\n' +
+      '个人网站\n' +
+      '所在地区\n' +
+      '隐私设置\n' +
+      '用户可见性 \n' +
+      '公开\n' +
+      '隐藏邮箱地址\n' +
+      '隐藏个人资料页面中的活动\n' +
+      '更新信息'
+  },
+  {
+    action: 'http://127.0.0.1:4603/user/settings/avatar',
+    text: '使用自定义头像\n选择新的头像 \n更新头像 删除当前头像'
+  }
+]
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'public'
+- 'limited'
+
+    at verifySocialGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-social-gate.ts:56:47)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:127:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'public',
+  expected: 'limited',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

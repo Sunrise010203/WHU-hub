@@ -1,0 +1,19 @@
+{
+  "completed": true,
+  "realOAuth": true,
+  "realGitea": true,
+  "sqliteVolumeSeeded": true,
+  "actualNativeSnapshots": 2,
+  "actualNativeRecycles": 1,
+  "actualScannerOrRunner": false,
+  "frontendVerified": false,
+  "fullBusinessAcceptance": false,
+  "productionEnabled": false,
+  "checks": [
+    "three actual exact-scope OAuth identities; two students submit real private native snapshots without granting repository access to the teacher",
+    "synthetic 42-row volume retains teacher/student pagination, current feedback order and no files; unrelated assignment remains hidden",
+    "audit requires real repository admin, jobs retain native read authorization, sparse repository rows do not leak another repository events",
+    "real native empty-repository recycle appears only in owner bin; read projection strips internal ownership/state metadata",
+    "reopening indexed databases preserves native-backed recycle and course summaries while old sessions expire"
+  ]
+}

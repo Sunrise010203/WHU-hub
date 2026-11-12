@@ -2,13 +2,13 @@ import type { IssueLabel } from '../shared/contracts';
 import { PortalError } from './domain';
 import { MetadataContext, metadataBad, metadataBodyId, metadataBounded, metadataInput, metadataInvalid, metadataLimit, metadataNumber, metadataPage, metadataPreserved, metadataRows, metadataString, metadataText } from './issue-metadata';
 
-function parseLabel(v: any): IssueLabel {
+export function parseLabel(v: any): IssueLabel {
   if (typeof v.exclusive !== 'boolean' || typeof v.is_archived !== 'boolean' || typeof v.color !== 'string' || !/^[a-f0-9]{6}$/i.test(v.color)) throw metadataBad();
   return { id: metadataNumber(v.id), name: metadataString(v.name, 1024), color: v.color.toLowerCase(), description: metadataString(v.description), exclusive: v.exclusive, archived: v.is_archived };
 }
 const rows = (raw: unknown, max = 200) => metadataRows(raw, max, parseLabel);
 const snapshot = async (c: MetadataContext, n: number) => rows(await c.read(`/issues/${n}/labels`));
-async function ordinary(c: MetadataContext, id: number) {
+export async function ordinary(c: MetadataContext, id: number) {
   const raw = await c.read(`/labels/${id}`), value = rows([raw])[0]; if (value.id !== id) throw metadataBad();
   if (value.exclusive || value.archived || value.name.includes('/') || value.name.includes('::')) throw new PortalError(422, 'UNSUPPORTED_ISSUE_LABEL', '门户仅修改本仓库的普通非归档、非互斥标签。'); return value;
 }

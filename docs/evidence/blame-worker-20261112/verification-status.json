@@ -1,0 +1,28 @@
+{
+  "baseline": "5bb95552efe8b83bdefc089b0a2e9c45dfa41a86",
+  "testedSourceCommit": "8b27c6fede239454f3dae3b1a3176400cecb113a",
+  "worker": {
+    "passed": 16,
+    "failed": 0
+  },
+  "service": {
+    "passed": 858,
+    "failed": 0,
+    "baseline": 842,
+    "addedTests": 16
+  },
+  "build": "PASS",
+  "tsc": "PASS",
+  "runtimeGate": "RESOURCE_UNAVAILABLE",
+  "realContainerIsolation": "NOT_RUN",
+  "realContainerTimeoutCleanup": "NOT_RUN",
+  "portalIntegration": false,
+  "realProductOAuth": "NOT_RUN",
+  "browser": "NOT_RUN",
+  "campus": "NOT_RUN",
+  "completedBackendItemsAdded": 0,
+  "cumulativeBackendItems": 28,
+  "productionDeployment": false,
+  "pushed": false,
+  "mergedMain": false
+}

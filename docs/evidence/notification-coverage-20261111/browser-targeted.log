@@ -1,0 +1,39 @@
+[WebServer] (node:57728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:63696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:52404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 26 tests using 1 worker
+
+(node:55936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\browser\management-writes.spec.ts:11:1 › late publication success cannot reload a different page and keeps original receipt for later checking (1.4s)
+  ok  2 [desktop] › tests\browser\management-writes.spec.ts:24:1 › Release publication requires explicit confirmation and verifies exact existing draft (906ms)
+  ok  3 [desktop] › tests\browser\management-writes.spec.ts:32:1 › unknown publication is locked across reload and only read-reconciled, never auto retried (891ms)
+  ok  4 [desktop] › tests\browser\management-writes.spec.ts:40:1 › notification navigation does not mark read; selected confirmation performs one exact thread write (664ms)
+  ok  5 [desktop] › tests\browser\management-writes.spec.ts:48:1 › recipient accepts portal invitation without sending a native membership grant (657ms)
+  ok  6 [desktop] › tests\browser\management-writes.spec.ts:55:1 › dedicated cross-Fork merge cannot fall back to old same-repo merge endpoint (678ms)
+  ok  7 [desktop] › tests\browser\management-writes.spec.ts:65:1 › disabled capabilities hide write affordances; narrow management layout stays within viewport (685ms)
+  ok  8 [desktop] › tests\browser\management-writes.spec.ts:70:1 › team role update replaces the selected revision before another management action (801ms)
+  ok  9 [desktop] › tests\browser\subscriptions-notifications.spec.ts:22:1 › Watch reads native state, writes only own two-state preference and survives mode changes (789ms)
+  ok 10 [desktop] › tests\browser\subscriptions-notifications.spec.ts:28:1 › uncertain Watch response persists after reload; rereading and acknowledging never repeats the write (901ms)
+  ok 11 [desktop] › tests\browser\subscriptions-notifications.spec.ts:32:1 › read failures and unsupported native Watch states never become fake unwatch; disabled flag stays explicit (715ms)
+  ok 12 [desktop] › tests\browser\subscriptions-notifications.spec.ts:37:1 › Issue subscription works for read-only and archived readable members, sends no body and does not appear on PR (822ms)
+  ok 13 [desktop] › tests\browser\subscriptions-notifications.spec.ts:42:1 › known rejected subscription requires fresh read but never keeps a false success state or duplicates writes (745ms)
+  ok 14 [desktop] › tests\browser\subscriptions-notifications.spec.ts:45:1 › blocked session storage prevents starting a preference write (689ms)
+  ok 15 [desktop] › tests\browser\subscriptions-notifications.spec.ts:49:1 › partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning (679ms)
+  ok 16 [desktop] › tests\browser\subscriptions-notifications.spec.ts:59:1 › all-omitted native window never claims no notifications and can navigate to the next native page (692ms)
+  ok 17 [desktop] › tests\browser\subscriptions-notifications.spec.ts:68:1 › missing or malformed coverage never downgrades to legacy success or shows private entries (1.4s)
+  ok 18 [desktop] › tests\browser\subscriptions-notifications.spec.ts:74:1 › inbox offers unread/all and bounded pages with correct Issue/PR links, without any notification write (861ms)
+  ok 19 [desktop] › tests\browser\subscriptions-notifications.spec.ts:79:1 › inbox discards previous private titles during refresh and after denied access; errors never become empty success (787ms)
+  ok 20 [desktop] › tests\browser\subscriptions-notifications.spec.ts:83:1 › unverified authorization requests explicit re-login and never navigates automatically (709ms)
+  ok 21 [desktop] › tests\browser\subscriptions-notifications.spec.ts:86:1 › disabled notification environment is explicit; malformed pages never display partial entries (751ms)
+  ok 22 [desktop] › tests\browser\subscriptions-notifications.spec.ts:89:1 › late unread result cannot replace the newer All page and leaving inbox cancels private reads (794ms)
+  ok 23 [desktop] › tests\browser\subscriptions-notifications.spec.ts:92:1 › demo exposes honest feature explanations without requesting or mutating subscription/notification APIs (953ms)
+  ok 24 [desktop] › tests\browser\subscriptions-notifications.spec.ts:95:1 › 375px dark Watch popover and inbox fit viewport; keyboard and outside click close settings (1.2s)
+  ok 25 [desktop] › tests\browser\subscriptions-notifications.spec.ts:99:1 › uncertain Issue subscription stays scoped to its own number and reconciliation never retries (1.5s)
+  ok 26 [desktop] › tests\browser\subscriptions-notifications.spec.ts:105:1 › logging out removes private inbox contents before another identity enters (1.0s)
+
+  26 passed (29.1s)

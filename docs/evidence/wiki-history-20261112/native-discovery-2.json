@@ -1,0 +1,1659 @@
+{
+  "completed": true,
+  "checks": [
+    "documented native history has complete pagination/count and only the requested page commits",
+    "ordinary reader allowed, insufficient scope/missing page denied, archive retains read",
+    "disabled/external Wiki cannot return internal history",
+    "private revocation hides history and ordinary repository refs stay unchanged"
+  ],
+  "observations": {
+    "schema": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "tags": [
+          "repository"
+        ],
+        "summary": "Get revisions of a wiki page",
+        "operationId": "repoGetWikiPageRevisions",
+        "parameters": [
+          {
+            "type": "string",
+            "description": "owner of the repo",
+            "name": "owner",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "name of the repo",
+            "name": "repo",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "name of the page",
+            "name": "pageName",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "description": "page number of results to return (1-based)",
+            "name": "page",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/responses/WikiCommitList"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          }
+        }
+      }
+    },
+    "definition": {
+      "description": "WikiCommitList commit/revision list",
+      "type": "object",
+      "properties": {
+        "commits": {
+          "description": "The list of wiki commits",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/WikiCommit"
+          },
+          "x-go-name": "WikiCommits"
+        },
+        "count": {
+          "description": "The total count of commits",
+          "type": "integer",
+          "format": "int64",
+          "x-go-name": "Count"
+        }
+      },
+      "x-go-package": "gitea.dev/modules/structs"
+    },
+    "repoId": 1,
+    "uninitialized": {
+      "status": 404,
+      "data": {
+        "message": "no such file or directory",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "currentPage": {
+      "status": 200,
+      "data": {
+        "title": "Home",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-history-native/wiki/Home",
+        "sub_url": "Home",
+        "last_commit": {
+          "sha": "5c3f4f5253a967a0262616b5292ead030f41451c",
+          "author": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-12T07:24:14Z"
+          },
+          "commiter": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-12T07:24:14Z"
+          },
+          "message": "Fixture Home 51\n"
+        },
+        "content_base64": "IyBIb21lIDUxIOS4reaWhw==",
+        "commit_count": 52,
+        "sidebar": "",
+        "footer": ""
+      },
+      "total": null
+    },
+    "pages": [
+      {
+        "status": 200,
+        "data": {
+          "commits": [
+            {
+              "sha": "5c3f4f5253a967a0262616b5292ead030f41451c",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:14Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:14Z"
+              },
+              "message": "Fixture Home 51\n"
+            },
+            {
+              "sha": "f8edbf6d76e4f6ea3911133ad4af3d85c59ce446",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:11Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:11Z"
+              },
+              "message": "Fixture Home 50\n"
+            },
+            {
+              "sha": "1fbb121c9adffe6b2d038608c534cf98f9a42b61",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:08Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:08Z"
+              },
+              "message": "Fixture Home 49\n"
+            },
+            {
+              "sha": "1cb9533598a6aa01d84a3f408ecf131e1385e399",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:05Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:05Z"
+              },
+              "message": "Fixture Home 48\n"
+            },
+            {
+              "sha": "1907758d99761bf705b0d604532af87109ef6476",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:02Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:24:02Z"
+              },
+              "message": "Fixture Home 47\n"
+            },
+            {
+              "sha": "70642d47920af99cb1825cb05676f18755c07de0",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:59Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:59Z"
+              },
+              "message": "Fixture Home 46\n"
+            },
+            {
+              "sha": "2005f499f8d8803192409b61b48a85ea45965edf",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:56Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:56Z"
+              },
+              "message": "Fixture Home 45\n"
+            },
+            {
+              "sha": "8cdb72a5f64adbb4724f25fbbd5329cf4947427d",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:53Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:53Z"
+              },
+              "message": "Fixture Home 44\n"
+            },
+            {
+              "sha": "6fdf4bc49168aee067a51e08d3297658cae4b317",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:50Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:50Z"
+              },
+              "message": "Fixture Home 43\n"
+            },
+            {
+              "sha": "532fb8ccd86816c33f39f7334629e79189a59805",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:47Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:47Z"
+              },
+              "message": "Fixture Home 42\n"
+            },
+            {
+              "sha": "0216bd6074bf0f30b66017e77c71060c2d5432da",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:44Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:44Z"
+              },
+              "message": "Fixture Home 41\n"
+            },
+            {
+              "sha": "61e2f97112a205c07d47e0afa1ed7daf58290986",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:41Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:41Z"
+              },
+              "message": "Fixture Home 40\n"
+            },
+            {
+              "sha": "dc5311ee3b7d79d294da11425f0c6cc4bb9c0870",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:38Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:38Z"
+              },
+              "message": "Fixture Home 39\n"
+            },
+            {
+              "sha": "fb232c7213313a5e15b67a058d9eac716def20c6",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:34Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:34Z"
+              },
+              "message": "Fixture Home 38\n"
+            },
+            {
+              "sha": "f2a52e97325ac371c453fcbe369b2f371ff3de75",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:31Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:31Z"
+              },
+              "message": "Fixture Home 37\n"
+            },
+            {
+              "sha": "396a58c8a537c1e53f995f0cfa46175c6358e6a2",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:27Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:27Z"
+              },
+              "message": "Fixture Home 36\n"
+            },
+            {
+              "sha": "9cdd3dbf8f64b487667ab6fe1a00303d418efd14",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:24Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:24Z"
+              },
+              "message": "Fixture Home 35\n"
+            },
+            {
+              "sha": "374c1a8ced5f2194173547fe37ee43cf0a2ce5f5",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:21Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:21Z"
+              },
+              "message": "Fixture Home 34\n"
+            },
+            {
+              "sha": "929c24b24ed6ffc7d9fac7c8938a65a3e3b7e086",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:17Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:17Z"
+              },
+              "message": "Fixture Home 33\n"
+            },
+            {
+              "sha": "aa704742b8e49ac746ee6d9f6d19a389166ecfd9",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:13Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:13Z"
+              },
+              "message": "Fixture Home 32\n"
+            },
+            {
+              "sha": "78653eafd9f5322bfbb60a497150497174f6b6e7",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:10Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:10Z"
+              },
+              "message": "Fixture Home 31\n"
+            },
+            {
+              "sha": "280479e1de94301f70a686cf99b083721352c3a9",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:07Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:07Z"
+              },
+              "message": "Fixture Home 30\n"
+            },
+            {
+              "sha": "95306eabb68808e89f539c922be32c4e07e75b30",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:03Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:03Z"
+              },
+              "message": "Fixture Home 29\n"
+            },
+            {
+              "sha": "913b15415e7e9be3eb90e15ae3535ca0e9a32f6f",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:00Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:23:00Z"
+              },
+              "message": "Fixture Home 28\n"
+            },
+            {
+              "sha": "a87b19c697903213743c3efe0a0cc2c88e376fa5",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:56Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:56Z"
+              },
+              "message": "Fixture Home 27\n"
+            },
+            {
+              "sha": "4438aa7bcec27a9e132e8ac92dbe146533439389",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:53Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:53Z"
+              },
+              "message": "Fixture Home 26\n"
+            },
+            {
+              "sha": "3c09196c18652a129484f3f885628f6e0fad0d7d",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:49Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:49Z"
+              },
+              "message": "Fixture Home 25\n"
+            },
+            {
+              "sha": "0a512c280850593d9109c716e97fb2f6b84cf421",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:46Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:46Z"
+              },
+              "message": "Fixture Home 24\n"
+            },
+            {
+              "sha": "d87751803283a88e02b42c802cba4917b7347fda",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:42Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:42Z"
+              },
+              "message": "Fixture Home 23\n"
+            },
+            {
+              "sha": "2fc1e1f1f0df931001f8c910859493ba58385a11",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:38Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:38Z"
+              },
+              "message": "Fixture Home 22\n"
+            },
+            {
+              "sha": "80662e2f4511de3171b7fbfc9c94f4f8b2f3ecbd",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:34Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:34Z"
+              },
+              "message": "Fixture Home 21\n"
+            },
+            {
+              "sha": "6677b4ee08eb74cefdfa8c0a9d83684557672bf1",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:30Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:30Z"
+              },
+              "message": "Fixture Home 20\n"
+            },
+            {
+              "sha": "f298e25d00c195a443de7ade7db0e724bd1d35c9",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:24Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:24Z"
+              },
+              "message": "Fixture Home 19\n"
+            },
+            {
+              "sha": "269ee0a83c862db8c67bf5029c4b159f37b91916",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:20Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:20Z"
+              },
+              "message": "Fixture Home 18\n"
+            },
+            {
+              "sha": "0d7267b614aeb8176d96fbb7201db0f9420927b2",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:16Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:16Z"
+              },
+              "message": "Fixture Home 17\n"
+            },
+            {
+              "sha": "395aca7d465a5978f4cbdf3e488a6cb6374dd390",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:13Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:13Z"
+              },
+              "message": "Fixture Home 16\n"
+            },
+            {
+              "sha": "2795842e2a779a4b836abd300a4043507e649f12",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:10Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:10Z"
+              },
+              "message": "Fixture Home 15\n"
+            },
+            {
+              "sha": "8d904eaf10b3b22097cc7a48a624bb3093b43592",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:07Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:07Z"
+              },
+              "message": "Fixture Home 14\n"
+            },
+            {
+              "sha": "f25dd87499b18ef80bea6262bd56b428b9cdfde3",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:04Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:04Z"
+              },
+              "message": "Fixture Home 13\n"
+            },
+            {
+              "sha": "707caf282ed5b4aba243cdaa58ea8d7d738df0da",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:01Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:22:01Z"
+              },
+              "message": "Fixture Home 12\n"
+            },
+            {
+              "sha": "fcb6f300feece589a708df37d605c5aa2ab4a24f",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:58Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:58Z"
+              },
+              "message": "Fixture Home 11\n"
+            },
+            {
+              "sha": "b5da469694dbda18584aa75c7f5d1735ca7dd43e",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:55Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:55Z"
+              },
+              "message": "Fixture Home 10\n"
+            },
+            {
+              "sha": "ef09cdcc973aa8126acc907bf833db94e9f5bc1c",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:52Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:52Z"
+              },
+              "message": "Fixture Home 9\n"
+            },
+            {
+              "sha": "e91b4a91e3cdf24717f8e34af259773ae4ecde99",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:50Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:50Z"
+              },
+              "message": "Fixture Home 8\n"
+            },
+            {
+              "sha": "439852cc5fc0a45b8c5aa5296453b6b1e51395d9",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:47Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:47Z"
+              },
+              "message": "Fixture Home 7\n"
+            },
+            {
+              "sha": "617d89a6b5a77de94d49896a4d878acdcf5b0807",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:45Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:45Z"
+              },
+              "message": "Fixture Home 6\n"
+            },
+            {
+              "sha": "352d136a570a9e47919701c2c24c81df38de28b8",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:42Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:42Z"
+              },
+              "message": "Fixture Home 5\n"
+            },
+            {
+              "sha": "516510fa5160a9a3de1e56601dcaadebcd25342b",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:39Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:39Z"
+              },
+              "message": "Fixture Home 4\n"
+            },
+            {
+              "sha": "34fd1e8dcbf3e63a54473018306fd87570864e65",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:37Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:37Z"
+              },
+              "message": "Fixture Home 3\n"
+            },
+            {
+              "sha": "ba95194785489869aefd6c21985715ce57cfc2ff",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:34Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:34Z"
+              },
+              "message": "Fixture Home 2\n"
+            }
+          ],
+          "count": 52
+        },
+        "total": "52"
+      },
+      {
+        "status": 200,
+        "data": {
+          "commits": [
+            {
+              "sha": "93634028fb55bd9fba66e8003d80c4d71da97d54",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:31Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:31Z"
+              },
+              "message": "Fixture Home 1\n"
+            },
+            {
+              "sha": "34ff7500ed1f11ad8ef71a87041a12b93647f302",
+              "author": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:26Z"
+              },
+              "commiter": {
+                "name": "sandbox-bob",
+                "email": "sandbox-bob@example.invalid",
+                "date": "2026-11-12T07:21:26Z"
+              },
+              "message": "Fixture Home 0\n"
+            }
+          ],
+          "count": 52
+        },
+        "total": "52"
+      },
+      {
+        "status": 200,
+        "data": {
+          "commits": [],
+          "count": 52
+        },
+        "total": "52"
+      }
+    ],
+    "guide": {
+      "status": 200,
+      "data": {
+        "commits": [
+          {
+            "sha": "d76a9b12d6a7052382437fd48bef3044ed9fa799",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:29Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:29Z"
+            },
+            "message": "Fixture Guide 0\n"
+          }
+        ],
+        "count": 1
+      },
+      "total": "1"
+    },
+    "low": {
+      "status": 403,
+      "data": {
+        "message": "token does not have at least one of required scope(s), required=[read:repository], token scope=read:user",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "missing": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "archived": {
+      "status": 200,
+      "data": {
+        "commits": [
+          {
+            "sha": "5c3f4f5253a967a0262616b5292ead030f41451c",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:14Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:14Z"
+            },
+            "message": "Fixture Home 51\n"
+          },
+          {
+            "sha": "f8edbf6d76e4f6ea3911133ad4af3d85c59ce446",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:11Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:11Z"
+            },
+            "message": "Fixture Home 50\n"
+          },
+          {
+            "sha": "1fbb121c9adffe6b2d038608c534cf98f9a42b61",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:08Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:08Z"
+            },
+            "message": "Fixture Home 49\n"
+          },
+          {
+            "sha": "1cb9533598a6aa01d84a3f408ecf131e1385e399",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:05Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:05Z"
+            },
+            "message": "Fixture Home 48\n"
+          },
+          {
+            "sha": "1907758d99761bf705b0d604532af87109ef6476",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:02Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:24:02Z"
+            },
+            "message": "Fixture Home 47\n"
+          },
+          {
+            "sha": "70642d47920af99cb1825cb05676f18755c07de0",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:59Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:59Z"
+            },
+            "message": "Fixture Home 46\n"
+          },
+          {
+            "sha": "2005f499f8d8803192409b61b48a85ea45965edf",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:56Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:56Z"
+            },
+            "message": "Fixture Home 45\n"
+          },
+          {
+            "sha": "8cdb72a5f64adbb4724f25fbbd5329cf4947427d",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:53Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:53Z"
+            },
+            "message": "Fixture Home 44\n"
+          },
+          {
+            "sha": "6fdf4bc49168aee067a51e08d3297658cae4b317",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:50Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:50Z"
+            },
+            "message": "Fixture Home 43\n"
+          },
+          {
+            "sha": "532fb8ccd86816c33f39f7334629e79189a59805",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:47Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:47Z"
+            },
+            "message": "Fixture Home 42\n"
+          },
+          {
+            "sha": "0216bd6074bf0f30b66017e77c71060c2d5432da",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:44Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:44Z"
+            },
+            "message": "Fixture Home 41\n"
+          },
+          {
+            "sha": "61e2f97112a205c07d47e0afa1ed7daf58290986",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:41Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:41Z"
+            },
+            "message": "Fixture Home 40\n"
+          },
+          {
+            "sha": "dc5311ee3b7d79d294da11425f0c6cc4bb9c0870",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:38Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:38Z"
+            },
+            "message": "Fixture Home 39\n"
+          },
+          {
+            "sha": "fb232c7213313a5e15b67a058d9eac716def20c6",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:34Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:34Z"
+            },
+            "message": "Fixture Home 38\n"
+          },
+          {
+            "sha": "f2a52e97325ac371c453fcbe369b2f371ff3de75",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:31Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:31Z"
+            },
+            "message": "Fixture Home 37\n"
+          },
+          {
+            "sha": "396a58c8a537c1e53f995f0cfa46175c6358e6a2",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:27Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:27Z"
+            },
+            "message": "Fixture Home 36\n"
+          },
+          {
+            "sha": "9cdd3dbf8f64b487667ab6fe1a00303d418efd14",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:24Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:24Z"
+            },
+            "message": "Fixture Home 35\n"
+          },
+          {
+            "sha": "374c1a8ced5f2194173547fe37ee43cf0a2ce5f5",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:21Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:21Z"
+            },
+            "message": "Fixture Home 34\n"
+          },
+          {
+            "sha": "929c24b24ed6ffc7d9fac7c8938a65a3e3b7e086",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:17Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:17Z"
+            },
+            "message": "Fixture Home 33\n"
+          },
+          {
+            "sha": "aa704742b8e49ac746ee6d9f6d19a389166ecfd9",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:13Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:13Z"
+            },
+            "message": "Fixture Home 32\n"
+          },
+          {
+            "sha": "78653eafd9f5322bfbb60a497150497174f6b6e7",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:10Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:10Z"
+            },
+            "message": "Fixture Home 31\n"
+          },
+          {
+            "sha": "280479e1de94301f70a686cf99b083721352c3a9",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:07Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:07Z"
+            },
+            "message": "Fixture Home 30\n"
+          },
+          {
+            "sha": "95306eabb68808e89f539c922be32c4e07e75b30",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:03Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:03Z"
+            },
+            "message": "Fixture Home 29\n"
+          },
+          {
+            "sha": "913b15415e7e9be3eb90e15ae3535ca0e9a32f6f",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:00Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:23:00Z"
+            },
+            "message": "Fixture Home 28\n"
+          },
+          {
+            "sha": "a87b19c697903213743c3efe0a0cc2c88e376fa5",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:56Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:56Z"
+            },
+            "message": "Fixture Home 27\n"
+          },
+          {
+            "sha": "4438aa7bcec27a9e132e8ac92dbe146533439389",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:53Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:53Z"
+            },
+            "message": "Fixture Home 26\n"
+          },
+          {
+            "sha": "3c09196c18652a129484f3f885628f6e0fad0d7d",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:49Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:49Z"
+            },
+            "message": "Fixture Home 25\n"
+          },
+          {
+            "sha": "0a512c280850593d9109c716e97fb2f6b84cf421",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:46Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:46Z"
+            },
+            "message": "Fixture Home 24\n"
+          },
+          {
+            "sha": "d87751803283a88e02b42c802cba4917b7347fda",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:42Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:42Z"
+            },
+            "message": "Fixture Home 23\n"
+          },
+          {
+            "sha": "2fc1e1f1f0df931001f8c910859493ba58385a11",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:38Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:38Z"
+            },
+            "message": "Fixture Home 22\n"
+          },
+          {
+            "sha": "80662e2f4511de3171b7fbfc9c94f4f8b2f3ecbd",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:34Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:34Z"
+            },
+            "message": "Fixture Home 21\n"
+          },
+          {
+            "sha": "6677b4ee08eb74cefdfa8c0a9d83684557672bf1",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:30Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:30Z"
+            },
+            "message": "Fixture Home 20\n"
+          },
+          {
+            "sha": "f298e25d00c195a443de7ade7db0e724bd1d35c9",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:24Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:24Z"
+            },
+            "message": "Fixture Home 19\n"
+          },
+          {
+            "sha": "269ee0a83c862db8c67bf5029c4b159f37b91916",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:20Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:20Z"
+            },
+            "message": "Fixture Home 18\n"
+          },
+          {
+            "sha": "0d7267b614aeb8176d96fbb7201db0f9420927b2",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:16Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:16Z"
+            },
+            "message": "Fixture Home 17\n"
+          },
+          {
+            "sha": "395aca7d465a5978f4cbdf3e488a6cb6374dd390",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:13Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:13Z"
+            },
+            "message": "Fixture Home 16\n"
+          },
+          {
+            "sha": "2795842e2a779a4b836abd300a4043507e649f12",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:10Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:10Z"
+            },
+            "message": "Fixture Home 15\n"
+          },
+          {
+            "sha": "8d904eaf10b3b22097cc7a48a624bb3093b43592",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:07Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:07Z"
+            },
+            "message": "Fixture Home 14\n"
+          },
+          {
+            "sha": "f25dd87499b18ef80bea6262bd56b428b9cdfde3",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:04Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:04Z"
+            },
+            "message": "Fixture Home 13\n"
+          },
+          {
+            "sha": "707caf282ed5b4aba243cdaa58ea8d7d738df0da",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:01Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:22:01Z"
+            },
+            "message": "Fixture Home 12\n"
+          },
+          {
+            "sha": "fcb6f300feece589a708df37d605c5aa2ab4a24f",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:58Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:58Z"
+            },
+            "message": "Fixture Home 11\n"
+          },
+          {
+            "sha": "b5da469694dbda18584aa75c7f5d1735ca7dd43e",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:55Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:55Z"
+            },
+            "message": "Fixture Home 10\n"
+          },
+          {
+            "sha": "ef09cdcc973aa8126acc907bf833db94e9f5bc1c",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:52Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:52Z"
+            },
+            "message": "Fixture Home 9\n"
+          },
+          {
+            "sha": "e91b4a91e3cdf24717f8e34af259773ae4ecde99",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:50Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:50Z"
+            },
+            "message": "Fixture Home 8\n"
+          },
+          {
+            "sha": "439852cc5fc0a45b8c5aa5296453b6b1e51395d9",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:47Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:47Z"
+            },
+            "message": "Fixture Home 7\n"
+          },
+          {
+            "sha": "617d89a6b5a77de94d49896a4d878acdcf5b0807",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:45Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:45Z"
+            },
+            "message": "Fixture Home 6\n"
+          },
+          {
+            "sha": "352d136a570a9e47919701c2c24c81df38de28b8",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:42Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:42Z"
+            },
+            "message": "Fixture Home 5\n"
+          },
+          {
+            "sha": "516510fa5160a9a3de1e56601dcaadebcd25342b",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:39Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:39Z"
+            },
+            "message": "Fixture Home 4\n"
+          },
+          {
+            "sha": "34fd1e8dcbf3e63a54473018306fd87570864e65",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:37Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:37Z"
+            },
+            "message": "Fixture Home 3\n"
+          },
+          {
+            "sha": "ba95194785489869aefd6c21985715ce57cfc2ff",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:34Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-12T07:21:34Z"
+            },
+            "message": "Fixture Home 2\n"
+          }
+        ],
+        "count": 52
+      },
+      "total": "52"
+    },
+    "disabled": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "external": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "revoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "refsBefore": [
+      [
+        "refs/heads/main",
+        "03debe380374f534ba4e1f561a9b8c39579199c9"
+      ]
+    ],
+    "refsAfter": [
+      [
+        "refs/heads/main",
+        "03debe380374f534ba4e1f561a9b8c39579199c9"
+      ]
+    ]
+  },
+  "scope": "NATIVE_ONLY",
+  "productImplemented": false
+}

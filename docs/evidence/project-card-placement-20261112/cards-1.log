@@ -1,0 +1,24 @@
+✔ placement is default-off independently depends on read and does not open other Project writes (409.8601ms)
+✔ minimal actor-bound candidate management supports native null membership without exposing body or other Projects (53.3006ms)
+✔ nonadmin attaches and moves ordinary Issue PR and closed discussion preserving content other cards and memberships (214.0454ms)
+✔ strict HTTP identifiers fields confirmations action and target IDs reject before dispatch (27.9875ms)
+✔ current read archive closed Project and Projects or candidate discussion unit states gate management and writes (109.5559ms)
+✔ candidate identity repository membership and bounded content must be valid; hidden unenumerated membership is not attachable (142.9939ms)
+✔ malformed unstable or foreign board data cannot be filtered into a successful candidate snapshot (70.659ms)
+✔ 100-card capacity refuses attach but permits an existing card move without increasing count (228.2649ms)
+✔ stale revisions same column mismatched attach/move intent and foreign destination stop before dispatch (62.3172ms)
+✔ late predispatch content config membership downgrade or logout changes block writes (140.8303ms)
+✔ every dispatched upstream status timeout or malformed acknowledgement is unknown503 and one attempt (268.8447ms)
+✔ applied placement with wrong target non-target card changes lost other membership content or late config stays uncertain (266.9115ms)
+✔ applied placement followed by revocation logout unit or malformed read cannot compensate or return partial success (143.0284ms)
+✔ current token profile and exact grant changes are rejected before dispatch (76.3651ms)
+✔ post-write audit failure is unknown and never repeated or undone (31.1242ms)
+✔ global Origin CSRF anonymous maintenance and HEAD guards retain existing behavior (53.9732ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3433.36

@@ -1,0 +1,7 @@
+PASS workspace OAuth: owner private cards preserve order and 3N repository checks with only two native identity reads per request
+PASS workspace OAuth: ordinary reader sees real private commits but no collaborator collection or invented counts
+PASS workspace OAuth: actual native revocation after a later card read discards the entire earlier private page, next request has no cached grant
+PASS workspace OAuth: actual native rename after card reads rejects stale owner/name metadata instead of returning a mixed page
+PASS workspace OAuth: injected upstream failure drains actual in-flight reads and never returns partial cards
+PASS workspace OAuth: real logout while a native collection is paused rejects the whole response and the old cookie
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794385486499\report.json

@@ -1,0 +1,15 @@
+{
+  "instance": "phase2-isolated-1794464730421",
+  "discoveries": [
+    "phase2-isolated-1794464495681",
+    "phase2-isolated-1794464607656"
+  ],
+  "nativeOnly": true,
+  "fixtureScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "notProductOAuth": true
+}

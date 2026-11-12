@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Social native: 4 groups; API-only discovery, product privacy must be stricter"
+  ],
+  "giteaPort": 4603,
+  "isolated": true,
+  "scope": "SOCIAL_NATIVE_ONLY"
+}

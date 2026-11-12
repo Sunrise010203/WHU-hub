@@ -1,0 +1,63 @@
+{
+  "completed": false,
+  "phase": "strict HTTP and existing loaded mobile workspace stay compatible; logout invalidates Issue search",
+  "checks": [
+    "two exact four-scope OAuth actors get own authorized cross-repository ordinary Issue20/1/0 windows and state filters",
+    "native Issue edits and state transitions are reflected without caching or search-body disclosure",
+    "archive permits reading, disabled unit rejects stale native hits, actual membership revocation hides private hits"
+  ],
+  "evidence": {
+    "pagination": [
+      20,
+      1,
+      0
+    ],
+    "hiddenRepositoryExcluded": true,
+    "nativeAfterChange": [
+      {
+        "search": {
+          "id": 22,
+          "number": 12,
+          "title": "needle-work closed",
+          "state": "closed",
+          "updated_at": "2026-11-12T16:24:06+08:00",
+          "repository": {
+            "id": 1,
+            "name": "search-alpha",
+            "owner": "sandbox-alice",
+            "full_name": "sandbox-alice/search-alpha"
+          }
+        },
+        "detail": {
+          "id": 22,
+          "number": 12,
+          "title": "needle-work closed",
+          "state": "closed",
+          "updated_at": "2026-11-12T16:24:06+08:00",
+          "repository": {
+            "id": 1,
+            "name": "search-alpha",
+            "owner": "sandbox-alice",
+            "full_name": "sandbox-alice/search-alpha"
+          }
+        }
+      }
+    ],
+    "currentIssueChangeObserved": true,
+    "disabledNativeHitsRejected": true,
+    "actualRevocationHidesHits": true
+  },
+  "errors": [],
+  "screenshots": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newSearchUi": false,
+  "productionEnabled": false
+}

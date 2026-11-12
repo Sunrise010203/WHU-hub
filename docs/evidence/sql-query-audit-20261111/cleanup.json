@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-11-11T19:57:45.0402768+08:00",
+  "ports": [
+    4295,
+    4297,
+    4595,
+    4484,
+    3180
+  ],
+  "listeners": [],
+  "testListenersClosed": true,
+  "originalDocuments": [
+    {
+      "path": "E:\\WHU-hub\\repository\\docs\\plans\\2026-11-09-autonomous-agent-convergence.md",
+      "sha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+      "lastWrite": "2026-11-09T19:03:55.5888317+08:00"
+    },
+    {
+      "path": "E:\\WHU-hub\\repository\\docs\\project-progress-and-ac-handoff-20261111.md",
+      "sha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+      "lastWrite": "2026-11-11T12:38:04.0065844+08:00"
+    }
+  ],
+  "note": "Read-only inspection. No production service restart or database access."
+}

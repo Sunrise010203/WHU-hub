@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Wiki history native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "WIKI_HISTORY_NATIVE_ONLY"
+}

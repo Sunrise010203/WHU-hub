@@ -1,0 +1,3 @@
+scripts/verify-issue-search-gate.ts(9,9): error TS7034: Variable 'repos' implicitly has type 'any[]' in some locations where its type cannot be determined.
+scripts/verify-issue-search-gate.ts(14,134): error TS7005: Variable 'repos' implicitly has an 'any[]' type.
+scripts/verify-issue-search-gate.ts(14,156): error TS7005: Variable 'repos' implicitly has an 'any[]' type.

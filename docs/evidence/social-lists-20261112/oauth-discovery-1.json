@@ -1,0 +1,37 @@
+{
+  "completed": true,
+  "phase": "existing mobile page stays compatible and logout blocks both own private relationship lists",
+  "checks": [
+    "two real OAuth actors read their own20/1/0 windows with minimal public projections in both directions",
+    "limited and private followed users are omitted even when native profile remains200, without refill or counts",
+    "strict read input, bodyless HEAD, old social reads and write-off remain compatible",
+    "existing mobile page stays compatible and logout blocks both own private relationship lists"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "pagination": [
+      20,
+      1,
+      0
+    ],
+    "privateNativeProfileReadableButPortalOmitted": true,
+    "nativeRelationChangeObserved": true,
+    "refsAndWatchUnchanged": true,
+    "productSocialWrites": 0
+  },
+  "errors": [],
+  "screenshots": [
+    "social-lists-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newSocialUi": false,
+  "productionEnabled": false
+}

@@ -1,0 +1,25 @@
+✔ campus: teachers publish, audience is private, snapshots and feedback bind immutable submissions (316.6618ms)
+✔ campus: challenges require claiming; file, role, deadline and version validation fail closed (30.1087ms)
+✔ campus: SQLite persists task and immutable snapshot without persisting credentials (51.3199ms)
+✔ campus: database cannot be placed in a public asset directory (0.4435ms)
+✔ campus: permission revoked during snapshot read never registers a submission (14.0183ms)
+✔ campus: deadline is checked again after reading the repository; oversize and forged file versions are rejected (18.7355ms)
+✔ durable idempotency, cross-connection resource locks, request binding and restart do not replay unknown writes (74.8827ms)
+✔ SQLite audit/queue survive restart, deduplicate signed deliveries and reject conflicting replays (62.121ms)
+✔ restart after the third running attempt terminates instead of leaving an unclaimable queue entry (63.9017ms)
+✔ queue is bounded at 100 active jobs and duplicate SHAs consume no extra capacity (7.0219ms)
+✔ SQL: teacher submission page uses two reads without files, stale reviews, changed ordering or lost duplicates (4.4969ms)
+✔ SQL: exact task/student filtering, page boundaries and empty page retain the same bounded query count (2.8992ms)
+✔ SQL: batching never reads sentinel reviews, another task or an excluded student, but selected corrupt reviews still fail (1.2494ms)
+✔ SQL: submission and review execution plans use ordered task/student and review indexes (3.2783ms)
+✔ SQL: recycle list is one read, keeps 21-row sentinel and authoritative scalar ownership/state (1.0381ms)
+✔ SQL: audit/jobs/deployment indexes retain repository scope, ID/rowid ordering and pagination (2.8368ms)
+✔ SQL: old-shaped databases reopen idempotently without rewriting data or releasing unknown operation/delivery locks (167.305ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1232.672

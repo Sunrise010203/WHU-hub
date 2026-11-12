@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue governance native: 4 groups; dependency writes not product-approved by this probe"
+  ],
+  "giteaPort": 4601,
+  "isolated": true,
+  "scope": "ISSUE_GOVERNANCE_NATIVE_ONLY"
+}

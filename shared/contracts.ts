@@ -4,7 +4,7 @@ export interface Repository {
   visibility: 'private' | 'campus'; language: string; updatedAt: string;
   stars: number; defaultBranch: string; htmlUrl: string; topics: string[];
   permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
-  ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean;
+  ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; projectsEnabled?: boolean; issuesEnabled?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean; wikiEnabled?: boolean; externalWiki?: boolean;
 }
 export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
 export type RepositorySort = 'updated' | 'stars' | 'created' | 'alpha';
@@ -19,24 +19,31 @@ export interface PortalNotification {
 }
 export interface TreeEntry { name: string; path: string; type: 'file' | 'dir' | 'symlink' | 'submodule'; size: number }
 export interface TreeResponse { commitSha: string; ref: string; path: string; entries: TreeEntry[]; branches: string[] }
+export interface FixedTreeResponse { commitSha: string; complete: true; entries: TreeEntry[] }
 export interface FileResponse {
   commitSha: string; path: string; name: string; size: number; language: string;
   content: string | null; truncated: boolean; binary: boolean; downloadUrl: string;
 }
 export interface ApiError { error: { code: string; message: string } }
 export interface PageResult<T> { items: T[]; page: number; hasMore: boolean }
+export interface NotificationWindow extends PageResult<PortalNotification> { coverage: { scope: 'native-page'; complete: boolean } }
 export interface RepositoryRelease {
   id: number; name: string; body: string; draft: boolean; prerelease: boolean; author: User;
   tag: { name: string; objectSha: string; commitSha: string };
 }
 export interface ReleaseDraftInput { tagName: string; tagObjectSha: string; commitSha: string; name: string; body: string; prerelease: boolean }
+export interface ReleaseManagementSnapshot { release: RepositoryRelease; revision: string; assetCount: number; nonAtomic: true; deletionRemovesAssets: true }
 export interface BoundedList<T> { items: T[]; complete: true }
 export interface RepositorySubscription { state: 'none' | 'watching' }
 export interface IssueSubscription { subscribed: boolean }
 export interface IssueLabel { id: number; name: string; color: string; description: string; exclusive: boolean; archived: boolean }
 export interface IssueLabelInput { name: string; color: string; description?: string }
+export interface RepositoryLabelSnapshot { label: IssueLabel; revision: string; nonAtomic: true; deletionDetachesAll: true }
 export interface IssueMilestone { id: number; title: string; description: string; state: 'open' | 'closed'; openIssues: number; closedIssues: number }
 export interface IssueMilestoneInput { title: string; description?: string }
+export interface ManagedIssueMilestone extends IssueMilestone { dueDate: string | null; dueOn: string | null }
+export interface MilestoneManagementSnapshot { milestone: ManagedIssueMilestone; revision: string; nonAtomic: true; deletionDetachesAll: true }
+export interface DiscussionContentSnapshot { discussion: Discussion | PullRequest; revision: string; nonAtomic: true }
 export type RefKind = 'branch' | 'tag';
 export interface RepositoryRef { kind: RefKind; name: string; commitSha: string; objectSha: string }
 export type RefCreateRequest = { kind: 'branch'; name: string; baseBranch: string; baseSha: string } | { kind: 'tag'; name: string; baseBranch: string; baseSha: string; message?: string };
@@ -147,6 +154,9 @@ export interface PersonalTeam { id: number; orgId: number; name: string }
 
 export type * from './repository-lifecycle';
 export type * from './account';
+export type * from './issue-governance';
+export type * from './social';
+export type * from './wiki';
 export type * from './version-lifecycle';
 export type * from './fork-sync-preview';
 export type * from './pr-reviewer-requests';

@@ -1,0 +1,37 @@
+{
+  "completed": true,
+  "phase": "strict HTTP HEAD existing loaded375px workspace and logout remain compatible without a new board UI",
+  "checks": [
+    "owner and read member exact four-scope OAuth read22 native Projects and real columns with21 Issues plus one PR",
+    "current native Project column and Issue edits are visible; empty board has native zero columns, reads preserve refs",
+    "archive reads remain allowed; Project and card units denied explicitly, real membership revocation hides catalog and board",
+    "strict HTTP HEAD existing loaded375px workspace and logout remain compatible without a new board UI"
+  ],
+  "evidence": {
+    "catalogCount": 22,
+    "cardCount": 22,
+    "closedIssueAndPull": true,
+    "nativeEditsObserved": true,
+    "realEmptyBoard": true,
+    "realEmptyCatalog": true,
+    "unitsDenied": true,
+    "revocationDeniesContent": true,
+    "readsPreserveRefs": true,
+    "productProjectWrites": 0
+  },
+  "errors": [],
+  "screenshots": [
+    "projects-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newProjectsUi": false,
+  "productionEnabled": false
+}

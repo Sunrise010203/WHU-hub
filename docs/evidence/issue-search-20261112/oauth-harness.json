@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue search real OAuth: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_SEARCH_REAL_OAUTH_API_ONLY"
+}

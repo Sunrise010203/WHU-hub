@@ -10,7 +10,7 @@ import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
 import type { Repository } from '../shared/contracts';
 
-export async function verifyNotifications(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity, repo: Repository, passwords: Map<string, string>, work: string) {
+export async function verifyNotifications(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity, repo: Repository, passwords: Map<string, string>, work: string, nativeReader: Identity) {
   const origin = 'http://127.0.0.1:4490', checks: string[] = [], scope = '/api/portal/v1/notifications'; let completed = false;
   const { data: oauth } = await adapter.request<any>('/api/v1/user/applications/oauth2', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Notification portal isolated OAuth', redirect_uris: [origin + '/auth/callback'], confidential_client: true }) });
   const writes: string[] = [];
@@ -57,16 +57,51 @@ export async function verifyNotifications(adapter: GiteaAdapter, service: GiteaC
       assert.equal((await reader.request.head(origin + scope, { headers: { 'Content-Length': '0' } })).status(), 200);
       const r = await reader.request.post(origin + scope, { headers: { Origin: origin, 'X-CSRF-Token': readerMe.csrfToken }, data: {} }); assert.equal(r.status(), 404);
     });
+    await step('explicit window coverage preserves real OAuth pagination and exact projection; unknown and duplicate negotiation refused', async () => {
+      for (const page of [1, 2, 3]) {
+        const result = await reader.request.get(origin + scope + `?coverage=window&page=${page}`); assert.equal(result.status(), 200, await result.text());
+        const data = await result.json(); assert.deepEqual(data.coverage, { scope: 'native-page', complete: true }); assert.equal(data.items.length, page === 1 ? 20 : page === 2 ? 1 : 0); assert.equal(data.hasMore, page === 1);
+      }
+      for (const query of ['coverage=partial', 'coverage=window&coverage=window']) assert.equal((await reader.request.get(origin + scope + '?' + query)).status(), 400);
+      const own = await author.request.get(origin + scope + '?coverage=window'); assert.equal(own.status(), 200); assert.deepEqual((await own.json()).coverage, { scope: 'native-page', complete: true });
+    });
     await step('archived readable repository remains available; current revocation blocks retained native notifications without partial output', async () => {
       const root = `/api/v1/repos/${repo.owner}/${repo.name}`;
       await adapter.request(root, owner, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archived: true }) });
       const archived = await reader.request.get(origin + scope); assert.equal(archived.status(), 200, await archived.text());
       await service.setMember(owner, repo, member.user.login, null);
       const denied = await reader.request.get(origin + scope); assert.equal(denied.status(), 404, await denied.text()); assert.deepEqual(Object.keys(await denied.json()), ['error']);
+      const raw = (await adapter.request<any[]>('/api/v1/notifications?all=false&page=1&limit=20', nativeReader)).data;
+      assert.equal(raw.length, 20); assert.ok(raw.every(r => r.repository === null));
+      for (const row of raw) {
+        const own = (await adapter.request<any>('/api/v1/notifications/threads/' + row.id, nativeReader)).data;
+        assert.deepEqual([own.id, own.repository, own.unread, own.pinned, own.updated_at], [row.id, null, row.unread, row.pinned, row.updated_at]);
+      }
+      for (const page of [1, 2]) {
+        const partial = await reader.request.get(origin + scope + `?coverage=window&page=${page}`); assert.equal(partial.status(), 200, await partial.text());
+        assert.deepEqual(await partial.json(), { items: [], page, hasMore: page === 1, coverage: { scope: 'native-page', complete: false } });
+      }
       await adapter.request(root, owner, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archived: false }) }); await service.setMember(owner, repo, member.user.login, 'read');
     });
+    await step('real mixed window preserves readable notification while redacted repository threads disclose no metadata; restoring access restores coverage', async () => {
+      const keeper = (await adapter.request<any>('/api/v1/user/repos', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'notification-coverage-keeper', private: true, auto_init: true, default_branch: 'main' }) })).data;
+      const keeperRepo = await adapter.repo(owner, keeper.id); await service.setMember(owner, keeperRepo, member.user.login, 'read');
+      const root = `/api/v1/repos/${keeperRepo.owner}/${keeperRepo.name}`;
+      await adapter.request(root + '/subscription', member, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscribed: true }) });
+      await service.open(owner, keeperRepo, 'issues', { title: 'Readable keeper notification', body: 'Synthetic notification fixture only' });
+      let ready = false;
+      for (let i = 0; i < 30; i++) { const rows = (await adapter.request<any[]>('/api/v1/notifications?all=false&page=1&limit=20', nativeReader)).data; if (rows.some(r => r.repository?.id === keeper.id)) { ready = true; break; } await new Promise(r => setTimeout(r, 300)); }
+      assert.ok(ready, 'keeper notification did not appear in the first native window');
+      await service.setMember(owner, repo, member.user.login, null);
+      const result = await reader.request.get(origin + scope + '?coverage=window'); assert.equal(result.status(), 200, await result.text()); const data = await result.json();
+      assert.deepEqual(data.coverage, { scope: 'native-page', complete: false }); assert.equal(data.hasMore, true); assert.equal(data.items.length, 1); assert.equal(data.items[0].repoId, keeper.id); assert.equal(data.items[0].title, 'Readable keeper notification');
+      assert.deepEqual(Object.keys(data).sort(), ['coverage', 'hasMore', 'items', 'page']); assert.doesNotMatch(JSON.stringify(data), /Notification fixture|Notification PR|https?:|reason|omitted/);
+      assert.equal((await reader.request.get(origin + scope)).status(), 404);
+      await service.setMember(owner, repo, member.user.login, 'read');
+      const restored = await reader.request.get(origin + scope + '?coverage=window'); assert.equal(restored.status(), 200, await restored.text()); assert.deepEqual((await restored.json()).coverage, { scope: 'native-page', complete: true });
+    });
     await step('logout invalidates notification reads and still emits no native notification writes', async () => {
-      const r = await reader.request.post(origin + '/auth/logout', { headers: { Origin: origin, 'X-CSRF-Token': readerMe.csrfToken } }); assert.equal(r.status(), 200); assert.equal((await reader.request.get(origin + scope)).status(), 401); assert.deepEqual(writes, []); assert.ok(ownerMe.user.id);
+      const r = await reader.request.post(origin + '/auth/logout', { headers: { Origin: origin, 'X-CSRF-Token': readerMe.csrfToken } }); assert.equal(r.status(), 200); assert.equal((await reader.request.get(origin + scope)).status(), 401); assert.equal((await reader.request.get(origin + scope + '?coverage=window')).status(), 401); assert.deepEqual(writes, []); assert.ok(ownerMe.user.id);
     });
     await app.close();
     for (const enabled of [false, true]) await step(`same native OAuth client switches notifications ${enabled ? 'on to five' : 'off to four'} scopes without accepting a cached overgrant`, async () => {
@@ -81,7 +116,7 @@ export async function verifyNotifications(adapter: GiteaAdapter, service: GiteaC
     });
     completed = true;
   } finally {
-    await browser?.close(); await app.close(); writeFileSync(path.join(work, 'portal-notifications-report.json'), JSON.stringify({ completed, realOAuth: true, realGitea: true, checks, endpointCount: 1, productionEnabled: false, frontendImplemented: false, notificationWrites: writes.length, grants: [...NOTIFICATION_SCOPES], modelOrRunnerUsed: false }, null, 2));
+    await browser?.close(); await app.close(); writeFileSync(path.join(work, 'portal-notifications-report.json'), JSON.stringify({ completed, realOAuth: true, realGitea: true, checks, endpointCount: 1, productionEnabled: false, frontendVerified: false, notificationWrites: writes.length, grants: [...NOTIFICATION_SCOPES], modelOrRunnerUsed: false }, null, 2));
   }
   return { completed, checks };
 }

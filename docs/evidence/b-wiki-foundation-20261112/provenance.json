@@ -1,0 +1,36 @@
+{
+  "native": "phase2-isolated-1794463540593",
+  "oauth": "phase2-isolated-1794463593981",
+  "discoveries": [
+    {
+      "type": "native",
+      "instance": "phase2-isolated-1794462097030",
+      "output": "native-discovery-1.json"
+    },
+    {
+      "type": "native",
+      "instance": "phase2-isolated-1794462315030",
+      "output": "native-discovery-2.json"
+    },
+    {
+      "type": "native",
+      "instance": "phase2-isolated-1794462714347",
+      "output": "native-discovery-3.json"
+    },
+    {
+      "type": "native",
+      "instance": "phase2-isolated-1794463081647",
+      "output": "native-discovery-4.json"
+    },
+    {
+      "type": "native",
+      "instance": "phase2-isolated-1794463372331",
+      "output": "native-discovery-5.json"
+    },
+    {
+      "type": "oauth",
+      "instance": "phase2-isolated-1794462979284",
+      "output": "oauth-discovery-1.json"
+    }
+  ]
+}

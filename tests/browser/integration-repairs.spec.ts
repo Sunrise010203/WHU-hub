@@ -22,6 +22,10 @@ async function autoFixture(page: Page, repo: any, state: any) {
     const ref = new URL(route.request().url()).searchParams.get('ref');
     return route.fulfill({ json: { commitSha: ref === draftSha ? draftSha : baseSha, ref: 'main', path: '', branches: ['main'], entries: [] } });
   });
+  await page.route(`**/repos/${repo.id}/fixed-tree?*`, route => {
+    const commitSha = new URL(route.request().url()).searchParams.get('commit');
+    expect([baseSha, draftSha]).toContain(commitSha); return route.fulfill({ json: { commitSha, complete: true, entries: [] } });
+  });
 }
 async function draft(page: Page) {
   await page.getByRole('button', { name: '新增文本文件', exact: true }).click();
@@ -37,8 +41,8 @@ for (const deleted of [false, true]) test(`merged Auto PR starts an explicitly c
   const repo = await login(page); const branch = 'auto-pr/lin';
   await autoFixture(page, repo, { state: 'closed', branch, draftSha: deleted ? null : draftSha, appendSupported: false, pull: { number: 8, merged: true } });
   let payload: any, posts = 0;
-  const treeRefs: string[] = [];
-  page.on('request', request => { if (request.url().includes(`/repos/${repo.id}/tree?`)) treeRefs.push(new URL(request.url()).searchParams.get('ref')!); });
+  const treeRefs: string[] = [], fixedCommits: string[] = [];
+  page.on('request', request => { if (request.url().includes(`/repos/${repo.id}/tree?`)) treeRefs.push(new URL(request.url()).searchParams.get('ref')!); if (request.url().includes(`/repos/${repo.id}/fixed-tree?`)) fixedCommits.push(new URL(request.url()).searchParams.get('commit')!); });
   await page.route(`**/repos/${repo.id}/auto-pr/cycle`, route => {
     posts++; payload = route.request().postDataJSON();
     expect(route.request().headers()['x-csrf-token']).toBeTruthy();
@@ -55,7 +59,7 @@ for (const deleted of [false, true]) test(`merged Auto PR starts an explicitly c
   await page.getByRole('checkbox', { name: /确认开始新一轮审核/ }).check();
   await submit.click();
   await expect(page.getByRole('dialog', { name: '新一轮审核已创建', exact: true }).getByRole('link', { name: '查看审核 #9', exact: true })).toBeVisible();
-  expect(posts).toBe(1); expect(treeRefs).not.toContain(draftSha);
+  expect(posts).toBe(1); expect(treeRefs).not.toContain(draftSha); expect(fixedCommits).not.toContain(draftSha); expect(fixedCommits).toContain(baseSha);
   expect(payload).toEqual({ baseBranch: repo.defaultBranch, baseSha, draftSha: deleted ? null : draftSha, number: 8, confirm: true, message: 'next cycle', files: [{ operation: 'create', path: 'cycle.ts', content: 'export const cycle = 2;\n' }] });
 });
 

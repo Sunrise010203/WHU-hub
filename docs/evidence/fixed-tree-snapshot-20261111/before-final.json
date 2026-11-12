@@ -1,0 +1,78 @@
+{
+  "simulation": true,
+  "realOAuth": false,
+  "directories": 100,
+  "branches": 300,
+  "entries": 200,
+  "sourceHashes": {
+    "server/app.ts": "684bd67ad46e02b438d63a91866cf1511424891444f06e873956a679ddbbeae4",
+    "server/gitea.ts": "309d83ca65a8e696848b97d8db420f1557b4cb3f714db9bb261146cf1d44c7a8",
+    "src/web-upload-data.ts": "bb5973e4216ecaf82e45f3c74a7190bc1871211e6fbe87191ca45ae48f01f8ee",
+    "server/fixed-tree-test-support.ts": "2cdb51f2ea9111920f5792de51b58c77c0884dcd4aedc19b0845fe0e7c8b4f1e",
+    "scripts/benchmark-fixed-tree.ts": "99f4d3fcc8da1180db8856754043f671e4ef72bcf4e75bd8c30a86ff88fb473b"
+  },
+  "samples": [
+    {
+      "ms": 76,
+      "portalGET": 101,
+      "nativeGET": 1010,
+      "branchesPages": 606,
+      "refResolution": 1,
+      "repository": 101,
+      "user": 101,
+      "commit": 100,
+      "contents": 101,
+      "recursiveTree": 0
+    },
+    {
+      "ms": 54,
+      "portalGET": 101,
+      "nativeGET": 1010,
+      "branchesPages": 606,
+      "refResolution": 1,
+      "repository": 101,
+      "user": 101,
+      "commit": 100,
+      "contents": 101,
+      "recursiveTree": 0
+    },
+    {
+      "ms": 53,
+      "portalGET": 101,
+      "nativeGET": 1010,
+      "branchesPages": 606,
+      "refResolution": 1,
+      "repository": 101,
+      "user": 101,
+      "commit": 100,
+      "contents": 101,
+      "recursiveTree": 0
+    },
+    {
+      "ms": 44,
+      "portalGET": 101,
+      "nativeGET": 1010,
+      "branchesPages": 606,
+      "refResolution": 1,
+      "repository": 101,
+      "user": 101,
+      "commit": 100,
+      "contents": 101,
+      "recursiveTree": 0
+    },
+    {
+      "ms": 51,
+      "portalGET": 101,
+      "nativeGET": 1010,
+      "branchesPages": 606,
+      "refResolution": 1,
+      "repository": 101,
+      "user": 101,
+      "commit": 100,
+      "contents": 101,
+      "recursiveTree": 0
+    }
+  ],
+  "note": "Protocol simulation without injected latency; timings are not real network or production SLA",
+  "complete": true
+}

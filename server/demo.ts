@@ -98,9 +98,15 @@ export class DemoAdapter implements RepositoryAdapter {
     const files = this.authorized(identity, id).files[commit];
     if (!files) throw missing();
     const paths = Object.keys(files).sort();
+    const entries = new Map<string, TreeEntry>();
+    for (const path of paths) {
+      const parts = path.split('/');
+      for (let i = 1; i < parts.length; i++) { const parent = parts.slice(0, i).join('/'); entries.set(parent, { path: parent, name: parts[i - 1], type: 'dir', size: 0 }); }
+      entries.set(path, { path, name: parts.at(-1)!, type: 'file', size: files[path].byteLength });
+    }
     return {
-      entries: paths.slice(0, 1000).map(path => ({ path, name: path.split('/').pop()!, type: 'file' as const, size: files[path].byteLength })),
-      truncated: paths.length > 1000,
+      entries: [...entries.values()].slice(0, 1000),
+      truncated: entries.size > 1000, complete: entries.size < 1000,
       readFile: (path: string) => this.file(identity, id, commit, path),
       readBytes: (path: string) => this.download(identity, id, commit, path)
     };

@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --social-lists-portal
+
+PASS social lists OAuth: two real OAuth actors read their own20/1/0 windows with minimal public projections in both directions
+PASS social lists OAuth: limited and private followed users are omitted even when native profile remains200, without refill or counts
+PASS social lists OAuth: strict read input, bodyless HEAD, old social reads and write-off remain compatible
+PASS social lists OAuth: existing mobile page stays compatible and logout blocks both own private relationship lists
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794470360833\report.json

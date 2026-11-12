@@ -1,0 +1,18 @@
+✔ Issue templates are independently default-off, strict and never enable product writes (272.1708ms)
+✔ full native catalog projects Markdown text and explicit form summaries, no execution fields or extra fetches (16.5469ms)
+✔ native200 null and empty arrays normalize to available empty, optional labels remain hints (40.3544ms)
+✔ unknown query and GET/HEAD body or transfer markers fail before catalog reads; anonymous is denied (14.5261ms)
+✔ read access and known active Issue unit are mandatory; archive remains readable and HEAD empty (67.1303ms)
+✔ malformed duplicate or unknown native template shapes never turn into an empty or partial catalog (158.7458ms)
+✔ template count per-field content and total projection limits fail without truncation (100.7802ms)
+✔ actual404403 redirects rate limits and network failures are fatal, never empty (64.3791ms)
+✔ catalog text order membership and default-branch changes between observations discard results (47.8838ms)
+✔ late repository owner visibility unit actor and logout changes discard all template content (103.1537ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1569.2411

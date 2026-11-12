@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --project-columns-portal
+
+PASS Project columns OAuth: exact four-scope actor-bound snapshots allow nonadmin write to create on both populated and truly empty boards
+PASS Project columns OAuth: title color edit and explicit color clear preserve native default sorting other columns Project config cards and refs
+PASS Project columns OAuth: no-op duplicate stale foreign column closed archive disabled downgrade and actual revocation all stop product writes
+PASS Project columns OAuth: strict HTTP CSRF empty HEAD existing375px workspace and logout are compatible without new column UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794482846745\report.json
