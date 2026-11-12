@@ -8,3 +8,5 @@
 4. 只有真实验证通过后累计31→32，按一个限定读取能力计，不将模板目录当完整表单/Issue生命周期/F08或全B完成；原生不支持或真实资源未验收的部分保留差距。
 
 原生发现后冻结契约：`GET/HEAD /api/portal/v1/repos/:id/issue-templates`，独立`WEB_ISSUE_TEMPLATES_ENABLED=false`，无query/正文。两次完整有界原生目录观察，原生200/null或数组在当前授权下可表示空；其它状态/封套不能当空。最多50模板，每个Markdown正文32KiB、整个投影256KiB；name256/about2048/title1024/ref512/fileName1024字节，labels仅提示名最多100个/每个100字节，不解析/应用或自动关联。相对fileName只作文本投影、不据其另行读文件；重复/畸形/未知格式整页失败。Markdown返回content文本，表单format=form且content=null，明确只读摘要，不返回结构化body/assignees或假装已支持表单填写。complete仅指原生可识别目录投影。私库read与归档允许，当前Issue单元必须明确开启；两轮投影一致及最终仓库/默认分支/actor/token/grant/会话复核才返回。
+
+复验发现通用JSON adapter将HTTP200空正文也归一为null，且先替换损坏UTF8。新增两种原始响应红测均实际错误返回200；仅本固定目录GET改用已有bounded bytes模式，先严格UTF8校验再完整JSON.parse。合法JSON null仍表示授权空目录，不修改通用adapter或扩大404例外。最终受测源以修复提交28bdde9为准，旧源成功/失败记录均保留。

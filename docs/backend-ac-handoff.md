@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-12 Issue 模板目录与 Markdown 读取补充（待签收）
+
+- **A：** [只读目录API](backend-issue-templates.md)，类型`shared/issue-templates.ts`；无query/正文，Markdown只读正文，form/content:null明确仅摘要，不是空表单或完整表单支持。name/about/title/labels/ref/fileName均为用户文本，labels不是可用标签ID，ref不保证现存分支。禁用原始HTML/远端资源自动加载，不执行模板规则/按fileName额外抓取/自动建Issue；失败、身份切换/退出清缓存。没有新模板UI。
+- **C：** 独立`WEB_ISSUE_TEMPLATES_ENABLED=false`，原四scope，最多50/单正文32KiB/总投影256KiB。复核两轮完整投影/顺序及最终仓库/单元/默认分支/actor/token/精确grant/会话守卫；原生禁用Issue仍返回目录，门户须主动拒绝。固定GET以bounded bytes严格校验完整UTF8 JSON，只有真正200/null才是已知空语义，不能把空正文/403/404当空。顺序观察非原子，不保证未返回表单body稳定；整体deadline/取消/并发/限流/生产容量仍待独立签收。
+- **B：** [本批真实证据](evidence/2026-11-12-issue-templates.md)只确认限定读取切片，完整表单/模板管理/自动应用及F08/全B仍缺。旧375px工作台兼容不当新模板UI验收，A/C非作者与生产PENDING；学校SSO排除，无推送/部署/真实开关或自动向其它聊天派任务。
+
 ## 2026-11-12 跨仓普通 Issue 关键词搜索补充（待签收）
 
 - **A：** [只读搜索API](backend-issue-search.md)，类型`shared/issue-search.ts`；仅q/state/page，固定20。命中仅最小仓库身份/Issue摘要，无正文/作者/URL/total，不是代码/评论/PR搜索。hasMore不保证下一页非空；409提示重新搜索，不自动重试，不保留失败请求的旧私有结果。切换身份/登出清缓存，按纯文本展示标题与项目名；新搜索UI尚未实现。

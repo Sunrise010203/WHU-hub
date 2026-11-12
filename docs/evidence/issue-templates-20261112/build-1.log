@@ -1,0 +1,6 @@
+
+> luojia-forge@0.2.0 build
+> tsc --noEmit && vite build
+
+scripts/verify-issue-templates-portal.ts(32,163): error TS2532: Object is possibly 'undefined'.
+scripts/verify-issue-templates-portal.ts(32,239): error TS2532: Object is possibly 'undefined'.

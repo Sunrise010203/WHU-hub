@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --issue-templates-portal
+
+PASS Issue templates OAuth: owner and read-member exact four-scope OAuth return full native catalog with Markdown content and explicit form summaries
+PASS Issue templates OAuth: native Markdown edits are visible, empty native200 null is authorized empty, no automatic Issue creation
+PASS Issue templates OAuth: archive reads remain allowed, disabled Issue unit cannot expose native templates, read membership revocation denies content
+PASS Issue templates OAuth: strict HTTP and existing loaded mobile workspace are compatible; logout invalidates template content
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794473768813\report.json

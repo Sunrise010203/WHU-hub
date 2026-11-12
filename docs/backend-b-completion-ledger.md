@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-12 最新增量：Issue 模板目录与 Markdown 读取
+
+按用户直接继续开发指令补[限定Issue模板只读能力](backend-issue-templates.md)，冻结受测源`28bdde9`。独立`WEB_ISSUE_TEMPLATES_ENABLED=false`、原精确四scope，无新UI/数据库/产品写。固定GET/HEAD无query/正文；最多50模板、单Markdown32KiB、投影256KiB。Markdown返回原生剥离frontmatter后的纯文本，YAML表单仅摘要且content=null，不解析/执行body/assignees或自动应用/建Issue。
+
+两轮完整有界投影及顺序一致，返回前复核当前仓库/Issue单元/默认分支/actor/token/grant/本地会话；归档可读，关闭单元主动拒绝。仅有效UTF8 JSON的原生200/null或[]表示可用空目录，空HTTP200正文/损坏UTF8/403/404不当空。10新增专项、899全服务、构建/类型检查、原生3组/双context真四scope OAuth4组及完整浏览器/课程结果见[本批回执](evidence/2026-11-12-issue-templates.md)。初始空目录假设、验证器类型失败与原始响应误判的红测均保留。
+
+**新增1个限定后端读取能力，累计31＋1＝32个后端能力/修复子项，不是32个完整工作包；F08/全B未完成。** 完整表单/模板管理/应用、子任务/关联/批量、新UI/A/C非作者/生产签收仍缺。Blame真实隔离资源阻塞不变；学校SSO排除，仅本地提交，不推送合main/部署，不启用真实开关。
+
 ## 2026-11-12 最新增量：跨仓普通 Issue 关键词只读搜索
 
 在用户直接继续开发授权下完成[跨仓普通Issue关键词搜索](backend-issue-search.md)，冻结受测源`a78b76c`。独立`WEB_ISSUE_SEARCH_ENABLED=false`、原四scope，不加索引资源/数据库/产品写或新UI。GET/HEAD仅q/state/page、固定20；三次原生同窗口观察夹两轮当前普通Issue详情/仓库检查，搜索后最后复核所有命中仓库/单元与actor/token/grant/本地会话，不将原生403/404当省略或空集合。
