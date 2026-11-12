@@ -1,0 +1,28 @@
+✔ social is off by default, read does not enable write, flags are strict and dependent (304.8125ms)
+✔ read-only repository member may star and unstar an archived repository without repository writes (19.0913ms)
+✔ minimal public personal profile is canonical, excludes all extra fields and does not reject privacy-redacted active=false (13.5212ms)
+✔ following and unfollowing is actor-only with narrow PUT/DELETE (16.4636ms)
+✔ nonpublic, organization and bot targets are hidden; private self profile allowed but self following denied (15.9474ms)
+✔ inputs require all confirmations and scalar target state; stale and no-op requests never dispatch (31.4944ms)
+✔ HTTP query/body/HEAD/path/authentication/CSRF/size boundaries do not dispatch (16.8283ms)
+✔ maintenance denies relationship writes but permits reads (13.9165ms)
+✔ relationship GET accepts only native 204 and actual404, never hidden403, 200 or malformed bodies (125.1285ms)
+✔ malformed, mismatched or excessive target fields fail closed without echoing sensitive data (66.5191ms)
+✔ profile double observation rejects target identity, description, visibility and session changes (46.6138ms)
+✔ star revision binds actor, repository identity, visibility and relationship; revoked repository never leaks state (60.2686ms)
+✔ double prechecks reject late relationship or target changes before dispatch (60.875ms)
+✔ every post-dispatch error is uncertain with exactly one write and no retry or compensation (197.6626ms)
+✔ only exact supported grants can read or change social relationships (15.5905ms)
+✔ service scope validation rejects missing, duplicate and overbroad grants without calling upstream (0.3043ms)
+✔ relationship revision rejects target identity replacement or changed projected profile (32.1993ms)
+✔ following revision is bound to the immutable actor and credential (8.5748ms)
+✔ context detects token replacement and session logout during a target read (12.0327ms)
+✔ social audits contain only numeric IDs and operation; failed audit never claims definite success (36.2043ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1804.8517

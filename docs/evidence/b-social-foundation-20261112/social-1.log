@@ -1,0 +1,60 @@
+✔ social is off by default, read does not enable write, flags are strict and dependent (292.7069ms)
+✔ read-only repository member may star and unstar an archived repository without repository writes (21.0875ms)
+✔ minimal public personal profile is canonical, excludes all extra fields and does not reject privacy-redacted active=false (14.4255ms)
+✔ following and unfollowing is actor-only with narrow PUT/DELETE (15.3827ms)
+✔ nonpublic, organization and bot targets are hidden; private self profile allowed but self following denied (14.562ms)
+✔ inputs require all confirmations and scalar target state; stale and no-op requests never dispatch (28.1418ms)
+✖ HTTP query/body/HEAD/path/authentication/CSRF/size boundaries do not dispatch (14.9204ms)
+✔ maintenance denies relationship writes but permits reads (12.2908ms)
+✔ relationship GET accepts only native 204 and actual404, never hidden403, 200 or malformed bodies (120.898ms)
+✔ malformed, mismatched or excessive target fields fail closed without echoing sensitive data (65.0451ms)
+✔ profile double observation rejects target identity, description, visibility and session changes (49.5721ms)
+✖ star revision binds actor, repository identity, visibility and relationship; revoked repository never leaks state (43.7418ms)
+✔ double prechecks reject late relationship or target changes before dispatch (70.8202ms)
+✔ every post-dispatch error is uncertain with exactly one write and no retry or compensation (194.0885ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 12
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1944.3026
+
+✖ failing tests:
+
+test at server\social.test.ts:57:1
+✖ HTTP query/body/HEAD/path/authentication/CSRF/size boundaries do not dispatch (14.9204ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\social.test.ts:60:102)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\social.test.ts:83:1
+✖ star revision binds actor, repository identity, visibility and relationship; revoked repository never leaks state (43.7418ms)
+  AssertionError [ERR_ASSERTION]: name
+  
+  409 !== 404
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\social.test.ts:86:77)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

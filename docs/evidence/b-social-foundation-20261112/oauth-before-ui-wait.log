@@ -1,0 +1,7 @@
+PASS social OAuth: minimal canonical personal profile with four exact fields; no emails URLs or administrative fields
+PASS social OAuth: readonly nonowner stars and unstars using real OAuth; native actor relationship agrees
+PASS social OAuth: follow/unfollow is self-actor only; native reverse relationship remains absent
+PASS social OAuth: limited/private target profiles and relationships are hidden; private self profile remains readable
+PASS social OAuth: archived repository permits personal preference; stale actor revision and CSRF refuse; refs/subscription unchanged
+PASS social OAuth: private revocation hides relationship and existing mobile read UI clears content; regrant sees native star retained; logout invalidates reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794460746181\report.json

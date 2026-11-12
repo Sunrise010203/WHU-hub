@@ -1,0 +1,47 @@
+✔ social is off by default, read does not enable write, flags are strict and dependent (295.104ms)
+✔ read-only repository member may star and unstar an archived repository without repository writes (21.2117ms)
+✔ minimal public personal profile is canonical, excludes all extra fields and does not reject privacy-redacted active=false (14.2623ms)
+✔ following and unfollowing is actor-only with narrow PUT/DELETE (14.8924ms)
+✔ nonpublic, organization and bot targets are hidden; private self profile allowed but self following denied (17.1364ms)
+✔ inputs require all confirmations and scalar target state; stale and no-op requests never dispatch (29.7209ms)
+✔ HTTP query/body/HEAD/path/authentication/CSRF/size boundaries do not dispatch (18.3811ms)
+✔ maintenance denies relationship writes but permits reads (14.2536ms)
+✔ relationship GET accepts only native 204 and actual404, never hidden403, 200 or malformed bodies (129.5946ms)
+✔ malformed, mismatched or excessive target fields fail closed without echoing sensitive data (69.1804ms)
+✔ profile double observation rejects target identity, description, visibility and session changes (46.2015ms)
+✔ star revision binds actor, repository identity, visibility and relationship; revoked repository never leaks state (59.1505ms)
+✔ double prechecks reject late relationship or target changes before dispatch (61.426ms)
+✔ every post-dispatch error is uncertain with exactly one write and no retry or compensation (192.9672ms)
+✖ only exact supported grants can read or change social relationships (8.9446ms)
+✔ service scope validation rejects missing, duplicate and overbroad grants without calling upstream (0.5846ms)
+✔ relationship revision cannot be borrowed by a different actor or after a target identity replacement (30.5914ms)
+✔ context detects token replacement and session logout during a target read (7.9841ms)
+✔ social audits contain only numeric IDs and operation; failed audit never claims definite success (34.944ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1750.847
+
+✖ failing tests:
+
+test at server\social.test.ts:108:1
+✖ only exact supported grants can read or change social relationships (8.9446ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  502 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\social.test.ts:112:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
