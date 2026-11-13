@@ -1,0 +1,39 @@
+{
+  "baseline": "757f3a3",
+  "testedSourceCommit": "576952499be701f55837a84f7edec952906bd02d",
+  "sourceFiles": 568,
+  "sourceUnchanged": true,
+  "historyFiles": 1093,
+  "historyUnchanged": true,
+  "service": {
+    "pass": 1067,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "notificationSpecialized": {
+    "pass": 59,
+    "new": 13,
+    "fail": 0
+  },
+  "typesAndBuild": "PASS",
+  "nativeGroups": 4,
+  "oauthGroups": 5,
+  "nativeInstance": "phase2-isolated-1794548789887",
+  "oauthInstance": "phase2-isolated-1794548821680",
+  "existingUiBrowser": {
+    "pass": 22,
+    "newCountUi": false
+  },
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "priorMergedMainBrowser": 274,
+  "priorMergedMainCampus": 7,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 44,
+  "nativeNotificationWrites": 0,
+  "newScopes": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "publication": "pending PR; see GitHub for actual merge status"
+}

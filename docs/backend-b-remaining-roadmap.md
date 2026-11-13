@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-13最新：[当前可见Issue/PR完整有界计数](backend-notification-count.md)独立默认关闭交付，累计44个能力/修复子项，不是完整F10/全B。最多100原生线程、两轮实际空页及最终授权，不用原生未过滤counter，超限/失败不返回假零。新UI/请求预算/非作者/生产、提及/偏好/可靠投递继续保留；[回执](evidence/2026-11-13-notification-count.md)。用户要求先合main再开展下一批，实际发布以PR确认，下方旧数字为历史事实。
+
 > 2026-11-13后续：PR #13已合main至`f70dd1a`。新[Wiki更名门禁](backend-wiki-rename.md)确认原生PATCH覆盖目标、移除源且没有目标不存在CAS，路线NO_GO；2组既有API安全回归不是新业务，累计仍43。完整Wiki更名继续保留缺口，不用复制后删除或未知503冒充防覆盖。
 
 > 2026-11-13最新：[Projects默认列显式切换](backend-project-column-default.md)已补，独立默认关闭/原四scope，单次无正文POST、完整列metadata/config保留核验，不移动卡片。累计43个能力/修复子项，非完整F09/全B；列/Project删除、整列置换、卡片排序NO_GO/批量/跨仓与高级看板、新UI/非作者/生产仍缺。无CAS/持久幂等，未知503不重试/反向切回，[回执](evidence/2026-11-13-project-column-default.md)。旧42及以下为此前批次事实。

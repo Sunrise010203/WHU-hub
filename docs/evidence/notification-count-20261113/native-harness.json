@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Notification count native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "NOTIFICATION_COUNT_NATIVE_ONLY"
+}

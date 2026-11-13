@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Notification count OAuth: 5 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "NOTIFICATION_COUNT_REAL_OAUTH_API_ONLY"
+}
