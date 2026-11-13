@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-13最新：[受限Issue表单结构/答案校验/Markdown预览](backend-issue-forms.md)新增1个限定能力，累计46子项。五种原生字段、明确规则子集、完整结构revision与返回前复核，原四scope、只读成员可用、独立默认关闭，不创建Issue或自动应用元数据。新17＋旧模板10专项/服务1107/构建/冻结后原生3/真实OAuth5通过，[回执](evidence/2026-11-13-issue-forms.md)。本批仅本地提交，PR #14不是其发布；完整表单/创建/管理、新UI/非作者/容量/生产与全B仍缺，下方45及以下为历史事实。
+
 > 2026-11-13最新：[本人公开个人following/followers完整有界计数](backend-social-counts.md)新增1个限定能力，累计45子项。每方向100原生账号、两轮完整观察及最后资料/身份复核，原四scope、不启写、独立默认关闭；社交43/服务1090/原生3/真OAuth5及构建通过，[回执](evidence/2026-11-13-social-counts.md)。仅本地提交，不冒称PR #14已发布本批；完整社交/新UI/非作者/生产和全B仍缺，下方44及以下是此前事实。
 
 > PR #14已将44项阶段代码合main至`25f2e08`。后续[通知已读凭据/单元守卫](evidence/2026-11-13-notification-write-guards.md)在独立本地分支完成修复：通知69/服务1077/类型构建及真实管理13组通过，无新增能力重复计数，累计仍44。F10/全B、非作者/生产仍未完成；该修复未再推送，不能把PR #14当其发布。
@@ -38,7 +40,7 @@
 | F05 Fork | 直接Fork、跨Fork PR、固定Diff，[双仓父图关系预览](backend-fork-sync-preview.md) | 实际上游同步写入、长历史与贡献关系；只读关系预览不算同步完成，旧同步方案NO_GO不改写 |
 | F06 PR协作 | 跨Fork读取；[个人审核人请求](backend-pr-reviewer-requests.md)、[已提交平面行评论与resolve](backend-pr-review-comments.md)、同仓未合并PR内容编辑 | [安全审核提交仍NO_GO](backend-review-draft-safety.md)，完整多行线程/suggestion、团队审核人、草稿PR/冲突、其它PR内容支持 |
 | F07 保护合并 | 独立跨Fork普通合并，[受限单规则CODEOWNERS管理](backend-codeowner-protection.md) | 完整多规则治理、可信必需检查/审核、签名信任、自动合并/队列；context名字不等于可信发布者绑定 |
-| F08 Issue | 标签/负责人/里程碑及生命周期、标题/正文、依赖/阻塞读取、锁定/置顶；[模板Markdown读取/表单摘要](backend-issue-templates.md) | 完整模板填写/校验/应用及管理、可靠依赖写入、子任务/重复/批量和高级治理；依赖读取不是DAG写入 |
+| F08 Issue | 标签/负责人/里程碑及生命周期、标题/正文、依赖/阻塞读取、锁定/置顶；[模板Markdown读取/表单摘要](backend-issue-templates.md)、[五种字段受限校验与Markdown预览](backend-issue-forms.md) | 完整表单规则/配置、模板应用/创建及管理、可靠依赖写入、子任务/重复/批量和高级治理；预览不是创建，依赖读取不是DAG写入 |
 | F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md)、[当前Project卡片解绑](backend-project-card-detachment.md)、[单列sorting调整](backend-project-column-order.md)、[默认列切换](backend-project-column-default.md) | Project/列删除、整列置换、卡片排序（[本次原生路线NO_GO](backend-project-card-order.md)）/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
 | F10 通知 | 两态Watch/本人订阅、收件箱、单条已读、[窗口覆盖](backend-notification-coverage.md)及[可见Issue/PR有界未读计数](backend-notification-count.md) | 全类型统计、完整提及/忽略/自定义偏好、可靠事件/投递与跨通道语义；不是只读收件箱阶段，也不是完整通知生命周期 |
 | F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md)、[本人公开个人双向有界计数](backend-social-counts.md) | 完整主页/贡献、完整类型计数/他人图、活动流及私有活动过滤；不另造同义Star列表重复计数 |

@@ -65,3 +65,6 @@
 /docs/evidence/social-counts-20261113/** -text whitespace=cr-at-eol
 /docs/evidence/social-counts-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/social-counts-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/issue-forms-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/issue-forms-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-forms-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol

@@ -1,0 +1,32 @@
+{
+  "completed": false,
+  "phase": "strict HTTP HEAD query CSRF and logout protect schema and preview; all product API calls are read-only",
+  "checks": [
+    "owner and read-member exact four-scope OAuth expose five native fields and explicit-answer preview without creating Issues",
+    "required answers invalid indices stale revision and cross-actor reuse fail closed; legacy form summary unchanged",
+    "actual native form file edit invalidates old revision and exposes new field content without default submission",
+    "archive read-preview allowed but disabled Issue unit and actual membership revocation deny content"
+  ],
+  "evidence": {
+    "fiveFieldTypes": true,
+    "readMemberCanPreview": true,
+    "invalidAnswersDenied": true,
+    "crossActorDenied": true,
+    "actualTemplateEditObserved": true,
+    "disabledUnitDenied": true,
+    "revocationDenied": true
+  },
+  "errors": [],
+  "productApiWrites": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newFormsUi": false,
+  "productionEnabled": false
+}

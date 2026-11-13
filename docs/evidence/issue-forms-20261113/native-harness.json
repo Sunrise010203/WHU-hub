@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue forms native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_FORMS_NATIVE_ONLY"
+}

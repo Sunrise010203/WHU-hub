@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 受限Issue表单校验/预览补充（待签收）
+
+- **A：** [表单契约](backend-issue-forms.md)、`shared/issue-forms.ts`。GET/HEAD `/repos/:id/issue-forms`后POST `/preview`仅fileName/expectedRevision/title/answers；title显式填写，选择使用零起始下标数组，默认值不默认为已填写。返回纯文本Markdown而非Issue；不自动应用labels/ref/assignees或调用创建。旧模板接口仍只给表单摘要。未知规则422/超限413不显示残缺表单，revision409重新读取并让用户核对；失败/退出/切身份清schema/答案/预览。安全Markdown禁用原始HTML和自动远端加载，无新表单UI验收。
+- **C：** `WEB_ISSUE_FORMS_ENABLED=false`依赖模板read，原四scope，不启写；当前read/Issue单元/actor/token/精确grant/会话，归档可预览。GET两次目录GET，preview四次另有多次身份/仓库调用；严格UTF8/完整结构/字段选项顺序，map key顺序不重要。非原子/ABA/末次复核后变化仍在，无整体deadline/取消/全站并发速率/生产容量承诺；独立预算/非作者签收前关闭。不需要执行模板或项目代码。
+- **B：** [回执](evidence/2026-11-13-issue-forms.md)保留12初始红、首次类型错误、OAuth退出CSRF预期错误及全新冻结复验；新17/旧10专项、1107服务、构建、原生3/真OAuth5。新增1个限定能力累计46，完整表单/应用创建/管理及F08/全B仍缺；全浏览器/课程未重跑，不代签、不部署/推送、不自动向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-13 本人公开个人关系计数补充（待签收）
 
 - **A：** [计数契约](backend-social-counts.md)，GET/HEAD `/api/portal/v1/social/counts`，`SocialCounts`，不接受query/正文；仅followingCount/followersCount和visible-public-users/complete:true/nonAtomic:true。不是原生全部关系总数，旧窗口形状不变；413/409/失败不显示0或把旧值当当前值，退出/换身份清状态，不自动轮询。没有新计数UI验收，不启关注写。

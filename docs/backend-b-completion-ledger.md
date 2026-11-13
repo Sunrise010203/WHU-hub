@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：受限Issue表单读取、答案校验与预览
+
+独立默认关闭的[Issue forms](backend-issue-forms.md)，依赖模板read、原四scope，不启写。支持markdown/input/textarea/dropdown/checkboxes明确子集，严格属性/required/visibility/容量及答案下标校验；默认值不自动提交，未知规则整目录拒绝。两轮完整原生结构绑定actor/token/精确grant/仓库/默认分支revision，忽略map key编码顺序但保留数组顺序；预览在渲染后再完整观察，返回纯文本Markdown，不创建Issue/应用labels/assignees/ref、不改旧模板HTTP。
+
+新17＋旧模板10专项通过、全服务1107、冻结后类型构建、全新原生3组/真实四scope双context OAuth5组通过；失败先行12红、类型收窄错误及首轮退出CSRF预期错误均保留，[回执](evidence/2026-11-13-issue-forms.md)。实际模板编辑/归档/单元关闭/撤权/退出、零产品API写和Issue/ref保留验证。**新增1个限定表单能力，累计45＋1＝46个后端能力/修复子项，不是46个完整包。** 完整表单规则/管理/应用创建、新UI/非作者/容量/生产、F08/全B仍缺。GET两次目录读取、preview四次另有身份仓库核验，无原子Git快照/整体deadline/取消/全站并发容量保证。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：本人公开个人关系完整有界计数
 
 独立默认关闭的[following/followers计数](backend-social-counts.md)，依赖social read/lists、原四scope，不启关系写。每方向最多100原生账号且实际空页，复用三窗口/两轮资料核验，两轮双向完整观察一致后逐个最终公开资料及同actor/token/精确grant/会话复核；仅visible-public-users口径，不拿原生总数或过滤后窗口长度假装完整总数。

@@ -1,0 +1,12 @@
+{
+  "note": "Read-only checks; harnesses stopped only their created children. No pre-existing services were stopped.",
+  "matchingTestProcesses": [],
+  "ports": [
+    4288,
+    4480,
+    4580
+  ],
+  "checkedAt": "2026-11-13T14:57:36.7589883+08:00",
+  "testListenersClosed": true,
+  "listeners": []
+}
