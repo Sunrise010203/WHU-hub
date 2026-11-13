@@ -4,9 +4,12 @@ import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataFlag, metadataId, metadataInput, metadataInvalid, type MetadataAccess } from './issue-metadata';
 import { issueTemplates } from './issue-templates';
+import { issueForms, previewIssueForm } from './issue-forms';
 
 export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess> }) {
   const enabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATES_ENABLED');
+  const formsEnabled = metadataFlag(options.env, 'WEB_ISSUE_FORMS_ENABLED');
+  if (formsEnabled && !enabled) throw new Error('WEB_ISSUE_FORMS_ENABLED requires WEB_ISSUE_TEMPLATES_ENABLED=true');
   app.get('/api/portal/v1/repos/:id/issue-templates', async r => {
     await options.current(r);
     if (!enabled) throw new PortalError(503, 'ISSUE_TEMPLATES_DISABLED', '当前环境未开放Issue模板目录。');
@@ -15,4 +18,14 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw metadataInvalid();
     const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false); return issueTemplates(c);
   });
+  const context = async (r: FastifyRequest, read: boolean) => {
+    await options.current(r);
+    if (!formsEnabled) throw new PortalError(503, 'ISSUE_FORMS_DISABLED', '当前环境未开放Issue表单。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_FORMS', '演示环境不模拟真实Issue表单。');
+    metadataInput(r.query, []);
+    if (read && (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
+    return MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false);
+  };
+  app.get('/api/portal/v1/repos/:id/issue-forms', async r => issueForms(await context(r, true)));
+  app.post('/api/portal/v1/repos/:id/issue-forms/preview', { bodyLimit: 131072 }, async r => previewIssueForm(await context(r, false), r.body));
 }
