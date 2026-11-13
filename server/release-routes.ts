@@ -4,7 +4,7 @@ import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { ReleaseContext, releaseFlag, releaseId, releaseInput, releaseInvalid, type ReleaseAccess, type ReleaseAudit } from './releases';
 import { writeFlag } from './management-auth';
-import { downloadReleaseAsset, readReleaseAssets } from './release-assets';
+import { downloadReleaseAsset, readReleaseAssets, releaseAssetRenameManagement, renameReleaseAsset } from './release-assets';
 
 export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
@@ -13,6 +13,8 @@ export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
   const enabled = releaseFlag(options.env), root = '/api/portal/v1/repos/:id/releases';
   const manage = writeFlag(options.env, 'WEB_RELEASE_MANAGE_ENABLED');
   const assets = writeFlag(options.env, 'WEB_RELEASE_ASSETS_ENABLED');
+  const rename = writeFlag(options.env, 'WEB_RELEASE_ASSET_RENAME_ENABLED');
+  if (rename && (!enabled || !assets)) throw Error('WEB_RELEASE_ASSET_RENAME_ENABLED requires WEB_RELEASES_ENABLED=true and WEB_RELEASE_ASSETS_ENABLED=true');
   if (assets && !enabled) throw Error('WEB_RELEASE_ASSETS_ENABLED requires WEB_RELEASES_ENABLED=true');
   if (manage && !enabled) throw Error('WEB_RELEASE_MANAGE_ENABLED requires WEB_RELEASES_ENABLED=true');
   const register = (method: 'GET' | 'POST', suffix: string, handler: (c: ReleaseContext, r: FastifyRequest, release?: number) => Promise<unknown>) => {
@@ -41,6 +43,10 @@ export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
     const value = await downloadReleaseAsset(adapter, id, release, releaseId(p.assetId), access), filename = encodeURIComponent(value.asset.name).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
     return reply.type('application/octet-stream').header('Content-Disposition', `attachment; filename="release-asset-${value.asset.id}.bin"; filename*=UTF-8''${filename}`).header('X-Content-Type-Options', 'nosniff').header('X-Content-SHA256', value.sha256).send(value.bytes);
   });
+  for (const [method,suffix] of [['GET','/:releaseId/assets/:assetId/rename/manage'],['POST','/:releaseId/assets/:assetId/rename']] as const) app.route({method,url:root+suffix,bodyLimit:16*1024,handler:async r=>{
+    await options.requireUser(r);if(!rename)throw new PortalError(503,'RELEASE_ASSET_RENAME_DISABLED','当前环境未开放附件更名。');if(!(adapter instanceof GiteaAdapter))throw new PortalError(422,'UNSUPPORTED_RELEASE_ASSETS','演示环境不模拟真实附件更名。');releaseInput(r.query,[]);if(method==='GET'&&(r.body!==undefined||Number(r.headers['content-length']||0)>0||r.headers['transfer-encoding']!==undefined))throw releaseInvalid();
+    const p=r.params as Record<string,string>,id=releaseId(p.id),release=releaseId(p.releaseId),asset=releaseId(p.assetId),access=(id:number)=>options.access(r,id);return method==='GET'?releaseAssetRenameManagement(adapter,id,release,asset,access):renameReleaseAsset(adapter,id,release,asset,access,options.audit,r.body);
+  }});
   app.post(root + '/:releaseId/publish', { bodyLimit: 128 * 1024 }, async request => {
     await options.requireUser(request);
     if (!enabled || !writeFlag(options.env, 'WEB_RELEASE_PUBLISH_ENABLED')) throw new PortalError(503, 'RELEASE_PUBLISH_DISABLED', '当前环境未开放正式版本发布。');
