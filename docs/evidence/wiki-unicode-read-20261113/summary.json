@@ -1,0 +1,66 @@
+{
+  "baseline": "29bb3b7",
+  "testedSourceCommit": "640001ba480ee9327388ff34f762179612da5ef0",
+  "branch": "codex/b-wiki-unicode-read-20261113",
+  "sourceFiles": 598,
+  "sourceUnchanged": true,
+  "initialRed": {
+    "tests": 17,
+    "pass": 2,
+    "fail": 15
+  },
+  "strengthenedRed": {
+    "tests": 18,
+    "pass": 0,
+    "fail": 18
+  },
+  "newUnicodeReadTests": 18,
+  "allWikiSpecialized": {
+    "pass": 51,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1203,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeGroups": 4,
+  "freshRealOAuthApiGroups": 6,
+  "legacyWikiRealOAuthGroups": 8,
+  "legacyHistoryRealOAuthGroups": 4,
+  "freshNativeInstance": "phase2-isolated-1794569118550",
+  "freshOAuthInstance": "phase2-isolated-1794569156226",
+  "legacyWikiOAuthInstance": "phase2-isolated-1794569250762",
+  "legacyHistoryOAuthInstance": "phase2-isolated-1794569412824",
+  "firstNativeFixtureFailed": true,
+  "firstOAuthFailed": false,
+  "newProductNativeApiWrites": 0,
+  "legacyWikiSuccessfulAuditRows": 10,
+  "legacyHistoryProductWikiWrites": 0,
+  "existingWorkbenchDemoBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "historyFiles": 1392,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "unicodeWriteEnabled": false,
+  "completeUnicodeNames": false,
+  "completeUnicodeCasefold": false,
+  "nfdNormalization": false,
+  "atomicSnapshot": false,
+  "abaProtected": false,
+  "exactGrantFixIncluded": true,
+  "oldWikiRevisionsNeedFreshRead": true,
+  "newScopes": false,
+  "newUi": false,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 52,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

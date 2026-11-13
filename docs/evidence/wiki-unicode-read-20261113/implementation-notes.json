@@ -1,0 +1,73 @@
+{
+  "baseline": "29bb3b7",
+  "testedSourceCommit": "640001b",
+  "firstNative": {
+    "completed": false,
+    "instance": "phase2-isolated-1794568273128",
+    "rawLog": "native-1.log",
+    "nativeJsonWritten": true,
+    "failure": "probe encoded already percent-encoded native sub_url twice; Home200, Chinese404",
+    "correction": "decode native logical name once, assert canonical roundtrip, encode one fixed segment; original raw responses unchanged"
+  },
+  "secondNative": {
+    "completed": true,
+    "instance": "phase2-isolated-1794568363250",
+    "groups": 4
+  },
+  "initialRed": {
+    "tests": 17,
+    "pass": 2,
+    "fail": 15,
+    "rawLog": "red.log"
+  },
+  "strengthenedRed": {
+    "tests": 18,
+    "pass": 0,
+    "fail": 18,
+    "rawLog": "red-2.log"
+  },
+  "testStrengtheningBeforeImplementation": [
+    "unsupported native name and old availability groups first prove a successful Unicode read; the earlier two passed without new capability",
+    "selected body change also changes SHA and expects409; old body-only fixture expected200 but never reached success",
+    "added old ASCII create exact supported grant switch before and after one synthetic applied create"
+  ],
+  "strictUtf8RegressionStrengthening": "specialized-2 injects invalid bytes inside title/message values, not merely a key; prevents missing-field validation masquerading as strict UTF8 proof",
+  "specialized": {
+    "pass": 51,
+    "fail": 0,
+    "new": 18,
+    "oldWiki": 22,
+    "oldHistory": 11
+  },
+  "exactGrantFix": {
+    "scope": "all Wiki actor/revision digests, even flag off",
+    "newCount": 0,
+    "oldRevisionsNeedFreshRead": true,
+    "beforeDispatch": 401,
+    "afterDispatch": 503,
+    "appliedPrefixMayRemain": true
+  },
+  "firstOAuth": {
+    "completed": true,
+    "instance": "phase2-isolated-1794568789990",
+    "groups": 6
+  },
+  "realTiming": "product wrapper observes real native page200 then explicitly revokes read member through real fixture API; final portal404 discards content; no mocked native responses",
+  "serviceOnlyCases": [
+    "100/101 capacity and actual EOF",
+    "invalid UTF8 JSON bytes and unsupported aliases",
+    "token and exact supported grant switching",
+    "late logout/repo/archive/external/unit and body/history mutations",
+    "write enabled Unicode400 and mixed catalog legacy ASCII422"
+  ],
+  "legacyWrites": "always old ASCII policy; mixed Unicode catalog can make old ASCII writes422; retained historyRetainedOnDelete is not Unicode delete permission",
+  "codecLimits": "NFC restricted letter/number/mark subset200 UTF8 bytes; no NFD normalization, complete Unicode casefold, NFKC or homoglyph protection",
+  "types": "types-1/2.log are successful empty no-diagnostic files; frozen build includes tsc",
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "newUi": false,
+  "capacityAccepted": false,
+  "atomicSnapshot": false,
+  "abaProtected": false,
+  "toolReadingDiagnostics": "attempted to tail legacy OAuth logs before they existed while sequential pipeline was still running; read-only command emitted file-not-found, no test/source changes"
+}

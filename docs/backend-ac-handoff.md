@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 受限Unicode Wiki只读补充（待签收）
+
+- **A：** [契约](backend-wiki-unicode-read.md)，沿旧GET/HEAD `/repos/:id/wiki/pages`、`/:name`、`/:name/history`形状。保存逻辑Unicode name（非原生escaped sub_url），URL路径encodeURIComponent一次；200 UTF8字节/NFC受限子集，不自动NFD归一化/推测标题映射。safe Markdown禁原始HTML/自动远端加载，title/name用文本；失败/退出/换身份清私有正文/历史。全部Wiki旧revision须重新读取。无Unicode写按钮；兼容historyRetainedOnDelete字段不是Unicode删除许可，混合目录可能令旧ASCII写422。未知不支持/超限不显示残缺或假空，无新UI验收。
+- **C：** `WEB_WIKI_UNICODE_READ_ENABLED=false`依赖Wiki read，history另需旧开关，不启写/新scope。原生sub_url严格解码一次和canonical编码回环、有效NFC子集及JSON bytes严格UTF8；不做完整Unicode casefold/NFKC/同形字保护。所有Wiki actor/revision补精确supported grant，旧ASCII写派发前401/派发后未知503及已应用前缀，不重试/反向恢复。目录/正文/历史12/25/14固定资源GET另有身份仓库核验，HEAD同成本；无整体deadline/取消/全站并发速率/容量或原子授权/ABA保证，独立预算/非作者/生产签收前保持关闭。
+- **B：** [回执](evidence/2026-11-13-wiki-unicode-read.md)保留双编码探测失败、初始17组2通过/15失败及强化18全红；51专项/1203服务/类型构建/冻结后新原生4/真OAuth6、旧Wiki OAuth8/历史OAuth4/工作台4。真实native200后fixture撤权使门户404丢弃正文、新能力产品API零写；Unicode fixture编辑与产品写分开。新增1累计52限定子项，grant修复不另计；Unicode写/完整名、附件、NO_GO与Discussions、全B仍缺。未重跑全浏览器/课程，不代签、不push/合main/部署或向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-13 Markdown Issue模板应用补充（待签收）
 
 - **A：** [契约](backend-markdown-issue-apply.md)，`MarkdownIssueTemplates/MarkdownIssuePreview/TemplateIssueSubmission`。GET/HEAD `/repos/:id/issue-markdown-templates`后显式传fileName/expectedRevision/title/body到POST `/preview`；人工确认再加confirm:true/nonAtomic:true POST `/submit`。title原输入200 UTF8字节后trim、body32768保真/明确允许空串；不自动补默认/拼接/插值，不应用labels/assignees/ref。原生content初始化编辑器，必须展示最终标题/正文与未应用提示。未知503/超时禁止自动重发/换标题/同名认领/删除补偿，仍获授权只读核对而非同名确定回执。安全Markdown禁原始HTML/自动远端加载，退出/换身份/失败清私有编辑/结果，无新UI验收。

@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --wiki-history-portal
+
+PASS Wiki history OAuth: owner and ordinary reader see complete exact per-page history, without author/email/URL or writes
+PASS Wiki history OAuth: existing Wiki content remains compatible, HEAD is bodyless, strict read input and write-off stay enforced
+PASS Wiki history OAuth: archive keeps exact history readable; disabled and external Wiki are independently denied
+PASS Wiki history OAuth: existing mobile reader stays compatible, actual membership revocation clears private data, logout blocks history
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794569412824\report.json

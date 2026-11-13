@@ -1,0 +1,290 @@
+✖ Unicode read is independently default off, strict and depends on Wiki read, never enabling history or writes (335.2239ms)
+✖ mixed complete catalog decodes native canonical names once, exposes logical Unicode with exact minimal unchanged shape (30.649ms)
+✖ Unicode page body and bounded history resolve one encoded fixed path and preserve CRLF without identity metadata (14.9145ms)
+✖ Unicode mode leaves ASCII response shapes intact and all old write name restrictions remain when both flags enabled (17.5778ms)
+✖ only NFC letter-number-mark logical names fit200 UTF8 bytes; traversal percent double encoding bidi emoji and reserved names reject (21.7489ms)
+✔ unsupported noncanonical native encoded aliases or invalid decoded names discard the complete catalog rather than filtering (147.5684ms)
+✖ decoded case-folded duplicate canonical names and mismatched selected page identity fail closed (12.3031ms)
+✖ Unicode index reads to real empty pages, enforces total100 and never truncates short or unstable windows (15.8764ms)
+✔ Unicode availability distinguishes actual native404 from403 and unchanged empty complete catalogs (17.4203ms)
+✖ native Unicode JSON encoding malformed body commit and HTTP failures never expose partial page results (29.5209ms)
+✖ read permission archive and explicit enabled internal Wiki govern all Unicode paths (13.9511ms)
+✖ complete observations detect Unicode catalog or selected page changes and discard all content (14.2315ms)
+✖ history count SHA order late page changes and limit100 use the unchanged complete bounded rules (17.0366ms)
+✖ late actor revocation logout archive and external changes reject final Unicode data (13.3336ms)
+✖ strict query GET HEAD body encoded path and anonymous checks never write (12.7313ms)
+✖ Wiki exact supported grant switch during old ASCII index is rejected before returning data (14.9571ms)
+✖ Unicode index page and history bind exact grant token and actor across final authorization (12.7433ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 2
+ℹ fail 15
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1695.4834
+
+✖ failing tests:
+
+test at server\wiki-unicode-read.test.ts:26:1
+✖ Unicode read is independently default off, strict and depends on Wiki read, never enabling history or writes (335.2239ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:28:163)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /WEB_WIKI_UNICODE_READ_ENABLED/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:32:1
+✖ mixed complete catalog decodes native canonical names once, exposes logical Unicode with exact minimal unchanged shape (30.649ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"UNSUPPORTED_WIKI_NAME","message":"清单含当前门户不支持的Wiki名称，未返回部分结果。"}}
+  
+  422 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:33:58)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:37:1
+✖ Unicode page body and bounded history resolve one encoded fixed path and preserve CRLF without identity metadata (14.9145ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_WIKI_REQUEST","message":"Wiki参数无效，请核对名称、正文、版本及明确确认。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:39:104)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:43:1
+✖ Unicode mode leaves ASCII response shapes intact and all old write name restrictions remain when both flags enabled (17.5778ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"UNSUPPORTED_WIKI_NAME","message":"清单含当前门户不支持的Wiki名称，未返回部分结果。"}}
+  
+  422 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:44:118)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:49:1
+✖ only NFC letter-number-mark logical names fit200 UTF8 bytes; traversal percent double encoding bidi emoji and reserved names reject (21.7489ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:52:73)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:59:1
+✖ decoded case-folded duplicate canonical names and mismatched selected page identity fail closed (12.3031ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  422 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:60:69)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:64:1
+✖ Unicode index reads to real empty pages, enforces total100 and never truncates short or unstable windows (15.8764ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'length')
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:65:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\wiki-unicode-read.test.ts:74:1
+✖ native Unicode JSON encoding malformed body commit and HTTP failures never expose partial page results (29.5209ms)
+  AssertionError [ERR_ASSERTION]: utf8Page{"error":{"code":"INVALID_WIKI_REQUEST","message":"Wiki参数无效，请核对名称、正文、版本及明确确认。"}}
+  
+  400 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:75:996)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:78:1
+✖ read permission archive and explicit enabled internal Wiki govern all Unicode paths (13.9511ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  422 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:79:102)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:83:1
+✖ complete observations detect Unicode catalog or selected page changes and discard all content (14.2315ms)
+  AssertionError [ERR_ASSERTION]: title{"error":{"code":"INVALID_WIKI_REQUEST","message":"Wiki参数无效，请核对名称、正文、版本及明确确认。"}}
+  
+  400 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:84:503)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:87:1
+✖ history count SHA order late page changes and limit100 use the unchanged complete bounded rules (17.0366ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:88:165)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:92:1
+✖ late actor revocation logout archive and external changes reject final Unicode data (13.3336ms)
+  AssertionError [ERR_ASSERTION]: actor{"error":{"code":"INVALID_WIKI_REQUEST","message":"Wiki参数无效，请核对名称、正文、版本及明确确认。"}}
+  
+  400 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:93:584)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:96:1
+✖ strict query GET HEAD body encoded path and anonymous checks never write (12.7313ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  422 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:98:344)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:102:1
+✖ Wiki exact supported grant switch during old ASCII index is rejected before returning data (14.9571ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:104:114)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-read.test.ts:107:1
+✖ Unicode index page and history bind exact grant token and actor across final authorization (12.7433ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 清单含当前门户不支持的Wiki名称，未返回部分结果。
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:108:772)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 清单含当前门户不支持的Wiki名称，未返回部分结果。
+        at summary (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.ts:27:105)
+        at Array.map (<anonymous>)
+        at WikiContext.observe (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.ts:61:28)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async WikiContext.index (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki.ts:68:15)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-read.test.ts:108:772)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }

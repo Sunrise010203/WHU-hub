@@ -1,5 +1,7 @@
 # 原生 Wiki 基础生命周期后端契约
 
+后续[受限Unicode名称只读](backend-wiki-unicode-read.md)独立默认关闭，逻辑name/路径编码一次；仅GET/HEAD，不开放Unicode写，混合目录仍可能阻止旧ASCII写。全部Wiki actor/revision已补精确grant绑定，更新后重新读取；下文旧ASCII及未实现范围保留为原批次事实。
+
 后续[Wiki更名原生REST路线NO_GO](backend-wiki-rename.md)：实际会覆盖已有目标、移除源，且没有no-replace/CAS。没有门户更名API/开关；下文原标题保留及不接收更名字段的约束不变，不得用双写/反向补偿或原生跳转替代。
 
 后续增量：[当前页面完整有界提交历史只读 API](backend-wiki-history.md) 已单列实现与验收；独立默认关闭，没有历史正文/恢复或新 UI。下文“本批未实现历史”是基础生命周期批次的历史范围，不否定后续增量。

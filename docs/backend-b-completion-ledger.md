@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：受限Unicode Wiki名称只读
+
+[Unicode只读](backend-wiki-unicode-read.md)独立默认关闭依赖Wiki read，history仍另需旧开关，不启写/新scope。沿旧GET/HEAD形状，原生canonical percent-encoded sub_url严格解码一次并精确回环，返回逻辑NFC字母/数字/标记及._-子集、200 UTF8字节；客户端路径编码一次。新模式目录/正文/历史严格UTF8 JSON bytes、完整有界双轮及末次授权，不支持名称整单拒绝（history仅所选页），不返回作者/URL等原生私有元数据。所有旧POST仍ASCII，混合目录也可能令旧ASCII写422；historyRetainedOnDelete不是Unicode删除权限。
+
+同时修复全部Wiki actor/revision未绑定精确supported grant；旧revision须重新读取，支持grant切换在派发前401/旧ASCII写派发后未知503且已应用前缀保留，不承诺原子撤权。新18＋旧Wiki/历史33＝51专项、服务1203、类型构建、冻结后全新原生4/真OAuth6及旧Wiki OAuth8/历史OAuth4、工作台4通过，[回执](evidence/2026-11-13-wiki-unicode-read.md)。首次探测双编码404和17组初始2通过/15红、强化后18全红均保留；坏UTF8在值内部注入而非缺字段。**新增1个限定能力，累计51＋1＝52后端能力/修复子项，不是52完整包；grant修复不另叠加。** 名称非完整Unicode/casefold/同形字保护；无CAS/原子快照/ABA、整体deadline/并发速率/容量签收。目录/正文/历史最多12/25/14固定资源GET另有身份核验。Unicode写/完整名、附件、更名与历史正文NO_GO、独立Discussions及新UI/非作者/生产、F13/全B仍缺；学校SSO排除，仅本地提交不push/合main/部署。
+
 ## 2026-11-13 最新增量：Markdown Issue模板显式编辑与应用
 
 独立默认关闭的[Markdown应用](backend-markdown-issue-apply.md)，依赖templates、原四scope，不依赖/开启forms或其它写。GET仅Markdown投影及完整原生actor-bound revision，用户明确传完整title/body编辑预览、confirm/nonAtomic后创建普通Issue；当前read成员/非归档/Issues明确开启，只写title/body，不自动应用labels/assignees/ref。标题输入200 UTF8字节、正文32768，显式空正文允许，不插值/合并/隐式默认；新revision envelope纳入256KiB完整容量限制。抽出旧表单创建核验供两个实际调用者共用，旧HTTP/错误码/审计不变。

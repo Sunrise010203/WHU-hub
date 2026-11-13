@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-13最新：[受限Unicode Wiki名称只读](backend-wiki-unicode-read.md)独立默认关闭交付，累计52个限定能力/修复子项，非完整F13/全B；精确grant绑定修复不另计，所有Wiki旧revision须重读。逻辑NFC字母/数字/标记子集200 UTF8字节、原生编码精确回环/JSON bytes，不开放Unicode写，混合目录仍可能令旧ASCII写422。Unicode写/完整名称、附件、更名与历史正文NO_GO、Discussions/问答/分类/治理、新UI/非作者/容量/生产仍缺，[回执](evidence/2026-11-13-wiki-unicode-read.md)。非原子/ABA和同形字风险保留，无冻结剩余总数/百分比。学校SSO排除，仅本地提交，旧51及以下保留历史事实。
+
 > 2026-11-13最新：[Markdown Issue模板显式应用](backend-markdown-issue-apply.md)独立默认关闭交付，累计51个限定能力/修复子项，不是完整F08/全B。明确编辑title/body、预览/确认后仅普通Issue创建，模板元数据不自动应用，不插值/隐式默认；新完整revision envelope有界。无事务/CAS/持久幂等，未知不重试/认领/删除补偿，相同请求可重复创建并触发原生通知。原生全CRLF frontmatter未识别时门户502而非自动修复。完整规则/配置、元数据应用/管理、依赖写/子任务/重复/批量/高级治理、CRLF frontmatter兼容、新UI/非作者/容量/生产仍缺，[回执](evidence/2026-11-13-markdown-issue-apply.md)。学校SSO排除，仅本地提交，旧50及以下保留历史事实。
 
 > 2026-11-13最新：[受限Issue表单显式提交](backend-issue-form-submit.md)独立默认关闭交付，累计50个限定能力/修复子项，不是完整F08/全B。当前非归档read成员确认后单次POST只title/body，模板labels/assignees/ref不自动应用；回读及最终结构/授权核验，派发后未知503不重试/同名认领/删除补偿。相同请求可重复创建，原生通知等副作用不可撤回；无CAS/持久幂等/事务。完整规则/配置、元数据应用/管理、Markdown模板应用、依赖写/子任务/重复/批量/高级治理、新UI/非作者/容量/生产仍缺，[回执](evidence/2026-11-13-issue-form-submit.md)。学校SSO排除，仅本地提交，旧49及以下保留当时事实。

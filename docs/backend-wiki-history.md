@@ -1,5 +1,7 @@
 # 当前 Wiki 页面历史只读后端
 
+后续[受限Unicode名称只读](backend-wiki-unicode-read.md)可在独立开关下读取Unicode当前页历史；仍另需history开关，不支持历史正文/恢复或Unicode写。逻辑名称/UTF8字节上限见新契约；下文ASCII是原批次范围，不表示新模式的完整名称支持。全部Wiki revision已补精确grant绑定，更新后重新读取。
+
 F13 的限定增量，复用[Wiki 基础授权](backend-wiki.md)。仅原生 Gitea 当前存在、名称受支持的 Wiki 页面；无新 UI、数据库、写操作或 OAuth scope。默认关闭，不代表完整 Wiki/F13/B 已完成。
 
 ## 开关与接口
