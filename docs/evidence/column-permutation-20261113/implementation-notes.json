@@ -1,0 +1,44 @@
+{
+  "initialRed": {
+    "tests": 13,
+    "pass": 0,
+    "fail": 13,
+    "cause": "missing new flag/routes/implementation"
+  },
+  "firstSpecialized": {
+    "new": 13,
+    "existingSingleOrder": 13,
+    "pass": 26
+  },
+  "additionalRegressionGroups": 1,
+  "additionalCases": [
+    "between successful steps metadata changes",
+    "after final step before final snapshot metadata changes",
+    "overall audit failure"
+  ],
+  "projectsSpecialized": 107,
+  "types": "types-1.log and types-2.log PASS",
+  "firstNativeGroups": 3,
+  "firstOAuthGroups": 5,
+  "firstNativeOrOAuthFailures": false,
+  "fixtureDiscovery": "Native basic_kanban creates four columns, not an assumed three; gate uses full returned set. No recorded native failing run.",
+  "toolingNotes": [
+    {
+      "cause": "Python stdout default GBK cannot print Playwright Unicode arrow",
+      "effect": "read-only print failed after OAuth counts were displayed; no files changed",
+      "rawLogCaptured": false,
+      "note": "Retrospective note; raw exception appeared only in tool output"
+    },
+    {
+      "cause": "Attempted reading service-frozen.log while history backup had not finished",
+      "effect": "read-only missing file diagnostic; test subsequently started and passed",
+      "rawLogCaptured": false
+    }
+  ],
+  "productNativePatches": 17,
+  "confirmedPerStepAudits": 16,
+  "overallAudits": 5,
+  "partialUnauditedPrefix": 1,
+  "nativeAuthorizationChange": "Explicit fixture downgrade after real successful first PATCH; not mocked response",
+  "restoration": "Separate authorized explicit fresh-revision permutation, not automatic product compensation"
+}

@@ -71,3 +71,7 @@
 /docs/evidence/public-social-lists-20261113/** -text whitespace=cr-at-eol
 /docs/evidence/public-social-lists-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/public-social-lists-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/column-permutation-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/column-permutation-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/column-permutation-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol

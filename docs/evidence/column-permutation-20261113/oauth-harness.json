@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Column permutation real OAuth: 5 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "COLUMN_PERMUTATION_REAL_OAUTH_API_ONLY"
+}

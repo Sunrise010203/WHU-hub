@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 完整现有列顺序调整补充（待签收）
+
+- **A：** [非原子完整列顺序契约](backend-column-permutation.md)，复用`ProjectColumnsManagement`；GET/HEAD `/columns/permutation/manage`后POST `/columns/permutation`，仅expectedRevision/confirm:true/nonAtomic:true/columnIds完整现有集合（最多20）。同ID顺序409无写，不作为sorting规范化按钮；成功sorting为0..n-1。无新UI。未知503须告知可能部分完成，不自动重发/续跑/反向恢复；仍获授权才可只读核对，退出/换身份/失败清私有状态。恢复原ID顺序不等于恢复原sorting值。
+- **C：** `WEB_PROJECT_COLUMN_PERMUTATION_ENABLED=false`依赖Projects read、原四scope，不开启其它写。当前write/非归档/open Project及同actor/token/精确grant/会话；首派发前保持原错误，派发后任意失败专用503。无跨列事务/CAS/锁/持久幂等，逐列审计不是操作回执，可能有未审计的实际改变。最坏744固定资源GET＋20 PATCH另有身份仓库核验，无整体deadline/取消/全站并发速率/生产容量签收，独立预算和非作者验收前关闭。
+- **B：** [回执](evidence/2026-11-13-column-permutation.md)保留13红/后补边界、107 Projects/1135服务/构建/冻结后原生3/真OAuth5/工作台4。真实首PATCH后产品外native降权导致503停派、前缀保留，明确fresh恢复；不是mock响应或自动补偿。新增1个限定能力累计48，列/Project删除、卡片排序NO_GO/批量/跨仓与高级功能、F09/全B仍缺；不代签、不push/合main/部署或向其它聊天自动派任务，学校SSO排除。
+
 ## 2026-11-13 他人公开个人关系窗口补充（待签收）
 
 - **A：** [公开关系窗口契约](backend-public-social-lists.md)、`PublicSocialList`。GET/HEAD `/social/users/:login/following|followers`仅page；user是来源而非viewer，users可包含公开viewer，私密viewer无豁免。仅他人public User；本人用旧接口。hasMore基于原生20项窗口，windowComplete不等于整图完整；不补位、不拿可见长度冒充总数、不自动轮询。404/409/失败和退出/换身份清私有关系/分页状态，文本安全展示，无新UI验收。

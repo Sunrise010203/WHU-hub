@@ -1,0 +1,51 @@
+{
+  "baseline": "b809812",
+  "testedSourceCommit": "1cd529d1ea2240048c34b7b57318a7eb240a706f",
+  "branch": "codex/b-column-permutation-20261113",
+  "sourceFiles": 583,
+  "sourceUnchanged": true,
+  "initialRed": {
+    "tests": 13,
+    "pass": 0,
+    "fail": 13
+  },
+  "additionalRegressionGroups": 1,
+  "newPermutationTests": 14,
+  "allProjectsSpecialized": {
+    "pass": 107,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1135,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeGroups": 3,
+  "freshRealOAuthApiGroups": 5,
+  "freshNativeInstance": "phase2-isolated-1794559685572",
+  "freshOAuthInstance": "phase2-isolated-1794559712553",
+  "existingWorkbenchDemoBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "historyFiles": 1242,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "productNativePatches": 17,
+  "confirmedStepAudits": 16,
+  "overallAudits": 5,
+  "partialUnauditedNativePrefix": 1,
+  "mockedResponses": false,
+  "realFixtureAuthorizationChange": true,
+  "newScopes": false,
+  "newUi": false,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 48,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

@@ -1,0 +1,34 @@
+✔ permutation is independent default-off strict and depends only on Projects read, not enabling single-column writes (358.6276ms)
+✔ minimal complete management and HEAD preserve empty catalog semantics without fetching cards (41.1568ms)
+✔ nonadmin full permutation and explicit order restoration skip unchanged sorting and touch only sorting PATCHes (94.6713ms)
+✔ exact complete ID set, scalar confirmations and bounded JSON reject missing extra duplicate foreign or malformed input before writes (43.7449ms)
+✔ single-column and same order are no-op even with noncanonical sort keys; all twenty columns can be permuted (219.002ms)
+✔ read archive closed disabled unknown Projects and foreign Project deny preflight; discussion units are not required (137.5444ms)
+✔ malformed duplicate descending overflowing or unbounded native metadata never starts a permutation (91.2387ms)
+✔ first-stage preflight change retains original409 with zero dispatch, not an uncertain batch (41.903ms)
+✔ first dispatched failure is specific unknown503 and never retries remaining columns or compensates (225.4415ms)
+✔ failed second native PATCH preserves the applied first prefix and stops all subsequent or reverse writes (43.5573ms)
+✔ late peer config archive unit downgrade revoked actor and logout after one successful PATCH are unknown and stop the prefix (204.5159ms)
+✔ operation binds exact token and supported grant across the sequence and ID-only audit failure is uncertain (50.9654ms)
+✔ strict HTTP query IDs HEAD body CSRF anonymous and maintenance boundaries preserve old single-column contract (44.7333ms)
+✔ order defaults off strictly depends on read and is independent from title/color and Project writes (363.128ms)
+✔ minimal private ordered management and empty HEAD do not read card content and preserve empty Project semantics (33.8767ms)
+✔ nonadmin signed sorting extremes reset0 and collisions use only one sorting PATCH and return native order (76.009ms)
+✔ strict HTTP IDs confirmation fields and signed integer boundaries reject without dispatch (34.5971ms)
+✔ read archive closed Project disabled and unknown Projects unit deny while discussion units are unrelated to metadata order (94.8021ms)
+✔ complete twenty-column windows allow existing reordering but malformed foreign duplicate unbounded and descending data fail closed (157.8456ms)
+✔ old revision missing column no-op and late peer config permission actor or logout changes block all writes (177.7398ms)
+✔ any dispatched native failure timeout wrong status or wrong selected metadata is unknown503 and never retried (333.2909ms)
+✔ applied order with unexpected peer metadata relative order missing column target default config or malformed read stays uncertain (187.2543ms)
+✔ post-dispatch revocation unit logout token grant profile actor and audit failure are unknown without compensating writes (146.4005ms)
+✔ exact token grant and profile changes before dispatch are not reusable authorization (47.0847ms)
+✔ Origin CSRF anonymous and maintenance remain global guards and title/color flag alone never enables order (44.2848ms)
+✔ sorting the default column preserves its default flag and enabled old title/color writes still reject sorting (23.7374ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2686.0129

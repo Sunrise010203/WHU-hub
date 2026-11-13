@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：完整现有列顺序调整（非原子）
+
+独立默认关闭的[完整列顺序调整](backend-column-permutation.md)，依赖Projects read、原四scope，不启单列/标题颜色/默认列/Project/卡片写。提交0..20完整现有ID集合、expectedRevision/confirm/nonAtomic；同ID顺序409，即使sorting不规范。按下标规范化sorting、跳过已满足值，复用每步完整metadata/config/revision和当前授权核验，最后全序再验证。首次派发前原错误；派发后任意失败专用未知503、停派、不重试/续跑/自动回滚。
+
+新14＋既有Projects93＝107专项、全服务1135、冻结后类型构建、新原生3组/真四scope双context OAuth5组及既有工作台4项通过，[回执](evidence/2026-11-13-column-permutation.md)。真实native降权注入发生在首PATCH成功后，实际前缀保留且503停派；恢复授权后fresh revision显式独立恢复，不是假mock/产品补偿。原生/真实OAuth保留Issue/PR绑定/Control/default/metadata/config/refs；不称产品冻结全看板。**新增1个限定能力，累计47＋1＝48后端能力/修复子项，不是48个完整包。** 无事务/CAS/持久幂等，ABA/并发覆盖仍在；最坏744固定资源GET＋20 PATCH另有身份/仓库检查，无整体deadline/生产容量。列/Project删除、卡片排序NO_GO/批量/跨仓及高级功能、新UI/非作者/容量/生产、F09/全B仍缺。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：他人公开个人关系窗口
 
 独立默认关闭的[public following/followers窗口](backend-public-social-lists.md)，依赖social/lists、原四scope，不启任何关系写。来源必须他人public User，来源ID/规范名/资料/隐私在三个窗口前及最终复核；复用旧三窗口/双候选资料验证，最终再逐个复核计入成员。公开viewer可在他人图中出现，private/limited viewer无隐私豁免；过滤不补位、不返回排除数量/原生总数。旧本人窗口/计数/关系写HTTP不变。
@@ -237,7 +243,7 @@ F06/F08仍缺安全审核隔离、跨Fork/已合并PR内容支持、Issue模板/
 | F06 精细PR协作 | 固定版本跨Fork Diff与只读审核列表 | 安全审核写入/草稿、行级多行线程、解决/suggestion、审核人、草稿PR与冲突处理；原生审核创建NO_GO未解决 |
 | F07 受保护合并 | 现有同仓库合并/原生保护基础 | 跨Fork安全合并、CODEOWNERS、必需审核/可信检查、签名、自动合并/合并队列；涉及C的可信执行结果 |
 | F08 Issue元数据 | 基础Issue/评论/状态；标签/负责人/基础里程碑14接口实现并通过隔离原生/真实OAuth验证，默认关闭 | A/C评审及产品验收；模板/子任务/关联/重复与批量操作、标签编辑/删除和里程碑其它管理；标签分页旧契约NO_GO保留，仅本批批准的有界快照契约已交付，不代表F08完成 |
-| F09 Projects | 仓库原生目录及真实列/Issue与PR卡片只读后端，见backend-projects-read.md | Project/列/卡片与绑定写入、字段/筛选/迭代/路线图/自动化及新UI/A/C非作者/生产签收；不把只读看板当F09完成 |
+| F09 Projects | 目录/看板、Project可逆元数据、列标题颜色/单列sorting/默认/完整顺序（非原子）、同仓绑定移动/解绑；见顶部最新回执 | Project/列删除、卡片排序NO_GO/批量/跨仓、字段/筛选/迭代/路线图/自动化及新UI/非作者/容量/生产；F09未完成 |
 | F10 通知 | 三态Watch NO_GO保留；两态Watch＋Issue本人订阅6接口已实现；用户批准的本人通知只读列表已实现，原生/真实OAuth见最新批次，默认关闭 | A/C评审、UI与产品验收；已读写入、未读总数、提及语义、忽略/自定义偏好及可靠通知投递仍未完成，邮件服务由C提供；不把只读未读标记当完整通知生命周期 |
 | F11 社交与发现 | 有限定展示 | 个人主页/贡献、Star/关注、活动流完整后端闭环与私有活动过滤 |
 | F12 搜索导航 | 基础仓库/文件查找 | 跨仓搜索、筛选、Blame/导航；索引依赖C，返回前授权不能省略 |
