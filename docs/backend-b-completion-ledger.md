@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：他人公开个人关系窗口
+
+独立默认关闭的[public following/followers窗口](backend-public-social-lists.md)，依赖social/lists、原四scope，不启任何关系写。来源必须他人public User，来源ID/规范名/资料/隐私在三个窗口前及最终复核；复用旧三窗口/双候选资料验证，最终再逐个复核计入成员。公开viewer可在他人图中出现，private/limited viewer无隐私豁免；过滤不补位、不返回排除数量/原生总数。旧本人窗口/计数/关系写HTTP不变。
+
+新14＋原社交43＝57专项、服务1121、冻结后类型构建、新原生3组/真实四scope双context OAuth5组通过，[回执](evidence/2026-11-13-public-social-lists.md)保留12红、两项脚本类型诊断、UTF8工具读取失败说明及全部复验。原生private/limited来源列表仍200，门户独立404；真实双向关系取消/恢复、source/viewer隐私及产品原生API零写验证。**新增1个限定能力，累计46＋1＝47个后端能力/修复子项，不是47个完整包。** 他人完整图/计数、活动/贡献、新UI/非作者/容量/生产、F11/全B仍缺；最大68个固定资源GET另有多次身份调用，无整体deadline/取消/全站并发容量或原子隐私保证。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：受限Issue表单读取、答案校验与预览
 
 独立默认关闭的[Issue forms](backend-issue-forms.md)，依赖模板read、原四scope，不启写。支持markdown/input/textarea/dropdown/checkboxes明确子集，严格属性/required/visibility/容量及答案下标校验；默认值不自动提交，未知规则整目录拒绝。两轮完整原生结构绑定actor/token/精确grant/仓库/默认分支revision，忽略map key编码顺序但保留数组顺序；预览在渲染后再完整观察，返回纯文本Markdown，不创建Issue/应用labels/assignees/ref、不改旧模板HTTP。

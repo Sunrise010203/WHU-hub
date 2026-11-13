@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 他人公开个人关系窗口补充（待签收）
+
+- **A：** [公开关系窗口契约](backend-public-social-lists.md)、`PublicSocialList`。GET/HEAD `/social/users/:login/following|followers`仅page；user是来源而非viewer，users可包含公开viewer，私密viewer无豁免。仅他人public User；本人用旧接口。hasMore基于原生20项窗口，windowComplete不等于整图完整；不补位、不拿可见长度冒充总数、不自动轮询。404/409/失败和退出/换身份清私有关系/分页状态，文本安全展示，无新UI验收。
+- **C：** `WEB_SOCIAL_PUBLIC_LISTS_ENABLED=false`依赖social/lists、原四scope、不启写。原生limited/private来源列表仍200，必须保留独立来源隐私检查；3窗口/双资料及最终计入资料/来源/同actor/token/精确grant/会话复核。最多68个固定资源GET另有多次身份调用，无整体deadline/取消/全站并发速率或容量签收；跨页/ABA/最后复核后的隐私变化仍在，非原子保证，独立预算与非作者签收前保持关闭。
+- **B：** [回执](evidence/2026-11-13-public-social-lists.md)含12红、2项验证脚本类型错误及工具UTF8读取失败说明，57社交/1121服务/构建/冻结后原生3/真OAuth5；新增1个限定能力累计47。完整图/他人计数/活动/贡献及F11/全B仍缺，全浏览器/课程未重跑；不代签、不部署/推送、不自动向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-13 受限Issue表单校验/预览补充（待签收）
 
 - **A：** [表单契约](backend-issue-forms.md)、`shared/issue-forms.ts`。GET/HEAD `/repos/:id/issue-forms`后POST `/preview`仅fileName/expectedRevision/title/answers；title显式填写，选择使用零起始下标数组，默认值不默认为已填写。返回纯文本Markdown而非Issue；不自动应用labels/ref/assignees或调用创建。旧模板接口仍只给表单摘要。未知规则422/超限413不显示残缺表单，revision409重新读取并让用户核对；失败/退出/切身份清schema/答案/预览。安全Markdown禁用原始HTML和自动远端加载，无新表单UI验收。

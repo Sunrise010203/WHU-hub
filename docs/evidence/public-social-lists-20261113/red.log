@@ -1,0 +1,238 @@
+✖ public lists are independently default-off and strictly depend on social and own list reads, never writes (2225.2973ms)
+✖ both public-source windows return exact minimal source and public viewer member with no private fields or writes (23.364ms)
+✖ private limited nonordinary missing or self source is hidden before any relation read; canonical case is accepted (113.9622ms)
+✖ 20/1/0 native windows retain order and coverage without filling excluded slots or pretending exact totals (15.0394ms)
+✖ nonpublic nonordinary source-self and actual404 candidates are omitted; private viewer is not a privacy exemption (16.2687ms)
+✖ source privacy ID profile deletion type or canonical login changes during any window discard the entire result (38.775ms)
+✖ final included profiles are rechecked including viewer privacy after native window observations (39.4466ms)
+✖ window membership order and profile changes between passes fail whole public-source window (11.213ms)
+✖ malformed source or window and bounded UTF8 profiles fail without partial success (10.8955ms)
+✖ source relation and candidate upstream403404 redirect rate-limit failure are never available empty (24.6486ms)
+✖ strict page query login GET-HEAD bodies CSRF no-write-route and anonymous boundaries preserve own endpoint (11.4065ms)
+✖ late actor logout credential and exact grant changes discard public graph data (13.8033ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7807.3454
+
+✖ failing tests:
+
+test at server\public-social-lists.test.ts:20:1
+✖ public lists are independently default-off and strictly depend on social and own list reads, never writes (2225.2973ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:21:151)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:24:1
+✖ both public-source windows return exact minimal source and public viewer member with no private fields or writes (23.364ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/following not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:25:130)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:28:1
+✖ private limited nonordinary missing or self source is hidden before any relation read; canonical case is accepted (113.9622ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:32:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:34:1
+✖ 20/1/0 native windows retain order and coverage without filling excluded slots or pretending exact totals (15.0394ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/following?page=1 not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:36:165)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:39:1
+✖ nonpublic nonordinary source-self and actual404 candidates are omitted; private viewer is not a privacy exemption (16.2687ms)
+  AssertionError [ERR_ASSERTION]: private{"message":"Route GET:/api/portal/v1/social/users/source/followers not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:42:62)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:45:1
+✖ source privacy ID profile deletion type or canonical login changes during any window discard the entire result (38.775ms)
+  AssertionError [ERR_ASSERTION]: id{"message":"Route GET:/api/portal/v1/social/users/source/following not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:47:62)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:50:1
+✖ final included profiles are rechecked including viewer privacy after native window observations (39.4466ms)
+  AssertionError [ERR_ASSERTION]: profile{"message":"Route GET:/api/portal/v1/social/users/source/following not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:52:62)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:55:1
+✖ window membership order and profile changes between passes fail whole public-source window (11.213ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:56:435)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:58:1
+✖ malformed source or window and bounded UTF8 profiles fail without partial success (10.8955ms)
+  AssertionError [ERR_ASSERTION]: sourceId
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:62:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:65:1
+✖ source relation and candidate upstream403404 redirect rate-limit failure are never available empty (24.6486ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:66:269)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:69:1
+✖ strict page query login GET-HEAD bodies CSRF no-write-route and anonymous boundaries preserve own endpoint (11.4065ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:70:157)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-lists.test.ts:75:1
+✖ late actor logout credential and exact grant changes discard public graph data (13.8033ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-lists.test.ts:76:297)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

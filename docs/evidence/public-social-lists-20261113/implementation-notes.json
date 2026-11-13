@@ -1,0 +1,45 @@
+{
+  "initialRed": {
+    "tests": 12,
+    "pass": 0,
+    "fail": 12,
+    "cause": "new public routes, flag and module absent"
+  },
+  "firstSpecialized": {
+    "pass": 55,
+    "fail": 0,
+    "newGroups": 12,
+    "existingSocialGroups": 43
+  },
+  "additionalGroups": 2,
+  "secondSpecialized": {
+    "pass": 57,
+    "fail": 0,
+    "newGroups": 14,
+    "existingSocialGroups": 43
+  },
+  "firstProductTypecheck": "PASS, types-1.log",
+  "oauthVerifierTypecheck": {
+    "passed": false,
+    "errors": 2,
+    "rawLog": "types-2.log",
+    "cause": "loop kind inferred string when indexing two-key fixture before map",
+    "fix": "as const loop kinds, types-3.log PASS"
+  },
+  "toolingNote": {
+    "cause": "Python read_text default GBK could not decode UTF8 verify-collaboration.ts",
+    "effect": "read failed before any write; product files not damaged",
+    "fix": "explicit UTF8 read/write",
+    "rawLogCaptured": false,
+    "note": "Retrospective record; raw diagnostic only appeared in tool output"
+  },
+  "firstNativeGroups": 3,
+  "firstOAuthGroups": 5,
+  "firstNativeOrOAuthFailures": false,
+  "documentationPatch": {
+    "cause": "old social list document title did not match patch context",
+    "effect": "atomic patch validation failed before writing; verified status unchanged",
+    "fix": "read actual title, reapply focused patch",
+    "rawLogCaptured": false
+  }
+}
