@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 可见Issue/PR未读计数补充（待签收）
+
+- **A：** [计数契约](backend-notification-count.md)，GET/HEAD `/api/portal/v1/notifications/unread-count`不接受query/正文，返回 `NotificationUnreadCount`，仅visible-issue-pr/complete:true/nonAtomic:true。无新UI，不展示成全部通知总数；413/409/失败不得显示0或把旧数当当前值，不自动轮询，退出/换身份清状态。旧列表和已读写开关不变。
+- **C：** 独立默认false依赖notifications，沿既有read:notification而不扩scope。两轮各20条/最多100原生线程且实际空页，最后全部仓库/单元/身份复核；原生撤权后仍保留repository:null线程，原生counter不是授权过滤后的计数。固定资源最多812GET，另有身份/仓库调用及最终最多100仓复核；无整体deadline/取消/全站并发速率或容量承诺，非事务/ABA仍在，非作者及生产预算批准前保持关闭。
+- **B：** [回执](evidence/2026-11-13-notification-count.md)含全部失败、专项59/服务1067/构建/冻结后原生4/真OAuth5/既有浏览器22及568源码/1093历史保全。累计44子项，F10/全B仍缺；本批未重跑全浏览器/课程，不拿PR #13历史274/7当本次结果。学校SSO排除，不代签、不部署、不自动向其它聊天派任务；按用户要求验证后先合main再继续。
+
+> PR #13已合main `f70dd1a`。后续本地[Wiki更名原生路线NO_GO](backend-wiki-rename.md)：目标已存在仍被覆盖、源页移除，无no-replace/CAS；A不接更名按钮或用原标题编辑接口绕过，C若提供原子不覆盖能力须另立方案并实测。没有新产品接口/开关，不增加43项计数。
+
 > 2026-11-13集中发布：[本次A/C入口](b-milestone-ac-handoff-20261113.md)，PR #13，累计43项；完整合并回归服务1052/浏览器274/课程Pages7通过。代码合main不代替以下非作者、UI或生产签收，新功能仍默认关闭。
 
 ## 2026-11-13 Projects默认列切换补充（待签收）

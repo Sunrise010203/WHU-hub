@@ -1,0 +1,15 @@
+{
+  "completed": false,
+  "checks": [],
+  "observations": {
+    "low": {
+      "status": 403,
+      "data": {
+        "message": "token does not have at least one of required scope(s), required=[read:notification], token scope=read:organization,write:issue,write:repository,write:user",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    }
+  },
+  "scope": "NATIVE_ONLY",
+  "productImplemented": false
+}

@@ -1,0 +1,6 @@
+PASS notification count OAuth: independent exact-five-scope OAuth starts with real empty recipient counts
+PASS notification count OAuth: readonly recipient counts complete21 Issue/PR across windows without exposing titles or native totals
+PASS notification count OAuth: HTTP and HEAD are strict and count never enables notification state writes
+PASS notification count OAuth: archive remains readable and actual revocation excludes retained null-repository threads without leaking their count
+PASS notification count OAuth: actual logout ends count access and product performs zero native notification writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794548343496\report.json

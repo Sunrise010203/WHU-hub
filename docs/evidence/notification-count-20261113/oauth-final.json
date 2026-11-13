@@ -1,0 +1,48 @@
+{
+  "completed": true,
+  "phase": "actual logout ends count access and product performs zero native notification writes",
+  "checks": [
+    "independent exact-five-scope OAuth starts with real empty recipient counts",
+    "readonly recipient counts complete21 Issue/PR across windows without exposing titles or native totals",
+    "HTTP and HEAD are strict and count never enables notification state writes",
+    "archive remains readable and actual revocation excludes retained null-repository threads without leaking their count",
+    "actual logout ends count access and product performs zero native notification writes"
+  ],
+  "evidence": {
+    "exactScopes": [
+      "write:user",
+      "write:repository",
+      "write:issue",
+      "read:organization",
+      "read:notification"
+    ],
+    "repoId": 1,
+    "member": {
+      "unreadCount": 21,
+      "coverage": {
+        "scope": "visible-issue-pr",
+        "complete": true
+      },
+      "nonAtomic": true
+    },
+    "owner": {
+      "unreadCount": 1,
+      "coverage": {
+        "scope": "visible-issue-pr",
+        "complete": true
+      },
+      "nonAtomic": true
+    },
+    "afterRevocation": {
+      "unreadCount": 0,
+      "coverage": {
+        "scope": "visible-issue-pr",
+        "complete": true
+      },
+      "nonAtomic": true
+    }
+  },
+  "nativeNotificationWrites": [],
+  "newUi": false,
+  "scope": "REAL_FIVE_SCOPE_OAUTH_API_ONLY"
+}
