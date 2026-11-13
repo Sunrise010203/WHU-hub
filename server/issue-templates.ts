@@ -30,10 +30,10 @@ function template(raw: any): IssueTemplate {
 }
 export async function issueTemplates(c: MetadataContext, full?: (proof: IssueTemplatesProof) => void): Promise<IssueTemplates> {
   const initial = await c.refresh(), identityKey = actor(initial.identity), branch = initial.repo.defaultBranch;
-  if (full && actor(c.identity) !== identityKey) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
+  if (actor(c.identity) !== identityKey) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
   const access = async () => {
     const { identity, repo } = await c.refresh();
-    if (actor(identity) !== identityKey) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
+    if (actor(identity) !== identityKey || actor(c.identity) !== identityKey) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
     if (repo.issuesEnabled === false) throw new PortalError(422, 'ISSUE_UNIT_DISABLED', '项目未开启Issue单元。');
     if (repo.issuesEnabled !== true || typeof repo.archived !== 'boolean' || !text(repo.defaultBranch, 255)) throw bad();
     if (repo.defaultBranch !== branch) throw changed();
