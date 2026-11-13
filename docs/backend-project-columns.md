@@ -1,5 +1,7 @@
 # Projects 列创建及标题/颜色编辑后端
 
+> 2026-11-13后续：[默认列显式切换](backend-project-column-default.md)已由另一个独立默认false开关补齐，单次原生POST不移动卡片。本页原标题/颜色接口仍拒绝default；下文“默认切换仍缺”仅是原切片当时范围，不作为当前完全无后端判断。
+
 > 后续补充：[独立单列sorting调整切片](backend-project-column-order.md)已交付，单独默认关闭；本页原标题/颜色接口仍不接受sorting，以下保留原切片范围，不代表当前完全没有列排序后端。
 
 本切片扩展F09，只管理原生仓库Project的列元数据；不包含列删除/排序/切换默认列、卡片绑定/移动、Project删除、新UI、数据库或额外scope。Gitea为唯一真相源。学校SSO排除，仅本地提交，不推送/合main/部署。

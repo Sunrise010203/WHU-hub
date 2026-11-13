@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 Projects默认列切换补充（待签收）
+
+- **A：** [默认列契约](backend-project-column-default.md)，`ProjectColumnDefaultResult`；GET/HEAD `/columns/default/manage`后POST `/columns/default/:columnId`仅expectedRevision/confirm/nonAtomic，200返回目标column与完整实际columns/revision。只选择已有列，不接受default:false/清空全部、不移卡；原列标题/颜色与sorting接口仍拒绝default。无新UI；已默认/旧revision409，未知503禁止自动重发/反向切回/补偿，仍获授权时人工只读核对，退出/切换身份清私有状态。门户卡片绑定仍显式columnId，不冒称新增自动放置。
+- **C：** 独立默认false依赖Projects read，不启其它写；非归档write/open Project/Projects及actor/token/grant/会话准入。原生重复/错If-Match仍204，无CAS/持久幂等/ABA或已验证的原生事务边界；管理12固定JSON GET、切换36加1POST另有身份仓库检查，无整体deadline/取消/全站并发/速率/容量保证，需独立预算。产品只观察列metadata/config，真实卡片保留夹具不等于全看板并发账本。
+- **B：** [回执](evidence/2026-11-13-project-column-default.md)含初始12红/新增旧接口拒绝default组、1042服务/93专项/原生4/真OAuth4/既有浏览器12项通过及源码/历史保全。累计43子项非完整包，列/Project删除、整列置换、卡片排序NO_GO/批量/跨仓和其余B职责仍缺；未重跑全浏览器/课程、不修饰旧main失败，不代签非作者/生产，不push/合main/部署或自动向其它聊天派任务。
+
 ## 2026-11-13 Release附件上传补充（待签收）
 
 - **A：** [上传契约](backend-release-asset-upload.md)、`ReleaseAssetUploadManagement/Result`；GET/HEAD `/assets/upload/manage`后POST `/assets/upload`，仅expectedRevision/confirm/nonAtomic/name/contentBase64。0..1MiB、规范标准base64、255 UTF8字节安全纯文本名称，201返回最小asset/sha256/revision/nonAtomic；满100/超限413，同名/旧revision409。无新UI，未知503禁止自动重发/改名重发/按同名认领/删除补偿，仍获授权时人工只读核对，退出/换身份清私有状态。

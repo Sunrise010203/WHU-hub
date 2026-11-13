@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-13当前增量：[Projects默认列显式切换](backend-project-column-default.md)已独立默认关闭交付，累计43个能力/修复子项，非完整包/全B；单次POST只变默认标记，不移动卡片。列/Project删除、整列置换、卡片排序NO_GO等仍缺。本批仅本地提交，未push/合main/部署。
+
 > 2026-11-13当前增量：[Release有界单文件上传](backend-release-asset-upload.md)已独立默认关闭交付，累计42个能力/修复子项，非完整包/全B；空文件至1MiB/双字节回读，删除/替换/大文件及新UI/非作者/生产仍缺。本批仅本地提交，未push/合main/部署。
 
 > 2026-11-13当前增量：[Release附件可逆更名](backend-release-asset-rename.md)已独立默认关闭交付，累计41个能力/修复子项，非完整包/全B；[卡片排序原生路线NO_GO](backend-project-card-order.md)不计数，仍是F09缺口。本批只本地提交，未push/合main/部署；阶段发布入口不是本批发布证明。
@@ -27,7 +29,7 @@
 | F06 PR协作 | 跨Fork读取；[个人审核人请求](backend-pr-reviewer-requests.md)、[已提交平面行评论与resolve](backend-pr-review-comments.md)、同仓未合并PR内容编辑 | [安全审核提交仍NO_GO](backend-review-draft-safety.md)，完整多行线程/suggestion、团队审核人、草稿PR/冲突、其它PR内容支持 |
 | F07 保护合并 | 独立跨Fork普通合并，[受限单规则CODEOWNERS管理](backend-codeowner-protection.md) | 完整多规则治理、可信必需检查/审核、签名信任、自动合并/队列；context名字不等于可信发布者绑定 |
 | F08 Issue | 标签/负责人/里程碑及生命周期、标题/正文、依赖/阻塞读取、锁定/置顶；[模板Markdown读取/表单摘要](backend-issue-templates.md) | 完整模板填写/校验/应用及管理、可靠依赖写入、子任务/重复/批量和高级治理；依赖读取不是DAG写入 |
-| F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md)、[当前Project卡片解绑](backend-project-card-detachment.md)、[单列sorting调整](backend-project-column-order.md) | Project/列删除、整列置换/默认切换、卡片排序（[本次原生路线NO_GO](backend-project-card-order.md)）/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
+| F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md)、[当前Project卡片解绑](backend-project-card-detachment.md)、[单列sorting调整](backend-project-column-order.md)、[默认列切换](backend-project-column-default.md) | Project/列删除、整列置换、卡片排序（[本次原生路线NO_GO](backend-project-card-order.md)）/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
 | F10 通知 | 两态Watch/本人订阅、收件箱、单条已读及[窗口覆盖](backend-notification-coverage.md) | 未读统计、完整提及/忽略/自定义偏好、可靠事件/投递与跨通道语义；不是只读收件箱阶段，也不是完整通知生命周期 |
 | F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md) | 完整主页/贡献、关系计数/他人图、活动流及私有活动过滤；不另造同义Star列表重复计数 |
 | F12 搜索导航 | 仓库/路径/语言/文件查找，[跨仓普通Issue关键词搜索](backend-issue-search.md)、[跨仓PR关键词搜索](backend-pull-search.md)；Blame worker组件 | 跨仓代码/评论搜索、定义引用、完整Blame产品接入及新搜索UI/签收；[Blame真实隔离门禁未通过](backend-blame-worker.md)，组件单测不算交付 |

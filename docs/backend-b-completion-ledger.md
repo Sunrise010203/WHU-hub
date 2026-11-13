@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：Projects默认列显式切换
+
+在`f2fb151`基线上补[独立默认列切换](backend-project-column-default.md)，冻结受测源`23869962fd396870231f62104b8846c415a858d6`。独立默认false依赖Projects read、原四scope；当前非归档write/open仓库Project/Projects单元及同actor/token/grant/本地会话。0..20完整有界列metadata、至多一个default，双预检后单次原生无正文POST/严格204空确认；完整回读只允许目标default=true/其它false，保持列标题颜色/sorting/原生顺序/config，最终授权及ID-only审计。不读全看板/不动卡片、不启其它写。
+
+新13＋原Projects80＝93专项、全服务1042、类型/构建、冻结后原生4组/真四scope双context OAuth4组、既有工作台/管理浏览器12项通过。切换/明确恢复、从none首设、讨论单元关闭、普通Issue/PR与控制Project成员/正文/refs保留、实际降级/撤权及退出均验；初始12红/后补旧接口拒绝default一项、543源指纹/1010历史证据恢复与原始报告见[回执](evidence/2026-11-13-project-column-default.md)。未重跑完整浏览器/课程，旧main12/1失败不抹去。
+
+**新增1个限定默认列能力，累计42＋1＝43个后端能力/修复子项，不是43个完整工作包。** 原生重复/错误If-Match仍204，单次请求不等于CAS/事务或原子授权隔离，无持久幂等/ABA保护；未知503不重试/切回/补偿。管理12固定JSON GET、切换36加1POST另有授权检查，C预算/非作者/生产PENDING。列/Project删除、整列置换、卡片排序NO_GO/批量/跨仓及F09高级范围、其它B职责继续保留；学校SSO排除，仅本地提交不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：Release有界单文件上传
 
 在`1a84e48`基线上补[独立附件上传后端](backend-release-asset-upload.md)，冻结源`8839dc037d2e3c17dbd5ef1a0c252e093ad8f084`。独立默认false依赖Releases及附件read，原四scope、当前非归档write/Release单元；0..1MiB规范base64输入，两轮完整预检、单次固定multipart附件POST及精确name query，新id/UUID/目录成员校验、旧metadata/Release/tag保留、双字节回读与提交内容一致、最后授权及ID-only审计。不启rename/manage/publish，不加UI/DB/依赖。

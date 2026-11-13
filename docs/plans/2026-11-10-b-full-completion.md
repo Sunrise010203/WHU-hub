@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-13最新：在42子项后补[Projects默认列切换](../backend-project-column-default.md)，累计43个能力/修复子项非完整包。冻结源2386996、1042服务/93专项及原生4/真实OAuth4/既有浏览器12项通过，[回执](../evidence/2026-11-13-project-column-default.md)。旧章节保留当时事实，当前范围见[核对表](../backend-b-current-status.md)；列/Project删除、整列置换及卡片高级范围/F09/全B未结项，本批不push/合main/部署。
+
 > 2026-11-13最新：在既有41子项后补[Release有界单文件上传](../backend-release-asset-upload.md)，累计42个能力/修复子项非完整包；冻结源8839dc0、1029服务/102专项及原生4/真实OAuth4/既有浏览器10项通过，[回执](../evidence/2026-11-13-release-asset-upload.md)。旧章节保留当时事实，当前范围见[核对表](../backend-b-current-status.md)；删除/替换/大文件及F18/全B未结项，本批不push/合main/部署。
 
 > 2026-11-13最新：在既有40子项后补[Release附件可逆更名](../backend-release-asset-rename.md)，累计41个能力/修复子项非完整包；[同列卡片排序原生路线NO_GO](../backend-project-card-order.md)无接口、不计数。冻结源8d230a4、1014服务/87专项及原生4/真实OAuth4/既有浏览器10项通过，见[回执](../evidence/2026-11-13-release-asset-rename.md)。旧矩阵/历史章节按当时范围保留，当前统一见[范围核对](../backend-b-current-status.md)，F09/F18/全B未结项。本批不push/合main/部署。

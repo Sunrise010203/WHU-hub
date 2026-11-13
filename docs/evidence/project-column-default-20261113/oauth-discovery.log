@@ -1,0 +1,5 @@
+PASS Project column default OAuth: exact four-scope nonadmin writer switches and explicitly restores default with actor-bound revision without moving cards
+PASS Project column default OAuth: discussion-disabled metadata switch and first explicit default from none work without enabling other writes
+PASS Project column default OAuth: closed archive Projects foreign Project and column downgrade and actual revocation deny default writes and private metadata
+PASS Project column default OAuth: strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no default switch UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794542222194\report.json

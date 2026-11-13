@@ -1,0 +1,39 @@
+{
+  "completed": true,
+  "phase": "strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no default switch UI",
+  "checks": [
+    "exact four-scope nonadmin writer switches and explicitly restores default with actor-bound revision without moving cards",
+    "discussion-disabled metadata switch and first explicit default from none work without enabling other writes",
+    "closed archive Projects foreign Project and column downgrade and actual revocation deny default writes and private metadata",
+    "strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no default switch UI"
+  ],
+  "evidence": {
+    "switchedAndRestored": true,
+    "noopAndStaleDenied": true,
+    "actorRevisionBound": true,
+    "cardsAndControlPreserved": true,
+    "discussionUnitsIndependent": true,
+    "firstDefaultFromNone": true,
+    "otherWritesDisabled": true,
+    "actualRevocation": true,
+    "foreignAndLifecycleGuards": true,
+    "contentConfigAndRefsPreserved": true,
+    "productDefaultWrites": 4,
+    "idOnlyAudit": true
+  },
+  "errors": [],
+  "screenshots": [
+    "project-column-default-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newDefaultUi": false,
+  "productionEnabled": false
+}
