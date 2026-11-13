@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：Projects卡片可逆解绑
+
+沿用户继续开发授权在`674abee`基线上补[当前Project卡片解绑后端](backend-project-card-detachment.md)，冻结受测源`bee8427d5bd7fa7d51c0636d8429100626e5f447`。独立默认false、依赖read、原四scope；当前非归档write/open Project、完整有界双前检及最后授权，单次原生DELETE只移除绑定，不删除Issue/PR/Project/列；回读核对其它成员、内容/config、列及其它卡片保留。未知503不补偿/重试，无CAS/持久幂等。
+
+新14＋原Projects53专项67、全服务989、类型/构建、冻结后新实例原生4组/真四scope双context OAuth4组、既有工作台/管理浏览器12项通过；530源指纹、872历史证据恢复及首次原生/OAuth失败见[回执](evidence/2026-11-13-project-card-detachment.md)。本批未重跑主浏览器全套或课程，不追溯抹去此前main12/1失败。
+
+**新增1个限定解绑能力，累计38＋1＝39个后端能力/修复子项，不是39个完整工作包。** 原生讨论单元关闭仍可DELETE，门户独立拒绝；并发/同列重绑ABA仍有窗口。管理454固定JSON GET、解绑1362加1DELETE，另有授权检查，C预算/非作者/生产PENDING。卡片排序/批量/跨仓、未分配成员、Project/列删除与F09高级功能仍缺，F09/全B未完成。学校SSO排除，仅本地提交不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：Release 附件目录与受控下载
 
 沿用户继续开发指令，在`d02ef7c`基线上补[完整有界附件目录及二进制下载后端](backend-release-assets.md)，冻结受测源`85f5f1c2e92761656a18100be486a031d0d9f51f`。独立`WEB_RELEASE_ASSETS_ENABLED=false`依赖Releases，原四scope；当前仓库read/单元及草稿write隐藏，归档可读。目录最多100，文件最多1MiB，严格UUID固定路径不使用原生URL，双目录/逐附件绑定复核；下载三轮快照夹两次字节一致性核验及最后actor/token/grant/会话复核，非原子，不提前发送前缀。

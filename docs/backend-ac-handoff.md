@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 Projects卡片解绑补充（待签收）
+
+- **A：** [独立解绑契约](backend-project-card-detachment.md)，`shared/projects.ts`的`ProjectCardDetachmentResult`。GET/HEAD `/cards/:number/detach/manage`后明确revision/confirm/nonAtomic/action=detach，POST `/detach`；number为仓库讨论编号。只移除当前Project绑定，讨论仍存在；不发columnId/globalIssueId。未知503不自动重发/重绑，保持人工只读核对；失败/退出/切身份清私有状态。无新卡片UI或作者代非作者签收。
+- **C：** 独立默认false依赖Projects read，不启placement/其它写。原生Issue/PR单元关闭仍能DELETE，必须保留门户独立守卫。无原生CAS、持久幂等或ABA保护，最坏管理454固定JSON GET、解绑1362加1DELETE加授权检查；整体deadline/取消/全站并发/速率和生产容量需独立签收，默认关闭。
+- **B：** [真实解绑回执](evidence/2026-11-13-project-card-detachment.md)，累计39个能力/修复子项不是完整工作包或全B。初次门禁控制卡片JSON期望错误和OAuth退出CSRF期望错误均保留，未删保留/授权检查。卡片排序/批量/跨仓、Project/列删除等仍由B继续承担；本批未重跑全浏览器/课程，也未修复此前main基线失败。不自动向其它聊天派任务。
+
 ## 2026-11-13 Release 附件目录/下载补充（待签收）
 
 - **A：** [附件读取契约](backend-release-assets.md)，类型`shared/release-assets.ts`。完整目录最多100，真实文件最多1MiB；下载返回强制opaque attachment及SHA256，不是URL跳转或base64。名称纯文本、草稿read成员404、失败清私有缓存、退出/身份切换清缓存。SHA仅观察摘要，不是签名；HEAD也完整读取/核验并增加原生下载计数2，不用作廉价预览/探测，不据其计数统计真实成功用户下载。无新UI。

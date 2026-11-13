@@ -1,0 +1,39 @@
+{
+  "completed": true,
+  "phase": "strict HTTP CSRF HEAD disabled placement existing375px workspace and logout retain boundaries",
+  "checks": [
+    "exact four-scope actor-bound management and nonadmin writer detach Issue preserving control membership and discussion",
+    "closed PR uses global Issue alias and leaves PR refs columns config and all other cards intact",
+    "closed archive units downgrade foreign Project and actual revocation deny product removal",
+    "strict HTTP CSRF HEAD disabled placement existing375px workspace and logout retain boundaries"
+  ],
+  "evidence": {
+    "issueDetached": true,
+    "controlMembershipPreserved": true,
+    "actorRevisionBound": true,
+    "repeatedRequestDenied": true,
+    "closedPullDetached": true,
+    "prGlobalAlias": true,
+    "otherCardsColumnsConfigPreserved": true,
+    "actualRevocation": true,
+    "unitsAndGuardsDenied": true,
+    "refsPreserved": true,
+    "productCardWrites": 2,
+    "idOnlyAudit": true
+  },
+  "errors": [],
+  "screenshots": [
+    "project-card-detachment-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newCardUi": false,
+  "productionEnabled": false
+}

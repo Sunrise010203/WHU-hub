@@ -1,0 +1,711 @@
+{
+  "completed": true,
+  "checks": [
+    "nonadmin writer removes only target Project membership with empty204; Issue content other card columns and control Project preserved; repeat and ignored If-Match recorded",
+    "PR global Issue alias and closed Issue detach without deleting discussion; wrong and foreign column/repository observations saved",
+    "closed Project archived repo and independent discussion/Projects unit behavior observed; no native CAS assumption",
+    "actual downgrade restoration and revocation deny native writes and content; owner detachment leaves refs unchanged"
+  ],
+  "observations": {
+    "deleteSchema": {
+      "tags": [
+        "repository"
+      ],
+      "summary": "Remove an issue from a project column",
+      "operationId": "repoRemoveIssueFromProjectColumn",
+      "parameters": [
+        {
+          "type": "string",
+          "description": "owner of the repo",
+          "name": "owner",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "string",
+          "description": "name of the repo",
+          "name": "repo",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "id of the project",
+          "name": "id",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "id of the column",
+          "name": "column_id",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "global id of the issue, not the repository-local index",
+          "name": "issue_id",
+          "in": "path",
+          "required": true
+        }
+      ],
+      "responses": {
+        "204": {
+          "$ref": "#/responses/empty"
+        },
+        "403": {
+          "$ref": "#/responses/forbidden"
+        },
+        "404": {
+          "$ref": "#/responses/notFound"
+        },
+        "423": {
+          "$ref": "#/responses/repoArchivedError"
+        }
+      }
+    },
+    "read": {
+      "status": 403,
+      "raw": "{\"message\":\"user should have a permission to write to a repo\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "detached": {
+      "status": 204,
+      "raw": "",
+      "data": null
+    },
+    "after": {
+      "id": 1,
+      "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/card-detachment-native/issues/1",
+      "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/issues/1",
+      "number": 1,
+      "user": {
+        "id": 1,
+        "login": "sandbox-alice",
+        "type": "User",
+        "login_name": "",
+        "source_id": 0,
+        "full_name": "",
+        "email": "sandbox-alice@example.invalid",
+        "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice",
+        "language": "",
+        "is_admin": false,
+        "last_login": "1970-01-01T08:00:00+08:00",
+        "created": "2026-11-13T10:25:34+08:00",
+        "restricted": false,
+        "active": true,
+        "prohibit_login": false,
+        "location": "",
+        "website": "",
+        "description": "",
+        "visibility": "public",
+        "followers_count": 0,
+        "following_count": 0,
+        "starred_repos_count": 0,
+        "username": "sandbox-alice"
+      },
+      "original_author": "",
+      "original_author_id": 0,
+      "title": "Detach task",
+      "body": "PRIVATE-DETACH-BODY",
+      "ref": "",
+      "assets": [],
+      "labels": [],
+      "milestone": null,
+      "projects": [
+        {
+          "id": 2,
+          "title": "Control",
+          "description": "",
+          "owner_id": 0,
+          "repo_id": 1,
+          "creator": {
+            "id": 1,
+            "login": "sandbox-alice",
+            "type": "User",
+            "login_name": "",
+            "source_id": 0,
+            "full_name": "",
+            "email": "sandbox-alice@example.invalid",
+            "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice",
+            "language": "",
+            "is_admin": false,
+            "last_login": "1970-01-01T08:00:00+08:00",
+            "created": "2026-11-13T10:25:34+08:00",
+            "restricted": false,
+            "active": true,
+            "prohibit_login": false,
+            "location": "",
+            "website": "",
+            "description": "",
+            "visibility": "public",
+            "followers_count": 0,
+            "following_count": 0,
+            "starred_repos_count": 0,
+            "username": "sandbox-alice"
+          },
+          "creator_id": 1,
+          "state": "open",
+          "is_closed": false,
+          "template_type": "basic_kanban",
+          "card_type": "text_only",
+          "type": "repository",
+          "num_open_issues": 0,
+          "num_closed_issues": 0,
+          "num_issues": 0,
+          "created_at": "2026-11-13T10:25:47+08:00",
+          "updated_at": "2026-11-13T10:25:47+08:00",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/projects/2"
+        }
+      ],
+      "assignee": null,
+      "assignees": null,
+      "state": "open",
+      "is_locked": false,
+      "comments": 0,
+      "created_at": "2026-11-13T10:25:47+08:00",
+      "updated_at": "2026-11-13T10:25:47+08:00",
+      "closed_at": null,
+      "due_date": null,
+      "time_estimate": 0,
+      "pull_request": null,
+      "repository": {
+        "id": 1,
+        "name": "card-detachment-native",
+        "owner": "sandbox-alice",
+        "full_name": "sandbox-alice/card-detachment-native"
+      },
+      "pin_order": 0,
+      "content_version": 0
+    },
+    "controlBefore": [
+      {
+        "id": 1,
+        "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/card-detachment-native/issues/1",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/issues/1",
+        "number": 1,
+        "user": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-13T10:25:34+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "original_author": "",
+        "original_author_id": 0,
+        "title": "Detach task",
+        "body": "PRIVATE-DETACH-BODY",
+        "ref": "",
+        "assets": [],
+        "labels": [],
+        "milestone": null,
+        "projects": [
+          {
+            "id": 1,
+            "title": "Target",
+            "description": "",
+            "owner_id": 0,
+            "repo_id": 1,
+            "creator": {
+              "id": 1,
+              "login": "sandbox-alice",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "sandbox-alice@example.invalid",
+              "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+              "html_url": "http://127.0.0.1:4580/sandbox-alice",
+              "language": "",
+              "is_admin": false,
+              "last_login": "1970-01-01T08:00:00+08:00",
+              "created": "2026-11-13T10:25:34+08:00",
+              "restricted": false,
+              "active": true,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-alice"
+            },
+            "creator_id": 1,
+            "state": "open",
+            "is_closed": false,
+            "template_type": "basic_kanban",
+            "card_type": "text_only",
+            "type": "repository",
+            "num_open_issues": 0,
+            "num_closed_issues": 0,
+            "num_issues": 0,
+            "created_at": "2026-11-13T10:25:47+08:00",
+            "updated_at": "2026-11-13T10:25:47+08:00",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/projects/1"
+          },
+          {
+            "id": 2,
+            "title": "Control",
+            "description": "",
+            "owner_id": 0,
+            "repo_id": 1,
+            "creator": {
+              "id": 1,
+              "login": "sandbox-alice",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "sandbox-alice@example.invalid",
+              "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+              "html_url": "http://127.0.0.1:4580/sandbox-alice",
+              "language": "",
+              "is_admin": false,
+              "last_login": "1970-01-01T08:00:00+08:00",
+              "created": "2026-11-13T10:25:34+08:00",
+              "restricted": false,
+              "active": true,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-alice"
+            },
+            "creator_id": 1,
+            "state": "open",
+            "is_closed": false,
+            "template_type": "basic_kanban",
+            "card_type": "text_only",
+            "type": "repository",
+            "num_open_issues": 0,
+            "num_closed_issues": 0,
+            "num_issues": 0,
+            "created_at": "2026-11-13T10:25:47+08:00",
+            "updated_at": "2026-11-13T10:25:47+08:00",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/projects/2"
+          }
+        ],
+        "assignee": null,
+        "assignees": null,
+        "state": "open",
+        "is_locked": false,
+        "comments": 0,
+        "created_at": "2026-11-13T10:25:47+08:00",
+        "updated_at": "2026-11-13T10:25:47+08:00",
+        "closed_at": null,
+        "due_date": null,
+        "time_estimate": 0,
+        "pull_request": null,
+        "repository": {
+          "id": 1,
+          "name": "card-detachment-native",
+          "owner": "sandbox-alice",
+          "full_name": "sandbox-alice/card-detachment-native"
+        },
+        "pin_order": 0,
+        "content_version": 0
+      }
+    ],
+    "controlAfter": [
+      {
+        "id": 1,
+        "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/card-detachment-native/issues/1",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/issues/1",
+        "number": 1,
+        "user": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-13T10:25:34+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "original_author": "",
+        "original_author_id": 0,
+        "title": "Detach task",
+        "body": "PRIVATE-DETACH-BODY",
+        "ref": "",
+        "assets": [],
+        "labels": [],
+        "milestone": null,
+        "projects": [
+          {
+            "id": 2,
+            "title": "Control",
+            "description": "",
+            "owner_id": 0,
+            "repo_id": 1,
+            "creator": {
+              "id": 1,
+              "login": "sandbox-alice",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "sandbox-alice@example.invalid",
+              "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+              "html_url": "http://127.0.0.1:4580/sandbox-alice",
+              "language": "",
+              "is_admin": false,
+              "last_login": "1970-01-01T08:00:00+08:00",
+              "created": "2026-11-13T10:25:34+08:00",
+              "restricted": false,
+              "active": true,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-alice"
+            },
+            "creator_id": 1,
+            "state": "open",
+            "is_closed": false,
+            "template_type": "basic_kanban",
+            "card_type": "text_only",
+            "type": "repository",
+            "num_open_issues": 0,
+            "num_closed_issues": 0,
+            "num_issues": 0,
+            "created_at": "2026-11-13T10:25:47+08:00",
+            "updated_at": "2026-11-13T10:25:47+08:00",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/projects/2"
+          }
+        ],
+        "assignee": null,
+        "assignees": null,
+        "state": "open",
+        "is_locked": false,
+        "comments": 0,
+        "created_at": "2026-11-13T10:25:47+08:00",
+        "updated_at": "2026-11-13T10:25:47+08:00",
+        "closed_at": null,
+        "due_date": null,
+        "time_estimate": 0,
+        "pull_request": null,
+        "repository": {
+          "id": 1,
+          "name": "card-detachment-native",
+          "owner": "sandbox-alice",
+          "full_name": "sandbox-alice/card-detachment-native"
+        },
+        "pin_order": 0,
+        "content_version": 0
+      }
+    ],
+    "repeated": {
+      "status": 404,
+      "raw": "{\"message\":\"issue 1 is not in column 1\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "issue 1 is not in column 1",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "wrongColumn": {
+      "status": 404,
+      "raw": "{\"message\":\"issue 1 is not in column 2\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "issue 1 is not in column 2",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "afterWrongColumn": {
+      "id": 1,
+      "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/card-detachment-native/issues/1",
+      "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/issues/1",
+      "number": 1,
+      "user": {
+        "id": 1,
+        "login": "sandbox-alice",
+        "type": "User",
+        "login_name": "",
+        "source_id": 0,
+        "full_name": "",
+        "email": "sandbox-alice@example.invalid",
+        "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice",
+        "language": "",
+        "is_admin": false,
+        "last_login": "1970-01-01T08:00:00+08:00",
+        "created": "2026-11-13T10:25:34+08:00",
+        "restricted": false,
+        "active": true,
+        "prohibit_login": false,
+        "location": "",
+        "website": "",
+        "description": "",
+        "visibility": "public",
+        "followers_count": 0,
+        "following_count": 0,
+        "starred_repos_count": 0,
+        "username": "sandbox-alice"
+      },
+      "original_author": "",
+      "original_author_id": 0,
+      "title": "Detach task",
+      "body": "PRIVATE-DETACH-BODY",
+      "ref": "",
+      "assets": [],
+      "labels": [],
+      "milestone": null,
+      "projects": [
+        {
+          "id": 1,
+          "title": "Target",
+          "description": "",
+          "owner_id": 0,
+          "repo_id": 1,
+          "creator": {
+            "id": 1,
+            "login": "sandbox-alice",
+            "type": "User",
+            "login_name": "",
+            "source_id": 0,
+            "full_name": "",
+            "email": "sandbox-alice@example.invalid",
+            "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice",
+            "language": "",
+            "is_admin": false,
+            "last_login": "1970-01-01T08:00:00+08:00",
+            "created": "2026-11-13T10:25:34+08:00",
+            "restricted": false,
+            "active": true,
+            "prohibit_login": false,
+            "location": "",
+            "website": "",
+            "description": "",
+            "visibility": "public",
+            "followers_count": 0,
+            "following_count": 0,
+            "starred_repos_count": 0,
+            "username": "sandbox-alice"
+          },
+          "creator_id": 1,
+          "state": "open",
+          "is_closed": false,
+          "template_type": "basic_kanban",
+          "card_type": "text_only",
+          "type": "repository",
+          "num_open_issues": 0,
+          "num_closed_issues": 0,
+          "num_issues": 0,
+          "created_at": "2026-11-13T10:25:47+08:00",
+          "updated_at": "2026-11-13T10:25:47+08:00",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/projects/1"
+        },
+        {
+          "id": 2,
+          "title": "Control",
+          "description": "",
+          "owner_id": 0,
+          "repo_id": 1,
+          "creator": {
+            "id": 1,
+            "login": "sandbox-alice",
+            "type": "User",
+            "login_name": "",
+            "source_id": 0,
+            "full_name": "",
+            "email": "sandbox-alice@example.invalid",
+            "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice",
+            "language": "",
+            "is_admin": false,
+            "last_login": "1970-01-01T08:00:00+08:00",
+            "created": "2026-11-13T10:25:34+08:00",
+            "restricted": false,
+            "active": true,
+            "prohibit_login": false,
+            "location": "",
+            "website": "",
+            "description": "",
+            "visibility": "public",
+            "followers_count": 0,
+            "following_count": 0,
+            "starred_repos_count": 0,
+            "username": "sandbox-alice"
+          },
+          "creator_id": 1,
+          "state": "open",
+          "is_closed": false,
+          "template_type": "basic_kanban",
+          "card_type": "text_only",
+          "type": "repository",
+          "num_open_issues": 0,
+          "num_closed_issues": 0,
+          "num_issues": 0,
+          "created_at": "2026-11-13T10:25:47+08:00",
+          "updated_at": "2026-11-13T10:25:47+08:00",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/card-detachment-native/projects/2"
+        }
+      ],
+      "assignee": null,
+      "assignees": null,
+      "state": "open",
+      "is_locked": false,
+      "comments": 0,
+      "created_at": "2026-11-13T10:25:47+08:00",
+      "updated_at": "2026-11-13T10:25:47+08:00",
+      "closed_at": null,
+      "due_date": null,
+      "time_estimate": 0,
+      "pull_request": null,
+      "repository": {
+        "id": 1,
+        "name": "card-detachment-native",
+        "owner": "sandbox-alice",
+        "full_name": "sandbox-alice/card-detachment-native"
+      },
+      "pin_order": 0,
+      "content_version": 0
+    },
+    "foreignColumn": {
+      "status": 404,
+      "raw": "{\"message\":\"project column does not exist [id: 5]\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "project column does not exist [id: 5]",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "foreignIssue": {
+      "status": 404,
+      "raw": "{\"message\":\"issue does not exist [id: 3, repo_id: 1, index: 0]\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "issue does not exist [id: 3, repo_id: 1, index: 0]",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "pullAlias": {
+      "pullId": 1,
+      "issueId": 4,
+      "number": 3
+    },
+    "pull": {
+      "status": 204,
+      "raw": "",
+      "data": null
+    },
+    "closedIssue": {
+      "status": 204,
+      "raw": "",
+      "data": null
+    },
+    "closedProject": {
+      "status": 403,
+      "raw": "{\"message\":\"project is closed\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "project is closed",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "archived": {
+      "status": 423,
+      "raw": "{\"message\":\"repo is archived\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "repo is archived",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "has_issues": {
+      "status": 204,
+      "raw": "",
+      "data": null
+    },
+    "has_pull_requests": {
+      "status": 204,
+      "raw": "",
+      "data": null
+    },
+    "projectsDisabled": {
+      "status": 403,
+      "raw": "{\"message\":\"user should have specific read permission or be a repo admin or a site admin\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "user should have specific read permission or be a repo admin or a site admin",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "downgraded": {
+      "status": 403,
+      "raw": "{\"message\":\"user should have a permission to write to a repo\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "revokedRead": {
+      "status": 404,
+      "raw": "{\"message\":\"not found\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "revokedWrite": {
+      "status": 404,
+      "raw": "{\"message\":\"not found\",\"url\":\"http://127.0.0.1:4580/api/swagger\"}",
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "refsPreserved": true
+  },
+  "realOAuth": false,
+  "scope": "NATIVE_ONLY"
+}
