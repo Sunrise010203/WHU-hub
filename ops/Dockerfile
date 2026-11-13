@@ -11,7 +11,7 @@ COPY shared ./shared
 COPY server ./server
 COPY scripts ./scripts
 COPY tests ./tests
-COPY ops/agent-verifier.ts ./ops/agent-verifier.ts
+COPY ops/agent-verifier.ts ops/runtime-policy.ts ./ops/
 COPY playwright.config.ts playwright.live.config.ts ./
 RUN npm run build
 
@@ -23,6 +23,7 @@ COPY --from=build --chown=1000:1000 /app/dist ./dist
 COPY --from=build --chown=1000:1000 /app/server ./server
 COPY --from=build --chown=1000:1000 /app/shared ./shared
 COPY --from=build --chown=1000:1000 /app/scripts ./scripts
+COPY --from=build --chown=1000:1000 /app/ops ./ops
 COPY --from=build --chown=1000:1000 /app/package.json ./package.json
 USER 1000:1000
 EXPOSE 4181

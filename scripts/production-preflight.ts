@@ -1,19 +1,22 @@
-import { isAbsolute, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from '../server/app';
 import { loadAiConfig } from '../server/ai';
 import { loadAgentConfig } from '../server/agent-routes';
 import { loadPagesConfig } from '../server/pages';
+import { databaseInventory, persistentFile, validateFeaturePolicy } from '../ops/runtime-policy';
+import { gitAppendConfig } from '../server/git-append';
 
 export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name: string; ok: boolean }[] } {
   const checks: { name: string; ok: boolean }[] = [];
   const check = (name: string, test: () => boolean) => { let ok = false; try { ok = test(); } catch { /* never echo configuration values or thrown errors */ } checks.push({ name, ok }); };
-  const persistent = (path: string | undefined) => !!path && isAbsolute(path) && (() => { const p = relative('/data', path); return !!p && p !== '..' && !p.startsWith(`..${sep}`) && !isAbsolute(p); })();
+  const persistent = (path: string | undefined) => !!persistentFile(path);
   check('Production Gitea mode and explicit HTTPS origins/OAuth configuration', () => env.NODE_ENV === 'production' && env.MODE === 'gitea' && loadConfig(env).production && (env.GITEA_CLIENT_SECRET || '').length >= 24);
   check('Portal security database stored under dedicated /data mount', () => persistent(env.SECURITY_DB_PATH));
   check('Campus snapshots and static releases stored under dedicated /data mount', () => persistent(env.CAMPUS_DB_PATH) && env.CAMPUS_DB_PATH !== env.SECURITY_DB_PATH && env.CAMPUS_DB_PATH !== env.AGENT_DB_PATH);
+  check('All feature values and read/write dependencies reviewed', () => { validateFeaturePolicy(env); gitAppendConfig(env); return true; });
+  check('All configured databases including disabled retained journals are persistent and distinct', () => { databaseInventory(env); return true; });
   check('Optional static hosting uses an isolated HTTPS origin', () => { loadPagesConfig(env, loadConfig(env).portalOrigin, true); return true; });
-  check('Optional Pages reader token is independent and well-formed', () => !env.PAGES_READ_TOKEN || !!env.PAGES_ORIGIN && env.PAGES_READ_TOKEN.length >= 20 && env.PAGES_READ_TOKEN.length <= 4096 && !/\s/.test(env.PAGES_READ_TOKEN) && ![env.GITEA_CLIENT_SECRET, env.AI_API_KEY, env.METRICS_TOKEN, env.AUTOMATION_TOKEN].includes(env.PAGES_READ_TOKEN));
+  check('Public Pages requires a separate well-formed reader token', () => !env.PAGES_ORIGIN && !env.PAGES_READ_TOKEN || !!env.PAGES_ORIGIN && !!env.PAGES_READ_TOKEN && env.PAGES_READ_TOKEN.length >= 20 && env.PAGES_READ_TOKEN.length <= 4096 && !/\s/.test(env.PAGES_READ_TOKEN) && ![env.GITEA_CLIENT_SECRET, env.AI_API_KEY, env.METRICS_TOKEN, env.AUTOMATION_TOKEN, env.AGENT_VERIFIER_TOKEN, env.AUTOMATION_WEBHOOK_SECRET].includes(env.PAGES_READ_TOKEN));
   check('Independent 32+ character metrics token', () => (env.METRICS_TOKEN || '').length >= 32 && env.METRICS_TOKEN !== env.GITEA_CLIENT_SECRET && env.METRICS_TOKEN !== env.AI_API_KEY);
   check('Explicit maintenance setting', () => ['true', 'false'].includes(env.MAINTENANCE_MODE || ''));
   check('Valid optional AI configuration', () => { loadAiConfig(env); return true; });

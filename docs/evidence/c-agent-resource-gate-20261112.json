@@ -1,0 +1,35 @@
+{
+  "ok": false,
+  "checks": [
+    {
+      "name": "Evidence schema",
+      "ok": true
+    },
+    {
+      "name": "Operator confirms isolated Linux VM available",
+      "ok": false
+    },
+    {
+      "name": "Restart observation and recovery",
+      "ok": false
+    },
+    {
+      "name": "Immutable image and SBOM identities",
+      "ok": false
+    },
+    {
+      "name": "Independent supply-chain and license disposition",
+      "ok": false
+    },
+    {
+      "name": "Real fault cleanup, network isolation and supervision",
+      "ok": false
+    },
+    {
+      "name": "Separate model/data authorization and monetary hard limit",
+      "ok": false
+    }
+  ],
+  "basis": "Operator-supplied record; inspect referenced real evidence separately",
+  "enablementPerformed": false
+}

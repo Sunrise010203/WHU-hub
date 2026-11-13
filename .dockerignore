@@ -21,3 +21,4 @@
 !ops/
 !ops/Dockerfile
 !ops/agent-verifier.ts
+!ops/runtime-policy.ts
