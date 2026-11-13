@@ -21,6 +21,16 @@ export function socialRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoA
   });
   const counts = metadataFlag(options.env, 'WEB_SOCIAL_COUNTS_ENABLED');
   if (counts && !flags.lists) throw Error('WEB_SOCIAL_COUNTS_ENABLED requires WEB_SOCIAL_LISTS_ENABLED=true');
+  const publicCounts = metadataFlag(options.env, 'WEB_SOCIAL_PUBLIC_COUNTS_ENABLED');
+  if (publicCounts && (!publicLists || !counts)) throw Error('WEB_SOCIAL_PUBLIC_COUNTS_ENABLED requires WEB_SOCIAL_PUBLIC_LISTS_ENABLED=true and WEB_SOCIAL_COUNTS_ENABLED=true');
+  app.get('/api/portal/v1/social/users/:login/counts', async r => {
+    await options.current(r);
+    if (!publicCounts) throw new PortalError(503, 'PUBLIC_SOCIAL_COUNTS_DISABLED', '当前环境未开放他人公开关系计数。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_SOCIAL', '演示环境不模拟真实公开关系计数。');
+    socialObject(r.query, []); const login = socialLogin((r.params as { login: string }).login);
+    if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw socialInvalid();
+    return socialCounts(adapter, () => options.current(r), login);
+  });
   app.get('/api/portal/v1/social/counts', async r => {
     await options.current(r);
     if (!counts) throw new PortalError(503, 'SOCIAL_COUNTS_DISABLED', '当前环境未开放本人公开关系计数。');
