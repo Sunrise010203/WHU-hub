@@ -1,5 +1,7 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-13集中发布：[本次A/C入口](b-milestone-ac-handoff-20261113.md)，PR #13，累计43项；完整合并回归服务1052/浏览器274/课程Pages7通过。代码合main不代替以下非作者、UI或生产签收，新功能仍默认关闭。
+
 ## 2026-11-13 Projects默认列切换补充（待签收）
 
 - **A：** [默认列契约](backend-project-column-default.md)，`ProjectColumnDefaultResult`；GET/HEAD `/columns/default/manage`后POST `/columns/default/:columnId`仅expectedRevision/confirm/nonAtomic，200返回目标column与完整实际columns/revision。只选择已有列，不接受default:false/清空全部、不移卡；原列标题/颜色与sorting接口仍拒绝default。无新UI；已默认/旧revision409，未知503禁止自动重发/反向切回/补偿，仍获授权时人工只读核对，退出/切换身份清私有状态。门户卡片绑定仍显式columnId，不冒称新增自动放置。

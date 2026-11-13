@@ -1,0 +1,53 @@
+fatal: path 'docs/evidence/b-milestone-main-20261113/git-bytes-initial.log' exists on disk, but not in the index
+node:internal/errors:999
+  const err = new Error(message);
+              ^
+
+Error: Command failed: git show :docs/evidence/b-milestone-main-20261113/git-bytes-initial.log
+fatal: path 'docs/evidence/b-milestone-main-20261113/git-bytes-initial.log' exists on disk, but not in the index
+
+    at genericNodeError (node:internal/errors:999:15)
+    at wrappedFn (node:internal/errors:544:14)
+    at checkExecSyncError (node:child_process:943:11)
+    at execFileSync (node:child_process:979:15)
+    at file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/milestone-main-20261113/git-bytes-initial.mjs:5:155
+    at Array.map (<anonymous>)
+    at file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/milestone-main-20261113/git-bytes-initial.mjs:5:52
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(113) [Uint8Array] [
+      102,  97, 116,  97, 108,  58,  32, 112,  97, 116, 104,  32,
+       39, 100, 111,  99, 115,  47, 101, 118, 105, 100, 101, 110,
+       99, 101,  47,  98,  45, 109, 105, 108, 101, 115, 116, 111,
+      110, 101,  45, 109,  97, 105, 110,  45,  50,  48,  50,  54,
+       49,  49,  49,  51,  47, 103, 105, 116,  45,  98, 121, 116,
+      101, 115,  45, 105, 110, 105, 116, 105,  97, 108,  46, 108,
+      111, 103,  39,  32, 101, 120, 105, 115, 116, 115,  32, 111,
+      110,  32, 100, 105, 115, 107,  44,  32,  98, 117, 116,  32,
+      110, 111, 116,  32,
+      ... 13 more items
+    ]
+  ],
+  pid: 35380,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(113) [Uint8Array] [
+    102,  97, 116,  97, 108,  58,  32, 112,  97, 116, 104,  32,
+     39, 100, 111,  99, 115,  47, 101, 118, 105, 100, 101, 110,
+     99, 101,  47,  98,  45, 109, 105, 108, 101, 115, 116, 111,
+    110, 101,  45, 109,  97, 105, 110,  45,  50,  48,  50,  54,
+     49,  49,  49,  51,  47, 103, 105, 116,  45,  98, 121, 116,
+    101, 115,  45, 105, 110, 105, 116, 105,  97, 108,  46, 108,
+    111, 103,  39,  32, 101, 120, 105, 115, 116, 115,  32, 111,
+    110,  32, 100, 105, 115, 107,  44,  32,  98, 117, 116,  32,
+    110, 111, 116,  32,
+    ... 13 more items
+  ]
+}
+
+Node.js v26.10.0

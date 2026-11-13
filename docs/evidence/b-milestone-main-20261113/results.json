@@ -1,0 +1,22 @@
+[
+  {
+    "step": "service",
+    "exitCode": 0
+  },
+  {
+    "step": "build",
+    "exitCode": 0
+  },
+  {
+    "step": "audit",
+    "exitCode": 0
+  },
+  {
+    "step": "browser",
+    "exitCode": 0
+  },
+  {
+    "step": "campus",
+    "exitCode": 0
+  }
+]
