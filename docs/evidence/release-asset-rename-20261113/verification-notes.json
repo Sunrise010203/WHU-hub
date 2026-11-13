@@ -1,0 +1,144 @@
+{
+  "baseline": "d8037a0",
+  "testedSourceCommit": "8d230a4e5829a7184dbb692c2ce42840784a2da0",
+  "completedOn": "2026-11-13",
+  "sourceFiles": 537,
+  "specialized": {
+    "new": 12,
+    "oldRelease": 75,
+    "total": 87,
+    "pass": 87,
+    "initialRed": {
+      "tests": 12,
+      "fail": 12
+    },
+    "firstGreenAttempt": {
+      "tests": 87,
+      "pass": 86,
+      "fail": 1,
+      "reason": "success fixture peer had same original name; restore correctly409; peer made distinct, exact conflict test preserved"
+    },
+    "laterForeignAssertion": {
+      "file": "foreign-red.log",
+      "pass": 12,
+      "fail": 0,
+      "note": "name says red but added absence assertion already passed; not claimed as a red reproduction"
+    }
+  },
+  "service": {
+    "tests": 1014,
+    "pass": 1014,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "types": "PASS",
+  "build": "PASS",
+  "native": {
+    "instance": "phase2-isolated-1794539495919",
+    "groups": 4
+  },
+  "oauth": {
+    "instance": "phase2-isolated-1794539514012",
+    "groups": 4,
+    "exactScopes": [
+      "write:user",
+      "write:repository",
+      "write:issue",
+      "read:organization"
+    ],
+    "productRenameWrites": 4,
+    "auditedRenameWrites": 4,
+    "additionalByteVerificationReads": 2
+  },
+  "cardOrder": {
+    "instance": "phase2-isolated-1794539474839",
+    "groups": 4,
+    "verdict": "NO_GO",
+    "productImplemented": false,
+    "capabilitiesAdded": 0,
+    "rankNotObservable": true,
+    "repeatedEqualAndMinimumDoNotGuaranteeFirst": true
+  },
+  "browser": {
+    "scope": "existing Release organization and archive demo/mock, not new rename UI",
+    "startTime": "2026-11-13T03:12:06.110Z",
+    "duration": 30551.739999999998,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "previousMainBaseline": "252 pass/12 fail and campus6 pass/1 fail; not fixed or claimed rerun here",
+  "uiTestsHarnessDependencyDefinitionsChanged": false,
+  "capabilityCount": {
+    "before": 40,
+    "added": 1,
+    "after": 41,
+    "unit": "backend capability/fix subitems, not whole packages"
+  },
+  "discovery": {
+    "firstNativeFailed": "expected archive423 but native allowed201; portal independently rejects409, no CAS/atomic archive isolation",
+    "firstOAuthPassed": true,
+    "nativeArchiveAllowsWrite": true,
+    "nativeWrongIfMatch": 201,
+    "nativeCAS": false,
+    "duplicateNameNativeAllowed": true,
+    "productRenameReadsBytes": false
+  },
+  "historyEvidenceRestore": {
+    "matched": true,
+    "files": 936
+  },
+  "environment": {
+    "checkedAt": "2026-11-13T11:13:12.6632593+08:00",
+    "ports": [
+      4180,
+      4191,
+      4192,
+      4480,
+      4482,
+      4580,
+      4606,
+      4498,
+      8092
+    ],
+    "listeners": [],
+    "testListenersClosed": true,
+    "originalDocuments": [
+      {
+        "path": "E:\\WHU-hub\\repository\\docs\\plans\\2026-11-09-autonomous-agent-convergence.md",
+        "sha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+        "previousSha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+        "unchanged": true,
+        "lastWrite": "2026-11-09T19:03:55.5888317+08:00",
+        "mtimeUnchanged": true
+      },
+      {
+        "path": "E:\\WHU-hub\\repository\\docs\\project-progress-and-ac-handoff-20261111.md",
+        "sha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+        "previousSha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+        "unchanged": true,
+        "lastWrite": "2026-11-11T12:38:04.0065844+08:00",
+        "mtimeUnchanged": true
+      }
+    ],
+    "originalDocumentsUnchanged": true,
+    "currentNodeModulesTarget": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\multi-batch-20261111\\dependency-runtime\\node_modules",
+    "originalStaticVersion": "10.1.10",
+    "currentStaticVersion": "10.1.10",
+    "dependenciesUnchanged": true,
+    "currentDependenciesUnchanged": true,
+    "externalSharedVersionChanged": false,
+    "previousExternalStaticVersion": "10.1.10",
+    "externalStaticPackageLastWrite": "2026-11-13T08:21:55.5870230+08:00",
+    "note": "Read-only comparison with the previous Project-column-order batch, which already recorded the external shared install at static10.1.10. Local junction/current static version and external package version are checked separately; no installation, restoration or service termination."
+  },
+  "newUi": false,
+  "nonAuthor": "PENDING",
+  "productionEnabled": false,
+  "pushed": false,
+  "merged": false
+}

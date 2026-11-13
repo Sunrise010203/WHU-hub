@@ -1,0 +1,5 @@
+PASS Release asset rename OAuth: exact four-scope nonadmin writer renames and restores published and draft attachment names with actor-bound revisions
+PASS Release asset rename OAuth: complete21 directory UUID metadata exact nonUTF8 bytes Release fields and refs preserved without opening other writes
+PASS Release asset rename OAuth: independent archive and Release unit guards foreign bindings downgrade and actual revocation deny writes and private management
+PASS Release asset rename OAuth: strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no rename UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794539514012\report.json

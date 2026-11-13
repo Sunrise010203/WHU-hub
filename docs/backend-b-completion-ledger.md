@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：Release附件可逆重命名；卡片排序NO_GO
+
+在`d8037a0`基线上补[独立附件重命名](backend-release-asset-rename.md)，冻结受测源`8d230a4e5829a7184dbb692c2ce42840784a2da0`。独立默认false依赖Releases及附件read、原四scope；当前非归档write/Release单元，双预检及最后授权，单次PATCH仅name、严格原生201确认；回读仅目标name变化并写ID-only审计。管理不读取文件字节，不启其它写、无新UI/DB/依赖。
+
+新12＋原Release75专项87、全服务1014、类型/构建、冻结后新实例原生4组/真四scope双context OAuth4组、既有Release/组织/归档浏览器10项通过。published/draft更名及恢复、21附件/UUID/非UTF8字节/Release/refs保留，实际降级/撤权及退出均验；537源指纹/936历史证据SHA恢复，初始红测/成功测试夹具同名冲突失败及原生archive错误预期失败全部保留，见[回执](evidence/2026-11-13-release-asset-rename.md)。未重跑全浏览器/课程，旧main12/1失败不抹去。
+
+**新增1个限定附件更名能力，累计40＋1＝41个后端能力/修复子项，不是41个完整工作包。** [卡片排序原生路线NO_GO](backend-project-card-order.md)，列表无rank且重复相同/极小值不能保证置顶，无产品接口、不计数。原生归档竟允许附件PATCH、If-Match/重复名无约束；门户独立拒绝但非CAS，晚期归档/并发窗口仍在。未知503不补偿/重试，无持久幂等。管理220固定GET、写330加1PATCH及授权检查，C预算/非作者/生产PENDING。上传/删除/替换、大文件/签名及其余F09/F18/全B范围保留；学校SSO排除，仅本地提交不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：Projects单列排序值调整
 
 在`79c5d07`基线上补[独立单列sorting后端](backend-project-column-order.md)，冻结受测源`30b50432c90f71306167d610ea596f80b7ed6dc2`。独立默认false依赖read、原四scope；当前非归档write/open Project及完整有界元数据快照，两次预检后单次PATCH仅sorting整数[-128,127]。回读核对目标其它字段/默认、其它列metadata/相对顺序及Project配置，最终授权与ID-only审计；不读全看板、不启其它写。

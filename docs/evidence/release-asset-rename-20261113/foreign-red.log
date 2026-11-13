@@ -1,0 +1,20 @@
+✔ rename is strictly default-off depends on Release assets read and does not open Release manage publish or other asset writes (315.2871ms)
+✔ minimal private actor-bound management and empty HEAD never disclose UUID URL body author counters or read bytes (21.1759ms)
+✔ nonadmin writer renames published and draft assets preserving UUID bytes metadata other attachments Release and tag (69.0096ms)
+✔ strict IDs HTTP fields confirmations UTF8 safe names and byte limits reject before dispatch (27.7701ms)
+✔ current write nonarchive explicit Release unit and draft rules gate every rename observation (59.6328ms)
+✔ complete100 attachment snapshot is supported and malformed duplicate foreign metadata or overflow cannot trigger write (144.1494ms)
+✔ stale revisions absent bound IDs no-op and exact duplicate target names refuse dispatch (33.7276ms)
+✔ late predispatch asset Release permissions unit actor and logout changes stop writes (99.2359ms)
+✔ every dispatched native status timeout or unbound malformed acknowledgement is unknown503 and never retried (214.1105ms)
+✔ applied rename with changed UUID size peers or Release config read fault logout or revoked permission stays uncertain without compensation (166.857ms)
+✔ exact token grant profile and audit changes remain bound before dispatch and unknown after dispatch (85.2495ms)
+✔ Origin CSRF anonymous maintenance and GET HEAD transfer markers retain global guard behavior (27.0404ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2014.3693

@@ -1,0 +1,115 @@
+✔ rename is strictly default-off depends on Release assets read and does not open Release manage publish or other asset writes (726.0605ms)
+✔ minimal private actor-bound management and empty HEAD never disclose UUID URL body author counters or read bytes (51.6415ms)
+✖ nonadmin writer renames published and draft assets preserving UUID bytes metadata other attachments Release and tag (91.5016ms)
+✔ strict IDs HTTP fields confirmations UTF8 safe names and byte limits reject before dispatch (76.2354ms)
+✔ current write nonarchive explicit Release unit and draft rules gate every rename observation (204.3882ms)
+✔ complete100 attachment snapshot is supported and malformed duplicate foreign metadata or overflow cannot trigger write (410.7522ms)
+✔ stale revisions absent bound IDs no-op and exact duplicate target names refuse dispatch (72.4607ms)
+✔ late predispatch asset Release permissions unit actor and logout changes stop writes (226.2539ms)
+✔ every dispatched native status timeout or unbound malformed acknowledgement is unknown503 and never retried (526.3713ms)
+✔ applied rename with changed UUID size peers or Release config read fault logout or revoked permission stays uncertain without compensation (411.8836ms)
+✔ exact token grant profile and audit changes remain bound before dispatch and unknown after dispatch (186.3224ms)
+✔ Origin CSRF anonymous maintenance and GET HEAD transfer markers retain global guard behavior (48.414ms)
+✔ Release assets default off with strict dependency and no product writes (705.3893ms)
+✔ Release assets list minimal metadata and return exact opaque bytes with safe headers and digest (59.3652ms)
+✔ Release assets strict HTTP IDs query body range conditional and anonymous requests fail closed (82.7545ms)
+✔ Release assets read a complete bounded native list and reject overflow duplicate and invalid JSON (330.9754ms)
+✔ Release assets reject malformed metadata and unsafe filenames and enforce current ID binding (319.5691ms)
+✔ Release assets read-only and archive allowed, draft hidden and current Release unit required (51.6741ms)
+✔ Release assets reject oversized truncated inconsistent or partial bytes and do not follow native URLs (221.2966ms)
+✔ Release assets upstream errors and redirects never become empty or partial downloads (383.0683ms)
+✔ Release assets changes to directory release current attachment and final repository discard results (193.8622ms)
+✔ Release assets exact token and supported grant changes invalidate late downloads (96.9469ms)
+✔ Release assets native unpaginated21-item list must not be treated as an oversized20-item page (47.4001ms)
+✔ Release flag defaults false and rejects all nonliteral values (1.4243ms)
+✔ Release management defaults off independently; dependency and literal flags are startup validated (683.0927ms)
+✔ management snapshot binds Release/tag/assets without exposing asset URLs; writer edits only three fields (70.7968ms)
+✔ management rejects unknown/unsafe/omitted fields, stale revision and missing explicit confirmations before dispatch (72.5162ms)
+✔ management refuses changed assets, exact tag object, permissions, actor, archive and disabled unit (42.8588ms)
+✔ management second precheck catches concurrent asset edits and identity changes without a write (49.7947ms)
+✔ management delete confirms Release absence and exact tag preservation, never sends ref or asset requests (48.5597ms)
+✔ management post-dispatch network/status/readback/auth/tag failures remain uncertain with single dispatch (347.4696ms)
+✔ delete does not treat authorization loss as proof of absence or retry on uncertain result (175.5893ms)
+✔ management guards CSRF, unexpected query, no-session reads, body-bearing GET and foreign IDs (26.5635ms)
+✔ management rejects malformed or duplicate asset metadata instead of omitting it from the revision (86.917ms)
+✔ management maintenance and request budgets prevent dispatch; audit stays ID-only and audit failure is uncertain (57.3842ms)
+✔ publication is separately default-off and requires CSRF and explicit confirmation (32.6158ms)
+✔ publish only PATCHes draft=false after exact snapshot, tag and write revalidation (36.3537ms)
+✔ archived, read-only and changed tags never dispatch a publication (33.7767ms)
+✔ publication network and changed readback outcomes are uncertain, with no automatic retry (41.2181ms)
+✔ draft validation trims name, preserves body and normalizes complete SHAs (0.7702ms)
+✔ draft validation refuses omitted, unknown, unsafe and oversized input fields (0.8213ms)
+✔ published list and detail expose only declared fields with exact tag observation (25.0968ms)
+✔ annotated tag object differs from commit, and branch namespace is never queried (23.0544ms)
+✔ full pages use explicit native filters and conservative hasMore without a fake total (34.8535ms)
+✔ draft reads require current write; read-only draft detail is hidden even if native leaks (35.153ms)
+✔ all routes reject anonymous requests, disabled modules and missing write CSRF (37.8217ms)
+✔ GET/HEAD reject bodies and transfer framing, allowing only Content-Length0 (29.6934ms)
+✔ query, ID and body contracts reject noncanonical or unknown inputs before native Release calls (32.9031ms)
+✔ archived read works, but archived or missing archive flag never creates (31.7742ms)
+✔ disabled or unknown native Release unit fails closed for every route, without native calls (44.5687ms)
+✔ malformed lists, mixed views, duplicates, author and text budgets refuse the entire page (305.322ms)
+✔ native response ID must match requested repo-scoped detail ID (20.9529ms)
+✔ missing tags and unverifiable annotated objects are explicit errors, never partial lists (74.987ms)
+✔ final read rechecks catch revocation, owner/name/visibility and identity changes (128.3588ms)
+✔ draft POST forces draft:true, verifies readback and performs exactly one native mutation (29.8196ms)
+✔ stale tag SHAs, absent tag and last-moment logout prevent any native POST (95.7731ms)
+✔ post-write network yields uncertainty and never retry/rollback (34.499ms)
+✔ post-write 500 yields uncertainty and never retry/rollback (27.7329ms)
+✔ post-write 403 yields uncertainty and never retry/rollback (27.9853ms)
+✔ post-write 404 yields uncertainty and never retry/rollback (26.078ms)
+✔ post-write 422 yields uncertainty and never retry/rollback (12.9733ms)
+✔ post-write 429 yields uncertainty and never retry/rollback (14.5899ms)
+✔ post-write redirect yields uncertainty and never retry/rollback (29.0046ms)
+✔ post-write bad-status yields uncertainty and never retry/rollback (22.9461ms)
+✔ post-write bad-response yields uncertainty and never retry/rollback (24.3815ms)
+✔ post-write wrong-author yields uncertainty and never retry/rollback (37.2407ms)
+✔ post-write published yields uncertainty and never retry/rollback (33.4145ms)
+✔ post-write tag-deleted yields uncertainty and never retry/rollback (24.5646ms)
+✔ post-write tag-moved yields uncertainty and never retry/rollback (27.4277ms)
+✔ post-write revoke yields uncertainty and never retry/rollback (18.7216ms)
+✔ post-write changed-body yields uncertainty and never retry/rollback (22.435ms)
+✔ confirmed duplicate native409 returns conflict without resubmission (28.6876ms)
+✔ audit metadata excludes body and secrets; audit failure cannot report definite success (37.4557ms)
+✔ request/response transport budgets and malformed JSON fail closed (33.1032ms)
+✔ Demo with Release flag explicitly enabled never invents persistence (31.3798ms)
+✔ C1 controls in draft names and bodies are rejected before every native mutation (123.9857ms)
+✔ native C1 controls in release names, bodies or author names fail closed on reads (60.4823ms)
+✔ invalid Unicode repository names and owners are upstream502 before namespace encoding or release requests (92.6477ms)
+✔ read-only native draft details remain404 even when private fields are malformed or response IDs disagree (129.132ms)
+✔ native duplicate409 followed by revoke is uncertain, not an authorized conflict disclosure (42.4718ms)
+✔ native duplicate409 followed by role is uncertain, not an authorized conflict disclosure (48.3668ms)
+✔ native duplicate409 followed by owner is uncertain, not an authorized conflict disclosure (31.6905ms)
+✔ native duplicate409 followed by visibility is uncertain, not an authorized conflict disclosure (24.4776ms)
+✔ native duplicate409 followed by archive is uncertain, not an authorized conflict disclosure (21.6678ms)
+✔ native duplicate409 followed by unit is uncertain, not an authorized conflict disclosure (30.5253ms)
+✔ native duplicate409 followed by actor is uncertain, not an authorized conflict disclosure (19.6303ms)
+✔ native duplicate409 followed by logout is uncertain, not an authorized conflict disclosure (23.9776ms)
+ℹ tests 87
+ℹ suites 0
+ℹ pass 86
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6266.8815
+
+✖ failing tests:
+
+test at server\release-asset-rename.test.ts:22:1
+✖ nonadmin writer renames published and draft assets preserving UUID bytes metadata other attachments Release and tag (91.5016ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"RELEASE_ASSET_NAME_CONFLICT","message":"当前版本已有精确同名附件，请先核对。"}}
+  
+  409 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:22:434)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

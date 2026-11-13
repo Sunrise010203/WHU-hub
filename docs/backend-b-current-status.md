@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-13当前增量：[Release附件可逆更名](backend-release-asset-rename.md)已独立默认关闭交付，累计41个能力/修复子项，非完整包/全B；[卡片排序原生路线NO_GO](backend-project-card-order.md)不计数，仍是F09缺口。本批只本地提交，未push/合main/部署；阶段发布入口不是本批发布证明。
+
 > 最新阶段发布入口：[B交付与A/C参考](b-milestone-ac-handoff-20261112.md)。用户已授权push并合main，不代表生产启用或A/C签收；以下未完成范围保持。
 
 本表对照总计划F01–F27、各模块实际交付契约及最新证据，纠正旧队列表把已交付子集继续写成“没有后端”的情况。它是当前范围索引，不改历史失败、权限批准或当时未完成事实；不是新需求批准或生产签收。学校统一登录及学校生命周期接入继续排除，非学校身份职责保留。
@@ -23,7 +25,7 @@
 | F06 PR协作 | 跨Fork读取；[个人审核人请求](backend-pr-reviewer-requests.md)、[已提交平面行评论与resolve](backend-pr-review-comments.md)、同仓未合并PR内容编辑 | [安全审核提交仍NO_GO](backend-review-draft-safety.md)，完整多行线程/suggestion、团队审核人、草稿PR/冲突、其它PR内容支持 |
 | F07 保护合并 | 独立跨Fork普通合并，[受限单规则CODEOWNERS管理](backend-codeowner-protection.md) | 完整多规则治理、可信必需检查/审核、签名信任、自动合并/队列；context名字不等于可信发布者绑定 |
 | F08 Issue | 标签/负责人/里程碑及生命周期、标题/正文、依赖/阻塞读取、锁定/置顶；[模板Markdown读取/表单摘要](backend-issue-templates.md) | 完整模板填写/校验/应用及管理、可靠依赖写入、子任务/重复/批量和高级治理；依赖读取不是DAG写入 |
-| F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md)、[当前Project卡片解绑](backend-project-card-detachment.md)、[单列sorting调整](backend-project-column-order.md) | Project/列删除、整列置换/默认切换、卡片排序/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
+| F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md)、[当前Project卡片解绑](backend-project-card-detachment.md)、[单列sorting调整](backend-project-column-order.md) | Project/列删除、整列置换/默认切换、卡片排序（[本次原生路线NO_GO](backend-project-card-order.md)）/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
 | F10 通知 | 两态Watch/本人订阅、收件箱、单条已读及[窗口覆盖](backend-notification-coverage.md) | 未读统计、完整提及/忽略/自定义偏好、可靠事件/投递与跨通道语义；不是只读收件箱阶段，也不是完整通知生命周期 |
 | F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md) | 完整主页/贡献、关系计数/他人图、活动流及私有活动过滤；不另造同义Star列表重复计数 |
 | F12 搜索导航 | 仓库/路径/语言/文件查找，[跨仓普通Issue关键词搜索](backend-issue-search.md)、[跨仓PR关键词搜索](backend-pull-search.md)；Blame worker组件 | 跨仓代码/评论搜索、定义引用、完整Blame产品接入及新搜索UI/签收；[Blame真实隔离门禁未通过](backend-blame-worker.md)，组件单测不算交付 |
@@ -32,7 +34,7 @@
 | F15 企业身份 | 非学校OAuth基础 | 非学校企业身份与治理；学校SSO/学校绑定/离校停用排除，不用排除项转移剩余责任 |
 | F16 Actions | 限定状态/日志读取与受控验证基础 | 运行控制API、产物访问授权、Secrets/变量与可信状态；C提供Runner/队列/隔离，真实执行仍需授权 |
 | F17 部署 | 局部Pages/提交状态能力 | 通用环境/审批/部署状态机、OIDC/授权和取消恢复；不能用静态站发布当通用部署完成 |
-| F18 Release | 列表/详情/草稿/正式发布；[非原子编辑/删除](backend-release-management.md)、[有界附件目录/二进制下载](backend-release-assets.md) | 附件上传/管理、大文件/续传、发布并发隔离及完整版本/签名策略；新附件UI/非作者/生产仍待签收，原生下载计数副作用见契约 |
+| F18 Release | 列表/详情/草稿/正式发布；[非原子编辑/删除](backend-release-management.md)、[有界附件目录/二进制下载](backend-release-assets.md)、[可逆附件更名](backend-release-asset-rename.md) | 附件上传/删除/替换、大文件/续传、发布并发隔离及完整版本/签名策略；新附件UI/非作者/生产仍待签收，原生下载计数副作用见契约 |
 | F19 Packages | 无统一Packages业务交付 | Registry元数据、发布/拉取最终授权、配额/保留/清理；C提供Registry/存储 |
 | F20 Pages | 固定/分支发布、回退、撤下及[持续公开资格修复](backend-pages-public-eligibility.md) | 自定义域名/配额/部署治理、真实运行交接与相应业务边界；不是完全无后端，也不是完整Pages结项 |
 | F21 安全 | 静态/依赖扫描、[已修复依赖告警链](backend-dependency-security.md)及局部保护 | 完整告警/修复与策略业务、真实扫描运行及覆盖验证；当日audit零项不保证系统无风险 |

@@ -1,0 +1,237 @@
+✖ rename is strictly default-off depends on Release assets read and does not open Release manage publish or other asset writes (2405.7952ms)
+✖ minimal private actor-bound management and empty HEAD never disclose UUID URL body author counters or read bytes (20.8334ms)
+✖ nonadmin writer renames published and draft assets preserving UUID bytes metadata other attachments Release and tag (23.1774ms)
+✖ strict IDs HTTP fields confirmations UTF8 safe names and byte limits reject before dispatch (17.6856ms)
+✖ current write nonarchive explicit Release unit and draft rules gate every rename observation (16.9088ms)
+✖ complete100 attachment snapshot is supported and malformed duplicate foreign metadata or overflow cannot trigger write (15.8182ms)
+✖ stale revisions absent bound IDs no-op and exact duplicate target names refuse dispatch (15.5375ms)
+✖ late predispatch asset Release permissions unit actor and logout changes stop writes (15.5594ms)
+✖ every dispatched native status timeout or unbound malformed acknowledgement is unknown503 and never retried (17.5887ms)
+✖ applied rename with changed UUID size peers or Release config read fault logout or revoked permission stays uncertain without compensation (14.9061ms)
+✖ exact token grant profile and audit changes remain bound before dispatch and unknown after dispatch (14.4477ms)
+✖ Origin CSRF anonymous maintenance and GET HEAD transfer markers retain global guard behavior (16.4555ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3828.4023
+
+✖ failing tests:
+
+test at server\release-asset-rename.test.ts:20:1
+✖ rename is strictly default-off depends on Release assets read and does not open Release manage publish or other asset writes (2405.7952ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:20:239)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:21:1
+✖ minimal private actor-bound management and empty HEAD never disclose UUID URL body author counters or read bytes (20.8334ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:21:158)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:22:1
+✖ nonadmin writer renames published and draft assets preserving UUID bytes metadata other attachments Release and tag (23.1774ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:22:352)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:23:1
+✖ strict IDs HTTP fields confirmations UTF8 safe names and byte limits reject before dispatch (17.6856ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:23:137)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:24:1
+✖ current write nonarchive explicit Release unit and draft rules gate every rename observation (16.9088ms)
+  AssertionError [ERR_ASSERTION]: read
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:24:564)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:25:1
+✖ complete100 attachment snapshot is supported and malformed duplicate foreign metadata or overflow cannot trigger write (15.8182ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:25:229)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:26:1
+✖ stale revisions absent bound IDs no-op and exact duplicate target names refuse dispatch (15.5375ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:26:133)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:27:1
+✖ late predispatch asset Release permissions unit actor and logout changes stop writes (15.5594ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:27:199)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:28:1
+✖ every dispatched native status timeout or unbound malformed acknowledgement is unknown503 and never retried (17.5887ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:28:212)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:29:1
+✖ applied rename with changed UUID size peers or Release config read fault logout or revoked permission stays uncertain without compensation (14.9061ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:29:325)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-rename.test.ts:30:1
+✖ exact token grant profile and audit changes remain bound before dispatch and unknown after dispatch (14.4477ms)
+  TypeError [Error]: mod.releaseAssetRenameManagement is not a function
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:30:641)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\release-asset-rename.test.ts:31:1
+✖ Origin CSRF anonymous maintenance and GET HEAD transfer markers retain global guard behavior (16.4555ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/rename/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:19:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-rename.test.ts:31:138)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

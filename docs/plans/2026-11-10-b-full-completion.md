@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-13最新：在既有40子项后补[Release附件可逆更名](../backend-release-asset-rename.md)，累计41个能力/修复子项非完整包；[同列卡片排序原生路线NO_GO](../backend-project-card-order.md)无接口、不计数。冻结源8d230a4、1014服务/87专项及原生4/真实OAuth4/既有浏览器10项通过，见[回执](../evidence/2026-11-13-release-asset-rename.md)。旧矩阵/历史章节按当时范围保留，当前统一见[范围核对](../backend-b-current-status.md)，F09/F18/全B未结项。本批不push/合main/部署。
+
 > 执行流程：使用 executing-plans 分批实施、先失败测试再最小实现、逐项复验。本表保留全部 B 职责，首批交付不代表 B 全量完成。
 
 **Goal:** 完成 2026-11-05 总计划 F01–F27 中除学校统一登录及其学校生命周期接入之外的 B 业务职责。

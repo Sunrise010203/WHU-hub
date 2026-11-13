@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 Release附件更名及卡片排序NO_GO补充（待签收）
+
+- **A：** [附件更名契约](backend-release-asset-rename.md)，`ReleaseAssetRenameManagement`；GET/HEAD `/assets/:assetId/rename/manage`后POST `/rename`仅expectedRevision/confirm/nonAtomic/name，200返回最小asset与新revision。published/draft均需当前write，无新UI；最多255 UTF8字节安全纯文本，no-op及当前Release精确同名409。未知503禁止自动重发/恢复原名，只在仍获授权时人工只读核对；退出/身份切换清私有状态。恢复旧名是新的明确确认操作，不是补偿。
+- **C：** 独立默认false依赖Releases及附件read，不启manage/publish/上传删除。原生错误If-Match仍201、重复同名仍201且归档仍201；门户必须保留独立非归档/名称冲突守卫，不能承诺并发归档原子隔离。管理220固定资源GET、写330加1PATCH另有身份仓库检查；无CAS/持久幂等/整体deadline/取消/全站并发/速率/容量保证，需独立预算。rename不读字节/下载计数；验收另行门户下载双读有计数副作用。
+- **B：** [回执](evidence/2026-11-13-release-asset-rename.md)保留全部失败、4组原生/4组真实OAuth、1014服务及10既有浏览器通过，未重跑全套/课程、不修饰旧main失败。累计41子项，非完整包；上传/删除/替换及完整F18/全B仍缺。[同列卡片排序原生路线NO_GO](backend-project-card-order.md)：无rank可观察且重复值/极小值不能保证置顶，无产品接口、不计完成，也不把替代路线断言为不可能。不自动向其它聊天派任务、不代签非作者或生产、不push/合main/部署。
+
 ## 2026-11-13 Projects单列排序补充（待签收）
 
 - **A：** [单列sorting契约](backend-project-column-order.md)、`ProjectColumnOrderResult`；GET/HEAD `/columns/order/manage`后明确revision/confirm/nonAtomic/sorting整数[-128,127]，POST `/columns/order/:columnId`。返回完整原生列顺序，不返回卡片。sorting是键非下标，同值可并存且精确位置不保证；不是拖拽/批量整列置换。原标题颜色接口仍拒绝sorting，无新UI。未知503不自动重发/反向排序，失败/退出/身份切换清私有状态。

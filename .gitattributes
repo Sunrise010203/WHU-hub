@@ -45,3 +45,6 @@
 /docs/evidence/project-card-detachment-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/project-column-order-20261113/** -text whitespace=cr-at-eol
 /docs/evidence/project-column-order-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+
+/docs/evidence/release-asset-rename-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/release-asset-rename-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
