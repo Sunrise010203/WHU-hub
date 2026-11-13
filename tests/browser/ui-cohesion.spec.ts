@@ -83,7 +83,10 @@ test('project cards use three readable columns at 1280 and keep touch actions vi
   await appearance(page, 'dark'); await page.keyboard.press('Tab');
   await page.screenshot({ path: info.outputPath('project-cards-dark.png'), animations: 'disabled' });
   const selected = page.locator('.sidebar-navigation .sliding-selection');
-  expect(await selected.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(27, 51, 44)');
+  // The shared glass marker paints its dark material in the decorative layer.
+  const material = await selected.evaluate(e => getComputedStyle(e, '::before').backgroundImage);
+  expect(material).toContain('linear-gradient'); expect(material).toContain('45, 80, 65');
+  await expect(page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '我的项目', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('mobile code starts earlier without losing version, download or mode controls', async ({ page }, info) => {

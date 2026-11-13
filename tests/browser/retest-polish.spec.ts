@@ -12,9 +12,11 @@ test('layout settings close outside and Escape; mode switch never moves',async({
   await appearance(page,'dark');
   await page.locator('.workspace-options summary').click();
   await expect(page.locator('.workspace-options')).toHaveAttribute('open','');
-  expect(await page.locator('.layout-guidance').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
+  const layout = page.getByRole('region', { name: '工作区布局', exact: true });
+  await expect(layout.getByRole('button', { name: '恢复默认布局', exact: true })).toBeVisible();
+  expect(await layout.locator('p').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
   await page.keyboard.press('Escape'); await expect(page.locator('.workspace-options')).not.toHaveAttribute('open','');
-  await page.locator('.workspace-options summary').click(); await page.getByRole('heading',{name:'我的项目',exact:true}).click();
+  await page.locator('.workspace-options summary').click(); await page.getByRole('heading',{level:1}).click();
   await expect(page.locator('.workspace-options')).not.toHaveAttribute('open','');
   const grip=page.getByRole('separator',{name:'调整左侧导航宽度'});
   expect(await grip.evaluate(e=>getComputedStyle(e,'::before').backgroundImage)).toContain('gradient');

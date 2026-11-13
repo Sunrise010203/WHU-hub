@@ -78,6 +78,10 @@ function Shell({ me }: { me: MeResponse }) {
   const sidebarHidden = viewport <= 740 ? !menuOpen : collapsed;
   const sidebar = usePanelWidth(SIDEBAR_SIZE_KEY, 240, 180, Math.min(560, Math.max(180, viewport - 720)));
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  const closeMobileNavigation = () => {
+    setMenuOpen(false);
+    document.querySelector<HTMLButtonElement>('.mobile-header button')?.focus();
+  };
   const logout = useMutation({
     mutationFn: () => request<MeResponse>('/auth/logout', undefined, {
       method: 'POST', headers: { 'X-CSRF-Token': me.csrfToken },
@@ -107,7 +111,11 @@ function Shell({ me }: { me: MeResponse }) {
   const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
 
   return (
-    <div className="app-layout" data-display-mode={mode} data-sidebar-collapsed={collapsed} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties}>
+    <div className="app-layout" data-display-mode={mode} data-sidebar-collapsed={collapsed} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties} onKeyDown={event => {
+      if (menuOpen && viewport <= 740 && event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault(); closeMobileNavigation();
+      }
+    }}>
       <a className="skip-link" href="#main-content">跳转到主要内容</a>
       <header className="mobile-header">
         <Brand small />
@@ -115,8 +123,8 @@ function Shell({ me }: { me: MeResponse }) {
           {menuOpen ? <X /> : <Menu />}
         </button>
       </header>
-      {menuOpen && <button className="sidebar-backdrop" aria-label="关闭导航" onClick={() => setMenuOpen(false)} />}
-      <aside id="global-navigation" aria-label="珞珈代码导航" aria-hidden={sidebarHidden} inert={sidebarHidden} className={menuOpen ? 'sidebar open' : 'sidebar'} onKeyDown={event => { if (viewport <= 740 && event.key === 'Escape') { setMenuOpen(false); document.querySelector<HTMLButtonElement>('.mobile-header button')?.focus(); } }}>
+      {menuOpen && <button className="sidebar-backdrop" aria-label="关闭导航" onClick={closeMobileNavigation} />}
+      <aside id="global-navigation" aria-label="珞珈代码导航" aria-hidden={sidebarHidden} inert={sidebarHidden} className={menuOpen ? 'sidebar open' : 'sidebar'}>
         <Brand />
         <div className="sidebar-campus">武汉大学 · 代码协作空间</div>
         <div className="sidebar-navigation" ref={navigation}>

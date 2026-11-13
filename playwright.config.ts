@@ -10,6 +10,8 @@ export default defineConfig({
   expect: { timeout: 8000 },
   reporter: [['list'], ['json', { outputFile: 'docs/evidence/browser-tests.json' }]],
   use: { baseURL, viewport: { width: 1440, height: 1000 }, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
-  projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'], channel: process.platform === 'win32' ? 'msedge' : undefined, viewport: { width: 1440, height: 1000 } } }],
+  // Keep device metrics while observing the launched browser's native identity.
+  // A Chrome preset UA on msedge incorrectly exercises the unsupported fallback.
+  projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'], userAgent: undefined, channel: process.platform === 'win32' ? 'msedge' : undefined, viewport: { width: 1440, height: 1000 } } }],
   webServer: { command: 'node scripts/test-server.mjs', env: { CI: 'true' }, url: baseURL, reuseExistingServer: !process.env.CI, timeout: 45_000 }
 });

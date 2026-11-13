@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { useLocation } from 'react-router-dom';
 import { createGlass } from './vendor/liquid-glass/glass.js';
 import { MOTION_PREFERENCE_EVENT } from './Appearance';
+import { selectionRefractionAllowed } from './refraction-policy';
 
 const RESIZE_EVENT = 'luojia:workspace-resize-state';
 
@@ -10,9 +11,10 @@ export function notifyWorkspaceResize() { window.dispatchEvent(new Event(RESIZE_
 // Local experiment only. Edge 157 is the engine tested with actual screenshot
 // pixels; syntax support alone does not certify SVG backdrop rendering.
 function verifiedLocalEngine() {
-  return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-    && /Edg\/157\./.test(navigator.userAgent)
-    && CSS.supports('backdrop-filter', 'url("#selection-probe")');
+  return selectionRefractionAllowed({
+    hostname: location.hostname, userAgent: navigator.userAgent,
+    backdropSupported: CSS.supports('backdrop-filter', 'url("#selection-probe")'),
+  });
 }
 
 export function useSelectionRefraction(host: RefObject<HTMLSpanElement | null>, enabled: boolean, selectedKey: string | number) {
