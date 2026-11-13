@@ -38,9 +38,9 @@ export class GiteaAdapter implements RepositoryAdapter {
     return this.requestUpstream<unknown>(`/api/v1/users/${encodeURIComponent(login)}`, identity, {}, 'json', true);
   }
   // Narrow authenticated GETs only. A raw404 index is unavailable, never proof of an empty Wiki.
-  async readRepositoryWikiIndex(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, page: number) {
+  async readRepositoryWikiIndex(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, page: number, format: 'json' | 'bytes' = 'json') {
     if (!Number.isSafeInteger(page) || page < 1 || page > 6) throw new Error('Invalid Wiki page');
-    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/pages?page=${page}&limit=50`, identity, {}, 'json', true);
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/pages?page=${page}&limit=50`, identity, {}, format, true);
   }
   async readRepositoryWikiPage(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, name: string) {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/.test(name)) throw new Error('Invalid Wiki name');
