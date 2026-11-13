@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 受限Issue表单显式提交补充（待签收）
+
+- **A：** [提交契约](backend-issue-form-submit.md)、`IssueFormSubmission`；原schema/preview后POST `/repos/:id/issue-forms/submit`，仅fileName/expectedRevision/title/answers/confirm:true/nonAtomic:true，201返回最小issue与nonAtomic。标题提交200 UTF8字节（旧预览256不变），正文32768；不得自动应用labels/assignees/ref或沿用隐式默认答案。明确展示实际内容与未应用提示、人工确认后仅派发一次。未知503/网络超时禁止自动重试/换标题重发/同名认领/删除补偿，仍获授权时只读人工核对，不能按同名当确定回执；相同请求可重复创建。安全Markdown禁原始HTML/自动远端加载，失败/退出/换身份清私有表单和结果，无新UI验收。
+- **C：** `WEB_ISSUE_FORM_SUBMIT_ENABLED=false`依赖forms/templates，原四scope、不启其它写。当前非归档read成员可用（原生普通Issue权限，不要求write/admin），同actor/token/精确grant/会话/仓库/默认分支持续检查。最多8固定资源GET＋1 POST另有身份仓库核验，无整体deadline/取消/全站并发速率/容量签收。非事务/无CAS/持久幂等/ABA隔离，原生通知/提及/Hook可能发生且不能撤回；必须接受重复创建及未知结果风险，需exactly-once的环境不得开启。维护全局拒绝所有POST含旧preview，GET目录仍可读；非作者及独立容量/生产签收前关闭。
+- **B：** [回执](evidence/2026-11-13-issue-form-submit.md)保留初始语法失败/13行为红、维护模式测试预期错误、类型错误及43专项/1167服务/构建/冻结后原生3/真OAuth5/工作台4。真实native201后fixture撤权导致503、Issue仍在且无重试/补偿；总3产品创建、2成功纯ID审计，另1实际创建未成功审计，审计非完整操作账本。新增1限定能力累计50，完整模板/高级Issue及F08/全B仍缺；不代签、不push/合main/部署/向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-13 他人公开个人关系计数补充（待签收）
 
 - **A：** [计数契约](backend-public-social-counts.md)，`PublicSocialCounts`，GET/HEAD `/social/users/:login/counts`无query/正文，user是他人公开普通来源；本人用旧`/social/counts`。返回followingCount/followersCount、coverage visible-public-users/complete:true及nonAtomic:true。最多每方向100原生账号并实际空页、私密viewer不计入；不是原生全类型总数。失败/413/409不能假零、沿用旧值或用窗口长度兜底，退出/换身份清状态，不自动轮询。小集合精确计数有差分风险，不称存在性匿名化；来源文本安全展示，无新UI验收。

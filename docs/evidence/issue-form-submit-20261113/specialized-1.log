@@ -1,0 +1,68 @@
+✔ submission independently default off strictly depends on forms and never changes preview permission or old shape (511.0174ms)
+✔ read member explicitly submits exact validated preview and only native title body with minimal response (48.1514ms)
+✔ unknown metadata or missing confirmations malformed revision title answers and submission200byte cap reject before writes (50.2382ms)
+✔ old revision unknown form and unsupported schema reject without creation (47.7316ms)
+✔ archive missing current read disabled or unknown Issue unit default branch and template changes stop before dispatch (164.221ms)
+✔ pre-dispatch template changes during preview are original409 without uncertain status or any write (31.8587ms)
+✔ every dispatched non201 transport or malformed returned payload is unknown503 with one POST and no compensation (287.9991ms)
+✔ wrong repository actor PR state title body or automatic metadata in native response or readback is uncertain (261.2334ms)
+✔ successful native write followed by archive unit revocation actor logout template or branch change stays applied but never claims success (144.4468ms)
+✔ second fixed-ID readback and final template read detect late content and schema changes with no deletion (48.166ms)
+✔ same explicit request may create twice and endpoint never pretends durable idempotency or deletes a duplicate (24.9497ms)
+✔ actor token and supported grant remain bound through preview dispatch final authorization and audit failures (98.8809ms)
+✖ strict HTTP query ids CSRF anonymous logout size and maintenance preserve read preview and reject submit before dispatch (39.6405ms)
+✔ forms are independently default-off and strictly depend on templates, without enabling writes (464.4151ms)
+✔ native five-field schema and deterministic explicit-answer preview omit instructions from body and never create Issues (56.5677ms)
+✔ required text dropdown and checkbox options reject missing whitespace invalid type duplicate or out-of-range answers (78.4597ms)
+✔ multi-select order is canonical, optional blanks are omitted and defaults are never silently submitted (42.159ms)
+✔ unknown fields attributes validators or visibility rules are rejected rather than executed or ignored (161.6945ms)
+✔ malformed IDs duplicate IDs options required booleans and structure fail whole catalog (203.6365ms)
+✔ field option text catalog and generated-body limits never truncate results (142.2858ms)
+✔ full native body changes between two observations invalidate schema even when old summary is unchanged (24.5679ms)
+✔ preview rechecks template version after rendering and rejects late branch unit revocation actor or logout changes (116.2385ms)
+✔ revision binds actor token exact grant and current repository, while archive stays read-only previewable (66.1405ms)
+✔ empty native catalog is authorized empty; malformed JSON 403404 or corrupt UTF8 are not empty forms (82.2902ms)
+✔ strict HTTP GET HEAD POST body query CSRF input and logout boundaries preserve legacy template interface (38.0825ms)
+✔ native map key order is irrelevant but field and option order remain revision significant (27.118ms)
+✔ portal escapes single-line Markdown, preserves authored textarea and respects explicit content visibility (34.9878ms)
+✔ generated body, UTF8 byte limits, request cap and invalid control bytes fail without writes (28.0592ms)
+✔ malformed optional attributes, duplicated options and unsafe answer keys are never normalized into valid data (78.5875ms)
+✔ forms-only catalog leaves legacy Markdown templates intact and validates complete form sets (22.7032ms)
+✔ Issue templates are independently default-off, strict and never enable product writes (493.121ms)
+✔ full native catalog projects Markdown text and explicit form summaries, no execution fields or extra fetches (28.9354ms)
+✔ native200 null and empty arrays normalize to available empty, optional labels remain hints (125.728ms)
+✔ unknown query and GET/HEAD body or transfer markers fail before catalog reads; anonymous is denied (27.7873ms)
+✔ read access and known active Issue unit are mandatory; archive remains readable and HEAD empty (115.4347ms)
+✔ malformed duplicate or unknown native template shapes never turn into an empty or partial catalog (328.4512ms)
+✔ template count per-field content and total projection limits fail without truncation (173.4253ms)
+✔ actual404403 redirects rate limits and network failures are fatal, never empty (96.7475ms)
+✔ catalog text order membership and default-branch changes between observations discard results (71.7527ms)
+✔ late repository owner visibility unit actor and logout changes discard all template content (150.5295ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 39
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3332.089
+
+✖ failing tests:
+
+test at server\issue-form-submit.test.ts:69:1
+✖ strict HTTP query ids CSRF anonymous logout size and maintenance preserve read preview and reject submit before dispatch (39.6405ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:70:666)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,56 @@
+{
+  "baseline": "82410cd",
+  "testedSourceCommit": "66cac1b1267903e466ace7381a16a38475176b37",
+  "branch": "codex/b-issue-form-submit-20261113",
+  "sourceFiles": 590,
+  "sourceUnchanged": true,
+  "initialTransformFailure": {
+    "tests": 1,
+    "pass": 0,
+    "fail": 1
+  },
+  "behaviorRed": {
+    "tests": 13,
+    "pass": 0,
+    "fail": 13
+  },
+  "newSubmitTests": 16,
+  "allFormTemplateSpecialized": {
+    "pass": 43,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1167,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeGroups": 3,
+  "freshRealOAuthApiGroups": 5,
+  "freshNativeInstance": "phase2-isolated-1794566530230",
+  "freshOAuthInstance": "phase2-isolated-1794566553256",
+  "firstOAuthFailed": false,
+  "existingWorkbenchDemoBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "historyFiles": 1312,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "productNativeIssuePosts": 3,
+  "successfulIdOnlyAuditRows": 2,
+  "persistedUnauditedCreation": 1,
+  "sameRequestCanDuplicate": true,
+  "durableIdempotency": false,
+  "nativeNotificationsIsolated": false,
+  "newScopes": false,
+  "newUi": false,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 50,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

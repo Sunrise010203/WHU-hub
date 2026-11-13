@@ -1,0 +1,73 @@
+{
+  "initialRed": {
+    "tests": 1,
+    "pass": 0,
+    "fail": 1,
+    "cause": "test syntax extra closing parenthesis; transform failure, not behavior failures",
+    "rawLog": "red.log"
+  },
+  "behaviorRed": {
+    "tests": 13,
+    "pass": 0,
+    "fail": 13,
+    "cause": "missing implementation, flag and route",
+    "rawLog": "red-2.log"
+  },
+  "firstSpecialized": {
+    "tests": 40,
+    "pass": 39,
+    "fail": 1,
+    "cause": "test expected preview POST during maintenance; existing global guard blocks every POST",
+    "fix": "assert503 and GET catalog availability; no global product behavior change",
+    "rawLog": "specialized-1.log"
+  },
+  "firstTypes": {
+    "diagnostic": "TS7053 in native verifier payload key loop",
+    "fix": "as const for title/body keys",
+    "rawLog": "types-1.log"
+  },
+  "secondSpecialized": {
+    "pass": 40,
+    "fail": 0
+  },
+  "additionalGroups": 3,
+  "finalSpecialized": {
+    "pass": 43,
+    "fail": 0
+  },
+  "types": "types-2/3/4.log empty means successful no-diagnostic command; frozen npm build also runs TypeScript",
+  "nativeFirst": {
+    "completed": true,
+    "groups": 3,
+    "metadataFixture": "weaker hints, no actual matching label/assignee proof"
+  },
+  "nativeStrengthened": {
+    "completed": true,
+    "groups": 3,
+    "metadataFixture": "actual bug label, owner assignee and main ref, native hints asserted"
+  },
+  "firstOAuth": {
+    "completed": true,
+    "groups": 5,
+    "laterChange": "only assert and record strengthened native template hints; no product change"
+  },
+  "finalOAuth": {
+    "completed": true,
+    "groups": 5,
+    "productNativeIssuePosts": 3,
+    "successIdOnlyAudits": 2,
+    "persistedUnauditedCreationAfterFixtureRevocation": 1
+  },
+  "realTiming": "product fetch wrapper observes real native201 then fixture revokes member with real API; no mocked native response",
+  "serviceOnlyTiming": [
+    "token and exact grant changes",
+    "malformed UTF8 and selected metadata",
+    "late final-schema actor/archive/unit/default-branch/logout changes",
+    "audit failure"
+  ],
+  "sameRequestCanCreateDuplicate": true,
+  "durableIdempotency": false,
+  "nativeNotificationsIsolated": false,
+  "newUi": false,
+  "capacityAccepted": false
+}

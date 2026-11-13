@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：受限Issue表单显式创建普通Issue
+
+独立默认关闭的[表单提交](backend-issue-form-submit.md)，依赖forms/templates、原四scope，当前非归档read成员/Issues明确启用。仅显式title/answers、当前actor结构revision与confirm/nonAtomic；复用完整预览校验，提交title最多200 UTF8字节、body32768字节。单次原生POST只title/body，不应用模板labels/assignees/ref；严格201、两次固定Issue回读、最终完整结构/当前授权及ID-only审计。派发后任意失败专用未知503，不自动重试/同名认领/删除补偿。
+
+新16＋旧表单17/模板10＝43专项、全服务1167、冻结后类型构建、新原生3组/真四scope双context OAuth5组及既有工作台4项通过，[回执](evidence/2026-11-13-issue-form-submit.md)。真实201后产品外fixture撤权使503且一个Issue持久存在、恰好一次POST；成功2条纯ID审计，另1实际创建未成功审计，审计不是完整已应用账本。相同请求/错误If-Match可重复创建，原生通知/提及/Hook不能撤回。初始语法失败、13行为红、维护模式测试预期错误/类型错误及全部复验保留。**新增1个限定能力，累计49＋1＝50后端能力/修复子项，不是50完整包。** 无CAS/持久幂等/事务，最坏8固定资源GET＋1 POST另有身份核验，无整体deadline/生产容量承诺。完整规则/配置、模板元数据应用/管理、Markdown模板应用、依赖写/子任务/重复/批量/高级治理及新UI/非作者/生产、F08/全B仍缺。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：他人公开个人完整有界关系计数
 
 独立默认关闭的[他人public User计数](backend-public-social-counts.md)，依赖public lists与own counts、原四scope，不启写。复用原计数双方向双轮完整有界扫描并绑定来源key，每窗口前及最后来源复核，所有计入profile含viewer最后检查public。每方向100原生账号含被过滤项、实际空页结束；返回最小来源与visible-public-users计数，不返回原生总数/排除数/成员列表。本人计数/窗口HTTP不变。
