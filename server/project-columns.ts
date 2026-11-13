@@ -40,15 +40,37 @@ export async function writeProjectColumn(c:MetadataContext,projectId:number,colu
     if(hash(after.value.columns.find(p=>p.id===result.id))!==hash(result))throw bad();await access(c,key);c.recordWrite(columnId===undefined?'project_columns.created':'project_columns.updated',`${projectId}:${result.id}:non-atomic`);return{column:result,revision:after.value.revision,nonAtomic:true};
   }catch{throw uncertain();}
 }
-export async function orderProjectColumn(c:MetadataContext,projectId:number,columnId:number,raw:unknown):Promise<ProjectColumnOrderResult>{
+export async function orderProjectColumn(c:MetadataContext,projectId:number,columnId:number,raw:unknown,onDispatch?:()=>void):Promise<ProjectColumnOrderResult>{
   const v=metadataInput(raw,['expectedRevision','confirm','nonAtomic','sorting']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||typeof v.sorting!=='number'||!Number.isInteger(v.sorting)||v.sorting< -128||v.sorting>127)throw metadataInvalid();
   const key=projectsActor(c.identity),a=await orderSnapshot(c,projectId,key),before=a.value;if(before.revision!==v.expectedRevision)throw changed();const old=before.columns.find(col=>col.id===columnId);if(!old)throw missing();if(old.sorting===v.sorting)throw new PortalError(409,'PROJECT_COLUMN_NO_CHANGE','列已处于此排序值，没有派发操作。');
   const expected={...old,sorting:v.sorting},b=await orderSnapshot(c,projectId,key);if(b.value.revision!==v.expectedRevision)throw changed();await access(c,key);
   try{
-    const r=await c.adapter.request<any>(c.root+`/projects/${projectId}/columns/${columnId}`,c.identity,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({sorting:v.sorting})});if(r.status!==200)throw bad();const result=column(r.data,projectId);if(hash(result)!==hash(expected))throw bad();
+    onDispatch?.();const r=await c.adapter.request<any>(c.root+`/projects/${projectId}/columns/${columnId}`,c.identity,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({sorting:v.sorting})});if(r.status!==200)throw bad();const result=column(r.data,projectId);if(hash(result)!==hash(expected))throw bad();
     const after=await orderSnapshot(c,projectId,key);if(after.projectRevision!==a.projectRevision||hash(after.value.columns.find(col=>col.id===columnId))!==hash(expected)||hash(after.value.columns.filter(col=>col.id!==columnId))!==hash(before.columns.filter(col=>col.id!==columnId)))throw bad();
     await access(c,key);c.recordWrite('project_columns.ordered',`${projectId}:${columnId}:non-atomic`);return{column:result,columns:after.value.columns,revision:after.value.revision,nonAtomic:true};
   }catch{throw uncertain();}
+}
+
+export async function permuteProjectColumns(c:MetadataContext,projectId:number,raw:unknown):Promise<ProjectColumnsManagement>{
+  const v=metadataInput(raw,['expectedRevision','confirm','nonAtomic','columnIds']);
+  if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||!Array.isArray(v.columnIds))throw metadataInvalid();
+  const ids:unknown[]=v.columnIds;if(ids.length>20)throw limit();
+  if(ids.some(id=>typeof id!=='number'||!Number.isSafeInteger(id)||id<=0)||new Set(ids).size!==ids.length)throw metadataInvalid();
+  const key=projectsActor(c.identity);let dispatched=false;
+  try{
+    let latest=await projectColumnOrderManagement(c,projectId);
+    if(latest.revision!==v.expectedRevision||ids.length!==latest.columns.length||ids.some(id=>!latest.columns.some(col=>col.id===id)))throw changed();
+    if(hash(ids)===hash(latest.columns.map(col=>col.id)))throw new PortalError(409,'PROJECT_COLUMN_NO_CHANGE','列已经处于此顺序，没有派发操作。');
+    for(let i=0;i<ids.length;i++){
+      await access(c,key);const id=ids[i] as number;
+      if(latest.columns.find(col=>col.id===id)!.sorting===i)continue;
+      const result=await orderProjectColumn(c,projectId,id,{expectedRevision:latest.revision,confirm:true,nonAtomic:true,sorting:i},()=>{dispatched=true;});
+      latest={...latest,columns:result.columns,revision:result.revision};
+    }
+    const final=await projectColumnOrderManagement(c,projectId);
+    if(final.revision!==latest.revision||hash(final.columns.map(col=>col.id))!==hash(ids)||final.columns.some((col,i)=>col.sorting!==i))throw changed();
+    await access(c,key);c.recordWrite('project_columns.permuted',`${projectId}:non-atomic`);return final;
+  }catch(e){if(dispatched)throw new PortalError(503,'PROJECT_COLUMN_PERMUTATION_UNCERTAIN','列顺序调整可能已部分执行，请在仍获授权时只读核对全部列，不要自动重发、续跑或反向恢复。');throw e;}
 }
 
 async function defaultSnapshot(c:MetadataContext,projectId:number,key:string){const s=await snapshot(c,projectId,key);if(s.value.columns.filter(col=>col.default).length>1)throw bad();return s;}
