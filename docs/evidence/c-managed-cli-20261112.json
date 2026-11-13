@@ -1,0 +1,66 @@
+{
+  "isolated": true,
+  "productionAcceptance": false,
+  "checks": [
+    {
+      "operation": "backup",
+      "dryRun": true,
+      "exitCode": 0,
+      "result": {
+        "ok": true,
+        "dryRun": true,
+        "databases": [
+          "SECURITY_DB_PATH",
+          "CAMPUS_DB_PATH",
+          "REPOSITORY_LIFECYCLE_DB_PATH",
+          "ORGANIZATION_DB_PATH",
+          "AGENT_DB_PATH"
+        ],
+        "sources": [
+          "portal",
+          "gitea",
+          "config",
+          "keys"
+        ],
+        "externalDatabase": "none"
+      }
+    },
+    {
+      "operation": "backup",
+      "dryRun": false,
+      "exitCode": 0,
+      "result": {
+        "ok": true,
+        "files": 248,
+        "directories": 154,
+        "databases": [
+          "SECURITY_DB_PATH",
+          "CAMPUS_DB_PATH",
+          "REPOSITORY_LIFECYCLE_DB_PATH",
+          "ORGANIZATION_DB_PATH",
+          "AGENT_DB_PATH"
+        ],
+        "externalDatabase": "none"
+      }
+    },
+    {
+      "operation": "restore",
+      "dryRun": false,
+      "exitCode": 0,
+      "result": {
+        "ok": true,
+        "files": 248,
+        "directories": 154,
+        "databases": [
+          "SECURITY_DB_PATH",
+          "CAMPUS_DB_PATH",
+          "REPOSITORY_LIFECYCLE_DB_PATH",
+          "ORGANIZATION_DB_PATH",
+          "AGENT_DB_PATH"
+        ],
+        "sqliteQuickCheck": "PASS",
+        "externalDatabase": "none"
+      }
+    }
+  ]
+}

@@ -8,6 +8,6 @@ export default defineConfig({
   timeout: 35_000, expect: { timeout: 8000 }, reporter: 'list',
   outputDir: 'test-results/campus',
   use: { baseURL, viewport: { width: 1440, height: 1000 }, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
-  projects: [{ name: 'campus-desktop', use: { ...devices['Desktop Chrome'], channel: process.platform === 'win32' ? 'msedge' : undefined } }],
+  projects: [{ name: 'campus-desktop', use: { ...devices['Desktop Chrome'], userAgent: undefined, channel: process.platform === 'win32' ? 'msedge' : undefined } }],
   webServer: { command: 'node scripts/test-server.mjs', env: { TEST_PORT: port, PAGES_ORIGIN: pagesOrigin, PAGES_PORT: pagesPort, CAMPUS_DB_PATH: ':memory:' }, url: baseURL, reuseExistingServer: false, timeout: 45_000 }
 });

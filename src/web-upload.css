@@ -1,5 +1,5 @@
 .upload-overlay { position: fixed; inset: 0; background: var(--surface-142d41-59, #142d4159); z-index: 100; overflow: clip; }
-.upload-overlay.overlay-motion { opacity: 1; background: transparent; transition: background-color 220ms ease; }
+.upload-overlay.overlay-motion { opacity: 1; background: transparent; transition: background-color 180ms ease; }
 .upload-overlay.overlay-motion[data-state="open"] { background: var(--surface-142d41-59, #142d4159); }
 .upload-drawer { position: absolute; inset: 0 0 0 auto; width: min(92%, 1280px); display: flex; flex-direction: column; container-type:inline-size; background: var(--surface-f8fafc, #f8fafc); color: var(--ink-243141, #243141); box-shadow: -8px 0 36px #142d4120; }
 .upload-heading { display: flex; justify-content: space-between; align-items: start; padding: 20px 24px; border-bottom: 1px solid var(--edge-dfe5eb, #dfe5eb); background: var(--surface-ffffff, white); gap: 12px; }

@@ -1,0 +1,24 @@
+{
+  "complete": true,
+  "isolated": true,
+  "independentCReview": true,
+  "files": 246,
+  "databases": [
+    "SECURITY_DB_PATH",
+    "CAMPUS_DB_PATH",
+    "REPOSITORY_LIFECYCLE_DB_PATH",
+    "ORGANIZATION_DB_PATH",
+    "AGENT_DB_PATH"
+  ],
+  "sqliteQuickCheck": "PASS",
+  "backupMs": 366,
+  "restoreMs": 517,
+  "checks": [
+    "All five actual portal store formats reopened; audit, assignment, Pages bytes/active deployment, owner-bound invitation, encrypted task with independent key and recycle UUID survive",
+    "Checksum-restored real Gitea restarts: current owner grant, same private/archived repository ID, branch SHAs, Issue/comment bodies and collaborator permission match"
+  ],
+  "liveCopyUsed": false,
+  "productionRpoRtoCertified": false,
+  "externalDatabaseRecovery": "NOT_RUN",
+  "realModelOrRunnerExecuted": false
+}

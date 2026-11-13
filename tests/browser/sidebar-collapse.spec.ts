@@ -59,6 +59,18 @@ test('mobile navigation remains available when desktop navigation is collapsed',
   await expect(page.locator('#global-navigation')).toBeHidden();
 });
 
+test('mobile Escape works immediately after opening and backdrop dismissal returns focus', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const toggle = page.locator('.mobile-header button');
+  await toggle.click(); await expect(toggle).toBeFocused();
+  await expect(page.locator('#global-navigation')).toHaveAttribute('aria-hidden', 'false');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false'); await expect(toggle).toBeFocused();
+  expect(await page.locator('#global-navigation').evaluate(el => el.hasAttribute('inert'))).toBe(true);
+  await toggle.click(); await page.locator('.sidebar-backdrop').click({ position: { x: 350, y: 200 } });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false'); await expect(toggle).toBeFocused();
+});
+
 test('collapsed layout supports both modes and themes without overflow', async ({ page }, info) => {
   await page.getByRole('button', { name: '收起全局导航', exact: true }).click();
   await page.goto('/help');

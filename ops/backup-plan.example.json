@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "environmentFile": "/srv/whuhub/config/production.env",
+  "externalDatabase": "none",
+  "sources": {
+    "portal": "/srv/whuhub/data",
+    "gitea": "/srv/whuhub/gitea-stopped-tree",
+    "config": "/srv/whuhub/config",
+    "keys": "/srv/whuhub/independent-key-backup"
+  }
+}

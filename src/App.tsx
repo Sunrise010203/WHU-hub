@@ -35,6 +35,7 @@ import { RepositoryNav } from './RepositoryNav';
 const CollaborationPage = lazy(() => import('./Collaboration').then(module => ({ default: module.CollaborationPage })));
 const CreateRepository = lazy(() => import('./Collaboration').then(module => ({ default: module.CreateRepository })));
 import { TRIAL_SITE } from './environment';
+import { useOverlayMotion } from './useOverlayMotion';
 import TrialCapabilities, { trialCapabilities } from './TrialCapabilities';
 import { PagePending } from './PagePending';
 import { clearUploadDrafts } from './upload-draft';
@@ -50,9 +51,10 @@ function Loading({ text = '正在读取内容…' }: { text?: string }) { return
 
 function WorkspaceOptions() {
   const menu = useRef<HTMLDetailsElement>(null);
-  useEffect(() => { const outside = (event: PointerEvent) => { if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false; }; document.addEventListener('pointerdown', outside); return () => document.removeEventListener('pointerdown', outside); }, []);
-  const close = () => { if (menu.current) menu.current.open = false; };
-  return <details ref={menu} className="workspace-options" onKeyDown={event => { if (event.key === 'Escape') { close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置"><Settings2 size={17} /><span>界面设置</span></summary><div className="workspace-glass settings-panel" data-glass-surface="popover">
+  const [open, setOpen] = useState(false), motion = useOverlayMotion(open);
+  useEffect(() => { const outside = (event: PointerEvent) => { if (menu.current && !menu.current.contains(event.target as Node)) setOpen(false); }; document.addEventListener('pointerdown', outside); return () => document.removeEventListener('pointerdown', outside); }, []);
+  const close = () => setOpen(false);
+  return <details ref={menu} className="workspace-options" open={motion.present} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置" aria-expanded={open} onClick={event => { event.preventDefault(); setOpen(value => !value); }}><Settings2 size={17} /><span>界面设置</span></summary><div className="workspace-glass settings-panel elastic-popover overlay-motion" data-glass-surface="popover" data-state={motion.state} aria-hidden={!open} inert={!open}>
     <section className="settings-section" aria-labelledby="settings-appearance"><h3 id="settings-appearance">外观与动态效果</h3><div className="workspace-setting"><span>外观</span><AppearancePicker /></div><MotionPreference /></section>
     <section className="settings-section" aria-labelledby="settings-guidance"><h3 id="settings-guidance">操作引导</h3><NextStepPreference /></section>
     <section className="settings-section" aria-labelledby="settings-layout"><h3 id="settings-layout">工作区布局</h3><p>恢复导航、文件目录和 AI 面板的默认宽度。</p><button className="button secondary small" type="button" onClick={() => { resetWorkspaceLayout(); close(); }}>恢复默认布局</button><Link className="settings-help-link" to="/help?topic=modes" onClick={close}>布局调整说明</Link></section>
@@ -78,6 +80,10 @@ function Shell({ me }: { me: MeResponse }) {
   const sidebarHidden = viewport <= 740 ? !menuOpen : collapsed;
   const sidebar = usePanelWidth(SIDEBAR_SIZE_KEY, 240, 180, Math.min(560, Math.max(180, viewport - 720)));
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  const closeMobileNavigation = () => {
+    setMenuOpen(false);
+    document.querySelector<HTMLButtonElement>('.mobile-header button')?.focus();
+  };
   const logout = useMutation({
     mutationFn: () => request<MeResponse>('/auth/logout', undefined, {
       method: 'POST', headers: { 'X-CSRF-Token': me.csrfToken },
@@ -107,7 +113,11 @@ function Shell({ me }: { me: MeResponse }) {
   const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
 
   return (
-    <div className="app-layout" data-display-mode={mode} data-sidebar-collapsed={collapsed} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties}>
+    <div className="app-layout" data-display-mode={mode} data-sidebar-collapsed={collapsed} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties} onKeyDown={event => {
+      if (menuOpen && viewport <= 740 && event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault(); closeMobileNavigation();
+      }
+    }}>
       <a className="skip-link" href="#main-content">跳转到主要内容</a>
       <header className="mobile-header">
         <Brand small />
@@ -115,8 +125,8 @@ function Shell({ me }: { me: MeResponse }) {
           {menuOpen ? <X /> : <Menu />}
         </button>
       </header>
-      {menuOpen && <button className="sidebar-backdrop" aria-label="关闭导航" onClick={() => setMenuOpen(false)} />}
-      <aside id="global-navigation" aria-label="珞珈代码导航" aria-hidden={sidebarHidden} inert={sidebarHidden} className={menuOpen ? 'sidebar open' : 'sidebar'} onKeyDown={event => { if (viewport <= 740 && event.key === 'Escape') { setMenuOpen(false); document.querySelector<HTMLButtonElement>('.mobile-header button')?.focus(); } }}>
+      {menuOpen && <button className="sidebar-backdrop" aria-label="关闭导航" onClick={closeMobileNavigation} />}
+      <aside id="global-navigation" aria-label="珞珈代码导航" aria-hidden={sidebarHidden} inert={sidebarHidden} className={menuOpen ? 'sidebar open' : 'sidebar'}>
         <Brand />
         <div className="sidebar-campus">武汉大学 · 代码协作空间</div>
         <div className="sidebar-navigation" ref={navigation}>
