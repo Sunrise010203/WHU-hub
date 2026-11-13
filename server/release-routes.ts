@@ -4,6 +4,7 @@ import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { ReleaseContext, releaseFlag, releaseId, releaseInput, releaseInvalid, type ReleaseAccess, type ReleaseAudit } from './releases';
 import { writeFlag } from './management-auth';
+import { downloadReleaseAsset, readReleaseAssets } from './release-assets';
 
 export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
@@ -11,6 +12,8 @@ export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
 }) {
   const enabled = releaseFlag(options.env), root = '/api/portal/v1/repos/:id/releases';
   const manage = writeFlag(options.env, 'WEB_RELEASE_MANAGE_ENABLED');
+  const assets = writeFlag(options.env, 'WEB_RELEASE_ASSETS_ENABLED');
+  if (assets && !enabled) throw Error('WEB_RELEASE_ASSETS_ENABLED requires WEB_RELEASES_ENABLED=true');
   if (manage && !enabled) throw Error('WEB_RELEASE_MANAGE_ENABLED requires WEB_RELEASES_ENABLED=true');
   const register = (method: 'GET' | 'POST', suffix: string, handler: (c: ReleaseContext, r: FastifyRequest, release?: number) => Promise<unknown>) => {
     app.route({ method, url: root + suffix, bodyLimit: 64 * 1024, handler: async (request, reply) => {
@@ -27,6 +30,17 @@ export function releaseRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
   register('GET', '', (c, r) => c.list(r.query));
   register('GET', '/:releaseId', (c, _r, id) => c.detail(id!));
   register('POST', '', (c, r) => c.create(r.body));
+  for (const download of [false, true]) app.get(root + '/:releaseId/assets' + (download ? '/:assetId/download' : ''), async (r, reply) => {
+    await options.requireUser(r);
+    if (!enabled || !assets) throw new PortalError(503, 'RELEASE_ASSETS_DISABLED', '当前环境未开放版本附件读取。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_RELEASE_ASSETS', '演示环境不模拟真实附件下载。');
+    releaseInput(r.query, []);
+    if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined || ['range', 'if-range', 'if-match', 'if-none-match', 'if-modified-since', 'if-unmodified-since'].some(h => r.headers[h] !== undefined)) throw releaseInvalid();
+    const p = r.params as Record<string, string>, id = releaseId(p.id), release = releaseId(p.releaseId), access = (id: number) => options.access(r, id);
+    if (!download) return readReleaseAssets(adapter, id, release, access);
+    const value = await downloadReleaseAsset(adapter, id, release, releaseId(p.assetId), access), filename = encodeURIComponent(value.asset.name).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+    return reply.type('application/octet-stream').header('Content-Disposition', `attachment; filename="release-asset-${value.asset.id}.bin"; filename*=UTF-8''${filename}`).header('X-Content-Type-Options', 'nosniff').header('X-Content-SHA256', value.sha256).send(value.bytes);
+  });
   app.post(root + '/:releaseId/publish', { bodyLimit: 128 * 1024 }, async request => {
     await options.requireUser(request);
     if (!enabled || !writeFlag(options.env, 'WEB_RELEASE_PUBLISH_ENABLED')) throw new PortalError(503, 'RELEASE_PUBLISH_DISABLED', '当前环境未开放正式版本发布。');
