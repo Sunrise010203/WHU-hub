@@ -348,7 +348,8 @@ export async function createApp(options: AppOptions = {}) {
   projectCardPlacementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectsReadRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
-  issueTemplatesRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
+  issueTemplatesRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   socialRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   wikiRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,

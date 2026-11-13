@@ -12,3 +12,5 @@ export type IssueFormField = FieldBase & (
 export type IssueForm = Omit<IssueTemplate, 'format' | 'content'> & { fields: IssueFormField[] };
 export interface IssueForms { forms: IssueForm[]; revision: string; complete: true; nonAtomic: true }
 export interface IssueFormPreview { fileName: string; title: string; body: string; revision: string; nonAtomic: true }
+
+export interface IssueFormSubmission { issue: { id: number; number: number; title: string; body: string; state: 'open' }; nonAtomic: true }
