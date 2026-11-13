@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --release-assets-portal
+
+PASS Release assets OAuth: read member receives complete21-asset directory from native unpaginated list without UUID URL author or body
+PASS Release assets OAuth: real non-UTF8 bytes safe attachment headers SHA256 HEAD and native counter effects are verified
+PASS Release assets OAuth: draft hidden from reader archive readable foreign Release rejected unit disabled and actual revocation enforced
+PASS Release assets OAuth: strict query body range and logout reject requests with no new UI and no product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794534367854\report.json

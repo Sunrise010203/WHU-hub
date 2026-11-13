@@ -32,7 +32,7 @@
 | F15 企业身份 | 非学校OAuth基础 | 非学校企业身份与治理；学校SSO/学校绑定/离校停用排除，不用排除项转移剩余责任 |
 | F16 Actions | 限定状态/日志读取与受控验证基础 | 运行控制API、产物访问授权、Secrets/变量与可信状态；C提供Runner/队列/隔离，真实执行仍需授权 |
 | F17 部署 | 局部Pages/提交状态能力 | 通用环境/审批/部署状态机、OIDC/授权和取消恢复；不能用静态站发布当通用部署完成 |
-| F18 Release | 列表/详情/草稿/正式发布；[非原子编辑/删除](backend-release-management.md) | 附件上传下载、发布并发隔离及完整版本/签名策略；旧表“编辑/发布/删除全未交付”已过期 |
+| F18 Release | 列表/详情/草稿/正式发布；[非原子编辑/删除](backend-release-management.md)、[有界附件目录/二进制下载](backend-release-assets.md) | 附件上传/管理、大文件/续传、发布并发隔离及完整版本/签名策略；新附件UI/非作者/生产仍待签收，原生下载计数副作用见契约 |
 | F19 Packages | 无统一Packages业务交付 | Registry元数据、发布/拉取最终授权、配额/保留/清理；C提供Registry/存储 |
 | F20 Pages | 固定/分支发布、回退、撤下及[持续公开资格修复](backend-pages-public-eligibility.md) | 自定义域名/配额/部署治理、真实运行交接与相应业务边界；不是完全无后端，也不是完整Pages结项 |
 | F21 安全 | 静态/依赖扫描、[已修复依赖告警链](backend-dependency-security.md)及局部保护 | 完整告警/修复与策略业务、真实扫描运行及覆盖验证；当日audit零项不保证系统无风险 |

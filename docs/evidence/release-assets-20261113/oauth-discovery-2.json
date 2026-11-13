@@ -1,0 +1,33 @@
+{
+  "completed": true,
+  "phase": "strict query body range and logout reject requests with no new UI and no product writes",
+  "checks": [
+    "read member receives complete21-asset directory from native unpaginated list without UUID URL author or body",
+    "real non-UTF8 bytes safe attachment headers SHA256 HEAD and native counter effects are verified",
+    "draft hidden from reader archive readable foreign Release rejected unit disabled and actual revocation enforced",
+    "strict query body range and logout reject requests with no new UI and no product writes"
+  ],
+  "evidence": {
+    "nativeUnpaginated": true,
+    "directoryCount": 21,
+    "binarySha256": "b3648feed3ef8b60aa1e7068ac5e2e3d5d1e04d0ab6fd2543e572bc1722326b5",
+    "nativeCounterAfterGetAndHead": 4,
+    "draftHidden": true,
+    "foreignBindingsDenied": true,
+    "realRevocation": true,
+    "refsPreserved": true,
+    "securityAuditRows": 0
+  },
+  "errors": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

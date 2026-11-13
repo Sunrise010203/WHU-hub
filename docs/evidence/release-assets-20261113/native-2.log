@@ -1,0 +1,32 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --release-assets-gate
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   21,
++   21,
++   21
+-   20,
+-   1,
+-   0
+  ]
+
+    at verifyReleaseAssetsGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-release-assets-gate.ts:26:280)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:186:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 21, 21, 21 ],
+  expected: [ 20, 1, 0 ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

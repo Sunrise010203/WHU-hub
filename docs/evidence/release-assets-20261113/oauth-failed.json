@@ -1,0 +1,18 @@
+{
+  "completed": false,
+  "phase": "read member receives complete21-asset directory across native20/1/0 pages without UUID URL author or body",
+  "checks": [],
+  "evidence": {},
+  "errors": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 Release 附件目录/下载补充（待签收）
+
+- **A：** [附件读取契约](backend-release-assets.md)，类型`shared/release-assets.ts`。完整目录最多100，真实文件最多1MiB；下载返回强制opaque attachment及SHA256，不是URL跳转或base64。名称纯文本、草稿read成员404、失败清私有缓存、退出/身份切换清缓存。SHA仅观察摘要，不是签名；HEAD也完整读取/核验并增加原生下载计数2，不用作廉价预览/探测，不据其计数统计真实成功用户下载。无新UI。
+- **C：** 独立默认false且依赖Releases；底座原有行为不变，不启manage/publish或新附件写。原生列表忽略分页，必须完整有界读取；固定UUID路径、不信browser_download_url、拒绝重定向/非完整响应，三快照/双字节及最后授权。目录最多220固定资源GET、下载332（另有用户/仓库检查），接受1MiB不代表总内存上限，适配器可能先缓冲4MiB再拒绝。无整体deadline/取消/全站并发/速率/容量签收，默认关闭。
+- **B：** [本批回执](evidence/2026-11-13-release-assets.md)保留首次分页误判/红测/最终新实例证据。仅限定后端切片，无上传/附件管理、大文件/续传、签名或完整F18/全B结项；A/C非作者及生产PENDING。本批只跑既有Release浏览器10项，上一批已对照的12浏览器/1课程失败未修复、未冒称本批重跑全套。学校SSO排除，不推送部署或自动向其它聊天派任务。
+
 ## 2026-11-13 跨仓 PR 搜索与 Wiki 历史正文门禁补充（11/12启动，待签收）
 
 - **A：** 新[PR搜索契约](backend-pull-search.md)，`shared/issue-search.ts`中的PullSearchPage。只投影最小仓库/讨论摘要与merged，id是全局Issue alias，number是仓库讨论编号，均非PR数据库ID。closed包含未合并关闭与已合并，纯文本展示，不解释HTML；hasMore不保证下一页非空。409提示重新搜索，失败不保留旧私有结果，退出/切换身份清缓存；没有新搜索UI。

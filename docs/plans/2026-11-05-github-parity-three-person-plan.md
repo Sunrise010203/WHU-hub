@@ -1,5 +1,7 @@
 # 珞珈代码：三人协作与 GitHub 功能对齐实施计划
 
+> 2026-11-13 B增量：F18补[有界Release附件目录与二进制下载](../backend-release-assets.md)，默认关闭、原四scope，非URL代办/上传/附件管理。100目录/1MiB、草稿隐藏、固定UUID下载和实际撤权；非原子，双字节读取及HEAD有原生计数副作用，容量与非作者/生产待签收。范围表不缩减，实际结果见[本批回执](../evidence/2026-11-13-release-assets.md)，F18/全B未完成。
+
 > 2026-11-12 B增量状态索引：F12在普通Issue搜索之外补[跨仓PR关键词只读后端](../backend-pull-search.md)，独立默认关闭、原四scope，无新UI/索引资源或生产签收。F13固定历史正文的[原生REST ref路线NO_GO](../backend-wiki-revision.md)，无产品实现、不计完成。下表全域范围不缩减，代码/评论搜索、导航/Blame及知识讨论其余业务仍缺；实际验证以[本批回执](../evidence/2026-11-12-pull-search.md)为准。
 
 **计划日期：2026-11-05**  

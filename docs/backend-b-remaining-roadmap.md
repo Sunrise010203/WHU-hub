@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-13最新：[Release完整有界附件目录/二进制下载](backend-release-assets.md)，默认关闭/原四scope，100目录及1MiB文件、草稿隐藏和实际撤权。原生列表不分页，不能截成20；下载/HEAD核验各增加原生计数2。新增1能力累计38个子项，非完整F18/全B。上传/附件管理、大文件/续传、发布隔离/签名及新UI/非作者/生产仍缺，成本与限制见[回执](evidence/2026-11-13-release-assets.md)；旧37/36为此前批次事实。
+
 > 最新切片：[跨仓PR关键词只读搜索](backend-pull-search.md)，独立默认关闭，原四scope；与普通Issue搜索并存，merged明确区分未合并关闭。三窗口/双当前alias及最终授权检查，非原子且不提供完整索引/SLA，新UI/非作者/生产仍待签收。Wiki固定历史正文[原生REST路线NO_GO](backend-wiki-revision.md)，不交付伪历史、不计完成；跨仓代码/评论搜索、定义引用/Blame真实隔离及F13其它业务仍缺。最终验证与计数见[本批回执](evidence/2026-11-12-pull-search.md)，旧顶部36项是上次阶段事实。
 
 > 当前状态统一查阅[2026-11-12 F01–F27核对表](backend-b-current-status.md)及[台账顶部](backend-b-completion-ledger.md)。本页早期R队列/分域表存在只读阶段的历史状态，不再作为当前未实现项计数，不能把已交付的通知已读/组织管理/账户/二进制/Release管理/Pages等重算缺口。

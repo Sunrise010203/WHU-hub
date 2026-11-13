@@ -1,0 +1,29 @@
+✖ Release assets native unpaginated21-item list must not be treated as an oversized20-item page (298.1271ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1185.1135
+
+✖ failing tests:
+
+test at server\release-assets.test.ts:52:1
+✖ Release assets native unpaginated21-item list must not be treated as an oversized20-item page (298.1271ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_RELEASE_ASSET_RESPONSE","message":"代码服务未返回完整有效的附件数据。"}}
+  
+  502 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:53:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
