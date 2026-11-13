@@ -5,9 +5,20 @@ import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataFlag, metadataId, type MetadataAccess, type MetadataAudit } from './issue-metadata';
 import { SocialContext, socialFlags, socialInvalid, socialLogin, socialObject, socialPage, repositoryStar, changeRepositoryStar } from './social';
 import { socialCounts } from './social-counts';
+import { publicSocialList } from './public-social-lists';
 
 export function socialRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const flags = socialFlags(options.env);
+  const publicLists = metadataFlag(options.env, 'WEB_SOCIAL_PUBLIC_LISTS_ENABLED');
+  if (publicLists && !flags.lists) throw Error('WEB_SOCIAL_PUBLIC_LISTS_ENABLED requires WEB_SOCIAL_LISTS_ENABLED=true');
+  for (const kind of ['following', 'followers'] as const) app.get('/api/portal/v1/social/users/:login/' + kind, async r => {
+    await options.current(r);
+    if (!publicLists) throw new PortalError(503, 'PUBLIC_SOCIAL_LISTS_DISABLED', '当前环境未开放他人公开关系列表。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_SOCIAL', '演示环境不模拟真实公开关系列表。');
+    const page = socialPage(r.query), login = socialLogin((r.params as { login: string }).login);
+    if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw socialInvalid();
+    return publicSocialList(adapter, () => options.current(r), login, kind, page);
+  });
   const counts = metadataFlag(options.env, 'WEB_SOCIAL_COUNTS_ENABLED');
   if (counts && !flags.lists) throw Error('WEB_SOCIAL_COUNTS_ENABLED requires WEB_SOCIAL_LISTS_ENABLED=true');
   app.get('/api/portal/v1/social/counts', async r => {
