@@ -1,12 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { expectSignedIn } from './ui-helpers';
 
 const evidence = 'test-results/campus/evidence';
 mkdirSync(evidence, { recursive: true });
 async function login(page: Page, user = 'lin') {
   await page.goto('/');
   await page.getByRole('button', { name: user === 'zhou' ? '周老师' : user === 'chen' ? '陈同学' : '进入示例工作台', exact: true }).click();
-  await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible();
+  await expectSignedIn(page);
 }
 async function createTask(page: Page, kind: 'assignment' | 'challenge') {
   const root = kind === 'assignment' ? '/teaching' : '/challenges';

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { appearance } from './ui-helpers';
+import { appearance, expectSelectionRefraction } from './ui-helpers';
 
 async function login(page: Page) {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
@@ -7,14 +7,37 @@ async function login(page: Page) {
 }
 
 test('cards separate owner and name while keeping upload, review and restricted member information', async ({ page }, info) => {
-  await login(page); await page.goto('/projects');
-  const card = page.locator('.repository-card').first();
-  await expect(card.getByRole('link', { name: 'luojia-lab / luojia-campus-guide', exact: true })).toBeVisible();
+  await login(page);
+  // Exercise the actual boundary that the full suite exposed: earlier cases can
+  // fill page one with owned projects, pushing restricted members to later pages.
+  const me = await (await page.request.get('/api/portal/v1/me')).json();
+  const prefix = `card-pagination-${Date.now()}`;
+  for (let i = 0; i < 13; i++) {
+    const created = await page.request.post('/api/portal/v1/repos', {
+      headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken },
+      data: { name: `${prefix}-${i}`, description: 'Synthetic pagination fixture', visibility: 'private' },
+    });
+    expect(created.ok()).toBe(true);
+  }
+  await page.goto('/projects');
+  const repo = await (await page.request.get('/api/portal/v1/repos/1')).json();
+  const restricted = await (await page.request.get('/api/portal/v1/repos/7')).json();
+  expect(restricted.permissions.admin).toBe(false);
+  const search = page.getByRole('searchbox', { name: '搜索项目名称', exact: true });
+  await search.fill(repo.name);
+  const title = `${repo.owner} / ${repo.name}`;
+  const card = page.locator('.repository-card').filter({ has: page.getByRole('link', { name: title, exact: true }) });
+  await expect(card).toHaveCount(1);
+  await expect(card.getByRole('link', { name: title, exact: true })).toHaveAttribute('href', '/repo/1');
   const sizes = await card.evaluate(el => ({ owner: parseFloat(getComputedStyle(el.querySelector('.repository-owner')!).fontSize), name: parseFloat(getComputedStyle(el.querySelector('.repository-name')!).fontSize) }));
   expect(sizes.name).toBe(16); expect(sizes.name).toBeGreaterThan(sizes.owner);
   await expect(card.getByRole('link', { name: '上传代码', exact: true })).toHaveAttribute('href', '/repo/1/upload');
   await expect(card.getByRole('link', { name: '修改审核', exact: true })).toHaveAttribute('href', '/repo/1/pulls');
-  await expect(page.locator('.restricted-members').first()).toHaveAttribute('title', '查看成员名单需管理员权限');
+  await search.fill(restricted.name);
+  const restrictedCard = page.locator('.repository-card').filter({ has: page.getByRole('link', { name: `${restricted.owner} / ${restricted.name}`, exact: true }) });
+  await expect(restrictedCard.locator('.restricted-members')).toHaveAttribute('title', '查看成员名单需管理员权限');
+  await expect(restrictedCard.locator('.restricted-members')).toHaveText('成员仅管理员可见');
+  await search.fill(repo.name); await expect(card).toBeVisible();
   for (const theme of ['light', 'dark']) {
     await appearance(page, theme);
     await page.screenshot({ path: info.outputPath(`cards-${theme}-1440.png`), animations: 'disabled' });
@@ -47,7 +70,7 @@ test('grouped settings persist reduced effects and preserve mode, input and keyb
   await page.screenshot({ path: info.outputPath('settings-grouped-dark-375.png'), animations: 'disabled' });
   await panel.getByRole('checkbox', { name: /减少动态效果/ }).uncheck();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'system');
-  await expect(page.locator('.sliding-selection.workspace-glass[data-lg-renderer="svg"][data-svg-paused="false"]')).toHaveCount(2);
+  await expectSelectionRefraction(page);
 });
 
 test('creation facts use confirmed server values rather than the requested visibility or a hardcoded branch', async ({ page }, info) => {

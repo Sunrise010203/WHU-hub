@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
-import { appearance } from './ui-helpers';
+import { appearance, refractionEnvironment } from './ui-helpers';
+import { selectionRefractionAllowed } from '../../src/refraction-policy';
 
 // The shared Desktop Chrome preset overrides the UA even on channel=msedge.
 // These opt-in tests must exercise the real, verified Edge identity.
@@ -10,10 +11,13 @@ const markers = '.sliding-selection.workspace-glass';
 async function svgReady(page: Page) {
   await expect(page.locator(`${markers}[data-lg-renderer="svg"][data-svg-paused="false"]`)).toHaveCount(2);
 }
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, browser }, info) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
   await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  const environment = await refractionEnvironment(page);
+  await info.attach('actual-engine.json', { body: JSON.stringify({ browserVersion: browser.version(), ...environment }), contentType: 'application/json' });
+  test.skip(!selectionRefractionAllowed(environment), 'SVG pixel coverage requires the verified local Edge 157 engine; fallback has separate always-run tests.');
   await svgReady(page);
 });
 
