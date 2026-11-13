@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from './app';
+import { issueEditingFixture } from './issue-editing.test-fixture';
+import { GiteaAdapter, OAUTH_SCOPES } from './gitea';
+import { MetadataContext } from './issue-metadata';
+import * as wikiApi from './wiki';
+
+const flags = { WEB_WIKI_ENABLED: 'true', WEB_WIKI_RENAME_ENABLED: 'true' }, root = '/wiki/pages';
+const row = (name: string, body = '# PRIVATE-RENAME\n[Guide](Guide)\n'): any => ({ title: name, sub_url: name, last_commit: { sha: 'a'.repeat(40), author: { email: 'SECRET-EMAIL' } }, content_base64: Buffer.from(body).toString('base64'), commit_count: 1, sidebar: 'SECRET-SIDEBAR', html_url: 'https://secret.invalid' });
+async function fixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = flags) {
+  const f = await issueEditingFixture(t, env); f.repo.has_wiki = true;
+  const wiki = { pages: { Home: row('Home', '[Guide](Guide)'), Guide: row('Guide'), Occupied: row('Occupied', 'Other page') } as Record<string, any>, before: undefined as undefined | ((p: string, m: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
+  f.state.hook = async (p, m, search) => {
+    const override = await wiki.before?.(p, m); if (override) return override; if (f.state.denied) return;
+    if (p.endsWith('/wiki/pages')) { const page = Number(new URLSearchParams(search).get('page')), all = Object.values(wiki.pages); return Response.json(page === 1 ? all : [], { headers: { 'x-total-count': String(all.length) } }); }
+    if (p.includes('/wiki/page/')) {
+      const name = p.split('/').at(-1)!, current = wiki.pages[name]; if (!current) return new Response(null, { status: 404 });
+      if (m === 'GET') return Response.json(current);
+      if (m === 'PATCH') { const body = f.calls.at(-1)!.body, written = { ...structuredClone(current), title: body.title, sub_url: body.title, content_base64: body.content_base64, last_commit: { sha: f.calls.length.toString(16).padStart(40, '0') } }; delete wiki.pages[name]; wiki.pages[body.title] = written; await wiki.after?.(); return Response.json(written); }
+    }
+  };
+  return { ...f, wiki, writes: () => f.calls.filter(c => c.path.includes('/wiki/') && c.method !== 'GET') };
+}
+const confirm = (s: any, targetName = 'Renamed') => ({ expectedRevision: s.revision, targetName, confirm: true, nonAtomic: true, confirmLinksUnchanged: true });
+const snapshot = async (f: Awaited<ReturnType<typeof fixture>>, name = 'Guide') => { const r = await f.send('GET', root + '/' + name); assert.equal(r.statusCode, 200, r.body); return r.json(); };
+const rename = (f: Awaited<ReturnType<typeof fixture>>, body: any, name = 'Guide') => f.send('POST', root + '/' + name + '/rename', body);
+
+test('Wiki rename defaults closed, strict flag/read dependency and independence from other Wiki writes', async t => {
+  const f = await fixture(t, { WEB_WIKI_ENABLED: 'true', WEB_WIKI_WRITE_ENABLED: 'true' }), s = await snapshot(f); assert.equal((await rename(f, confirm(s))).statusCode, 503); assert.equal(f.writes().length, 0);
+  for (const env of [{ WEB_WIKI_RENAME_ENABLED: '1' }, { WEB_WIKI_RENAME_ENABLED: 'true' }, { WEB_WIKI_ENABLED: 'false', WEB_WIKI_RENAME_ENABLED: 'true' }]) await assert.rejects(createApp({ env: { MODE: 'demo', ...env }, staticRoot: false }), /WEB_WIKI/);
+  const app = await createApp({ env: { MODE: 'demo', ...flags }, staticRoot: false }); t.after(() => app.close());
+});
+test('single nonadmin rename preserves exact body and other pages; explicit restoration is a new revision/write', async t => {
+  const f = await fixture(t), s = await snapshot(f), other = structuredClone([f.wiki.pages.Home, f.wiki.pages.Occupied]);
+  const r = await rename(f, confirm(s)); assert.equal(r.statusCode, 200, r.body); const result = r.json(); assert.equal(result.previousName, 'Guide'); assert.equal(result.linksRewritten, false); assert.equal(result.page.name, 'Renamed'); assert.equal(result.page.title, 'Renamed'); assert.equal(result.page.body, s.page.body); assert.notEqual(result.revision, s.revision); assert.notEqual(result.page.commitSha, s.page.commitSha); assert.equal(f.wiki.pages.Guide, undefined); assert.deepEqual([f.wiki.pages.Home, f.wiki.pages.Occupied], other);
+  assert.deepEqual(f.writes().map(c => [c.method, c.path, Object.keys(c.body).sort()]), [['PATCH', '/api/v1/repos/owner/target/wiki/page/Guide', ['content_base64', 'message', 'title']]]); assert.equal(f.writes()[0].body.content_base64, Buffer.from(s.page.body).toString('base64')); assert.doesNotMatch(r.body, /SECRET|secret.invalid|author|sidebar|content_base64/);
+  const back = await rename(f, confirm(result, 'Guide'), 'Renamed'); assert.equal(back.statusCode, 200, back.body); assert.equal(back.json().page.body, s.page.body); assert.equal(f.writes().length, 2);
+  for (const url of [root, root + '/Guide', root + '/Guide/delete']) assert.equal((await f.send('POST', url, confirm(s))).statusCode, 503);
+});
+test('rename requires each exact confirmation and rejects body/title/actor/query, unsafe names and case-only changes', async t => {
+  const f = await fixture(t), s = await snapshot(f), input = confirm(s);
+  for (const key of Object.keys(input)) { const bad: any = { ...input }; delete bad[key]; assert.equal((await rename(f, bad)).statusCode, 400); }
+  for (const extra of [{ expectedRevision: 'bad' }, { confirm: false }, { nonAtomic: false }, { confirmLinksUnchanged: false }, { body: 'replace' }, { title: 'Other' }, { actor: 1 }, ...['', '../bad', 'A-B', 'A_B', '中文', 'Space Title', '1Page', 'A'.repeat(65)].map(targetName => ({ targetName }))]) assert.equal((await rename(f, { ...input, ...extra })).statusCode, 400);
+  for (const target of ['Guide', 'guide']) assert.equal((await rename(f, confirm(s, target))).statusCode, 409);
+  assert.equal((await f.send('POST', root + '/Guide/rename?x=1', input)).statusCode, 400); assert.equal(f.writes().length, 0);
+});
+test('reserved Home, unsupported old title/name codecs, occupied/missing source and stale revisions never dispatch', async t => {
+  const f = await fixture(t), s = await snapshot(f); assert.equal((await rename(f, confirm(s, 'Home'))).statusCode, 422); assert.equal((await rename(f, confirm(await snapshot(f, 'Home')), 'Home')).statusCode, 422);
+  for (const target of ['Occupied', 'occupied']) assert.equal((await rename(f, confirm(s, target))).statusCode, 409);
+  for (const [name, title] of [['Legacy-Title', 'Legacy Title'], ['Legacy', 'Other']]) { f.wiki.pages[name] = { ...row(name), title }; assert.equal((await rename(f, confirm(await snapshot(f, name)), name)).statusCode, 422); }
+  assert.equal((await rename(f, confirm(s), 'Missing')).statusCode, 404); f.wiki.pages.Guide.last_commit.sha = 'b'.repeat(40); assert.equal((await rename(f, confirm(s))).statusCode, 409); assert.equal(f.writes().length, 0);
+});
+test('current read/archive/disabled/external/unknown Wiki/revoked identity cannot rename', async t => {
+  for (const kind of ['read', 'archive', 'disabled', 'external', 'unknown', 'revoke', 'actor']) { const f = await fixture(t), s = await snapshot(f); if (kind === 'read') f.repo.permissions.push = false; if (kind === 'archive') f.repo.archived = true; if (kind === 'disabled') f.repo.has_wiki = false; if (kind === 'external') f.repo.external_wiki = { external_wiki_url: 'https://secret.invalid' }; if (kind === 'unknown') delete f.repo.has_wiki; if (kind === 'revoke') f.state.denied = true; if (kind === 'actor') f.state.actor = 3; const r = await rename(f, confirm(s)); assert.equal(r.statusCode, ({ read: 403, archive: 409, disabled: 422, external: 422, unknown: 502, revoke: 404, actor: 409 } as any)[kind], kind + r.body); assert.equal(f.writes().length, 0); }
+});
+test('late source/target/list/role/actor/unit/logout changes before dispatch do not write', async t => {
+  for (const kind of ['source', 'target', 'other', 'role', 'actor', 'unit', 'logout']) { const f = await fixture(t), s = await snapshot(f); let n = 0; f.wiki.before = async (p, m) => { if (p.endsWith('/wiki/pages') && m === 'GET' && ++n === 9) { if (kind === 'source') f.wiki.pages.Guide.content_base64 = Buffer.from('Changed').toString('base64'); if (kind === 'target') f.wiki.pages.Renamed = row('Renamed'); if (kind === 'other') f.wiki.pages.Home.last_commit.sha = 'e'.repeat(40); if (kind === 'role') f.repo.permissions.push = false; if (kind === 'actor') f.state.actor = 3; if (kind === 'unit') f.repo.has_wiki = false; if (kind === 'logout') await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers }); } }; const r = await rename(f, confirm(s)); assert.notEqual(r.statusCode, 200, kind + r.body); assert.equal(f.writes().length, 0, kind); assert.doesNotMatch(r.body, /PRIVATE-RENAME|SECRET/); }
+});
+test('rename bounds complete directory and rejects malformed or changing target absence before writes', async t => {
+  for (const kind of ['limit', 'duplicate', '403', '200']) { const f = await fixture(t), s = await snapshot(f); f.wiki.before = (p, m) => { if (kind === 'limit' && p.endsWith('/wiki/pages')) return Response.json([], { headers: { 'x-total-count': '101' } }); if (kind === 'duplicate' && p.endsWith('/wiki/pages')) return Response.json([f.wiki.pages.Guide, f.wiki.pages.Guide], { headers: { 'x-total-count': '2' } }); if (p.endsWith('/wiki/page/Renamed') && m === 'GET') return new Response(null, { status: Number(kind) }); }; const r = await rename(f, confirm(s)); assert.ok([409, 413, 502].includes(r.statusCode), kind + r.body); assert.equal(f.writes().length, 0); }
+});
+test('every dispatched status/network/confirmation failure is a single unknown write, never retry or reverse', async t => {
+  for (const kind of ['network', '201', '204', '403', '404', '409', '500', 'body']) { const f = await fixture(t), s = await snapshot(f); f.wiki.before = (p, m) => { if (p.includes('/wiki/page/') && m === 'PATCH') { if (kind === 'network') throw Error('reply lost'); if (kind === 'body') return Response.json({}); return new Response(null, { status: Number(kind) }); } }; const r = await rename(f, confirm(s)); assert.equal(r.statusCode, 503, kind + r.body); assert.equal(r.json().error.code, 'WIKI_WRITE_UNCERTAIN'); assert.equal(f.writes().length, 1); assert.equal(f.writes()[0].path.endsWith('/Guide'), true); assert.doesNotMatch(r.body, /PRIVATE-RENAME|SECRET|reply lost/); }
+});
+test('post-write body/title/sha/old-name/other-page/target mismatch stays unknown without compensation', async t => {
+  for (const kind of ['body', 'title', 'sha', 'old', 'other', 'missing', 'hidden403']) { const f = await fixture(t), s = await snapshot(f); f.wiki.after = () => { if (kind === 'body') f.wiki.pages.Renamed.content_base64 = Buffer.from('WRONG').toString('base64'); if (kind === 'title') f.wiki.pages.Renamed.title = 'Other'; if (kind === 'sha') f.wiki.pages.Renamed.last_commit.sha = s.page.commitSha; if (kind === 'old') f.wiki.pages.Guide = row('Guide'); if (kind === 'other') f.wiki.pages.Home.last_commit.sha = 'b'.repeat(40); if (kind === 'missing') delete f.wiki.pages.Renamed; if (kind === 'hidden403') f.wiki.before = (p, m) => p.endsWith('/wiki/page/Guide') && m === 'GET' ? new Response(null, { status: 403 }) : undefined; }; const r = await rename(f, confirm(s)); assert.equal(r.statusCode, 503, kind + r.body); assert.equal(f.writes().length, 1); }
+});
+test('post-dispatch current authorization/identity/unit/archive/logout failure discards all private result', async t => {
+  for (const kind of ['revoke', 'actor', 'role', 'unit', 'archive', 'logout']) { const f = await fixture(t), s = await snapshot(f); f.wiki.after = async () => { if (kind === 'revoke') f.state.denied = true; if (kind === 'actor') f.state.actor = 3; if (kind === 'role') f.repo.permissions.push = false; if (kind === 'unit') f.repo.has_wiki = false; if (kind === 'archive') f.repo.archived = true; if (kind === 'logout') await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers }); }; const r = await rename(f, confirm(s)); assert.equal(r.statusCode, 503, kind + r.body); assert.equal(f.writes().length, 1); assert.doesNotMatch(r.body, /PRIVATE-RENAME|SECRET/); }
+});
+test('HTTP/CSRF/body size and logout guards reject rename without dispatch', async t => {
+  const f = await fixture(t), s = await snapshot(f); assert.equal((await f.send('POST', root + '/Guide/rename', confirm(s), { ...f.headers, 'x-csrf-token': '' })).statusCode, 403); assert.equal((await f.send('POST', root + '/Guide/rename', { ...confirm(s), junk: 'x'.repeat(70000) })).statusCode, 413);
+  assert.equal((await f.send('POST', root + '/bad%2Fname/rename', confirm(s))).statusCode, 400); for (const m of ['GET', 'HEAD', 'PATCH'] as const) assert.equal((await f.send(m, root + '/Guide/rename')).statusCode, 404); await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers }); assert.equal((await rename(f, confirm(s))).statusCode, 403); assert.equal(f.writes().length, 0);
+});
+test('100-page and empty-body imported pages can rename without truncating or changing bytes', async t => {
+  const f = await fixture(t); f.wiki.pages.Guide.content_base64 = ''; for (let n = 0; n < 97; n++) f.wiki.pages['Page' + n] = row('Page' + n, 'keep'); const s = await snapshot(f), r = await rename(f, confirm(s, 'R'.repeat(64))); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().page.body, ''); assert.equal(Object.keys(f.wiki.pages).length, 100); assert.equal(f.writes().length, 1);
+});
+test('audit records only hashed names/SHA and unsupported grants or failed audit cannot claim success', async t => {
+  for (const fail of [false, true]) { const f = await fixture(t), adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3980', clientId: '', clientSecret: '', portalOrigin: 'http://127.0.0.1:4180' }, f.fetcher), identity = { user: { id: 2, login: 'member', name: 'Member' }, accessToken: 'fixture-token', oauthScopes: OAUTH_SCOPES }, events: any[] = []; const c = await MetadataContext.open(adapter, 10, async () => ({ identity, repo: await adapter.repo(identity, 10) }), (...e) => { events.push(e); if (fail) throw Error('audit failed'); }, false), s = await wikiApi.wikiPage(c, 'Guide'), write = () => (wikiApi as any).renameWikiPage(c, 'Guide', confirm(s)); if (fail) await assert.rejects(write(), (e: any) => e.code === 'WIKI_WRITE_UNCERTAIN'); else await write(); assert.equal(events.length, 1); assert.deepEqual(events[0].slice(0, 3), ['wiki.renamed', 10, 2]); assert.match(events[0][3], /^[a-f0-9]{64}:[a-f0-9]{64}:[a-f0-9]{40}:non-atomic$/); assert.doesNotMatch(JSON.stringify(events), /Guide|Renamed|PRIVATE|fixture-token|SECRET/); assert.equal(f.writes().length, 1); }
+});

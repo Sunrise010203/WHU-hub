@@ -1,0 +1,139 @@
+{
+  "completed": false,
+  "checks": [],
+  "observations": {
+    "schema": {
+      "consumes": [
+        "application/json"
+      ],
+      "tags": [
+        "repository"
+      ],
+      "summary": "Edit a wiki page",
+      "operationId": "repoEditWikiPage",
+      "parameters": [
+        {
+          "type": "string",
+          "description": "owner of the repo",
+          "name": "owner",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "string",
+          "description": "name of the repo",
+          "name": "repo",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "string",
+          "description": "name of the page",
+          "name": "pageName",
+          "in": "path",
+          "required": true
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "schema": {
+            "$ref": "#/definitions/CreateWikiPageOptions"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "$ref": "#/responses/WikiPage"
+        },
+        "400": {
+          "$ref": "#/responses/error"
+        },
+        "403": {
+          "$ref": "#/responses/forbidden"
+        },
+        "404": {
+          "$ref": "#/responses/notFound"
+        },
+        "423": {
+          "$ref": "#/responses/repoArchivedError"
+        }
+      }
+    },
+    "repoId": 1,
+    "read": {
+      "status": 403,
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "low": {
+      "status": 403,
+      "data": {
+        "message": "token does not have at least one of required scope(s), required=[write:repository], token scope=read:user",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "renamed": {
+      "status": 200,
+      "data": {
+        "title": "Renamed",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-rename-native/wiki/Renamed",
+        "sub_url": "Renamed",
+        "last_commit": {
+          "sha": "b155f59118920ce13e1ad028db8f543d10721960",
+          "author": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-13T04:34:36Z"
+          },
+          "commiter": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-13T04:34:36Z"
+          },
+          "message": "Disposable explicit Wiki rename\n"
+        },
+        "content_base64": "IyBHdWlkZSDkuK3mlocKW0d1aWRlXShHdWlkZSkK",
+        "commit_count": 1,
+        "sidebar": "",
+        "footer": ""
+      }
+    },
+    "old": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "repeat": {
+      "status": 200,
+      "data": {
+        "title": "Renamed",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-rename-native/wiki/Renamed",
+        "sub_url": "Renamed",
+        "last_commit": {
+          "sha": "b155f59118920ce13e1ad028db8f543d10721960",
+          "author": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-13T04:34:36Z"
+          },
+          "commiter": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-13T04:34:36Z"
+          },
+          "message": "Disposable explicit Wiki rename\n"
+        },
+        "content_base64": "IyBHdWlkZSDkuK3mlocKW0d1aWRlXShHdWlkZSkK",
+        "commit_count": 1,
+        "sidebar": "",
+        "footer": ""
+      }
+    }
+  },
+  "scope": "NATIVE_ONLY",
+  "productImplemented": false
+}

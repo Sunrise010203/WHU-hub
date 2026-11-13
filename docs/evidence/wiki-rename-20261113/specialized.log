@@ -1,0 +1,43 @@
+✔ Wiki history is independently default-off, validates flags/dependency and does not enable writes (369.5246ms)
+✔ Wiki history projects only page/complete/SHA/message, reads to empty page twice and never leaks identities (20.8481ms)
+✔ Wiki history supports read members and archive, but denies disabled/external/unknown Wiki without history reads (64.4032ms)
+✔ Wiki history GET/HEAD reject body/query/path traversal; anonymous and demo fail closed (32.954ms)
+✔ Wiki history is complete for exactly100, rejects101 and never treats short native pages as EOF (17.4324ms)
+✔ Wiki history rejects duplicate/missing/extra commits, inconsistent counts, malformed SHA/messages without private partial data (137.9095ms)
+✔ Wiki history discards data on between-pass changes, last-commit mismatch or current page mutation (65.6544ms)
+✔ Wiki history rechecks identity/repo/visibility/unit and revocation after private data reads (104.1008ms)
+✔ Wiki history native404/403/redirect/429/network failures cannot produce empty success (119.6971ms)
+✔ Wiki history requires valid numeric totals and a current ordinary supported page, never deleted-page recovery (134.8072ms)
+✔ Wiki history success HEAD is bodyless and unusual upstream success status is not accepted (12.7609ms)
+✔ existing Wiki edit/create/delete APIs cannot carry native destructive rename fields (347.3813ms)
+✔ native rename NO_GO adds no enabled, rejected-placeholder or demo Wiki rename product endpoint (22.5723ms)
+✔ Wiki default/read-only flags, strict flags and write dependency (390.6863ms)
+✔ Wiki index and page project exact safe fields, never author/email/URL/sidebar (23.5758ms)
+✔ actual first-page404 is explicitly unavailable, not an empty complete list;403 never becomes unavailable (17.554ms)
+✔ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (22.2836ms)
+✔ writer creates, edits without rename, and deletes one page while other pages are preserved (39.8746ms)
+✔ read can read but cannot create/edit/delete; archived can read but not write (29.2936ms)
+✔ disabled/external/unknown Wiki units fail closed without reading Wiki content (53.7783ms)
+✔ Wiki list reads to empty native page, not requested page length; bounds and duplicate pages never truncate (23.327ms)
+✔ strict input confirmations, name/path/query/HEAD/size and CSRF boundaries never write (40.8919ms)
+✔ duplicate, stale list/content revision and no-op editing are rejected before dispatch (21.0078ms)
+✔ malformed base64/UTF8/name/commit/page consistency cannot become successful Wiki data (136.3187ms)
+✔ final authorization, identity or Wiki unit changes discard private read results (95.8072ms)
+✔ native hidden403 after delete never proves absence; every dispatched error is single uncertain write (441.2649ms)
+✔ Wiki maintenance and anonymous requests cannot dispatch (9.5037ms)
+✔ Wiki revision binds repository owner identity and visibility across requests (24.4113ms)
+✔ Wiki requires exact consistent totals and valid index rows, not partial/truncated success (60.2294ms)
+✔ Wiki rejects late pre-dispatch changes in list, current actor, write role or unit (42.2149ms)
+✔ create forbids native name normalization and edit forwards only the unchanged native title (19.6437ms)
+✔ deleting the last page returns a proven available empty Wiki, not history erasure (14.0244ms)
+✔ Wiki rejects direct unsupported grants and detects logout during private reads (10.5872ms)
+✔ Wiki audit is ID/digest-only and failed audit becomes one uncertain write (27.5706ms)
+✔ complex native title codec is readable and deletable but editing is rejected before dispatch (91.4534ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2646.7368

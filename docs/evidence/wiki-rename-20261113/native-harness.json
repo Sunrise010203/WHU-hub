@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Wiki rename native: 4 groups; rename NO_GO (native target overwrite)"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "WIKI_RENAME_NATIVE_ONLY"
+}

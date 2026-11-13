@@ -1,5 +1,9 @@
 # B 任务完成台账
 
+## 2026-11-13 阶段合并与Wiki更名门禁（不增加能力数）
+
+PR #13已按用户授权合main，远端`f70dd1a`与阶段受测树一致；独立服务1052、完整浏览器274、课程Pages7通过，[交接](b-milestone-ac-handoff-20261113.md)。后续全新原生夹具确认[Wiki更名会覆盖已有目标](backend-wiki-rename.md)，无no-replace/CAS，结论NO_GO；没有门户API/开关/UI或新scope，仅补既有接口安全回归。[原始发现与失败](evidence/2026-11-13-wiki-rename-gate.md)保留，不以门禁或新增测试计功能完成，累计仍43，F13/全B未完成。
+
 ## 2026-11-13 最新增量：Projects默认列显式切换
 
 在`f2fb151`基线上补[独立默认列切换](backend-project-column-default.md)，冻结受测源`23869962fd396870231f62104b8846c415a858d6`。独立默认false依赖Projects read、原四scope；当前非归档write/open仓库Project/Projects单元及同actor/token/grant/本地会话。0..20完整有界列metadata、至多一个default，双预检后单次原生无正文POST/严格204空确认；完整回读只允许目标default=true/其它false，保持列标题颜色/sorting/原生顺序/config，最终授权及ID-only审计。不读全看板/不动卡片、不启其它写。

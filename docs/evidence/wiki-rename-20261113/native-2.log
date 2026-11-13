@@ -1,0 +1,17 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to: 200
+    at verifyWikiRenameGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-rename-gate.ts:36:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:229:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 200,
+  expected: 200,
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

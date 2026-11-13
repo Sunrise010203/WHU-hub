@@ -1,0 +1,46 @@
+{
+  "baseline": "f70dd1aa3a0d141b3c2805f872a685d031c133e3",
+  "testedSourceCommit": "f654c0cbc9af6b68577da3a357e26c6cb4535385",
+  "decision": "NO_GO",
+  "scope": "NATIVE_ONLY",
+  "nativeGroups": 4,
+  "frozenInstance": "phase2-isolated-1794545141890",
+  "productImplemented": false,
+  "safetyRegressionTestsAdded": 2,
+  "specialized": {
+    "pass": 35,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1054,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "proposedContractInitial": {
+    "tests": 13,
+    "pass": 1,
+    "fail": 12,
+    "productImplemented": false,
+    "notRegisteredInCurrentTestSuite": true
+  },
+  "sourceFiles": 564,
+  "sourceUnchanged": true,
+  "historyFiles": 895,
+  "historyUnchanged": true,
+  "browserRerun": false,
+  "oauthRerun": false,
+  "priorMergedMainBrowser": {
+    "pass": 274
+  },
+  "priorMergedMainCampus": {
+    "pass": 7
+  },
+  "capabilityCount": 43,
+  "capabilitiesAdded": 0,
+  "flagsAddedOrEnabled": false,
+  "pushed": false,
+  "mergedNewBatch": false,
+  "deployed": false
+}
