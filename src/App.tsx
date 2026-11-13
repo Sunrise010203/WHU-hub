@@ -35,6 +35,7 @@ import { RepositoryNav } from './RepositoryNav';
 const CollaborationPage = lazy(() => import('./Collaboration').then(module => ({ default: module.CollaborationPage })));
 const CreateRepository = lazy(() => import('./Collaboration').then(module => ({ default: module.CreateRepository })));
 import { TRIAL_SITE } from './environment';
+import { useOverlayMotion } from './useOverlayMotion';
 import TrialCapabilities, { trialCapabilities } from './TrialCapabilities';
 import { PagePending } from './PagePending';
 import { clearUploadDrafts } from './upload-draft';
@@ -50,9 +51,10 @@ function Loading({ text = '正在读取内容…' }: { text?: string }) { return
 
 function WorkspaceOptions() {
   const menu = useRef<HTMLDetailsElement>(null);
-  useEffect(() => { const outside = (event: PointerEvent) => { if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false; }; document.addEventListener('pointerdown', outside); return () => document.removeEventListener('pointerdown', outside); }, []);
-  const close = () => { if (menu.current) menu.current.open = false; };
-  return <details ref={menu} className="workspace-options" onKeyDown={event => { if (event.key === 'Escape') { close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置"><Settings2 size={17} /><span>界面设置</span></summary><div className="workspace-glass settings-panel" data-glass-surface="popover">
+  const [open, setOpen] = useState(false), motion = useOverlayMotion(open);
+  useEffect(() => { const outside = (event: PointerEvent) => { if (menu.current && !menu.current.contains(event.target as Node)) setOpen(false); }; document.addEventListener('pointerdown', outside); return () => document.removeEventListener('pointerdown', outside); }, []);
+  const close = () => setOpen(false);
+  return <details ref={menu} className="workspace-options" open={motion.present} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); close(); menu.current?.querySelector('summary')?.focus(); } }}><summary aria-label="界面设置" aria-expanded={open} onClick={event => { event.preventDefault(); setOpen(value => !value); }}><Settings2 size={17} /><span>界面设置</span></summary><div className="workspace-glass settings-panel elastic-popover overlay-motion" data-glass-surface="popover" data-state={motion.state} aria-hidden={!open} inert={!open}>
     <section className="settings-section" aria-labelledby="settings-appearance"><h3 id="settings-appearance">外观与动态效果</h3><div className="workspace-setting"><span>外观</span><AppearancePicker /></div><MotionPreference /></section>
     <section className="settings-section" aria-labelledby="settings-guidance"><h3 id="settings-guidance">操作引导</h3><NextStepPreference /></section>
     <section className="settings-section" aria-labelledby="settings-layout"><h3 id="settings-layout">工作区布局</h3><p>恢复导航、文件目录和 AI 面板的默认宽度。</p><button className="button secondary small" type="button" onClick={() => { resetWorkspaceLayout(); close(); }}>恢复默认布局</button><Link className="settings-help-link" to="/help?topic=modes" onClick={close}>布局调整说明</Link></section>

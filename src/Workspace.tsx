@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import './workspace-glass.css';
 import { notifyWorkspaceResize, useSelectionRefraction } from './SelectionRefraction';
+import { useSelectionBounce } from './useSelectionBounce';
 
 export const SIDEBAR_SIZE_KEY = 'luojia:sidebar-width';
 export const SIDEBAR_COLLAPSED_KEY = 'luojia:sidebar-collapsed';
@@ -158,6 +159,7 @@ export function SlidingSelection({ container, selectedKey, selector, glass = fal
   const previousKey = useRef(selectedKey);
   const marker = useRef<HTMLSpanElement>(null);
   useSelectionRefraction(marker, glass && position.visible, selectedKey);
+  useSelectionBounce(marker, glass, position);
   const measure = useCallback((animate: boolean) => {
     const parent = container.current;
     if (!parent) return;

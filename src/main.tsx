@@ -15,6 +15,7 @@ import './onboarding.css';
 import './workspace.css';
 import './code-reader.css';
 import './theme.css';
+import './elastic-motion.css';
 initializeAppearance();
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0, refetchOnWindowFocus: true } } });

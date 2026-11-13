@@ -3,8 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { createGlass } from './vendor/liquid-glass/glass.js';
 import { MOTION_PREFERENCE_EVENT } from './Appearance';
 import { selectionRefractionAllowed } from './refraction-policy';
-
-const RESIZE_EVENT = 'luojia:workspace-resize-state';
+import { WORKSPACE_RESIZE_EVENT as RESIZE_EVENT, SELECTION_MOTION_EVENT } from './interface-motion';
 
 export function notifyWorkspaceResize() { window.dispatchEvent(new Event(RESIZE_EVENT)); }
 
@@ -38,17 +37,19 @@ export function useSelectionRefraction(host: RefObject<HTMLSpanElement | null>, 
       element.dataset.svgPaused = 'true';
       controller.setOptions({ mode: 'frosted', backdropVerified: false });
       controller.refresh();
-      if (document.body.classList.contains('workspace-resizing') || document.documentElement.dataset.motion === 'reduce' || preferences.some(query => query.matches)) return;
+      if (element.dataset.elasticMoving === 'true' || document.body.classList.contains('workspace-resizing') || document.documentElement.dataset.motion === 'reduce' || preferences.some(query => query.matches)) return;
       // Wait for the sliding/width transition and ResizeObserver to become quiet.
       timer = setTimeout(() => {
-        if (document.body.classList.contains('workspace-resizing') || document.documentElement.dataset.motion === 'reduce' || preferences.some(query => query.matches)) return;
+        if (element.dataset.elasticMoving === 'true' || document.body.classList.contains('workspace-resizing') || document.documentElement.dataset.motion === 'reduce' || preferences.some(query => query.matches)) return;
         controller.setOptions({ mode: 'refract', backdropVerified: true });
         element.dataset.svgPaused = 'false';
       }, 180);
     };
     const observer = new ResizeObserver(pause);
+    const motion = (event: Event) => { if ((event as CustomEvent).detail === element) pause(); };
     observer.observe(element);
     window.addEventListener(RESIZE_EVENT, pause);
+    window.addEventListener(SELECTION_MOTION_EVENT, motion);
     window.addEventListener(MOTION_PREFERENCE_EVENT, pause);
     preferences.forEach(query => query.addEventListener('change', pause));
     settle.current = pause;
@@ -57,6 +58,7 @@ export function useSelectionRefraction(host: RefObject<HTMLSpanElement | null>, 
       clearTimeout(timer);
       observer.disconnect();
       window.removeEventListener(RESIZE_EVENT, pause);
+      window.removeEventListener(SELECTION_MOTION_EVENT, motion);
       window.removeEventListener(MOTION_PREFERENCE_EVENT, pause);
       preferences.forEach(query => query.removeEventListener('change', pause));
       settle.current = null;
