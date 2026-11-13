@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Wiki historical-body native: NO_GO; fixed ref not honored, no product implementation"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "WIKI_REVISION_NATIVE_ONLY"
+}

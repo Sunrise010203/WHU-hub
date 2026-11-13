@@ -1,0 +1,25 @@
+[WebServer] (node:49584) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:34312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+(node:36856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\browser\management-writes.spec.ts:11:1 › late publication success cannot reload a different page and keeps original receipt for later checking (2.3s)
+  ok  2 [desktop] › tests\browser\management-writes.spec.ts:24:1 › Release publication requires explicit confirmation and verifies exact existing draft (2.6s)
+  ok  3 [desktop] › tests\browser\management-writes.spec.ts:32:1 › unknown publication is locked across reload and only read-reconciled, never auto retried (2.6s)
+  ok  4 [desktop] › tests\browser\management-writes.spec.ts:40:1 › notification navigation does not mark read; selected confirmation performs one exact thread write (1.7s)
+  ok  5 [desktop] › tests\browser\management-writes.spec.ts:48:1 › recipient accepts portal invitation without sending a native membership grant (2.1s)
+  ok  6 [desktop] › tests\browser\management-writes.spec.ts:55:1 › dedicated cross-Fork merge cannot fall back to old same-repo merge endpoint (2.1s)
+  ok  7 [desktop] › tests\browser\management-writes.spec.ts:65:1 › disabled capabilities hide write affordances; narrow management layout stays within viewport (2.5s)
+  ok  8 [desktop] › tests\browser\management-writes.spec.ts:70:1 › team role update replaces the selected revision before another management action (1.8s)
+  ok  9 [desktop] › tests\browser\workbench.spec.ts:11:1 › home metadata and commit links come from the authorised repository APIs (1.5s)
+  ok 10 [desktop] › tests\browser\workbench.spec.ts:28:1 › guide collapses, can be hidden persistently, and is recoverable (2.5s)
+  ok 11 [desktop] › tests\browser\workbench.spec.ts:45:1 › four projects fill the available columns across widths without phantom tracks (2.2s)
+  ok 12 [desktop] › tests\browser\workbench.spec.ts:66:1 › failed aggregate reads show recovery rather than a false zero (1.6s)
+
+  12 passed (31.7s)

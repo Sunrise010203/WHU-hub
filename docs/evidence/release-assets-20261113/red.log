@@ -1,0 +1,171 @@
+✖ Release assets default off with strict dependency and no product writes (2305.5611ms)
+✖ Release assets list minimal metadata and return exact opaque bytes with safe headers and digest (20.3241ms)
+✖ Release assets strict HTTP IDs query body range conditional and anonymous requests fail closed (16.4883ms)
+✖ Release assets enumerate complete 20/1/0 bounded pages and reject overflow duplicate and invalid JSON (18.8917ms)
+✖ Release assets reject malformed metadata and unsafe filenames and enforce current ID binding (12.4932ms)
+✖ Release assets read-only and archive allowed, draft hidden and current Release unit required (12.9657ms)
+✖ Release assets reject oversized truncated inconsistent or partial bytes and do not follow native URLs (13.3519ms)
+✖ Release assets upstream errors and redirects never become empty or partial downloads (39.9859ms)
+✖ Release assets changes to directory release current attachment and final repository discard results (16.5354ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3363.5254
+
+✖ failing tests:
+
+test at server\release-assets.test.ts:14:1
+✖ Release assets default off with strict dependency and no product writes (2305.5611ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:15:65)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-assets.test.ts:17:1
+✖ Release assets list minimal metadata and return exact opaque bytes with safe headers and digest (20.3241ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:18:52)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-assets.test.ts:21:1
+✖ Release assets strict HTTP IDs query body range conditional and anonymous requests fail closed (16.4883ms)
+  AssertionError [ERR_ASSERTION]: /releases/1/assets?page=1
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:22:165)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-assets.test.ts:25:1
+✖ Release assets enumerate complete 20/1/0 bounded pages and reject overflow duplicate and invalid JSON (18.8917ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'length')
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:26:123)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\release-assets.test.ts:28:1
+✖ Release assets reject malformed metadata and unsafe filenames and enforce current ID binding (12.4932ms)
+  AssertionError [ERR_ASSERTION]: id0
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:29:259)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-assets.test.ts:32:1
+✖ Release assets read-only and archive allowed, draft hidden and current Release unit required (12.9657ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:33:86)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-assets.test.ts:35:1
+✖ Release assets reject oversized truncated inconsistent or partial bytes and do not follow native URLs (13.3519ms)
+  AssertionError [ERR_ASSERTION]: oversize{"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/download not found","error":"Not Found","statusCode":404}
+  
+  404 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:36:661)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-assets.test.ts:38:1
+✖ Release assets upstream errors and redirects never become empty or partial downloads (39.9859ms)
+  AssertionError [ERR_ASSERTION]: /assets?302
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:39:219)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-assets.test.ts:41:1
+✖ Release assets changes to directory release current attachment and final repository discard results (16.5354ms)
+  AssertionError [ERR_ASSERTION]: directory{"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/8/download not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-assets.test.ts:42:547)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

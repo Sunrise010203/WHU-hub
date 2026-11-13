@@ -1,0 +1,236 @@
+✖ detachment independently defaults off strictly depends on read and does not enable placement or other Project writes (2665.305ms)
+✖ actor-bound minimal detachment management supports HEAD without exposing content or other memberships (20.6869ms)
+✖ nonadmin detaches ordinary Issue PR and closed discussion using global alias preserving content and other Project membership (17.3191ms)
+✖ strict HTTP identifiers fields confirmation and detach action reject before dispatch (15.2523ms)
+✖ read archive closed Project and independent Projects Issue PR units deny detachment management and writes (13.2556ms)
+✖ unbound stale hidden membership malformed foreign duplicate and oversized candidates cannot cause a write (15.1896ms)
+✖ late predispatch content config membership placement downgrade logout and actor changes stop before dispatch (12.2852ms)
+✖ every dispatched upstream error timeout or unexpected acknowledgement is unknown503 and never retried (11.3002ms)
+✖ acknowledged but unapplied removal or content membership config and other card or column changes stay uncertain (14.4864ms)
+✖ applied removal followed by revocation logout unit change malformed read or audit failure returns unknown with no compensation (12.8425ms)
+✖ exact grant token profile and post-write audit failure retain actor binding and unknown semantics (18.8385ms)
+✖ Origin CSRF anonymous maintenance demo and missing placement guard do not permit detachment bypass (13.9097ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3990.4691
+
+✖ failing tests:
+
+test at server\project-card-detachment.test.ts:20:1
+✖ detachment independently defaults off strictly depends on read and does not enable placement or other Project writes (2665.305ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:20:202)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:21:1
+✖ actor-bound minimal detachment management supports HEAD without exposing content or other memberships (20.6869ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:21:147)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:22:1
+✖ nonadmin detaches ordinary Issue PR and closed discussion using global alias preserving content and other Project membership (17.3191ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:22:312)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:23:1
+✖ strict HTTP identifiers fields confirmation and detach action reject before dispatch (15.2523ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:23:130)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:24:1
+✖ read archive closed Project and independent Projects Issue PR units deny detachment management and writes (13.2556ms)
+  AssertionError [ERR_ASSERTION]: read
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:24:793)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:25:1
+✖ unbound stale hidden membership malformed foreign duplicate and oversized candidates cannot cause a write (15.1896ms)
+  AssertionError [ERR_ASSERTION]: unbound{"message":"Route POST:/api/portal/v1/repos/10/projects/4/cards/1/detach not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:25:829)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:26:1
+✖ late predispatch content config membership placement downgrade logout and actor changes stop before dispatch (12.2852ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:26:240)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:27:1
+✖ every dispatched upstream error timeout or unexpected acknowledgement is unknown503 and never retried (11.3002ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:27:206)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:28:1
+✖ acknowledged but unapplied removal or content membership config and other card or column changes stay uncertain (14.4864ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:28:282)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:29:1
+✖ applied removal followed by revocation logout unit change malformed read or audit failure returns unknown with no compensation (12.8425ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:29:226)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-card-detachment.test.ts:30:1
+✖ exact grant token profile and post-write audit failure retain actor binding and unknown semantics (18.8385ms)
+  TypeError [Error]: mod.detachProjectCard is not a function
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:30:1040)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\project-card-detachment.test.ts:31:1
+✖ Origin CSRF anonymous maintenance demo and missing placement guard do not permit detachment bypass (13.9097ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/cards/1/detach/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:17:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-card-detachment.test.ts:31:144)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

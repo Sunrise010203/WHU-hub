@@ -1,0 +1,23 @@
+[WebServer] (node:55180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:38716) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:48404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+(node:40752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\browser\release-org-archive.spec.ts:18:1 › release draft pins annotated tag object and commit, requires confirmation, and never publishes or creates refs (1.9s)
+  ok  2 [desktop] › tests\browser\release-org-archive.spec.ts:19:1 › stale release tag preserves fields but invalidates previous tag confirmation (2.5s)
+  ok  3 [desktop] › tests\browser\release-org-archive.spec.ts:20:1 › uncertain409 release persists after reload; recovery only reads and never resends (3.4s)
+  ok  4 [desktop] › tests\browser\release-org-archive.spec.ts:21:1 › published/draft list pagination and readonly draft restriction are explicit (3.3s)
+  ok  5 [desktop] › tests\browser\release-org-archive.spec.ts:22:1 › archive and unarchive bind current identity/state/full-name and clear old confirmation (2.1s)
+  ok  6 [desktop] › tests\browser\release-org-archive.spec.ts:23:1 › uncertain archive stays locked after reload; acknowledgement needs fresh successful admin read (3.4s)
+  ok  7 [desktop] › tests\browser\release-org-archive.spec.ts:24:1 › archived PR explanation never treats native404 as deletion or calls old PR actions (2.3s)
+  ok  8 [desktop] › tests\browser\release-org-archive.spec.ts:25:1 › personal organization/team lists paginate by current identity; refresh/error removes old private names (2.5s)
+  ok  9 [desktop] › tests\browser\release-org-archive.spec.ts:26:1 › demo clearly separates unsupported real Release, organization and archive operations (4.0s)
+  ok 10 [desktop] › tests\browser\release-org-archive.spec.ts:27:1 › 375 dark membership and release forms fit without moving mode switch (2.5s)
+
+  10 passed (34.4s)

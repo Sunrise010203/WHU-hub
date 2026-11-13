@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project card order native: 4 groups; NO_GO; no product card-order implementation"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_CARD_ORDER_NATIVE_ONLY"
+}

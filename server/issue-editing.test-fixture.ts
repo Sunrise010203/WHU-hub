@@ -11,7 +11,7 @@ export async function issueEditingFixture(t: { after(fn: () => Promise<void>): v
   const state = { actor: 2, denied: false, milestone: milestoneRow(), issue: discussionRow(), pull: discussionRow(true), hook: undefined as undefined | ((p: string, m: string, search: string) => Response | void | Promise<Response | void>), afterWrite: undefined as undefined | (() => void | Promise<void>) };
   const calls: { path: string; method: string; body: any }[] = [];
   const fetcher: typeof fetch = async (url, init) => {
-    const path = new URL(String(url)).pathname, method = init?.method || 'GET', body = init?.body && new Headers(init.headers).get('content-type') === 'application/json' ? JSON.parse(String(init.body)) : undefined;
+    const path = new URL(String(url)).pathname, method = init?.method || 'GET', body = init?.body && new Headers(init.headers).get('content-type') === 'application/json' ? JSON.parse(String(init.body)) : init?.body instanceof FormData ? init.body : undefined;
     calls.push({ path, method, body }); const override = await state.hook?.(path, method, new URL(String(url)).search); if (override) return override;
     if (path === '/login/oauth/access_token') return Response.json({ access_token: 'fixture-editing-token', expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
     if (path === '/api/v1/user') return Response.json({ id: state.actor, login: state.actor === 2 ? 'member' : 'other', full_name: 'Fixture' });

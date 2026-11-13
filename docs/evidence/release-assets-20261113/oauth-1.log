@@ -1,0 +1,26 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --release-assets-portal
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_RELEASE_ASSET_RESPONSE","message":"代码服务未返回完整有效的附件数据。"}}
+
+502 !== 200
+
+    at get (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-release-assets-portal.ts:21:122)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-release-assets-portal.ts:23:15)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-release-assets-portal.ts:18:67)
+    at async verifyReleaseAssetsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-release-assets-portal.ts:22:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:184:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 502,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

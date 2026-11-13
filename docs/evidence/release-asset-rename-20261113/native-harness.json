@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Release asset rename native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "RELEASE_ASSET_RENAME_NATIVE_ONLY"
+}

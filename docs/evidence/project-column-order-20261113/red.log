@@ -1,0 +1,226 @@
+✖ order defaults off strictly depends on read and is independent from title/color and Project writes (3073.6549ms)
+✖ minimal private ordered management and empty HEAD do not read card content and preserve empty Project semantics (39.8171ms)
+✖ nonadmin signed sorting extremes reset0 and collisions use only one sorting PATCH and return native order (35.0046ms)
+✖ strict HTTP IDs confirmation fields and signed integer boundaries reject without dispatch (34.9013ms)
+✖ read archive closed Project disabled and unknown Projects unit deny while discussion units are unrelated to metadata order (29.3368ms)
+✖ complete twenty-column windows allow existing reordering but malformed foreign duplicate unbounded and descending data fail closed (22.5825ms)
+✖ old revision missing column no-op and late peer config permission actor or logout changes block all writes (27.0245ms)
+✖ any dispatched native failure timeout wrong status or wrong selected metadata is unknown503 and never retried (28.9153ms)
+✖ applied order with unexpected peer metadata relative order missing column target default config or malformed read stays uncertain (29.5008ms)
+✖ post-dispatch revocation unit logout token grant profile actor and audit failure are unknown without compensating writes (47.7677ms)
+✖ exact token grant and profile changes before dispatch are not reusable authorization (48.1199ms)
+✖ Origin CSRF anonymous and maintenance remain global guards and title/color flag alone never enables order (29.4887ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4433.7455
+
+✖ failing tests:
+
+test at server\project-column-order.test.ts:15:1
+✖ order defaults off strictly depends on read and is independent from title/color and Project writes (3073.6549ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:15:184)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:16:1
+✖ minimal private ordered management and empty HEAD do not read card content and preserve empty Project semantics (39.8171ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:16:157)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:17:1
+✖ nonadmin signed sorting extremes reset0 and collisions use only one sorting PATCH and return native order (35.0046ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:17:192)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:18:1
+✖ strict HTTP IDs confirmation fields and signed integer boundaries reject without dispatch (34.9013ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:18:135)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:19:1
+✖ read archive closed Project disabled and unknown Projects unit deny while discussion units are unrelated to metadata order (29.3368ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:19:555)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:20:1
+✖ complete twenty-column windows allow existing reordering but malformed foreign duplicate unbounded and descending data fail closed (22.5825ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:20:240)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:21:1
+✖ old revision missing column no-op and late peer config permission actor or logout changes block all writes (27.0245ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:21:152)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:22:1
+✖ any dispatched native failure timeout wrong status or wrong selected metadata is unknown503 and never retried (28.9153ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:22:218)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:23:1
+✖ applied order with unexpected peer metadata relative order missing column target default config or malformed read stays uncertain (29.5008ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:23:310)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-column-order.test.ts:24:1
+✖ post-dispatch revocation unit logout token grant profile actor and audit failure are unknown without compensating writes (47.7677ms)
+  TypeError [Error]: mod.orderProjectColumn is not a function
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:24:1453)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\project-column-order.test.ts:25:1
+✖ exact token grant and profile changes before dispatch are not reusable authorization (48.1199ms)
+  TypeError [Error]: mod.orderProjectColumn is not a function
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:25:964)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\project-column-order.test.ts:26:1
+✖ Origin CSRF anonymous and maintenance remain global guards and title/color flag alone never enables order (29.4887ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/order/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:12:113)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-column-order.test.ts:26:151)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

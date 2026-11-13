@@ -1,0 +1,126 @@
+{
+  "baseline": "d02ef7c693866b0b2f64773273c81abb3d8a7fb2",
+  "testedSourceCommit": "85f5f1c2e92761656a18100be486a031d0d9f51f",
+  "completedOn": "2026-11-13",
+  "sourceFiles": 527,
+  "specialized": {
+    "new": 11,
+    "oldRelease": 64,
+    "total": 75,
+    "pass": 75,
+    "initialRed": {
+      "tests": 9,
+      "fail": 9
+    },
+    "nativePaginationRegressionRed": {
+      "tests": 1,
+      "fail": 1
+    }
+  },
+  "service": {
+    "tests": 975,
+    "pass": 975,
+    "fail": 0,
+    "skipped": 0
+  },
+  "types": "PASS",
+  "build": "PASS",
+  "native": {
+    "instance": "phase2-isolated-1794534610294",
+    "groups": 4
+  },
+  "oauth": {
+    "instance": "phase2-isolated-1794534629654",
+    "groups": 4,
+    "exactScopes": [
+      "write:user",
+      "write:repository",
+      "write:issue",
+      "read:organization"
+    ]
+  },
+  "browser": {
+    "scope": "existing Release/org/archive demo/mock suite only, no new asset UI",
+    "startTime": "2026-11-13T01:51:24.522Z",
+    "duration": 34417.856,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "previousMainBaseline": "PR-search receipt: 252 pass/12 fail and campus6 pass/1 fail; not fixed or claimed rerun here",
+  "uiTestsHarnessDependencyDefinitionsChanged": false,
+  "capabilityCount": {
+    "before": 37,
+    "added": 1,
+    "after": 38,
+    "unit": "backend capability/fix subitems, not whole packages"
+  },
+  "discovery": {
+    "nativeListUnpaginated": true,
+    "pageProbeCounts": [
+      21,
+      21,
+      21
+    ],
+    "firstOAuthFailed": true,
+    "nativePaginationAssumptionFailed": true,
+    "fix": "one bounded complete list, embedded set and per-asset binding verification, never truncate20"
+  },
+  "nativeDownloadCounterEffect": {
+    "perGet": 2,
+    "perHead": 2,
+    "failedReadsMayAlsoCount": true
+  },
+  "environment": {
+    "checkedAt": "2026-11-13T09:54:08.3279525+08:00",
+    "ports": [
+      4180,
+      4191,
+      4192,
+      4480,
+      4482,
+      4580,
+      4606,
+      4498,
+      8092
+    ],
+    "listeners": [],
+    "testListenersClosed": true,
+    "originalDocuments": [
+      {
+        "path": "E:\\WHU-hub\\repository\\docs\\plans\\2026-11-09-autonomous-agent-convergence.md",
+        "sha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+        "previousSha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+        "unchanged": true,
+        "lastWrite": "2026-11-09T19:03:55.5888317+08:00",
+        "mtimeUnchanged": true
+      },
+      {
+        "path": "E:\\WHU-hub\\repository\\docs\\project-progress-and-ac-handoff-20261111.md",
+        "sha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+        "previousSha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+        "unchanged": true,
+        "lastWrite": "2026-11-11T12:38:04.0065844+08:00",
+        "mtimeUnchanged": true
+      }
+    ],
+    "originalDocumentsUnchanged": true,
+    "currentNodeModulesTarget": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\multi-batch-20261111\\dependency-runtime\\node_modules",
+    "originalStaticVersion": "10.1.10",
+    "currentStaticVersion": "10.1.10",
+    "dependenciesUnchanged": true,
+    "currentDependenciesUnchanged": true,
+    "externalSharedVersionChanged": false,
+    "previousExternalStaticVersion": "10.1.10",
+    "externalStaticPackageLastWrite": "2026-11-13T08:21:55.5870230+08:00",
+    "note": "Read-only comparison with the previous PR-search batch, which already recorded the external shared install at static10.1.10. Local junction/current static version and external package version are checked separately; no installation, restoration or service termination."
+  },
+  "newUi": false,
+  "nonAuthor": "PENDING",
+  "productionEnabled": false,
+  "pushed": false,
+  "merged": false
+}

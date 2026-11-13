@@ -1,0 +1,47 @@
+{
+  "testedSourceCommit": "56c2052441a8e0ec6e7e307aed01a30a5ffdc644",
+  "remoteMainBaseline": "827d9118f460c31b775137ec300060ee8570c303",
+  "backendHead": "2de241c",
+  "service": {
+    "pass": 1052,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "buildAndTypes": "PASS",
+  "npmAuditKnownVulnerabilities": 0,
+  "browser": {
+    "startTime": "2026-11-13T04:14:38.795Z",
+    "duration": 721660.025,
+    "expected": 274,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "campus": {
+    "startTime": "2026-11-13T04:26:43.846Z",
+    "duration": 47705.203,
+    "expected": 7,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "optionalTrial": {
+    "pass": 2,
+    "skipped": 2,
+    "fail": 0,
+    "reason": "No prepared trial event handler or pinned trial portal source in independent archive; did not fetch or substitute external runtime artifacts"
+  },
+  "sourceFiles": 574,
+  "historyFiles": 877,
+  "sourceUnchanged": true,
+  "historyMatches": true,
+  "capabilityCount": 43,
+  "newCapabilityCountThisRelease": 7,
+  "newCapabilitiesInReleaseVerification": 0,
+  "newNativeOAuthRerun": false,
+  "deployed": false,
+  "flagsEnabled": false,
+  "nonAuthorSignoff": "PENDING",
+  "production": "NOT_ENABLED"
+}

@@ -1,5 +1,50 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-13集中发布：[本次A/C入口](b-milestone-ac-handoff-20261113.md)，PR #13，累计43项；完整合并回归服务1052/浏览器274/课程Pages7通过。代码合main不代替以下非作者、UI或生产签收，新功能仍默认关闭。
+
+## 2026-11-13 Projects默认列切换补充（待签收）
+
+- **A：** [默认列契约](backend-project-column-default.md)，`ProjectColumnDefaultResult`；GET/HEAD `/columns/default/manage`后POST `/columns/default/:columnId`仅expectedRevision/confirm/nonAtomic，200返回目标column与完整实际columns/revision。只选择已有列，不接受default:false/清空全部、不移卡；原列标题/颜色与sorting接口仍拒绝default。无新UI；已默认/旧revision409，未知503禁止自动重发/反向切回/补偿，仍获授权时人工只读核对，退出/切换身份清私有状态。门户卡片绑定仍显式columnId，不冒称新增自动放置。
+- **C：** 独立默认false依赖Projects read，不启其它写；非归档write/open Project/Projects及actor/token/grant/会话准入。原生重复/错If-Match仍204，无CAS/持久幂等/ABA或已验证的原生事务边界；管理12固定JSON GET、切换36加1POST另有身份仓库检查，无整体deadline/取消/全站并发/速率/容量保证，需独立预算。产品只观察列metadata/config，真实卡片保留夹具不等于全看板并发账本。
+- **B：** [回执](evidence/2026-11-13-project-column-default.md)含初始12红/新增旧接口拒绝default组、1042服务/93专项/原生4/真OAuth4/既有浏览器12项通过及源码/历史保全。累计43子项非完整包，列/Project删除、整列置换、卡片排序NO_GO/批量/跨仓和其余B职责仍缺；未重跑全浏览器/课程、不修饰旧main失败，不代签非作者/生产，不push/合main/部署或自动向其它聊天派任务。
+
+## 2026-11-13 Release附件上传补充（待签收）
+
+- **A：** [上传契约](backend-release-asset-upload.md)、`ReleaseAssetUploadManagement/Result`；GET/HEAD `/assets/upload/manage`后POST `/assets/upload`，仅expectedRevision/confirm/nonAtomic/name/contentBase64。0..1MiB、规范标准base64、255 UTF8字节安全纯文本名称，201返回最小asset/sha256/revision/nonAtomic；满100/超限413，同名/旧revision409。无新UI，未知503禁止自动重发/改名重发/按同名认领/删除补偿，仍获授权时人工只读核对，退出/换身份清私有状态。
+- **C：** 独立默认false依赖Releases+附件read，不启rename/manage/publish；原生允许归档及同名重复创建，门户独立拒绝但无CAS/原子隔离/持久幂等。管理220固定资源GET、上传至多552加1POST另有授权检查；2MiB JSON/base64/Buffer/Blob/回读并存，1MiB非进程内存上限，无整体deadline/取消/全站并发/速率/容量签收。双字节回读使新文件计数增加2，失败已读也可能计数。精确name query可能进入原生/代理访问日志，独立保留/脱敏；SHA不是签名/病毒扫描，上传不执行/展开文件。
+- **B：** [回执](evidence/2026-11-13-release-asset-upload.md)保留14初始红、3传输契约红、测试类型修正及全部原生/OAuth证据，1029服务/102专项/10既有浏览器通过。累计42子项非完整包；删除/替换/大文件及其它B缺口仍在，未重跑全浏览器/课程、不追溯修饰旧main失败；不代签非作者/生产，不push/合main/部署，不自动向其它聊天派任务。
+
+## 2026-11-13 Release附件更名及卡片排序NO_GO补充（待签收）
+
+- **A：** [附件更名契约](backend-release-asset-rename.md)，`ReleaseAssetRenameManagement`；GET/HEAD `/assets/:assetId/rename/manage`后POST `/rename`仅expectedRevision/confirm/nonAtomic/name，200返回最小asset与新revision。published/draft均需当前write，无新UI；最多255 UTF8字节安全纯文本，no-op及当前Release精确同名409。未知503禁止自动重发/恢复原名，只在仍获授权时人工只读核对；退出/身份切换清私有状态。恢复旧名是新的明确确认操作，不是补偿。
+- **C：** 独立默认false依赖Releases及附件read，不启manage/publish/上传删除。原生错误If-Match仍201、重复同名仍201且归档仍201；门户必须保留独立非归档/名称冲突守卫，不能承诺并发归档原子隔离。管理220固定资源GET、写330加1PATCH另有身份仓库检查；无CAS/持久幂等/整体deadline/取消/全站并发/速率/容量保证，需独立预算。rename不读字节/下载计数；验收另行门户下载双读有计数副作用。
+- **B：** [回执](evidence/2026-11-13-release-asset-rename.md)保留全部失败、4组原生/4组真实OAuth、1014服务及10既有浏览器通过，未重跑全套/课程、不修饰旧main失败。累计41子项，非完整包；上传/删除/替换及完整F18/全B仍缺。[同列卡片排序原生路线NO_GO](backend-project-card-order.md)：无rank可观察且重复值/极小值不能保证置顶，无产品接口、不计完成，也不把替代路线断言为不可能。不自动向其它聊天派任务、不代签非作者或生产、不push/合main/部署。
+
+## 2026-11-13 Projects单列排序补充（待签收）
+
+- **A：** [单列sorting契约](backend-project-column-order.md)、`ProjectColumnOrderResult`；GET/HEAD `/columns/order/manage`后明确revision/confirm/nonAtomic/sorting整数[-128,127]，POST `/columns/order/:columnId`。返回完整原生列顺序，不返回卡片。sorting是键非下标，同值可并存且精确位置不保证；不是拖拽/批量整列置换。原标题颜色接口仍拒绝sorting，无新UI。未知503不自动重发/反向排序，失败/退出/身份切换清私有状态。
+- **C：** 独立默认false依赖read，不启其它写；列元数据不要求讨论单元，也不读全看板。不具原生CAS/持久幂等/ABA保护；最坏管理12固定JSON GET、排序36加1PATCH及授权检查，整体deadline/取消/全站并发/速率和生产预算待签收。
+- **B：** [真实回执](evidence/2026-11-13-project-column-order.md)保留首轮原生最终比较时间戳失败和全部原始证据。累计40能力/修复子项，非完整F09/全B；卡片保留为真实夹具证据，不冒称产品有全看板并发账本。整列置换/默认切换及其它B缺口保留，未重跑完整浏览器/课程、未修复旧main基线失败，不自动向其它聊天派任务。
+
+## 2026-11-13 Projects卡片解绑补充（待签收）
+
+- **A：** [独立解绑契约](backend-project-card-detachment.md)，`shared/projects.ts`的`ProjectCardDetachmentResult`。GET/HEAD `/cards/:number/detach/manage`后明确revision/confirm/nonAtomic/action=detach，POST `/detach`；number为仓库讨论编号。只移除当前Project绑定，讨论仍存在；不发columnId/globalIssueId。未知503不自动重发/重绑，保持人工只读核对；失败/退出/切身份清私有状态。无新卡片UI或作者代非作者签收。
+- **C：** 独立默认false依赖Projects read，不启placement/其它写。原生Issue/PR单元关闭仍能DELETE，必须保留门户独立守卫。无原生CAS、持久幂等或ABA保护，最坏管理454固定JSON GET、解绑1362加1DELETE加授权检查；整体deadline/取消/全站并发/速率和生产容量需独立签收，默认关闭。
+- **B：** [真实解绑回执](evidence/2026-11-13-project-card-detachment.md)，累计39个能力/修复子项不是完整工作包或全B。初次门禁控制卡片JSON期望错误和OAuth退出CSRF期望错误均保留，未删保留/授权检查。卡片排序/批量/跨仓、Project/列删除等仍由B继续承担；本批未重跑全浏览器/课程，也未修复此前main基线失败。不自动向其它聊天派任务。
+
+## 2026-11-13 Release 附件目录/下载补充（待签收）
+
+- **A：** [附件读取契约](backend-release-assets.md)，类型`shared/release-assets.ts`。完整目录最多100，真实文件最多1MiB；下载返回强制opaque attachment及SHA256，不是URL跳转或base64。名称纯文本、草稿read成员404、失败清私有缓存、退出/身份切换清缓存。SHA仅观察摘要，不是签名；HEAD也完整读取/核验并增加原生下载计数2，不用作廉价预览/探测，不据其计数统计真实成功用户下载。无新UI。
+- **C：** 独立默认false且依赖Releases；底座原有行为不变，不启manage/publish或新附件写。原生列表忽略分页，必须完整有界读取；固定UUID路径、不信browser_download_url、拒绝重定向/非完整响应，三快照/双字节及最后授权。目录最多220固定资源GET、下载332（另有用户/仓库检查），接受1MiB不代表总内存上限，适配器可能先缓冲4MiB再拒绝。无整体deadline/取消/全站并发/速率/容量签收，默认关闭。
+- **B：** [本批回执](evidence/2026-11-13-release-assets.md)保留首次分页误判/红测/最终新实例证据。仅限定后端切片，无上传/附件管理、大文件/续传、签名或完整F18/全B结项；A/C非作者及生产PENDING。本批只跑既有Release浏览器10项，上一批已对照的12浏览器/1课程失败未修复、未冒称本批重跑全套。学校SSO排除，不推送部署或自动向其它聊天派任务。
+
+## 2026-11-13 跨仓 PR 搜索与 Wiki 历史正文门禁补充（11/12启动，待签收）
+
+- **A：** 新[PR搜索契约](backend-pull-search.md)，`shared/issue-search.ts`中的PullSearchPage。只投影最小仓库/讨论摘要与merged，id是全局Issue alias，number是仓库讨论编号，均非PR数据库ID。closed包含未合并关闭与已合并，纯文本展示，不解释HTML；hasMore不保证下一页非空。409提示重新搜索，失败不保留旧私有结果，退出/切换身份清缓存；没有新搜索UI。
+- **C：** 独立`WEB_PULL_SEARCH_ENABLED=false`，不依赖Issue搜索或新scope。核对三次同窗口、两轮当前PR alias及最终仓库/PR单元/身份/token/grant/会话守卫，关闭Issue单元不应误阻PR、关闭PR单元须拒绝残留索引。最多3次搜索/40次alias及多次授权检查，非原子，无整体deadline/取消/全局并发/速率容量签收，默认关闭。
+- **回归待复核：** 主浏览器252通过/12失败、课程6通过/1失败，干净main完整同顺序复现同一12项及同一课程移动login失败；未宣称全绿。单独复查时1个项目卡片测试通过而全套失败，有顺序/共享状态影响。A需核对现有移动入口/卡片/界面效果与旧断言契约，UI或浏览器环境原因尚待其确认；B未改A源码或删除/放宽断言，详见原始对照。
+- **B：** 真实结果与源码见[本批回执](evidence/2026-11-12-pull-search.md)，只计限定PR搜索切片，不是F12/全B完成。Wiki历史正文[原生REST路线NO_GO](backend-wiki-revision.md)：ref被忽略，不得把当前正文当旧版本；无产品接口、不计完成，替代Git/UI路线未被证明不可行。学校SSO排除，非作者/生产PENDING；本批本地提交，前次PR #9已合main不代表本批已发布。
+
 > 2026-11-12 用户已明确授权阶段性push并合并main，统一入口见[B阶段性交付与A/C参考](b-milestone-ac-handoff-20261112.md)。旧“未推送/不合main”记载保留当时事实；本次不启用生产开关，不代替A/C签收。
 
 ## 2026-11-12 Projects 卡片绑定与跨列移动补充（待签收）

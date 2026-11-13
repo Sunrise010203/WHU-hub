@@ -1,0 +1,139 @@
+{
+  "candidateStats": {
+    "startTime": "2026-11-13T00:42:22.456Z",
+    "duration": 783926.233,
+    "expected": 252,
+    "skipped": 0,
+    "unexpected": 12,
+    "flaky": 0
+  },
+  "baselineSelectedStats": {
+    "startTime": "2026-11-13T00:56:47.490Z",
+    "duration": 143203.49599999998,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 11,
+    "flaky": 0
+  },
+  "baselineExitCode": 1,
+  "candidateFailed": [
+    {
+      "file": "ai-collaboration.spec.ts",
+      "line": 85,
+      "title": "375px dock traps focus, closes by Escape and avoids horizontal page overflow"
+    },
+    {
+      "file": "collaboration.spec.ts",
+      "line": 108,
+      "title": "mobile collaboration fits viewport; read-only users cannot access admin or create PR"
+    },
+    {
+      "file": "collaboration.spec.ts",
+      "line": 133,
+      "title": "375px PR form, Markdown and horizontally scrollable Diff stay contained"
+    },
+    {
+      "file": "presentation-refinement.spec.ts",
+      "line": 9,
+      "title": "cards separate owner and name while keeping upload, review and restricted member information"
+    },
+    {
+      "file": "presentation-refinement.spec.ts",
+      "line": 27,
+      "title": "grouped settings persist reduced effects and preserve mode, input and keyboard dismissal"
+    },
+    {
+      "file": "retest-polish.spec.ts",
+      "line": 7,
+      "title": "layout settings close outside and Escape; mode switch never moves"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 20,
+      "title": "only two decorative selections use SVG and real edge pixels change"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 52,
+      "title": "route and query changes refresh the absolute filter URL without duplicate definitions"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 73,
+      "title": "pointer resizing produces no maps until settling and restores both modes"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 95,
+      "title": "restricted image policy and unverified browser identity retain working frosted controls"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 117,
+      "title": "reduced transparency stops SVG and mobile controls stay reachable"
+    },
+    {
+      "file": "ui-cohesion.spec.ts",
+      "line": 74,
+      "title": "project cards use three readable columns at 1280 and keep touch actions visible"
+    }
+  ],
+  "baselineFailed": [
+    {
+      "file": "ai-collaboration.spec.ts",
+      "line": 85,
+      "title": "375px dock traps focus, closes by Escape and avoids horizontal page overflow"
+    },
+    {
+      "file": "collaboration.spec.ts",
+      "line": 108,
+      "title": "mobile collaboration fits viewport; read-only users cannot access admin or create PR"
+    },
+    {
+      "file": "collaboration.spec.ts",
+      "line": 133,
+      "title": "375px PR form, Markdown and horizontally scrollable Diff stay contained"
+    },
+    {
+      "file": "presentation-refinement.spec.ts",
+      "line": 27,
+      "title": "grouped settings persist reduced effects and preserve mode, input and keyboard dismissal"
+    },
+    {
+      "file": "retest-polish.spec.ts",
+      "line": 7,
+      "title": "layout settings close outside and Escape; mode switch never moves"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 20,
+      "title": "only two decorative selections use SVG and real edge pixels change"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 52,
+      "title": "route and query changes refresh the absolute filter URL without duplicate definitions"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 73,
+      "title": "pointer resizing produces no maps until settling and restores both modes"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 95,
+      "title": "restricted image policy and unverified browser identity retain working frosted controls"
+    },
+    {
+      "file": "selection-refraction.spec.ts",
+      "line": 117,
+      "title": "reduced transparency stops SVG and mobile controls stay reachable"
+    },
+    {
+      "file": "ui-cohesion.spec.ts",
+      "line": 74,
+      "title": "project cards use three readable columns at 1280 and keep touch actions visible"
+    }
+  ],
+  "allCandidateFailuresReproducedOnCleanMain": false
+}

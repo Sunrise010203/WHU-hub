@@ -1,0 +1,818 @@
+{
+  "completed": true,
+  "checks": [
+    "nonadmin writer changes only selected attachment name; 21-asset directory metadata and ignored If-Match repeat/collision recorded",
+    "published and draft rename preserve exact nonUTF8 bytes UUID and fixed binding; foreign IDs denied",
+    "native archive still permits rename; Releases unit behavior recorded for independent portal guard",
+    "actual downgrade and restored-then-revoked membership deny writes; Release and refs preserved"
+  ],
+  "observations": {
+    "schema": {
+      "consumes": [
+        "application/json"
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "tags": [
+        "repository"
+      ],
+      "summary": "Edit a release attachment",
+      "operationId": "repoEditReleaseAttachment",
+      "parameters": [
+        {
+          "type": "string",
+          "description": "owner of the repo",
+          "name": "owner",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "string",
+          "description": "name of the repo",
+          "name": "repo",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "id of the release",
+          "name": "id",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "id of the attachment to edit",
+          "name": "attachment_id",
+          "in": "path",
+          "required": true
+        },
+        {
+          "name": "body",
+          "in": "body",
+          "schema": {
+            "$ref": "#/definitions/EditAttachmentOptions"
+          }
+        }
+      ],
+      "responses": {
+        "201": {
+          "$ref": "#/responses/Attachment"
+        },
+        "404": {
+          "$ref": "#/responses/notFound"
+        },
+        "422": {
+          "$ref": "#/responses/validationError"
+        }
+      }
+    },
+    "editSchema": {
+      "description": "EditAttachmentOptions options for editing attachments",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Name is the new filename for the attachment",
+          "type": "string",
+          "x-go-name": "Name"
+        }
+      },
+      "x-go-package": "gitea.dev/modules/structs"
+    },
+    "before": {
+      "id": 1,
+      "tag_name": "asset-v0",
+      "target_commitish": "",
+      "name": "Fictional release 0",
+      "body": "PRIVATE-BODY",
+      "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/release-assets/releases/1",
+      "html_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/tag/asset-v0",
+      "tarball_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/archive/asset-v0.tar.gz",
+      "zipball_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/archive/asset-v0.zip",
+      "upload_url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/release-assets/releases/1/assets",
+      "draft": false,
+      "prerelease": false,
+      "created_at": "2026-11-13T11:02:05+08:00",
+      "published_at": "2026-11-13T11:02:11+08:00",
+      "author": {
+        "id": 1,
+        "login": "sandbox-alice",
+        "type": "User",
+        "login_name": "",
+        "source_id": 0,
+        "full_name": "",
+        "email": "1+sandbox-alice@noreply.127.0.0.1",
+        "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice",
+        "language": "",
+        "is_admin": false,
+        "last_login": "0001-01-01T00:00:00Z",
+        "created": "2026-11-13T11:01:58+08:00",
+        "restricted": false,
+        "active": false,
+        "prohibit_login": false,
+        "location": "",
+        "website": "",
+        "description": "",
+        "visibility": "public",
+        "followers_count": 0,
+        "following_count": 0,
+        "starred_repos_count": 0,
+        "username": "sandbox-alice"
+      },
+      "assets": [
+        {
+          "id": 4,
+          "name": "sample1.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "1fca5a65-70f0-4517-8594-f78fec07f03d",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample1.bin"
+        },
+        {
+          "id": 13,
+          "name": "sample10.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "b792670a-1000-43ea-b590-60e943843ac3",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample10.bin"
+        },
+        {
+          "id": 14,
+          "name": "sample11.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "f6b3da69-e1e2-44ff-929a-653a3e3200b4",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample11.bin"
+        },
+        {
+          "id": 15,
+          "name": "sample12.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "cfcac65c-31c7-436a-8ed1-f235837d0bcc",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample12.bin"
+        },
+        {
+          "id": 16,
+          "name": "sample13.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "a5ced149-089e-4d41-9798-3e0d3e4ba2f5",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample13.bin"
+        },
+        {
+          "id": 17,
+          "name": "sample14.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "de706060-6d17-4a70-97c7-b16f0744c5df",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample14.bin"
+        },
+        {
+          "id": 18,
+          "name": "sample15.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "8a338288-d1dd-4efd-9991-7dcd795380d8",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample15.bin"
+        },
+        {
+          "id": 19,
+          "name": "sample16.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "8be2f543-9fe0-4f03-b791-ee05ac1f5e3b",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample16.bin"
+        },
+        {
+          "id": 20,
+          "name": "sample17.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "4edb0390-3a57-4fd2-982c-fd192f7aeeaa",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample17.bin"
+        },
+        {
+          "id": 21,
+          "name": "sample18.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "7107515b-a61d-4093-bea7-5cea75081374",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample18.bin"
+        },
+        {
+          "id": 22,
+          "name": "sample19.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "ece18274-5d49-4f3b-a436-9a14e2d1e641",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample19.bin"
+        },
+        {
+          "id": 5,
+          "name": "sample2.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "b6614f8f-634e-4669-9d59-b11c05af7dd5",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample2.bin"
+        },
+        {
+          "id": 23,
+          "name": "sample20.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "f3395d44-c65f-47a0-92ea-83c123408188",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample20.bin"
+        },
+        {
+          "id": 6,
+          "name": "sample3.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "d83c6eb4-5f58-4013-85f5-ce05aa82192d",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample3.bin"
+        },
+        {
+          "id": 7,
+          "name": "sample4.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "8fd75c93-b1c9-4f6e-af60-c8404450ed73",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample4.bin"
+        },
+        {
+          "id": 8,
+          "name": "sample5.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "60939bcd-4a06-4eb0-9c8d-16efba35134b",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample5.bin"
+        },
+        {
+          "id": 9,
+          "name": "sample6.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "2a1c39e9-d224-41bf-93c0-d824afb62c34",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample6.bin"
+        },
+        {
+          "id": 10,
+          "name": "sample7.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "83e778a9-0d77-474a-a906-1259738ce717",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample7.bin"
+        },
+        {
+          "id": 11,
+          "name": "sample8.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "ba272120-ef21-4f80-80fa-0de71d4c7531",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample8.bin"
+        },
+        {
+          "id": 12,
+          "name": "sample9.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:12+08:00",
+          "uuid": "eaefd4e1-00b8-4c52-be0f-e7cf4541126d",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample9.bin"
+        },
+        {
+          "id": 1,
+          "name": "包 - fixture.bin",
+          "size": 10,
+          "download_count": 0,
+          "created_at": "2026-11-13T11:02:11+08:00",
+          "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+          "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/%E5%8C%85%20-%20fixture.bin"
+        }
+      ]
+    },
+    "assetsBefore": [
+      {
+        "id": 4,
+        "name": "sample1.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "1fca5a65-70f0-4517-8594-f78fec07f03d",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample1.bin"
+      },
+      {
+        "id": 13,
+        "name": "sample10.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "b792670a-1000-43ea-b590-60e943843ac3",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample10.bin"
+      },
+      {
+        "id": 14,
+        "name": "sample11.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "f6b3da69-e1e2-44ff-929a-653a3e3200b4",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample11.bin"
+      },
+      {
+        "id": 15,
+        "name": "sample12.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "cfcac65c-31c7-436a-8ed1-f235837d0bcc",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample12.bin"
+      },
+      {
+        "id": 16,
+        "name": "sample13.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "a5ced149-089e-4d41-9798-3e0d3e4ba2f5",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample13.bin"
+      },
+      {
+        "id": 17,
+        "name": "sample14.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "de706060-6d17-4a70-97c7-b16f0744c5df",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample14.bin"
+      },
+      {
+        "id": 18,
+        "name": "sample15.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "8a338288-d1dd-4efd-9991-7dcd795380d8",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample15.bin"
+      },
+      {
+        "id": 19,
+        "name": "sample16.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "8be2f543-9fe0-4f03-b791-ee05ac1f5e3b",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample16.bin"
+      },
+      {
+        "id": 20,
+        "name": "sample17.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "4edb0390-3a57-4fd2-982c-fd192f7aeeaa",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample17.bin"
+      },
+      {
+        "id": 21,
+        "name": "sample18.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "7107515b-a61d-4093-bea7-5cea75081374",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample18.bin"
+      },
+      {
+        "id": 22,
+        "name": "sample19.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "ece18274-5d49-4f3b-a436-9a14e2d1e641",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample19.bin"
+      },
+      {
+        "id": 5,
+        "name": "sample2.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "b6614f8f-634e-4669-9d59-b11c05af7dd5",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample2.bin"
+      },
+      {
+        "id": 23,
+        "name": "sample20.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "f3395d44-c65f-47a0-92ea-83c123408188",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample20.bin"
+      },
+      {
+        "id": 6,
+        "name": "sample3.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "d83c6eb4-5f58-4013-85f5-ce05aa82192d",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample3.bin"
+      },
+      {
+        "id": 7,
+        "name": "sample4.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "8fd75c93-b1c9-4f6e-af60-c8404450ed73",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample4.bin"
+      },
+      {
+        "id": 8,
+        "name": "sample5.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "60939bcd-4a06-4eb0-9c8d-16efba35134b",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample5.bin"
+      },
+      {
+        "id": 9,
+        "name": "sample6.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "2a1c39e9-d224-41bf-93c0-d824afb62c34",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample6.bin"
+      },
+      {
+        "id": 10,
+        "name": "sample7.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "83e778a9-0d77-474a-a906-1259738ce717",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample7.bin"
+      },
+      {
+        "id": 11,
+        "name": "sample8.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "ba272120-ef21-4f80-80fa-0de71d4c7531",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample8.bin"
+      },
+      {
+        "id": 12,
+        "name": "sample9.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "eaefd4e1-00b8-4c52-be0f-e7cf4541126d",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample9.bin"
+      },
+      {
+        "id": 1,
+        "name": "包 - fixture.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/%E5%8C%85%20-%20fixture.bin"
+      }
+    ],
+    "read": {
+      "status": 403,
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "renamed": {
+      "status": 201,
+      "data": {
+        "id": 1,
+        "name": "改名 - fixture.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+        "browser_download_url": "http://127.0.0.1:4580/attachments/bfe74e6f-7940-4e29-8787-a172124b635a"
+      }
+    },
+    "assetsAfter": [
+      {
+        "id": 4,
+        "name": "sample1.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "1fca5a65-70f0-4517-8594-f78fec07f03d",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample1.bin"
+      },
+      {
+        "id": 13,
+        "name": "sample10.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "b792670a-1000-43ea-b590-60e943843ac3",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample10.bin"
+      },
+      {
+        "id": 14,
+        "name": "sample11.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "f6b3da69-e1e2-44ff-929a-653a3e3200b4",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample11.bin"
+      },
+      {
+        "id": 15,
+        "name": "sample12.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "cfcac65c-31c7-436a-8ed1-f235837d0bcc",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample12.bin"
+      },
+      {
+        "id": 16,
+        "name": "sample13.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "a5ced149-089e-4d41-9798-3e0d3e4ba2f5",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample13.bin"
+      },
+      {
+        "id": 17,
+        "name": "sample14.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "de706060-6d17-4a70-97c7-b16f0744c5df",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample14.bin"
+      },
+      {
+        "id": 18,
+        "name": "sample15.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "8a338288-d1dd-4efd-9991-7dcd795380d8",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample15.bin"
+      },
+      {
+        "id": 19,
+        "name": "sample16.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "8be2f543-9fe0-4f03-b791-ee05ac1f5e3b",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample16.bin"
+      },
+      {
+        "id": 20,
+        "name": "sample17.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "4edb0390-3a57-4fd2-982c-fd192f7aeeaa",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample17.bin"
+      },
+      {
+        "id": 21,
+        "name": "sample18.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "7107515b-a61d-4093-bea7-5cea75081374",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample18.bin"
+      },
+      {
+        "id": 22,
+        "name": "sample19.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "ece18274-5d49-4f3b-a436-9a14e2d1e641",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample19.bin"
+      },
+      {
+        "id": 5,
+        "name": "sample2.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "b6614f8f-634e-4669-9d59-b11c05af7dd5",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample2.bin"
+      },
+      {
+        "id": 23,
+        "name": "sample20.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "f3395d44-c65f-47a0-92ea-83c123408188",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample20.bin"
+      },
+      {
+        "id": 6,
+        "name": "sample3.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "d83c6eb4-5f58-4013-85f5-ce05aa82192d",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample3.bin"
+      },
+      {
+        "id": 7,
+        "name": "sample4.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "8fd75c93-b1c9-4f6e-af60-c8404450ed73",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample4.bin"
+      },
+      {
+        "id": 8,
+        "name": "sample5.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "60939bcd-4a06-4eb0-9c8d-16efba35134b",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample5.bin"
+      },
+      {
+        "id": 9,
+        "name": "sample6.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "2a1c39e9-d224-41bf-93c0-d824afb62c34",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample6.bin"
+      },
+      {
+        "id": 10,
+        "name": "sample7.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "83e778a9-0d77-474a-a906-1259738ce717",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample7.bin"
+      },
+      {
+        "id": 11,
+        "name": "sample8.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "ba272120-ef21-4f80-80fa-0de71d4c7531",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample8.bin"
+      },
+      {
+        "id": 12,
+        "name": "sample9.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:12+08:00",
+        "uuid": "eaefd4e1-00b8-4c52-be0f-e7cf4541126d",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/sample9.bin"
+      },
+      {
+        "id": 1,
+        "name": "改名 - fixture.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+        "browser_download_url": "http://127.0.0.1:4580/sandbox-alice/release-assets/releases/download/asset-v0/%E6%94%B9%E5%90%8D%20-%20fixture.bin"
+      }
+    ],
+    "repeated": {
+      "status": 201,
+      "data": {
+        "id": 1,
+        "name": "改名 - fixture.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+        "browser_download_url": "http://127.0.0.1:4580/attachments/bfe74e6f-7940-4e29-8787-a172124b635a"
+      }
+    },
+    "duplicate": {
+      "status": 201,
+      "data": {
+        "id": 1,
+        "name": "sample1.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+        "browser_download_url": "http://127.0.0.1:4580/attachments/bfe74e6f-7940-4e29-8787-a172124b635a"
+      }
+    },
+    "restore": {
+      "status": 201,
+      "data": {
+        "id": 1,
+        "name": "包 - fixture.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+        "browser_download_url": "http://127.0.0.1:4580/attachments/bfe74e6f-7940-4e29-8787-a172124b635a"
+      }
+    },
+    "byteSha256": "b3648feed3ef8b60aa1e7068ac5e2e3d5d1e04d0ab6fd2543e572bc1722326b5",
+    "draft": {
+      "status": 201,
+      "data": {
+        "id": 2,
+        "name": "draft-renamed.bin",
+        "size": 10,
+        "download_count": 0,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "5011e495-9f31-4289-a992-4d2476705827",
+        "browser_download_url": "http://127.0.0.1:4580/attachments/5011e495-9f31-4289-a992-4d2476705827"
+      }
+    },
+    "wrongRelease": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "wrongRepo": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "archived": {
+      "status": 201,
+      "data": {
+        "id": 1,
+        "name": "改名 - fixture.bin",
+        "size": 10,
+        "download_count": 1,
+        "created_at": "2026-11-13T11:02:11+08:00",
+        "uuid": "bfe74e6f-7940-4e29-8787-a172124b635a",
+        "browser_download_url": "http://127.0.0.1:4580/attachments/bfe74e6f-7940-4e29-8787-a172124b635a"
+      }
+    },
+    "disabled": {
+      "status": 403,
+      "data": {
+        "message": "user should have specific read permission or be a repo admin or a site admin",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "downgraded": {
+      "status": 403,
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "revoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "refsPreserved": true
+  },
+  "scope": "NATIVE_ONLY"
+}

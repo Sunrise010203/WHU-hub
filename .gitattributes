@@ -37,3 +37,20 @@
 /docs/evidence/project-card-placement-20261112/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/b-milestone-main-20261112/** -text whitespace=cr-at-eol
 /docs/evidence/b-milestone-main-20261112/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/pull-search-20261112/** -text whitespace=cr-at-eol
+/docs/evidence/pull-search-20261112/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/release-assets-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/release-assets-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-card-detachment-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/project-card-detachment-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-column-order-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/project-column-order-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+
+/docs/evidence/release-asset-rename-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/release-asset-rename-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/release-asset-upload-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/release-asset-upload-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-column-default-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/project-column-default-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/b-milestone-main-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/b-milestone-main-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

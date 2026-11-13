@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Release assets native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "RELEASE_ASSETS_NATIVE_ONLY"
+}

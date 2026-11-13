@@ -1,5 +1,19 @@
 # 珞珈代码：三人协作与 GitHub 功能对齐实施计划
 
+> 2026-11-13 B后续增量：F09补[默认列显式切换](../backend-project-column-default.md)，独立默认关闭/原四scope、单次原生POST与完整列metadata保留核验，支持切换/明确恢复及none首设，不动卡片。累计43个能力/修复子项非完整包，无CAS/持久幂等；列/Project删除、整列置换、卡片排序/批量/跨仓及F09/全B、新UI/非作者/生产仍缺，[回执](../evidence/2026-11-13-project-column-default.md)不替代全站验收。
+
+> 2026-11-13 B后续增量：F18补[有界单文件上传](../backend-release-asset-upload.md)，独立默认关闭/原四scope、0..1MiB/单次multipart/精确名称、新成员及双字节回读核验。累计42个能力/修复子项非完整包；无CAS/原子归档隔离/持久幂等，未知503不补偿。删除/替换/大文件/续传/签名扫描及F18/全B、新UI/非作者/生产仍缺，[回执](../evidence/2026-11-13-release-asset-upload.md)不替代全站验收。
+
+> 2026-11-13 B后续增量：F18补[可逆附件更名](../backend-release-asset-rename.md)，独立默认关闭/原四scope，单次PATCH name及完整元数据保留核验，published/draft真实更名和恢复通过；原生归档仍可写，门户独立拒绝但无CAS/原子隔离。累计41个能力/修复子项，不是完整包；[卡片排序原生路线NO_GO](../backend-project-card-order.md)无产品接口、不计数。F09/F18及全B、新UI/非作者/生产仍未完成，[回执](../evidence/2026-11-13-release-asset-rename.md)不替代全站验收。
+
+> 2026-11-13 B后续增量：F09补[单列sorting后端](../backend-project-column-order.md)，独立默认关闭/原四scope，单次PATCH和完整列metadata保留核验；同值位置不保证，不是整列置换/默认切换或全看板冻结。累计40个能力/修复子项，不是完整工作包，F09/全B及A/C新UI/非作者/生产未结项，[实际回执](../evidence/2026-11-13-project-column-order.md)不替代全站验收。
+
+> 2026-11-13 B后续增量：F09补[当前Project卡片可逆解绑](../backend-project-card-detachment.md)，独立默认关闭、原四scope，仅移除绑定而不删讨论/Project/列。单次DELETE、完整保留核验、未知503不补偿；无CAS/持久幂等。累计39能力/修复子项，不是完整工作包；卡片排序/批量/跨仓及F09高级功能、新UI/非作者/生产仍缺，[实际回执](../evidence/2026-11-13-project-card-detachment.md)不替代全站验收。
+
+> 2026-11-13 B增量：F18补[有界Release附件目录与二进制下载](../backend-release-assets.md)，默认关闭、原四scope，非URL代办/上传/附件管理。100目录/1MiB、草稿隐藏、固定UUID下载和实际撤权；非原子，双字节读取及HEAD有原生计数副作用，容量与非作者/生产待签收。范围表不缩减，实际结果见[本批回执](../evidence/2026-11-13-release-assets.md)，F18/全B未完成。
+
+> 2026-11-12 B增量状态索引：F12在普通Issue搜索之外补[跨仓PR关键词只读后端](../backend-pull-search.md)，独立默认关闭、原四scope，无新UI/索引资源或生产签收。F13固定历史正文的[原生REST ref路线NO_GO](../backend-wiki-revision.md)，无产品实现、不计完成。下表全域范围不缩减，代码/评论搜索、导航/Blame及知识讨论其余业务仍缺；实际验证以[本批回执](../evidence/2026-11-12-pull-search.md)为准。
+
 **计划日期：2026-11-05**  
 **文档性质：团队总计划与分工流程，不是已完成清单，也不是单个功能的代码实现方案。**  
 **Goal / 总目标：** 在现有“独立门户＋Gitea”基础上，逐步实现与 GitHub 对标的代码托管、协作、自动化、安全、发布、组织治理、生态集成与 AI 开发能力。  

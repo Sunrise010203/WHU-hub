@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ProjectCard, ProjectCardPlacementManagement, ProjectCardPlacementResult } from '../shared/projects';
+import type { ProjectCard, ProjectCardDetachmentResult, ProjectCardPlacementManagement, ProjectCardPlacementResult } from '../shared/projects';
 import { missing, PortalError } from './domain';
 import { MetadataContext, metadataBodyId, metadataInput, metadataInvalid } from './issue-metadata';
 import { parseProjectCard, projectBoard, projectsActor, readProjectsJson } from './projects-read';
@@ -19,7 +19,7 @@ async function candidate(c:MetadataContext,number:number,key:string){
   return{card,members,content:hash([raw.body,raw.content_version])};
 }
 async function snapshot(c:MetadataContext,projectId:number,number:number,key:string){
-  await access(c,key);const before=await projectManagement(c,projectId);if(!before.project)throw bad();if(before.project.state!=='open')throw new PortalError(409,'PROJECT_CLOSED','已关闭项目不能绑定或移动卡片，请先明确重新打开。');
+  await access(c,key);const before=await projectManagement(c,projectId);if(!before.project)throw bad();if(before.project.state!=='open')throw new PortalError(409,'PROJECT_CLOSED','已关闭项目不能修改卡片绑定，请先明确重新打开。');
   const first=await candidate(c,number,key),board=await projectBoard(c,projectId),last=await candidate(c,number,key),after=await projectManagement(c,projectId);await access(c,key,last.card.kind);if(before.revision!==after.revision||hash(first)!==hash(last)||hash(board.project)!==hash(before.project))throw changed();
   const located=board.columns.flatMap(col=>col.cards.filter(r=>r.id===last.card.id||r.number===number).map(card=>({columnId:col.id,card})));if(located.length>1)throw bad();if(located.length&&hash(located[0].card)!==hash(last.card))throw changed();
   const columnId=located[0]?.columnId??null;if(last.members.includes(projectId)!==(columnId!==null))throw unsupported();
@@ -39,5 +39,17 @@ export async function placeProjectCard(c:MetadataContext,projectId:number,number
     if(after.projectRevision!==a.projectRevision||after.value.columnId!==v.columnId||hash(cardIdentity(after.value.card))!==hash(cardIdentity(a.value.card))||after.candidate.content!==a.candidate.content||hash(after.candidate.members)!==hash(members))throw bad();
     const withoutCandidate=(board:typeof a.board)=>board.columns.map(col=>({...col,cards:col.cards.filter(r=>r.id!==a.value.card.id)}));if(hash(withoutCandidate(after.board))!==hash(withoutCandidate(a.board)))throw bad();
     await access(c,key,a.value.card.kind);c.recordWrite(v.action==='attach'?'project_cards.attached':'project_cards.moved',`${projectId}:${a.value.card.id}:${v.columnId}:non-atomic`);return{card:after.value.card,columnId:v.columnId,revision:after.value.revision,nonAtomic:true};
+  }catch{throw uncertain();}
+}
+export async function detachProjectCard(c:MetadataContext,projectId:number,number:number,raw:unknown):Promise<ProjectCardDetachmentResult>{
+  const v=metadataInput(raw,['expectedRevision','confirm','nonAtomic','action']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||v.action!=='detach')throw metadataInvalid();
+  const key=projectsActor(c.identity),a=await snapshot(c,projectId,number,key);if(a.value.revision!==v.expectedRevision)throw changed();if(a.value.columnId===null)throw new PortalError(409,'PROJECT_CARD_NOT_BOUND','卡片未绑定当前Project，没有派发解绑操作。');
+  const b=await snapshot(c,projectId,number,key);if(b.value.revision!==v.expectedRevision)throw changed();await access(c,key,a.value.card.kind);
+  try{
+    const r=await c.adapter.request<Uint8Array>(c.root+`/projects/${projectId}/columns/${a.value.columnId}/issues/${a.value.card.id}`,c.identity,{method:'DELETE'},'bytes');if(r.status!==204||r.data.byteLength!==0)throw bad();
+    const after=await snapshot(c,projectId,number,key),members=a.candidate.members.filter(id=>id!==projectId);
+    if(after.projectRevision!==a.projectRevision||after.value.columnId!==null||hash(cardIdentity(after.value.card))!==hash(cardIdentity(a.value.card))||after.candidate.content!==a.candidate.content||hash(after.candidate.members)!==hash(members))throw bad();
+    const withoutCandidate=(board:typeof a.board)=>board.columns.map(col=>({...col,cards:col.cards.filter(r=>r.id!==a.value.card.id)}));if(hash(withoutCandidate(after.board))!==hash(withoutCandidate(a.board)))throw bad();
+    await access(c,key,a.value.card.kind);c.recordWrite('project_cards.detached',`${projectId}:${a.value.card.id}:${a.value.columnId}:non-atomic`);return{card:after.value.card,columnId:null,revision:after.value.revision,nonAtomic:true};
   }catch{throw uncertain();}
 }

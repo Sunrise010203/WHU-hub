@@ -1,0 +1,123 @@
+{
+  "completed": true,
+  "observations": {
+    "pageSchema": {
+      "produces": [
+        "application/json"
+      ],
+      "tags": [
+        "repository"
+      ],
+      "summary": "Get a wiki page",
+      "operationId": "repoGetWikiPage",
+      "parameters": [
+        {
+          "type": "string",
+          "description": "owner of the repo",
+          "name": "owner",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "string",
+          "description": "name of the repo",
+          "name": "repo",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "string",
+          "description": "name of the page",
+          "name": "pageName",
+          "in": "path",
+          "required": true
+        }
+      ],
+      "responses": {
+        "200": {
+          "$ref": "#/responses/WikiPage"
+        },
+        "404": {
+          "$ref": "#/responses/notFound"
+        }
+      }
+    },
+    "wikiPaths": [
+      "/repos/{owner}/{repo}/wiki/new",
+      "/repos/{owner}/{repo}/wiki/page/{pageName}",
+      "/repos/{owner}/{repo}/wiki/pages",
+      "/repos/{owner}/{repo}/wiki/revisions/{pageName}"
+    ],
+    "original": {
+      "sha": "34dd3d6c5f20e9663269f0affaae00dc7dc073b0",
+      "body": "FIRST-HISTORICAL-BODY 中文"
+    },
+    "current": {
+      "sha": "2b4466c737e022c090426901c76efe7d4cd3d047",
+      "body": "SECOND-CURRENT-BODY 中文"
+    },
+    "oldRef": {
+      "status": 200,
+      "data": {
+        "title": "Home",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-revision-probe/wiki/Home",
+        "sub_url": "Home",
+        "last_commit": {
+          "sha": "2b4466c737e022c090426901c76efe7d4cd3d047",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-12T12:51:15Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-12T12:51:15Z"
+          },
+          "message": "Fictional revision fixture\n"
+        },
+        "content_base64": "U0VDT05ELUNVUlJFTlQtQk9EWSDkuK3mloc=",
+        "commit_count": 2,
+        "sidebar": "",
+        "footer": ""
+      }
+    },
+    "invalidRef": {
+      "status": 200,
+      "data": {
+        "title": "Home",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-revision-probe/wiki/Home",
+        "sub_url": "Home",
+        "last_commit": {
+          "sha": "2b4466c737e022c090426901c76efe7d4cd3d047",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-12T12:51:15Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-12T12:51:15Z"
+          },
+          "message": "Fictional revision fixture\n"
+        },
+        "content_base64": "U0VDT05ELUNVUlJFTlQtQk9EWSDkuK3mloc=",
+        "commit_count": 2,
+        "sidebar": "",
+        "footer": ""
+      }
+    },
+    "fixedRevisionSupported": false,
+    "refsPreserved": true,
+    "revoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    }
+  },
+  "scope": "NATIVE_ONLY",
+  "productImplemented": false
+}

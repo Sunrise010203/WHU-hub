@@ -1,0 +1,67 @@
+
+> luojia-forge@0.2.0 test:campus
+> playwright test --config playwright.campus.config.ts
+
+[WebServer] (node:15964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:49356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:44080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [campus-desktop] › tests\browser\campus.spec.ts:29:1 › coursework: teacher publishes, student submits, teacher reads frozen code and writes feedback (7.1s)
+  ok 2 [campus-desktop] › tests\browser\campus.spec.ts:53:1 › challenge: student claims before submitting, teacher sees claimant and accepts work (4.4s)
+  ok 3 [campus-desktop] › tests\browser\campus.spec.ts:73:1 › static hosting: publish, open real isolated origin, update, rollback and withdraw (2.2s)
+  ok 4 [campus-desktop] › tests\browser\campus.spec.ts:96:1 › home AI: explicit simulated model, no project required, consent gates send and Markdown is safe (1.3s)
+  x  5 [campus-desktop] › tests\browser\campus.spec.ts:114:1 › mobile: new pages fit screen and navigation exposes four entry points (8.7s)
+(node:15704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 6 [campus-desktop] › tests\browser\campus.spec.ts:125:1 › Pages settings: save branch source, real resources, failed source retains site, rollback pauses updates (2.5s)
+  ok 7 [campus-desktop] › tests\browser\campus.spec.ts:155:1 › Pages settings: private projects cannot enable a source and mobile controls fit (2.5s)
+
+
+  1) [campus-desktop] › tests\browser\campus.spec.ts:114:1 › mobile: new pages fit screen and navigation exposes four entry points 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('button', { name: '退出登录' })
+    Expected: visible
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('button', { name: '退出登录' }) with timeout 8000ms
+      - waiting for getByRole('button', { name: '退出登录' })
+
+
+       7 |   await page.goto('/');
+       8 |   await page.getByRole('button', { name: user === 'zhou' ? '周老师' : user === 'chen' ? '陈同学' : '进入示例工作台', exact: true }).click();
+    >  9 |   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible();
+         |                                                            ^
+      10 | }
+      11 | async function createTask(page: Page, kind: 'assignment' | 'challenge') {
+      12 |   const root = kind === 'assignment' ? '/teaching' : '/challenges';
+        at login (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\tests\browser\campus.spec.ts:9:60)
+        at C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\tests\browser\campus.spec.ts:115:60
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\campus\campus-mobile-new-pages-fi-90945-n-exposes-four-entry-points-campus-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\campus\campus-mobile-new-pages-fi-90945-n-exposes-four-entry-points-campus-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\campus\campus-mobile-new-pages-fi-90945-n-exposes-four-entry-points-campus-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\campus\campus-mobile-new-pages-fi-90945-n-exposes-four-entry-points-campus-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [campus-desktop] › tests\browser\campus.spec.ts:114:1 › mobile: new pages fit screen and navigation exposes four entry points 
+  6 passed (40.0s)

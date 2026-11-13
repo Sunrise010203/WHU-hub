@@ -1,0 +1,4 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --pull-search-gate
+

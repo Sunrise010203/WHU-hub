@@ -1,0 +1,1017 @@
+{
+  "config": {
+    "argv": [
+      "E:\\node.js\\node.exe",
+      "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--grep",
+      "375px dock traps focus, closes by Escape and avoids horizontal page overflow$|mobile collaboration fits viewport; read-only users cannot access admin or create PR$|375px PR form, Markdown and horizontally scrollable Diff stay contained$|cards separate owner and name while keeping upload, review and restricted member information$|grouped settings persist reduced effects and preserve mode, input and keyboard dismissal$|layout settings close outside and Escape; mode switch never moves$|only two decorative selections use SVG and real edge pixels change$|route and query changes refresh the absolute filter URL without duplicate definitions$|pointer resizing produces no maps until settling and restores both modes$|restricted image policy and unverified browser identity retain working frosted controls$|reduced transparency stops SVG and mobile controls stay reachable$|project cards use three readable columns at 1280 and keep touch actions visible$"
+    ],
+    "configFile": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\playwright.config.ts",
+    "rootDir": "C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/pull-search-20261112/baseline-main/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/pull-search-20261112/baseline-main/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/pull-search-20261112/baseline-main/tests/browser",
+        "testIgnore": [
+          "campus.spec.ts"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 35000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "desktop",
+        "testDir": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser",
+        "snapshotDir": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser",
+        "testIgnore": "campus.spec.ts",
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 35000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4191",
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "channel": "msedge"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "desktop"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/evidence/browser-tests.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node scripts/test-server.mjs",
+      "env": {
+        "CI": "true"
+      },
+      "url": "http://127.0.0.1:4191",
+      "reuseExistingServer": false,
+      "timeout": 45000
+    }
+  },
+  "suites": [
+    {
+      "title": "ai-collaboration.spec.ts",
+      "file": "ai-collaboration.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "375px dock traps focus, closes by Escape and avoids horizontal page overflow",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 8817,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n\n    at login (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ai-collaboration.spec.ts:9:60)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ai-collaboration.spec.ts:86:60",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ai-collaboration.spec.ts",
+                      "column": 60,
+                      "line": 9
+                    },
+                    "snippet": "   7 |   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: configured ? { configured: true, providerOrigin: 'https://mock.invalid', model: 'mock-only' } : { configured: false } }));\n   8 |   await page.goto('/'); await page.getByRole('button', { name: '周老师', exact: true }).click();\n>  9 |   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();\n     |                                                            ^\n  10 | }\n  11 | async function issue(page: Page) {\n  12 |   await page.goto('/repo/7/issues/new');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ai-collaboration.spec.ts",
+                        "column": 60,
+                        "line": 9
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n\n\n   7 |   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: configured ? { configured: true, providerOrigin: 'https://mock.invalid', model: 'mock-only' } : { configured: false } }));\n   8 |   await page.goto('/'); await page.getByRole('button', { name: '周老师', exact: true }).click();\n>  9 |   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();\n     |                                                            ^\n  10 | }\n  11 | async function issue(page: Page) {\n  12 |   await page.goto('/repo/7/issues/new');\n    at login (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ai-collaboration.spec.ts:9:60)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ai-collaboration.spec.ts:86:60"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:56:56.506Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\ai-collaboration-375px-doc-815d4-ds-horizontal-page-overflow-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\ai-collaboration-375px-doc-815d4-ds-horizontal-page-overflow-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\ai-collaboration-375px-doc-815d4-ds-horizontal-page-overflow-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ai-collaboration.spec.ts",
+                    "column": 60,
+                    "line": 9
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "bfc2e17e770e51413bbb-d59e918471a137d4a5ef",
+          "file": "ai-collaboration.spec.ts",
+          "line": 85,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "collaboration.spec.ts",
+      "file": "collaboration.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "mobile collaboration fits viewport; read-only users cannot access admin or create PR",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 8802,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n\n    at login (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:8:60)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:109:60",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts",
+                      "column": 60,
+                      "line": 8
+                    },
+                    "snippet": "   6 |   await page.goto('/');\n   7 |   await page.getByRole('button', { name: user === 'chen' ? '陈同学' : user === 'zhou' ? '周老师' : '进入示例工作台', exact: true }).click();\n>  8 |   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();\n     |                                                            ^\n   9 | }\n  10 | test('create project, settings, members and commit history stay inside portal', async ({ page }) => {\n  11 |   await login(page);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts",
+                        "column": 60,
+                        "line": 8
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n\n\n   6 |   await page.goto('/');\n   7 |   await page.getByRole('button', { name: user === 'chen' ? '陈同学' : user === 'zhou' ? '周老师' : '进入示例工作台', exact: true }).click();\n>  8 |   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();\n     |                                                            ^\n   9 | }\n  10 | test('create project, settings, members and commit history stay inside portal', async ({ page }) => {\n  11 |   await login(page);\n    at login (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:8:60)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:109:60"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:57:06.316Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\collaboration-mobile-colla-9b43a-t-access-admin-or-create-PR-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\collaboration-mobile-colla-9b43a-t-access-admin-or-create-PR-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\collaboration-mobile-colla-9b43a-t-access-admin-or-create-PR-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts",
+                    "column": 60,
+                    "line": 8
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "960cd46fcfcce4c1b118-c047f467f8c25be2e551",
+          "file": "collaboration.spec.ts",
+          "line": 108,
+          "column": 1
+        },
+        {
+          "title": "375px PR form, Markdown and horizontally scrollable Diff stay contained",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 8766,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n\n    at login (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:8:60)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:134:60",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts",
+                      "column": 60,
+                      "line": 8
+                    },
+                    "snippet": "   6 |   await page.goto('/');\n   7 |   await page.getByRole('button', { name: user === 'chen' ? '陈同学' : user === 'zhou' ? '周老师' : '进入示例工作台', exact: true }).click();\n>  8 |   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();\n     |                                                            ^\n   9 | }\n  10 | test('create project, settings, members and commit history stay inside portal', async ({ page }) => {\n  11 |   await login(page);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts",
+                        "column": 60,
+                        "line": 8
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: '退出登录' })\nExpected: visible\nTimeout: 8000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('button', { name: '退出登录' }) with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: '退出登录' })\u001b[22m\n\n\n   6 |   await page.goto('/');\n   7 |   await page.getByRole('button', { name: user === 'chen' ? '陈同学' : user === 'zhou' ? '周老师' : '进入示例工作台', exact: true }).click();\n>  8 |   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();\n     |                                                            ^\n   9 | }\n  10 | test('create project, settings, members and commit history stay inside portal', async ({ page }) => {\n  11 |   await login(page);\n    at login (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:8:60)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts:134:60"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:57:16.048Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\collaboration-375px-PR-for-5bf00-ollable-Diff-stay-contained-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\collaboration-375px-PR-for-5bf00-ollable-Diff-stay-contained-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\collaboration-375px-PR-for-5bf00-ollable-Diff-stay-contained-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\collaboration.spec.ts",
+                    "column": 60,
+                    "line": 8
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "960cd46fcfcce4c1b118-de219e93739ddfb5d952",
+          "file": "collaboration.spec.ts",
+          "line": 133,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "presentation-refinement.spec.ts",
+      "file": "presentation-refinement.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "cards separate owner and name while keeping upload, review and restricted member information",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1671,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:57:25.749Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "49b38fbf4fb220b06383-c6769422248d0cd81ab3",
+          "file": "presentation-refinement.spec.ts",
+          "line": 9,
+          "column": 1
+        },
+        {
+          "title": "grouped settings persist reduced effects and preserve mode, input and keyboard dismissal",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 10732,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    19 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    19 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\presentation-refinement.spec.ts:50:117",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\presentation-refinement.spec.ts",
+                      "column": 117,
+                      "line": 50
+                    },
+                    "snippet": "  48 |   await panel.getByRole('checkbox', { name: /减少动态效果/ }).uncheck();\n  49 |   await expect(page.locator('html')).toHaveAttribute('data-motion', 'system');\n> 50 |   await expect(page.locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')).toHaveCount(2);\n     |                                                                                                                     ^\n  51 | });\n  52 |\n  53 | test('creation facts use confirmed server values rather than the requested visibility or a hardcoded branch', async ({ page }, info) => {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\presentation-refinement.spec.ts",
+                        "column": 117,
+                        "line": 50
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    19 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n\n  48 |   await panel.getByRole('checkbox', { name: /减少动态效果/ }).uncheck();\n  49 |   await expect(page.locator('html')).toHaveAttribute('data-motion', 'system');\n> 50 |   await expect(page.locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')).toHaveCount(2);\n     |                                                                                                                     ^\n  51 | });\n  52 |\n  53 | test('creation facts use confirmed server values rather than the requested visibility or a hardcoded branch', async ({ page }, info) => {\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\presentation-refinement.spec.ts:50:117"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:57:27.735Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\presentation-refinement-gr-d98ba-nput-and-keyboard-dismissal-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\presentation-refinement-gr-d98ba-nput-and-keyboard-dismissal-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\presentation-refinement-gr-d98ba-nput-and-keyboard-dismissal-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\presentation-refinement.spec.ts",
+                    "column": 117,
+                    "line": 50
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "49b38fbf4fb220b06383-f2327af48c6010e7c028",
+          "file": "presentation-refinement.spec.ts",
+          "line": 27,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "retest-polish.spec.ts",
+      "file": "retest-polish.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "layout settings close outside and Escape; mode switch never moves",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 35223,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 35000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 35000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 35000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\retest-polish.spec.ts",
+                        "column": 49,
+                        "line": 15
+                      },
+                      "message": "Error: locator.evaluate: Test timeout of 35000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.layout-guidance')\u001b[22m\n\n\n  13 |   await page.locator('.workspace-options summary').click();\n  14 |   await expect(page.locator('.workspace-options')).toHaveAttribute('open','');\n> 15 |   expect(await page.locator('.layout-guidance').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);\n     |                                                 ^\n  16 |   await page.keyboard.press('Escape'); await expect(page.locator('.workspace-options')).not.toHaveAttribute('open','');\n  17 |   await page.locator('.workspace-options summary').click(); await page.getByRole('heading',{name:'我的项目',exact:true}).click();\n  18 |   await expect(page.locator('.workspace-options')).not.toHaveAttribute('open','');\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\retest-polish.spec.ts:15:49"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:57:39.290Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\retest-polish-layout-setti-313f0-ape-mode-switch-never-moves-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\retest-polish-layout-setti-313f0-ape-mode-switch-never-moves-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\retest-polish-layout-setti-313f0-ape-mode-switch-never-moves-desktop\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e5179d2cb33cb82d4a83-ff16865294d10512ce13",
+          "file": "retest-polish.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "selection-refraction.spec.ts",
+      "file": "selection-refraction.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "only two decorative selections use SVG and real edge pixels change",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 9658,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                      "column": 93,
+                      "line": 11
+                    },
+                    "snippet": "   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                        "column": 93,
+                        "line": 11
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n\n   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:58:15.603Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-only--bd3e7-and-real-edge-pixels-change-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-only--bd3e7-and-real-edge-pixels-change-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-only--bd3e7-and-real-edge-pixels-change-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                    "column": 93,
+                    "line": 11
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6ff23324b9a090731420-ea3c064c08af85634181",
+          "file": "selection-refraction.spec.ts",
+          "line": 20,
+          "column": 1
+        },
+        {
+          "title": "route and query changes refresh the absolute filter URL without duplicate definitions",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 9217,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                      "column": 93,
+                      "line": 11
+                    },
+                    "snippet": "   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                        "column": 93,
+                        "line": 11
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n\n   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:58:26.299Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-route-2e718-thout-duplicate-definitions-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-route-2e718-thout-duplicate-definitions-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-route-2e718-thout-duplicate-definitions-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                    "column": 93,
+                    "line": 11
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6ff23324b9a090731420-4d6e7af10fb2f1d6a7a9",
+          "file": "selection-refraction.spec.ts",
+          "line": 52,
+          "column": 1
+        },
+        {
+          "title": "pointer resizing produces no maps until settling and restores both modes",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 9168,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                      "column": 93,
+                      "line": 11
+                    },
+                    "snippet": "   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                        "column": 93,
+                        "line": 11
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n\n   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:58:36.507Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-point-d30b6-ing-and-restores-both-modes-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-point-d30b6-ing-and-restores-both-modes-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-point-d30b6-ing-and-restores-both-modes-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                    "column": 93,
+                    "line": 11
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6ff23324b9a090731420-2d59aebcff2011f86266",
+          "file": "selection-refraction.spec.ts",
+          "line": 73,
+          "column": 1
+        },
+        {
+          "title": "restricted image policy and unverified browser identity retain working frosted controls",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 9234,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                      "column": 93,
+                      "line": 11
+                    },
+                    "snippet": "   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                        "column": 93,
+                        "line": 11
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n\n   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:58:46.674Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-restr-c5fc1-in-working-frosted-controls-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-restr-c5fc1-in-working-frosted-controls-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-restr-c5fc1-in-working-frosted-controls-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                    "column": 93,
+                    "line": 11
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6ff23324b9a090731420-e8fc88789d6ca1ae240a",
+          "file": "selection-refraction.spec.ts",
+          "line": 95,
+          "column": 1
+        },
+        {
+          "title": "reduced transparency stops SVG and mobile controls stay reachable",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 9177,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                      "column": 93,
+                      "line": 11
+                    },
+                    "snippet": "   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                        "column": 93,
+                        "line": 11
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m0\u001b[39m\nTimeout:  8000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]') with timeout 8000ms\u001b[22m\n\u001b[2m  - waiting for locator('.sliding-selection.workspace-glass[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]')\u001b[22m\n\u001b[2m    20 × locator resolved to 0 elements\u001b[22m\n\u001b[2m       - unexpected value \"0\"\u001b[22m\n\n\n   9 | const markers = '.sliding-selection.workspace-glass';\n  10 | async function svgReady(page: Page) {\n> 11 |   await expect(page.locator(`${markers}[data-lg-renderer=\"svg\"][data-svg-paused=\"false\"]`)).toHaveCount(2);\n     |                                                                                             ^\n  12 | }\n  13 | test.beforeEach(async ({ page }) => {\n  14 |   await page.goto('/');\n    at svgReady (C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:11:93)\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts:17:9"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:58:56.903Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-reduc-edebd-ile-controls-stay-reachable-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-reduc-edebd-ile-controls-stay-reachable-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\selection-refraction-reduc-edebd-ile-controls-stay-reachable-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\selection-refraction.spec.ts",
+                    "column": 93,
+                    "line": 11
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6ff23324b9a090731420-4379a1216e85811c0336",
+          "file": "selection-refraction.spec.ts",
+          "line": 117,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "ui-cohesion.spec.ts",
+      "file": "ui-cohesion.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "project cards use three readable columns at 1280 and keep touch actions visible",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 35000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 2237,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"rgb\u001b[7m(27, 51, 44\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb\u001b[7ma(0, 0, 0, 0\u001b[27m)\"\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"rgb\u001b[7m(27, 51, 44\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb\u001b[7ma(0, 0, 0, 0\u001b[27m)\"\u001b[39m\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ui-cohesion.spec.ts:86:77",
+                    "location": {
+                      "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ui-cohesion.spec.ts",
+                      "column": 77,
+                      "line": 86
+                    },
+                    "snippet": "  84 |   await page.screenshot({ path: info.outputPath('project-cards-dark.png'), animations: 'disabled' });\n  85 |   const selected = page.locator('.sidebar-navigation .sliding-selection');\n> 86 |   expect(await selected.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(27, 51, 44)');\n     |                                                                             ^\n  87 | });\n  88 |\n  89 | test('mobile code starts earlier without losing version, download or mode controls', async ({ page }, info) => {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ui-cohesion.spec.ts",
+                        "column": 77,
+                        "line": 86
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"rgb\u001b[7m(27, 51, 44\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb\u001b[7ma(0, 0, 0, 0\u001b[27m)\"\u001b[39m\n\n  84 |   await page.screenshot({ path: info.outputPath('project-cards-dark.png'), animations: 'disabled' });\n  85 |   const selected = page.locator('.sidebar-navigation .sliding-selection');\n> 86 |   expect(await selected.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(27, 51, 44)');\n     |                                                                             ^\n  87 | });\n  88 |\n  89 | test('mobile code starts earlier without losing version, download or mode controls', async ({ page }, info) => {\n    at C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ui-cohesion.spec.ts:86:77"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-13T00:59:07.121Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\ui-cohesion-project-cards--7c4e1--keep-touch-actions-visible-desktop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\ui-cohesion-project-cards--7c4e1--keep-touch-actions-visible-desktop\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\test-results\\ui-cohesion-project-cards--7c4e1--keep-touch-actions-visible-desktop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\pull-search-20261112\\baseline-main\\tests\\browser\\ui-cohesion.spec.ts",
+                    "column": 77,
+                    "line": 86
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "a2c8b5075e6d9eac5314-cb62e111de2e31c58930",
+          "file": "ui-cohesion.spec.ts",
+          "line": 74,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-13T00:56:47.490Z",
+    "duration": 143203.49599999998,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 11,
+    "flaky": 0
+  }
+}

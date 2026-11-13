@@ -1,0 +1,20 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+201 !== 423
+
+    at verifyReleaseAssetRenameGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-release-asset-rename-gate.ts:18:101)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:158:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 201,
+  expected: 423,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

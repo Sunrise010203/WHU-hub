@@ -1,0 +1,16 @@
+
+> luojia-forge@0.2.0 test:trial
+> tsx --test ops/trial-*.test.ts
+
+﹣ prepared event handler serves compressed assets, HEAD and missing files safely (0.4085ms) # SKIP
+✔ bodyless logout is allowed without relaxing JSON for other trial writes (0.8637ms)
+﹣ actual trial portal accepts empty logout, keeps origin/CSRF gates and rotates identity safely (0.3852ms) # Provide a local trial candidate using TRIAL_PORTAL_SOURCE
+✔ trial static encoding honors q=0 and weights without changing contents (4.5546ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 305.8501

@@ -1,5 +1,19 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-13最新：[Projects默认列显式切换](backend-project-column-default.md)已补，独立默认关闭/原四scope，单次无正文POST、完整列metadata/config保留核验，不移动卡片。累计43个能力/修复子项，非完整F09/全B；列/Project删除、整列置换、卡片排序NO_GO/批量/跨仓与高级看板、新UI/非作者/生产仍缺。无CAS/持久幂等，未知503不重试/反向切回，[回执](evidence/2026-11-13-project-column-default.md)。旧42及以下为此前批次事实。
+
+> 2026-11-13最新：[Release有界单文件上传](backend-release-asset-upload.md)已补，独立默认关闭/原四scope，0..1MiB含空文件、单次multipart及精确名称、完整metadata和双字节回读。累计42个后端能力/修复子项，非完整F18/全B；删除/替换、大文件/续传/发布隔离/签名扫描、新UI/非作者/生产仍缺。无CAS/持久幂等，原生归档/同名写入需门户独立守卫，未知503不补偿/重试；[实际回执](evidence/2026-11-13-release-asset-upload.md)。旧41及以下为此前批次事实，卡片排序NO_GO不重计。
+
+> 2026-11-13最新：[Release附件可逆更名](backend-release-asset-rename.md)已补，独立默认关闭、原四scope，仅单次PATCH名称；published/draft更名与恢复、完整metadata及真实字节保留验证。累计41个能力/修复子项，非完整F18/全B；附件上传/删除/替换、大文件/续传/发布隔离/签名、新UI/非作者/生产仍缺。原生允许归档PATCH，门户独立拒绝但无CAS/原子隔离；[回执](evidence/2026-11-13-release-asset-rename.md)。同列卡片排序[原生REST路线NO_GO](backend-project-card-order.md)，无产品接口、不计数，F09该缺口保留，旧40及以下为此前批次事实。
+
+> 2026-11-13最新：[Projects单列sorting调整](backend-project-column-order.md)已补，独立默认关闭/原四scope，单次PATCH仅整数[-128,127]，完整列metadata/其它列相对顺序和默认标志保留。累计40子项，非完整F09/全B；同值位置不保证，整列置换/默认切换、卡片排序/批量/跨仓及其它高级看板仍缺。真实验证/非原子与预算限制见[回执](evidence/2026-11-13-project-column-order.md)，旧39/38为此前批次事实。
+
+> 2026-11-13最新：[Projects当前Project卡片解绑](backend-project-card-detachment.md)已补，独立默认关闭/原四scope，仅删绑定不删讨论；其它成员/内容/列卡片保留、单次派发和未知503不补偿，无CAS/持久幂等。累计39子项，非完整F09/全B。卡片排序/批量/跨仓、未分配成员、Project/列删除及高级看板仍缺；真实验证和运行限制见[回执](evidence/2026-11-13-project-card-detachment.md)，旧38及以下数字为此前批次事实。
+
+> 2026-11-13最新：[Release完整有界附件目录/二进制下载](backend-release-assets.md)，默认关闭/原四scope，100目录及1MiB文件、草稿隐藏和实际撤权。原生列表不分页，不能截成20；下载/HEAD核验各增加原生计数2。新增1能力累计38个子项，非完整F18/全B。上传/附件管理、大文件/续传、发布隔离/签名及新UI/非作者/生产仍缺，成本与限制见[回执](evidence/2026-11-13-release-assets.md)；旧37/36为此前批次事实。
+
+> 最新切片：[跨仓PR关键词只读搜索](backend-pull-search.md)，独立默认关闭，原四scope；与普通Issue搜索并存，merged明确区分未合并关闭。三窗口/双当前alias及最终授权检查，非原子且不提供完整索引/SLA，新UI/非作者/生产仍待签收。Wiki固定历史正文[原生REST路线NO_GO](backend-wiki-revision.md)，不交付伪历史、不计完成；跨仓代码/评论搜索、定义引用/Blame真实隔离及F13其它业务仍缺。最终验证与计数见[本批回执](evidence/2026-11-12-pull-search.md)，旧顶部36项是上次阶段事实。
+
 > 当前状态统一查阅[2026-11-12 F01–F27核对表](backend-b-current-status.md)及[台账顶部](backend-b-completion-ledger.md)。本页早期R队列/分域表存在只读阶段的历史状态，不再作为当前未实现项计数，不能把已交付的通知已读/组织管理/账户/二进制/Release管理/Pages等重算缺口。
 
 > 最新已补[同仓Issue/PR到明确列的绑定与同Project跨列移动](backend-project-card-placement.md)，默认关闭且依赖read、原四scope，不启Project write/列管理。完整有界看板与候选指纹、单次写/未知503、其它成员/卡片/正文/config保留；无CAS/持久幂等/全站成员账本。管理最多454固定JSON GET、放置1362加1写，另有身份仓库复核，请求放大需C独立预算。累计36个能力/修复子项，不是完整工作包。解绑/排序/批量/跨仓、Project/列删除、列排序/默认切换、字段/筛选/迭代/路线图/自动化及新UI/非作者/生产仍缺；F09/全B未完成。

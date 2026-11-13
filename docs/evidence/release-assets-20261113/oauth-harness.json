@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Release assets real OAuth: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "RELEASE_ASSETS_REAL_OAUTH_API_ONLY"
+}

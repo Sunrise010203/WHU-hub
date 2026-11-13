@@ -1,0 +1,40 @@
+{
+  "completed": true,
+  "phase": "strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no rename UI",
+  "checks": [
+    "exact four-scope nonadmin writer renames and restores published and draft attachment names with actor-bound revisions",
+    "complete21 directory UUID metadata exact nonUTF8 bytes Release fields and refs preserved without opening other writes",
+    "independent archive and Release unit guards foreign bindings downgrade and actual revocation deny writes and private management",
+    "strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no rename UI"
+  ],
+  "evidence": {
+    "productRenameWrites": 4,
+    "actorBound": true,
+    "noopStaleAndDuplicateDenied": true,
+    "renameDidNotReadBytes": true,
+    "binarySha256": "b3648feed3ef8b60aa1e7068ac5e2e3d5d1e04d0ab6fd2543e572bc1722326b5",
+    "additionalByteVerificationReads": 2,
+    "contentMetadataAndRefsPreserved": true,
+    "otherWritesDisabled": true,
+    "archiveIndependentlyDenied": true,
+    "actualRevocation": true,
+    "foreignBindingsDenied": true,
+    "auditedRenameWrites": 4,
+    "idOnlyAudit": true
+  },
+  "errors": [],
+  "screenshots": [
+    "release-asset-rename-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newRenameUi": false,
+  "productionEnabled": false
+}

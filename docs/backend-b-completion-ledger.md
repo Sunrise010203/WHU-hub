@@ -1,5 +1,61 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：Projects默认列显式切换
+
+在`f2fb151`基线上补[独立默认列切换](backend-project-column-default.md)，冻结受测源`23869962fd396870231f62104b8846c415a858d6`。独立默认false依赖Projects read、原四scope；当前非归档write/open仓库Project/Projects单元及同actor/token/grant/本地会话。0..20完整有界列metadata、至多一个default，双预检后单次原生无正文POST/严格204空确认；完整回读只允许目标default=true/其它false，保持列标题颜色/sorting/原生顺序/config，最终授权及ID-only审计。不读全看板/不动卡片、不启其它写。
+
+新13＋原Projects80＝93专项、全服务1042、类型/构建、冻结后原生4组/真四scope双context OAuth4组、既有工作台/管理浏览器12项通过。切换/明确恢复、从none首设、讨论单元关闭、普通Issue/PR与控制Project成员/正文/refs保留、实际降级/撤权及退出均验；初始12红/后补旧接口拒绝default一项、543源指纹/1010历史证据恢复与原始报告见[回执](evidence/2026-11-13-project-column-default.md)。未重跑完整浏览器/课程，旧main12/1失败不抹去。
+
+**新增1个限定默认列能力，累计42＋1＝43个后端能力/修复子项，不是43个完整工作包。** 原生重复/错误If-Match仍204，单次请求不等于CAS/事务或原子授权隔离，无持久幂等/ABA保护；未知503不重试/切回/补偿。管理12固定JSON GET、切换36加1POST另有授权检查，C预算/非作者/生产PENDING。列/Project删除、整列置换、卡片排序NO_GO/批量/跨仓及F09高级范围、其它B职责继续保留；学校SSO排除，仅本地提交不自动push/合main/部署。
+
+## 2026-11-13 最新增量：Release有界单文件上传
+
+在`1a84e48`基线上补[独立附件上传后端](backend-release-asset-upload.md)，冻结源`8839dc037d2e3c17dbd5ef1a0c252e093ad8f084`。独立默认false依赖Releases及附件read，原四scope、当前非归档write/Release单元；0..1MiB规范base64输入，两轮完整预检、单次固定multipart附件POST及精确name query，新id/UUID/目录成员校验、旧metadata/Release/tag保留、双字节回读与提交内容一致、最后授权及ID-only审计。不启rename/manage/publish，不加UI/DB/依赖。
+
+新15＋原Release87＝102专项、全服务1029、类型/构建、冻结后原生4组及真四scope双context OAuth4组、既有Release/组织/归档浏览器10项通过；空文件/1MiB/255字节名/引号百分号、同名/旧revision拒绝、原生归档写入的门户独立拒绝、实际降级/撤权/退出均验。初始14红、传输契约3红、测试夹具Buffer类型错误及后续新增1项如实保留，540源指纹/975历史证据恢复见[回执](evidence/2026-11-13-release-asset-upload.md)。未重跑完整浏览器/课程，旧main12/1失败不抹去。
+
+**新增1个限定附件上传能力，累计41＋1＝42个后端能力/修复子项，不是42个完整工作包。** 原生同名/错If-Match/归档均201，无CAS/持久幂等/原子归档隔离；派发后异常未知503，不重试/按同名认领/DELETE补偿。双字节回读使新文件原生计数增加2，失败已读也可能计数；管理220固定GET，上传至多552加1POST另有授权检查，C预算/非作者/生产PENDING。删除/替换、大文件/续传/签名扫描及F18/全B仍缺；卡片排序NO_GO仍缺且不重计。学校SSO排除，本地提交不自动push/合main/部署。
+
+## 2026-11-13 最新增量：Release附件可逆重命名；卡片排序NO_GO
+
+在`d8037a0`基线上补[独立附件重命名](backend-release-asset-rename.md)，冻结受测源`8d230a4e5829a7184dbb692c2ce42840784a2da0`。独立默认false依赖Releases及附件read、原四scope；当前非归档write/Release单元，双预检及最后授权，单次PATCH仅name、严格原生201确认；回读仅目标name变化并写ID-only审计。管理不读取文件字节，不启其它写、无新UI/DB/依赖。
+
+新12＋原Release75专项87、全服务1014、类型/构建、冻结后新实例原生4组/真四scope双context OAuth4组、既有Release/组织/归档浏览器10项通过。published/draft更名及恢复、21附件/UUID/非UTF8字节/Release/refs保留，实际降级/撤权及退出均验；537源指纹/936历史证据SHA恢复，初始红测/成功测试夹具同名冲突失败及原生archive错误预期失败全部保留，见[回执](evidence/2026-11-13-release-asset-rename.md)。未重跑全浏览器/课程，旧main12/1失败不抹去。
+
+**新增1个限定附件更名能力，累计40＋1＝41个后端能力/修复子项，不是41个完整工作包。** [卡片排序原生路线NO_GO](backend-project-card-order.md)，列表无rank且重复相同/极小值不能保证置顶，无产品接口、不计数。原生归档竟允许附件PATCH、If-Match/重复名无约束；门户独立拒绝但非CAS，晚期归档/并发窗口仍在。未知503不补偿/重试，无持久幂等。管理220固定GET、写330加1PATCH及授权检查，C预算/非作者/生产PENDING。上传/删除/替换、大文件/签名及其余F09/F18/全B范围保留；学校SSO排除，仅本地提交不自动push/合main/部署。
+
+## 2026-11-13 最新增量：Projects单列排序值调整
+
+在`79c5d07`基线上补[独立单列sorting后端](backend-project-column-order.md)，冻结受测源`30b50432c90f71306167d610ea596f80b7ed6dc2`。独立默认false依赖read、原四scope；当前非归档write/open Project及完整有界元数据快照，两次预检后单次PATCH仅sorting整数[-128,127]。回读核对目标其它字段/默认、其它列metadata/相对顺序及Project配置，最终授权与ID-only审计；不读全看板、不启其它写。
+
+新13＋原Projects67专项80、全服务1002、类型/构建、冻结后新实例原生4组/真四scope双context OAuth4组、既有工作台/管理浏览器12项通过。真实负/正/零和同值、普通Issue/PR绑定内容及refs保留、实际撤权、533源指纹/905历史证据恢复及原生首轮时间戳比较失败见[回执](evidence/2026-11-13-project-column-order.md)。未重跑主浏览器全套/课程，旧main12/1失败不抹去。
+
+**新增1个限定单列排序能力，累计39＋1＝40个后端能力/修复子项，不是40个完整工作包。** sorting为键非下标，同值位置不保证，无CAS/持久幂等/ABA保护；未知503不补偿/重试。管理12固定JSON GET、排序36加1PATCH及授权检查，C运行预算待签收。整列置换/默认切换、卡片排序/批量/跨仓、Project/列删除、高级看板与新UI/非作者/生产仍缺，F09/全B未完成。学校SSO排除，仅本地提交不自动push/合main/部署。
+
+## 2026-11-13 最新增量：Projects卡片可逆解绑
+
+沿用户继续开发授权在`674abee`基线上补[当前Project卡片解绑后端](backend-project-card-detachment.md)，冻结受测源`bee8427d5bd7fa7d51c0636d8429100626e5f447`。独立默认false、依赖read、原四scope；当前非归档write/open Project、完整有界双前检及最后授权，单次原生DELETE只移除绑定，不删除Issue/PR/Project/列；回读核对其它成员、内容/config、列及其它卡片保留。未知503不补偿/重试，无CAS/持久幂等。
+
+新14＋原Projects53专项67、全服务989、类型/构建、冻结后新实例原生4组/真四scope双context OAuth4组、既有工作台/管理浏览器12项通过；530源指纹、872历史证据恢复及首次原生/OAuth失败见[回执](evidence/2026-11-13-project-card-detachment.md)。本批未重跑主浏览器全套或课程，不追溯抹去此前main12/1失败。
+
+**新增1个限定解绑能力，累计38＋1＝39个后端能力/修复子项，不是39个完整工作包。** 原生讨论单元关闭仍可DELETE，门户独立拒绝；并发/同列重绑ABA仍有窗口。管理454固定JSON GET、解绑1362加1DELETE，另有授权检查，C预算/非作者/生产PENDING。卡片排序/批量/跨仓、未分配成员、Project/列删除与F09高级功能仍缺，F09/全B未完成。学校SSO排除，仅本地提交不自动push/合main/部署。
+
+## 2026-11-13 最新增量：Release 附件目录与受控下载
+
+沿用户继续开发指令，在`d02ef7c`基线上补[完整有界附件目录及二进制下载后端](backend-release-assets.md)，冻结受测源`85f5f1c2e92761656a18100be486a031d0d9f51f`。独立`WEB_RELEASE_ASSETS_ENABLED=false`依赖Releases，原四scope；当前仓库read/单元及草稿write隐藏，归档可读。目录最多100，文件最多1MiB，严格UUID固定路径不使用原生URL，双目录/逐附件绑定复核；下载三轮快照夹两次字节一致性核验及最后actor/token/grant/会话复核，非原子，不提前发送前缀。
+
+11新增专项＋原Release64项共75、975全服务、类型/构建、冻结后新实例原生4组/真四scope双context OAuth4组、既有Release浏览器10项通过。21附件、真实非UTF8字节/头/SHA、草稿隐藏、归档/单元、外来ID/实际撤权和退出均验；835份历史证据恢复、527受测源码指纹及原始失败见[回执](evidence/2026-11-13-release-assets.md)。首次OAuth502及扩展门禁证实原生列表忽略分页，21/21/21而非20/1/0；补红测后改为不分页完整目录，不将超限或前20当完整。上批main全套浏览器/课程失败未修复，本批未重跑全套，不称全站全绿。
+
+**新增1个限定附件读取/下载能力，累计37＋1＝38个后端能力/修复子项，不是38个完整工作包。** 实际下载及HEAD各做两次原生字节GET，原生计数增加2，失败前已读也可能计数；无显式产品写不等于零原生副作用。请求放大、整体deadline/取消/并发/速率与生产容量待C预算。上传/附件管理、大文件/续传、发布并发隔离/签名、新UI/非作者/生产仍缺，F18/全B未完成。学校SSO排除，本批仅本地提交，不自动push/合main/部署。
+
+## 2026-11-13 最新增量：跨仓 PR 关键词只读搜索（11/12启动）
+
+基于含A最新UI的main `214d8aa`，按继续开发指令补[跨仓PR关键词搜索](backend-pull-search.md)，冻结受测源`deb478a4e7a59fe50a2319695b1c6a6be828b7b3`。独立`WEB_PULL_SEARCH_ENABLED=false`、原四scope，不依赖Issue搜索，不新增UI/索引/DB/产品写。原生固定type=pulls，三窗口/双当前Issue alias及最终当前仓库/PR单元/身份/token/grant/会话复核；全局Issue alias与仓库number不混淆PR数据库ID，merged明确区分未合并关闭。
+
+12新增专项＋旧Issue10项、964全服务、类型/构建及全新原生4组/真四scope双context OAuth4组通过。真实两可读私库21 open PR分页20/1/0，普通Issue与隐藏私库排除，closed含merged true/false；归档和关闭Issue单元允许PR，关闭PR单元拒绝残留命中，实际撤权后只剩仍可读仓库，退出401。refs保留、产品写审计0；完整浏览器252通过/12失败、课程6通过/1失败，均在干净main同顺序复现，不称全绿；源码/历史证据及外部共享依赖变化说明见[本批回执](evidence/2026-11-12-pull-search.md)。
+
+**新增1个限定PR搜索能力，累计36＋1＝37个后端能力/修复子项，不是37个完整工作包。** F12跨仓代码/评论搜索、定义引用/Blame真实隔离、新UI/非作者/生产仍缺，非原子索引/权限观察，无完整索引/精确计数/整体deadline或容量签收。Wiki历史正文[原生REST ref路线NO_GO](backend-wiki-revision.md)仅保留原始证据，不加产品路由、不计完成；不据此否定所有替代Git/UI路线。学校SSO排除，本批本地提交、默认关闭，未再次推送/合main/部署，前次PR #9发布事实不变。
+
 > 2026-11-12阶段发布：用户明确要求先形成阶段成果，再push并合main供A/C参考。入口见[集中交付](b-milestone-ac-handoff-20261112.md)，验证见[发布回执](evidence/2026-11-12-b-milestone-main.md)。旧未发布记录保持历史事实；不增加能力完成数、不启生产、不代签，累计仍36个能力/修复子项，B全量未完成。
 
 ## 2026-11-12 最新增量：Projects 卡片绑定与跨列移动

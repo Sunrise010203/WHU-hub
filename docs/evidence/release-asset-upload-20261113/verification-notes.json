@@ -1,0 +1,135 @@
+{
+  "baseline": "1a84e48",
+  "testedSourceCommit": "8839dc037d2e3c17dbd5ef1a0c252e093ad8f084",
+  "completedOn": "2026-11-13",
+  "sourceFiles": 540,
+  "specialized": {
+    "new": 15,
+    "oldRelease": 87,
+    "total": 102,
+    "pass": 102,
+    "initialRed": {
+      "tests": 14,
+      "fail": 14
+    },
+    "transportContractRed": {
+      "tests": 14,
+      "pass": 11,
+      "fail": 3,
+      "reason": "assert fixed ASCII multipart filename plus exact supported native name query; old transport did not satisfy"
+    },
+    "laterAdded": 1,
+    "typeFailure": "test fixture Map Buffer<ArrayBufferLike> rejected by DOM BodyInit; convert to fresh Uint8Array, no product cast or dependency change"
+  },
+  "service": {
+    "tests": 1029,
+    "pass": 1029,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "types": "PASS",
+  "build": "PASS",
+  "native": {
+    "instance": "phase2-isolated-1794541313884",
+    "groups": 4
+  },
+  "oauth": {
+    "instance": "phase2-isolated-1794541334492",
+    "groups": 4,
+    "exactScopes": [
+      "write:user",
+      "write:repository",
+      "write:issue",
+      "read:organization"
+    ],
+    "productUploadWrites": 3,
+    "auditedUploadWrites": 3,
+    "uploadVerificationReadsPerSuccess": 2,
+    "extraPortalDownloadReads": 2
+  },
+  "browser": {
+    "scope": "existing Release organization archive demo/mock, not new upload UI",
+    "startTime": "2026-11-13T03:42:30.394Z",
+    "duration": 38581.388,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "previousMainBaseline": "252 pass/12 fail and campus6 pass/1 fail; not fixed or claimed rerun here",
+  "uiBrowserHarnessOrDependencyDefinitionsChanged": false,
+  "serverTestFixtureFormDataCaptureAdded": true,
+  "capabilityCount": {
+    "before": 41,
+    "added": 1,
+    "after": 42,
+    "unit": "backend capability/fix subitems, not whole packages"
+  },
+  "discovery": {
+    "nativeArchiveAllowsWrite": true,
+    "nativeWrongIfMatch": 201,
+    "nativeCAS": false,
+    "nativeDuplicateCreatesDistinctID": true,
+    "emptyAnd1MiBAccepted": true,
+    "multipartQuoteChangedToPercent22": true,
+    "explicitNameQueryPreservesLiteralName": true,
+    "productUploadVerificationReads": 2,
+    "persistentIdempotence": false
+  },
+  "historyEvidenceRestore": {
+    "matched": true,
+    "files": 975
+  },
+  "environment": {
+    "checkedAt": "2026-11-13T11:44:19.1777561+08:00",
+    "ports": [
+      4180,
+      4191,
+      4192,
+      4480,
+      4482,
+      4580,
+      4606,
+      4498,
+      8092
+    ],
+    "listeners": [],
+    "testListenersClosed": true,
+    "originalDocuments": [
+      {
+        "path": "E:\\WHU-hub\\repository\\docs\\plans\\2026-11-09-autonomous-agent-convergence.md",
+        "sha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+        "previousSha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+        "unchanged": true,
+        "lastWrite": "2026-11-09T19:03:55.5888317+08:00",
+        "mtimeUnchanged": true
+      },
+      {
+        "path": "E:\\WHU-hub\\repository\\docs\\project-progress-and-ac-handoff-20261111.md",
+        "sha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+        "previousSha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+        "unchanged": true,
+        "lastWrite": "2026-11-11T12:38:04.0065844+08:00",
+        "mtimeUnchanged": true
+      }
+    ],
+    "originalDocumentsUnchanged": true,
+    "currentNodeModulesTarget": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\b-completion\\multi-batch-20261111\\dependency-runtime\\node_modules",
+    "originalStaticVersion": "10.1.10",
+    "currentStaticVersion": "10.1.10",
+    "dependenciesUnchanged": true,
+    "currentDependenciesUnchanged": true,
+    "externalSharedVersionChanged": false,
+    "previousExternalStaticVersion": "10.1.10",
+    "externalStaticPackageLastWrite": "2026-11-13T08:21:55.5870230+08:00",
+    "note": "Read-only comparison with the previous Release-asset-rename batch, which already recorded the external shared install at static10.1.10. Local junction/current static version and external package version are checked separately; no installation, restoration or service termination."
+  },
+  "newUi": false,
+  "nonAuthor": "PENDING",
+  "productionEnabled": false,
+  "pushed": false,
+  "merged": false
+}

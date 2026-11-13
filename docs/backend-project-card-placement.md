@@ -1,5 +1,7 @@
 # Projects 卡片绑定与同 Project 跨列移动后端
 
+> 后续补充：当前Project的[独立卡片解绑切片](backend-project-card-detachment.md)已交付，单独默认关闭；本页绑定/移动接口不因此接受detach，以下范围描述保留原切片边界。
+
 仅支持当前仓库普通Issue/PR到指定列的绑定，以及同一Project内跨列移动。Gitea唯一真相源，无解绑/删除、跨仓或跨Project搬移、卡片排序/批量、新UI/数据库/额外scope。学校SSO排除，仅本地提交，不推送/合main/部署。
 
 ## 开关、权限与接口

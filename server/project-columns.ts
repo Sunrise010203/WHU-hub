@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ProjectColumnMetadata, ProjectColumnsManagement, ProjectColumnResult } from '../shared/projects';
+import type { ProjectColumnMetadata, ProjectColumnsManagement, ProjectColumnResult, ProjectColumnOrderResult, ProjectColumnDefaultResult } from '../shared/projects';
 import { missing, PortalError } from './domain';
 import { MetadataContext, metadataInput, metadataInvalid } from './issue-metadata';
 import { parseProjectColumn, projectsActor, readProjectsJson } from './projects-read';
@@ -21,6 +21,8 @@ async function observe(c:MetadataContext,projectId:number,key:string){
 }
 async function snapshot(c:MetadataContext,projectId:number,key:string){const a=await observe(c,projectId,key),b=await observe(c,projectId,key);if(a.value.revision!==b.value.revision)throw changed();await access(c,key);return b;}
 export async function projectColumnsManagement(c:MetadataContext,projectId:number){return(await snapshot(c,projectId,projectsActor(c.identity))).value;}
+async function orderSnapshot(c:MetadataContext,projectId:number,key:string){const s=await snapshot(c,projectId,key);if(s.value.columns.some((col,i,rows)=>i>0&&col.sorting<rows[i-1].sorting))throw bad();return s;}
+export async function projectColumnOrderManagement(c:MetadataContext,projectId:number){return(await orderSnapshot(c,projectId,projectsActor(c.identity))).value;}
 function input(raw:unknown){const v=metadataInput(raw,['expectedRevision','confirm','nonAtomic','title','color']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||typeof v.title!=='string'||typeof v.color!=='string')throw metadataInvalid();const title=v.title.trim(),color=v.color;if(!title||Buffer.byteLength(title)>1024||Buffer.from(title).toString('utf8')!==title||/[\x00-\x1f\x7f-\x9f]/.test(title)||(color!==''&&!/^#[a-fA-F0-9]{6}$/.test(color)))throw metadataInvalid();return{expectedRevision:v.expectedRevision,title,color};}
 export async function writeProjectColumn(c:MetadataContext,projectId:number,columnId:number|undefined,raw:unknown):Promise<ProjectColumnResult>{
   const v=input(raw),key=projectsActor(c.identity),a=await snapshot(c,projectId,key),before=a.value;if(before.revision!==v.expectedRevision)throw changed();
@@ -36,5 +38,27 @@ export async function writeProjectColumn(c:MetadataContext,projectId:number,colu
     if(old){if(hash(after.value.columns)!==hash(before.columns.map(p=>p.id===columnId?expected:p)))throw bad();}
     else if(after.value.columns.length!==before.columns.length+1||hash(after.value.columns.filter(p=>p.id!==result.id))!==hash(before.columns))throw bad();
     if(hash(after.value.columns.find(p=>p.id===result.id))!==hash(result))throw bad();await access(c,key);c.recordWrite(columnId===undefined?'project_columns.created':'project_columns.updated',`${projectId}:${result.id}:non-atomic`);return{column:result,revision:after.value.revision,nonAtomic:true};
+  }catch{throw uncertain();}
+}
+export async function orderProjectColumn(c:MetadataContext,projectId:number,columnId:number,raw:unknown):Promise<ProjectColumnOrderResult>{
+  const v=metadataInput(raw,['expectedRevision','confirm','nonAtomic','sorting']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||typeof v.sorting!=='number'||!Number.isInteger(v.sorting)||v.sorting< -128||v.sorting>127)throw metadataInvalid();
+  const key=projectsActor(c.identity),a=await orderSnapshot(c,projectId,key),before=a.value;if(before.revision!==v.expectedRevision)throw changed();const old=before.columns.find(col=>col.id===columnId);if(!old)throw missing();if(old.sorting===v.sorting)throw new PortalError(409,'PROJECT_COLUMN_NO_CHANGE','列已处于此排序值，没有派发操作。');
+  const expected={...old,sorting:v.sorting},b=await orderSnapshot(c,projectId,key);if(b.value.revision!==v.expectedRevision)throw changed();await access(c,key);
+  try{
+    const r=await c.adapter.request<any>(c.root+`/projects/${projectId}/columns/${columnId}`,c.identity,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({sorting:v.sorting})});if(r.status!==200)throw bad();const result=column(r.data,projectId);if(hash(result)!==hash(expected))throw bad();
+    const after=await orderSnapshot(c,projectId,key);if(after.projectRevision!==a.projectRevision||hash(after.value.columns.find(col=>col.id===columnId))!==hash(expected)||hash(after.value.columns.filter(col=>col.id!==columnId))!==hash(before.columns.filter(col=>col.id!==columnId)))throw bad();
+    await access(c,key);c.recordWrite('project_columns.ordered',`${projectId}:${columnId}:non-atomic`);return{column:result,columns:after.value.columns,revision:after.value.revision,nonAtomic:true};
+  }catch{throw uncertain();}
+}
+
+async function defaultSnapshot(c:MetadataContext,projectId:number,key:string){const s=await snapshot(c,projectId,key);if(s.value.columns.filter(col=>col.default).length>1)throw bad();return s;}
+export async function projectColumnDefaultManagement(c:MetadataContext,projectId:number){return(await defaultSnapshot(c,projectId,projectsActor(c.identity))).value;}
+export async function defaultProjectColumn(c:MetadataContext,projectId:number,columnId:number,raw:unknown):Promise<ProjectColumnDefaultResult>{
+  const v=metadataInput(raw,['expectedRevision','confirm','nonAtomic']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true)throw metadataInvalid();
+  const key=projectsActor(c.identity),a=await defaultSnapshot(c,projectId,key),before=a.value;if(before.revision!==v.expectedRevision)throw changed();const old=before.columns.find(col=>col.id===columnId);if(!old)throw missing();if(old.default)throw new PortalError(409,'PROJECT_COLUMN_NO_CHANGE','此列已经是默认列，没有派发操作。');
+  const expected=before.columns.map(col=>({...col,default:col.id===columnId})),b=await defaultSnapshot(c,projectId,key);if(b.value.revision!==v.expectedRevision)throw changed();await access(c,key);
+  try{
+    const r=await c.adapter.request<Uint8Array>(c.root+`/projects/${projectId}/columns/${columnId}/default`,c.identity,{method:'POST'},'bytes');if(r.status!==204||r.data.length!==0)throw bad();
+    const after=await defaultSnapshot(c,projectId,key);if(after.projectRevision!==a.projectRevision||hash(after.value.columns)!==hash(expected))throw bad();await access(c,key);c.recordWrite('project_columns.defaulted',`${projectId}:${columnId}:non-atomic`);return{column:after.value.columns.find(col=>col.id===columnId)!,columns:after.value.columns,revision:after.value.revision,nonAtomic:true};
   }catch{throw uncertain();}
 }

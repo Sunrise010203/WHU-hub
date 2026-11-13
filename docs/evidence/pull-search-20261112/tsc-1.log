@@ -1,0 +1,9 @@
+scripts/verify-pull-search-gate.ts(24,222): error TS7006: Parameter 'r' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(24,290): error TS7006: Parameter 'r' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(24,356): error TS7006: Parameter 'r' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(24,393): error TS7006: Parameter 'r' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(24,408): error TS7006: Parameter 'a' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(24,410): error TS7006: Parameter 'b' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(24,485): error TS7006: Parameter 'r' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(25,299): error TS7006: Parameter 'r' implicitly has an 'any' type.
+scripts/verify-pull-search-gate.ts(25,440): error TS7006: Parameter 'r' implicitly has an 'any' type.
