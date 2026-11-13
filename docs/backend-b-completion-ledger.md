@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：Markdown Issue模板显式编辑与应用
+
+独立默认关闭的[Markdown应用](backend-markdown-issue-apply.md)，依赖templates、原四scope，不依赖/开启forms或其它写。GET仅Markdown投影及完整原生actor-bound revision，用户明确传完整title/body编辑预览、confirm/nonAtomic后创建普通Issue；当前read成员/非归档/Issues明确开启，只写title/body，不自动应用labels/assignees/ref。标题输入200 UTF8字节、正文32768，显式空正文允许，不插值/合并/隐式默认；新revision envelope纳入256KiB完整容量限制。抽出旧表单创建核验供两个实际调用者共用，旧HTTP/错误码/审计不变。
+
+新18＋既有表单/模板43＝61专项、全服务1185、冻结后类型构建、新原生4/真四scope双context OAuth6及旧表单真OAuth5/既有工作台4通过，[回执](evidence/2026-11-13-markdown-issue-apply.md)。真实编辑/空正文、有效元数据不应用、模板Git变化/撤权和native201后真实fixture撤权→503/Issue保留验证；4产品创建仅3成功审计，非完整操作账本。全CRLF frontmatter原生未识别、about多行使门户502，明确恢复LF；不冒称完整兼容。17初始行为红、envelope新增1红、首次原生夹具失败及全部复验保留。**新增1个限定能力，累计50＋1＝51后端能力/修复子项，不是51完整包。** 无事务/CAS/持久幂等，重复提交可重复创建和原生通知，未知503不重试/同名认领/删除补偿。submit最坏8固定资源GET＋1 POST另有身份核验，无整体deadline/生产容量。完整规则/配置、模板元数据应用/管理、依赖写/子任务/重复/批量/高级治理、CRLF frontmatter兼容、新UI/非作者/生产及F08/全B仍缺；学校SSO排除，仅本地提交不push/合main/部署。
+
 ## 2026-11-13 最新增量：受限Issue表单显式创建普通Issue
 
 独立默认关闭的[表单提交](backend-issue-form-submit.md)，依赖forms/templates、原四scope，当前非归档read成员/Issues明确启用。仅显式title/answers、当前actor结构revision与confirm/nonAtomic；复用完整预览校验，提交title最多200 UTF8字节、body32768字节。单次原生POST只title/body，不应用模板labels/assignees/ref；严格201、两次固定Issue回读、最终完整结构/当前授权及ID-only审计。派发后任意失败专用未知503，不自动重试/同名认领/删除补偿。

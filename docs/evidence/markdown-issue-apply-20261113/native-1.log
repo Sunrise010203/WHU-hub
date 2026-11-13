@@ -1,0 +1,30 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --markdown-issue-apply-gate
+
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ null
+- [
+-   'bug',
+-   'triage'
+- ]
+
+    at prepareMarkdownIssueFixture (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-gate.ts:16:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async verifyMarkdownIssueApplyGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-gate.ts:23:13)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:180:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: [ 'bug', 'triage' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

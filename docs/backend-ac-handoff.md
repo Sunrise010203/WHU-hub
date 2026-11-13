@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 Markdown Issue模板应用补充（待签收）
+
+- **A：** [契约](backend-markdown-issue-apply.md)，`MarkdownIssueTemplates/MarkdownIssuePreview/TemplateIssueSubmission`。GET/HEAD `/repos/:id/issue-markdown-templates`后显式传fileName/expectedRevision/title/body到POST `/preview`；人工确认再加confirm:true/nonAtomic:true POST `/submit`。title原输入200 UTF8字节后trim、body32768保真/明确允许空串；不自动补默认/拼接/插值，不应用labels/assignees/ref。原生content初始化编辑器，必须展示最终标题/正文与未应用提示。未知503/超时禁止自动重发/换标题/同名认领/删除补偿，仍获授权只读核对而非同名确定回执。安全Markdown禁原始HTML/自动远端加载，退出/换身份/失败清私有编辑/结果，无新UI验收。
+- **C：** `WEB_ISSUE_MARKDOWN_APPLY_ENABLED=false`依赖templates，原四scope，不依赖/开启forms或form submit。当前非归档read可创建（原生普通Issue语义），同actor/token/精确grant/会话/仓库/默认分支；全原生proof包含未展示表单变化，新返回含revision≤256KiB。目录2/preview4/submit最多8固定资源GET＋1 POST另有身份核验，无整体deadline/取消/全站并发速率/容量保证。全CRLF frontmatter本版原生不识别、about多行导致门户502，保留fail-closed，不自行重解析/改写文件。无事务/CAS/持久幂等/ABA隔离，重复提交会重复创建且有原生通知/Hook等副作用；需exactly-once环境不得启用，非作者/独立预算/生产签收前关闭。
+- **B：** [回执](evidence/2026-11-13-markdown-issue-apply.md)保留首次原生夹具失败、17行为红/1容量边界红及61专项/1185服务/构建/冻结后原生4/真OAuth6＋旧表单OAuth5/工作台4。真实模板编辑/CRLF拒绝及LF恢复、空正文/撤权/退出；真实201后fixture撤权使503、一个Issue持久保留且无重试/补偿。产品4次创建、3成功ID-only审计，审计不是完整已应用账本。新增1限定能力累计51，完整模板/高级Issue/F08/全B仍缺；不代签、不push/合main/部署/向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-13 受限Issue表单显式提交补充（待签收）
 
 - **A：** [提交契约](backend-issue-form-submit.md)、`IssueFormSubmission`；原schema/preview后POST `/repos/:id/issue-forms/submit`，仅fileName/expectedRevision/title/answers/confirm:true/nonAtomic:true，201返回最小issue与nonAtomic。标题提交200 UTF8字节（旧预览256不变），正文32768；不得自动应用labels/assignees/ref或沿用隐式默认答案。明确展示实际内容与未应用提示、人工确认后仅派发一次。未知503/网络超时禁止自动重试/换标题重发/同名认领/删除补偿，仍获授权时只读人工核对，不能按同名当确定回执；相同请求可重复创建。安全Markdown禁原始HTML/自动远端加载，失败/退出/换身份清私有表单和结果，无新UI验收。

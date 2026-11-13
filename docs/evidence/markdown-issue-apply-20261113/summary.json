@@ -1,0 +1,62 @@
+{
+  "baseline": "54cc269",
+  "testedSourceCommit": "6801501cac0bc34d979b647177873406cf2625bb",
+  "branch": "codex/b-markdown-issue-apply-20261113",
+  "sourceFiles": 595,
+  "sourceUnchanged": true,
+  "initialBehaviorRed": {
+    "tests": 17,
+    "pass": 0,
+    "fail": 17
+  },
+  "additionalEnvelopeRed": {
+    "tests": 1,
+    "pass": 0,
+    "fail": 1
+  },
+  "newMarkdownTests": 18,
+  "allTemplateFormSpecialized": {
+    "pass": 61,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1185,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeGroups": 4,
+  "freshRealOAuthApiGroups": 6,
+  "legacyFormRealOAuthGroups": 5,
+  "freshNativeInstance": "phase2-isolated-1794567763647",
+  "freshOAuthInstance": "phase2-isolated-1794567791566",
+  "legacyFormOAuthInstance": "phase2-isolated-1794567836632",
+  "firstNativeFixtureFailed": true,
+  "nativeCrlfFrontmatterSupported": false,
+  "firstOAuthFailed": false,
+  "existingWorkbenchDemoBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "historyFiles": 1351,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "newProductNativeIssuePosts": 4,
+  "successfulIdOnlyAuditRows": 3,
+  "persistedUnauditedCreation": 1,
+  "legacyProductNativeIssuePosts": 3,
+  "legacySuccessfulAuditRows": 2,
+  "sameRequestCanDuplicate": true,
+  "durableIdempotency": false,
+  "nativeNotificationsIsolated": false,
+  "newScopes": false,
+  "newUi": false,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 51,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}
