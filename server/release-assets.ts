@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ReleaseAsset, ReleaseAssetDirectory, ReleaseAssetRenameManagement } from '../shared/release-assets';
+import type { ReleaseAsset, ReleaseAssetDirectory, ReleaseAssetRenameManagement, ReleaseAssetUploadManagement, ReleaseAssetUploadResult } from '../shared/release-assets';
 import type { GiteaAdapter } from './gitea';
 import { missing, PortalError, type Identity } from './domain';
 import { MetadataContext, type MetadataAccess, type MetadataAudit } from './issue-metadata';
@@ -19,7 +19,7 @@ function asset(raw:any):Asset{
 const publicAsset=({uuid:_,...a}:Asset):ReleaseAsset=>a;
 async function context(adapter:GiteaAdapter,id:number,releaseId:number,access:MetadataAccess,write=false){
   const initial=await access(id),identityKey=actor(initial.identity);
-  const checked:MetadataAccess=async repoId=>{const v=await access(repoId);if(actor(v.identity)!==identityKey)throw new PortalError(401,'SESSION_EXPIRED','登录身份或授权已变化，请重新登录。');if(!v.repo.permissions.read)throw missing();if(v.repo.releasesEnabled===false)throw new PortalError(422,'RELEASE_UNIT_DISABLED','项目未开启版本发布单元。');if(v.repo.releasesEnabled!==true||typeof v.repo.archived!=='boolean')throw bad();if(write){if(!v.repo.permissions.write)throw new PortalError(403,'INSUFFICIENT_PERMISSION','此操作需要项目写入权限。');if(v.repo.archived)throw new PortalError(409,'REPO_ARCHIVED','归档项目不允许修改附件名称。');}return v;};
+  const checked:MetadataAccess=async repoId=>{const v=await access(repoId);if(actor(v.identity)!==identityKey)throw new PortalError(401,'SESSION_EXPIRED','登录身份或授权已变化，请重新登录。');if(!v.repo.permissions.read)throw missing();if(v.repo.releasesEnabled===false)throw new PortalError(422,'RELEASE_UNIT_DISABLED','项目未开启版本发布单元。');if(v.repo.releasesEnabled!==true||typeof v.repo.archived!=='boolean')throw bad();if(write){if(!v.repo.permissions.write)throw new PortalError(403,'INSUFFICIENT_PERMISSION','此操作需要项目写入权限。');if(v.repo.archived)throw new PortalError(409,'REPO_ARCHIVED','归档项目不允许修改版本附件。');}return v;};
   const c=await MetadataContext.open(adapter,id,checked,()=>{},false),releases=await ReleaseContext.open(adapter,id,checked,()=>{}),root=c.root+'/releases/'+releaseId;
   const json=async(p:string)=>{const {identity}=await c.refresh(),r=await adapter.request<Uint8Array>(p,identity,{},'bytes'),bytes=Buffer.from(r.data),text=bytes.toString('utf8');if(r.status!==200||!Buffer.from(text).equals(bytes))throw bad();try{return JSON.parse(text);}catch{throw bad();}};
   const releaseFields=(r:any)=>[r.id,r.name,r.body,r.draft,r.prerelease,r.tag_name,r.author?.id,r.author?.login];
@@ -53,4 +53,19 @@ export async function renameReleaseAsset(adapter:GiteaAdapter,id:number,releaseI
     const r=await adapter.request<any>(c.root+'/assets/'+assetId,c.identity,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:v.name})}),expected={...old,name:v.name};if(r.status!==201||hash(asset(r.data))!==hash(expected))throw bad();
     const after=await c.snapshot();if(hash(after)!==hash({...before,assets:before.assets.map(a=>a.id===assetId?expected:a)}))throw bad();await c.finish();audit('release_assets.renamed',id,c.actorId,`${releaseId}:${assetId}:non-atomic`);return{asset:publicAsset(expected),revision:hash([c.identityKey,after]),nonAtomic:true};
   }catch{throw new PortalError(503,'RELEASE_ASSET_WRITE_UNCERTAIN','附件可能已更名，请在仍获授权时只读人工核对，不要自动重发、反向更名或补偿。');}
+}
+
+export async function releaseAssetUploadManagement(adapter:GiteaAdapter,id:number,releaseId:number,access:MetadataAccess):Promise<ReleaseAssetUploadManagement>{
+  const c=await context(adapter,id,releaseId,access,true),before=await c.snapshot(),after=await c.snapshot();if(hash(before)!==hash(after))throw changed();await c.finish();return{items:after.assets.map(publicAsset),complete:true,revision:hash([c.identityKey,after]),maxBytes:1048576,nonAtomic:true};
+}
+export async function uploadReleaseAsset(adapter:GiteaAdapter,id:number,releaseId:number,access:MetadataAccess,audit:MetadataAudit,raw:unknown):Promise<ReleaseAssetUploadResult>{
+  const v=releaseInput(raw,['expectedRevision','confirm','nonAtomic','name','contentBase64']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||typeof v.name!=='string'||!v.name||v.name!==v.name.trim()||Buffer.byteLength(v.name)>255||Buffer.from(v.name).toString('utf8')!==v.name||/[\\/\x00-\x1f\x7f-\x9f]/.test(v.name)||['.','..'].includes(v.name)||typeof v.contentBase64!=='string')throw releaseInvalid();
+  if(v.contentBase64.length>1398104)throw limit();const bytes=Buffer.from(v.contentBase64,'base64');if(bytes.length>1048576)throw limit();if(bytes.toString('base64')!==v.contentBase64)throw releaseInvalid();
+  const c=await context(adapter,id,releaseId,access,true),before=await c.snapshot();if(hash([c.identityKey,before])!==v.expectedRevision)throw changed();if(before.assets.length>=100)throw limit();if(before.assets.some(a=>a.name===v.name))throw new PortalError(409,'RELEASE_ASSET_NAME_CONFLICT','当前版本已有精确同名附件，请先核对。');
+  const middle=await c.snapshot();if(hash(before)!==hash(middle))throw changed();await c.finish();const form=new FormData();form.append('attachment',new Blob([bytes],{type:'application/octet-stream'}),'portal-upload.bin');
+  try{
+    const r=await adapter.request<any>(c.root+'/assets?name='+encodeURIComponent(v.name),c.identity,{method:'POST',body:form});if(r.status!==201)throw bad();const created=asset(r.data);if(created.name!==v.name||created.size!==bytes.length||before.assets.some(a=>a.id===created.id||a.uuid===created.uuid))throw bad();
+    const after=await c.snapshot();if(after.assets.length!==before.assets.length+1||hash(after.release)!==hash(before.release)||hash(after.assets.filter(a=>a.id!==created.id))!==hash(before.assets)||hash(after.assets.find(a=>a.id===created.id))!==hash(created))throw bad();
+    const first=await c.read(created),between=await c.snapshot();if(!first.equals(bytes)||hash(between)!==hash(after))throw bad();const second=await c.read(created),last=await c.snapshot();if(!second.equals(bytes)||hash(last)!==hash(after))throw bad();await c.finish();audit('release_assets.uploaded',id,c.actorId,`${releaseId}:${created.id}:non-atomic`);return{asset:publicAsset(created),sha256:createHash('sha256').update(bytes).digest('hex'),revision:hash([c.identityKey,last]),nonAtomic:true};
+  }catch{throw new PortalError(503,'RELEASE_ASSET_UPLOAD_UNCERTAIN','附件可能已上传，请在仍获授权时只读人工核对，不要自动重发、按同名认领或删除补偿。');}
 }
