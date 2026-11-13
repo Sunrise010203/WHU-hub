@@ -1,0 +1,38 @@
+{
+  "completed": true,
+  "phase": "strict HTTP CSRF HEAD and logout preserve existing375px workspace without new order UI",
+  "checks": [
+    "exact four-scope management denies read member and actor revision reuse; writer performs signed and zero order changes",
+    "order metadata works with discussion units disabled and empty catalogs remain complete without enabling other writes",
+    "closed archive Projects unit foreign Project downgrade and actual revocation deny order and private metadata",
+    "strict HTTP CSRF HEAD and logout preserve existing375px workspace without new order UI"
+  ],
+  "evidence": {
+    "signedAndZero": true,
+    "repeatedNoopDenied": true,
+    "actorRevisionBound": true,
+    "cardsPreserved": true,
+    "discussionUnitsIndependent": true,
+    "otherWritesDisabled": true,
+    "actualRevocation": true,
+    "foreignAndLifecycleGuards": true,
+    "contentConfigAndRefsPreserved": true,
+    "productOrderWrites": 4,
+    "idOnlyAudit": true
+  },
+  "errors": [],
+  "screenshots": [
+    "project-column-order-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newOrderUi": false,
+  "productionEnabled": false
+}

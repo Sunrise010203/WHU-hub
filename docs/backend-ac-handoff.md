@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 Projects单列排序补充（待签收）
+
+- **A：** [单列sorting契约](backend-project-column-order.md)、`ProjectColumnOrderResult`；GET/HEAD `/columns/order/manage`后明确revision/confirm/nonAtomic/sorting整数[-128,127]，POST `/columns/order/:columnId`。返回完整原生列顺序，不返回卡片。sorting是键非下标，同值可并存且精确位置不保证；不是拖拽/批量整列置换。原标题颜色接口仍拒绝sorting，无新UI。未知503不自动重发/反向排序，失败/退出/身份切换清私有状态。
+- **C：** 独立默认false依赖read，不启其它写；列元数据不要求讨论单元，也不读全看板。不具原生CAS/持久幂等/ABA保护；最坏管理12固定JSON GET、排序36加1PATCH及授权检查，整体deadline/取消/全站并发/速率和生产预算待签收。
+- **B：** [真实回执](evidence/2026-11-13-project-column-order.md)保留首轮原生最终比较时间戳失败和全部原始证据。累计40能力/修复子项，非完整F09/全B；卡片保留为真实夹具证据，不冒称产品有全看板并发账本。整列置换/默认切换及其它B缺口保留，未重跑完整浏览器/课程、未修复旧main基线失败，不自动向其它聊天派任务。
+
 ## 2026-11-13 Projects卡片解绑补充（待签收）
 
 - **A：** [独立解绑契约](backend-project-card-detachment.md)，`shared/projects.ts`的`ProjectCardDetachmentResult`。GET/HEAD `/cards/:number/detach/manage`后明确revision/confirm/nonAtomic/action=detach，POST `/detach`；number为仓库讨论编号。只移除当前Project绑定，讨论仍存在；不发columnId/globalIssueId。未知503不自动重发/重绑，保持人工只读核对；失败/退出/切身份清私有状态。无新卡片UI或作者代非作者签收。

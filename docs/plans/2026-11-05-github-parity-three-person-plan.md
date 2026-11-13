@@ -1,5 +1,7 @@
 # 珞珈代码：三人协作与 GitHub 功能对齐实施计划
 
+> 2026-11-13 B后续增量：F09补[单列sorting后端](../backend-project-column-order.md)，独立默认关闭/原四scope，单次PATCH和完整列metadata保留核验；同值位置不保证，不是整列置换/默认切换或全看板冻结。累计40个能力/修复子项，不是完整工作包，F09/全B及A/C新UI/非作者/生产未结项，[实际回执](../evidence/2026-11-13-project-column-order.md)不替代全站验收。
+
 > 2026-11-13 B后续增量：F09补[当前Project卡片可逆解绑](../backend-project-card-detachment.md)，独立默认关闭、原四scope，仅移除绑定而不删讨论/Project/列。单次DELETE、完整保留核验、未知503不补偿；无CAS/持久幂等。累计39能力/修复子项，不是完整工作包；卡片排序/批量/跨仓及F09高级功能、新UI/非作者/生产仍缺，[实际回执](../evidence/2026-11-13-project-card-detachment.md)不替代全站验收。
 
 > 2026-11-13 B增量：F18补[有界Release附件目录与二进制下载](../backend-release-assets.md)，默认关闭、原四scope，非URL代办/上传/附件管理。100目录/1MiB、草稿隐藏、固定UUID下载和实际撤权；非原子，双字节读取及HEAD有原生计数副作用，容量与非作者/生产待签收。范围表不缩减，实际结果见[本批回执](../evidence/2026-11-13-release-assets.md)，F18/全B未完成。

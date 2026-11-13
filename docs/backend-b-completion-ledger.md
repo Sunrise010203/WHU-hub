@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：Projects单列排序值调整
+
+在`79c5d07`基线上补[独立单列sorting后端](backend-project-column-order.md)，冻结受测源`30b50432c90f71306167d610ea596f80b7ed6dc2`。独立默认false依赖read、原四scope；当前非归档write/open Project及完整有界元数据快照，两次预检后单次PATCH仅sorting整数[-128,127]。回读核对目标其它字段/默认、其它列metadata/相对顺序及Project配置，最终授权与ID-only审计；不读全看板、不启其它写。
+
+新13＋原Projects67专项80、全服务1002、类型/构建、冻结后新实例原生4组/真四scope双context OAuth4组、既有工作台/管理浏览器12项通过。真实负/正/零和同值、普通Issue/PR绑定内容及refs保留、实际撤权、533源指纹/905历史证据恢复及原生首轮时间戳比较失败见[回执](evidence/2026-11-13-project-column-order.md)。未重跑主浏览器全套/课程，旧main12/1失败不抹去。
+
+**新增1个限定单列排序能力，累计39＋1＝40个后端能力/修复子项，不是40个完整工作包。** sorting为键非下标，同值位置不保证，无CAS/持久幂等/ABA保护；未知503不补偿/重试。管理12固定JSON GET、排序36加1PATCH及授权检查，C运行预算待签收。整列置换/默认切换、卡片排序/批量/跨仓、Project/列删除、高级看板与新UI/非作者/生产仍缺，F09/全B未完成。学校SSO排除，仅本地提交不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：Projects卡片可逆解绑
 
 沿用户继续开发授权在`674abee`基线上补[当前Project卡片解绑后端](backend-project-card-detachment.md)，冻结受测源`bee8427d5bd7fa7d51c0636d8429100626e5f447`。独立默认false、依赖read、原四scope；当前非归档write/open Project、完整有界双前检及最后授权，单次原生DELETE只移除绑定，不删除Issue/PR/Project/列；回读核对其它成员、内容/config、列及其它卡片保留。未知503不补偿/重试，无CAS/持久幂等。

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project column order native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_COLUMN_ORDER_NATIVE_ONLY"
+}
