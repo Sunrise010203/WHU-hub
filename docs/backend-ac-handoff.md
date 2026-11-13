@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 本人公开个人关系计数补充（待签收）
+
+- **A：** [计数契约](backend-social-counts.md)，GET/HEAD `/api/portal/v1/social/counts`，`SocialCounts`，不接受query/正文；仅followingCount/followersCount和visible-public-users/complete:true/nonAtomic:true。不是原生全部关系总数，旧窗口形状不变；413/409/失败不显示0或把旧值当当前值，退出/换身份清状态，不自动轮询。没有新计数UI验收，不启关注写。
+- **C：** `WEB_SOCIAL_COUNTS_ENABLED=false`依赖social/lists，原四scope不扩权。每方向最多100原生条目含排除项，三窗口/双资料的两轮完整枚举及最终全体计入资料、actor/token/精确grant/会话复核。原生private/limited仍200且在关系页，不能直接展示counter。最多1072固定资源GET另有身份调用，HEAD同成本，无整体deadline/取消/全站并发速率或生产容量保证；非原子/ABA/读后隐私变化仍在，独立预算和非作者批准前关闭。
+- **B：** [回执](evidence/2026-11-13-social-counts.md)保留11初始失败/1旧契约对照及后补回归、43社交/1090服务/构建/冻结后原生3/真OAuth5。新增1个限定能力累计45，F11/全B仍缺；不重跑全浏览器/课程、不代签、不部署/推送，不向其它聊天自动派任务，学校SSO排除。
+
 ## 2026-11-13 PR #14发布及通知已读守卫补充
 
 PR #14已合main至`25f2e08`，可见Issue/PR计数及Wiki更名NO_GO可供A/C参考。随后本地独立分支补[通知已读守卫](evidence/2026-11-13-notification-write-guards.md)：同actor/token/精确grant及当前Issue/PR单元必须持续一致，派发前凭据变401、单元关闭422/未知502；派发后仍未知409且不重试。A沿旧HTTP契约显示重新登录/单元不可用，不新开其它写入；C独立复核非原子撤权/并发新事件风险及预算。通知69/服务1077/构建及真实管理原生6＋OAuth/既有UI7组通过，不代签。后续修复未再push/合main/部署、不增加44项计数，F10/全B仍缺。

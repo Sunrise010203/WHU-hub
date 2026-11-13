@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-13最新：[本人公开个人following/followers完整有界计数](backend-social-counts.md)新增1个限定能力，累计45子项。每方向100原生账号、两轮完整观察及最后资料/身份复核，原四scope、不启写、独立默认关闭；社交43/服务1090/原生3/真OAuth5及构建通过，[回执](evidence/2026-11-13-social-counts.md)。仅本地提交，不冒称PR #14已发布本批；完整社交/新UI/非作者/生产和全B仍缺，下方44及以下是此前事实。
+
 > PR #14已将44项阶段代码合main至`25f2e08`。后续[通知已读凭据/单元守卫](evidence/2026-11-13-notification-write-guards.md)在独立本地分支完成修复：通知69/服务1077/类型构建及真实管理13组通过，无新增能力重复计数，累计仍44。F10/全B、非作者/生产仍未完成；该修复未再推送，不能把PR #14当其发布。
 
 > 2026-11-13最新：[可见Issue/PR完整有界未读计数](backend-notification-count.md)已交付独立默认关闭后端，累计44个能力/修复子项；两轮完整枚举及最终授权，最多100原生线程，非实时事务快照。原生撤权保留null仓库线程不可直接计数。专项59/服务1067/原生4/OAuth5/既有浏览器22通过，[回执](evidence/2026-11-13-notification-count.md)；新UI/容量/非作者/生产与F10/全B仍未完成。下方43及以下为此前批次事实。
@@ -39,7 +41,7 @@
 | F08 Issue | 标签/负责人/里程碑及生命周期、标题/正文、依赖/阻塞读取、锁定/置顶；[模板Markdown读取/表单摘要](backend-issue-templates.md) | 完整模板填写/校验/应用及管理、可靠依赖写入、子任务/重复/批量和高级治理；依赖读取不是DAG写入 |
 | F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md)、[当前Project卡片解绑](backend-project-card-detachment.md)、[单列sorting调整](backend-project-column-order.md)、[默认列切换](backend-project-column-default.md) | Project/列删除、整列置换、卡片排序（[本次原生路线NO_GO](backend-project-card-order.md)）/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
 | F10 通知 | 两态Watch/本人订阅、收件箱、单条已读、[窗口覆盖](backend-notification-coverage.md)及[可见Issue/PR有界未读计数](backend-notification-count.md) | 全类型统计、完整提及/忽略/自定义偏好、可靠事件/投递与跨通道语义；不是只读收件箱阶段，也不是完整通知生命周期 |
-| F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md) | 完整主页/贡献、关系计数/他人图、活动流及私有活动过滤；不另造同义Star列表重复计数 |
+| F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md)、[本人公开个人双向有界计数](backend-social-counts.md) | 完整主页/贡献、完整类型计数/他人图、活动流及私有活动过滤；不另造同义Star列表重复计数 |
 | F12 搜索导航 | 仓库/路径/语言/文件查找，[跨仓普通Issue关键词搜索](backend-issue-search.md)、[跨仓PR关键词搜索](backend-pull-search.md)；Blame worker组件 | 跨仓代码/评论搜索、定义引用、完整Blame产品接入及新搜索UI/签收；[Blame真实隔离门禁未通过](backend-blame-worker.md)，组件单测不算交付 |
 | F13 知识讨论 | [限定Wiki列表/正文/创建编辑删除](backend-wiki.md)、[当前页有界提交历史](backend-wiki-history.md) | 历史正文/恢复（[原生REST ref路线NO_GO](backend-wiki-revision.md)，不计完成）、附件/重命名（[目标覆盖路线NO_GO](backend-wiki-rename.md)）/完整名称，以及独立Discussions/问答/分类/置顶/治理；不能用普通Issue冒充 |
 | F14 组织团队 | 本人org/team清单、[组织/团队创建、邀请、成员/角色与仓库绑定](backend-management-writes.md) | 退出/继承/自定义角色及高级组织治理；已交付管理不是仅fixture provisioner，不把现有写入误列为未批准 |

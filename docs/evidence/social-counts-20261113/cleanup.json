@@ -1,0 +1,11 @@
+{
+  "ports": [
+    4180,
+    4480,
+    4580
+  ],
+  "checkedAt": "2026-11-13T14:23:10.5298125+08:00",
+  "testListenersClosed": true,
+  "listeners": [],
+  "note": "Read-only port check; only verifier-created children were stopped by their harnesses; no existing services or production configuration modified."
+}
