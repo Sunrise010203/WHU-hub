@@ -1,0 +1,19 @@
+PASS management: private organization creation, owner-only lists and simple team creation/edit
+PASS management: recipient-bound invitation acceptance does not join; owner explicitly applies, never replays
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:89
+      throw new PortalError(502, 'UPSTREAM_UNAVAILABLE', '暂时无法连接代码服务，请稍后重试。');
+            ^
+
+PortalError: 暂时无法连接代码服务，请稍后重试。
+    at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:89:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-management.ts:52:21)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-management.ts:21:68)
+    at async verifyManagement (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-management.ts:47:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:307:17) {
+  status: 502,
+  code: 'UPSTREAM_UNAVAILABLE',
+  upstreamStatus: undefined
+}
+
+Node.js v26.10.0

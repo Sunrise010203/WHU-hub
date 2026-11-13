@@ -35,6 +35,8 @@
 
 ## 本人通知标为已读
 
+2026-11-13守卫修复：整次操作现在绑定同actor/token/排序后的精确grant，每次当前身份及仓库授权返回都复核；同用户中途更换凭据或切换到另一个受支持profile也不能继续原确认。读取当前主题前及最后仓库复核时要求对应Issue/PR单元明确开启（PR只看PR单元，不因Issue别名要求Issue单元）。关闭422、未知502，派发后才发生的变化仍按原未知409且不重试；归档本身不禁止本人已读状态。无新增scope/开关/UI，旧路由和返回类型不变。[本批验证](evidence/2026-11-13-notification-write-guards.md)不等于原生通知CAS或原子撤权隔离。
+
 `POST /notifications/:id/read` 输入 `{expected:PortalNotification,confirm:true}`，`expected` 为列表中完整的 `{id,repoId,kind,number,title,state,unread,updatedAt}`。服务器通过当前用户原生 thread GET 证明接收者，复查仓库身份/可读性、受信主题 URL、当前 Issue/PR、完整观察，再只 PATCH 该 thread 的 `to-status=read`。200 返回核对后的通知。
 
 无批量写入、无浏览自动已读、无邮件。原生会在标记时更新 `updated_at`，且**没有通知时间戳 CAS**；与标记并发的新事件可能被原生一并标记，不能当作冻结事件的阅读回执。读回要求同主题/状态且 unread=false、时间不倒退。未知结果 `409 NOTIFICATION_WRITE_UNCERTAIN`；界面恢复只读 all 第一页，找不到不代表未发生。

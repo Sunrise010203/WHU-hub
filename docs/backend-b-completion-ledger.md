@@ -1,5 +1,9 @@
 # B 任务完成台账
 
+## 2026-11-13 PR #14合main及后续通知守卫修复（不重复计数）
+
+[PR #14](https://github.com/Sunrise010203/WHU-hub/pull/14)已合main至`25f2e08`，远端树与受测分支一致，累计44项。随后新分支修复既有已读接口：绑定同actor/token/精确grant，初始/最终仓库授权核验对应Issue/PR单元；不增scope/入口/UI，归档仍可标读，派发后未知409不重试。通知专项69、服务1077、构建/类型及全新管理原生6＋真实OAuth/既有UI7组通过；失败先行/全部原始失败与边界见[回执](evidence/2026-11-13-notification-write-guards.md)。**后续修复不重复计能力，累计仍44，F10/全B未完成。** 本批独立本地分支，未再push/合main/部署；PR #14不是本次修复发布证明。
+
 ## 2026-11-13 最新增量：当前可见Issue/PR未读统计
 
 独立默认关闭的[完整有界计数](backend-notification-count.md)，沿既有通知授权，不启写；每轮20条、最多100原生线程且必须实际空页，两轮完整枚举及最终全部仓库/单元/actor/token/grant/会话复核。原生撤权后仍保留线程且repository:null，排除但不泄露原生/排除总数，不能直接展示原生counter。只交付visible-issue-pr口径，不是全部通知或实时事务快照。

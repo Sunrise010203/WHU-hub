@@ -1,5 +1,9 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 PR #14发布及通知已读守卫补充
+
+PR #14已合main至`25f2e08`，可见Issue/PR计数及Wiki更名NO_GO可供A/C参考。随后本地独立分支补[通知已读守卫](evidence/2026-11-13-notification-write-guards.md)：同actor/token/精确grant及当前Issue/PR单元必须持续一致，派发前凭据变401、单元关闭422/未知502；派发后仍未知409且不重试。A沿旧HTTP契约显示重新登录/单元不可用，不新开其它写入；C独立复核非原子撤权/并发新事件风险及预算。通知69/服务1077/构建及真实管理原生6＋OAuth/既有UI7组通过，不代签。后续修复未再push/合main/部署、不增加44项计数，F10/全B仍缺。
+
 ## 2026-11-13 可见Issue/PR未读计数补充（待签收）
 
 - **A：** [计数契约](backend-notification-count.md)，GET/HEAD `/api/portal/v1/notifications/unread-count`不接受query/正文，返回 `NotificationUnreadCount`，仅visible-issue-pr/complete:true/nonAtomic:true。无新UI，不展示成全部通知总数；413/409/失败不得显示0或把旧数当当前值，不自动轮询，退出/换身份清状态。旧列表和已读写开关不变。

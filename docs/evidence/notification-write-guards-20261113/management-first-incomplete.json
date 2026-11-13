@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-11-13T05:58:15.023Z",
+  "isolated": true,
+  "checks": [
+    "private organization creation, owner-only lists and simple team creation/edit",
+    "recipient-bound invitation acceptance does not join; owner explicitly applies, never replays"
+  ],
+  "scope": "NATIVE_AND_REAL_PORTAL_OAUTH",
+  "defaultOff": true,
+  "externalImportEnabled": false
+}

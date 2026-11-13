@@ -1,0 +1,35 @@
+[WebServer] (node:61156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:53364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:50064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 22 tests using 1 worker
+
+(node:34288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\browser\subscriptions-notifications.spec.ts:22:1 › Watch reads native state, writes only own two-state preference and survives mode changes (2.0s)
+  ok  2 [desktop] › tests\browser\subscriptions-notifications.spec.ts:28:1 › uncertain Watch response persists after reload; rereading and acknowledging never repeats the write (2.7s)
+  ok  3 [desktop] › tests\browser\subscriptions-notifications.spec.ts:32:1 › read failures and unsupported native Watch states never become fake unwatch; disabled flag stays explicit (1.8s)
+  ok  4 [desktop] › tests\browser\subscriptions-notifications.spec.ts:37:1 › Issue subscription works for read-only and archived readable members, sends no body and does not appear on PR (1.8s)
+  ok  5 [desktop] › tests\browser\subscriptions-notifications.spec.ts:42:1 › known rejected subscription requires fresh read but never keeps a false success state or duplicates writes (2.1s)
+  ok  6 [desktop] › tests\browser\subscriptions-notifications.spec.ts:45:1 › blocked session storage prevents starting a preference write (2.1s)
+  ok  7 [desktop] › tests\browser\subscriptions-notifications.spec.ts:49:1 › partial inbox explicitly requests coverage and displays verified items with an incomplete-window warning (1.8s)
+  ok  8 [desktop] › tests\browser\subscriptions-notifications.spec.ts:59:1 › all-omitted native window never claims no notifications and can navigate to the next native page (1.7s)
+  ok  9 [desktop] › tests\browser\subscriptions-notifications.spec.ts:68:1 › missing or malformed coverage never downgrades to legacy success or shows private entries (5.3s)
+  ok 10 [desktop] › tests\browser\subscriptions-notifications.spec.ts:74:1 › inbox offers unread/all and bounded pages with correct Issue/PR links, without any notification write (1.9s)
+  ok 11 [desktop] › tests\browser\subscriptions-notifications.spec.ts:79:1 › inbox discards previous private titles during refresh and after denied access; errors never become empty success (1.7s)
+  ok 12 [desktop] › tests\browser\subscriptions-notifications.spec.ts:83:1 › unverified authorization requests explicit re-login and never navigates automatically (1.6s)
+  ok 13 [desktop] › tests\browser\subscriptions-notifications.spec.ts:86:1 › disabled notification environment is explicit; malformed pages never display partial entries (1.7s)
+  ok 14 [desktop] › tests\browser\subscriptions-notifications.spec.ts:89:1 › late unread result cannot replace the newer All page and leaving inbox cancels private reads (1.8s)
+  ok 15 [desktop] › tests\browser\subscriptions-notifications.spec.ts:92:1 › demo exposes honest feature explanations without requesting or mutating subscription/notification APIs (2.9s)
+  ok 16 [desktop] › tests\browser\subscriptions-notifications.spec.ts:95:1 › 375px dark Watch popover and inbox fit viewport; keyboard and outside click close settings (2.7s)
+  ok 17 [desktop] › tests\browser\subscriptions-notifications.spec.ts:99:1 › uncertain Issue subscription stays scoped to its own number and reconciliation never retries (4.1s)
+  ok 18 [desktop] › tests\browser\subscriptions-notifications.spec.ts:105:1 › logging out removes private inbox contents before another identity enters (2.6s)
+  ok 19 [desktop] › tests\browser\workbench.spec.ts:11:1 › home metadata and commit links come from the authorised repository APIs (2.0s)
+  ok 20 [desktop] › tests\browser\workbench.spec.ts:28:1 › guide collapses, can be hidden persistently, and is recoverable (2.1s)
+  ok 21 [desktop] › tests\browser\workbench.spec.ts:45:1 › four projects fill the available columns across widths without phantom tracks (2.3s)
+  ok 22 [desktop] › tests\browser\workbench.spec.ts:66:1 › failed aggregate reads show recovery rather than a false zero (1.6s)
+
+  22 passed (57.3s)
