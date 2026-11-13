@@ -21,6 +21,8 @@ function grant(identity: Identity) {
 }
 export type NotificationUser = () => Promise<Identity>;
 export type NotificationAccess = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
+// Internal collector for complete counts; never added to the list HTTP projection.
+export interface NotificationObservation { ids: number[]; fingerprint: string; repositories: Array<{ id: number; key: string }> }
 function query(raw: unknown) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['page', 'view', 'coverage'].includes(k))) throw invalid();
   const { page = '1', view = 'unread', coverage } = raw as Record<string, unknown>;
@@ -54,7 +56,7 @@ async function notificationMap<T, R>(items: T[], read: (item: T) => Promise<R>):
   return results;
 }
 export class NotificationContext {
-  static async list(adapter: GiteaAdapter, current: NotificationUser, access: NotificationAccess, raw: unknown): Promise<PageResult<PortalNotification> | NotificationWindow> {
+  static async list(adapter: GiteaAdapter, current: NotificationUser, access: NotificationAccess, raw: unknown, observe?: (value: NotificationObservation) => void): Promise<PageResult<PortalNotification> | NotificationWindow> {
     const input = query(raw), first = await current(); grant(first);
     const actor = [first.user.id, first.user.login];
     const check = async () => { const identity = await current(); grant(identity); if (identity.user.id !== actor[0] || identity.user.login !== actor[1]) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份已变化，请重新登录。'); return identity; };
@@ -108,7 +110,9 @@ export class NotificationContext {
       else if (repoKey(await repository(c.row)) !== c.key) throw changed();
     });
     await check();
+    observe?.({ ids: records.map(r => r.id), fingerprint: JSON.stringify(records.map(threadKey)), repositories: contexts.flatMap(c => c.key === null ? [] : [{ id: c.row.repository.id, key: c.key }]) });
     const result = { items: contexts.flatMap(c => c.item ? [c.item] : []), page: input.page, hasMore: records.length === 20 };
     return input.window ? { ...result, coverage: { scope: 'native-page', complete: result.items.length === records.length } } : result;
   }
 }
+export { repoKey as notificationRepositoryKey };

@@ -47,6 +47,7 @@ import { subscriptionRoutes } from './subscription-routes';
 import { releaseRoutes } from './release-routes';
 import { notificationRoutes } from './notification-routes';
 import { notificationFlag } from './notifications';
+import { notificationCountFlag } from './notification-count';
 import { organizationRoutes } from './organization-routes';
 import { organizationReadFlag } from './organizations';
 import { managementFlags, loginScopes } from './management-auth';
@@ -99,6 +100,7 @@ const integer = (value: unknown, fallback: number, max: number) => {
 export async function createApp(options: AppOptions = {}) {
   const config = loadConfig(options.env);
   const notificationsEnabled = notificationFlag(options.env ?? process.env);
+  const notificationCountEnabled = notificationCountFlag(options.env ?? process.env);
   const organizationReadEnabled = organizationReadFlag(options.env ?? process.env);
   const writeCapabilities = managementFlags(options.env ?? process.env);
   const accountCapabilities = accountFlags(options.env ?? process.env);
@@ -355,7 +357,7 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   releaseRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
-  notificationRoutes(app, adapter, { enabled: notificationsEnabled, writeEnabled: writeCapabilities.notificationRead, access: securityAccess, current: async request => {
+  notificationRoutes(app, adapter, { enabled: notificationsEnabled, writeEnabled: writeCapabilities.notificationRead, countEnabled: notificationCountEnabled, access: securityAccess, current: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return identity;
