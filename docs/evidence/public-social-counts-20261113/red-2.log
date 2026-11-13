@@ -1,0 +1,284 @@
+✖ public counts independently default off strictly require public lists and own counts and never enable writes (242.9091ms)
+✖ complete21 both-direction counts include public viewer but no member profiles native totals or writes and canonical source is returned (18.1314ms)
+✖ zero and asymmetric counts require actual empty pages and valid public source (17.9905ms)
+✖ private limited organization bot missing and self sources deny before relation reads (11.9246ms)
+✖ viewer privacy has no exemption and excluded private limited bot organization source or deleted profiles do not enter counts (13.3597ms)
+✖ 100 raw relations and actual empty sixth page succeed;101 even excluded fails413 without partial counts (13.3951ms)
+✖ duplicate IDs or casefolded logins across pages reject complete counts (16.1244ms)
+✖ second observation rejects insertion deletion order and excluded profile changes in either direction (22.9383ms)
+✖ source privacy profile ID type or deletion changes between directions invalidate whole result (13.5607ms)
+✖ final included profiles recheck privacy identity text and deletion including viewer (12.1576ms)
+✖ empty collection final source privacy and source change after counted-profile checks never become zero or stale success (11.5478ms)
+✖ late actor logout token and exact supported grant changes cannot return private counts (13.6002ms)
+✖ upstream errors malformed source window UTF8 or unknown kinds never become available zero (185.6837ms)
+✖ HTTP strict query body HEAD csrf anonymous no-write and old own count shapes remain unchanged (10.0969ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 0
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1441.7748
+
+✖ failing tests:
+
+test at server\public-social-counts.test.ts:19:1
+✖ public counts independently default off strictly require public lists and own counts and never enable writes (242.9091ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:20:91)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:23:1
+✖ complete21 both-direction counts include public viewer but no member profiles native totals or writes and canonical source is returned (18.1314ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:24:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:26:1
+✖ zero and asymmetric counts require actual empty pages and valid public source (17.9905ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:27:44)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:29:1
+✖ private limited organization bot missing and self sources deny before relation reads (11.9246ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:30:103)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:32:1
+✖ viewer privacy has no exemption and excluded private limited bot organization source or deleted profiles do not enter counts (13.3597ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:33:429)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:35:1
+✖ 100 raw relations and actual empty sixth page succeed;101 even excluded fails413 without partial counts (13.3951ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:36:46)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:38:1
+✖ duplicate IDs or casefolded logins across pages reject complete counts (16.1244ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok([409,502].includes((await f.sendCounts()).statusCode))
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:39:280)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:41:1
+✖ second observation rejects insertion deletion order and excluded profile changes in either direction (22.9383ms)
+  AssertionError [ERR_ASSERTION]: followinginsert
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:42:524)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:44:1
+✖ source privacy profile ID type or deletion changes between directions invalidate whole result (13.5607ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:45:88)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:47:1
+✖ final included profiles recheck privacy identity text and deletion including viewer (12.1576ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:48:79)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:50:1
+✖ empty collection final source privacy and source change after counted-profile checks never become zero or stale success (11.5478ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/social/users/source/counts not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:15:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:51:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:53:1
+✖ late actor logout token and exact supported grant changes cannot return private counts (13.6002ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:54:258)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:57:1
+✖ upstream errors malformed source window UTF8 or unknown kinds never become available zero (185.6837ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:59:350)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\public-social-counts.test.ts:61:1
+✖ HTTP strict query body HEAD csrf anonymous no-write and old own count shapes remain unchanged (10.0969ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:62:96)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

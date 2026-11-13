@@ -1,5 +1,7 @@
 # 本人公开个人关系完整有界计数
 
+> 后续另有独立默认关闭的[他人public User完整有界计数](backend-public-social-counts.md)，不改变本接口形状或范围；旧批次的未完成描述保留其当时事实。
+
 ## 接口
 
 `GET/HEAD /api/portal/v1/social/counts`，不接受任何 query、正文或传输标记。

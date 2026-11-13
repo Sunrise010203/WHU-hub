@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 他人公开个人关系计数补充（待签收）
+
+- **A：** [计数契约](backend-public-social-counts.md)，`PublicSocialCounts`，GET/HEAD `/social/users/:login/counts`无query/正文，user是他人公开普通来源；本人用旧`/social/counts`。返回followingCount/followersCount、coverage visible-public-users/complete:true及nonAtomic:true。最多每方向100原生账号并实际空页、私密viewer不计入；不是原生全类型总数。失败/413/409不能假零、沿用旧值或用窗口长度兜底，退出/换身份清状态，不自动轮询。小集合精确计数有差分风险，不称存在性匿名化；来源文本安全展示，无新UI验收。
+- **C：** `WEB_SOCIAL_PUBLIC_COUNTS_ENABLED=false`依赖public lists与own counts（含social/lists），原四scope，不启关系写。完整双向双轮、每窗口前/最后来源key及计入profile/同actor/token/精确grant/会话复核；原生来源私密列表仍可200，门户独立404。最坏1146固定资源GET另有身份检查，HEAD同成本，无整体deadline/取消/全站并发速率/容量签收。非原子/ABA/最后核验后的隐私变化和差分推断仍在，独立预算/非作者签收前关闭。
+- **B：** [回执](evidence/2026-11-13-public-social-counts.md)含两轮红、1项服务断言错误/首OAuth正则误匹配及原始证据；73社交/1151服务/构建/新原生4/真OAuth5/工作台4。实际双向取消/恢复、source/viewer隐私与产品原生API零写通过，100/101及请求内token等变化仅服务夹具覆盖。不代签/不push/合main/部署/向其它聊天派任务。新增1个限定能力累计49，F11/全B其它职责仍缺，学校SSO排除。
+
 ## 2026-11-13 完整现有列顺序调整补充（待签收）
 
 - **A：** [非原子完整列顺序契约](backend-column-permutation.md)，复用`ProjectColumnsManagement`；GET/HEAD `/columns/permutation/manage`后POST `/columns/permutation`，仅expectedRevision/confirm:true/nonAtomic:true/columnIds完整现有集合（最多20）。同ID顺序409无写，不作为sorting规范化按钮；成功sorting为0..n-1。无新UI。未知503须告知可能部分完成，不自动重发/续跑/反向恢复；仍获授权才可只读核对，退出/换身份/失败清私有状态。恢复原ID顺序不等于恢复原sorting值。

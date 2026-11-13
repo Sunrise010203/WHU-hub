@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：他人公开个人完整有界关系计数
+
+独立默认关闭的[他人public User计数](backend-public-social-counts.md)，依赖public lists与own counts、原四scope，不启写。复用原计数双方向双轮完整有界扫描并绑定来源key，每窗口前及最后来源复核，所有计入profile含viewer最后检查public。每方向100原生账号含被过滤项、实际空页结束；返回最小来源与visible-public-users计数，不返回原生总数/排除数/成员列表。本人计数/窗口HTTP不变。
+
+新16＋既有社交57＝73专项、全服务1151、冻结后类型构建、新原生4组/真四scope双context OAuth5组及既有工作台4项通过，[回执](evidence/2026-11-13-public-social-counts.md)。原生门禁复用公开窗口3组，另独立完整drain核对21/21；真实隐私/实际双方向取消恢复及产品API零写。初始4项缺路由也404的弱断言修正为先证明可读，14红后实施；服务首轮成员404测试预期错误、OAuth正则误匹配scope字面量的原失败均保留。**新增1个限定能力，累计48＋1＝49后端能力/修复子项，不是49完整包。** 最坏1146固定资源GET另有身份核验，无整体deadline/并发速率/容量保证；非原子/ABA/最后复核后隐私变化与小集合差分推断仍在。完整类型计数/更大图、活动/贡献、新UI/非作者/容量/生产、F11/全B仍缺。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：完整现有列顺序调整（非原子）
 
 独立默认关闭的[完整列顺序调整](backend-column-permutation.md)，依赖Projects read、原四scope，不启单列/标题颜色/默认列/Project/卡片写。提交0..20完整现有ID集合、expectedRevision/confirm/nonAtomic；同ID顺序409，即使sorting不规范。按下标规范化sorting、跳过已满足值，复用每步完整metadata/config/revision和当前授权核验，最后全序再验证。首次派发前原错误；派发后任意失败专用未知503、停派、不重试/续跑/自动回滚。

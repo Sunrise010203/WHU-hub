@@ -1,0 +1,20 @@
+[
+  {
+    "instance": "phase2-isolated-1794560341221",
+    "completed": false,
+    "phase": "full21 per direction includes public viewer and opposite actor sees1; canonical source identity and old counts shape preserved",
+    "checks": 1
+  },
+  {
+    "instance": "phase2-isolated-1794560397002",
+    "completed": true,
+    "phase": "strict GET HEAD query body CSRF no-write and actual logout leave current other actor authorized with zero product API writes",
+    "checks": 5
+  },
+  {
+    "instance": "phase2-isolated-1794560545591",
+    "completed": true,
+    "phase": "strict GET HEAD query body CSRF no-write and actual logout leave current other actor authorized with zero product API writes",
+    "checks": 5
+  }
+]

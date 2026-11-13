@@ -1,0 +1,27 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --public-social-counts-portal
+
+PASS public social counts OAuth: independent exact-four-scope OAuth actors count valid empty other-public-user collections
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /email|visibility|avatar|html_url|total|excluded|nativeCount|users|https?:/. Input:
+
+'{"user":{"id":2,"login":"sandbox-bob","name":"sandbox-bob","description":""},"followingCount":21,"followersCount":21,"coverage":{"scope":"visible-public-users","complete":true},"nonAtomic":true}'
+
+    at expectCounts (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-public-social-counts-portal.ts:38:390)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-public-social-counts-portal.ts:40:7)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-public-social-counts-portal.ts:29:82)
+    at async verifyPublicSocialCountsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-public-social-counts-portal.ts:39:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:178:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '{"user":{"id":2,"login":"sandbox-bob","name":"sandbox-bob","description":""},"followingCount":21,"followersCount":21,"coverage":{"scope":"visible-public-users","complete":true},"nonAtomic":true}',
+  expected: /email|visibility|avatar|html_url|total|excluded|nativeCount|users|https?:/,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

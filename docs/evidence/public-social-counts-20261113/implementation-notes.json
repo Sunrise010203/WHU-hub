@@ -1,0 +1,53 @@
+{
+  "initialRed": {
+    "tests": 14,
+    "pass": 4,
+    "fail": 10,
+    "cause": "missing route; four guard assertions accepted same404 as absent endpoint",
+    "rawLog": "red.log"
+  },
+  "strengthenedRed": {
+    "tests": 14,
+    "pass": 0,
+    "fail": 14,
+    "fix": "guard groups first prove successful endpoint read before mutation, then clear recorded calls where necessary",
+    "rawLog": "red-2.log"
+  },
+  "firstSpecialized": {
+    "pass": 70,
+    "fail": 1,
+    "rawLog": "specialized-1.log",
+    "cause": "test incorrectly expected candidate actual404 to fail; existing rule permits known-deleted profile omission",
+    "fix": "explicitly assert200 and count1 only for candidate404; retain strict mapped failure statuses for every other source/relation/profile status"
+  },
+  "secondSpecialized": {
+    "pass": 71,
+    "fail": 0
+  },
+  "additionalGroups": 2,
+  "finalSpecialized": {
+    "pass": 73,
+    "fail": 0
+  },
+  "firstOAuth": {
+    "completed": false,
+    "cause": "no-member-list regex matched users within legitimate visible-public-users coverage literal",
+    "fix": "check absence of users property directly; keep narrow private-field regex",
+    "rawLog": "oauth-first.log"
+  },
+  "secondOAuth": {
+    "completed": true,
+    "groups": 5
+  },
+  "types": "types-1/2/3.log PASS",
+  "nativeGroups": 4,
+  "nativeScope": "reuses existing public-list native3 plus independent full drain21/21",
+  "real100Or101OAuth": false,
+  "serviceOnlyTiming": [
+    "token/grant changes",
+    "request-internal privacy and source changes",
+    "100/101 limit"
+  ],
+  "productNativeApiWrites": 0,
+  "newUi": false
+}

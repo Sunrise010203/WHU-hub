@@ -1,0 +1,53 @@
+{
+  "baseline": "b43dd33",
+  "testedSourceCommit": "f08bd7dbfb87e4d2bb9f69ae08d4a77d6ea10096",
+  "branch": "codex/b-public-social-counts-20261113",
+  "sourceFiles": 586,
+  "sourceUnchanged": true,
+  "initialRed": {
+    "tests": 14,
+    "pass": 4,
+    "fail": 10,
+    "weakAbsentRouteAssertions": 4
+  },
+  "strengthenedRed": {
+    "tests": 14,
+    "pass": 0,
+    "fail": 14
+  },
+  "newPublicCountTests": 16,
+  "allSocialSpecialized": {
+    "pass": 73,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1151,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeGroups": 4,
+  "nativeGroupsReused": 3,
+  "freshRealOAuthApiGroups": 5,
+  "freshNativeInstance": "phase2-isolated-1794560526876",
+  "freshOAuthInstance": "phase2-isolated-1794560545591",
+  "firstOAuthFailed": true,
+  "existingWorkbenchDemoBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "historyFiles": 1274,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "productNativeApiWrites": 0,
+  "newScopes": false,
+  "newUi": false,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 49,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}
