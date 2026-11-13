@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 跨仓 PR 搜索与 Wiki 历史正文门禁补充（11/12启动，待签收）
+
+- **A：** 新[PR搜索契约](backend-pull-search.md)，`shared/issue-search.ts`中的PullSearchPage。只投影最小仓库/讨论摘要与merged，id是全局Issue alias，number是仓库讨论编号，均非PR数据库ID。closed包含未合并关闭与已合并，纯文本展示，不解释HTML；hasMore不保证下一页非空。409提示重新搜索，失败不保留旧私有结果，退出/切换身份清缓存；没有新搜索UI。
+- **C：** 独立`WEB_PULL_SEARCH_ENABLED=false`，不依赖Issue搜索或新scope。核对三次同窗口、两轮当前PR alias及最终仓库/PR单元/身份/token/grant/会话守卫，关闭Issue单元不应误阻PR、关闭PR单元须拒绝残留索引。最多3次搜索/40次alias及多次授权检查，非原子，无整体deadline/取消/全局并发/速率容量签收，默认关闭。
+- **回归待复核：** 主浏览器252通过/12失败、课程6通过/1失败，干净main完整同顺序复现同一12项及同一课程移动login失败；未宣称全绿。单独复查时1个项目卡片测试通过而全套失败，有顺序/共享状态影响。A需核对现有移动入口/卡片/界面效果与旧断言契约，UI或浏览器环境原因尚待其确认；B未改A源码或删除/放宽断言，详见原始对照。
+- **B：** 真实结果与源码见[本批回执](evidence/2026-11-12-pull-search.md)，只计限定PR搜索切片，不是F12/全B完成。Wiki历史正文[原生REST路线NO_GO](backend-wiki-revision.md)：ref被忽略，不得把当前正文当旧版本；无产品接口、不计完成，替代Git/UI路线未被证明不可行。学校SSO排除，非作者/生产PENDING；本批本地提交，前次PR #9已合main不代表本批已发布。
+
 > 2026-11-12 用户已明确授权阶段性push并合并main，统一入口见[B阶段性交付与A/C参考](b-milestone-ac-handoff-20261112.md)。旧“未推送/不合main”记载保留当时事实；本次不启用生产开关，不代替A/C签收。
 
 ## 2026-11-12 Projects 卡片绑定与跨列移动补充（待签收）

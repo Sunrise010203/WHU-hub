@@ -1,0 +1,18 @@
+{
+  "candidateCommit": "deb478a4e7a59fe50a2319695b1c6a6be828b7b3",
+  "baselineCommit": "214d8aa89426ed8afbb67164838f527a9dd06097",
+  "scope": "Built UI entry JS/CSS only; not server equivalence",
+  "files": [
+    {
+      "file": "index-BifHid-M.js",
+      "candidate": "4e1d029ba333ba8aca51ae3fbb673bc9318175f27ad13d246c718ae1306cedd1",
+      "baseline": "4e1d029ba333ba8aca51ae3fbb673bc9318175f27ad13d246c718ae1306cedd1"
+    },
+    {
+      "file": "index-DOcQ1s-5.css",
+      "candidate": "edb9b8dbad2280c0a78458f144e2a5cc14e7675182441fd4a187e7bc63501914",
+      "baseline": "edb9b8dbad2280c0a78458f144e2a5cc14e7675182441fd4a187e7bc63501914"
+    }
+  ],
+  "identical": true
+}

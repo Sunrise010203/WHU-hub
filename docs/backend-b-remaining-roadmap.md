@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 最新切片：[跨仓PR关键词只读搜索](backend-pull-search.md)，独立默认关闭，原四scope；与普通Issue搜索并存，merged明确区分未合并关闭。三窗口/双当前alias及最终授权检查，非原子且不提供完整索引/SLA，新UI/非作者/生产仍待签收。Wiki固定历史正文[原生REST路线NO_GO](backend-wiki-revision.md)，不交付伪历史、不计完成；跨仓代码/评论搜索、定义引用/Blame真实隔离及F13其它业务仍缺。最终验证与计数见[本批回执](evidence/2026-11-12-pull-search.md)，旧顶部36项是上次阶段事实。
+
 > 当前状态统一查阅[2026-11-12 F01–F27核对表](backend-b-current-status.md)及[台账顶部](backend-b-completion-ledger.md)。本页早期R队列/分域表存在只读阶段的历史状态，不再作为当前未实现项计数，不能把已交付的通知已读/组织管理/账户/二进制/Release管理/Pages等重算缺口。
 
 > 最新已补[同仓Issue/PR到明确列的绑定与同Project跨列移动](backend-project-card-placement.md)，默认关闭且依赖read、原四scope，不启Project write/列管理。完整有界看板与候选指纹、单次写/未知503、其它成员/卡片/正文/config保留；无CAS/持久幂等/全站成员账本。管理最多454固定JSON GET、放置1362加1写，另有身份仓库复核，请求放大需C独立预算。累计36个能力/修复子项，不是完整工作包。解绑/排序/批量/跨仓、Project/列删除、列排序/默认切换、字段/筛选/迭代/路线图/自动化及新UI/非作者/生产仍缺；F09/全B未完成。

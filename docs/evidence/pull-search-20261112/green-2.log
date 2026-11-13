@@ -1,0 +1,30 @@
+✔ Issue search is independently default-off and strict without enabling writes (373.2851ms)
+✔ Issue search returns exact minimal cross-repository summaries with three windows and two current detail passes (17.0103ms)
+✔ strict q state page and bodyless GET/HEAD reject before any search dispatch (21.2421ms)
+✔ native20/1/0 windows and state/query are fixed bounded authenticated reads, HEAD is empty (41.9698ms)
+✔ malformed oversized duplicate PR or invalid native hits fail whole page, never truncate (154.9917ms)
+✔ current read and Issue unit are required per repository; archive is read-only allowed (57.5278ms)
+✔ current Issue detail must match search identity state timestamp and repository (100.213ms)
+✔ 403 actual404 redirect 429500 and network failures are fatal rather than omission (58.9054ms)
+✔ membership order and detail changes between windows discard all results (42.1875ms)
+✔ late repository authorization owner visibility unit and session changes discard earlier hits (99.973ms)
+✔ PR search is independent default-off, strict flag and does not enable Issue search or writes (374.3316ms)
+✔ PR search returns minimal aliases with explicit merged and three windows plus two current detail passes (17.6694ms)
+✔ PR merged and merely closed remain distinct and do not require source branch access (15.1582ms)
+✔ PR strict query body HEAD anonymous and demo fail closed (34.4588ms)
+✔ PR fixed20 pagination empty windows hasMore and encoded keywords keep native semantics (38.1253ms)
+✔ PR malformed mixed duplicate oversized or contradictory native hits never yield partial success (187.464ms)
+✔ PR current unit independent from Issue unit and archive allowed but absent authorization denied (56.4386ms)
+✔ PR current alias identity content state merged repository and timestamps must match search projection (83.4856ms)
+✔ PR upstream 403404 redirect rate network malformed JSON and invalid UTF8 are not empty results (170.4694ms)
+✔ PR window membership order and late alias changes discard all matched data (41.5182ms)
+✔ PR final per-repository guard and actor logout changes reject earlier private results (65.3207ms)
+✔ PR final token exact grant and supported profile changes invalidate snapshots (39.8354ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1970.0173

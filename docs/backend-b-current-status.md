@@ -26,8 +26,8 @@
 | F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md) | Project/列删除、列排序/默认切换、卡片解绑/排序/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |
 | F10 通知 | 两态Watch/本人订阅、收件箱、单条已读及[窗口覆盖](backend-notification-coverage.md) | 未读统计、完整提及/忽略/自定义偏好、可靠事件/投递与跨通道语义；不是只读收件箱阶段，也不是完整通知生命周期 |
 | F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md) | 完整主页/贡献、关系计数/他人图、活动流及私有活动过滤；不另造同义Star列表重复计数 |
-| F12 搜索导航 | 仓库/路径/语言/文件查找，[跨仓普通Issue关键词搜索](backend-issue-search.md)；Blame worker组件 | 跨仓代码/评论/PR搜索、定义引用、完整Blame产品接入；[Blame真实隔离门禁未通过](backend-blame-worker.md)，组件单测不算交付 |
-| F13 知识讨论 | [限定Wiki列表/正文/创建编辑删除](backend-wiki.md)、[当前页有界提交历史](backend-wiki-history.md) | 历史正文/恢复、附件/重命名/完整名称，以及独立Discussions/问答/分类/置顶/治理；不能用普通Issue冒充 |
+| F12 搜索导航 | 仓库/路径/语言/文件查找，[跨仓普通Issue关键词搜索](backend-issue-search.md)、[跨仓PR关键词搜索](backend-pull-search.md)；Blame worker组件 | 跨仓代码/评论搜索、定义引用、完整Blame产品接入及新搜索UI/签收；[Blame真实隔离门禁未通过](backend-blame-worker.md)，组件单测不算交付 |
+| F13 知识讨论 | [限定Wiki列表/正文/创建编辑删除](backend-wiki.md)、[当前页有界提交历史](backend-wiki-history.md) | 历史正文/恢复（[原生REST ref路线NO_GO](backend-wiki-revision.md)，不计完成）、附件/重命名/完整名称，以及独立Discussions/问答/分类/置顶/治理；不能用普通Issue冒充 |
 | F14 组织团队 | 本人org/team清单、[组织/团队创建、邀请、成员/角色与仓库绑定](backend-management-writes.md) | 退出/继承/自定义角色及高级组织治理；已交付管理不是仅fixture provisioner，不把现有写入误列为未批准 |
 | F15 企业身份 | 非学校OAuth基础 | 非学校企业身份与治理；学校SSO/学校绑定/离校停用排除，不用排除项转移剩余责任 |
 | F16 Actions | 限定状态/日志读取与受控验证基础 | 运行控制API、产物访问授权、Secrets/变量与可信状态；C提供Runner/队列/隔离，真实执行仍需授权 |

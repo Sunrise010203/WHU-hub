@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：跨仓 PR 关键词只读搜索（11/12启动）
+
+基于含A最新UI的main `214d8aa`，按继续开发指令补[跨仓PR关键词搜索](backend-pull-search.md)，冻结受测源`deb478a4e7a59fe50a2319695b1c6a6be828b7b3`。独立`WEB_PULL_SEARCH_ENABLED=false`、原四scope，不依赖Issue搜索，不新增UI/索引/DB/产品写。原生固定type=pulls，三窗口/双当前Issue alias及最终当前仓库/PR单元/身份/token/grant/会话复核；全局Issue alias与仓库number不混淆PR数据库ID，merged明确区分未合并关闭。
+
+12新增专项＋旧Issue10项、964全服务、类型/构建及全新原生4组/真四scope双context OAuth4组通过。真实两可读私库21 open PR分页20/1/0，普通Issue与隐藏私库排除，closed含merged true/false；归档和关闭Issue单元允许PR，关闭PR单元拒绝残留命中，实际撤权后只剩仍可读仓库，退出401。refs保留、产品写审计0；完整浏览器252通过/12失败、课程6通过/1失败，均在干净main同顺序复现，不称全绿；源码/历史证据及外部共享依赖变化说明见[本批回执](evidence/2026-11-12-pull-search.md)。
+
+**新增1个限定PR搜索能力，累计36＋1＝37个后端能力/修复子项，不是37个完整工作包。** F12跨仓代码/评论搜索、定义引用/Blame真实隔离、新UI/非作者/生产仍缺，非原子索引/权限观察，无完整索引/精确计数/整体deadline或容量签收。Wiki历史正文[原生REST ref路线NO_GO](backend-wiki-revision.md)仅保留原始证据，不加产品路由、不计完成；不据此否定所有替代Git/UI路线。学校SSO排除，本批本地提交、默认关闭，未再次推送/合main/部署，前次PR #9发布事实不变。
+
 > 2026-11-12阶段发布：用户明确要求先形成阶段成果，再push并合main供A/C参考。入口见[集中交付](b-milestone-ac-handoff-20261112.md)，验证见[发布回执](evidence/2026-11-12-b-milestone-main.md)。旧未发布记录保持历史事实；不增加能力完成数、不启生产、不代签，累计仍36个能力/修复子项，B全量未完成。
 
 ## 2026-11-12 最新增量：Projects 卡片绑定与跨列移动

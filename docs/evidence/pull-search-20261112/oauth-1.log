@@ -1,0 +1,9 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --pull-search-portal
+
+PASS PR search OAuth: exact four-scope actors receive21 ordinary PR global aliases in20/1/0 readable cross-repository windows
+PASS PR search OAuth: closed and merged classifications coexist with unchanged ordinary Issue API and no source-branch disclosure
+PASS PR search OAuth: archive and disabled Issue unit allow PR reads, disabled PR unit rejects stale hits and actual revocation hides private aliases
+PASS PR search OAuth: strict query GET HEAD body rejection private no-store and logout work without new search UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794490486308\report.json
