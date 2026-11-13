@@ -1,5 +1,7 @@
 # 珞珈代码：三人协作与 GitHub 功能对齐实施计划
 
+> 2026-11-13 B后续增量：F18补[有界单文件上传](../backend-release-asset-upload.md)，独立默认关闭/原四scope、0..1MiB/单次multipart/精确名称、新成员及双字节回读核验。累计42个能力/修复子项非完整包；无CAS/原子归档隔离/持久幂等，未知503不补偿。删除/替换/大文件/续传/签名扫描及F18/全B、新UI/非作者/生产仍缺，[回执](../evidence/2026-11-13-release-asset-upload.md)不替代全站验收。
+
 > 2026-11-13 B后续增量：F18补[可逆附件更名](../backend-release-asset-rename.md)，独立默认关闭/原四scope，单次PATCH name及完整元数据保留核验，published/draft真实更名和恢复通过；原生归档仍可写，门户独立拒绝但无CAS/原子隔离。累计41个能力/修复子项，不是完整包；[卡片排序原生路线NO_GO](../backend-project-card-order.md)无产品接口、不计数。F09/F18及全B、新UI/非作者/生产仍未完成，[回执](../evidence/2026-11-13-release-asset-rename.md)不替代全站验收。
 
 > 2026-11-13 B后续增量：F09补[单列sorting后端](../backend-project-column-order.md)，独立默认关闭/原四scope，单次PATCH和完整列metadata保留核验；同值位置不保证，不是整列置换/默认切换或全看板冻结。累计40个能力/修复子项，不是完整工作包，F09/全B及A/C新UI/非作者/生产未结项，[实际回执](../evidence/2026-11-13-project-column-order.md)不替代全站验收。

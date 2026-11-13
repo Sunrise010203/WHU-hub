@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 Release附件上传补充（待签收）
+
+- **A：** [上传契约](backend-release-asset-upload.md)、`ReleaseAssetUploadManagement/Result`；GET/HEAD `/assets/upload/manage`后POST `/assets/upload`，仅expectedRevision/confirm/nonAtomic/name/contentBase64。0..1MiB、规范标准base64、255 UTF8字节安全纯文本名称，201返回最小asset/sha256/revision/nonAtomic；满100/超限413，同名/旧revision409。无新UI，未知503禁止自动重发/改名重发/按同名认领/删除补偿，仍获授权时人工只读核对，退出/换身份清私有状态。
+- **C：** 独立默认false依赖Releases+附件read，不启rename/manage/publish；原生允许归档及同名重复创建，门户独立拒绝但无CAS/原子隔离/持久幂等。管理220固定资源GET、上传至多552加1POST另有授权检查；2MiB JSON/base64/Buffer/Blob/回读并存，1MiB非进程内存上限，无整体deadline/取消/全站并发/速率/容量签收。双字节回读使新文件计数增加2，失败已读也可能计数。精确name query可能进入原生/代理访问日志，独立保留/脱敏；SHA不是签名/病毒扫描，上传不执行/展开文件。
+- **B：** [回执](evidence/2026-11-13-release-asset-upload.md)保留14初始红、3传输契约红、测试类型修正及全部原生/OAuth证据，1029服务/102专项/10既有浏览器通过。累计42子项非完整包；删除/替换/大文件及其它B缺口仍在，未重跑全浏览器/课程、不追溯修饰旧main失败；不代签非作者/生产，不push/合main/部署，不自动向其它聊天派任务。
+
 ## 2026-11-13 Release附件更名及卡片排序NO_GO补充（待签收）
 
 - **A：** [附件更名契约](backend-release-asset-rename.md)，`ReleaseAssetRenameManagement`；GET/HEAD `/assets/:assetId/rename/manage`后POST `/rename`仅expectedRevision/confirm/nonAtomic/name，200返回最小asset与新revision。published/draft均需当前write，无新UI；最多255 UTF8字节安全纯文本，no-op及当前Release精确同名409。未知503禁止自动重发/恢复原名，只在仍获授权时人工只读核对；退出/身份切换清私有状态。恢复旧名是新的明确确认操作，不是补偿。

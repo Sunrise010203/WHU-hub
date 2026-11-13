@@ -1,0 +1,78 @@
+✔ upload strictly default off depends on Releases plus assets read and does not open rename manage or publish (333.7417ms)
+✔ complete actor bound management reveals minimal assets and maxBytes but no UUID URL body author counter or bytes (27.122ms)
+✖ nonadmin writer uploads published and draft exact nonUTF8 Unicode file through single fixed multipart preserving old assets Release tag and private output (28.7547ms)
+✖ zero and exact1MiB files and255UTF8 byte names upload with double byte verification (25.997ms)
+✔ strict IDs query HTTP fields safe filenames and canonical base64 reject before any native write (33.166ms)
+✔ over1MiB decoded file body limit full100 catalog and overflow reject without upload (81.9466ms)
+✔ current read archive Release unit unknown unit draft and denied bindings gate every observation (93.0339ms)
+✖ duplicate exact names stale or malformed snapshots never dispatch and empty and99 catalogs accept (16.5394ms)
+✔ late predispatch asset Release read archive unit actor logout changes stop upload (130.6736ms)
+✔ every dispatched status timeout malformed acknowledgement or reused id uuid wrong name size is uncertain503 and never retried or deleted (271.0861ms)
+✔ applied upload with missing new member changed peer Release config read fault downgrade archive revocation unit logout is unknown without compensation (184.6824ms)
+✔ wrong first or second bytes metadata change and byte fault after applied upload stay uncertain503 (113.3284ms)
+✔ exact token grant profile and audit remain bound predispatch and unknown after upload (123.5242ms)
+✔ Origin CSRF anonymous maintenance and GET HEAD transfer marker guards remain global (27.5204ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 11
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2334.8044
+
+✖ failing tests:
+
+test at server\release-asset-upload.test.ts:21:1
+✖ nonadmin writer uploads published and draft exact nonUTF8 Unicode file through single fixed multipart preserving old assets Release tag and private output (28.7547ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"RELEASE_ASSET_UPLOAD_UNCERTAIN","message":"附件可能已上传，请在仍获授权时只读人工核对，不要自动重发、按同名认领或删除补偿。"}}
+  
+  503 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:21:380)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:22:1
+✖ zero and exact1MiB files and255UTF8 byte names upload with double byte verification (25.997ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"RELEASE_ASSET_UPLOAD_UNCERTAIN","message":"附件可能已上传，请在仍获授权时只读人工核对，不要自动重发、按同名认领或删除补偿。"}}
+  
+  503 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:22:327)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:26:1
+✖ duplicate exact names stale or malformed snapshots never dispatch and empty and99 catalogs accept (16.5394ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:26:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

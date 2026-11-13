@@ -1,5 +1,13 @@
 # B 任务完成台账
 
+## 2026-11-13 最新增量：Release有界单文件上传
+
+在`1a84e48`基线上补[独立附件上传后端](backend-release-asset-upload.md)，冻结源`8839dc037d2e3c17dbd5ef1a0c252e093ad8f084`。独立默认false依赖Releases及附件read，原四scope、当前非归档write/Release单元；0..1MiB规范base64输入，两轮完整预检、单次固定multipart附件POST及精确name query，新id/UUID/目录成员校验、旧metadata/Release/tag保留、双字节回读与提交内容一致、最后授权及ID-only审计。不启rename/manage/publish，不加UI/DB/依赖。
+
+新15＋原Release87＝102专项、全服务1029、类型/构建、冻结后原生4组及真四scope双context OAuth4组、既有Release/组织/归档浏览器10项通过；空文件/1MiB/255字节名/引号百分号、同名/旧revision拒绝、原生归档写入的门户独立拒绝、实际降级/撤权/退出均验。初始14红、传输契约3红、测试夹具Buffer类型错误及后续新增1项如实保留，540源指纹/975历史证据恢复见[回执](evidence/2026-11-13-release-asset-upload.md)。未重跑完整浏览器/课程，旧main12/1失败不抹去。
+
+**新增1个限定附件上传能力，累计41＋1＝42个后端能力/修复子项，不是42个完整工作包。** 原生同名/错If-Match/归档均201，无CAS/持久幂等/原子归档隔离；派发后异常未知503，不重试/按同名认领/DELETE补偿。双字节回读使新文件原生计数增加2，失败已读也可能计数；管理220固定GET，上传至多552加1POST另有授权检查，C预算/非作者/生产PENDING。删除/替换、大文件/续传/签名扫描及F18/全B仍缺；卡片排序NO_GO仍缺且不重计。学校SSO排除，本地提交不自动push/合main/部署。
+
 ## 2026-11-13 最新增量：Release附件可逆重命名；卡片排序NO_GO
 
 在`d8037a0`基线上补[独立附件重命名](backend-release-asset-rename.md)，冻结受测源`8d230a4e5829a7184dbb692c2ce42840784a2da0`。独立默认false依赖Releases及附件read、原四scope；当前非归档write/Release单元，双预检及最后授权，单次PATCH仅name、严格原生201确认；回读仅目标name变化并写ID-only审计。管理不读取文件字节，不启其它写、无新UI/DB/依赖。

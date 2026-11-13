@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-13最新：[Release有界单文件上传](backend-release-asset-upload.md)已补，独立默认关闭/原四scope，0..1MiB含空文件、单次multipart及精确名称、完整metadata和双字节回读。累计42个后端能力/修复子项，非完整F18/全B；删除/替换、大文件/续传/发布隔离/签名扫描、新UI/非作者/生产仍缺。无CAS/持久幂等，原生归档/同名写入需门户独立守卫，未知503不补偿/重试；[实际回执](evidence/2026-11-13-release-asset-upload.md)。旧41及以下为此前批次事实，卡片排序NO_GO不重计。
+
 > 2026-11-13最新：[Release附件可逆更名](backend-release-asset-rename.md)已补，独立默认关闭、原四scope，仅单次PATCH名称；published/draft更名与恢复、完整metadata及真实字节保留验证。累计41个能力/修复子项，非完整F18/全B；附件上传/删除/替换、大文件/续传/发布隔离/签名、新UI/非作者/生产仍缺。原生允许归档PATCH，门户独立拒绝但无CAS/原子隔离；[回执](evidence/2026-11-13-release-asset-rename.md)。同列卡片排序[原生REST路线NO_GO](backend-project-card-order.md)，无产品接口、不计数，F09该缺口保留，旧40及以下为此前批次事实。
 
 > 2026-11-13最新：[Projects单列sorting调整](backend-project-column-order.md)已补，独立默认关闭/原四scope，单次PATCH仅整数[-128,127]，完整列metadata/其它列相对顺序和默认标志保留。累计40子项，非完整F09/全B；同值位置不保证，整列置换/默认切换、卡片排序/批量/跨仓及其它高级看板仍缺。真实验证/非原子与预算限制见[回执](evidence/2026-11-13-project-column-order.md)，旧39/38为此前批次事实。

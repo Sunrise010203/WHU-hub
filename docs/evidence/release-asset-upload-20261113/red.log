@@ -1,0 +1,277 @@
+✖ upload strictly default off depends on Releases plus assets read and does not open rename manage or publish (594.82ms)
+✖ complete actor bound management reveals minimal assets and maxBytes but no UUID URL body author counter or bytes (31.9212ms)
+✖ nonadmin writer uploads published and draft exact nonUTF8 Unicode file through single fixed multipart preserving old assets Release tag and private output (31.429ms)
+✖ zero and exact1MiB files and255UTF8 byte names upload with double byte verification (22.4206ms)
+✖ strict IDs query HTTP fields safe filenames and canonical base64 reject before any native write (22.231ms)
+✖ over1MiB decoded file body limit full100 catalog and overflow reject without upload (20.5728ms)
+✖ current read archive Release unit unknown unit draft and denied bindings gate every observation (19.4467ms)
+✖ duplicate exact names stale or malformed snapshots never dispatch and empty and99 catalogs accept (36.2639ms)
+✖ late predispatch asset Release read archive unit actor logout changes stop upload (19.3085ms)
+✖ every dispatched status timeout malformed acknowledgement or reused id uuid wrong name size is uncertain503 and never retried or deleted (17.8328ms)
+✖ applied upload with missing new member changed peer Release config read fault downgrade archive revocation unit logout is unknown without compensation (16.0173ms)
+✖ wrong first or second bytes metadata change and byte fault after applied upload stay uncertain503 (17.3971ms)
+✖ exact token grant profile and audit remain bound predispatch and unknown after upload (16.1296ms)
+✖ Origin CSRF anonymous maintenance and GET HEAD transfer marker guards remain global (15.4513ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 0
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1774.1373
+
+✖ failing tests:
+
+test at server\release-asset-upload.test.ts:19:1
+✖ upload strictly default off depends on Releases plus assets read and does not open rename manage or publish (594.82ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:19:265)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:20:1
+✖ complete actor bound management reveals minimal assets and maxBytes but no UUID URL body author counter or bytes (31.9212ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:20:158)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:21:1
+✖ nonadmin writer uploads published and draft exact nonUTF8 Unicode file through single fixed multipart preserving old assets Release tag and private output (31.429ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:21:308)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:22:1
+✖ zero and exact1MiB files and255UTF8 byte names upload with double byte verification (22.4206ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:22:192)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:23:1
+✖ strict IDs query HTTP fields safe filenames and canonical base64 reject before any native write (22.231ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:23:141)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:24:1
+✖ over1MiB decoded file body limit full100 catalog and overflow reject without upload (20.5728ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:24:129)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:25:1
+✖ current read archive Release unit unknown unit draft and denied bindings gate every observation (19.4467ms)
+  AssertionError [ERR_ASSERTION]: read
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:25:703)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:26:1
+✖ duplicate exact names stale or malformed snapshots never dispatch and empty and99 catalogs accept (36.2639ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:26:268)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:27:1
+✖ late predispatch asset Release read archive unit actor logout changes stop upload (19.3085ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:27:206)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:28:1
+✖ every dispatched status timeout malformed acknowledgement or reused id uuid wrong name size is uncertain503 and never retried or deleted (17.8328ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:28:241)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:29:1
+✖ applied upload with missing new member changed peer Release config read fault downgrade archive revocation unit logout is unknown without compensation (16.0173ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:29:296)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:30:1
+✖ wrong first or second bytes metadata change and byte fault after applied upload stay uncertain503 (17.3971ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:30:228)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\release-asset-upload.test.ts:31:1
+✖ exact token grant profile and audit remain bound predispatch and unknown after upload (16.1296ms)
+  TypeError [Error]: mod.releaseAssetUploadManagement is not a function
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:31:618)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\release-asset-upload.test.ts:32:1
+✖ Origin CSRF anonymous maintenance and GET HEAD transfer marker guards remain global (15.4513ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/releases/1/assets/upload/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:18:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\release-asset-upload.test.ts:32:129)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

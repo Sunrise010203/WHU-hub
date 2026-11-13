@@ -1,0 +1,41 @@
+{
+  "completed": true,
+  "phase": "strict HTTP base64 size CSRF empty HEAD logout and375px existing workspace retain no upload UI",
+  "checks": [
+    "exact four-scope nonadmin writer uploads published nonUTF8 draft empty and1MiB255byte named files with actor-bound revisions",
+    "original21 attachments Release and refs retained and new published file downloads exact opaque bytes with no other writes enabled",
+    "independent archive and Release unit foreign bindings downgrade and actual revocation deny management and uploads",
+    "strict HTTP base64 size CSRF empty HEAD logout and375px existing workspace retain no upload UI"
+  ],
+  "evidence": {
+    "productUploadWrites": 3,
+    "actorBound": true,
+    "staleAndDuplicateDenied": true,
+    "uploadVerificationReadsPerSuccess": 2,
+    "emptyAndMaximumAccepted": true,
+    "binarySha256": "b3648feed3ef8b60aa1e7068ac5e2e3d5d1e04d0ab6fd2543e572bc1722326b5",
+    "extraPortalDownloadReads": 2,
+    "originalAssetsReleaseAndRefsPreserved": true,
+    "otherWritesDisabled": true,
+    "archiveIndependentlyDenied": true,
+    "actualRevocation": true,
+    "foreignBindingsDenied": true,
+    "auditedUploadWrites": 3,
+    "idOnlyAudit": true
+  },
+  "errors": [],
+  "screenshots": [
+    "release-asset-upload-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newUploadUi": false,
+  "productionEnabled": false
+}

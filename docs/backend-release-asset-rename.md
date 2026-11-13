@@ -1,5 +1,7 @@
 # Release 附件可逆重命名
 
+> 2026-11-13后续：[有界单文件上传](backend-release-asset-upload.md)已独立默认关闭交付，不由rename开关启用，不改变本更名契约。下文“上传仍缺”是本切片当时范围；删除/替换、大文件/续传及完整F18仍缺。
+
 F18限定增量：只修改当前Release的一个附件名称，不上传、删除、替换字节或改变Release状态。Gitea仍为唯一来源，无新UI/DB/依赖/scope，学校SSO排除；默认关闭，仅本地提交，未push/合main/部署。[验证回执](evidence/2026-11-13-release-asset-rename.md)。
 
 ## 开关与契约
