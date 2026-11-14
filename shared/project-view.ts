@@ -1,0 +1,23 @@
+import type { ProjectBoardFilters, ProjectCard, ProjectColumnMetadata, RepositoryProject } from './projects';
+
+export type ProjectViewSelection = { ids: number[]; mode: 'any' | 'all' } | 'none';
+export interface ProjectViewFilters extends Omit<ProjectBoardFilters, 'labelId' | 'assigneeId' | 'milestoneId'> {
+  labels?: ProjectViewSelection;
+  assignees?: ProjectViewSelection;
+  milestones?: number[] | 'none';
+}
+export interface ProjectViewMetadata {
+  labels: Array<{ id: number; name: string; color: string }>;
+  assignees: Array<{ id: number; login: string }>;
+  milestone: { id: number; title: string; state: 'open' | 'closed' } | null;
+}
+export interface ProjectViewCard extends ProjectCard, ProjectViewMetadata { columnId: number }
+export interface ProjectView {
+  project: RepositoryProject;
+  columns: ProjectColumnMetadata[];
+  cards: ProjectViewCard[];
+  filters: ProjectViewFilters;
+  coverage: { scope: 'placed-cards'; totalCards: number; matchedCards: number };
+  complete: true;
+  nonAtomic: true;
+}
