@@ -12,6 +12,8 @@ import { previewTemplateMetadata, submitTemplateMetadata } from './template-meta
 export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const enabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATES_ENABLED');
   const formsEnabled = metadataFlag(options.env, 'WEB_ISSUE_FORMS_ENABLED');
+  const presentationEnabled = metadataFlag(options.env, 'WEB_ISSUE_FORM_PRESENTATION_ENABLED');
+  if (presentationEnabled && !formsEnabled) throw new Error('WEB_ISSUE_FORM_PRESENTATION_ENABLED requires WEB_ISSUE_FORMS_ENABLED=true');
   const submitEnabled = metadataFlag(options.env, 'WEB_ISSUE_FORM_SUBMIT_ENABLED');
   const markdownEnabled = metadataFlag(options.env, 'WEB_ISSUE_MARKDOWN_APPLY_ENABLED');
   const metadataEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_METADATA_ENABLED');
@@ -36,9 +38,9 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (read && (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
     return MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), submit ? options.audit : () => {}, false);
   };
-  app.get('/api/portal/v1/repos/:id/issue-forms', async r => issueForms(await context(r, true)));
-  app.post('/api/portal/v1/repos/:id/issue-forms/submit', { bodyLimit: 131072 }, async (r, reply) => reply.code(201).send(await submitIssueForm(await context(r, false, true), r.body)));
-  app.post('/api/portal/v1/repos/:id/issue-forms/preview', { bodyLimit: 131072 }, async r => previewIssueForm(await context(r, false), r.body));
+  app.get('/api/portal/v1/repos/:id/issue-forms', async r => issueForms(await context(r, true), presentationEnabled));
+  app.post('/api/portal/v1/repos/:id/issue-forms/submit', { bodyLimit: 131072 }, async (r, reply) => reply.code(201).send(await submitIssueForm(await context(r, false, true), r.body, presentationEnabled)));
+  app.post('/api/portal/v1/repos/:id/issue-forms/preview', { bodyLimit: 131072 }, async r => previewIssueForm(await context(r, false), r.body, presentationEnabled));
   const markdownContext = async (r: FastifyRequest, read: boolean, submit = false) => {
     await options.current(r);
     if (!markdownEnabled) throw new PortalError(503, 'ISSUE_MARKDOWN_APPLY_DISABLED', '当前环境未开放Markdown Issue模板应用。');
@@ -58,6 +60,6 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (v.format !== 'form' && v.format !== 'markdown') throw metadataInvalid();
     if (v.format === 'form' ? !submitEnabled : !markdownEnabled) throw new PortalError(503, 'ISSUE_TEMPLATE_METADATA_DISABLED', '当前环境未开放此模板格式提交。');
     const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), options.audit, true);
-    return action === 'submit' ? reply.code(201).send(await submitTemplateMetadata(c, r.body)) : previewTemplateMetadata(c, r.body);
+    return action === 'submit' ? reply.code(201).send(await submitTemplateMetadata(c, r.body, presentationEnabled)) : previewTemplateMetadata(c, r.body, presentationEnabled);
   });
 }

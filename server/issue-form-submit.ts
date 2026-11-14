@@ -3,9 +3,9 @@ import { MetadataContext, metadataInput, metadataInvalid } from './issue-metadat
 import { issueForms, previewIssueForm } from './issue-forms';
 import { createTemplateIssue } from './template-issue-create';
 
-export async function submitIssueForm(c: MetadataContext, raw: unknown): Promise<IssueFormSubmission> {
+export async function submitIssueForm(c: MetadataContext, raw: unknown, presentation = false): Promise<IssueFormSubmission> {
   const input = metadataInput(raw, ['fileName', 'expectedRevision', 'title', 'answers', 'confirm', 'nonAtomic']);
   if (input.confirm !== true || input.nonAtomic !== true) throw metadataInvalid();
   const { confirm: _confirm, nonAtomic: _nonAtomic, ...previewInput } = input;
-  return createTemplateIssue(c, () => previewIssueForm(c, previewInput), () => issueForms(c), 'form');
+  return createTemplateIssue(c, () => previewIssueForm(c, previewInput, presentation), () => issueForms(c, presentation), 'form');
 }

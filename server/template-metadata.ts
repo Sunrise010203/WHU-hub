@@ -33,7 +33,7 @@ function input(raw: unknown, submit = false) {
 }
 class TemplateMetadataContext {
   private readonly key: string;
-  constructor(readonly c: MetadataContext) { this.key = actor(c.identity); }
+  constructor(readonly c: MetadataContext, private readonly presentation: boolean) { this.key = actor(c.identity); }
   private async access() {
     const result = await this.c.refresh(true);
     if (actor(result.identity) !== this.key || actor(this.c.identity) !== this.key) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
@@ -71,7 +71,7 @@ class TemplateMetadataContext {
   }
   async preview(raw: unknown): Promise<TemplateMetadataPreview> {
     const v = input(raw); await this.access();
-    const base = { fileName: v.fileName, expectedRevision: v.templateRevision, title: v.title }, content = v.format === 'form' ? await previewIssueForm(this.c, { ...base, answers: v.answers }) : await previewMarkdownIssueTemplate(this.c, { ...base, body: v.body });
+    const base = { fileName: v.fileName, expectedRevision: v.templateRevision, title: v.title }, content = v.format === 'form' ? await previewIssueForm(this.c, { ...base, answers: v.answers }, this.presentation) : await previewMarkdownIssueTemplate(this.c, { ...base, body: v.body });
     if (Buffer.byteLength(content.title) > 200) throw new PortalError(413, 'ISSUE_TEMPLATE_METADATA_LIMIT', '提交标题超过200字节限制。');
     const a = await this.observe(v), b = await this.observe(v); await this.access(); if (JSON.stringify(a) !== JSON.stringify(b)) throw changed();
     const result: TemplateMetadataPreview = { format: v.format as 'form' | 'markdown', fileName: content.fileName, title: content.title, body: content.body, templateRevision: v.templateRevision as string, metadata: b.metadata, revision: digest([this.key, this.c.id, this.c.root, content.title, content.body, a]), nonAtomic: true };
@@ -96,5 +96,5 @@ class TemplateMetadataContext {
     } catch { throw new PortalError(503, 'ISSUE_TEMPLATE_METADATA_UNCERTAIN', 'Issue可能已创建且元数据可能不完整，请在仍获授权时只读核对；不要自动重试、按同名认领或补写/删除补偿。'); }
   }
 }
-export const previewTemplateMetadata = (c: MetadataContext, raw: unknown) => new TemplateMetadataContext(c).preview(raw);
-export const submitTemplateMetadata = (c: MetadataContext, raw: unknown) => new TemplateMetadataContext(c).submit(raw);
+export const previewTemplateMetadata = (c: MetadataContext, raw: unknown, presentation = false) => new TemplateMetadataContext(c, presentation).preview(raw);
+export const submitTemplateMetadata = (c: MetadataContext, raw: unknown, presentation = false) => new TemplateMetadataContext(c, presentation).submit(raw);
