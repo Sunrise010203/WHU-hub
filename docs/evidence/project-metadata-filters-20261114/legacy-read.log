@@ -1,0 +1,5 @@
+PASS Projects OAuth: owner and read member exact four-scope OAuth read22 native Projects and real columns with21 Issues plus one PR
+PASS Projects OAuth: current native Project column and Issue edits are visible; empty board has native zero columns, reads preserve refs
+PASS Projects OAuth: archive reads remain allowed; Project and card units denied explicitly, real membership revocation hides catalog and board
+PASS Projects OAuth: strict HTTP HEAD existing loaded375px workspace and logout remain compatible without a new board UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794648316647\report.json

@@ -1,0 +1,48 @@
+✔ board filter independent default-off strict boolean and read dependency; anonymous and demo stay denied (342.4589ms)
+✔ complete board filtered in portal with normalized conditions explicit coverage and all empty columns retained (26.5259ms)
+✔ no filters and all flags preserve native order and old board shape stays exactly unchanged (34.0229ms)
+✔ kind state and title literal Unicode conditions compose with AND; no regex or body interpretation (55.8918ms)
+✔ title and update sorts are column-local deterministic with ascending id ties; native remains untouched (35.2843ms)
+✔ empty native board and no matches have explicit counts; unknown column is not empty success (22.5625ms)
+✔ bad query duplicated keys byte and control limits canonical IDs bodies and transfer markers reject before board reads (15.5402ms)
+✔ HEAD performs full reads but returns empty private response, no product mutation routes exist (19.2925ms)
+✔ current repo permission and explicit Projects unit required, archive reads allowed (50.9235ms)
+✔ nonmatching disabled Issue or PR unit still rejects entire view rather than hide inaccessible subset (28.8575ms)
+✔ nonmatching changed or malformed current card discards view; invalid raw UTF8 is not repaired (44.7285ms)
+✔ whole board capacity not matching subset is bounded before filtering (13.0391ms)
+✔ late revocation unit identity logout and native failure with no matches cannot return partial result (72.233ms)
+✔ final independent refresh checks units of all observed cards even with zero matches (41.0985ms)
+✔ query rejects invalid UTF8 and nonstring arrays without silently normalizing invalid data (1.1342ms)
+✔ independent refresh objects and actual dispatch credentials bind original actor token and exact grant (73.5478ms)
+✔ metadata filter flag independent default-off strict boolean depends on both basic filter and read (342.8962ms)
+✔ label assignee and milestone numeric IDs filter current plural metadata with AND and old conditions (62.1293ms)
+✔ none means actual empty set or null milestone, unknown IDs produce no match without existence probes (55.5226ms)
+✔ filters only echo requested metadata fields and returned cards keep original minimal shape (22.8684ms)
+✔ metadata arrays are canonical sets while native card and column order remains meaningful (24.2906ms)
+✔ labels plural assignees milestone and full membership changes without timestamp changes reject even unmatching card (43.4355ms)
+✔ second full observation metadata change is rejected even when list and detail agree in each round (14.4824ms)
+✔ missing malformed duplicate contradictory and unsafe IDs never become none or partial success (186.8465ms)
+✔ labels200 assignees50 caps apply to whole observed board not just matches without truncation (24.2267ms)
+✔ old unfiltered board and basic filter ignore unrequested metadata exactly as before even with new flag on (22.1516ms)
+✔ strict metadata query canonical IDs exact none no repeats no arrays and no bodies (18.9146ms)
+✔ metadata selection reuses same native requests as basic filter and HEAD performs full reads with empty body (26.5397ms)
+✔ unmatching disabled unit late real access revocation and actor switch retain whole-view guards (44.1542ms)
+✔ Projects read is independent default-off and strict with no product writes (339.6324ms)
+✔ native Project catalog and columns/cards project minimal real board structures without creator body or URLs (23.9638ms)
+✔ complete pagination scans past short pages, includes closed Projects and real PR cards; HEAD is empty (53.0457ms)
+✔ empty catalogs and empty real boards remain explicit, null empty-body and invalid raw UTF8 are not empty success (76.037ms)
+✔ unknown query malformed IDs body and transfer markers are rejected without native Project reads; anonymous denied (15.2719ms)
+✔ current Project unit and read permission are mandatory, archive reads allowed; card Issue/PR units are checked (94.6616ms)
+✔ malformed or duplicate Projects columns and cards, unknown state and foreign repo/project identities fail whole result (178.9407ms)
+✔ catalog columns total cards and text caps reject instead of truncating (64.5201ms)
+✔ upstream404403 redirects failure status and network faults never become empty boards (90.3842ms)
+✔ catalog board ordering membership text and current Issue detail changes discard complete result (47.8966ms)
+✔ late revocation owner visibility Project unit actor and logout cannot expose cached board text (100.3174ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2204.4776

@@ -1,0 +1,83 @@
+{
+  "baseline": "42867e2",
+  "testedSourceCommit": "7e89124b291237ed69301ac21a3006bdc6c5c95d",
+  "branch": "codex/b-project-metadata-filters-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 635,
+  "sourceUnchanged": true,
+  "historyFiles": 1936,
+  "historyUnchanged": true,
+  "newTests": 13,
+  "redTestsFailed": 12,
+  "specialized": 122,
+  "service": 1349,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794647506397",
+      "report": "project-metadata-filter-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794647841560",
+      "report": "project-metadata-filter-portal",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794648146058",
+      "report": "project-metadata-filter-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "1794648176981",
+      "report": "project-metadata-filter-portal",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-filter",
+      "instance": "1794648246903",
+      "report": "project-board-filter-portal",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-read",
+      "instance": "1794648316647",
+      "report": "projects-read-portal",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "legacy-placement",
+      "instance": "1794648372538",
+      "report": "project-card-placement-portal",
+      "groups": 4,
+      "completed": true
+    }
+  ],
+  "fixedGetsPer22Cards": 66,
+  "additionalFixedGets": 0,
+  "newFilterProductWrites": 0,
+  "newFilterProductAuditRows": 0,
+  "legacyPlacementProductWrites": 4,
+  "newCapabilities": 1,
+  "capabilityCount": 60,
+  "newScopes": false,
+  "newUi": false,
+  "safeReview": "NO_GO",
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

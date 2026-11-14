@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 Project标准元数据筛选补充（待签收）
+
+- **A：** [契约](backend-project-metadata-filters.md)。既有filter GET/HEAD新增可选labelId/assigneeId/milestoneId，每字段规范正整数或none、组间及旧条件AND。未请求不增加filters字段，卡片不返回内部metadata/用户/标签/里程碑对象；ID选择器仍按既有目录独立开关/权限，不隐式开UI或目录。coverage仅列内已放置卡片；空结果也不能忽略原始卡片错误。409需重读，不放宽条件/显示旧私有资料；退出/换身份清旧结果。
+- **C：** `WEB_PROJECTS_METADATA_FILTERS_ENABLED=false`同时依赖基础filter/read，原四scope不启写。所有原卡片元数据显式结构与上限（200标签/50负责人）核验，ID集合规范后加入list/alias和双轮digest；旧基础card parser仍强制执行。只复用原响应，不新增固定GET，22卡片均66，保守448上界另授权/仓库复核不变；非原子/ABA/最后窗口，无整体deadline/容量或生产签收，不自动轮询。
+- **B：** [回执](evidence/2026-11-14-project-metadata-filters.md)保留红13中12失败、原生3/真实OAuth6、122专项/1349服务/类型构建、旧filter5/read4/placement4和工作台4；635源码/1936历史证据SHA，筛选零产品写/零写审计/refs保持（旧放置兼容4既有写另列）。新增1累计60限定子项，多值/逻辑/友好元数据/字段/保存视图/迭代/路线图/自动化/跨仓/删除、其它F域/全B仍缺，不代签、不发布；学校SSO排除。
+
 ## 2026-11-14 当前Project看板筛选补充（待签收）
 
 - **A：** [契约](backend-project-board-filters.md)，新GET/HEAD `/repos/:id/projects/:projectId/filter`，kind/state/q/columnId/sort；AND、标题字面子串、仅列内展示排序，相同key全局id升序。返回原board加规范filters/placed-cards coverage，保留所有空列；total不是全站或Project成员总账。旧路径仍拒query、形状不变。409不是空匹配，失败/退出/身份切换清私有结果，禁止自行放宽条件或执行标题内容。新筛选UI未开发/验收。

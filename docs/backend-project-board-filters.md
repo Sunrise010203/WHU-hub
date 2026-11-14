@@ -1,5 +1,7 @@
 # 当前 Project 看板筛选与列内展示排序
 
+> 2026-11-14后续另有独立默认关闭[标签/负责人/里程碑ID与none筛选](backend-project-metadata-filters.md)。复用同一双轮响应、不增固定资源GET；旧board及基础filter未请求新条件时不增加字段/元数据解析，不隐式启新条件。以下初次交付范围与累计数保留历史事实，完整F09/全B仍未完成。
+
 F09的一个限定后端能力，不是完整高级Projects。基于[既有完整有界看板](backend-projects-read.md)在门户计算，不把原生忽略的query当筛选成功；Gitea仍为唯一来源，无新索引/持久层/UI/依赖/权限/产品写。学校SSO排除。
 
 ## 开关和请求
