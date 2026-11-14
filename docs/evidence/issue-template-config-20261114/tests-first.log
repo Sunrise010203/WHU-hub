@@ -1,0 +1,83 @@
+✔ config flag is strict independently default off depends on templates and enables no writes/forms (336.4573ms)
+✖ read member receives complete ordered effective config after exactly six native GETs; default native config and stable revision (19.191ms)
+✔ ordered duplicates and explicit HTTP intranet links remain data without fetching or normalization (18.0776ms)
+✔ unsafe or ambiguous links reject entire config without partial output or requests (193.291ms)
+✔ strict shapes missing fields booleans nulls and unknown response fields never become defaults (104.4441ms)
+✖ invalid native validation is never fallback success and diagnostic source is not disclosed (10.4217ms)
+✔ validation response shape is strict and true with unexpected diagnostic is not accepted (68.0829ms)
+✔ native bytes require valid UTF8 and JSON and non200 is not an empty default (50.3109ms)
+✔ capacity limits reject whole list field or response without truncation (57.1343ms)
+✔ invalid text controls malformed Unicode and empty names fail closed (54.4257ms)
+✔ native observation window1 revocation discards all private config immediately (10.5563ms)
+✔ native observation window2 revocation discards all private config immediately (12.8539ms)
+✔ native observation window3 revocation discards all private config immediately (10.7058ms)
+✔ native observation window4 revocation discards all private config immediately (10.5391ms)
+✔ native observation window5 revocation discards all private config immediately (16.4907ms)
+✔ native observation window6 revocation discards all private config immediately (24.1588ms)
+✔ second effective config change or validation failure at any window never returns mixed data (45.507ms)
+✔ current default branch Issue unit actor repo visibility and archive changes fail closed including final native response (70.7094ms)
+✖ strict HTTP HEAD no-store query body identifier logout and Demo behavior (21.7607ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 16
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2052.4751
+
+✖ failing tests:
+
+test at server\issue-template-config.test.ts:25:1
+✖ read member receives complete ordered effective config after exactly six native GETs; default native config and stable revision (19.191ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 6
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-config.test.ts:27:302)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 6,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-template-config.test.ts:49:1
+✖ invalid native validation is never fallback success and diagnostic source is not disclosed (10.4217ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-config.test.ts:50:302)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-template-config.test.ts:86:1
+✖ strict HTTP HEAD no-store query body identifier logout and Demo behavior (21.7607ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  401 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-config.test.ts:90:123)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue template configuration native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_TEMPLATE_CONFIG_NATIVE_ONLY"
+}

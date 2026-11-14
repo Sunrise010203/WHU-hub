@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 Issue模板有效配置只读（待签收）
+
+- **A：** [契约](backend-issue-template-config.md)，GET/HEAD issue-template-config返回blankIssuesEnabled/contactLinks/revision/complete/nonAtomic。配置是选择器工作流，不是创建权限：不要隐藏整个授权能力或追溯禁止旧普通/表单/元数据创建。联系名称/说明按不可信文本展示，HTTP(S)也可能是内网/恶意站；仅用户显式点击，不自动导航/请求/嵌入，不执行作者HTML。完整列表保留重复顺序，失败清旧私有资料；没有新UI验收。
+- **C：** `WEB_ISSUE_TEMPLATE_CONFIG_ENABLED=false`依赖templates，原四scope、不启forms/写，read/归档可读、Issue单元true。6固定资源GET另多次授权复核，原生validate/config均不检查关闭单元；原生坏源200默认不等于有效配置。原生允许javascript及未知字段：门户独立协议限制只能约束返回链接，不能证明源树严格无未知字段。无整体deadline/并发速率/容量、原子撤权/ABA/CAS保证；生产保持关闭，不改真实.env/旧服务。
+- **B：** [回执](evidence/2026-11-14-issue-template-config.md)，初始19红、最终32新＋104旧＝136专项/1395服务/类型构建、native3/新OAuth6、旧templates4/forms5/presentation7和工作台4。645源码/2064历史证据保全；新config产品零写，fixture Git编辑/权限变化及native门禁普通Issue创建单列，旧presentation回归另有4次产品写。末段真实200后单元关闭/撤权拒绝，不返回旧配置；没有跟随外链，也没有新UI截图签收。
+- **范围：** 新增1累计62限定子项；配置写管理/源树审计/完整表单规则、CRLF frontmatter/高级Issue、其它F域、新UI/非作者/容量/生产及全B仍缺。学校SSO排除，只本地提交，不代签、不push/合main/部署/启用。
+
 ## 2026-11-14 Issue表单展示属性兼容（待签收）
 
 - **A：** [契约](backend-issue-form-presentation.md)。独立WEB_ISSUE_FORM_PRESENTATION_ENABLED依赖forms；原目录可选textarea.render、dropdown.defaultIndex，仅字段实际存在时返回。defaultIndex是零基建议，不是答案，必填仍需用户显式选择/提交索引数组；不能静默插入默认文本或默认选项。代码预览为安全自适应围栏，不执行，不声称原生UI字节一致；无render仍原作者Markdown。旧无属性形状/正文不变，没有新增UI。

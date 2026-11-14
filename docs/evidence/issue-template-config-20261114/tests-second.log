@@ -1,0 +1,60 @@
+✔ config initial fixed/refreshed token mismatch rejects before native dispatch (287.0719ms)
+✔ config initial fixed/refreshed grant mismatch rejects before native dispatch (20.3712ms)
+✔ config fixed token mutation after observation1 cannot hide behind detached stable refreshed identity (17.6379ms)
+✔ config fixed token mutation after observation2 cannot hide behind detached stable refreshed identity (15.011ms)
+✔ config fixed token mutation after observation3 cannot hide behind detached stable refreshed identity (18.7515ms)
+✔ config fixed token mutation after observation4 cannot hide behind detached stable refreshed identity (14.1672ms)
+✔ config fixed token mutation after observation5 cannot hide behind detached stable refreshed identity (23.3421ms)
+✔ config fixed token mutation after observation6 cannot hide behind detached stable refreshed identity (11.7224ms)
+✔ config final actor identity mutation discards all output (12.6468ms)
+✔ config final grant identity mutation discards all output (11.9497ms)
+✔ config final unsupported identity mutation discards all output (14.5427ms)
+✔ config final refreshed-token identity mutation discards all output (14.6493ms)
+✔ config scope order and detached refreshed identity preserve revision without writes (19.369ms)
+✔ config flag is strict independently default off depends on templates and enables no writes/forms (333.3837ms)
+✔ read member receives complete ordered effective config after exactly six native GETs; default native config and stable revision (24.4407ms)
+✔ ordered duplicates and explicit HTTP intranet links remain data without fetching or normalization (17.5786ms)
+✔ unsafe or ambiguous links reject entire config without partial output or requests (188.5863ms)
+✔ strict shapes missing fields booleans nulls and unknown response fields never become defaults (94.1746ms)
+✔ invalid native validation is never fallback success and diagnostic source is not disclosed (9.9879ms)
+✔ validation response shape is strict and true with unexpected diagnostic is not accepted (67.881ms)
+✔ native bytes require valid UTF8 and JSON and non200 is not an empty default (48.2867ms)
+✔ capacity limits reject whole list field or response without truncation (58.3092ms)
+✔ invalid text controls malformed Unicode and empty names fail closed (52.7153ms)
+✔ native observation window1 revocation discards all private config immediately (9.0571ms)
+✔ native observation window2 revocation discards all private config immediately (14.1598ms)
+✔ native observation window3 revocation discards all private config immediately (10.3537ms)
+✔ native observation window4 revocation discards all private config immediately (11.534ms)
+✔ native observation window5 revocation discards all private config immediately (19.9875ms)
+✔ native observation window6 revocation discards all private config immediately (20.7026ms)
+✔ second effective config change or validation failure at any window never returns mixed data (44.0169ms)
+✔ current default branch Issue unit actor repo visibility and archive changes fail closed including final native response (70.138ms)
+✖ strict HTTP HEAD no-store query body identifier logout and Demo behavior (27.5222ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 31
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2106.0208
+
+✖ failing tests:
+
+test at server\issue-template-config.test.ts:86:1
+✖ strict HTTP HEAD no-store query body identifier logout and Demo behavior (27.5222ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-config.test.ts:90:267)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

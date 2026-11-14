@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-14 后续增量：有效Issue模板配置只读
+
+> 2026-11-14最新：[Issue模板选择器有效配置只读](backend-issue-template-config.md)新增1限定能力，累计62子项。独立默认关闭依赖templates，原四scope/当前read，不启forms或任何写；blankIssuesEnabled是工作流提示，不追溯限制旧Issue创建。两轮validate/config/validate共6固定GET，另当前固定/独立刷新凭据及仓库单元核验；坏YAML原生200默认fallback、native-valid危险URL整请求拒绝。32新＋104旧＝136专项、1395服务/类型构建、冻结native3/真OAuth6、旧templates4/forms5/presentation7及工作台4通过，[回执](evidence/2026-11-14-issue-template-config.md)。645源码/2064历史证据SHA保全，新config产品零写，旧presentation兼容另有4次既有写；真实末段200后单元关闭/撤权拒绝，联系URL不访问。complete仅有效原生配置，未知源字段/ABA不可检出，无原子/CAS/整体deadline/容量签收；完整配置管理/源审计/表单规则、CRLF frontmatter/高级Issue、其它F域、新UI/非作者/生产及全B仍缺。仅本地提交，不push/合main/部署。
+
+新增1，61→62；不是按blank字段/contact字段/两个原生路径/测试计数。提供原生有效配置的完整有界投影，不是配置管理或源文件严格审计；原生validate会允许未知源字段及javascript URL，坏源读取会fallback。本批独立验证和链接政策都不改既有创建授权，六次资源观察仍非原子，不能写入源配置或自动访问联系入口。前述贡献图NO_GO仍未完成完整贡献展示，全部其它F域仍保留，下方61及以下为历史事实。
+
 ## 2026-11-14 最新增量：Issue表单原生展示属性兼容
 
 > 2026-11-14最新：[Issue表单代码文本域与下拉默认提示](backend-issue-form-presentation.md)新增1限定兼容能力，累计61子项。独立默认关闭依赖forms，原四scope，不启提交/写；render安全语言标记和自适应围栏，defaultIndex仅提示、必填仍需显式答案。目录/预览/普通read title-body提交/当前write元数据五字段提交及写后复核统一policy，旧无属性形状/正文不变。14新（12先失败、2旧边界已过）＋90旧＝104专项、1363服务/类型构建、冻结native3/真OAuth7、旧forms5/submit5/metadata7和工作台4通过，[回执](evidence/2026-11-14-issue-form-presentation.md)。两链路真实201后撤权均未知503，单个已创建Issue保留、不重试补偿；639源码/2014历史证据SHA保全。原生非法default会200/null丢模板，不把收到目录complete冒称源树审计；格式非原生渲染字节等价，无事务/CAS/幂等/生产容量签收。完整规则/配置/管理、CRLF frontmatter/高级Issue与其它F域、新UI/非作者/生产仍缺，仅本地提交，不push/合main/部署。

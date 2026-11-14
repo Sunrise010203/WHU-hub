@@ -1,0 +1,36 @@
+{
+  "completed": true,
+  "phase": "strict HTTP and existing loaded mobile workspace are compatible; logout invalidates template content",
+  "checks": [
+    "owner and read-member exact four-scope OAuth return full native catalog with Markdown content and explicit form summaries",
+    "native Markdown edits are visible, empty native200 null is authorized empty, no automatic Issue creation",
+    "archive reads remain allowed, disabled Issue unit cannot expose native templates, read membership revocation denies content",
+    "strict HTTP and existing loaded mobile workspace are compatible; logout invalidates template content"
+  ],
+  "evidence": {
+    "catalogCount": 3,
+    "markdownAndFormSummaries": true,
+    "nativeEditObserved": true,
+    "availableEmptyCatalog": true,
+    "noIssuesCreated": true,
+    "disabledNativeTemplatesRejected": true,
+    "revocationDeniesContent": true,
+    "readsPreserveRefs": true,
+    "productTemplateWrites": 0
+  },
+  "errors": [],
+  "screenshots": [
+    "issue-templates-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newTemplatesUi": false,
+  "productionEnabled": false
+}
