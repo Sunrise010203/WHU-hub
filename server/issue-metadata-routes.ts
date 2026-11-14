@@ -8,11 +8,21 @@ import { assignableUsers, changeAssignee, issueAssignees } from './issue-assigne
 import { createMilestone, issueMilestone, listMilestones, milestoneState, setMilestone } from './issue-milestones';
 import { labelSnapshot, mutateLabel } from './label-lifecycle';
 import { milestoneSnapshot, mutateMilestone, openMilestoneContext } from './milestone-lifecycle';
+import { IssueBatch } from './issue-batch';
 
 export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
   access(request: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit;
 }) {
+  const batchEnabled = metadataFlag(options.env, 'WEB_ISSUE_BATCH_ENABLED');
+  for (const action of ['preview', 'apply'] as const) app.post('/api/portal/v1/repos/:id/issues/batch/' + action, { bodyLimit: 16 * 1024 }, async request => {
+    await options.requireUser(request);
+    if (!batchEnabled) throw new PortalError(503, 'ISSUE_BATCH_DISABLED', '当前环境未开放Issue批量编辑。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_BATCH', '演示环境不模拟真实批量编辑。');
+    metadataInput(request.query, []);
+    const c = await MetadataContext.open(adapter, metadataId((request.params as Record<string, string>).id), id => options.access(request, id), options.audit, true);
+    return new IssueBatch(c)[action](request.body);
+  });
   const enabled = { labels: metadataFlag(options.env, 'WEB_ISSUE_LABELS_ENABLED'), lifecycle: metadataFlag(options.env, 'WEB_LABEL_LIFECYCLE_ENABLED'), assignees: metadataFlag(options.env, 'WEB_ISSUE_ASSIGNEES_ENABLED'), milestones: metadataFlag(options.env, 'WEB_ISSUE_MILESTONES_ENABLED') }, root = '/api/portal/v1/repos/:id';
   if (enabled.lifecycle && !enabled.labels) throw new Error('WEB_LABEL_LIFECYCLE_ENABLED requires WEB_ISSUE_LABELS_ENABLED');
   const milestoneLifecycle = metadataFlag(options.env, 'WEB_MILESTONE_LIFECYCLE_ENABLED');
