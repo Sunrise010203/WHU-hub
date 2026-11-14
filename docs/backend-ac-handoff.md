@@ -1,6 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-15最新：[Projects个人与仓库共享保存视图](backend-project-saved-views.md)新增1限定能力，累计68子项（不是68完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用配置SQLite只存查询定义，个人仅创建者、共享当前read可读且当前write管理，规范查询/UUID/revision SQL CAS、分页、归档恢复与重启持久化。apply实时读取完整原生视图并终检全部类型单元，固定/独立刷新actor-token-grant；无产品原生写、卡片缓存或新UI。[回执](evidence/2026-11-15-project-saved-views.md)保留两次真实OAuth发现的共享属性覆盖/权限绕过失败及修复。56新专项、1732服务/328 Projects与列专项、类型构建通过；源码683份/历史2453份逐字保全。配置CAS不代表原生CAS，无create幂等、永久删除、自动scope迁移/同源重装识别、整体deadline/生产预算签收；A/C非作者与生产仍待签收。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
+
 > 2026-11-14最新：[Projects跨字段布尔组合与排除筛选](backend-project-logic.md)新增1限定业务，累计67子项。独立默认关闭依赖view/read，原四scope/当前read；有界结构化all/any/not树，labels/assignees/milestone集合与kind/state/column/title叶、排除任意子树，和既有条件AND，规范AST回显。完整元数据先验后求值，不用条件替代授权；固定/独立刷新凭据及所有类型单元终检，无额外固定GET/目录/原生写。62新＋196旧＝258专项、1676服务/类型构建、冻结native3/真实OAuth7、旧view7/metadata6/filter5及工作台4通过，[回执](evidence/2026-11-14-project-logic.md)。676源码/2404历史证据SHA保全。where4096字节/深度6/节点50，完整未筛与最终JSON256KiB含AST；保守448固定GET另授权，无原子/整体deadline/生产容量签收。自定义字段/保存视图/未分配成员、新UI、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、模板CRLF及其它F域/全B仍缺。仅本地提交，不push/合main/部署。
+
+## 2026-11-15 保存查询定义（待非作者签收）
+
+- **A：** [契约](backend-project-saved-views.md)和`shared/project-saved-views.ts`；区分个人/共享/归档，不提供切换共享或永久删除。修改必须携revision；409冲突与WRITE_UNCERTAIN分开，后者可能已生效，只读核对不自动重试。apply返回`{savedView,view}`，不能缓存卡片当授权。名称/查询均为不可信纯文本；新UI未交付。
+- **C：** 默认false，新库只存定义，生产必须显式绝对路径并私有权限。停门户并与Gitea同恢复点备份DB/WAL；更名/转移/用户更名不自动迁移，origin不能检测同源重装ID复用，必须隔离旧库。未改现有备份脚本，未做真实业务库/生产恢复签收。个人100/共享100含归档；配置CAS不覆盖原生、权限/DB/审计非分布式事务。
 
 ## 2026-11-14 Projects布尔表达式（待非作者签收）
 

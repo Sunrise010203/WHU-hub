@@ -1,0 +1,96 @@
+{
+  "baseline": "1ed44f4",
+  "planCommit": "703e343",
+  "testedSourceCommit": "086ab81ff1ea296e31554733aaa31f4cb0e36517",
+  "branch": "codex/b-project-saved-views-20261115",
+  "date": "2026-11-15",
+  "sourceFiles": 683,
+  "sourceUnchanged": true,
+  "historyFiles": 2453,
+  "historyUnchanged": true,
+  "newTests": 56,
+  "initialTests": 27,
+  "initialPasses": 0,
+  "initialFailures": 27,
+  "specializedAllProjectsAndColumnPermutation": 328,
+  "services": 1732,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "oauth-first",
+      "instance": "1794679853653",
+      "report": "project-saved-views-portal",
+      "completed": false,
+      "checks": 2
+    },
+    {
+      "name": "oauth-second",
+      "instance": "1794679946746",
+      "report": "project-saved-views-portal",
+      "completed": false,
+      "checks": 2
+    },
+    {
+      "name": "oauth-third",
+      "instance": "1794680079731",
+      "report": "project-saved-views-portal",
+      "completed": true,
+      "checks": 7
+    },
+    {
+      "name": "native-final",
+      "instance": "1794680248079",
+      "report": "project-logic-native",
+      "completed": true,
+      "checks": 3
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794680270795",
+      "report": "project-saved-views-portal",
+      "completed": true,
+      "checks": 7
+    },
+    {
+      "name": "legacy-logic",
+      "instance": "1794680304926",
+      "report": "project-logic-portal",
+      "completed": true,
+      "checks": 7
+    },
+    {
+      "name": "legacy-view",
+      "instance": "1794680364316",
+      "report": "project-view-portal",
+      "completed": true,
+      "checks": 7
+    }
+  ],
+  "newProductRoutes": 7,
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 68,
+  "newUi": false,
+  "newScopes": false,
+  "savedViewDatabase": "ISOLATED_CONFIGURATION_ONLY",
+  "actualBusinessDatabaseModified": false,
+  "personalVisibility": "CREATOR_ID_AND_LOGIN",
+  "sharedVisibility": "CURRENT_REPO_READ",
+  "sharedManagement": "CURRENT_REPO_WRITE",
+  "configurationRevisionCAS": true,
+  "nativeCAS": false,
+  "createIdempotency": false,
+  "postcommitFailure": "409_SAVED_VIEW_WRITE_UNCERTAIN",
+  "delete": "REVERSIBLE_ARCHIVE_ONLY",
+  "automaticScopeMigration": false,
+  "originBindingDoesNotDetectSameOriginReinstallation": true,
+  "overallDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

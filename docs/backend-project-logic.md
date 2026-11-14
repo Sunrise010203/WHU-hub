@@ -1,5 +1,7 @@
 # Projects跨字段布尔组合与排除筛选
 
+> 2026-11-15后续：[个人/仓库共享保存查询定义](backend-project-saved-views.md)独立默认关闭，复用本契约where语义；不改变本批布尔筛选历史验收和限制。
+
 F09增量：在[元数据行视图](backend-project-view.md)上支持字段之间的AND/OR/NOT，包括排除任意子树。没有文本DSL、eval、正则、索引/表/新UI、scope或原生写；固定完整看板仍是唯一数据来源。不是保存视图/自定义字段或完整Projects交付。
 
 ## 开关和输入

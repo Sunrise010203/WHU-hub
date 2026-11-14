@@ -1,0 +1,531 @@
+✖ saved views default off authenticates first and creates no database (2141.2094ms)
+✖ strict flag and transitive view logic read dependencies (18.0546ms)
+✖ personal CRUD normalizes filters and never changes native resources (29.8448ms)
+✖ read-only user cannot create shared but can create personal (13.7034ms)
+✖ shared view readable by another reader but all shared mutations require current write (15.3736ms)
+✖ other user even writer cannot see personal definition or mutate it (18.2869ms)
+✖ revision CAS rejects stale updates archive and restore without lost writes (12.6306ms)
+✖ restart persistence and archived repo read only policy (19.3364ms)
+✖ deleted project and disabled projects never expose definitions (11.5131ms)
+✖ apply always uses fresh native view; invalid unmatched metadata cannot hide (12.2555ms)
+✖ final-window revoke rejects configuration reads and writes (14.9971ms)
+✖ final-window logout rejects configuration reads and writes (11.6709ms)
+✖ final-window unit rejects configuration reads and writes (14.1258ms)
+✖ invalid saved view input null before native read (11.5384ms)
+✖ invalid saved view input array before native read (12.8886ms)
+✖ invalid saved view input empty before native read (12.9064ms)
+✖ invalid saved view input name before native read (10.3313ms)
+✖ invalid saved view input visibility before native read (13.2768ms)
+✖ invalid saved view input immutable before native read (11.0985ms)
+✖ invalid saved view input queryArray before native read (11.2781ms)
+✖ invalid saved view input queryNumber before native read (13.8738ms)
+✖ invalid saved view input badWhere before native read (10.5956ms)
+✖ invalid saved view input unknownQuery before native read (10.7711ms)
+✖ invalid saved view input duplicateWhere before native read (14.7069ms)
+✖ invalid saved view input nameControl before native read (10.7195ms)
+✖ invalid saved view input nameBytes before native read (13.3536ms)
+✖ strict methods query body UUID revision and CSRF (10.1553ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 0
+ℹ fail 27
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9158.8884
+
+✖ failing tests:
+
+test at server\project-saved-views.test.ts:14:1
+✖ saved views default off authenticates first and creates no database (2141.2094ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:16:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:18:1
+✖ strict flag and transitive view logic read dependencies (18.0546ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:19:164)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /WEB_PROJECTS_(SAVED_VIEWS|VIEW_LOGIC)/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:21:1
+✖ personal CRUD normalizes filters and never changes native resources (29.8448ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:22:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:27:1
+✖ read-only user cannot create shared but can create personal (13.7034ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:27:110)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:28:1
+✖ shared view readable by another reader but all shared mutations require current write (15.3736ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:29:64)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:35:1
+✖ other user even writer cannot see personal definition or mutate it (18.2869ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:36:218)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:39:1
+✖ revision CAS rejects stale updates archive and restore without lost writes (12.6306ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:40:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:45:1
+✖ restart persistence and archived repo read only policy (19.3364ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:46:218)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:48:1
+✖ deleted project and disabled projects never expose definitions (11.5131ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:48:108)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:49:1
+✖ apply always uses fresh native view; invalid unmatched metadata cannot hide (12.2555ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:49:121)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:50:57
+✖ final-window revoke rejects configuration reads and writes (14.9971ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:51:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:50:57
+✖ final-window logout rejects configuration reads and writes (11.6709ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:51:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:50:57
+✖ final-window unit rejects configuration reads and writes (14.1258ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:51:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input null before native read (11.5384ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input array before native read (12.8886ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input empty before native read (12.9064ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input name before native read (10.3313ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input visibility before native read (13.2768ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input immutable before native read (11.0985ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input queryArray before native read (11.2781ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input queryNumber before native read (13.8738ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input badWhere before native read (10.5956ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input unknownQuery before native read (10.7711ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input duplicateWhere before native read (14.7069ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input nameControl before native read (10.7195ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input nameBytes before native read (13.3536ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:56:1
+✖ strict methods query body UUID revision and CSRF (10.1553ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-views not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:57:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,56 @@
+✔ saved views default off authenticates first and creates no database (253.8483ms)
+✔ strict flag and transitive view logic read dependencies (25.6759ms)
+✔ personal CRUD normalizes filters and never changes native resources (40.9269ms)
+✔ read-only user cannot create shared but can create personal (17.7926ms)
+✔ shared view readable by another reader but all shared mutations require current write (34.4049ms)
+✔ other user even writer cannot see personal definition or mutate it (18.2931ms)
+✔ revision CAS rejects stale updates archive and restore without lost writes (33.9971ms)
+✖ restart persistence and archived repo read only policy (162.8105ms)
+✔ deleted project and disabled projects never expose definitions (28.3004ms)
+✔ apply always uses fresh native view; invalid unmatched metadata cannot hide (37.1822ms)
+✔ final-window revoke rejects configuration reads and writes (24.194ms)
+✔ final-window logout rejects configuration reads and writes (30.9031ms)
+✔ final-window unit rejects configuration reads and writes (22.5735ms)
+✔ invalid saved view input null before native read (20.0669ms)
+✔ invalid saved view input array before native read (25.279ms)
+✔ invalid saved view input empty before native read (17.3993ms)
+✔ invalid saved view input name before native read (21.3112ms)
+✔ invalid saved view input visibility before native read (18.6059ms)
+✔ invalid saved view input immutable before native read (14.6858ms)
+✔ invalid saved view input queryArray before native read (18.4427ms)
+✔ invalid saved view input queryNumber before native read (13.4721ms)
+✔ invalid saved view input badWhere before native read (16.5429ms)
+✔ invalid saved view input unknownQuery before native read (13.0387ms)
+✔ invalid saved view input duplicateWhere before native read (11.9166ms)
+✔ invalid saved view input nameControl before native read (16.0906ms)
+✔ invalid saved view input nameBytes before native read (13.4547ms)
+✔ strict methods query body UUID revision and CSRF (23.3997ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 26
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1880.3985
+
+✖ failing tests:
+
+test at server\project-saved-views.test.ts:48:1
+✖ restart persistence and archived repo read only policy (162.8105ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\AppData\Local\Temp\saved-restart-oa3L8e'
+      at rmSync (node:fs:1589:18)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:49:82)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at after (node:internal/test_runner/test:1342:20)
+      at Test.run (node:internal/test_runner/test:1428:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\AppData\\Local\\Temp\\saved-restart-oa3L8e',
+    syscall: 'rm'
+  }

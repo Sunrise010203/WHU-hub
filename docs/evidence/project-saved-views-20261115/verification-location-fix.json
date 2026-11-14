@@ -1,0 +1,39 @@
+{
+  "cause": "PowerShell HOME is a case-insensitive read-only variable. Assignment to $home was rejected; individual verification commands still completed and wrote logs to user home. Last archive/fingerprint invocations used the wrong directory and failed. No source or native test rerun required.",
+  "corrected": "Moved only the eight newly produced named log files into this batch after terminal completion; compared raw SHA before/after. Re-executed evidence snapshot/restore and source fingerprint with explicit paths.",
+  "moved": [
+    {
+      "name": "specialized-final.log",
+      "sha256": "3e5b49ba403ea4f81d9558fb582d9004c151cfb17c1dd48fba67dec148acf105"
+    },
+    {
+      "name": "types-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-final.log",
+      "sha256": "89e5040c85d18d3897c40949c2ca303a3abce6b5802f326f7dda5741305d9578"
+    },
+    {
+      "name": "native-final.log",
+      "sha256": "110967a2fd3a88768f5fecc0cd026d2ef0c03cee219a162db7b60098e14d44a6"
+    },
+    {
+      "name": "oauth-final.log",
+      "sha256": "773da558f2cec0737c9910a7d4b38f8f6655c2f0ca60bc626f125f35dd64137f"
+    },
+    {
+      "name": "legacy-logic.log",
+      "sha256": "07a5ab548443b3ca3c13da9a53402b63c7744438c4d9adac7efca34c018859e6"
+    },
+    {
+      "name": "legacy-view.log",
+      "sha256": "1b27ef7cd34fa762a8d0e044c717f52fc3ab3dbfdbbf54017dd118581bf6d8a7"
+    },
+    {
+      "name": "browser-final.log",
+      "sha256": "32e1b7ea8e0dddc8266c1f712cf351d19e7247a506a5f78f2c6ad5c2937c1152"
+    }
+  ],
+  "sourceReexecuted": false
+}

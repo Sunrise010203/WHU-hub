@@ -1,0 +1,24 @@
+PASS Saved view OAuth: four-scope real read member personal isolation and owner shared definitions
+PASS Saved view OAuth: apply independently matches current native cards and does not cache native metadata
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"schemaVersion":1,"id":"9fb35d46-8429-489d-b568-2d812139a788","repoId":1,"projectId":1,"creator":{"id":1,"login":"sandbox-alice"},"name":"Noncreator writer","query":{"kind":"pull","state":"all","sort":"native"},"revision":4,"archived":true,"createdA
+
+200 !== 403
+
+    at call (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-saved-views-portal.ts:27:222)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-saved-views-portal.ts:41:411)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-saved-views-portal.ts:22:66)
+    at async verifyProjectSavedViewsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-saved-views-portal.ts:39:3)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:240:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 200,
+  expected: 403,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

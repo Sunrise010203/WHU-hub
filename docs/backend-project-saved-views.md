@@ -1,6 +1,6 @@
 # Projects个人与仓库共享保存视图
 
-默认关闭的后端查询定义管理；不新增UI，不缓存卡片，不是完整F09。实现与验收范围见[实施计划](plans/2026-11-15-project-saved-views.md)。
+默认关闭的后端查询定义管理；不新增UI，不缓存卡片，不是完整F09。实现与验收范围见[实施计划](plans/2026-11-15-project-saved-views.md)及[交付回执](evidence/2026-11-15-project-saved-views.md)。
 
 ## 开启与数据边界
 
