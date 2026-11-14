@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 贡献热力图原生核验（无新产品入口）
+
+- **A：** [原生直接包装路线NO_GO](backend-contribution-heatmap.md)。不要新增热力图调用/展示或拿原生聚合补公开动态总数：viewer可访问的私有贡献混入总数，重新公开的历史私密动作计数也会恢复；既有动态契约不变，无新开关/接口。没有交付新贡献UI/后端，更不是完整F11签收。
+- **C：** 仅全新隔离实例，以原四scope三身份核验；hide_activity读回、仓库隐私/撤权/单元和source可见性均是真实fixture操作，不改现有服务/真实.env/业务库、不下载/启用新执行资源。native-only不是OAuth贡献产品验收；旧公开活动OAuth6组只是兼容回归。
+- **范围：** 新增能力0，累计仍60；[回执](evidence/2026-11-14-contribution-heatmap.md)保留原始探索及冻结报告。完整贡献定义/权威来源/覆盖/隐私证明、A/C和非作者/容量/生产验收及全B继续。本批仅本地提交，未push/合main/部署，所有旧默认关闭边界不改。
+
 ## 2026-11-14 Project标准元数据筛选补充（待签收）
 
 - **A：** [契约](backend-project-metadata-filters.md)。既有filter GET/HEAD新增可选labelId/assigneeId/milestoneId，每字段规范正整数或none、组间及旧条件AND。未请求不增加filters字段，卡片不返回内部metadata/用户/标签/里程碑对象；ID选择器仍按既有目录独立开关/权限，不隐式开UI或目录。coverage仅列内已放置卡片；空结果也不能忽略原始卡片错误。409需重读，不放宽条件/显示旧私有资料；退出/换身份清旧结果。

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Contribution heatmap native: 4 groups; product decision requires privacy/count analysis"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "CONTRIBUTION_HEATMAP_NATIVE_ONLY"
+}

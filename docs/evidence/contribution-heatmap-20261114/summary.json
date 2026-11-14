@@ -1,0 +1,62 @@
+{
+  "baseline": "a4b760f",
+  "testedSourceCommit": "b72dcdc8fd289d61c371a11be5a231bf3e2cbdf4",
+  "branch": "codex/b-contribution-heatmap-gate-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 636,
+  "sourceUnchanged": true,
+  "historyFiles": 1984,
+  "historyUnchanged": true,
+  "productSourceChanged": false,
+  "newServiceTests": 0,
+  "service": 1349,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794649026065",
+      "report": "contribution-heatmap-native",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "native-asserted",
+      "instance": "1794649148540",
+      "report": "contribution-heatmap-native",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794649249462",
+      "report": "contribution-heatmap-native",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-activity",
+      "instance": "1794649308034",
+      "report": "public-activity-portal",
+      "groups": 6,
+      "completed": true
+    }
+  ],
+  "publicContributionWrapper": "NO_GO",
+  "alternativeRoutesExhausted": false,
+  "newCapabilities": 0,
+  "capabilityCount": 60,
+  "newProductRoutes": false,
+  "newScopes": false,
+  "newUi": false,
+  "newContributionRealOAuthAcceptance": false,
+  "legacyActivityRealOAuthGroups": 6,
+  "legacyActivityProductWrites": 0,
+  "fixtureWritesPresent": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}
