@@ -135,3 +135,7 @@
 /docs/evidence/contribution-heatmap-20261114/** -text whitespace=cr-at-eol
 /docs/evidence/contribution-heatmap-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/contribution-heatmap-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-form-presentation-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/issue-form-presentation-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-form-presentation-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol

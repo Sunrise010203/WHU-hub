@@ -1,0 +1,8 @@
+PASS Template metadata OAuth: real four-scope read member is denied metadata while legacy title-body-only creation still ignores native hints
+PASS Template metadata OAuth: ordinary writer explicitly previews and creates both Markdown and form metadata in a single native POST each
+PASS Template metadata OAuth: forged metadata changed edited body query invalid format and missing confirmation never dispatch creation
+PASS Template metadata OAuth: actual label candidate and form file changes invalidate confirmations until fresh explicit preview
+PASS Template metadata OAuth: actual archive unit disable and write downgrade block metadata without bypassing legacy readable templates
+PASS Template metadata OAuth: real native201 then fixture revocation returns uncertain503 and preserves one applied metadata Issue without retry or compensation
+PASS Template metadata OAuth: actual private revocation logout and independent actor remain enforced with no hidden metadata patch writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794650739985\report.json

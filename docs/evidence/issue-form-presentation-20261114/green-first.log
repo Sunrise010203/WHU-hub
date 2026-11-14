@@ -1,0 +1,22 @@
+✔ presentation is independently default off strictly depends on forms and does not enable submission (340.9481ms)
+✔ native render and scalar zero-based defaults are projected only when explicitly present for both dropdown modes (20.6943ms)
+✔ no new attributes means byte-equivalent legacy response and plain authored textarea preview (45.1205ms)
+✔ defaults are suggestions only: required missing or empty explicit choices reject previews and both submit paths before dispatch (30.686ms)
+✔ code fences exceed every backtick run, preserve exact CRLF and authored code and never parse it as executable markup (24.2829ms)
+✔ render language types length empty unsafe info strings and use on other field types fail closed (127.6721ms)
+✔ default null boolean string array noninteger unsafe and out-of-range indices are not converted or silently ignored (108.3526ms)
+✔ optional blank answers never use source defaults and hidden required code still validates without being included (17.4557ms)
+✔ render and default changes invalidate old full revision and late attribute changes discard rendered results (42.3618ms)
+✔ presentation flag off rejects extended source in all paths while old summary remains readable (19.2129ms)
+✔ read-member ordinary submission and write metadata submission each create one matching fenced body with unchanged native field sets (29.0671ms)
+✔ write-after-201 attribute change makes both submission chains uncertain without retries or compensating deletion (43.7384ms)
+✔ fence expansion still obeys full generated body and individual UTF8 capacities without truncation (19.7606ms)
+✔ new presentation keeps strict HTTP current unit archive membership session and CSRF guards on old paths (16.7624ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1896.9324

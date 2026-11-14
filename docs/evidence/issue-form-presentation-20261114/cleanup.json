@@ -1,0 +1,23 @@
+{
+  "testPorts": [
+    4580,
+    4480,
+    4288
+  ],
+  "testListenersClosed": true,
+  "listeners": [],
+  "currentBatchInstances": [
+    "1794649794415",
+    "1794649910865",
+    "1794650365881",
+    "1794650532733",
+    "1794650585293",
+    "1794650646985",
+    "1794650690590",
+    "1794650739985"
+  ],
+  "currentBatchGiteaClosed": true,
+  "currentBatchProcesses": [],
+  "existingServicesStopped": false,
+  "productionEnabled": false
+}

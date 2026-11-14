@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 Issue表单展示属性兼容（待签收）
+
+- **A：** [契约](backend-issue-form-presentation.md)。独立WEB_ISSUE_FORM_PRESENTATION_ENABLED依赖forms；原目录可选textarea.render、dropdown.defaultIndex，仅字段实际存在时返回。defaultIndex是零基建议，不是答案，必填仍需用户显式选择/提交索引数组；不能静默插入默认文本或默认选项。代码预览为安全自适应围栏，不执行，不声称原生UI字节一致；无render仍原作者Markdown。旧无属性形状/正文不变，没有新增UI。
+- **B权限/结果：** 原普通submit仍read+显式confirm/nonAtomic且仅title/body，元数据submit仍write+五字段；新policy贯穿预览/提交/写后重读，不额外启写。关闭开关遇扩展源422而非忽略后提交，旧summary仍可读。409清旧preview重读；未知503保留可能创建结果，不自动重试、补写或删除补偿；退出/换身份清资料/答案/预览。
+- **C与验收：** 原四scope，无新资源/执行权限，默认false，fixture仅全新隔离库。冻结native3/新真OAuth7、旧forms5/submit5/metadata7、104专项/1363服务/构建/旧工作台4证据见[回执](evidence/2026-11-14-issue-form-presentation.md)。两链路实际201后撤权均503且各一条Issue保留；旧375px截图是加载中的壳层，仅验证入口可达，不证明新仓库已加载或新表单UI签收。无原子/CAS/持久幂等/整体deadline/容量或生产签收。原生200/null可能丢弃非法模板，目录complete不是源树审计；完整规则/配置/管理/其它F域继续。
+- **发布：** 新增1限定能力累计61，非完整包；本地提交，未push/合main/部署/启用，A/C新UI及非作者/生产待签。学校SSO排除。
+
 ## 2026-11-14 贡献热力图原生核验（无新产品入口）
 
 - **A：** [原生直接包装路线NO_GO](backend-contribution-heatmap.md)。不要新增热力图调用/展示或拿原生聚合补公开动态总数：viewer可访问的私有贡献混入总数，重新公开的历史私密动作计数也会恢复；既有动态契约不变，无新开关/接口。没有交付新贡献UI/后端，更不是完整F11签收。

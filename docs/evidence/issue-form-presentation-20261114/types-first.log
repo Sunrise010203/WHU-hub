@@ -1,0 +1,17 @@
+scripts/verify-issue-form-presentation-gate.ts(31,171): error TS2339: Property 'name' does not exist on type 'HTMLElement | SVGElement'.
+  Property 'name' does not exist on type 'HTMLElement'.
+scripts/verify-issue-form-presentation-gate.ts(31,190): error TS2339: Property 'multiple' does not exist on type 'HTMLElement | SVGElement'.
+  Property 'multiple' does not exist on type 'HTMLElement'.
+scripts/verify-issue-form-presentation-gate.ts(31,210): error TS2339: Property 'value' does not exist on type 'HTMLElement | SVGElement'.
+  Property 'value' does not exist on type 'HTMLElement'.
+scripts/verify-issue-form-presentation-gate.ts(31,240): error TS2339: Property 'options' does not exist on type 'HTMLElement | SVGElement'.
+  Property 'options' does not exist on type 'HTMLElement'.
+scripts/verify-issue-form-presentation-gate.ts(31,267): error TS18046: 'o' is of type 'unknown'.
+scripts/verify-issue-form-presentation-gate.ts(31,282): error TS18046: 'o' is of type 'unknown'.
+scripts/verify-issue-form-presentation-gate.ts(31,301): error TS18046: 'o' is of type 'unknown'.
+scripts/verify-issue-form-presentation-gate.ts(31,409): error TS2339: Property 'name' does not exist on type 'HTMLElement | SVGElement'.
+  Property 'name' does not exist on type 'HTMLElement'.
+scripts/verify-issue-form-presentation-gate.ts(31,425): error TS2339: Property 'value' does not exist on type 'HTMLElement | SVGElement'.
+  Property 'value' does not exist on type 'HTMLElement'.
+server/issue-form-presentation.test.ts(71,67): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/issue-forms.ts(48,29): error TS7006: Parameter 'raw' implicitly has an 'any' type.

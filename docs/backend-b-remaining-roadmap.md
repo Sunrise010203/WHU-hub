@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-14最新：[Issue表单代码文本域与下拉默认提示](backend-issue-form-presentation.md)新增1限定兼容能力，累计61子项。独立默认关闭依赖forms，原四scope，不启提交/写；render安全语言标记和自适应围栏，defaultIndex仅提示、必填仍需显式答案。目录/预览/普通read title-body提交/当前write元数据五字段提交及写后复核统一policy，旧无属性形状/正文不变。14新（12先失败、2旧边界已过）＋90旧＝104专项、1363服务/类型构建、冻结native3/真OAuth7、旧forms5/submit5/metadata7和工作台4通过，[回执](evidence/2026-11-14-issue-form-presentation.md)。两链路真实201后撤权均未知503，单个已创建Issue保留、不重试补偿；639源码/2014历史证据SHA保全。原生非法default会200/null丢模板，不把收到目录complete冒称源树审计；格式非原生渲染字节等价，无事务/CAS/幂等/生产容量签收。完整规则/配置/管理、CRLF frontmatter/高级Issue与其它F域、新UI/非作者/生产仍缺，仅本地提交，不push/合main/部署。
+
 > 2026-11-14后续：[贡献热力图直接包装路线NO_GO](backend-contribution-heatmap.md)。真实原生计数包含viewer可访问的私有贡献；公开→私有→公开后热力图恢复计数而feed仍保留历史私密标记，关闭Issue单元也不减少聚合，且无仓库/动作维度可独立剔除。新增native-only门禁，不新增产品API/开关/scope/UI，累计仍60子项，完整贡献展示仍缺。冻结native5组、原1349服务/类型构建、旧公开活动真实OAuth6组与工作台4通过，[回执](evidence/2026-11-14-contribution-heatmap.md)。不是新贡献产品验收、原生越权漏洞或全替代路线不可能的结论；636源码/1984历史证据SHA保全，仅本地提交，不push/合main/部署。非作者/生产及全B继续保留。
 
 > 2026-11-14最新：[Project标签/负责人/里程碑筛选](backend-project-metadata-filters.md)新增1限定能力，累计60子项。独立默认关闭依赖基础filter/read，原四scope/普通read；三字段ID或none、组间AND，不请求时旧filters/最小卡片输出不变。元数据纳入同一list/当前alias/双轮完整观察，不新增固定GET，22卡片基础及新条件均实测66固定GET；内部metadata不返回。13新＋109旧＝122专项/1349服务/类型构建、冻结native3/真OAuth6、旧filter5/read4/placement4及工作台4通过，[回执](evidence/2026-11-14-project-metadata-filters.md)。635源码/1936历史证据SHA保全，新筛选产品零写，旧放置回归另有4次既有写。仍非原子/ABA、最坏448固定资源GET另授权/仓库核验，无整体deadline/容量签收；多值/逻辑筛选、友好元数据投影/字段/保存视图/迭代/路线图/自动化/跨仓/删除、新UI/非作者/生产与全B仍缺。仅本地提交，不push/合main/部署；下方59及以下保留历史事实。
