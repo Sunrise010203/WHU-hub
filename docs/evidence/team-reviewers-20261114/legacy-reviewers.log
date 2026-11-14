@@ -1,0 +1,14 @@
+Reviewer schema fields: draft,is_locked,requested_reviewers,requested_reviewers_teams,review_comments
+Edit PR fields: allow_maintainer_edit,assignee,assignees,base,body,content_version,due_date,labels,milestone,state,title,unset_due_date
+PASS reviewer requests native: same-repository add/read/remove use PR request collection, not review submission
+Reviewer eligibility: {"self":422,"readOnlyReviewer":201}
+PASS reviewer requests native: native requester permission and reviewer eligibility observed independently
+PASS reviewer requests native: existing pending line review is not submitted by reviewer requests
+PASS reviewer requests native: direct Fork request/remove uses target PR, preserves original PR identities
+PASS reviewer OAuth: real OAuth reads private requested/candidate collections, no approval or draft body
+PASS reviewer OAuth: same-repository add/remove, exact account and stale revision without submitting existing draft
+PASS reviewer OAuth: portal write permission, CSRF, exact fields and explicit nonAtomic boundaries
+PASS reviewer OAuth: cross-Fork upstream owner needs source grant; request/remove on exact target PR
+PASS reviewer OAuth: injected lost reply is unknown; read-only reconciliation finds one actual request, no resend
+PASS reviewer OAuth: native review submissions remain absent; revocation/logout deny subsequent reads and writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794643717679\report.json

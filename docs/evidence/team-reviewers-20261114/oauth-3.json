@@ -1,0 +1,76 @@
+{
+  "completed": false,
+  "phase": "cross-Fork source revocation hides metadata and native201 followed by actual source revocation is uncertain without compensation",
+  "checks": [
+    "ordinary writer nonmember of requested team gets repo-scoped complete candidates and adds team beside individual request",
+    "mixed personal additions and removals preserve team and unrelated personal requests",
+    "real team rename unbinding archive unit and PR lifecycle changes refuse before dispatch without privilege escalation"
+  ],
+  "evidence": {
+    "oldRouteStillRejectsTeams": true
+  },
+  "errors": [],
+  "productNativeWrites": [
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "POST",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 201
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "POST",
+      "fields": [
+        "reviewers"
+      ],
+      "status": 201
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "DELETE",
+      "fields": [
+        "reviewers"
+      ],
+      "status": 204
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "DELETE",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 204
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/2/requested_reviewers",
+      "method": "POST",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 201
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/2/requested_reviewers",
+      "method": "DELETE",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 204
+    }
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "fixtureOnlyOrganizationWrite": true,
+  "fixtureProvisionerSeparate": true,
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

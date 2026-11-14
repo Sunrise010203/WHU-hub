@@ -1,0 +1,40 @@
+✔ reviewer management flags default off strict and write depends on read without enabling old routes (299.0587ms)
+✔ minimal mixed snapshot and complete repository-scoped team and personal candidates expose no free native fields (23.1578ms)
+✔ team add remove and coexisting personal add remove each dispatch exactly one correctly named native field (50.8455ms)
+✔ read-only authorization is sufficient to observe but never to mutate, and org owner is not required (27.4937ms)
+✖ HTTP body query URL identities full SHAs and exact mutation fields fail before dispatch (20.545ms)
+✔ wrong identities unit archive closed merged personal target and branch changes refuse before writing (120.9579ms)
+✔ malformed duplicate foreign or oversized team and person proofs fail whole snapshot (152.0454ms)
+✔ eligibility uses exact bound team ID name and code/pull units, not org membership or caller-supplied path (88.7024ms)
+✔ stale duplicate add nonexistent remove and candidate changes are refused without native write (50.5373ms)
+✔ team cleanup permits no-longer-bound requests and personal cleanup permits no-longer-candidate accounts (33.2815ms)
+✔ all dispatch-after failures are unknown, preserve the actual edit, never retry or compensate (96.5509ms)
+✔ strict native UTF8 parsing and late logout invalidate the complete mixed result (31.6183ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1863.8221
+
+✖ failing tests:
+
+test at server\reviewer-management.test.ts:49:1
+✖ HTTP body query URL identities full SHAs and exact mutation fields fail before dispatch (20.545ms)
+  AssertionError [ERR_ASSERTION]: {"kind":["team"]}
+  
+  422 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\reviewer-management.test.ts:54:314)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

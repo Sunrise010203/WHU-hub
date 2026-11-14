@@ -1,0 +1,39 @@
+PASS mixed reviewer OAuth: ordinary writer nonmember of requested team gets repo-scoped complete candidates and adds team beside individual request
+PASS mixed reviewer OAuth: mixed personal additions and removals preserve team and unrelated personal requests
+PASS mixed reviewer OAuth: real team rename unbinding archive unit and PR lifecycle changes refuse before dispatch without privilege escalation
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+apiRequestContext.post: Timeout 30000ms exceeded.
+Call log:
+  - → POST http://127.0.0.1:4480/api/portal/v1/repos/1/pulls/2/reviewer-management
+    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0
+    - accept: */*
+    - accept-encoding: gzip,deflate,br
+    - Origin: http://127.0.0.1:4480
+    - X-CSRF-Token: [REDACTED synthetic fixture credential]
+    - content-type: application/json
+    - content-length: 304
+    - cookie: [REDACTED synthetic fixture credential]
+
+    at change (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:39:92)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:64:290)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:26:81)
+    at async verifyTeamReviewerPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:61:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:196:17) {
+  log: [
+    '  - → POST http://127.0.0.1:4480/api/portal/v1/repos/1/pulls/2/reviewer-management',
+    '    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0',
+    '    - accept: */*',
+    '    - accept-encoding: gzip,deflate,br',
+    '    - Origin: http://127.0.0.1:4480',
+    '    - X-CSRF-Token: [REDACTED synthetic fixture credential]
+    '    - content-type: application/json',
+    '    - content-length: 304',
+    '    - cookie: [REDACTED synthetic fixture credential]
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v26.10.0

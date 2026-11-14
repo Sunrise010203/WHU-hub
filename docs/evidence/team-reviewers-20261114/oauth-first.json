@@ -1,0 +1,21 @@
+{
+  "completed": false,
+  "phase": "ordinary writer nonmember of requested team gets repo-scoped complete candidates and adds team beside individual request",
+  "checks": [],
+  "evidence": {},
+  "errors": [],
+  "productNativeWrites": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "fixtureOnlyOrganizationWrite": true,
+  "fixtureProvisionerSeparate": true,
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

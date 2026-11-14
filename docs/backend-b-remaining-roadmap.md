@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-14最新：[团队与个人审核人统一管理](backend-reviewer-management.md)新增1限定能力，累计58子项。组织目标仓库普通write可单项请求/撤销团队或个人，支持既有直接个人Fork双端当前授权，旧个人路径遇团队仍422；独立默认关闭/原四scope，无新UI/review提交。真实repo teams可见非成员团队而org清单隐藏；原生closed仍201，门户独立拒绝。新21＋旧25＝46专项、1315服务/构建、原生5/真OAuth6、旧个人native4/OAuth6及工作台4通过，[回执](evidence/2026-11-14-team-reviewers.md)。625源码/1754历史证据SHA核验，8次产品写（6完成/2未知）和16条审计；真实source撤权/target降级后201结果保留、不重试回滚。非原子，无CAS/持久幂等/整体deadline或容量签收；安全审核NO_GO、完整线程/suggestion/草稿/冲突、其它F域/新UI/非作者/生产/全B仍缺。仅本地提交、不push/合main/部署，下方57及以下保留历史事实。
+
 > 2026-11-14最新：[跨仓Issue/PR条件筛选](backend-discussion-search-filters.md)新增1限定能力，累计57子项。既有两搜索增加owner/作者/本人创建与分派/标签/里程碑/UTC时间，独立默认关闭，原四scope，无新UI/产品写。三个窗口/两轮当前详情独立核验全部所选条件，缺名称被原生忽略及撤权再授权后的assigned假阳性均拒绝，不静默放宽；created与他人作者冲突派发前400。新15＋旧22＝37专项、1294服务/构建、原生3/真实OAuth5、旧Issue搜索OAuth4/旧PR搜索OAuth4及工作台4通过，详见[回执](evidence/2026-11-14-search-filters.md)。620源码/1703历史证据SHA核验，非原子、无整体deadline/容量/非作者/生产签收；代码/评论搜索、导航/Blame及全B仍缺。仅本地提交、不push/合main/部署；下方56及以下保留历史事实。
 
 > 2026-11-14最新：[直接Fork PR标题/正文编辑](backend-fork-content.md)新增1限定能力，累计56子项。独立默认关闭依赖旧content；新fork-content路径、原四scope、固定/刷新身份与双仓当前资格绑定，支持作者base read或目标write、open/closed未合并，单次目标PR PATCH。native content_version仅尽力检查：实际并发同版本两次201，原子保证NO_GO，错误If-Match仍不保护。80专项/1279服务/构建、冻结原生4/真OAuth6及旧内容7/固定Fork Diff7、工作台4通过，[回执](evidence/2026-11-14-fork-content.md)。真实201后双端分别撤权均未知503且编辑保留，不重试/回滚；旧content仍拒cross-Fork。完整安全审核/多行线程/suggestion、团队审核人/草稿/冲突、merged/其它内容及可靠防覆盖、新UI/非作者/容量/生产/全B仍缺。仅本地提交，不push/合main/部署，下方55及以下保留历史事实。
@@ -96,7 +98,7 @@
 | F03 Git 通道 | HTTPS/SSH/LFS 等各通道授权与撤权业务核验 | C 真实协议环境；不能用门户404代替 |
 | F04 网页版本 | 上传/二进制及剩余版本生命周期；现有文本/refs 产品交接 | A 编辑和上传；C 大文件/存储边界 |
 | F05 Fork | 上游同步和其它贡献关系 | B 替代设计；C 复核旧 NO_GO 的实际修复 |
-| F06 PR 协作 | 直接Fork未合并标题/正文已限定交付；安全审核写入NO_GO、完整多行线程/suggestion、团队审核人/草稿PR/冲突、merged/非直接Fork内容及可靠防覆盖仍缺 | A Review 体验；C 原子性/隔离复核 |
+| F06 PR 协作 | 直接Fork未合并内容及团队/个人审核请求已限定交付；安全审核写入NO_GO、完整多行线程/suggestion、草稿PR/冲突、merged/非直接Fork内容及可靠防覆盖仍缺 | A Review 体验；C 原子性/隔离复核 |
 | F07 合并保护 | 跨 Fork 安全合并、CODEOWNERS、必需审核/可信检查、签名/自动合并/队列 | C 可信结果与队列；A 合并决策体验 |
 | F08 Issue | 模板、子任务/关联/重复/批量，标签编辑删除及里程碑完整管理 | 现有14接口仍需 A/C 评审与 UI 验收 |
 | F09 Projects | 只读目录/看板、Project创建/编辑/关闭重开、列标题颜色/单列sorting/默认列/完整列顺序非原子调整、同仓绑定移动/解绑已有后端；Project/列删除、卡片排序NO_GO/批量/跨仓、字段/筛选/迭代/路线图/自动化仍缺 | A完整UI和非作者签收；B继续业务缺口；C独立预算/容量/生产验收 |

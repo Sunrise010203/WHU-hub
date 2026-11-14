@@ -1,0 +1,47 @@
+✔ reviewer management flags default off strict and write depends on read without enabling old routes (328.2361ms)
+✔ minimal mixed snapshot and complete repository-scoped team and personal candidates expose no free native fields (22.857ms)
+✔ team add remove and coexisting personal add remove each dispatch exactly one correctly named native field (55.3275ms)
+✔ read-only authorization is sufficient to observe but never to mutate, and org owner is not required (30.7245ms)
+✔ HTTP body query URL identities full SHAs and exact mutation fields fail before dispatch (50.6811ms)
+✔ wrong identities unit archive closed merged personal target and branch changes refuse before writing (121.2414ms)
+✔ malformed duplicate foreign or oversized team and person proofs fail whole snapshot (158.9299ms)
+✔ eligibility uses exact bound team ID name and code/pull units, not org membership or caller-supplied path (101.4361ms)
+✔ stale duplicate add nonexistent remove and candidate changes are refused without native write (48.6762ms)
+✔ team cleanup permits no-longer-bound requests and personal cleanup permits no-longer-candidate accounts (37.3874ms)
+✔ all dispatch-after failures are unknown, preserve the actual edit, never retry or compensate (139.6185ms)
+✔ strict native UTF8 parsing and late logout invalidate the complete mixed result (38.2589ms)
+✔ a request collection change in the final PR read is not ignored as mere authorization refresh (10.9134ms)
+✔ direct personal Fork needs both current repositories and matching author-parent-visibility versions (99.9717ms)
+✔ strict fixed and independently refreshed actor token and exact supported grant are all bound (74.6758ms)
+✔ audit failure before dispatch writes nothing, completion failure retains one applied team and unknown result (36.5567ms)
+✔ native Owners team limited visibility is valid in the complete repository catalog (17.8284ms)
+✖ direct Fork rejects an organizational source even when its owner identity matches the author (15.2717ms)
+✔ malformed write confirmation or a late PR identity and branch change never reports success (112.5727ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2468.3064
+
+✖ failing tests:
+
+test at server\reviewer-management.test.ts:112:1
+✖ direct Fork rejects an organizational source even when its owner identity matches the author (15.2717ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\reviewer-management.test.ts:114:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

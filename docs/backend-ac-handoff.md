@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 团队与个人审核人统一入口（待签收）
+
+- **A：** [契约](backend-reviewer-management.md)。新reviewer-management快照/完整有界candidates和单项POST kind=user|team；旧reviewer-requests不变且遇team仍422。nativeName不是slug；保留另一类和其它请求。409须刷新确认；未知503只读核对，不能自动重试/回滚。未新增或验收UI，退出/换身份/失败清旧私密状态。
+- **C：** 两新开关默认false，write依赖read，产品沿原四scope；write:organization仅独立fixture。普通目标write不要求org owner/团队成员；repo teams的null组织按当前目标绑定，requested teams须显式匹配组织。直接个人Fork双端当前read；不启审核/合并/同步。原生closed201与错误If-Match无保护，门户守卫非原子CAS；最多100团队/请求、20×50个人候选须短页，256KiB响应。多次双仓读取昂贵，无整体deadline/并发速率/容量或生产签收。
+- **B：** [回执](evidence/2026-11-14-team-reviewers.md)，新21＋旧25＝46专项/1315服务/构建、native5/新OAuth6、旧native4/OAuth6、工作台4；产品8写4×201/4×204、6完成2未知、16审计、refs保留，625源码/1754历史证据完整性。累计58限定子项；安全审核NO_GO、完整线程/suggestion/草稿/冲突及全B继续；学校SSO排除。仅本地提交，不自签/发布/生产启用。
+
 ## 2026-11-14 跨仓Issue/PR条件筛选补充（待签收）
 
 - **A：** [契约](backend-discussion-search-filters.md)，两旧路径新增可选owner/created_by/created/assigned/labels/milestones/since/before，q仍必填；无新响应字段。名称组内OR、不同条件AND，false是不施加而非取反，UTC秒输入与边界等号；created=true不能与他人created_by组合。409不代表空匹配，也不能自动删条件/补位重试；退出/换身份/失败清旧资料。无新筛选UI验收。

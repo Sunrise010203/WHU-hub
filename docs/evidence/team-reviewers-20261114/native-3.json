@@ -1,0 +1,3244 @@
+{
+  "completed": true,
+  "checks": [
+    "exact original-scope owner and nonowner writer team catalog/detail/repository-binding visibility recorded",
+    "nonowner writer adds and removes one team with exact native team_reviewers payload while preserving individual requests",
+    "24 bound teams returned despite page/limit parameters; duplicate writes and wrong If-Match recorded without inventing native CAS",
+    "direct Fork team requests and actual source-only revocation recorded; native archive/unit/closed behavior requires independent portal guards",
+    "unbound/missing team behavior and actual writer revocation observed; all Git refs preserved"
+  ],
+  "observations": {
+    "schema": {
+      "options": {
+        "description": "PullReviewRequestOptions are options to add or remove pull request review requests",
+        "type": "object",
+        "properties": {
+          "reviewers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-go-name": "Reviewers"
+          },
+          "team_reviewers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-go-name": "TeamReviewers"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "paths": [
+        "/orgs/{org}/teams/search",
+        "/repos/{owner}/{repo}/pulls/{index}/requested_reviewers",
+        "/repos/{owner}/{repo}/reviewers",
+        "/repos/{owner}/{repo}/teams",
+        "/teams/{id}/repos",
+        "/teams/{id}/repos/{org}/{repo}"
+      ]
+    },
+    "owner": {
+      "/repos/reviewer-org/team-reviewers/teams?page=1&limit=20": {
+        "status": 200,
+        "data": [
+          {
+            "id": 1,
+            "name": "Owners",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": true,
+            "permission": "owner",
+            "units": [
+              "repo.code",
+              "repo.pulls",
+              "repo.releases",
+              "repo.wiki",
+              "repo.ext_issues",
+              "repo.projects",
+              "repo.packages",
+              "repo.issues",
+              "repo.ext_wiki",
+              "repo.actions"
+            ],
+            "units_map": {
+              "repo.releases": "owner",
+              "repo.wiki": "owner",
+              "repo.ext_wiki": "read",
+              "repo.projects": "owner",
+              "repo.packages": "owner",
+              "repo.ext_issues": "read",
+              "repo.actions": "owner",
+              "repo.code": "owner",
+              "repo.issues": "owner",
+              "repo.pulls": "owner"
+            },
+            "can_create_org_repo": true,
+            "visibility": "limited"
+          },
+          {
+            "id": 3,
+            "name": "reviewers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.issues",
+              "repo.pulls",
+              "repo.code"
+            ],
+            "units_map": {
+              "repo.code": "read",
+              "repo.issues": "read",
+              "repo.pulls": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          },
+          {
+            "id": 2,
+            "name": "writers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.code": "write",
+              "repo.issues": "write",
+              "repo.pulls": "write"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          }
+        ],
+        "total": null
+      },
+      "/orgs/reviewer-org/teams?page=1&limit=20": {
+        "status": 200,
+        "data": [
+          {
+            "id": 1,
+            "name": "Owners",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": true,
+            "permission": "owner",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.releases",
+              "repo.wiki",
+              "repo.projects",
+              "repo.packages",
+              "repo.pulls",
+              "repo.ext_wiki",
+              "repo.ext_issues",
+              "repo.actions"
+            ],
+            "units_map": {
+              "repo.issues": "owner",
+              "repo.pulls": "owner",
+              "repo.wiki": "owner",
+              "repo.ext_issues": "read",
+              "repo.projects": "owner",
+              "repo.actions": "owner",
+              "repo.code": "owner",
+              "repo.releases": "owner",
+              "repo.ext_wiki": "read",
+              "repo.packages": "owner"
+            },
+            "can_create_org_repo": true,
+            "visibility": "limited"
+          },
+          {
+            "id": 3,
+            "name": "reviewers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.issues": "read",
+              "repo.pulls": "read",
+              "repo.code": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          },
+          {
+            "id": 4,
+            "name": "unbound",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.issues": "read",
+              "repo.pulls": "read",
+              "repo.code": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          },
+          {
+            "id": 2,
+            "name": "writers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.issues",
+              "repo.pulls",
+              "repo.code"
+            ],
+            "units_map": {
+              "repo.code": "write",
+              "repo.issues": "write",
+              "repo.pulls": "write"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          }
+        ],
+        "total": "4"
+      },
+      "/orgs/reviewer-org/teams/search?q=reviewers&page=1&limit=20": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "data": [
+            {
+              "id": 3,
+              "name": "reviewers",
+              "description": "",
+              "organization": null,
+              "includes_all_repositories": false,
+              "permission": "none",
+              "units": [
+                "repo.code",
+                "repo.issues",
+                "repo.pulls"
+              ],
+              "units_map": {
+                "repo.code": "read",
+                "repo.issues": "read",
+                "repo.pulls": "read"
+              },
+              "can_create_org_repo": false,
+              "visibility": "private"
+            }
+          ]
+        },
+        "total": "1"
+      },
+      "/teams/3": {
+        "status": 200,
+        "data": {
+          "id": 3,
+          "name": "reviewers",
+          "description": "",
+          "organization": {
+            "id": 4,
+            "name": "reviewer-org",
+            "full_name": "Synthetic reviewer organization",
+            "email": "",
+            "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+            "description": "",
+            "website": "",
+            "location": "",
+            "visibility": "private",
+            "repo_admin_change_team_access": false,
+            "username": "reviewer-org"
+          },
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.issues",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.issues": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        "total": null
+      },
+      "/teams/3/repos/reviewer-org/team-reviewers": {
+        "status": 200,
+        "data": {
+          "id": 1,
+          "owner": {
+            "id": 4,
+            "login": "reviewer-org",
+            "type": "Organization",
+            "login_name": "",
+            "source_id": 0,
+            "full_name": "Synthetic reviewer organization",
+            "email": "",
+            "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+            "html_url": "http://127.0.0.1:4581/reviewer-org",
+            "language": "",
+            "is_admin": false,
+            "last_login": "0001-01-01T00:00:00Z",
+            "created": "2026-11-14T15:56:37+08:00",
+            "restricted": false,
+            "active": false,
+            "prohibit_login": false,
+            "location": "",
+            "website": "",
+            "description": "",
+            "visibility": "private",
+            "followers_count": 0,
+            "following_count": 0,
+            "starred_repos_count": 0,
+            "username": "reviewer-org"
+          },
+          "name": "team-reviewers",
+          "full_name": "reviewer-org/team-reviewers",
+          "description": "",
+          "empty": false,
+          "private": true,
+          "fork": false,
+          "template": false,
+          "mirror": false,
+          "size": 29,
+          "language": "",
+          "languages_url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers/languages",
+          "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers",
+          "url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers",
+          "link": "",
+          "ssh_url": "Sunrise@127.0.0.1:reviewer-org/team-reviewers.git",
+          "clone_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers.git",
+          "original_url": "",
+          "website": "",
+          "stars_count": 0,
+          "forks_count": 1,
+          "watchers_count": 3,
+          "branch_count": 2,
+          "open_issues_count": 0,
+          "open_pr_counter": 2,
+          "release_counter": 0,
+          "default_branch": "main",
+          "archived": false,
+          "created_at": "2026-11-14T15:56:37+08:00",
+          "updated_at": "2026-11-14T15:56:46+08:00",
+          "archived_at": "1970-01-01T08:00:00+08:00",
+          "permissions": {
+            "admin": true,
+            "push": true,
+            "pull": true
+          },
+          "has_code": true,
+          "has_issues": true,
+          "internal_tracker": {
+            "enable_time_tracker": true,
+            "allow_only_contributors_to_track_time": true,
+            "enable_issue_dependencies": true
+          },
+          "has_wiki": true,
+          "has_pull_requests": true,
+          "has_projects": true,
+          "projects_mode": "all",
+          "has_releases": true,
+          "has_packages": true,
+          "has_actions": false,
+          "ignore_whitespace_conflicts": false,
+          "allow_merge_commits": true,
+          "allow_rebase": true,
+          "allow_rebase_explicit": true,
+          "allow_squash_merge": true,
+          "allow_fast_forward_only_merge": true,
+          "allow_merge_update": true,
+          "allow_rebase_update": true,
+          "allow_manual_merge": false,
+          "autodetect_manual_merge": false,
+          "default_delete_branch_after_merge": false,
+          "default_merge_style": "merge",
+          "default_update_style": "merge",
+          "default_allow_maintainer_edit": true,
+          "avatar_url": "",
+          "internal": false,
+          "mirror_interval": "",
+          "object_format_name": "sha1",
+          "mirror_updated": "0001-01-01T00:00:00Z",
+          "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+          "topics": [],
+          "licenses": []
+        },
+        "total": null
+      }
+    },
+    "writer": {
+      "/repos/reviewer-org/team-reviewers/teams?page=1&limit=20": {
+        "status": 200,
+        "data": [
+          {
+            "id": 1,
+            "name": "Owners",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": true,
+            "permission": "owner",
+            "units": [
+              "repo.projects",
+              "repo.packages",
+              "repo.actions",
+              "repo.code",
+              "repo.issues",
+              "repo.releases",
+              "repo.wiki",
+              "repo.ext_wiki",
+              "repo.ext_issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.wiki": "owner",
+              "repo.projects": "owner",
+              "repo.packages": "owner",
+              "repo.issues": "owner",
+              "repo.releases": "owner",
+              "repo.ext_wiki": "read",
+              "repo.ext_issues": "read",
+              "repo.actions": "owner",
+              "repo.code": "owner",
+              "repo.pulls": "owner"
+            },
+            "can_create_org_repo": true,
+            "visibility": "limited"
+          },
+          {
+            "id": 3,
+            "name": "reviewers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.issues": "read",
+              "repo.pulls": "read",
+              "repo.code": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          },
+          {
+            "id": 2,
+            "name": "writers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.pulls": "write",
+              "repo.code": "write",
+              "repo.issues": "write"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          }
+        ],
+        "total": null
+      },
+      "/orgs/reviewer-org/teams?page=1&limit=20": {
+        "status": 200,
+        "data": [
+          {
+            "id": 1,
+            "name": "Owners",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": true,
+            "permission": "owner",
+            "units": [
+              "repo.code",
+              "repo.pulls",
+              "repo.releases",
+              "repo.ext_wiki",
+              "repo.actions",
+              "repo.issues",
+              "repo.wiki",
+              "repo.ext_issues",
+              "repo.projects",
+              "repo.packages"
+            ],
+            "units_map": {
+              "repo.releases": "owner",
+              "repo.ext_issues": "read",
+              "repo.projects": "owner",
+              "repo.actions": "owner",
+              "repo.code": "owner",
+              "repo.issues": "owner",
+              "repo.pulls": "owner",
+              "repo.wiki": "owner",
+              "repo.ext_wiki": "read",
+              "repo.packages": "owner"
+            },
+            "can_create_org_repo": true,
+            "visibility": "limited"
+          },
+          {
+            "id": 2,
+            "name": "writers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.pulls": "write",
+              "repo.code": "write",
+              "repo.issues": "write"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          }
+        ],
+        "total": "2"
+      },
+      "/orgs/reviewer-org/teams/search?q=reviewers&page=1&limit=20": {
+        "status": 200,
+        "data": {
+          "ok": true,
+          "data": []
+        },
+        "total": "0"
+      },
+      "/teams/3": {
+        "status": 403,
+        "data": {
+          "message": "Must be a team member",
+          "url": "http://127.0.0.1:4581/api/swagger"
+        },
+        "total": null
+      },
+      "/teams/3/repos/reviewer-org/team-reviewers": {
+        "status": 403,
+        "data": {
+          "message": "Must be a team member",
+          "url": "http://127.0.0.1:4581/api/swagger"
+        },
+        "total": null
+      }
+    },
+    "personal": {
+      "status": 201,
+      "data": [
+        {
+          "id": 1,
+          "user": {
+            "id": 2,
+            "login": "sandbox-bob",
+            "type": "User",
+            "login_name": "",
+            "source_id": 0,
+            "full_name": "",
+            "email": "sandbox-bob@example.invalid",
+            "avatar_url": "http://127.0.0.1:4581/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+            "html_url": "http://127.0.0.1:4581/sandbox-bob",
+            "language": "",
+            "is_admin": false,
+            "last_login": "0001-01-01T00:00:00Z",
+            "created": "2026-11-14T15:56:30+08:00",
+            "restricted": false,
+            "active": false,
+            "prohibit_login": false,
+            "location": "",
+            "website": "",
+            "description": "",
+            "visibility": "public",
+            "followers_count": 0,
+            "following_count": 0,
+            "starred_repos_count": 0,
+            "username": "sandbox-bob"
+          },
+          "team": null,
+          "state": "REQUEST_REVIEW",
+          "body": "",
+          "commit_id": "",
+          "stale": false,
+          "official": true,
+          "dismissed": false,
+          "comments_count": 0,
+          "submitted_at": "2026-11-14T15:56:54+08:00",
+          "updated_at": "2026-11-14T15:56:54+08:00",
+          "html_url": "",
+          "pull_request_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1"
+        }
+      ],
+      "total": null
+    },
+    "teamAdded": {
+      "status": 201,
+      "data": [
+        {
+          "id": 2,
+          "user": null,
+          "team": {
+            "id": 3,
+            "name": "reviewers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.issues",
+              "repo.pulls",
+              "repo.code"
+            ],
+            "units_map": {
+              "repo.pulls": "read",
+              "repo.code": "read",
+              "repo.issues": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          },
+          "state": "REQUEST_REVIEW",
+          "body": "",
+          "commit_id": "",
+          "stale": false,
+          "official": false,
+          "dismissed": false,
+          "comments_count": 0,
+          "submitted_at": "2026-11-14T15:56:54+08:00",
+          "updated_at": "2026-11-14T15:56:54+08:00",
+          "html_url": "",
+          "pull_request_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1"
+        }
+      ],
+      "total": null
+    },
+    "afterAdd": {
+      "status": 200,
+      "data": {
+        "id": 1,
+        "url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1",
+        "number": 1,
+        "user": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4581/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4581/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-14T15:56:30+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "title": "Synthetic team request",
+        "body": "PRIVATE-TEAM-PR",
+        "labels": [],
+        "milestone": null,
+        "assignee": null,
+        "assignees": [],
+        "requested_reviewers": [
+          {
+            "id": 2,
+            "login": "sandbox-bob",
+            "type": "User",
+            "login_name": "",
+            "source_id": 0,
+            "full_name": "",
+            "email": "2+sandbox-bob@noreply.127.0.0.1",
+            "avatar_url": "http://127.0.0.1:4581/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+            "html_url": "http://127.0.0.1:4581/sandbox-bob",
+            "language": "",
+            "is_admin": false,
+            "last_login": "0001-01-01T00:00:00Z",
+            "created": "2026-11-14T15:56:30+08:00",
+            "restricted": false,
+            "active": false,
+            "prohibit_login": false,
+            "location": "",
+            "website": "",
+            "description": "",
+            "visibility": "public",
+            "followers_count": 0,
+            "following_count": 0,
+            "starred_repos_count": 0,
+            "username": "sandbox-bob"
+          }
+        ],
+        "requested_reviewers_teams": [
+          {
+            "id": 3,
+            "name": "reviewers",
+            "description": "",
+            "organization": {
+              "id": 4,
+              "name": "reviewer-org",
+              "full_name": "Synthetic reviewer organization",
+              "email": "",
+              "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+              "description": "",
+              "website": "",
+              "location": "",
+              "visibility": "private",
+              "repo_admin_change_team_access": false,
+              "username": "reviewer-org"
+            },
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.issues",
+              "repo.pulls",
+              "repo.code"
+            ],
+            "units_map": {
+              "repo.code": "read",
+              "repo.issues": "read",
+              "repo.pulls": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          }
+        ],
+        "state": "open",
+        "draft": false,
+        "is_locked": false,
+        "comments": 0,
+        "review_comments": 0,
+        "additions": 1,
+        "deletions": 0,
+        "changed_files": 1,
+        "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1",
+        "diff_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1.diff",
+        "patch_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1.patch",
+        "mergeable": true,
+        "merged": false,
+        "merged_at": null,
+        "merge_commit_sha": null,
+        "merged_by": null,
+        "allow_maintainer_edit": true,
+        "base": {
+          "label": "main",
+          "ref": "main",
+          "sha": "2650a9671756891b6a0f2fb57510070a523cac55",
+          "repo_id": 1,
+          "repo": {
+            "id": 1,
+            "owner": {
+              "id": 4,
+              "login": "reviewer-org",
+              "type": "Organization",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "Synthetic reviewer organization",
+              "email": "",
+              "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+              "html_url": "http://127.0.0.1:4581/reviewer-org",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T15:56:37+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "private",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "reviewer-org"
+            },
+            "name": "team-reviewers",
+            "full_name": "reviewer-org/team-reviewers",
+            "description": "",
+            "empty": false,
+            "private": true,
+            "fork": false,
+            "template": false,
+            "mirror": false,
+            "size": 29,
+            "language": "",
+            "languages_url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers/languages",
+            "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers",
+            "url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers",
+            "link": "",
+            "ssh_url": "Sunrise@127.0.0.1:reviewer-org/team-reviewers.git",
+            "clone_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers.git",
+            "original_url": "",
+            "website": "",
+            "stars_count": 0,
+            "forks_count": 1,
+            "watchers_count": 3,
+            "branch_count": 2,
+            "open_issues_count": 0,
+            "open_pr_counter": 2,
+            "release_counter": 0,
+            "default_branch": "main",
+            "archived": false,
+            "created_at": "2026-11-14T15:56:37+08:00",
+            "updated_at": "2026-11-14T15:56:46+08:00",
+            "archived_at": "1970-01-01T08:00:00+08:00",
+            "permissions": {
+              "admin": true,
+              "push": true,
+              "pull": true
+            },
+            "has_code": true,
+            "has_issues": true,
+            "internal_tracker": {
+              "enable_time_tracker": true,
+              "allow_only_contributors_to_track_time": true,
+              "enable_issue_dependencies": true
+            },
+            "has_wiki": true,
+            "has_pull_requests": true,
+            "has_projects": true,
+            "projects_mode": "all",
+            "has_releases": true,
+            "has_packages": true,
+            "has_actions": false,
+            "ignore_whitespace_conflicts": false,
+            "allow_merge_commits": true,
+            "allow_rebase": true,
+            "allow_rebase_explicit": true,
+            "allow_squash_merge": true,
+            "allow_fast_forward_only_merge": true,
+            "allow_merge_update": true,
+            "allow_rebase_update": true,
+            "allow_manual_merge": false,
+            "autodetect_manual_merge": false,
+            "default_delete_branch_after_merge": false,
+            "default_merge_style": "merge",
+            "default_update_style": "merge",
+            "default_allow_maintainer_edit": true,
+            "avatar_url": "",
+            "internal": false,
+            "mirror_interval": "",
+            "object_format_name": "sha1",
+            "mirror_updated": "0001-01-01T00:00:00Z",
+            "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+            "topics": [],
+            "licenses": []
+          }
+        },
+        "head": {
+          "label": "topic",
+          "ref": "topic",
+          "sha": "8fdc5e4af4be675abe679493092d56d8079e0ae0",
+          "repo_id": 1,
+          "repo": {
+            "id": 1,
+            "owner": {
+              "id": 4,
+              "login": "reviewer-org",
+              "type": "Organization",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "Synthetic reviewer organization",
+              "email": "",
+              "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+              "html_url": "http://127.0.0.1:4581/reviewer-org",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T15:56:37+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "private",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "reviewer-org"
+            },
+            "name": "team-reviewers",
+            "full_name": "reviewer-org/team-reviewers",
+            "description": "",
+            "empty": false,
+            "private": true,
+            "fork": false,
+            "template": false,
+            "mirror": false,
+            "size": 29,
+            "language": "",
+            "languages_url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers/languages",
+            "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers",
+            "url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers",
+            "link": "",
+            "ssh_url": "Sunrise@127.0.0.1:reviewer-org/team-reviewers.git",
+            "clone_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers.git",
+            "original_url": "",
+            "website": "",
+            "stars_count": 0,
+            "forks_count": 1,
+            "watchers_count": 3,
+            "branch_count": 2,
+            "open_issues_count": 0,
+            "open_pr_counter": 2,
+            "release_counter": 0,
+            "default_branch": "main",
+            "archived": false,
+            "created_at": "2026-11-14T15:56:37+08:00",
+            "updated_at": "2026-11-14T15:56:46+08:00",
+            "archived_at": "1970-01-01T08:00:00+08:00",
+            "permissions": {
+              "admin": true,
+              "push": true,
+              "pull": true
+            },
+            "has_code": true,
+            "has_issues": true,
+            "internal_tracker": {
+              "enable_time_tracker": true,
+              "allow_only_contributors_to_track_time": true,
+              "enable_issue_dependencies": true
+            },
+            "has_wiki": true,
+            "has_pull_requests": true,
+            "has_projects": true,
+            "projects_mode": "all",
+            "has_releases": true,
+            "has_packages": true,
+            "has_actions": false,
+            "ignore_whitespace_conflicts": false,
+            "allow_merge_commits": true,
+            "allow_rebase": true,
+            "allow_rebase_explicit": true,
+            "allow_squash_merge": true,
+            "allow_fast_forward_only_merge": true,
+            "allow_merge_update": true,
+            "allow_rebase_update": true,
+            "allow_manual_merge": false,
+            "autodetect_manual_merge": false,
+            "default_delete_branch_after_merge": false,
+            "default_merge_style": "merge",
+            "default_update_style": "merge",
+            "default_allow_maintainer_edit": true,
+            "avatar_url": "",
+            "internal": false,
+            "mirror_interval": "",
+            "object_format_name": "sha1",
+            "mirror_updated": "0001-01-01T00:00:00Z",
+            "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+            "topics": [],
+            "licenses": []
+          }
+        },
+        "merge_base": "2650a9671756891b6a0f2fb57510070a523cac55",
+        "due_date": null,
+        "created_at": "2026-11-14T15:56:46+08:00",
+        "updated_at": "2026-11-14T15:56:54+08:00",
+        "closed_at": null,
+        "pin_order": 0,
+        "content_version": 0
+      },
+      "total": null
+    },
+    "teamRemoved": {
+      "status": 204,
+      "data": null,
+      "total": null
+    },
+    "afterRemove": {
+      "status": 200,
+      "data": {
+        "id": 1,
+        "url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1",
+        "number": 1,
+        "user": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-alice@example.invalid",
+          "avatar_url": "http://127.0.0.1:4581/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4581/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "1970-01-01T08:00:00+08:00",
+          "created": "2026-11-14T15:56:30+08:00",
+          "restricted": false,
+          "active": true,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "title": "Synthetic team request",
+        "body": "PRIVATE-TEAM-PR",
+        "labels": [],
+        "milestone": null,
+        "assignee": null,
+        "assignees": [],
+        "requested_reviewers": [
+          {
+            "id": 2,
+            "login": "sandbox-bob",
+            "type": "User",
+            "login_name": "",
+            "source_id": 0,
+            "full_name": "",
+            "email": "2+sandbox-bob@noreply.127.0.0.1",
+            "avatar_url": "http://127.0.0.1:4581/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+            "html_url": "http://127.0.0.1:4581/sandbox-bob",
+            "language": "",
+            "is_admin": false,
+            "last_login": "0001-01-01T00:00:00Z",
+            "created": "2026-11-14T15:56:30+08:00",
+            "restricted": false,
+            "active": false,
+            "prohibit_login": false,
+            "location": "",
+            "website": "",
+            "description": "",
+            "visibility": "public",
+            "followers_count": 0,
+            "following_count": 0,
+            "starred_repos_count": 0,
+            "username": "sandbox-bob"
+          }
+        ],
+        "requested_reviewers_teams": [],
+        "state": "open",
+        "draft": false,
+        "is_locked": false,
+        "comments": 0,
+        "review_comments": 0,
+        "additions": 1,
+        "deletions": 0,
+        "changed_files": 1,
+        "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1",
+        "diff_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1.diff",
+        "patch_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1.patch",
+        "mergeable": true,
+        "merged": false,
+        "merged_at": null,
+        "merge_commit_sha": null,
+        "merged_by": null,
+        "allow_maintainer_edit": true,
+        "base": {
+          "label": "main",
+          "ref": "main",
+          "sha": "2650a9671756891b6a0f2fb57510070a523cac55",
+          "repo_id": 1,
+          "repo": {
+            "id": 1,
+            "owner": {
+              "id": 4,
+              "login": "reviewer-org",
+              "type": "Organization",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "Synthetic reviewer organization",
+              "email": "",
+              "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+              "html_url": "http://127.0.0.1:4581/reviewer-org",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T15:56:37+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "private",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "reviewer-org"
+            },
+            "name": "team-reviewers",
+            "full_name": "reviewer-org/team-reviewers",
+            "description": "",
+            "empty": false,
+            "private": true,
+            "fork": false,
+            "template": false,
+            "mirror": false,
+            "size": 29,
+            "language": "",
+            "languages_url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers/languages",
+            "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers",
+            "url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers",
+            "link": "",
+            "ssh_url": "Sunrise@127.0.0.1:reviewer-org/team-reviewers.git",
+            "clone_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers.git",
+            "original_url": "",
+            "website": "",
+            "stars_count": 0,
+            "forks_count": 1,
+            "watchers_count": 3,
+            "branch_count": 2,
+            "open_issues_count": 0,
+            "open_pr_counter": 2,
+            "release_counter": 0,
+            "default_branch": "main",
+            "archived": false,
+            "created_at": "2026-11-14T15:56:37+08:00",
+            "updated_at": "2026-11-14T15:56:46+08:00",
+            "archived_at": "1970-01-01T08:00:00+08:00",
+            "permissions": {
+              "admin": true,
+              "push": true,
+              "pull": true
+            },
+            "has_code": true,
+            "has_issues": true,
+            "internal_tracker": {
+              "enable_time_tracker": true,
+              "allow_only_contributors_to_track_time": true,
+              "enable_issue_dependencies": true
+            },
+            "has_wiki": true,
+            "has_pull_requests": true,
+            "has_projects": true,
+            "projects_mode": "all",
+            "has_releases": true,
+            "has_packages": true,
+            "has_actions": false,
+            "ignore_whitespace_conflicts": false,
+            "allow_merge_commits": true,
+            "allow_rebase": true,
+            "allow_rebase_explicit": true,
+            "allow_squash_merge": true,
+            "allow_fast_forward_only_merge": true,
+            "allow_merge_update": true,
+            "allow_rebase_update": true,
+            "allow_manual_merge": false,
+            "autodetect_manual_merge": false,
+            "default_delete_branch_after_merge": false,
+            "default_merge_style": "merge",
+            "default_update_style": "merge",
+            "default_allow_maintainer_edit": true,
+            "avatar_url": "",
+            "internal": false,
+            "mirror_interval": "",
+            "object_format_name": "sha1",
+            "mirror_updated": "0001-01-01T00:00:00Z",
+            "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+            "topics": [],
+            "licenses": []
+          }
+        },
+        "head": {
+          "label": "topic",
+          "ref": "topic",
+          "sha": "8fdc5e4af4be675abe679493092d56d8079e0ae0",
+          "repo_id": 1,
+          "repo": {
+            "id": 1,
+            "owner": {
+              "id": 4,
+              "login": "reviewer-org",
+              "type": "Organization",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "Synthetic reviewer organization",
+              "email": "",
+              "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+              "html_url": "http://127.0.0.1:4581/reviewer-org",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T15:56:37+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "private",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "reviewer-org"
+            },
+            "name": "team-reviewers",
+            "full_name": "reviewer-org/team-reviewers",
+            "description": "",
+            "empty": false,
+            "private": true,
+            "fork": false,
+            "template": false,
+            "mirror": false,
+            "size": 29,
+            "language": "",
+            "languages_url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers/languages",
+            "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers",
+            "url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers",
+            "link": "",
+            "ssh_url": "Sunrise@127.0.0.1:reviewer-org/team-reviewers.git",
+            "clone_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers.git",
+            "original_url": "",
+            "website": "",
+            "stars_count": 0,
+            "forks_count": 1,
+            "watchers_count": 3,
+            "branch_count": 2,
+            "open_issues_count": 0,
+            "open_pr_counter": 2,
+            "release_counter": 0,
+            "default_branch": "main",
+            "archived": false,
+            "created_at": "2026-11-14T15:56:37+08:00",
+            "updated_at": "2026-11-14T15:56:46+08:00",
+            "archived_at": "1970-01-01T08:00:00+08:00",
+            "permissions": {
+              "admin": true,
+              "push": true,
+              "pull": true
+            },
+            "has_code": true,
+            "has_issues": true,
+            "internal_tracker": {
+              "enable_time_tracker": true,
+              "allow_only_contributors_to_track_time": true,
+              "enable_issue_dependencies": true
+            },
+            "has_wiki": true,
+            "has_pull_requests": true,
+            "has_projects": true,
+            "projects_mode": "all",
+            "has_releases": true,
+            "has_packages": true,
+            "has_actions": false,
+            "ignore_whitespace_conflicts": false,
+            "allow_merge_commits": true,
+            "allow_rebase": true,
+            "allow_rebase_explicit": true,
+            "allow_squash_merge": true,
+            "allow_fast_forward_only_merge": true,
+            "allow_merge_update": true,
+            "allow_rebase_update": true,
+            "allow_manual_merge": false,
+            "autodetect_manual_merge": false,
+            "default_delete_branch_after_merge": false,
+            "default_merge_style": "merge",
+            "default_update_style": "merge",
+            "default_allow_maintainer_edit": true,
+            "avatar_url": "",
+            "internal": false,
+            "mirror_interval": "",
+            "object_format_name": "sha1",
+            "mirror_updated": "0001-01-01T00:00:00Z",
+            "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+            "topics": [],
+            "licenses": []
+          }
+        },
+        "merge_base": "2650a9671756891b6a0f2fb57510070a523cac55",
+        "due_date": null,
+        "created_at": "2026-11-14T15:56:46+08:00",
+        "updated_at": "2026-11-14T15:56:55+08:00",
+        "closed_at": null,
+        "pin_order": 0,
+        "content_version": 0
+      },
+      "total": null
+    },
+    "unbound": {
+      "status": 422,
+      "data": {
+        "message": "Reviewing team can't read repo [user_id: 2, repo_id: 1]",
+        "url": "http://127.0.0.1:4581/api/swagger"
+      },
+      "total": null
+    },
+    "missing": {
+      "status": 404,
+      "data": {
+        "message": "team doesn't exist: does-not-exist",
+        "url": "http://127.0.0.1:4581/api/swagger"
+      },
+      "total": null
+    },
+    "catalog": {
+      "status": 200,
+      "data": [
+        {
+          "id": 1,
+          "name": "Owners",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": true,
+          "permission": "owner",
+          "units": [
+            "repo.packages",
+            "repo.pulls",
+            "repo.projects",
+            "repo.actions",
+            "repo.code",
+            "repo.issues",
+            "repo.releases",
+            "repo.wiki",
+            "repo.ext_wiki",
+            "repo.ext_issues"
+          ],
+          "units_map": {
+            "repo.releases": "owner",
+            "repo.wiki": "owner",
+            "repo.ext_wiki": "read",
+            "repo.ext_issues": "read",
+            "repo.projects": "owner",
+            "repo.code": "owner",
+            "repo.issues": "owner",
+            "repo.pulls": "owner",
+            "repo.packages": "owner",
+            "repo.actions": "owner"
+          },
+          "can_create_org_repo": true,
+          "visibility": "limited"
+        },
+        {
+          "id": 5,
+          "name": "catalog-0",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 6,
+          "name": "catalog-1",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 15,
+          "name": "catalog-10",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 16,
+          "name": "catalog-11",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 17,
+          "name": "catalog-12",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 18,
+          "name": "catalog-13",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 19,
+          "name": "catalog-14",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 20,
+          "name": "catalog-15",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 21,
+          "name": "catalog-16",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 22,
+          "name": "catalog-17",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 23,
+          "name": "catalog-18",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 24,
+          "name": "catalog-19",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 7,
+          "name": "catalog-2",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 25,
+          "name": "catalog-20",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 8,
+          "name": "catalog-3",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 9,
+          "name": "catalog-4",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 10,
+          "name": "catalog-5",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 11,
+          "name": "catalog-6",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 12,
+          "name": "catalog-7",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 13,
+          "name": "catalog-8",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 14,
+          "name": "catalog-9",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 3,
+          "name": "reviewers",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.issues",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.issues": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 2,
+          "name": "writers",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.issues",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "write",
+            "repo.issues": "write",
+            "repo.pulls": "write"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        }
+      ],
+      "total": null
+    },
+    "catalogPage1": {
+      "status": 200,
+      "data": [
+        {
+          "id": 1,
+          "name": "Owners",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": true,
+          "permission": "owner",
+          "units": [
+            "repo.issues",
+            "repo.releases",
+            "repo.projects",
+            "repo.code",
+            "repo.pulls",
+            "repo.wiki",
+            "repo.ext_wiki",
+            "repo.ext_issues",
+            "repo.packages",
+            "repo.actions"
+          ],
+          "units_map": {
+            "repo.code": "owner",
+            "repo.releases": "owner",
+            "repo.wiki": "owner",
+            "repo.ext_wiki": "read",
+            "repo.ext_issues": "read",
+            "repo.projects": "owner",
+            "repo.actions": "owner",
+            "repo.issues": "owner",
+            "repo.pulls": "owner",
+            "repo.packages": "owner"
+          },
+          "can_create_org_repo": true,
+          "visibility": "limited"
+        },
+        {
+          "id": 5,
+          "name": "catalog-0",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 6,
+          "name": "catalog-1",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 15,
+          "name": "catalog-10",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.pulls",
+            "repo.code"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 16,
+          "name": "catalog-11",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 17,
+          "name": "catalog-12",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 18,
+          "name": "catalog-13",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 19,
+          "name": "catalog-14",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.pulls",
+            "repo.code"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 20,
+          "name": "catalog-15",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 21,
+          "name": "catalog-16",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 22,
+          "name": "catalog-17",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 23,
+          "name": "catalog-18",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.pulls",
+            "repo.code"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 24,
+          "name": "catalog-19",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 7,
+          "name": "catalog-2",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 25,
+          "name": "catalog-20",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 8,
+          "name": "catalog-3",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.pulls",
+            "repo.code"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 9,
+          "name": "catalog-4",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.pulls",
+            "repo.code"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 10,
+          "name": "catalog-5",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 11,
+          "name": "catalog-6",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 12,
+          "name": "catalog-7",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 13,
+          "name": "catalog-8",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 14,
+          "name": "catalog-9",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 3,
+          "name": "reviewers",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.issues",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read",
+            "repo.issues": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 2,
+          "name": "writers",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.issues",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "write",
+            "repo.issues": "write",
+            "repo.pulls": "write"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        }
+      ],
+      "total": null
+    },
+    "catalogPage2": {
+      "status": 200,
+      "data": [
+        {
+          "id": 1,
+          "name": "Owners",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": true,
+          "permission": "owner",
+          "units": [
+            "repo.releases",
+            "repo.ext_issues",
+            "repo.projects",
+            "repo.packages",
+            "repo.actions",
+            "repo.code",
+            "repo.issues",
+            "repo.pulls",
+            "repo.wiki",
+            "repo.ext_wiki"
+          ],
+          "units_map": {
+            "repo.releases": "owner",
+            "repo.wiki": "owner",
+            "repo.actions": "owner",
+            "repo.code": "owner",
+            "repo.issues": "owner",
+            "repo.pulls": "owner",
+            "repo.ext_wiki": "read",
+            "repo.ext_issues": "read",
+            "repo.projects": "owner",
+            "repo.packages": "owner"
+          },
+          "can_create_org_repo": true,
+          "visibility": "limited"
+        },
+        {
+          "id": 5,
+          "name": "catalog-0",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 6,
+          "name": "catalog-1",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 15,
+          "name": "catalog-10",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 16,
+          "name": "catalog-11",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 17,
+          "name": "catalog-12",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 18,
+          "name": "catalog-13",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 19,
+          "name": "catalog-14",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 20,
+          "name": "catalog-15",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 21,
+          "name": "catalog-16",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 22,
+          "name": "catalog-17",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 23,
+          "name": "catalog-18",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 24,
+          "name": "catalog-19",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.pulls",
+            "repo.code"
+          ],
+          "units_map": {
+            "repo.pulls": "read",
+            "repo.code": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 7,
+          "name": "catalog-2",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 25,
+          "name": "catalog-20",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 8,
+          "name": "catalog-3",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 9,
+          "name": "catalog-4",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 10,
+          "name": "catalog-5",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 11,
+          "name": "catalog-6",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 12,
+          "name": "catalog-7",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 13,
+          "name": "catalog-8",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 14,
+          "name": "catalog-9",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.pulls",
+            "repo.code"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 3,
+          "name": "reviewers",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.issues",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "read",
+            "repo.issues": "read",
+            "repo.pulls": "read"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        },
+        {
+          "id": 2,
+          "name": "writers",
+          "description": "",
+          "organization": null,
+          "includes_all_repositories": false,
+          "permission": "none",
+          "units": [
+            "repo.code",
+            "repo.issues",
+            "repo.pulls"
+          ],
+          "units_map": {
+            "repo.code": "write",
+            "repo.issues": "write",
+            "repo.pulls": "write"
+          },
+          "can_create_org_repo": false,
+          "visibility": "private"
+        }
+      ],
+      "total": null
+    },
+    "doubleAdd": [
+      {
+        "status": 201,
+        "data": [
+          {
+            "id": 3,
+            "user": null,
+            "team": {
+              "id": 3,
+              "name": "reviewers",
+              "description": "",
+              "organization": null,
+              "includes_all_repositories": false,
+              "permission": "none",
+              "units": [
+                "repo.code",
+                "repo.issues",
+                "repo.pulls"
+              ],
+              "units_map": {
+                "repo.code": "read",
+                "repo.issues": "read",
+                "repo.pulls": "read"
+              },
+              "can_create_org_repo": false,
+              "visibility": "private"
+            },
+            "state": "REQUEST_REVIEW",
+            "body": "",
+            "commit_id": "",
+            "stale": false,
+            "official": false,
+            "dismissed": false,
+            "comments_count": 0,
+            "submitted_at": "2026-11-14T15:56:57+08:00",
+            "updated_at": "2026-11-14T15:56:57+08:00",
+            "html_url": "",
+            "pull_request_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1"
+          }
+        ],
+        "total": null
+      },
+      {
+        "status": 201,
+        "data": [],
+        "total": null
+      }
+    ],
+    "doubleRemove": [
+      {
+        "status": 204,
+        "data": null,
+        "total": null
+      },
+      {
+        "status": 204,
+        "data": null,
+        "total": null
+      }
+    ],
+    "forkAdded": {
+      "status": 201,
+      "data": [
+        {
+          "id": 4,
+          "user": null,
+          "team": {
+            "id": 3,
+            "name": "reviewers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.code",
+              "repo.issues",
+              "repo.pulls"
+            ],
+            "units_map": {
+              "repo.issues": "read",
+              "repo.pulls": "read",
+              "repo.code": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          },
+          "state": "REQUEST_REVIEW",
+          "body": "",
+          "commit_id": "",
+          "stale": false,
+          "official": false,
+          "dismissed": false,
+          "comments_count": 0,
+          "submitted_at": "2026-11-14T15:56:57+08:00",
+          "updated_at": "2026-11-14T15:56:57+08:00",
+          "html_url": "",
+          "pull_request_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/2"
+        }
+      ],
+      "total": null
+    },
+    "forkRemoved": {
+      "status": 204,
+      "data": null,
+      "total": null
+    },
+    "sourceRevoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4581/api/swagger"
+      },
+      "total": null
+    },
+    "baseStillReadable": {
+      "status": 200,
+      "data": {
+        "id": 2,
+        "url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/2",
+        "number": 2,
+        "user": {
+          "id": 2,
+          "login": "sandbox-bob",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "sandbox-bob@example.invalid",
+          "avatar_url": "http://127.0.0.1:4581/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+          "html_url": "http://127.0.0.1:4581/sandbox-bob",
+          "language": "",
+          "is_admin": false,
+          "last_login": "0001-01-01T00:00:00Z",
+          "created": "2026-11-14T15:56:30+08:00",
+          "restricted": false,
+          "active": false,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-bob"
+        },
+        "title": "Synthetic cross-Fork team request",
+        "body": "PRIVATE-FORK",
+        "labels": [],
+        "milestone": null,
+        "assignee": null,
+        "assignees": [],
+        "requested_reviewers": [],
+        "requested_reviewers_teams": [],
+        "state": "open",
+        "draft": false,
+        "is_locked": false,
+        "comments": 0,
+        "review_comments": 0,
+        "additions": 1,
+        "deletions": 0,
+        "changed_files": 1,
+        "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/2",
+        "diff_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/2.diff",
+        "patch_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/2.patch",
+        "mergeable": true,
+        "merged": false,
+        "merged_at": null,
+        "merge_commit_sha": null,
+        "merged_by": null,
+        "allow_maintainer_edit": true,
+        "base": {
+          "label": "main",
+          "ref": "main",
+          "sha": "2650a9671756891b6a0f2fb57510070a523cac55",
+          "repo_id": 1,
+          "repo": {
+            "id": 1,
+            "owner": {
+              "id": 4,
+              "login": "reviewer-org",
+              "type": "Organization",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "Synthetic reviewer organization",
+              "email": "",
+              "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+              "html_url": "http://127.0.0.1:4581/reviewer-org",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T15:56:37+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "private",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "reviewer-org"
+            },
+            "name": "team-reviewers",
+            "full_name": "reviewer-org/team-reviewers",
+            "description": "",
+            "empty": false,
+            "private": true,
+            "fork": false,
+            "template": false,
+            "mirror": false,
+            "size": 29,
+            "language": "",
+            "languages_url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers/languages",
+            "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers",
+            "url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers",
+            "link": "",
+            "ssh_url": "Sunrise@127.0.0.1:reviewer-org/team-reviewers.git",
+            "clone_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers.git",
+            "original_url": "",
+            "website": "",
+            "stars_count": 0,
+            "forks_count": 1,
+            "watchers_count": 3,
+            "branch_count": 2,
+            "open_issues_count": 0,
+            "open_pr_counter": 2,
+            "release_counter": 0,
+            "default_branch": "main",
+            "archived": false,
+            "created_at": "2026-11-14T15:56:37+08:00",
+            "updated_at": "2026-11-14T15:56:46+08:00",
+            "archived_at": "1970-01-01T08:00:00+08:00",
+            "permissions": {
+              "admin": true,
+              "push": true,
+              "pull": true
+            },
+            "has_code": true,
+            "has_issues": true,
+            "internal_tracker": {
+              "enable_time_tracker": true,
+              "allow_only_contributors_to_track_time": true,
+              "enable_issue_dependencies": true
+            },
+            "has_wiki": true,
+            "has_pull_requests": true,
+            "has_projects": true,
+            "projects_mode": "all",
+            "has_releases": true,
+            "has_packages": true,
+            "has_actions": false,
+            "ignore_whitespace_conflicts": false,
+            "allow_merge_commits": true,
+            "allow_rebase": true,
+            "allow_rebase_explicit": true,
+            "allow_squash_merge": true,
+            "allow_fast_forward_only_merge": true,
+            "allow_merge_update": true,
+            "allow_rebase_update": true,
+            "allow_manual_merge": false,
+            "autodetect_manual_merge": false,
+            "default_delete_branch_after_merge": false,
+            "default_merge_style": "merge",
+            "default_update_style": "merge",
+            "default_allow_maintainer_edit": true,
+            "avatar_url": "",
+            "internal": false,
+            "mirror_interval": "",
+            "object_format_name": "sha1",
+            "mirror_updated": "0001-01-01T00:00:00Z",
+            "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+            "topics": [],
+            "licenses": []
+          }
+        },
+        "head": {
+          "label": "main",
+          "ref": "main",
+          "sha": "2107e7ff316051128a0d86a4d81dd4d8b4fd5775",
+          "repo_id": 2,
+          "repo": {
+            "id": 2,
+            "owner": {
+              "id": 2,
+              "login": "sandbox-bob",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "2+sandbox-bob@noreply.127.0.0.1",
+              "avatar_url": "http://127.0.0.1:4581/avatars/61478cc727831d2b98cf2ac8e4d8062f81d967dc18f9c2f87473eb17eae72ef8",
+              "html_url": "http://127.0.0.1:4581/sandbox-bob",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T15:56:30+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-bob"
+            },
+            "name": "team-reviewer-source",
+            "full_name": "sandbox-bob/team-reviewer-source",
+            "description": "",
+            "empty": false,
+            "private": true,
+            "fork": true,
+            "template": false,
+            "parent": {
+              "id": 1,
+              "owner": {
+                "id": 4,
+                "login": "reviewer-org",
+                "type": "Organization",
+                "login_name": "",
+                "source_id": 0,
+                "full_name": "Synthetic reviewer organization",
+                "email": "4+reviewer-org@noreply.127.0.0.1",
+                "avatar_url": "http://127.0.0.1:4581/avatars/6b67bf24e5b6a0773ef713f6bc504aec1d0dc270a56b5787ec5f6c9b6759a7c3",
+                "html_url": "http://127.0.0.1:4581/reviewer-org",
+                "language": "",
+                "is_admin": false,
+                "last_login": "0001-01-01T00:00:00Z",
+                "created": "2026-11-14T15:56:37+08:00",
+                "restricted": false,
+                "active": false,
+                "prohibit_login": false,
+                "location": "",
+                "website": "",
+                "description": "",
+                "visibility": "private",
+                "followers_count": 0,
+                "following_count": 0,
+                "starred_repos_count": 0,
+                "username": "reviewer-org"
+              },
+              "name": "team-reviewers",
+              "full_name": "reviewer-org/team-reviewers",
+              "description": "",
+              "empty": false,
+              "private": true,
+              "fork": false,
+              "template": false,
+              "mirror": false,
+              "size": 29,
+              "language": "",
+              "languages_url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers/languages",
+              "html_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers",
+              "url": "http://127.0.0.1:4581/api/v1/repos/reviewer-org/team-reviewers",
+              "link": "",
+              "ssh_url": "Sunrise@127.0.0.1:reviewer-org/team-reviewers.git",
+              "clone_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers.git",
+              "original_url": "",
+              "website": "",
+              "stars_count": 0,
+              "forks_count": 1,
+              "watchers_count": 3,
+              "branch_count": 2,
+              "open_issues_count": 0,
+              "open_pr_counter": 2,
+              "release_counter": 0,
+              "default_branch": "main",
+              "archived": false,
+              "created_at": "2026-11-14T15:56:37+08:00",
+              "updated_at": "2026-11-14T15:56:46+08:00",
+              "archived_at": "1970-01-01T08:00:00+08:00",
+              "permissions": {
+                "admin": false,
+                "push": false,
+                "pull": false
+              },
+              "has_code": true,
+              "has_issues": true,
+              "internal_tracker": {
+                "enable_time_tracker": true,
+                "allow_only_contributors_to_track_time": true,
+                "enable_issue_dependencies": true
+              },
+              "has_wiki": true,
+              "has_pull_requests": true,
+              "has_projects": true,
+              "projects_mode": "all",
+              "has_releases": true,
+              "has_packages": true,
+              "has_actions": false,
+              "ignore_whitespace_conflicts": false,
+              "allow_merge_commits": true,
+              "allow_rebase": true,
+              "allow_rebase_explicit": true,
+              "allow_squash_merge": true,
+              "allow_fast_forward_only_merge": true,
+              "allow_merge_update": true,
+              "allow_rebase_update": true,
+              "allow_manual_merge": false,
+              "autodetect_manual_merge": false,
+              "default_delete_branch_after_merge": false,
+              "default_merge_style": "merge",
+              "default_update_style": "merge",
+              "default_allow_maintainer_edit": true,
+              "avatar_url": "",
+              "internal": false,
+              "mirror_interval": "",
+              "object_format_name": "sha1",
+              "mirror_updated": "0001-01-01T00:00:00Z",
+              "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+              "topics": [],
+              "licenses": []
+            },
+            "mirror": false,
+            "size": 29,
+            "language": "",
+            "languages_url": "http://127.0.0.1:4581/api/v1/repos/sandbox-bob/team-reviewer-source/languages",
+            "html_url": "http://127.0.0.1:4581/sandbox-bob/team-reviewer-source",
+            "url": "http://127.0.0.1:4581/api/v1/repos/sandbox-bob/team-reviewer-source",
+            "link": "",
+            "ssh_url": "Sunrise@127.0.0.1:sandbox-bob/team-reviewer-source.git",
+            "clone_url": "http://127.0.0.1:4581/sandbox-bob/team-reviewer-source.git",
+            "original_url": "",
+            "website": "",
+            "stars_count": 0,
+            "forks_count": 0,
+            "watchers_count": 1,
+            "branch_count": 2,
+            "open_issues_count": 0,
+            "open_pr_counter": 0,
+            "release_counter": 0,
+            "default_branch": "main",
+            "archived": false,
+            "created_at": "2026-11-14T15:56:47+08:00",
+            "updated_at": "2026-11-14T15:56:52+08:00",
+            "archived_at": "1970-01-01T08:00:00+08:00",
+            "permissions": {
+              "admin": false,
+              "push": false,
+              "pull": false
+            },
+            "has_code": true,
+            "has_issues": false,
+            "has_wiki": false,
+            "has_pull_requests": true,
+            "has_projects": false,
+            "projects_mode": "all",
+            "has_releases": false,
+            "has_packages": false,
+            "has_actions": false,
+            "ignore_whitespace_conflicts": false,
+            "allow_merge_commits": true,
+            "allow_rebase": true,
+            "allow_rebase_explicit": true,
+            "allow_squash_merge": true,
+            "allow_fast_forward_only_merge": true,
+            "allow_merge_update": true,
+            "allow_rebase_update": true,
+            "allow_manual_merge": false,
+            "autodetect_manual_merge": false,
+            "default_delete_branch_after_merge": false,
+            "default_merge_style": "merge",
+            "default_update_style": "merge",
+            "default_allow_maintainer_edit": true,
+            "avatar_url": "",
+            "internal": false,
+            "mirror_interval": "",
+            "object_format_name": "sha1",
+            "mirror_updated": "0001-01-01T00:00:00Z",
+            "mirror_last_sync_at": "0001-01-01T00:00:00Z",
+            "topics": [],
+            "licenses": []
+          }
+        },
+        "merge_base": "2650a9671756891b6a0f2fb57510070a523cac55",
+        "due_date": null,
+        "created_at": "2026-11-14T15:56:52+08:00",
+        "updated_at": "2026-11-14T15:56:57+08:00",
+        "closed_at": null,
+        "pin_order": 0,
+        "content_version": 0
+      },
+      "total": null
+    },
+    "archived": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4581/api/swagger"
+      },
+      "total": null
+    },
+    "unitDisabled": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4581/api/swagger"
+      },
+      "total": null
+    },
+    "closed": {
+      "status": 201,
+      "data": [
+        {
+          "id": 5,
+          "user": null,
+          "team": {
+            "id": 3,
+            "name": "reviewers",
+            "description": "",
+            "organization": null,
+            "includes_all_repositories": false,
+            "permission": "none",
+            "units": [
+              "repo.issues",
+              "repo.pulls",
+              "repo.code"
+            ],
+            "units_map": {
+              "repo.pulls": "read",
+              "repo.code": "read",
+              "repo.issues": "read"
+            },
+            "can_create_org_repo": false,
+            "visibility": "private"
+          },
+          "state": "REQUEST_REVIEW",
+          "body": "",
+          "commit_id": "",
+          "stale": false,
+          "official": false,
+          "dismissed": false,
+          "comments_count": 0,
+          "submitted_at": "2026-11-14T15:56:59+08:00",
+          "updated_at": "2026-11-14T15:56:59+08:00",
+          "html_url": "",
+          "pull_request_url": "http://127.0.0.1:4581/reviewer-org/team-reviewers/pulls/1"
+        }
+      ],
+      "total": null
+    },
+    "revoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4581/api/swagger"
+      },
+      "total": null
+    },
+    "refsPreserved": true,
+    "fixtureOnlyOrganizationWrite": true
+  },
+  "scope": "NATIVE_ONLY"
+}

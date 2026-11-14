@@ -1,0 +1,22 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_REVIEWER_MANAGEMENT","message":"代码服务未返回完整有效的审核人资料。"}}
+
+502 !== 200
+
+    at get (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:37:227)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:44:26)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:26:81)
+    at async verifyTeamReviewerPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:41:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:196:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 502,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

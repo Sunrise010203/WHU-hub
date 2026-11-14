@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Mixed reviewer management real OAuth: 6 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "TEAM_REVIEWER_REAL_OAUTH_API_ONLY"
+}
