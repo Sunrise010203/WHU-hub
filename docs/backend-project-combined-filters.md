@@ -1,5 +1,7 @@
 # Projects内建与自定义字段统一布尔查询
 
+> 2026-11-15后续：[完整成员模式](backend-project-membership.md)与[回执](evidence/2026-11-15-project-membership.md)。显式完整成员view及保存查询同样支持mixed树；条件不能隐藏无列成员容量/坏数据或必需讨论单元。真实原生无列状态本批未构造、该分支仅单测；未分配放置写与专门验收仍缺。下方旧placed范围为当时基础行为，不能据此回退新显式完整模式。
+
 F09后端统一混合表达式；不是完整Projects、新UI或全B。[计划](plans/2026-11-15-project-combined-filters.md)、[验收回执](evidence/2026-11-15-project-combined-filters.md)。原生Project/卡片与当前权限继续取Gitea，自定义字段/值继续取专用字段SQLite；本批不另建库、缓存卡片或复制原生业务数据。仅本地提交，不push/合main/部署/启用。
 
 ## 开关与API

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project membership native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_MEMBERSHIP_NATIVE_ONLY"
+}

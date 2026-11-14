@@ -1,5 +1,7 @@
 # Projects个人与仓库共享保存视图
 
+> 2026-11-15后续：[完整成员模式](backend-project-membership.md)与[回执](evidence/2026-11-15-project-membership.md)。保存定义可持久化includeUnassigned/placement；membership关闭定义仍可读，apply503 PROJECT_MEMBERSHIP_DISABLED，不丢范围。真实原生无列状态本批未构造、该分支仅单测；未分配放置写与专门验收仍缺。下方旧placed范围为当时基础行为，不能据此回退新显式完整模式。
+
 > 2026-11-15后续：[统一混合表达式](backend-project-combined-filters.md)已独立默认关闭交付combinedWhere，内建与字段叶可同树任意AND/OR/NOT并保存实时apply；关闭时定义可读/apply明确503。旧条件仍与整树AND，本页下方“混合任意OR尚缺”为此前时点事实，见[新回执](evidence/2026-11-15-project-combined-filters.md)。
 
 > 2026-11-15后续：[自定义字段与卡片值](backend-project-custom-fields.md)已联通保存查询：字段开关启用时规范存储customWhere/customSort并实时apply；关闭时已有定义仍可读，含自定义条件的apply明确503，不忽略条件。此后续不改本页历史保存视图验收事实，见[新回执](evidence/2026-11-15-project-custom-fields.md)。

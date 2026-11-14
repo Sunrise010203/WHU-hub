@@ -1,0 +1,38 @@
+✔ membership default off strict flag and dependencies do not change legacy reads (396.8916ms)
+✔ full native membership adds real unassigned Issue PR without fabricating a column or changing old scope (62.3195ms)
+✔ explicit placement selectors and native conditions AND over complete members (68.4897ms)
+✔ complete membership always requires has_issues even when target Project lacks that kind (23.3553ms)
+✔ complete membership always requires has_pull_requests even when target Project lacks that kind (12.5528ms)
+✔ no-column Project still returns native membership rather than empty placed view (18.1101ms)
+✔ empty complete member directory is explicit while unrelated rows are not returned (18.0889ms)
+✔ full directory rejects malformed absent even nonmatching native rows (13.5477ms)
+✔ full directory rejects malformed duplicate even nonmatching native rows (19.0472ms)
+✔ full directory rejects malformed foreign even nonmatching native rows (13.0277ms)
+✔ full directory rejects malformed kind even nonmatching native rows (18.9767ms)
+✔ full directory rejects malformed rowDuplicate even nonmatching native rows (13.5194ms)
+✔ full directory rejects malformed rowForeign even nonmatching native rows (12.9105ms)
+✔ placed card without corresponding native Project membership rejects whole view (24.3149ms)
+✔ two complete observations detect late membership change (19.13ms)
+✔ two complete observations detect late metadata change (24.7413ms)
+✔ two complete observations detect late directory change (24.1234ms)
+✔ target alias membership or metadata cannot disagree with full repository list (20.7456ms)
+✔ final revoke denies zero matching full members (17.0219ms)
+✔ final logout denies zero matching full members (21.7949ms)
+✔ final issue denies zero matching full members (16.3861ms)
+✔ final pull denies zero matching full members (20.8048ms)
+✔ field values bind true Project members and survive moving between unassigned and placed without leaving Project (91.6281ms)
+✔ saved full membership query persists across restart and refuses flag-off apply without dropping scope (72.0414ms)
+✔ unassigned rows contribute to entire256KiB view budget before a placed-only filter (44.9015ms)
+✔ complete member capacity rejects101 target members without truncating to placed cards (16.5963ms)
+✔ repository scan counts all nonmembers and requires real empty page through1000 rows (86.2225ms)
+✔ short pages do not terminate complete directory scan early (29.1644ms)
+✔ missing Project refuses before whole repository discussion enumeration (20.5779ms)
+✔ Project changes while final directory scan runs cannot return old Project metadata (15.8889ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2234.6125

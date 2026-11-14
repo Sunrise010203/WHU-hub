@@ -1,6 +1,6 @@
 # Projects完整成员读取与无列成员投影
 
-F09后端完整有界Project成员视图、字段值与保存查询联通；不是新UI、无列成员放置写入、完整Projects或全B。[计划](plans/2026-11-15-project-membership.md)。仅本地提交，不push/合main/部署/启用；学校SSO排除。
+F09后端完整有界Project成员视图、字段值与保存查询联通；不是新UI、无列成员放置写入、完整Projects或全B。[计划](plans/2026-11-15-project-membership.md)、[交付回执](evidence/2026-11-15-project-membership.md)。仅本地提交，不push/合main/部署/启用；学校SSO排除。
 
 ## 原生事实和数据权威
 
@@ -8,7 +8,7 @@ Gitea28.2.0仓库Issue/PR目录`/issues?type=all&state=all`提供真实`projects
 
 关闭PR单元时，原生仓库讨论目录仍200但省略PR；因此完整成员模式必须要求Issue及PR单元均明确开启，即使当前Project没有该类卡片。旧placed-cards模式按既有实际类型单元校验，不因本批静默扩大读取。
 
-成员/列关系唯一来源仍是Gitea，不建成员数据库、不猜测列0/默认列、不把保存视图或字段库当成员授权。字段值仍仅存专用字段SQLite，保存查询库仅存定义；没有新增库、scope、产品原生写、目录或执行能力。
+成员/列关系唯一来源仍是Gitea，不建成员数据库、不猜测列0/默认列、不把保存视图或字段库当成员授权。字段值仍仅存专用字段SQLite，保存查询库仅存定义；没有新增库、scope、产品原生写或代码执行能力。
 
 ## 开关与查询
 

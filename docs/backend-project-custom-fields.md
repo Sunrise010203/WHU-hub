@@ -1,5 +1,7 @@
 # Projects类型化自定义字段、卡片值和实时视图
 
+> 2026-11-15后续：[完整成员模式](backend-project-membership.md)与[回执](evidence/2026-11-15-project-membership.md)。同时开启membership与fields后，cell GET/POST按完整原生成员授权并验证完整候选投影；无参数view仍placed。真实原生无列状态本批未构造、该分支仅单测；未分配放置写与专门验收仍缺。下方旧placed范围为当时基础行为，不能据此回退新显式完整模式。
+
 > 2026-11-15后续：[统一混合表达式](backend-project-combined-filters.md)已独立默认关闭交付combinedWhere，内建与字段叶可同树任意AND/OR/NOT并保存实时apply；关闭时定义可读/apply明确503。旧条件仍与整树AND，本页下方“混合任意OR尚缺”为此前时点事实，见[新回执](evidence/2026-11-15-project-combined-filters.md)。
 
 F09后端字段数据闭环，不是完整Projects/新表格UI/全B。[计划](plans/2026-11-15-project-custom-fields.md)、[验收回执](evidence/2026-11-15-project-custom-fields.md)；新能力默认关闭，只本地开发与隔离验收，不推送/合main/部署/生产启用。

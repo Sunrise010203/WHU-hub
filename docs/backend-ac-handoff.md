@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-15最新：[Project完整原生成员读取与字段/保存查询联通](backend-project-membership.md)新增1限定能力，累计71子项（不是71完整包或全B）。独立默认关闭依赖view/read，显式includeUnassigned=true返回project-members覆盖及可空columnId，placement与既有混合条件AND；无参数仍placed。两轮全仓Issue/PR目录及目标alias夹双轮看板，前后Project/全部单元/固定及刷新actor-token-grant终检；完整模式始终要求Issue及PR单元，防止原生200省略PR。字段按真实完整成员授权、同Issue跨Project值隔离/移出休眠，保存定义flag-off可读但apply503不丢范围。45新专项、1925服务/521 Projects与列专项、类型构建、冻结native4/真实OAuth7、旧fields9/mixed7/saved7与工作台4通过，[回执](evidence/2026-11-15-project-membership.md)保留首探测404中止与容量fixture错误预期。706源码/2608历史证据逐字保全；22成员/23仓库行118固定GET，最坏752另授权，无整体deadline/容量签收。无新库/scope/UI或产品原生写；本轮原生添加关系自动入默认列，真实无列状态未构造，该分支仅单元fixture验证，未分配放置/解绑写仍缺。迭代/路线图/自动化、字段多选/公式/必填/默认值、删除/排序NO_GO/批量/跨仓、其它F域与A/C非作者/生产仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；下方保留历史时点。
+
+## 2026-11-15 完整Project成员（待非作者签收）
+
+- **A：** [契约](backend-project-membership.md)；显式includeUnassigned=true返回project-members、columnId可null，不伪造列0；placement与旧条件AND，无参数仍placed。字段cell在两flag开启时按完整成员，保存定义flag-off可读但apply503。新控件/null列/范围及409未知体验尚未实现，旧工作台通过不替代签收。
+- **C：** 默认false依赖view/read；两讨论单元始终必须开启。1000仓库行/100成员/真实空页，22成员实测118、最坏752固定资源GET另授权；无整体deadline/容量签收，不直接开启生产。无新库，沿字段/保存库私有路径/同恢复点备份、同源重装与更名转移隔离限制。
+- **B：** [回执](evidence/2026-11-15-project-membership.md)；45新专项、1925服务/521 Projects、真实OAuth7组及兼容回归通过。真实membership变更/休眠/跨Project隔离、最终两单元/撤权与提交后409未知均独立验证。none模板原生添加自动置列，本批没有真实无列fixture；无列分支仅单测，不把旧placement/detachment放宽或无列写算完成。其它F域继续，不代签/推送/向其它聊天派任务。
+
 > 2026-11-15最新：[Projects内建/自定义字段统一布尔查询](backend-project-combined-filters.md)新增1限定能力，累计70子项（不是70完整包或全B）。独立默认关闭并依赖custom fields及logic/view/read；combinedWhere在同一树任意混合原生/四类型字段all/any/not，旧条件与整树AND、排序不变。整树4096字节/深度6/50节点共享预算，先完整schema/原生/未筛投影验证再匹配；保存查询实时联通，关闭flag存量定义可读、apply明确503不丢条件。53新专项、1880服务/476 Projects与列专项、类型构建、冻结真实OAuth7、旧fields9/saved7/logic7和工作台4通过，[回执](evidence/2026-11-15-project-combined-filters.md)保留初始18项2绿16红。701源码/2562历史证据逐字保全；无新库/scope/UI或产品原生写，22卡仍66固定GET另授权，无原子/整体deadline/容量签收。未分配成员/迭代/路线图/自动化、字段多选/公式/必填/默认值、删除/卡片排序NO_GO/批量/跨仓和其它F域仍缺；A/C非作者/生产未签收。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
 
 > 2026-11-15最新：[Projects四类型自定义字段与实时卡片值](backend-project-custom-fields.md)新增1限定能力，累计69子项（不是69完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用SQLite保存新增字段及实际自定义值，原生仍是仓库/Project/卡片成员与当前权限唯一来源。text/number/date/single_select、稳定UUID、schema/cell同文档SQL CAS、归档恢复/选项生命周期、移出卡片值休眠、实时筛选排序及保存视图联通。95新专项、1827服务/423 Projects与列专项、类型构建、冻结native3/真实OAuth9、旧saved7/logic7/view7和工作台4通过；[回执](evidence/2026-11-15-project-custom-fields.md)保留初始失败。696源码/2507历史证据逐字保全；新产品原生零写，无新UI。原生与字段库/权限/审计非分布式事务，写后409未知不重试；同源重装/迁移/备份/容量及A/C非作者/生产未签收。内建与自定义任意混合OR、未分配成员/迭代/路线图/自动化、删除/卡片排序NO_GO/批量/跨仓及其它F域仍缺。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
