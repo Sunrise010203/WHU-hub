@@ -1,4 +1,5 @@
 import { commentSearchQuery, searchComments } from './comment-search';
+import { codeSearchQuery, searchCode } from './code-search';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
@@ -7,6 +8,15 @@ import { metadataFlag, type MetadataAccess } from './issue-metadata';
 import { issueSearchQuery, searchInvalid, searchIssues, searchPulls } from './issue-search';
 
 export function issueSearchRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess> }) {
+  const codeEnabled = metadataFlag(options.env, 'WEB_CODE_SEARCH_ENABLED');
+  app.get('/api/portal/v1/search/code', async r => {
+    await options.current(r);
+    if (!codeEnabled) throw new PortalError(503, 'CODE_SEARCH_DISABLED', '当前环境未开放固定提交代码检索。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_CODE_SEARCH', '演示环境不模拟真实跨仓代码检索。');
+    const query = codeSearchQuery(r.query);
+    if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw searchInvalid();
+    return searchCode(adapter, query, () => options.current(r), id => options.access(r, id));
+  });
   const commentsEnabled = metadataFlag(options.env, 'WEB_COMMENT_SEARCH_ENABLED');
   app.get('/api/portal/v1/search/comments', async r => {
     await options.current(r);
