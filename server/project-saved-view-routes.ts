@@ -32,7 +32,7 @@ export function projectSavedViewRoutes(app: FastifyInstance, adapter: GiteaAdapt
       const q = metadataInput(request.query, action === 'list' ? ['page', 'archived'] : []), page = q.page === undefined ? 1 : metadataId(q.page);
       if (page > 10000 || q.archived !== undefined && q.archived !== 'true' && q.archived !== 'false') throw savedViewInvalid();
       if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw savedViewInvalid();
-      const input = action === 'create' || action === 'update' ? savedViewBody(request.body, action === 'create', !!options.customView, options.env.WEB_PROJECTS_COMBINED_FILTERS_ENABLED === 'true') : undefined;
+      const input = action === 'create' || action === 'update' ? savedViewBody(request.body, action === 'create', !!options.customView, options.env.WEB_PROJECTS_COMBINED_FILTERS_ENABLED === 'true', options.env.WEB_PROJECTS_MEMBERSHIP_ENABLED === 'true') : undefined;
       const revision = action === 'archive' || action === 'restore' ? savedViewRevision(metadataInput(request.body, ['revision']).revision) : input?.revision;
       const access = async () => {
         if (projectsActor(identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。');
@@ -59,6 +59,7 @@ export function projectSavedViewRoutes(app: FastifyInstance, adapter: GiteaAdapt
         else if (action === 'get') result = before;
         else if (action === 'apply') {
           if (before!.archived) throw savedViewConflict();
+          if (before!.filters.includeUnassigned && options.env.WEB_PROJECTS_MEMBERSHIP_ENABLED !== 'true') throw new PortalError(503, 'PROJECT_MEMBERSHIP_DISABLED', '保存查询需要当前环境开放Projects完整成员读取。');
           if (!options.customView && (before!.filters.customWhere || before!.filters.customSort || before!.filters.combinedWhere)) throw new PortalError(503, 'PROJECT_CUSTOM_FIELDS_DISABLED', '保存查询需要当前环境开放Projects自定义字段。');
           if (before!.filters.combinedWhere && options.env.WEB_PROJECTS_COMBINED_FILTERS_ENABLED !== 'true') throw new PortalError(503, 'PROJECT_COMBINED_FILTERS_DISABLED', '保存查询需要当前环境开放Projects混合字段查询。');
           const view = await (options.customView ?? projectView)(c, projectId, before!.filters);

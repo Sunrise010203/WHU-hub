@@ -14,6 +14,7 @@ import { attachProjectFields } from './project-field-projection';
 export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const enabled = metadataFlag(options.env, 'WEB_PROJECTS_CUSTOM_FIELDS_ENABLED');
   const combined = metadataFlag(options.env, 'WEB_PROJECTS_COMBINED_FILTERS_ENABLED');
+  const membership = metadataFlag(options.env, 'WEB_PROJECTS_MEMBERSHIP_ENABLED');
   if (combined && !enabled) throw Error('WEB_PROJECTS_COMBINED_FILTERS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
   if (enabled && ['WEB_PROJECTS_VIEW_LOGIC_ENABLED', 'WEB_PROJECTS_VIEW_ENABLED', 'WEB_PROJECTS_READ_ENABLED'].some(key => options.env[key] !== 'true')) throw Error('WEB_PROJECTS_CUSTOM_FIELDS_ENABLED requires WEB_PROJECTS_VIEW_LOGIC_ENABLED=true and VIEW/READ=true');
   let store: ProjectCustomFields | undefined;
@@ -23,7 +24,7 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
     if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
     store = new ProjectCustomFields(file, adapter.config.giteaUrl); app.addHook('onClose', async () => store?.close());
   }
-  const reader = store ? projectCustomView(store, combined) : undefined;
+  const reader = store ? projectCustomView(store, combined, membership) : undefined;
   for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values'] as const) {
     const write = !['schema', 'card'].includes(action), cell = action === 'card' || action === 'values', field = ['update', 'archive', 'restore'].includes(action);
     app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' : field ? '/:fieldId/' + action : ''), bodyLimit: 32 * 1024, handler: async request => {
@@ -47,11 +48,11 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
       let committed = false;
       try {
         if (cell) {
-          const before = await (write ? projectView : reader)(c, projectId, projectViewQuery({})), card = before.cards.find(row => row.number === number); if (!card) throw missing();
+          const before = await (write ? projectView : reader)(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), card = before.cards.find(row => row.number === number); if (!card) throw missing();
           if (!write) return { revision: before.customFields!.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: card.customValues! };
           const next = store.values(scope, input!.revision, { id: card.id, number: card.number, kind: card.kind }, input!.values!, state => { const candidate = structuredClone(before); attachProjectFields(candidate, state); projectViewBudget(candidate); }); committed = true;
           options.audit('projects.custom-field.values', repoId, identity.user.id, JSON.stringify({ projectId, number, revision: next.revision, fieldIds: Object.keys(input!.values!) }));
-          const after = await reader(c, projectId, projectViewQuery({})), current = after.cards.find(row => row.id === card.id && row.number === card.number && row.kind === card.kind);
+          const after = await reader(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), current = after.cards.find(row => row.id === card.id && row.number === card.number && row.kind === card.kind);
           if (!current || after.customFields!.revision !== next.revision) throw projectFieldChanged();
           return { revision: next.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: current.customValues! };
         }

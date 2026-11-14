@@ -20,3 +20,14 @@
 - 不承诺原生CAS/原子撤权/整体deadline/生产容量。若扩展字段值写，保留SQLite候选预算提交前检查、写后未知409及无重试/补偿；原生关系不写本地缓存。
 - 失败测试→最小实现→专项/类型→真实OAuth→源码冻结→全服务/Projects/类型构建/原生基线/新OAuth/旧fields及mixed/saved必要回归/工作台4。保留初始失败，源码/历史SHA、-text/SHA256SUMS/raw Git index/链接/凭据模式核验；只清理本批实例。
 - 完成本批实证才计70→71一个限定能力，不按接口/测试/探测计数；不把完整F09、其它F域/非作者/生产缺口缩成只待A/C，长期目标保持active。
+
+## 门禁实证后的产品契约（2026-11-15）
+
+隔离native首轮已证实目录projects关系真实，但把列0当有效接口导致404并中止，保留原失败。修正为记录不支持后第二轮4组完成：columns/0为404、move column_id0为422；none模板添加Issue项目关系会自动创建默认列，未生成真实无列成员。完整仓库目录能枚举同仓Project成员，但关闭PR后200目录隐藏PR。因此不走列0、不伪造真实未分配fixture或声称已交付原生“移到未分配”写操作。
+
+- `WEB_PROJECTS_MEMBERSHIP_ENABLED=false`，依赖VIEW/READ。既有view仅显式`includeUnassigned=true`切到完整成员模式；`false`规范省略，非法值400。不开flag拒参数，旧无参数继续placed-cards。完整模式coverage.scope=project-members，cards.columnId可为null，未分配成员附于原生列卡片之后，顺序为完整原生讨论目录顺序；不伪造列ID。
+- 既有布尔条件/排序/元数据都作用于完整成员，新增`placement=placed|unassigned`仅完整模式可用且与其它条件AND；无placement即全部。保存定义规范持久化includeUnassigned/placement，flag关闭定义可读/apply明确503；不改SQLite schema。
+- 完整模式强制两个讨论单元都明确开启（即使目标Project恰好没有该类卡片），防止原生目录悄悄漏成员。固定实际actor/token/精确grant/仓库scope，并独立刷新；完整原生目录含非成员最多1000行、空页终止/每页20，目标Project成员最多100。所有行验证同仓身份/明确kind及projects关系封套；最多100嵌入Project、同仓repository类型与唯一ID，不返回其它Project细节。
+- 两轮完整仓库目录＋每个目标成员alias，夹住原既有双轮列看板观察；身份/成员/友好元数据全部指纹比较，全部列卡片必须在真实成员目录且投影一致，否则409。无列的成员来自真实projects数组而不是猜测，返columnId:null。固定读取最坏752（原board448＋目录102＋目标alias200＋前后Project2），另频繁授权；明确无整体deadline/容量签收。
+- 字段flag开且membership开时，字段cell GET/POST验证完整成员；旧无参数view仍placed，不自动扩范围。SQL候选完整成员投影256KiB预验/超限修复和写后完整终检/409未知保持。不新增原生关系写或松绑旧placement/detachment限制；把无列成员放入列的管理仍后续，不计为已完成。
+- 双轮扫描/未分配分支必须有单测（包括只在projects数组中存在而任何列都没有的行），真实OAuth必须独立比较原生完整目录/列关系、两Project隔离、保存查询/值实时性、单位关闭/撤权/字段改版及flag-off。真实原生无列状态本轮未构造，明确记录此验证边界，不把mock分支称真实OAuth未分配写入验收。
