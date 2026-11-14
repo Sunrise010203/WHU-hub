@@ -7,12 +7,15 @@ import { issueTemplates } from './issue-templates';
 import { issueForms, previewIssueForm } from './issue-forms';
 import { submitIssueForm } from './issue-form-submit';
 import { markdownIssueTemplates, previewMarkdownIssueTemplate, submitMarkdownIssueTemplate } from './markdown-issue-apply';
+import { previewTemplateMetadata, submitTemplateMetadata } from './template-metadata';
 
 export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const enabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATES_ENABLED');
   const formsEnabled = metadataFlag(options.env, 'WEB_ISSUE_FORMS_ENABLED');
   const submitEnabled = metadataFlag(options.env, 'WEB_ISSUE_FORM_SUBMIT_ENABLED');
   const markdownEnabled = metadataFlag(options.env, 'WEB_ISSUE_MARKDOWN_APPLY_ENABLED');
+  const metadataEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_METADATA_ENABLED');
+  if (metadataEnabled && (!enabled || !submitEnabled && !markdownEnabled)) throw new Error('WEB_ISSUE_TEMPLATE_METADATA_ENABLED requires templates and form submission or Markdown application');
   if (markdownEnabled && !enabled) throw new Error('WEB_ISSUE_MARKDOWN_APPLY_ENABLED requires WEB_ISSUE_TEMPLATES_ENABLED=true');
   if (submitEnabled && !formsEnabled) throw new Error('WEB_ISSUE_FORM_SUBMIT_ENABLED requires WEB_ISSUE_FORMS_ENABLED=true');
   if (formsEnabled && !enabled) throw new Error('WEB_ISSUE_FORMS_ENABLED requires WEB_ISSUE_TEMPLATES_ENABLED=true');
@@ -47,4 +50,14 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
   app.get('/api/portal/v1/repos/:id/issue-markdown-templates', async r => markdownIssueTemplates(await markdownContext(r, true)));
   app.post('/api/portal/v1/repos/:id/issue-markdown-templates/preview', { bodyLimit: 131072 }, async r => previewMarkdownIssueTemplate(await markdownContext(r, false), r.body));
   app.post('/api/portal/v1/repos/:id/issue-markdown-templates/submit', { bodyLimit: 131072 }, async (r, reply) => reply.code(201).send(await submitMarkdownIssueTemplate(await markdownContext(r, false, true), r.body)));
+  for (const action of ['preview', 'submit'] as const) app.post('/api/portal/v1/repos/:id/issue-template-metadata/' + action, { bodyLimit: 131072 }, async (r, reply) => {
+    await options.current(r);
+    if (!metadataEnabled) throw new PortalError(503, 'ISSUE_TEMPLATE_METADATA_DISABLED', '当前环境未开放模板元数据应用。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_TEMPLATE_METADATA', '演示环境不模拟真实模板元数据应用。');
+    metadataInput(r.query, []); const v = metadataInput(r.body, ['format', 'fileName', 'templateRevision', 'title', 'body', 'answers', ...(action === 'submit' ? ['expectedRevision', 'confirm', 'nonAtomic'] : [])]);
+    if (v.format !== 'form' && v.format !== 'markdown') throw metadataInvalid();
+    if (v.format === 'form' ? !submitEnabled : !markdownEnabled) throw new PortalError(503, 'ISSUE_TEMPLATE_METADATA_DISABLED', '当前环境未开放此模板格式提交。');
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), options.audit, true);
+    return action === 'submit' ? reply.code(201).send(await submitTemplateMetadata(c, r.body)) : previewTemplateMetadata(c, r.body);
+  });
 }
