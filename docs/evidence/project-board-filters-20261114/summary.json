@@ -1,0 +1,80 @@
+{
+  "baseline": "5038d72",
+  "testedSourceCommit": "3ca2e1d2ea015fdeb400a293a9e03165e3d0ce42",
+  "branch": "codex/b-project-board-filters-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 631,
+  "sourceUnchanged": true,
+  "historyFiles": 1882,
+  "historyUnchanged": true,
+  "newTests": 16,
+  "specialized": 109,
+  "service": 1336,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794646490688",
+      "report": "project-board-filter-native",
+      "groups": 0,
+      "completed": false
+    },
+    {
+      "name": "native-2",
+      "instance": "1794646569983",
+      "report": "project-board-filter-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794646608149",
+      "report": "project-board-filter-portal",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794646847554",
+      "report": "project-board-filter-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "1794646872078",
+      "report": "project-board-filter-portal",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-read",
+      "instance": "1794646923022",
+      "report": "projects-read-portal",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "legacy-placement",
+      "instance": "1794646962004",
+      "report": "project-card-placement-portal",
+      "groups": 4,
+      "completed": true
+    }
+  ],
+  "newFilterProductWrites": 0,
+  "newFilterProductAuditRows": 0,
+  "legacyPlacementIncludesExistingWrites": true,
+  "newCapabilities": 1,
+  "capabilityCount": 59,
+  "newScopes": false,
+  "newUi": false,
+  "safeReview": "NO_GO",
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

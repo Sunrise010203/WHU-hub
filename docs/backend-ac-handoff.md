@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 当前Project看板筛选补充（待签收）
+
+- **A：** [契约](backend-project-board-filters.md)，新GET/HEAD `/repos/:id/projects/:projectId/filter`，kind/state/q/columnId/sort；AND、标题字面子串、仅列内展示排序，相同key全局id升序。返回原board加规范filters/placed-cards coverage，保留所有空列；total不是全站或Project成员总账。旧路径仍拒query、形状不变。409不是空匹配，失败/退出/身份切换清私有结果，禁止自行放宽条件或执行标题内容。新筛选UI未开发/验收。
+- **C：** `WEB_PROJECTS_FILTER_ENABLED=false`依赖read，原四scope，不启写；普通read/归档可读，全部原卡片类型单元及固定/独立刷新凭据当前复核。零命中照样完整读取，最多448固定资源GET另多次身份仓库核验，无整体deadline/并发速率/容量保证，不自动轮询；非原子/ABA仍在。原生忽略筛选query及关闭PR单元200不能作授权或空集证明。
+- **B：** [回执](evidence/2026-11-14-project-board-filters.md)保留失败/109专项/1336服务/构建/冻结native3/新OAuth5/旧read4和placement4/工作台4；631源码/1882历史证据SHA核验，真实末段撤权拒绝、新filter产品零写且refs保持（旧放置兼容另有4次既有写）。新增1累计59限定子项，元数据筛选/保存视图/字段/迭代/路线图/自动化/跨仓/删除及全B仍缺，不自签/发布；学校SSO排除，仅本地提交。
+
 ## 2026-11-14 里程碑现有入口守卫与草稿核验补充（待签收）
 
 - **A：** 既有[里程碑生命周期](backend-issue-milestone-lifecycle.md)路径、输出、日历dueDate/null、删除confirmDetach和旧state-only均不变。管理路径关闭Issue单元422/缺失畸形502；凭据变化401/不支持grant403、坏JSON bytes502，写后仍统一未知503，只读核对、不重试回滚。无新UI验收；失败/退出清私密旧状态。

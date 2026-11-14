@@ -1,0 +1,8 @@
+{
+  "completed": false,
+  "checks": [],
+  "observations": {},
+  "realOAuth": false,
+  "scope": "NATIVE_ONLY",
+  "newNativeEndpoints": false
+}

@@ -1,0 +1,24 @@
+✔ board filter independent default-off strict boolean and read dependency; anonymous and demo stay denied (365.5189ms)
+✔ complete board filtered in portal with normalized conditions explicit coverage and all empty columns retained (24.1506ms)
+✔ no filters and all flags preserve native order and old board shape stays exactly unchanged (44.5706ms)
+✔ kind state and title literal Unicode conditions compose with AND; no regex or body interpretation (52.8788ms)
+✔ title and update sorts are column-local deterministic with ascending id ties; native remains untouched (37.3175ms)
+✔ empty native board and no matches have explicit counts; unknown column is not empty success (26.3079ms)
+✔ bad query duplicated keys byte and control limits canonical IDs bodies and transfer markers reject before board reads (17.6128ms)
+✔ HEAD performs full reads but returns empty private response, no product mutation routes exist (26.4708ms)
+✔ current repo permission and explicit Projects unit required, archive reads allowed (63.3336ms)
+✔ nonmatching disabled Issue or PR unit still rejects entire view rather than hide inaccessible subset (29.3789ms)
+✔ nonmatching changed or malformed current card discards view; invalid raw UTF8 is not repaired (43.715ms)
+✔ whole board capacity not matching subset is bounded before filtering (14.4276ms)
+✔ late revocation unit identity logout and native failure with no matches cannot return partial result (81.477ms)
+✔ final independent refresh checks units of all observed cards even with zero matches (49.8942ms)
+✔ query rejects invalid UTF8 and nonstring arrays without silently normalizing invalid data (1.1225ms)
+✔ independent refresh objects and actual dispatch credentials bind original actor token and exact grant (80.0284ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2002.0894

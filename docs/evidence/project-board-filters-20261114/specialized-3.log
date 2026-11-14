@@ -1,0 +1,44 @@
+✖ board filter independent default-off strict boolean and read dependency; anonymous and demo stay denied (301.8884ms)
+✔ complete board filtered in portal with normalized conditions explicit coverage and all empty columns retained (29.0341ms)
+✔ no filters and all flags preserve native order and old board shape stays exactly unchanged (26.1088ms)
+✔ kind state and title literal Unicode conditions compose with AND; no regex or body interpretation (45.8079ms)
+✔ title and update sorts are column-local deterministic with ascending id ties; native remains untouched (39.5948ms)
+✔ empty native board and no matches have explicit counts; unknown column is not empty success (18.4362ms)
+✔ bad query duplicated keys byte and control limits canonical IDs bodies and transfer markers reject before board reads (19.2346ms)
+✔ HEAD performs full reads but returns empty private response, no product mutation routes exist (15.3404ms)
+✔ current repo permission and explicit Projects unit required, archive reads allowed (51.8056ms)
+✔ nonmatching disabled Issue or PR unit still rejects entire view rather than hide inaccessible subset (24.3789ms)
+✔ nonmatching changed or malformed current card discards view; invalid raw UTF8 is not repaired (45.0628ms)
+✔ whole board capacity not matching subset is bounded before filtering (15.1184ms)
+✔ late revocation unit identity logout and native failure with no matches cannot return partial result (70.2039ms)
+✔ final independent refresh checks units of all observed cards even with zero matches (41.5201ms)
+✔ query rejects invalid UTF8 and nonstring arrays without silently normalizing invalid data (0.9308ms)
+✔ independent refresh objects and actual dispatch credentials bind original actor token and exact grant (73.1084ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1693.2084
+
+✖ failing tests:
+
+test at server\project-board-filter.test.ts:20:1
+✖ board filter independent default-off strict boolean and read dependency; anonymous and demo stay denied (301.8884ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_DEMO_USER","message":"请选择一个有效的演示身份。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:24:293)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

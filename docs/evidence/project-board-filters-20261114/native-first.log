@@ -1,0 +1,18 @@
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:89
+      throw new PortalError(502, 'UPSTREAM_UNAVAILABLE', '暂时无法连接代码服务，请稍后重试。');
+            ^
+
+PortalError: 暂时无法连接代码服务，请稍后重试。
+    at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:89:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async GiteaCollaboration.send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\collaboration.ts:61:13)
+    at async GiteaCollaboration.create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\collaboration.ts:75:18)
+    at async prepareProjectsFixture (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-projects-read-gate.ts:9:14)
+    at async verifyProjectBoardFilterGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-board-filter-gate.ts:18:13)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:199:17) {
+  status: 502,
+  code: 'UPSTREAM_UNAVAILABLE',
+  upstreamStatus: undefined
+}
+
+Node.js v26.10.0

@@ -1,0 +1,2 @@
+server/project-board-filter.test.ts(49,310): error TS2345: Argument of type '"DELETE" | "PATCH" | "POST"' is not assignable to parameter of type '"GET" | "HEAD" | "PATCH" | "POST"'.
+  Type '"DELETE"' is not assignable to type '"GET" | "HEAD" | "PATCH" | "POST"'.

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project board filter native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_BOARD_FILTER_NATIVE_ONLY"
+}
