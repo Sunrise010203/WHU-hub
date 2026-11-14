@@ -1,0 +1,95 @@
+{
+  "baseline": "9f884b9",
+  "planCommit": "5f8be0d",
+  "testedSourceCommit": "fb577e4e072f3f2d746d79df91cb805ba43949ca",
+  "branch": "codex/b-project-logic-20261114",
+  "date": "2026-11-14",
+  "archivalVerifiedOn": "2026-11-15",
+  "sourceFiles": 676,
+  "sourceUnchanged": true,
+  "historyFiles": 2404,
+  "historyUnchanged": true,
+  "newTests": 62,
+  "initialTests": 62,
+  "initialUnknownQueryRejectionPasses": 34,
+  "initialFailures": 28,
+  "specializedAllProjects": 258,
+  "services": 1676,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794661606069",
+      "report": "project-logic-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794661856239",
+      "report": "project-logic-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "native-final",
+      "instance": "1794662081244",
+      "report": "project-logic-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794662120159",
+      "report": "project-logic-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-view",
+      "instance": "1794662197104",
+      "report": "project-view-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-metadata",
+      "instance": "1794662279947",
+      "report": "project-metadata-filter-portal",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-filter",
+      "instance": "1794662341374",
+      "report": "project-board-filter-portal",
+      "groups": 5,
+      "completed": true
+    }
+  ],
+  "newProductApis": 0,
+  "extendedProductApis": 1,
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 67,
+  "newUi": false,
+  "newScopes": false,
+  "maxFixedResourceGets": 448,
+  "fixtureFixedGetsPerView": 66,
+  "expressionMaxUtf8Bytes": 4096,
+  "expressionMaxNodes": 50,
+  "expressionMaxDepth": 6,
+  "overallDeadline": false,
+  "booleanFilters": "WHITELISTED_FIELDS_AND_OR_NOT",
+  "unplacedMembers": "NOT_DELIVERED",
+  "customFieldsSavedViews": "NOT_DELIVERED",
+  "crlfFrontmatterSemantics": "NOT_DELIVERED",
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

@@ -1,5 +1,9 @@
 # B 任务完成台账
 
+> 2026-11-14最新：[Projects跨字段布尔组合与排除筛选](backend-project-logic.md)新增1限定业务，累计67子项。独立默认关闭依赖view/read，原四scope/当前read；有界结构化all/any/not树，labels/assignees/milestone集合与kind/state/column/title叶、排除任意子树，和既有条件AND，规范AST回显。完整元数据先验后求值，不用条件替代授权；固定/独立刷新凭据及所有类型单元终检，无额外固定GET/目录/原生写。62新＋196旧＝258专项、1676服务/类型构建、冻结native3/真实OAuth7、旧view7/metadata6/filter5及工作台4通过，[回执](evidence/2026-11-14-project-logic.md)。676源码/2404历史证据SHA保全。where4096字节/深度6/节点50，完整未筛与最终JSON256KiB含AST；保守448固定GET另授权，无原子/整体deadline/生产容量签收。自定义字段/保存视图/未分配成员、新UI、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、模板CRLF及其它F域/全B仍缺。仅本地提交，不push/合main/部署。
+
+新增1，66→67；不按运算符、叶字段或测试分别计数。不是完整F09、67完整包或全B；CRLF核对只确认现有原生缺口，没有产品修改或新增计数。学校SSO排除，历史时点保留。
+
 > 2026-11-14最新：[Projects多值筛选与元数据行视图](backend-project-view.md)新增1限定业务，累计66子项。独立默认关闭、仅依赖read、原四scope/当前普通read；label/assignee最多10ID的any/all或none、milestone多值与组间AND，友好标签/负责人/里程碑投影及扁平全局展示排序。完整list/alias/双轮观察含友好字段，所有卡片先验再筛，固定/独立刷新actor-token-grant及全部类型单元最终核验；不新增固定GET/个人目录/原生写。66新＋130旧＝196个Projects专项、1614服务/类型构建、冻结native3/真实OAuth7、旧metadata6/filter5/placement4及工作台4通过，[回执](evidence/2026-11-14-project-view.md)。671源码/2351历史证据SHA保全。仅placed-cards/20列100卡/全观察及最终JSON256KiB，22卡实测66固定GET，保守448另频繁授权；非原子/无整体deadline/生产容量签收。任意布尔/排除、自定义字段/保存视图/未分配成员、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、新UI/非作者/其它F域与全B仍缺。仅本地提交，不push/合main/部署。
 
 新增1，65→66；不按展示字段、筛选模式、HTTP方法或测试分别计数。不是完整F09、66完整包或全B；学校SSO排除，下方旧时点事实保留。

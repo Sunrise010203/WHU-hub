@@ -16,7 +16,7 @@
 | labelMode/assigneeMode | any（默认）或all；分别组内任一/全部ID匹配。没有对应IDs或IDs=none时不允许mode |
 | milestoneIds | 1..10个ID或none；单卡只有一个里程碑，组内any，无milestoneMode |
 
-各组及基本条件全部AND。none意味着实际空集合/null，不是找不到或隐藏字段。未知ID零结果，不另查目录泄漏存在性。重复ID/重复键、数组、空值、空白、前导零、大小写None、none混ID、旧singular labelId等、其它字段均400；不存在的columnId404。不是任意布尔AST、排除条件或保存视图。
+各组及基本条件全部AND。none意味着实际空集合/null，不是找不到或隐藏字段。未知ID零结果，不另查目录泄漏存在性。重复ID/重复键、数组、空值、空白、前导零、大小写None、none混ID、旧singular labelId等、其它字段均400；不存在的columnId404。基础多值query本身不是布尔AST或保存视图；独立默认关闭的[逻辑筛选增量](backend-project-logic.md)另支持where树及排除，不改本节旧条件语义。
 
 例（合成ID）：`?labelIds=8,7&labelMode=all&assigneeIds=2,1&milestoneIds=9,10&sort=title-desc`。
 
@@ -46,4 +46,4 @@ labels/assignees按ID规范顺序，空数组；milestone无值为null。标签�
 
 旧board/filter/singular metadata接口及形状原样保留。新视图不做原生写、无需Projects写审计；fixture的建仓/卡片/标签编辑、归档、单元开关及成员撤权是独立测试写，不能称整批零写。
 
-验证见[回执](evidence/2026-11-14-project-view.md)。A需新表格接入、多个值的选择/组合与覆盖/非原子提示、安全文本渲染；C需独立容量/并发预算、开关评审与非作者验收。Project/列删除、卡片排序NO_GO/批量/跨仓、未分配成员、自定义字段、任意布尔/排除、保存视图/迭代/路线图/自动化、完整新UI与生产仍缺。学校SSO排除；仅本地提交，不push/合main/部署/启用生产。
+验证见[回执](evidence/2026-11-14-project-view.md)。A需新表格接入、多个值的选择/组合与覆盖/非原子提示、安全文本渲染；C需独立容量/并发预算、开关评审与非作者验收。Project/列删除、卡片排序NO_GO/批量/跨仓、未分配成员、自定义字段、保存视图/迭代/路线图/自动化、完整新UI与生产仍缺。学校SSO排除；仅本地提交，不push/合main/部署/启用生产。

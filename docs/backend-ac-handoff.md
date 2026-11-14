@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-14最新：[Projects跨字段布尔组合与排除筛选](backend-project-logic.md)新增1限定业务，累计67子项。独立默认关闭依赖view/read，原四scope/当前read；有界结构化all/any/not树，labels/assignees/milestone集合与kind/state/column/title叶、排除任意子树，和既有条件AND，规范AST回显。完整元数据先验后求值，不用条件替代授权；固定/独立刷新凭据及所有类型单元终检，无额外固定GET/目录/原生写。62新＋196旧＝258专项、1676服务/类型构建、冻结native3/真实OAuth7、旧view7/metadata6/filter5及工作台4通过，[回执](evidence/2026-11-14-project-logic.md)。676源码/2404历史证据SHA保全。where4096字节/深度6/节点50，完整未筛与最终JSON256KiB含AST；保守448固定GET另授权，无原子/整体deadline/生产容量签收。自定义字段/保存视图/未分配成员、新UI、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、模板CRLF及其它F域/全B仍缺。仅本地提交，不push/合main/部署。
+
+## 2026-11-14 Projects布尔表达式（待非作者签收）
+
+- **A：** [契约](backend-project-logic.md)及`shared/project-view-expression.ts`。view的可选where是URL编码JSON，结构化all/any/not、严格叶schema；不传时旧形状不变。须解释NOT none/跨字段排除、和旧条件AND以及仅placed-cards覆盖；新表达式构造器/UI未交付，不能eval或把title当正则/HTML。
+- **C：** 默认false逻辑开关只依赖view（后者依赖read），无新scope/目录/原生写。4096 UTF8字节、深度6、节点50、每组10、叶ID10；全未筛投影及最终JSON256KiB预算含AST。全部卡片验证/全部单元授权不因逻辑短路跳过；最多448固定GET另授权，无整体deadline或生产容量签收。原生/fixture和旧链写另计。
+- **B：** [回执](evidence/2026-11-14-project-logic.md)。258专项/1676服务及真实OAuth7；真实未命中标签改名409、末段关闭未命中类型单元422、撤权404/注销401及原生顺序保持验证。源码/历史/新档案原字节核验，未push/合main/部署。当前自定义字段/保存视图/未分配成员/新UI、删除/排序NO_GO/批量/跨仓/自动化和全B仍缺；CRLF语义没有被临时解析器或源换行重写冒充修复。
+
 > 2026-11-14最新：[Projects多值筛选与元数据行视图](backend-project-view.md)新增1限定业务，累计66子项。独立默认关闭、仅依赖read、原四scope/当前普通read；label/assignee最多10ID的any/all或none、milestone多值与组间AND，友好标签/负责人/里程碑投影及扁平全局展示排序。完整list/alias/双轮观察含友好字段，所有卡片先验再筛，固定/独立刷新actor-token-grant及全部类型单元最终核验；不新增固定GET/个人目录/原生写。66新＋130旧＝196个Projects专项、1614服务/类型构建、冻结native3/真实OAuth7、旧metadata6/filter5/placement4及工作台4通过，[回执](evidence/2026-11-14-project-view.md)。671源码/2351历史证据SHA保全。仅placed-cards/20列100卡/全观察及最终JSON256KiB，22卡实测66固定GET，保守448另频繁授权；非原子/无整体deadline/生产容量签收。任意布尔/排除、自定义字段/保存视图/未分配成员、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、新UI/非作者/其它F域与全B仍缺。仅本地提交，不push/合main/部署。
 
 ## 2026-11-14 Projects元数据行视图（待非作者签收）
