@@ -1,10 +1,12 @@
 import type { ProjectBoardFilters, ProjectCard, ProjectColumnMetadata, RepositoryProject } from './projects';
+import type { ProjectViewExpression } from './project-view-expression';
 
 export type ProjectViewSelection = { ids: number[]; mode: 'any' | 'all' } | 'none';
 export interface ProjectViewFilters extends Omit<ProjectBoardFilters, 'labelId' | 'assigneeId' | 'milestoneId'> {
   labels?: ProjectViewSelection;
   assignees?: ProjectViewSelection;
   milestones?: number[] | 'none';
+  where?: ProjectViewExpression;
 }
 export interface ProjectViewMetadata {
   labels: Array<{ id: number; name: string; color: string }>;

@@ -5,11 +5,12 @@ import { MetadataContext, metadataId, metadataInput, metadataInvalid } from './i
 import { projectBoardFilterQuery } from './project-board-filter';
 import { projectCardMetadata } from './project-card-metadata';
 import { projectBoardWithMetadata, projectsActor } from './projects-read';
+import { matchesProjectExpression, parseProjectExpression } from './project-view-expression';
 
 const bad=()=>new PortalError(502,'INVALID_PROJECT_CARD_METADATA','代码服务未返回完整一致的卡片展示元数据。');
 const limit=()=>new PortalError(413,'PROJECT_VIEW_LIMIT','项目视图超过容量限制，不会截断返回。');
-export function projectViewQuery(raw:unknown):ProjectViewFilters {
-  const basics=['kind','state','q','columnId','sort'],input=metadataInput(raw,[...basics,'labelIds','labelMode','assigneeIds','assigneeMode','milestoneIds']);
+export function projectViewQuery(raw:unknown,allowLogic=false):ProjectViewFilters {
+  const basics=['kind','state','q','columnId','sort'],input=metadataInput(raw,[...basics,'labelIds','labelMode','assigneeIds','assigneeMode','milestoneIds',...(allowLogic?['where']:[])]);
   const filters:ProjectViewFilters=projectBoardFilterQuery(Object.fromEntries(basics.filter(k=>input[k]!==undefined).map(k=>[k,input[k]])));
   const ids=(v:unknown):number[]|'none'=>{
     if(v==='none')return v;if(typeof v!=='string')throw metadataInvalid();const parts=v.split(',');if(parts.length>10)throw metadataInvalid();const values=parts.map(metadataId);if(new Set(values).size!==values.length)throw metadataInvalid();return values.sort((a,b)=>a-b);
@@ -19,7 +20,7 @@ export function projectViewQuery(raw:unknown):ProjectViewFilters {
     const values=ids(v);if(values==='none'){if(mode!==undefined)throw metadataInvalid();filters[target]='none';}
     else{if(mode!==undefined&&mode!=='any'&&mode!=='all')throw metadataInvalid();filters[target]={ids:values,mode:mode??'any'};}
   }
-  if(input.milestoneIds!==undefined)filters.milestones=ids(input.milestoneIds);return filters;
+  if(input.milestoneIds!==undefined)filters.milestones=ids(input.milestoneIds);if(input.where!==undefined)filters.where=parseProjectExpression(input.where);return filters;
 }
 function text(v:unknown,max:number):string {
   if(typeof v!=='string')throw bad();if(Buffer.byteLength(v)>max)throw limit();if(Buffer.from(v).toString('utf8')!==v||/[\x00-\x1f\x7f-\x9f]/.test(v))throw bad();return v;
@@ -57,7 +58,7 @@ export async function projectView(c:MetadataContext,projectId:number,filters:Pro
   // Validate the complete projection before selection; filters cannot hide an overlarge board.
   budget(view);
   const selected=(wanted:ProjectViewSelection|undefined,values:number[])=>wanted===undefined||(wanted==='none'?values.length===0:wanted.mode==='all'?wanted.ids.every(id=>values.includes(id)):wanted.ids.some(id=>values.includes(id)));
-  view.cards=cards.filter(row=>(filters.columnId===null||row.columnId===filters.columnId)&&(filters.kind==='all'||row.kind===filters.kind)&&(filters.state==='all'||row.state===filters.state)&&row.title.toLowerCase().includes(filters.q.toLowerCase())&&selected(filters.labels,row.labels.map(r=>r.id))&&selected(filters.assignees,row.assignees.map(r=>r.id))&&selected(filters.milestones===undefined?undefined:filters.milestones==='none'?'none':{ids:filters.milestones,mode:'any'},row.milestone===null?[]:[row.milestone.id]));
+  view.cards=cards.filter(row=>(filters.where===undefined||matchesProjectExpression(filters.where,row))&&(filters.columnId===null||row.columnId===filters.columnId)&&(filters.kind==='all'||row.kind===filters.kind)&&(filters.state==='all'||row.state===filters.state)&&row.title.toLowerCase().includes(filters.q.toLowerCase())&&selected(filters.labels,row.labels.map(r=>r.id))&&selected(filters.assignees,row.assignees.map(r=>r.id))&&selected(filters.milestones===undefined?undefined:filters.milestones==='none'?'none':{ids:filters.milestones,mode:'any'},row.milestone===null?[]:[row.milestone.id]));
   if(filters.sort!=='native')view.cards.sort((a,b)=>{const title=filters.sort.startsWith('title'),av=title?a.title:Date.parse(a.updatedAt),bv=title?b.title:Date.parse(b.updatedAt),order=av<bv?-1:av>bv?1:0;return(filters.sort.endsWith('desc')?-order:order)||a.id-b.id;});
   view.coverage.matchedCards=view.cards.length;budget(view);await guarded.refresh();return view;
 }
