@@ -4,7 +4,7 @@ import type { GiteaAdapter } from './gitea';
 import { mapPull } from './collaboration';
 import { missing, PortalError, validCommit, type Identity } from './domain';
 import { newName } from './refs';
-import { writeFlag } from './management-auth';
+import { writeFlag, requireManagementGrant } from './management-auth';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 export type ReviewerAudit = (event: string, repo: number, actor: number, head: string, detail: string) => void;
@@ -54,22 +54,31 @@ function snapshot(context: ReviewerContext, raw: any): ReviewerRequests {
   return { context, items, revision: createHash('sha256').update(JSON.stringify(context) + membersKey(items)).digest('hex') };
 }
 
-async function open(adapter: GiteaAdapter, id: number, number: number, input: { headRepoId: number; base: string; head: string }, access: Access, write = false) {
+async function open(adapter: GiteaAdapter, id: number, number: number, input: { headRepoId: number; base: string; head: string }, access: Access, write = false, strict = false) {
   if (![id, number].every(positive)) throw invalid();
   const first = await access(id), identity = first.identity, actorId = identity.user.id, login = identity.user.login;
+  const actor = (i: Identity) => { requireManagementGrant(i, 'write:user'); if (!positive(i.user.id) || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(i.user.login)) throw bad(); return JSON.stringify([i.user.id, i.user.login, i.accessToken, [...i.oauthScopes!].sort()]); };
+  const boundActor = strict ? actor(identity) : '';
   const authorized = async (repoId: number) => {
     const c = await access(repoId);
+    if (strict && (actor(c.identity) !== boundActor || actor(identity) !== boundActor)) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。');
     if (c.identity.user.id !== actorId || c.identity.user.login !== login || !c.repo.permissions.read) throw missing();
     const r = c.repo;
     if (r.id !== repoId || !positive(r.ownerId) || !r.owner || !r.name || typeof r.fork !== 'boolean' || typeof r.archived !== 'boolean') throw bad();
+    if (strict && (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(r.owner) || Buffer.byteLength(r.name) > 255 || Buffer.from(r.name).toString('utf8') !== r.name || /[\\/\x00-\x1f\x7f-\x9f?#]/.test(r.name) || ['.', '..'].includes(r.name) || !['private', 'campus'].includes(r.visibility))) throw bad();
     if (r.empty !== false || r.archived || repoId === id && r.pullsEnabled !== true) throw unsupported();
     if (repoId === id && write && !r.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '管理审核人请求需要目标仓库写入权限。');
     return r;
   };
-  const send = async <T>(suffix: string) => { const r = await adapter.request<T>(suffix, identity); if (r.status !== 200) throw bad(); return r.data; };
+  const send = async <T>(suffix: string): Promise<T> => {
+    if (!strict) { const r = await adapter.request<T>(suffix, identity); if (r.status !== 200) throw bad(); return r.data; }
+    const r = await adapter.request<Buffer>(suffix, identity, {}, 'bytes'); if (r.status !== 200) throw bad();
+    try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(r.data)) as T; } catch { throw bad(); }
+  };
   let stable: string | undefined;
   const load = async () => {
     const target = await authorized(id), raw = await send<any>(root(target) + '/pulls/' + number), pr = mapPull(raw);
+    if (strict && !positive(raw.id)) throw bad();
     if (pr.number !== number || pr.baseRepoId !== id) throw bad();
     const source = pr.headRepoId === id ? target : await authorized(pr.headRepoId);
     if (pr.headRepoId !== id && (target.fork !== false || source.fork !== true || source.parentId !== id || target.visibility !== source.visibility || source.ownerId !== pr.author.id || source.owner !== pr.author.login)) throw missing();
@@ -77,7 +86,7 @@ async function open(adapter: GiteaAdapter, id: number, number: number, input: { 
     if (repoKey(first.repo) !== repoKey(target) || input.headRepoId !== source.id || input.base !== pr.baseSha || input.head !== pr.headSha) throw stale();
     try { newName(pr.base); newName(pr.head); } catch { throw unsupported(); }
     const context: ReviewerContext = { number, baseRepoId: id, headRepoId: source.id, baseBranch: pr.base, headBranch: pr.head, baseSha: pr.baseSha, headSha: pr.headSha };
-    const key = JSON.stringify([repoKey(target), repoKey(source), context, pr.author.id, pr.author.login]);
+    const key = JSON.stringify([repoKey(target), repoKey(source), context, pr.author.id, pr.author.login, ...(strict ? [raw.id, target.ownerType, source.ownerType] : [])]);
     if (stable !== undefined && key !== stable) throw stale(); stable = key;
     for (const [repo, branch, sha] of [[target, pr.base, pr.baseSha], [source, pr.head, pr.headSha]] as const) {
       const b = await send<any>(root(repo) + '/branches/' + encodeURIComponent(branch)); if (b?.name !== branch || b.commit?.id !== sha) throw stale();
@@ -90,8 +99,9 @@ async function open(adapter: GiteaAdapter, id: number, number: number, input: { 
   const initial = await load();
   const state = async () => { const c = await load(); return snapshot(c.context, c.raw); };
   const candidates = async (page: number) => people(await send<unknown>(root(initial.target) + `/reviewers?page=${page}&limit=50`), 50);
-  return { identity, actorId, initial, state, candidates, send };
+  return { identity, actorId, initial, state, candidates, send, load };
 }
+export { open as openReviewerContext };
 
 export async function readReviewerRequests(adapter: GiteaAdapter, id: number, number: number, raw: unknown, access: Access): Promise<ReviewerRequests> {
   const ctx = await open(adapter, id, number, validateReviewerQuery(raw), access); return ctx.state();
