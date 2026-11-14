@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 直接Fork PR内容编辑补充（待签收）
+
+- **A：** [契约](backend-fork-content.md)，新GET/HEAD/PATCH `/repos/:id/pulls/:number/fork-content`，同既有snapshot/输入五字段；旧content仍拒cross-Fork。只直接Fork、未合并open/closed，作者base read或目标write且两端可读。展示PR两端身份/版本及**明确非原子、可并发覆盖**限制，不把content_version/revision当互斥锁，要求不丢并发编辑的场景不接入。只title/body，禁state/base/head/allow_maintainer_edit/原生version额外字段、Issue alias旁路、隐式审核/合并/同步。退出/换身份/失败清编辑器/revision，503可能已应用，禁止重试/回滚或认领。无新编辑UI验收。
+- **C：** `WEB_FORK_PULL_CONTENT_ENABLED=false`依赖旧discussion content，不扩原四scope。原生相同content_version真实title-only并发均201且版本不前进，atomic保证NO_GO；错误If-Match也不保护。新路径发送服务端版本只作尽力检查，双仓顺序观察也无原子撤权/归档隔离/ABA/持久幂等。快照11/编辑33固定资源GET＋1 PATCH另身份核验，无整体deadline/全站并发速率/生产容量。原生通知/提及和标题草稿前缀语义不是隔离事务；非作者/容量/生产签收前保持关闭，不改真实.env或旧服务。
+- **B：** [回执](evidence/2026-11-14-fork-content.md)保留并发断言失败和首OAuth审计regex误报；16新增/80专项、1279服务/构建/冻结原生4/真OAuth6、旧内容7/固定Fork Diff7/工作台4。真实201后两端分别撤权均503、5单PATCH仅3成功ID-only审计且编辑保留，无产品Git写。616源码/1618历史证据SHA不变。新增1累计56限定子项，merged/其它Fork内容、安全审核NO_GO/完整线程/团队审核人/草稿冲突/可靠防覆盖及全B仍缺，不代签、不push/合main/部署或向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-14 公开用户仓库动态窗口补充（待签收）
 
 - **A：** [契约](backend-public-activity.md)，GET/HEAD `/social/users/:login/activity?page=N`，不是repos子路由。展示实际typed动作/UTC时间和返回的最小repository导航，不用原生URL/内容或关系计数冒充动态，不生成未授权目标详情链接。本人/他人均须public User；保留hasMore/windowComplete语义、过滤不补位/不累计推总数。覆盖提示不是隐藏事件存在性保证；要求更强隐私时不接入。退出/换身份/404/409/失败清旧资料和分页，不显示假空成功，不自动轮询；无新UI验收。

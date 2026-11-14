@@ -1,0 +1,46 @@
+{
+  "baseline": "4c7613b",
+  "sourceCommit": "31e88db",
+  "initialRed": {
+    "tests": 9,
+    "fail": 9
+  },
+  "strengthenedRed": {
+    "tests": 10,
+    "fail": 10
+  },
+  "atomicProbeFailure": {
+    "instance": "1794638571605",
+    "expected": [
+      201,
+      409
+    ],
+    "actual": [
+      201,
+      201
+    ],
+    "retained": true,
+    "interpretation": "NO_GO for atomic content_version, NOT CAS. Subsequent native gate explicitly verifies non-atomic observations and does not change this decision.",
+    "titleOnlyVersionDidNotAdvance": true
+  },
+  "firstOAuthFailure": "Five groups passed; audit regex incorrectly matched fixed event name discussion.content.edited. Corrected to exact ID-only detail assertion, no product audit relaxation.",
+  "newScope": "Direct-Fork unmerged PR title/body, explicit nonAtomic, dual repository access. Old paths unchanged.",
+  "newUi": false,
+  "noPushMergeDeploy": true,
+  "initialFrozenSourceCommit": "84170d3",
+  "archiveCorrection": "Initial archive validator incorrectly expected title-only version+1. Real failed log and original validator retained; corrected from raw report. Added exact title/body/version concurrent probe and external title-only unchanged-version full-payload bypass. Extra service test explicitly demonstrates allowed nonAtomic overwrite, not a protective success.",
+  "completePayloadConcurrentProbeInitial": {
+    "instance": "1794639639951",
+    "statuses": [
+      201,
+      409
+    ]
+  },
+  "legacyCssFailure": {
+    "instance": "1794639799639",
+    "groupsPassed": 6,
+    "pageError": "Unable to preload CSS for local portal asset",
+    "assetExistsAfterBuild": true,
+    "overlap": "Legacy browser acceptance overlapped final Vite build which replaces dist; likely transient asset availability, not proven production defect. No product/test assertion changes; retry new instance only after terminal build."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Cross-Fork PR content real OAuth: 6 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "FORK_CONTENT_REAL_OAUTH_API_ONLY"
+}

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\b-completion\fork-content-20261114\archive.py", line 29, in <module>
+    r=v['observations']['versionRace'];assert r['statuses']==[201,201] and r['storedVersion']==r['supplied']+1
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

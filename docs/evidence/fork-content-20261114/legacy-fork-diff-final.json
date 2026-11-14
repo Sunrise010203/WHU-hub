@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-11-14T07:07:51.271Z",
+  "isolated": true,
+  "realOAuth": true,
+  "realGitea": true,
+  "checks": [
+    "upstream owner without source access cannot read imported private Fork content",
+    "read-only upstream OAuth reads a same-name-branch three-dot contribution with exact dual identity and versions",
+    "explicit source read grant enables the second OAuth reviewer without automatic authorization or source write",
+    "real Fork PR browser detail displays the dedicated pinned diff without same-repository review, merge or AI controls",
+    "duplicate query, stale SHA and different source ID are rejected without adoption",
+    "independent read leaves both heads and PR state unchanged; old Diff and review paths remain unsupported",
+    "next read denies source or target revocation while retained Fork is not deleted"
+  ],
+  "snapshots": {
+    "repoId": 5,
+    "forkId": 6,
+    "baseSha": "93a97a7367483f571979f99678446af2cdeee2cd",
+    "headSha": "5b3deda42f29151a71bdf1bc49a7ce0ef1cbc585",
+    "pullNumber": 1
+  },
+  "frontendImplemented": true,
+  "modelOrRunnerUsed": false
+}

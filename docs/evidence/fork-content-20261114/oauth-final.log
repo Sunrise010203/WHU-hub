@@ -1,0 +1,11 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --fork-content-portal
+
+PASS cross-Fork content OAuth: independent original-four-scope OAuth readonly-base author and base writer edit only PR title body plus bound native version
+PASS cross-Fork content OAuth: actual source-read removal hides still-visible base PR and base-read revocation blocks author; native visibility is not substituted for dual authorization
+PASS cross-Fork content OAuth: source/base archive unit disable and closed-unmerged PR restore safely without changing refs or merged state
+PASS cross-Fork content OAuth: real native content change rejects old portal revision before product dispatch; no CAS guarantee inferred from version checks
+PASS cross-Fork content OAuth: native201 followed by actual head or base revocation yields503 one applied edit no retry or compensation then authorized read confirms retention
+PASS cross-Fork content OAuth: strict HTTP no extra fields invalid body query HEAD CSRF and actual logout preserve independent actor and ID-only audit
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794639789530\report.json

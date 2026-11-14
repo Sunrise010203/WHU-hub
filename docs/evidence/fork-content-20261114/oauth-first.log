@@ -1,0 +1,30 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --fork-content-portal
+
+PASS cross-Fork content OAuth: independent original-four-scope OAuth readonly-base author and base writer edit only PR title body plus bound native version
+PASS cross-Fork content OAuth: actual source-read removal hides still-visible base PR and base-read revocation blocks author; native visibility is not substituted for dual authorization
+PASS cross-Fork content OAuth: source/base archive unit disable and closed-unmerged PR restore safely without changing refs or merged state
+PASS cross-Fork content OAuth: real native content change rejects old portal revision before product dispatch; no CAS guarantee inferred from version checks
+PASS cross-Fork content OAuth: native201 followed by actual head or base revocation yields503 one applied edit no retry or compensation then authorized read confirms retention
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /PRIVATE|edit|fork|body/i. Input:
+
+'[{"event":"discussion.content.edited","actor":"2","detail":"pulls:1:non-atomic"},{"event":"discussion.content.edited","actor":"1","detail":"pulls:1:non-atomic"},{"event":"discussion.content.edited","actor":"2","detail":"pulls:1:non-atomic"}]'
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-fork-content-portal.ts:62:273)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-fork-content-portal.ts:34:82)
+    at async verifyForkContentPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-fork-content-portal.ts:58:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:191:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '[{"event":"discussion.content.edited","actor":"2","detail":"pulls:1:non-atomic"},{"event":"discussion.content.edited","actor":"1","detail":"pulls:1:non-atomic"},{"event":"discussion.content.edited","actor":"2","detail":"pulls:1:non-atomic"}]',
+  expected: /PRIVATE|edit|fork|body/i,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

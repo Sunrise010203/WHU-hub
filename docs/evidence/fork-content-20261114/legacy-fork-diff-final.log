@@ -1,0 +1,12 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --fork-diff-portal
+
+PASS create + settings + branch list
+PASS private authorization + members + role mapping
+PASS Issue list/detail/comment/close/reopen
+PASS PR list/detail + Issue separation + diff + comments
+PASS portal review NO_GO + native fixture review read + stale merge rejection
+PASS readiness accepts public Gitea health with required sign-in, not an anonymous version probe
+PASS real OAuth + exact scopes + portal UI create/Issue/comment/history
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794639989401\report.json

@@ -1,0 +1,156 @@
+{
+  "baseline": "4c7613b",
+  "testedSourceCommit": "31e88db403b1b28b051939a6573be6a4971ece2c",
+  "branch": "codex/b-fork-content-20261114",
+  "finalizedOn": "2026-11-14",
+  "sourceFiles": 616,
+  "sourceUnchanged": true,
+  "historyFiles": 1618,
+  "historyUnchanged": true,
+  "newTests": 16,
+  "initialRed": {
+    "tests": 9,
+    "pass": 0,
+    "fail": 9
+  },
+  "strengthenedRed": {
+    "tests": 10,
+    "pass": 0,
+    "fail": 10
+  },
+  "specialized": {
+    "pass": 80,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1279,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "runs": [
+    {
+      "name": "native-body-race",
+      "instance": "phase2-isolated-1794639639951",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "native-final",
+      "instance": "phase2-isolated-1794639849527",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "phase2-isolated-1794639789530",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-content-final",
+      "instance": "phase2-isolated-1794639799639",
+      "groups": 6,
+      "completed": false
+    },
+    {
+      "name": "legacy-content-retry",
+      "instance": "phase2-isolated-1794639947376",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fork-diff-final",
+      "instance": "phase2-isolated-1794639989401",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "native-first",
+      "instance": "phase2-isolated-1794638320599",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "native-version-probe",
+      "instance": "phase2-isolated-1794638395260",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "native-conditional",
+      "instance": "phase2-isolated-1794638571605",
+      "groups": 1,
+      "completed": false
+    },
+    {
+      "name": "native-nonatomic",
+      "instance": "phase2-isolated-1794638980362",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "phase2-isolated-1794639267479",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "phase2-isolated-1794638944688",
+      "groups": 5,
+      "completed": false
+    },
+    {
+      "name": "oauth-2",
+      "instance": "phase2-isolated-1794639060051",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "phase2-isolated-1794639210898",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-content-oauth",
+      "instance": "phase2-isolated-1794639220531",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fork-diff-oauth",
+      "instance": "phase2-isolated-1794639265892",
+      "groups": 7,
+      "completed": true
+    }
+  ],
+  "functionalNonAtomicGate": "PASS",
+  "atomicContentVersionGate": "NO_GO",
+  "actualSameVersionTitleOnlyDouble201Retained": true,
+  "titleOnlyNativeVersionNotIncremented": true,
+  "completePayloadConcurrentProbeRetained": true,
+  "externalTitleVersionBypassRetained": true,
+  "initialArchiveVersionAssumptionFailureRetained": true,
+  "legacyCssPreloadFailureRetained": true,
+  "firstOAuthAuditRegexFailureRetained": true,
+  "newProductNativeWrites": 5,
+  "successfulIdOnlyAuditRows": 3,
+  "uncertainActual201Edits": 2,
+  "newCapabilities": 1,
+  "capabilityCount": 56,
+  "newScopes": false,
+  "newUi": false,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

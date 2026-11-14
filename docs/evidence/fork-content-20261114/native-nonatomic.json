@@ -1,0 +1,139 @@
+{
+  "completed": true,
+  "checks": [
+    "actual cross-Fork readonly-base author and base writer edit title/body with maintainer-edit disabled; PR metadata and both refs preserved",
+    "sequential stale versions refused, matching version increments; simultaneous results recorded as non-atomic, earlier double201 disproves CAS",
+    "wrong conditional is not CAS and actual archive/unit behavior recorded for independent portal guards",
+    "closed-unmerged editing and actual base/head permission observations; both Git ref sets unchanged"
+  ],
+  "observations": {
+    "editSchema": {
+      "description": "EditPullRequestOption options when modify pull request",
+      "type": "object",
+      "properties": {
+        "allow_maintainer_edit": {
+          "description": "Whether to allow maintainer edits",
+          "type": "boolean",
+          "x-go-name": "AllowMaintainerEdit"
+        },
+        "assignee": {
+          "description": "The new primary assignee username",
+          "type": "string",
+          "x-go-name": "Assignee"
+        },
+        "assignees": {
+          "description": "The new list of assignee usernames",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-go-name": "Assignees"
+        },
+        "base": {
+          "description": "The new base branch for the pull request",
+          "type": "string",
+          "x-go-name": "Base"
+        },
+        "body": {
+          "description": "The new description body for the pull request",
+          "type": "string",
+          "x-go-name": "Body"
+        },
+        "content_version": {
+          "description": "The current version of the pull request content to detect conflicts during editing",
+          "type": "integer",
+          "format": "int64",
+          "x-go-name": "ContentVersion"
+        },
+        "due_date": {
+          "type": "string",
+          "format": "date-time",
+          "x-go-name": "Deadline"
+        },
+        "labels": {
+          "description": "The new list of label IDs for the pull request",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "x-go-name": "Labels"
+        },
+        "milestone": {
+          "description": "The new milestone ID for the pull request",
+          "type": "integer",
+          "format": "int64",
+          "x-go-name": "Milestone"
+        },
+        "state": {
+          "description": "The new state for the pull request",
+          "type": "string",
+          "x-go-name": "State"
+        },
+        "title": {
+          "description": "The new title for the pull request",
+          "type": "string",
+          "x-go-name": "Title"
+        },
+        "unset_due_date": {
+          "description": "Whether to remove the current deadline",
+          "type": "boolean",
+          "x-go-name": "RemoveDeadline"
+        }
+      },
+      "x-go-package": "gitea.dev/modules/structs"
+    },
+    "allowed": {
+      "authorBaseRead": 201,
+      "baseWriter": 201,
+      "maintainerEditDisabled": true
+    },
+    "versionFields": {
+      "pull": {
+        "content_version": 2
+      },
+      "issue": {
+        "content_version": 2
+      }
+    },
+    "contentVersionProbes": [
+      {
+        "supplied": -1,
+        "status": 409,
+        "afterTitle": "Base writer edit",
+        "beforeTitle": "Base writer edit"
+      },
+      {
+        "supplied": 1,
+        "status": 409,
+        "afterTitle": "Base writer edit",
+        "beforeTitle": "Base writer edit"
+      },
+      {
+        "supplied": 999999999,
+        "status": 409,
+        "afterTitle": "Base writer edit",
+        "beforeTitle": "Base writer edit"
+      }
+    ],
+    "versionRace": {
+      "supplied": 3,
+      "statuses": [
+        201,
+        201
+      ],
+      "storedVersion": 3
+    },
+    "atomicContentVersionGate": "NO_GO",
+    "readonlyNonauthor": 403,
+    "nonOwnerWriter": 201,
+    "archivedBase": 404,
+    "disabledBase": 404,
+    "nativeCAS": false,
+    "baseRevoked": 404,
+    "headRevoked": 404,
+    "baseStillVisible": 200,
+    "refsPreserved": true
+  },
+  "scope": "NATIVE_GATE_ONLY_NOT_PRODUCT_ACCEPTANCE"
+}

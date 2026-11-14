@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-14 最新增量：直接Fork未合并PR标题/正文编辑
+
+[契约](backend-fork-content.md)新独立默认关闭fork-content GET/HEAD/PATCH路径，依赖旧content，不增加scope，不启审核/合并/同步或修改旧路由。固定/刷新双identity精确token/grant、两端当前access/直接parent/同visibility/非归档和PR原生ID/ref/SHA/选择性metadata绑定；作者base read或目标write，不用source write代替目标授权。open/closed未合并均可编辑，旧content仍422。仅一次目标PR PATCH title/body/content_version，严格PR JSON bytes，回读+1/选择性保留和ID-only审计。
+
+初始9全红、加入版本检查后10全红；新16＋既有内容/Fork64＝80专项，1279全服务/构建/冻结原生4/真四scope双context OAuth6、旧内容OAuth7/固定Fork Diff OAuth7、工作台4通过，[回执](evidence/2026-11-14-fork-content.md)。原生并发门禁真实title-only [201,201]且版本不前进，推翻原子假设，失败原样保留；后续验证明确atomic NO_GO，不用某次成功拒绝改判。首次OAuth五组通过后audit正则误匹配合法event名，修正为精确ID-only detail，不改产品审计。产品5 PATCH＝3成功审计＋2实际201后双端撤权未知503；已编辑内容保留，无重试/回滚/补偿、无Git写。616源码和1618历史证据逐SHA不变。**新增1，累计55＋1＝56限定能力/修复子项，非完整F06/全B。** 版本条件只是尽力过期检查；存在并发覆盖、ABA/原子撤权/持久幂等缺口，要求不能丢失编辑时不得启用。快照11/编辑33固定GET＋1写另身份核验，无整体deadline/生产容量。merged/其它Fork内容、安全审核NO_GO、完整线程/suggestion、团队审核人/草稿/冲突、新UI/非作者/生产及全部其它F域仍缺；学校SSO排除，只本地提交不push/合main/部署。
+
 ## 2026-11-14 最新增量：公开用户仓库动态窗口
 
 [契约](backend-public-activity.md)独立默认关闭依赖social read，不增加scope/写入/UI。原生only-performed-by固定true，来源public User本人无豁免；27显式动作类型/真实UTC时间/当前公开仓库最小导航，无原生内容/目标/URL。三次窗口、两轮当前资格及计入仓库/来源最终核验，精确actor/token/grant绑定；原生sticky私密标记、嵌入/当前私密、不可见和关闭unit过滤不补位。原生user_id是接收者，不能拿它替代act_user_id执行者校验。

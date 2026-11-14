@@ -1,0 +1,14 @@
+{
+  "currentBatchChildren": [],
+  "checkedPorts": [
+    4580,
+    4581,
+    4480,
+    4481,
+    4288
+  ],
+  "existingServicesStopped": false,
+  "testListenersClosed": true,
+  "listeners": [],
+  "currentBatchGiteaClosed": true
+}

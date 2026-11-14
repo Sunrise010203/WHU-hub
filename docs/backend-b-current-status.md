@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-14最新：[直接Fork PR标题/正文编辑](backend-fork-content.md)新增1限定能力，累计56子项。独立默认关闭依赖旧content；新fork-content路径、原四scope、固定/刷新身份与双仓当前资格绑定，支持作者base read或目标write、open/closed未合并，单次目标PR PATCH。native content_version仅尽力检查：实际并发同版本两次201，原子保证NO_GO，错误If-Match仍不保护。80专项/1279服务/构建、冻结原生4/真OAuth6及旧内容7/固定Fork Diff7、工作台4通过，[回执](evidence/2026-11-14-fork-content.md)。真实201后双端分别撤权均未知503且编辑保留，不重试/回滚；旧content仍拒cross-Fork。完整安全审核/多行线程/suggestion、团队审核人/草稿/冲突、merged/其它内容及可靠防覆盖、新UI/非作者/容量/生产/全B仍缺。仅本地提交，不push/合main/部署，下方55及以下保留历史事实。
+
 > 2026-11-14最新：[公开用户仓库动态窗口](backend-public-activity.md)新增1限定能力，累计55子项。独立默认关闭依赖social read，原四scope；本人/他人来源均须当前public User，仅返回动作类型/UTC时间与当前公开仓库最小导航，不透传内容/目标/URL。原生私密标记、嵌入/当前私密、不可用仓库和关闭unit过滤不补位；重新公开不恢复历史私密动作。78专项/1263服务/构建、冻结原生3/真OAuth6及旧社交6/公开列表5/公开计数5、工作台4通过，[回执](evidence/2026-11-14-public-activity.md)。三窗口/两轮资格/最终仓库和来源复核仍非原子；覆盖标志不是存在性匿名保证。完整主页/贡献、私有活动/详情/聚合、更大完整关系图和完整类型计数、新UI/非作者/容量/生产及其它F域/全B仍缺。仅本地提交，不push/合main/部署；下方54及以下保留当时事实。
 
 > 2026-11-14最新：[受限Unicode Wiki生命周期写](backend-wiki-unicode-write.md)新增1限定能力，累计54子项；独立默认关闭依赖旧write/Unicode read，原四scope，支持受限名称创建/原标题保持的正文编辑/明确历史保留删除，关闭仍旧ASCII。69专项/1248服务/构建/原生4/真OAuth7＋旧三条OAuth兼容/工作台4通过，[回执](evidence/2026-11-14-wiki-unicode-write.md)。原生历史路径实际percent-encoded，删除不擦历史；无CAS/事务/持久幂等/原子撤权，未知不重试/补偿。完整名称/复杂标题、附件、更名/历史正文恢复NO_GO及Discussions、新UI/非作者/容量/生产、其它F域和全B仍缺。仅本地提交，下方53及以下保留历史事实。
@@ -58,7 +60,7 @@
 | F03 Git通道 | 既有HTTP Git与门户授权适配 | 和C联合验证SSH/LFS/各通道真实撤权、大文件与子模块边界；门户404不代替协议验收 |
 | F04 网页版本 | [文本/二进制原子提交、refs创建读取删除、branch rename/default](backend-version-lifecycle.md)，[固定SHA上传清单](backend-fixed-tree-snapshot.md) | LFS/大文件配额、签名/高级策略、各非CAS边界与完整产品交接 |
 | F05 Fork | 直接Fork、跨Fork PR、固定Diff，[双仓父图关系预览](backend-fork-sync-preview.md) | 实际上游同步写入、长历史与贡献关系；只读关系预览不算同步完成，旧同步方案NO_GO不改写 |
-| F06 PR协作 | 跨Fork读取；[个人审核人请求](backend-pr-reviewer-requests.md)、[已提交平面行评论与resolve](backend-pr-review-comments.md)、同仓未合并PR内容编辑 | [安全审核提交仍NO_GO](backend-review-draft-safety.md)，完整多行线程/suggestion、团队审核人、草稿PR/冲突、其它PR内容支持 |
+| F06 PR协作 | 跨Fork读取；[个人审核人请求](backend-pr-reviewer-requests.md)、[已提交平面行评论与resolve](backend-pr-review-comments.md)、同仓未合并PR内容编辑、[直接Fork未合并PR内容编辑](backend-fork-content.md) | [安全审核提交仍NO_GO](backend-review-draft-safety.md)，完整多行线程/suggestion、团队审核人、草稿PR/冲突、merged/非直接Fork内容与可靠防覆盖（原生版本并发双201）；新编辑显式非原子 |
 | F07 保护合并 | 独立跨Fork普通合并，[受限单规则CODEOWNERS管理](backend-codeowner-protection.md) | 完整多规则治理、可信必需检查/审核、签名信任、自动合并/队列；context名字不等于可信发布者绑定 |
 | F08 Issue | 标签/负责人/里程碑及生命周期、标题/正文、依赖/阻塞读取、锁定/置顶；[模板Markdown读取/表单摘要](backend-issue-templates.md)、[五种字段受限校验与Markdown预览](backend-issue-forms.md)、[显式title/body普通Issue创建](backend-issue-form-submit.md)、[Markdown模板显式编辑/预览/应用](backend-markdown-issue-apply.md)、[两格式标签/负责人/分支显式应用](backend-template-metadata.md) | 完整表单规则/配置、更多元数据类型/模板管理、CRLF frontmatter兼容、可靠依赖写入、子任务/重复/批量和高级治理；旧title/body-only不变，新元数据需write，预览无写，提交非事务/持久幂等，依赖读取不是DAG写入 |
 | F09 Projects | [原生目录/真实列卡片读取](backend-projects-read.md)、[Project创建编辑关闭重开](backend-projects-management.md)、[列创建/标题颜色编辑](backend-project-columns.md)、[同仓Issue/PR绑定与同Project跨列移动](backend-project-card-placement.md)、[当前Project卡片解绑](backend-project-card-detachment.md)、[单列sorting调整](backend-project-column-order.md)、[默认列切换](backend-project-column-default.md)、[完整列顺序调整（非原子）](backend-column-permutation.md) | Project/列删除、卡片排序（[本次原生路线NO_GO](backend-project-card-order.md)）/批量/跨仓、表格/字段/筛选/迭代/路线图/自动化；无CAS/持久幂等，高请求放大待C预算，完整UI尚缺 |

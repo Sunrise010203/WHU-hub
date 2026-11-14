@@ -1,0 +1,15 @@
+{
+  "passed": [
+    "create + settings + branch list",
+    "private authorization + members + role mapping",
+    "Issue list/detail/comment/close/reopen",
+    "PR list/detail + Issue separation + diff + comments",
+    "portal review NO_GO + native fixture review read + stale merge rejection",
+    "readiness accepts public Gitea health with required sign-in, not an anonymous version probe",
+    "B portal fixed Fork Diff: 7 real OAuth checks (dual authorization, fixed three-dot content, stale identity/version, legacy refusal and revocation; GET only)",
+    "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "FORK_DIFF_REAL_PORTAL_OAUTH"
+}

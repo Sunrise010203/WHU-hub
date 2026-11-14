@@ -1,0 +1,189 @@
+✖ cross-Fork content is independently default off and requires old content without enabling review merge or source writes (340.7956ms)
+✖ readonly-base author edits actual cross-Fork content once preserving PR identity metadata and both refs (32.1664ms)
+✖ target writer can edit another author but source-write alone cannot authorize target PR content (25.9996ms)
+✖ both repositories must be current accessible with direct Fork identity same visibility and nonarchived state (20.9334ms)
+✖ closed-unmerged content is editable but merged never dispatches and no PR state change is accepted (19.7723ms)
+✖ source identity metadata or PR versions changed between snapshots invalidate revision before dispatch (23.4096ms)
+✖ late head revocation archive actor or source identity mutation before PATCH never dispatches (23.9968ms)
+✖ applied native edits followed by source revocation identity version metadata or session loss are unknown with one write and no compensation (21.9889ms)
+✖ invalid input query GET body CSRF maintenance and logout retain global boundaries and never touch source Git (21.4771ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1470.3651
+
+✖ failing tests:
+
+test at server\fork-content.test.ts:17:1
+✖ cross-Fork content is independently default off and requires old content without enabling review merge or source writes (340.7956ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:18:84)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:23:1
+✖ readonly-base author edits actual cross-Fork content once preserving PR identity metadata and both refs (32.1664ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:24:114)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:30:1
+✖ target writer can edit another author but source-write alone cannot authorize target PR content (25.9996ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:31:88)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:35:1
+✖ both repositories must be current accessible with direct Fork identity same visibility and nonarchived state (20.9334ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:36:160)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:42:1
+✖ closed-unmerged content is editable but merged never dispatches and no PR state change is accepted (19.7723ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:43:72)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:47:1
+✖ source identity metadata or PR versions changed between snapshots invalidate revision before dispatch (23.4096ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:48:127)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:54:1
+✖ late head revocation archive actor or source identity mutation before PATCH never dispatches (23.9968ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:55:96)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:60:1
+✖ applied native edits followed by source revocation identity version metadata or session loss are unknown with one write and no compensation (21.9889ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:61:143)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\fork-content.test.ts:66:1
+✖ invalid input query GET body CSRF maintenance and logout retain global boundaries and never touch source Git (21.4771ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/pulls/2/fork-content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:13:99)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\fork-content.test.ts:67:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
