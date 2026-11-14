@@ -1,0 +1,26 @@
+✔ combined filter flag is strict default off and requires custom field dependencies (324.6796ms)
+✔ mixed OR and arbitrarily nested NOT combine native and current custom leaves (57.1747ms)
+✔ all old selectors remain AND constraints with mixed tree and custom sort wins (46.8157ms)
+✔ mixed tree reads same native sequence and HEAD adds no body or product write (41.423ms)
+✔ matching native branch cannot hide unknown custom leaf (39.3346ms)
+✔ matching native branch cannot hide archived custom leaf (44.0431ms)
+✔ matching native branch cannot hide type custom leaf (38.312ms)
+✔ native malformed nonmatching rows cannot be hidden by custom branch (31.9377ms)
+✔ field revision changing during native reads rejects mixed result (34.1112ms)
+✔ final issues denies zero-match mixed expression (30.4506ms)
+✔ final pulls denies zero-match mixed expression (38.6745ms)
+✔ final revoke denies zero-match mixed expression (33.5508ms)
+✔ final logout denies zero-match mixed expression (33.4623ms)
+✔ complete unfiltered projection budget includes mixed AST before selection (45.3385ms)
+✔ exact final view budget cannot be exceeded by echoed combined AST (87.8719ms)
+✔ persisted mixed saved query stays readable but apply fails closed when combined disabled (105.4325ms)
+✔ persisted mixed saved query stays readable but apply fails closed when custom disabled (97.8126ms)
+✔ strict mixed HTTP inputs and old endpoints reject before resource reads (31.4148ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2105.4447

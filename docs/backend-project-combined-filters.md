@@ -1,6 +1,6 @@
 # Projects内建与自定义字段统一布尔查询
 
-F09后端统一混合表达式；不是完整Projects、新UI或全B。[计划](plans/2026-11-15-project-combined-filters.md)。原生Project/卡片与当前权限继续取Gitea，自定义字段/值继续取专用字段SQLite；本批不另建库、缓存卡片或复制原生业务数据。仅本地提交，不push/合main/部署/启用。
+F09后端统一混合表达式；不是完整Projects、新UI或全B。[计划](plans/2026-11-15-project-combined-filters.md)、[验收回执](evidence/2026-11-15-project-combined-filters.md)。原生Project/卡片与当前权限继续取Gitea，自定义字段/值继续取专用字段SQLite；本批不另建库、缓存卡片或复制原生业务数据。仅本地提交，不push/合main/部署/启用。
 
 ## 开关与API
 

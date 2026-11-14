@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-15当前：新增[内建与自定义字段统一混合布尔查询](../backend-project-combined-filters.md)1限定能力，累计70子项非完整包/全B。53新专项/1880服务/476 Projects与列专项及冻结真实OAuth7通过，[回执](../evidence/2026-11-15-project-combined-filters.md)；默认关闭，仅本地提交、无新库/scope/UI或产品原生写。完整范围见[当前矩阵](../backend-b-current-status.md)，未分配成员/迭代/路线图/自动化及其它F域、非作者/生产仍缺；学校SSO排除，下方保留历史事实。
+
 > 2026-11-15当前：新增[四类型Project字段/实际卡片值/实时筛选排序](../backend-project-custom-fields.md)1限定能力，累计69子项非完整包/全B。默认关闭、只本地提交；95新专项、1827服务/423 Projects与列专项、真实OAuth9和旧链回归通过，[回执](../evidence/2026-11-15-project-custom-fields.md)。新值专用SQLite，schema/cell SQL CAS不是原生/权限/审计分布式事务；混合任意OR、未分配成员/迭代/路线图/自动化和其它F域、A/C非作者/生产仍缺。完整当前范围见[矩阵](../backend-b-current-status.md)，学校SSO排除，下方保留历史事实。
 
 > 2026-11-15当前：新增[Projects个人/仓库共享保存查询定义](../backend-project-saved-views.md)1限定能力，累计68子项非完整包/全B；默认关闭/仅本地提交，56新增专项、1732服务与328 Projects/列专项通过。SQLite配置revision CAS、实时授权apply，不缓存卡片；[回执](../evidence/2026-11-15-project-saved-views.md)保留开发期权限失败及修复。自定义字段/未分配成员/完整UI/删除/卡片排序NO_GO/批量/跨仓/迭代/路线图/自动化及其它F域、非作者/生产仍缺，完整范围见[当前矩阵](../backend-b-current-status.md)。学校SSO排除，历史条目不据旧计数重算。

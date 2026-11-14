@@ -1,5 +1,7 @@
 # Projects个人与仓库共享保存视图
 
+> 2026-11-15后续：[统一混合表达式](backend-project-combined-filters.md)已独立默认关闭交付combinedWhere，内建与字段叶可同树任意AND/OR/NOT并保存实时apply；关闭时定义可读/apply明确503。旧条件仍与整树AND，本页下方“混合任意OR尚缺”为此前时点事实，见[新回执](evidence/2026-11-15-project-combined-filters.md)。
+
 > 2026-11-15后续：[自定义字段与卡片值](backend-project-custom-fields.md)已联通保存查询：字段开关启用时规范存储customWhere/customSort并实时apply；关闭时已有定义仍可读，含自定义条件的apply明确503，不忽略条件。此后续不改本页历史保存视图验收事实，见[新回执](evidence/2026-11-15-project-custom-fields.md)。
 
 默认关闭的后端查询定义管理；不新增UI，不缓存卡片，不是完整F09。实现与验收范围见[实施计划](plans/2026-11-15-project-saved-views.md)及[交付回执](evidence/2026-11-15-project-saved-views.md)。

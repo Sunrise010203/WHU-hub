@@ -1,0 +1,32 @@
+{
+  "initialRed": {
+    "tests": 18,
+    "passed": 2,
+    "failed": 16,
+    "reason": "combined query and dependency flag not implemented; preexisting strict rejection checks already passed"
+  },
+  "firstImplementation": {
+    "tests": 18,
+    "passed": 18,
+    "failed": 0
+  },
+  "expandedWithExisting": {
+    "tests": 264,
+    "passed": 264,
+    "newTestsAtThatPoint": 51
+  },
+  "review": {
+    "tests": 53,
+    "passed": 53,
+    "added": "saved aggregate query budget and saved-definition concurrent revision/current shared writer guard"
+  },
+  "realOAuthFirstRun": {
+    "completed": true,
+    "groups": 7,
+    "instance": "1794683222837",
+    "scope": "before source freeze; final frozen rerun required"
+  },
+  "productOrFixtureRegressionFailureAfterImplementation": false,
+  "fieldNativeGate": "existing native-only custom-field baseline, not new mixed-query product acceptance",
+  "nativeFixtureMutation": "independent Issue/PR title and label/units/membership fixture writes; refs and native card order preserved"
+}
