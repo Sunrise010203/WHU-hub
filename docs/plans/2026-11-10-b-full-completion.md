@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-14当前：新增[显式普通Issue批量编辑](../backend-issue-batch.md)1限定业务，累计64能力/修复子项，非64完整包或全B。最终127专项/1486服务及真实OAuth9组通过；[回执](../evidence/2026-11-14-issue-batch.md)保留失败及非原子前缀风险。完整范围仍见[核对表](../backend-b-current-status.md)，更大/跨仓/多change批量和其它F域未完成，学校SSO排除，仅本地提交。下方旧指引保留历史事实。
+
 > 2026-11-14后续：[模板多行描述兼容修复](../backend-template-description.md)不新增能力计数，累计仍63；合法多行描述不再误拒，CRLF原文保留不等于语义解析。当前完整范围仍见[核对表](../backend-b-current-status.md)，下方历史章节不重写。
 
 > 2026-11-14当前进度统一见[范围核对](../backend-b-current-status.md)，累计63个限定能力/修复子项，非63完整包/全B。本批[所选仓库会话评论正文检索](../backend-comment-search.md)新增1；明确完整有界范围，未替代全站索引、代码/行review/Discussions/导航/Blame及其它F域未完成要求。下方章节保留历史时点，不据其旧计数重算当前完成比例；学校SSO排除、A/C非作者/生产待签收、仅本地提交边界不变。

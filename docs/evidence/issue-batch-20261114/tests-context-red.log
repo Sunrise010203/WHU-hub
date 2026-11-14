@@ -1,0 +1,29 @@
+✖ batch confirmation revision binds repository visibility across separate preview and apply requests (312.2841ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1194.4321
+
+✖ failing tests:
+
+test at server\issue-batch.test.ts:96:1
+✖ batch confirmation revision binds repository visibility across separate preview and apply requests (312.2841ms)
+  AssertionError [ERR_ASSERTION]: {"results":[{"number":1,"status":"changed"},{"number":2,"status":"changed"}],"snapshot":{"change":{"kind":"state","state":"closed"},"target":null,"items":[{"id":21,"number":1,"title":"Title 1","state":"closed","updatedAt":"2026-11-14T00:00:01.000Z","labels":[{"id":7,"name":"preserved"}],"assignees":[{"id":1,"login":"owner"}],"milestone":null,"willChange":false},{"id":22,"number":2,"title":"Title 2","state":"closed","updatedAt":"2026-11-14T00:00:02.000Z","labels":[{"id":7,"name":"preserved"}],"assignees":[{"id":1,"login":"owner"}],"milestone":null,"willChange":false}],"revision":"c86b6f87acb356d9a61ffa5cc70828c1be4940d5f6acdeebd9e56ce0628a048b","complete":true,"nonAtomic":true}}
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch.test.ts:98:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

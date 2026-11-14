@@ -1,0 +1,103 @@
+{
+  "baseline": "87ac8e8",
+  "initialSourceCommit": "ddfc648a32b7cabe85e5fafdd5a0b963b76b1b5a",
+  "testedSourceCommit": "c0446d99f45eb517b3b444d93055f1c64db84b73",
+  "branch": "codex/b-issue-batch-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 658,
+  "sourceUnchanged": true,
+  "historyFiles": 2246,
+  "historyUnchanged": true,
+  "newTests": 39,
+  "initialRedTests": 22,
+  "additionalGreenTests": 16,
+  "separateContextRedTest": 1,
+  "specialized": 127,
+  "service": 1486,
+  "initialServiceAttempt": {
+    "tests": 1470,
+    "pass": 1469,
+    "fail": 1,
+    "rootCause": "UNPROVEN",
+    "failedChildFile": "server/issue-form-submit.test.ts"
+  },
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794656387208",
+      "report": "issue-batch-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794656998055",
+      "report": "issue-batch-portal",
+      "groups": 1,
+      "completed": false
+    },
+    {
+      "name": "oauth-second",
+      "instance": "1794657069720",
+      "report": "issue-batch-portal",
+      "groups": 8,
+      "completed": true
+    },
+    {
+      "name": "native-second",
+      "instance": "1794657173578",
+      "report": "issue-batch-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "native-final",
+      "instance": "1794657669614",
+      "report": "issue-batch-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794657695200",
+      "report": "issue-batch-portal",
+      "groups": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-content",
+      "instance": "1794657746506",
+      "report": "issue-content-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-metadata",
+      "instance": "1794657788541",
+      "report": "template-metadata-portal",
+      "groups": 7,
+      "completed": true
+    }
+  ],
+  "newProductApis": 2,
+  "productNativeWritesPerCompletedBatchOAuthRun": 20,
+  "writesInSuccessfulBatchRequests": 17,
+  "writesInUncertainBatchRequests": 3,
+  "idOnlyAuditsPerCompletedBatchOAuthRun": 58,
+  "newUi": false,
+  "newScopes": false,
+  "newCapabilities": 1,
+  "capabilityCount": 64,
+  "nonAtomic": true,
+  "cas": false,
+  "durableIdempotency": false,
+  "productionCapacityAcceptance": "PENDING",
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

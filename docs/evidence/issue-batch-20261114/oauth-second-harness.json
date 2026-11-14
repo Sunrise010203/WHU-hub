@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue batch real OAuth: 8 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_BATCH_REAL_OAUTH_API_ONLY"
+}

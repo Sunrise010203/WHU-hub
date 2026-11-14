@@ -1,5 +1,7 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-14最新：[显式普通Issue批量编辑](backend-issue-batch.md)新增1限定业务，累计64子项。独立默认关闭/原四scope，当前write、非归档及Issue单元；同仓1..20个明确number、单一change，八种状态/标签/负责人/里程碑操作按序执行、无变化跳过。双轮完整选择及actor/token/grant/仓库安全上下文revision，逐项及末尾复核；派发后失败统一未知503停派，不返回进度、不重试/续跑/回滚/补偿。39新＋88旧＝127专项、1486服务/类型构建、冻结native3/真OAuth9、旧content7/metadata7及工作台4通过，[回执](evidence/2026-11-14-issue-batch.md)。658源码/2246历史证据SHA保全；每次完整新OAuth20次产品写（17完成请求内/3未知请求内），真实首项/末项成功后撤权保留已生效结果。最多924固定资源GET＋20写另授权，无CAS/事务/持久幂等/整体deadline/容量签收。更大/跨仓/多change/title-body批量、完整高级Issue/模板及其它F域、新UI/非作者/生产/全B仍缺；仅本地提交，不push/合main/部署。
+
 ## 2026-11-14 模板多行描述兼容修复（待签收）
 
 - **A：** [契约](backend-template-description.md)。既有about允许CR/LF/tab，仍是2048 UTF8字节上限的纯文本；不执行HTML/Markdown内资源，不将链接自动加载。旧响应形状不变，form/Markdown显式应用输入不变；全CRLF Markdown可能包含未识别的frontmatter，展示原文不能提示元数据已正确解析。

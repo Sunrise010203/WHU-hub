@@ -1,0 +1,33 @@
+✔ batch is strictly independently default-off and never enables old metadata or write modules (404.2306ms)
+✔ batch explicit operation 0 previews and applies in requested order without unrelated changes (52.6136ms)
+✔ batch explicit operation 1 previews and applies in requested order without unrelated changes (48.3763ms)
+✔ batch explicit operation 2 previews and applies in requested order without unrelated changes (40.6768ms)
+✔ batch explicit operation 3 previews and applies in requested order without unrelated changes (34.3629ms)
+✔ batch explicit operation 4 previews and applies in requested order without unrelated changes (30.2564ms)
+✔ batch explicit operation 5 previews and applies in requested order without unrelated changes (22.2354ms)
+✔ batch explicit operation 6 previews and applies in requested order without unrelated changes (26.3646ms)
+✔ batch explicit operation 7 previews and applies in requested order without unrelated changes (25.9736ms)
+✔ mixed no-ops are explicitly skipped without native dispatch, all-noop apply is rejected (21.3899ms)
+✔ selection and change input are exact bounded non-coercing and require explicit confirmation (26.1918ms)
+✔ current writer nonarchive known Issue unit required even to preview and even when all rows unchanged (67.6828ms)
+✔ PR alias wrong repository duplicate native ID and malformed issue never become a partial batch (77.9243ms)
+✔ candidate provenance unsupported labels and unavailable assignee fail before writes (102.6592ms)
+✔ remove assignee uses current bound login even if no longer in assignable catalog (18.4413ms)
+✔ capacity invalid native bytes statuses and failures are not fake empty complete selections (92.3333ms)
+✔ late selected body or candidate changes discard complete observations and stale confirmations (49.1185ms)
+✔ each dispatch preserves exact minimal operation fields and no native URLs are followed (19.5488ms)
+✔ any dispatched status malformed response or network failure is unknown503 and never retried (135.7337ms)
+✔ actual successful prefix followed by revocation downgrade or unit disable stops all remaining dispatches (77.0546ms)
+✔ unexpected preserved content or earlier item change after successful write is unknown and stops later items (62.0347ms)
+✔ strict HTTP CSRF query body limit anonymous and maintenance never dispatch batches (30.511ms)
+✔ native metadata aliases must be consistent across selected rows and current target source (56.1798ms)
+✔ complete portal snapshot budget includes projected metadata and the final response envelope (19.8645ms)
+✔ exact twenty explicitly selected Issues are supported without selecting a twenty-first implicit row (23.0784ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2559.8196
