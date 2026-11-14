@@ -1,0 +1,67 @@
+✔ comment search is independently default-off strict and enables none of the old search or write paths (359.0731ms)
+✖ real body matches span repositories and Issue/PR kinds with exact minimal projection and27 fixed GETs (46.9376ms)
+✔ body-only case-sensitive literal matching never treats title description HTML or regex as native search syntax (67.5117ms)
+✔ kind state closed merged and UTC sorting are taken from current bound discussions not URL or title hints (39.2182ms)
+✔ query rejects empty duplicate controls bad Unicode unknown pagination invalid kind state or repository selections before resource reads (19.8836ms)
+✔ complete pagination requires actual empty pages even after a short page and counts nonmatching comments (31.761ms)
+✔ all selected repositories require current read and requested units even for zero comments or zero matches; archive reads allowed (91.9023ms)
+✖ empty source and zero body matches are complete only after three full catalog observations with final authority checks (31.7929ms)
+✔ oversized catalog per-page collection and output fail whole with413, never truncated matches (78.2308ms)
+✔ native catalog/detail body bytes schema IDs authors timestamps and duplicate membership are strict (185.4201ms)
+✔ untrusted or foreign URL bindings are rejected and never fetched, including both-kind ambiguous empty and wrong native bases (77.6054ms)
+✔ current comment detail must preserve captured body author kind discussion and timestamps before returning matches (78.6738ms)
+✔ current alias validates repository number kind state merged and required title instead of trusting comment URLs alone (93.3105ms)
+✔ late resource observation1 revoked repository discards all matches without partial output (10.9106ms)
+✔ late resource observation4 revoked repository discards all matches without partial output (16.1764ms)
+✔ late resource observation12 revoked repository discards all matches without partial output (13.172ms)
+✔ late resource observation18 revoked repository discards all matches without partial output (15.8879ms)
+✔ late resource observation24 revoked repository discards all matches without partial output (24.7525ms)
+✔ late resource observation27 revoked repository discards all matches without partial output (17.698ms)
+✔ second or third catalog body/addition changes and late discussion changes invalidate even nonmatching source data (57.9947ms)
+✔ HTTP HEAD no-store body query logout and unsupported Demo are enforced without product writes (48.2817ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 19
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2493.1618
+
+✖ failing tests:
+
+test at server\comment-search.test.ts:31:1
+✖ real body matches span repositories and Issue/PR kinds with exact minimal projection and27 fixed GETs (46.9376ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 27
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\comment-search.test.ts:33:550)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\comment-search.test.ts:60:1
+✖ empty source and zero body matches are complete only after three full catalog observations with final authority checks (31.7929ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 6
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\comment-search.test.ts:61:294)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 6,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

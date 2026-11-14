@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-14当前进度统一见[范围核对](../backend-b-current-status.md)，累计63个限定能力/修复子项，非63完整包/全B。本批[所选仓库会话评论正文检索](../backend-comment-search.md)新增1；明确完整有界范围，未替代全站索引、代码/行review/Discussions/导航/Blame及其它F域未完成要求。下方章节保留历史时点，不据其旧计数重算当前完成比例；学校SSO排除、A/C非作者/生产待签收、仅本地提交边界不变。
+
 > 2026-11-13最新：在42子项后补[Projects默认列切换](../backend-project-column-default.md)，累计43个能力/修复子项非完整包。冻结源2386996、1042服务/93专项及原生4/真实OAuth4/既有浏览器12项通过，[回执](../evidence/2026-11-13-project-column-default.md)。旧章节保留当时事实，当前范围见[核对表](../backend-b-current-status.md)；列/Project删除、整列置换及卡片高级范围/F09/全B未结项，本批不push/合main/部署。
 
 > 2026-11-13最新：在既有41子项后补[Release有界单文件上传](../backend-release-asset-upload.md)，累计42个能力/修复子项非完整包；冻结源8839dc0、1029服务/102专项及原生4/真实OAuth4/既有浏览器10项通过，[回执](../evidence/2026-11-13-release-asset-upload.md)。旧章节保留当时事实，当前范围见[核对表](../backend-b-current-status.md)；删除/替换/大文件及F18/全B未结项，本批不push/合main/部署。

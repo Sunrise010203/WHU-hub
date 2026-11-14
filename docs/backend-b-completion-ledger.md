@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-14 后续增量：跨仓真实会话评论检索
+
+> 2026-11-14最新：[显式所选仓库会话评论正文检索](backend-comment-search.md)新增1限定业务，累计63子项。独立默认关闭/原四scope/当前read，不启旧搜索或写；只匹配真实body的区分大小写字面子串，Issue/PR及当前state，≤5仓/100原生评论含非匹配项，必须实际空页和完整三轮目录、两轮单评论/三轮讨论与最终授权，超限整请求拒绝。39新＋37旧＝76专项、1434服务/类型构建、冻结native3/真OAuth7、旧Issue4/PR4/filters5及工作台4通过，[回执](evidence/2026-11-14-comment-search.md)。651源码/2143历史证据SHA保全，新产品零原生写；fixture单独编辑/关闭/撤权及native显式review，已测行review/关闭事件不在会话目录。原生q确实能命中评论且后续PR命中，不能把初样本未命中当索引NO_GO；返回讨论不等于具体评论。最多542固定资源GET另授权，非原子/ABA/无整体deadline/容量签收。全站/更大索引、代码/行review/Discussions搜索、导航/Blame、新UI/非作者/生产及其它F域/全B仍缺，仅本地提交，不push/合main/部署。
+
+新增1，62→63；不是把kind/state/正文/两个HTTP方法/三个目录观察分别计数。明确所选仓库完整有界检索推进F12真实业务，不以native讨论结果冒充comment ID，不以部分分页假装完整。原生q支持Issue及后续PR评论命中，本批没有证明native索引不可用或其它全站路线已穷尽；全站/代码/行review/Discussions与全部其它F域仍未完成。下方62及以下为历史事实，学校SSO排除，当前总目标保留。
+
 ## 2026-11-14 后续增量：有效Issue模板配置只读
 
 > 2026-11-14最新：[Issue模板选择器有效配置只读](backend-issue-template-config.md)新增1限定能力，累计62子项。独立默认关闭依赖templates，原四scope/当前read，不启forms或任何写；blankIssuesEnabled是工作流提示，不追溯限制旧Issue创建。两轮validate/config/validate共6固定GET，另当前固定/独立刷新凭据及仓库单元核验；坏YAML原生200默认fallback、native-valid危险URL整请求拒绝。32新＋104旧＝136专项、1395服务/类型构建、冻结native3/真OAuth6、旧templates4/forms5/presentation7及工作台4通过，[回执](evidence/2026-11-14-issue-template-config.md)。645源码/2064历史证据SHA保全，新config产品零写，旧presentation兼容另有4次既有写；真实末段200后单元关闭/撤权拒绝，联系URL不访问。complete仅有效原生配置，未知源字段/ABA不可检出，无原子/CAS/整体deadline/容量签收；完整配置管理/源审计/表单规则、CRLF frontmatter/高级Issue、其它F域、新UI/非作者/生产及全B仍缺。仅本地提交，不push/合main/部署。

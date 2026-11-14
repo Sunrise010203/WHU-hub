@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 所选仓库会话评论正文检索（待签收）
+
+- **A：** [契约](backend-comment-search.md)，新GET/HEAD search/comments，q/repos必填，kind/state默认all；这是显式范围完整结果，不是全站分页索引。q大小写敏感字面body子串，不匹配title/description/渲染HTML；state来自当前讨论，PR带merged。展示所选仓库与scannedComments/complete/nonAtomic，不把它当全站总数；body按不可信文本保留CRLF，不执行HTML或自动加载图片/URL。没有新UI验收，退出/换身份/失败清旧私有命中，不返回假空/自动重试。
+- **C：** `WEB_COMMENT_SEARCH_ENABLED=false`独立，不依赖/开启旧Issue/PR搜索、filters或写，原四scope。当前read/归档可读，所选unit每仓必须true（all须两种），即使无评论/无命中；原生会过滤关闭单元不能作完整证明。≤5仓/100原生返回评论含不匹配项、必须空终页、body32KiB/回包1MiB/完整响应256KiB，超限整体413，最多542固定资源GET另频繁身份/仓库核验，禁止自动轮询；没有整体deadline/并发速率/生产容量或原子撤权/ABA保证。
+- **B：** [回执](evidence/2026-11-14-comment-search.md)，初21红，最终39新＋37旧＝76专项/1434服务/类型构建、冻结native3/新OAuth7、旧Issue4/PR4/filters5和工作台4；651源码/2143历史证据SHA/index逐字。真实comment200后编辑、alias200后关闭409，末段catalog200后撤权404无部分内容；产品全程GET/HEAD，fixture权限/评论/Issue/review写另计。native q后续PR命中，不能拿首次短暂漏掉PR的报告做NO_GO；全新显式review的line路径可读但不在会话目录，未开放危险review写。
+- **范围：** 新增1累计63限定能力/修复子项，非完整F12/全B。更大/全站评论索引、代码/行review/Discussions搜索、导航/Blame真实资源及其它F域、新UI/非作者/容量/生产仍待完成；学校SSO排除，不代签、不push/合main/部署/启用。
+
 ## 2026-11-14 Issue模板有效配置只读（待签收）
 
 - **A：** [契约](backend-issue-template-config.md)，GET/HEAD issue-template-config返回blankIssuesEnabled/contactLinks/revision/complete/nonAtomic。配置是选择器工作流，不是创建权限：不要隐藏整个授权能力或追溯禁止旧普通/表单/元数据创建。联系名称/说明按不可信文本展示，HTTP(S)也可能是内网/恶意站；仅用户显式点击，不自动导航/请求/嵌入，不执行作者HTML。完整列表保留重复顺序，失败清旧私有资料；没有新UI验收。

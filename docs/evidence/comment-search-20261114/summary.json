@@ -1,0 +1,91 @@
+{
+  "baseline": "81ea351",
+  "testedSourceCommit": "4ac10844eab41929ff0415ecd150c96cc7605d4a",
+  "branch": "codex/b-comment-search-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 651,
+  "sourceUnchanged": true,
+  "historyFiles": 2143,
+  "historyUnchanged": true,
+  "newTests": 39,
+  "initialRedTests": 21,
+  "initialRedFailures": 21,
+  "additionalAliasRedTests": 1,
+  "specialized": 76,
+  "service": 1434,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794653152813",
+      "report": "comment-search-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "native-inline",
+      "instance": "1794653876998",
+      "report": "comment-search-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794653917594",
+      "report": "comment-search-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794654151397",
+      "report": "comment-search-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "1794654190104",
+      "report": "comment-search-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-issues",
+      "instance": "1794654242765",
+      "report": "issue-search-portal",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "legacy-pulls",
+      "instance": "1794654291736",
+      "report": "pull-search-portal",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "legacy-filters",
+      "instance": "1794654557263",
+      "report": "search-filters-portal",
+      "groups": 5,
+      "completed": true
+    }
+  ],
+  "nativeQDoesFindCommentOnlyTerms": true,
+  "earlyPullMissIsNotNativeNoGo": true,
+  "inlineReviewNotInConversationCatalogFixtureVerified": true,
+  "explicitSelectedRepositorySearchNotGlobalIndex": true,
+  "productNativeWrites": 0,
+  "newUi": false,
+  "newScopes": false,
+  "newCapabilities": 1,
+  "capabilityCount": 63,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}
