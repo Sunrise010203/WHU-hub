@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-14当前：新增[固定提交跨仓代码正文检索](../backend-code-search.md)1限定业务，累计65能力/修复子项，非65完整包/全B。112专项/1548服务及真实OAuth8通过；[回执](../evidence/2026-11-14-code-search.md)保留失败和覆盖限制。全站/大仓代码索引、定义引用/Blame及其它F域仍缺，完整范围见[核对表](../backend-b-current-status.md)。学校SSO排除、仅本地提交；下方指引保留历史事实。
+
 > 2026-11-14当前：新增[显式普通Issue批量编辑](../backend-issue-batch.md)1限定业务，累计64能力/修复子项，非64完整包或全B。最终127专项/1486服务及真实OAuth9组通过；[回执](../evidence/2026-11-14-issue-batch.md)保留失败及非原子前缀风险。完整范围仍见[核对表](../backend-b-current-status.md)，更大/跨仓/多change批量和其它F域未完成，学校SSO排除，仅本地提交。下方旧指引保留历史事实。
 
 > 2026-11-14后续：[模板多行描述兼容修复](../backend-template-description.md)不新增能力计数，累计仍63；合法多行描述不再误拒，CRLF原文保留不等于语义解析。当前完整范围仍见[核对表](../backend-b-current-status.md)，下方历史章节不重写。

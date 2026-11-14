@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Code search real OAuth: 8 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "CODE_SEARCH_REAL_OAUTH_API_ONLY"
+}

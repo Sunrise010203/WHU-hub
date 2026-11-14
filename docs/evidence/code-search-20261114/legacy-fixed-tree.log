@@ -1,0 +1,7 @@
+PASS fixed tree OAuth: native complete recursive tree is readable by owner and ordinary reader, with no branches/contents/blob reads
+PASS fixed tree OAuth: actual native revocation after tree read discards all entries and denies the next request
+PASS fixed tree OAuth: actual native rename while reading rejects a mixed identity snapshot
+PASS fixed tree OAuth: injected native truncation and count mismatch never publish a complete response
+PASS fixed tree OAuth: injected upstream500 returns an error without partial entries, recovery rereads native state
+PASS fixed tree OAuth: real logout while a native tree request is paused rejects the response and old cookie
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794659341225\report.json

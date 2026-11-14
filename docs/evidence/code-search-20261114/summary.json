@@ -1,0 +1,84 @@
+{
+  "baseline": "4171f56",
+  "planCommit": "0c6a1ca",
+  "testedSourceCommit": "9a2dfda758e7110893a48c1b1110728339a04314",
+  "branch": "codex/b-code-search-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 665,
+  "sourceUnchanged": true,
+  "historyFiles": 2306,
+  "historyUnchanged": true,
+  "newTests": 62,
+  "initialTests": 44,
+  "initialPassesDueToAbsentRoute": 3,
+  "initialFailures": 41,
+  "addedDetachedIdentityTests": 15,
+  "addedReviewTests": 3,
+  "reviewReproducedProductFailures": 2,
+  "specialized": 112,
+  "services": 1548,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794658467774",
+      "report": "code-search-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794658869840",
+      "report": "code-search-portal",
+      "groups": 8,
+      "completed": true
+    },
+    {
+      "name": "native-final",
+      "instance": "1794659141725",
+      "report": "code-search-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794659193326",
+      "report": "code-search-portal",
+      "groups": 8,
+      "completed": true
+    },
+    {
+      "name": "legacy-comments",
+      "instance": "1794659292132",
+      "report": "comment-search-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fixed-tree",
+      "instance": "1794659341225",
+      "report": "fixed-tree-portal-report",
+      "groups": 6,
+      "completed": true
+    }
+  ],
+  "newProductApis": 1,
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 65,
+  "newUi": false,
+  "newScopes": false,
+  "maxFixedResourceGets": 120,
+  "overallDeadline": false,
+  "globalCodeIndex": "NOT_DELIVERED",
+  "symbolNavigation": "NOT_DELIVERED",
+  "blameProduct": "NOT_DELIVERED",
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

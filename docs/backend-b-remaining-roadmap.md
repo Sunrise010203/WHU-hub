@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-14最新：[固定提交跨仓代码正文检索](backend-code-search.md)新增1限定业务，累计65子项。独立默认关闭/原四scope/当前read，1..5明确仓库与固定commit；完整有界目录及普通blob，canonical base64/size/Git SHA核验，真实行匹配而非文件名或URL跳转。全部仓先授权、每资源前后及最终固定/刷新actor-token-grant与全仓复核；binary/链接/子模块明确覆盖，不跟随目标，不跳过大文件伪造complete。62新＋50旧＝112专项、1548服务/类型构建、冻结native3/真OAuth8、旧comments7/fixed-tree6及工作台4通过，[回执](evidence/2026-11-14-code-search.md)。665源码/2306历史证据SHA保全，新产品零原生写；真实分支前进/跨仓外来SHA/隐藏、末仓读中首仓可见性改变或撤权和注销均独立验证。最多120固定资源GET另频繁授权，无总体deadline/原子撤权/生产预算；全站/大仓/跨ref代码索引、定义引用/完整Blame、其它搜索和F域、新UI/非作者/生产/全B仍缺。仅本地提交，不push/合main/部署。
+
 > 2026-11-14最新：[显式普通Issue批量编辑](backend-issue-batch.md)新增1限定业务，累计64子项。独立默认关闭/原四scope，当前write、非归档及Issue单元；同仓1..20个明确number、单一change，八种状态/标签/负责人/里程碑操作按序执行、无变化跳过。双轮完整选择及actor/token/grant/仓库安全上下文revision，逐项及末尾复核；派发后失败统一未知503停派，不返回进度、不重试/续跑/回滚/补偿。39新＋88旧＝127专项、1486服务/类型构建、冻结native3/真OAuth9、旧content7/metadata7及工作台4通过，[回执](evidence/2026-11-14-issue-batch.md)。658源码/2246历史证据SHA保全；每次完整新OAuth20次产品写（17完成请求内/3未知请求内），真实首项/末项成功后撤权保留已生效结果。最多924固定资源GET＋20写另授权，无CAS/事务/持久幂等/整体deadline/容量签收。更大/跨仓/多change/title-body批量、完整高级Issue/模板及其它F域、新UI/非作者/生产/全B仍缺；仅本地提交，不push/合main/部署。
 
 > 2026-11-14后续：[模板多行描述兼容修复](backend-template-description.md)解除合法about多行导致整个目录/应用链502的问题；只改既有校验，不新增API/scope/写能力，累计仍63限定子项。13新测试、149专项/1447服务及类型构建通过；真实OAuth先复现502，后验证原文保留、form预览/Markdown创建、描述并发409及201后撤权未知503，[回执](evidence/2026-11-14-template-description.md)。全CRLF frontmatter仍不解析，完整模板/配置管理、其它F域、新UI/非作者/容量/生产及全B仍未完成；仅本地提交，不push/合main/部署。
