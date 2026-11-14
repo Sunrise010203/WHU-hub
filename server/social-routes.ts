@@ -6,9 +6,20 @@ import { MetadataContext, metadataFlag, metadataId, type MetadataAccess, type Me
 import { SocialContext, socialFlags, socialInvalid, socialLogin, socialObject, socialPage, repositoryStar, changeRepositoryStar } from './social';
 import { socialCounts } from './social-counts';
 import { publicSocialList } from './public-social-lists';
+import { publicActivity } from './public-activity';
 
 export function socialRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const flags = socialFlags(options.env);
+  const activity = metadataFlag(options.env, 'WEB_PUBLIC_ACTIVITY_ENABLED');
+  if (activity && !flags.read) throw Error('WEB_PUBLIC_ACTIVITY_ENABLED requires WEB_SOCIAL_ENABLED=true');
+  app.get('/api/portal/v1/social/users/:login/activity', async r => {
+    await options.current(r);
+    if (!activity) throw new PortalError(503, 'PUBLIC_ACTIVITY_DISABLED', '当前环境未开放公开用户动态。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_PUBLIC_ACTIVITY', '演示环境不模拟真实公开动态。');
+    const page = socialPage(r.query), login = socialLogin((r.params as { login: string }).login);
+    if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw socialInvalid();
+    return publicActivity(adapter, () => options.current(r), id => options.access(r, id), login, page);
+  });
   const publicLists = metadataFlag(options.env, 'WEB_SOCIAL_PUBLIC_LISTS_ENABLED');
   if (publicLists && !flags.lists) throw Error('WEB_SOCIAL_PUBLIC_LISTS_ENABLED requires WEB_SOCIAL_LISTS_ENABLED=true');
   for (const kind of ['following', 'followers'] as const) app.get('/api/portal/v1/social/users/:login/' + kind, async r => {
