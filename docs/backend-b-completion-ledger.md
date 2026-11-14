@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-14 最新增量：跨仓Issue/PR条件筛选
+
+[契约](backend-discussion-search-filters.md)为原两搜索补owner/作者/本人创建和分派/标签/里程碑/UTC时间边界，独立默认关闭、各旧搜索仍分别受控。不加UI/索引/数据库/scope/产品写；三窗口/两轮当前详情独立谓词、当前仓库/单元和固定/独立刷新身份授权，筛选请求strict bytes，最小结果不扩字段。原生不认识名称会放宽、created优先级非交集、撤权再授权后assigned结果可没有当前负责人；产品整单拒绝失配/派发前拒绝冲突，不修原生存储或重试。
+
+[回执](evidence/2026-11-14-search-filters.md)保存初红12组中10失败/2既有拒绝通过、fixture无资格分派422、native作者优先级断言失败、URL裸空白测试编码修正、类型诊断和两次OAuth HEAD失败。后者源于原生assigned假阳性，诊断证明产品409正确；后续先断言拒绝，再明确恢复一次性fixture分派继续HEAD，不放宽产品。新15＋旧22＝37专项，1294服务/类型构建、原生3/真实四scope双context OAuth5、工作台4通过；旧搜索兼容及620源码/1703历史证据完整性见回执。**新增1，累计56＋1＝57限定能力/修复子项，非完整F12/全B。** 三搜索/40详情另身份/仓库核验，无原子快照/完整索引/跨页一致性/整体deadline/容量。代码/评论搜索、定义引用/Blame、新UI/非作者/生产及其它F域未完成，学校SSO排除，仅本地提交不push/合main/部署。
+
 ## 2026-11-14 最新增量：直接Fork未合并PR标题/正文编辑
 
 [契约](backend-fork-content.md)新独立默认关闭fork-content GET/HEAD/PATCH路径，依赖旧content，不增加scope，不启审核/合并/同步或修改旧路由。固定/刷新双identity精确token/grant、两端当前access/直接parent/同visibility/非归档和PR原生ID/ref/SHA/选择性metadata绑定；作者base read或目标write，不用source write代替目标授权。open/closed未合并均可编辑，旧content仍422。仅一次目标PR PATCH title/body/content_version，严格PR JSON bytes，回读+1/选择性保留和ID-only审计。

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Discussion search filters native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "SEARCH_FILTERS_NATIVE_ONLY"
+}

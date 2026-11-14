@@ -1,0 +1,103 @@
+{
+  "baseline": "f1188dc",
+  "testedSourceCommit": "cdbcb4c918f0277650cf57cda1fb6aa3ffa0f6b8",
+  "branch": "codex/b-search-filters-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 620,
+  "sourceUnchanged": true,
+  "historyFiles": 1703,
+  "historyUnchanged": true,
+  "newTests": 15,
+  "initialRed": {
+    "tests": 12,
+    "pass": 2,
+    "fail": 10
+  },
+  "specialized": {
+    "pass": 37,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1294,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "phase2-isolated-1794640529677",
+      "groups": 0,
+      "completed": false
+    },
+    {
+      "name": "native-2",
+      "instance": "phase2-isolated-1794640588082",
+      "groups": 0,
+      "completed": false
+    },
+    {
+      "name": "native-3",
+      "instance": "phase2-isolated-1794640774925",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "native-4",
+      "instance": "phase2-isolated-1794641349924",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "phase2-isolated-1794641077859",
+      "groups": 4,
+      "completed": false
+    },
+    {
+      "name": "oauth-2",
+      "instance": "phase2-isolated-1794641231749",
+      "groups": 4,
+      "completed": false
+    },
+    {
+      "name": "oauth-3",
+      "instance": "phase2-isolated-1794641339573",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-issues",
+      "instance": "phase2-isolated-1794641480183",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "legacy-pulls",
+      "instance": "phase2-isolated-1794641489178",
+      "groups": 4,
+      "completed": true
+    }
+  ],
+  "nativeMissingNameBroadeningRetained": true,
+  "nativeCreatedPriorityRetained": true,
+  "nativeRegrantAssignmentMismatchRetained": true,
+  "initialOAuthHeadFailuresRetained": true,
+  "productNativeWrites": 0,
+  "searchAuditRows": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 57,
+  "newScopes": false,
+  "newUi": false,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

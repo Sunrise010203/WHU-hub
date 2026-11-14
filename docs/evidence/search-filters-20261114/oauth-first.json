@@ -1,0 +1,29 @@
+{
+  "completed": false,
+  "phase": "bodyless HTTP HEAD validation and logout preserve independent sessions and zero product writes",
+  "checks": [
+    "independent exact four-scope actors use both Issue and PR filters without changing old minimal results",
+    "native missing-name broadening and conflicting author precedence cannot silently relax portal filters",
+    "real metadata and timestamp changes are observed through fixed current details without caching",
+    "archive stays readable, disabled unit rejects stale hits, actual final-window revocation discards complete result"
+  ],
+  "evidence": {
+    "bothKindsAndLegacyContract": true,
+    "nativeBroadeningRejected": true,
+    "nativeTimestamp": "2026-11-14T15:25:26+08:00",
+    "finalWindowRevocationRejected": true
+  },
+  "errors": [],
+  "productWrites": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

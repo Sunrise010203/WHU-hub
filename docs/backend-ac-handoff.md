@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 跨仓Issue/PR条件筛选补充（待签收）
+
+- **A：** [契约](backend-discussion-search-filters.md)，两旧路径新增可选owner/created_by/created/assigned/labels/milestones/since/before，q仍必填；无新响应字段。名称组内OR、不同条件AND，false是不施加而非取反，UTC秒输入与边界等号；created=true不能与他人created_by组合。409不代表空匹配，也不能自动删条件/补位重试；退出/换身份/失败清旧资料。无新筛选UI验收。
+- **C：** `WEB_DISCUSSION_SEARCH_FILTERS_ENABLED=false`至少依赖一种旧搜索，各入口保留各自开关；不扩原四scope。原生缺名称会放宽、created优先级和regrant后assigned假阳性均有真实证据，门户拒绝失配不等于修复原生。三窗口/两详情及最终所有仓库/身份仍非原子；最多3搜索/40详情另多次授权，无整体deadline/并发速率/生产容量，非作者/生产前关闭。
+- **B：** [回执](evidence/2026-11-14-search-filters.md)保留全部失败及诊断，37专项/1294服务/构建、原生3/真OAuth5、工作台4；产品零写且refs保留，620源码/1703历史证据SHA完整性。新增1累计57限定子项，不自签、不发布；代码/评论搜索/导航/Blame及全B仍缺，学校SSO排除。
+
 ## 2026-11-14 直接Fork PR内容编辑补充（待签收）
 
 - **A：** [契约](backend-fork-content.md)，新GET/HEAD/PATCH `/repos/:id/pulls/:number/fork-content`，同既有snapshot/输入五字段；旧content仍拒cross-Fork。只直接Fork、未合并open/closed，作者base read或目标write且两端可读。展示PR两端身份/版本及**明确非原子、可并发覆盖**限制，不把content_version/revision当互斥锁，要求不丢并发编辑的场景不接入。只title/body，禁state/base/head/allow_maintainer_edit/原生version额外字段、Issue alias旁路、隐式审核/合并/同步。退出/换身份/失败清编辑器/revision，503可能已应用，禁止重试/回滚或认领。无新编辑UI验收。

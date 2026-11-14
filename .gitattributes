@@ -111,3 +111,7 @@
 /docs/evidence/fork-content-20261114/** -text whitespace=cr-at-eol
 /docs/evidence/fork-content-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/fork-content-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/search-filters-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/search-filters-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/search-filters-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol

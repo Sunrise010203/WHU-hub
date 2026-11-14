@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-14最新：[跨仓Issue/PR条件筛选](backend-discussion-search-filters.md)新增1限定能力，累计57子项。既有两搜索增加owner/作者/本人创建与分派/标签/里程碑/UTC时间，独立默认关闭，原四scope，无新UI/产品写。三个窗口/两轮当前详情独立核验全部所选条件，缺名称被原生忽略及撤权再授权后的assigned假阳性均拒绝，不静默放宽；created与他人作者冲突派发前400。新15＋旧22＝37专项、1294服务/构建、原生3/真实OAuth5、旧Issue搜索OAuth4/旧PR搜索OAuth4及工作台4通过，详见[回执](evidence/2026-11-14-search-filters.md)。620源码/1703历史证据SHA核验，非原子、无整体deadline/容量/非作者/生产签收；代码/评论搜索、导航/Blame及全B仍缺。仅本地提交、不push/合main/部署；下方56及以下保留历史事实。
+
 > 2026-11-14最新：[直接Fork PR标题/正文编辑](backend-fork-content.md)新增1限定能力，累计56子项。独立默认关闭依赖旧content；新fork-content路径、原四scope、固定/刷新身份与双仓当前资格绑定，支持作者base read或目标write、open/closed未合并，单次目标PR PATCH。native content_version仅尽力检查：实际并发同版本两次201，原子保证NO_GO，错误If-Match仍不保护。80专项/1279服务/构建、冻结原生4/真OAuth6及旧内容7/固定Fork Diff7、工作台4通过，[回执](evidence/2026-11-14-fork-content.md)。真实201后双端分别撤权均未知503且编辑保留，不重试/回滚；旧content仍拒cross-Fork。完整安全审核/多行线程/suggestion、团队审核人/草稿/冲突、merged/其它内容及可靠防覆盖、新UI/非作者/容量/生产/全B仍缺。仅本地提交，不push/合main/部署，下方55及以下保留历史事实。
 
 > 2026-11-14最新：[公开用户仓库动态窗口](backend-public-activity.md)新增1限定能力，累计55子项。独立默认关闭依赖social read，原四scope；本人/他人来源均须当前public User，仅返回动作类型/UTC时间与当前公开仓库最小导航，不透传内容/目标/URL。原生私密标记、嵌入/当前私密、不可用仓库和关闭unit过滤不补位；重新公开不恢复历史私密动作。78专项/1263服务/构建、冻结原生3/真OAuth6及旧社交6/公开列表5/公开计数5、工作台4通过，[回执](evidence/2026-11-14-public-activity.md)。三窗口/两轮资格/最终仓库和来源复核仍非原子；覆盖标志不是存在性匿名保证。完整主页/贡献、私有活动/详情/聚合、更大完整关系图和完整类型计数、新UI/非作者/容量/生产及其它F域/全B仍缺。仅本地提交，不push/合main/部署；下方54及以下保留当时事实。

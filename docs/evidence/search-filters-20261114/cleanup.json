@@ -1,0 +1,28 @@
+{
+  "currentBatchGiteaClosed": true,
+  "currentBatchGiteaCount": 0,
+  "existingServicesStopped": false,
+  "testListenersClosed": true,
+  "ports": [
+    {
+      "port": 4580,
+      "state": "closed"
+    },
+    {
+      "port": 4581,
+      "state": "closed"
+    },
+    {
+      "port": 4480,
+      "state": "closed"
+    },
+    {
+      "port": 4481,
+      "state": "closed"
+    },
+    {
+      "port": 4288,
+      "state": "closed"
+    }
+  ]
+}
