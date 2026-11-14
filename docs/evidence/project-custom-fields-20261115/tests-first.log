@@ -1,0 +1,36 @@
+✔ custom fields default off and dependency gate, no database opened (319.7158ms)
+✔ ordinary read sees empty schema but cannot create field or patch values (27.5962ms)
+✔ four field types write real Issue/PR values, clear, filter and stable sort (97.9029ms)
+✔ field archive restore preserves values, type immutable and names unique (50.1808ms)
+✔ select option IDs survive rename reorder archive restore and reject silent deletion (45.7476ms)
+✔ document CAS protects field schema and cells together; no accidental immutable overwrite (25.4618ms)
+✔ current placed membership and issue identity bind dormant values without leakage (34.7043ms)
+✖ durable field values restart and current archive write policy (61.036ms)
+✔ invalid text values and unknown field do not advance revision (43.6111ms)
+✔ invalid number values and unknown field do not advance revision (29.6215ms)
+✔ invalid date values and unknown field do not advance revision (35.8369ms)
+✔ invalid single_select values and unknown field do not advance revision (29.3531ms)
+✔ field value postcommit revoked is uncertain and reveals no values (18.9552ms)
+✔ field value postcommit logout is uncertain and reveals no values (22.574ms)
+✔ field value postcommit unit is uncertain and reveals no values (19.8329ms)
+✔ field value postcommit readonly is uncertain and reveals no values (22.6844ms)
+✔ view field revision change while native data reads cannot mix revisions (17.1953ms)
+✔ saved custom predicates sort and feature-off stored definition are explicit (71.3397ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2028.7482
+
+✖ failing tests:
+
+test at server\project-custom-fields.test.ts:39:1
+✖ durable field values restart and current archive write policy (61.036ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '0')
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-custom-fields.test.ts:40:457)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

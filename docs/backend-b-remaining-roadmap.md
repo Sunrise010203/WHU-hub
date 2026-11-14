@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-15最新：[Projects四类型自定义字段与实时卡片值](backend-project-custom-fields.md)新增1限定能力，累计69子项（不是69完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用SQLite保存新增字段及实际自定义值，原生仍是仓库/Project/卡片成员与当前权限唯一来源。text/number/date/single_select、稳定UUID、schema/cell同文档SQL CAS、归档恢复/选项生命周期、移出卡片值休眠、实时筛选排序及保存视图联通。95新专项、1827服务/423 Projects与列专项、类型构建、冻结native3/真实OAuth9、旧saved7/logic7/view7和工作台4通过；[回执](evidence/2026-11-15-project-custom-fields.md)保留初始失败。696源码/2507历史证据逐字保全；新产品原生零写，无新UI。原生与字段库/权限/审计非分布式事务，写后409未知不重试；同源重装/迁移/备份/容量及A/C非作者/生产未签收。内建与自定义任意混合OR、未分配成员/迭代/路线图/自动化、删除/卡片排序NO_GO/批量/跨仓及其它F域仍缺。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
+
 > 2026-11-15最新：[Projects个人与仓库共享保存视图](backend-project-saved-views.md)新增1限定能力，累计68子项（不是68完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用配置SQLite只存查询定义，个人仅创建者、共享当前read可读且当前write管理，规范查询/UUID/revision SQL CAS、分页、归档恢复与重启持久化。apply实时读取完整原生视图并终检全部类型单元，固定/独立刷新actor-token-grant；无产品原生写、卡片缓存或新UI。[回执](evidence/2026-11-15-project-saved-views.md)保留两次真实OAuth发现的共享属性覆盖/权限绕过失败及修复。56新专项、1732服务/328 Projects与列专项、类型构建通过；源码683份/历史2453份逐字保全。配置CAS不代表原生CAS，无create幂等、永久删除、自动scope迁移/同源重装识别、整体deadline/生产预算签收；A/C非作者与生产仍待签收。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
 
 > 2026-11-14最新：[Projects跨字段布尔组合与排除筛选](backend-project-logic.md)新增1限定业务，累计67子项。独立默认关闭依赖view/read，原四scope/当前read；有界结构化all/any/not树，labels/assignees/milestone集合与kind/state/column/title叶、排除任意子树，和既有条件AND，规范AST回显。完整元数据先验后求值，不用条件替代授权；固定/独立刷新凭据及所有类型单元终检，无额外固定GET/目录/原生写。62新＋196旧＝258专项、1676服务/类型构建、冻结native3/真实OAuth7、旧view7/metadata6/filter5及工作台4通过，[回执](evidence/2026-11-14-project-logic.md)。676源码/2404历史证据SHA保全。where4096字节/深度6/节点50，完整未筛与最终JSON256KiB含AST；保守448固定GET另授权，无原子/整体deadline/生产容量签收。自定义字段/保存视图/未分配成员、新UI、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、模板CRLF及其它F域/全B仍缺。仅本地提交，不push/合main/部署。
@@ -99,6 +101,8 @@
 **B 全量未完成，且不只是等待 A/C。** 网页文本提交、refs、个人直接 Fork/跨 Fork PR、固定 Diff、只读审核、Issue 元数据、两态订阅、本人通知只读列表、本人组织/团队清单和 Release 基础切片已有后端交付；每个切片的边界和实际证据以台账为准。UI、非作者验收、生产运行另列，不能用接口数量代替功能等价。
 
 目前可继续维护已批准切片的缺陷、回归和交接。新业务逐项经过设计确认，先原生门禁、后产品实现；不在一次长期目标下隐含批准所有删除、权限扩展或真实执行。
+
+当前F09已新增[字段/值闭环](backend-project-custom-fields.md)，不再把四类型字段写成完全无后端；未分配成员、内建/自定义混合任意OR、迭代/路线图/自动化、Project/列删除、卡片排序NO_GO/批量/跨仓仍是B缺口。多选/公式/默认值/必填与完整表格UI、存储迁移/恢复和生产容量也没有完成；下表历史队列不据旧状态重算当前完成数。
 
 ## 2. 历史执行队列（不作为当前状态）
 

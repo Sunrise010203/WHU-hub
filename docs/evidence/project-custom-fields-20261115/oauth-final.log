@@ -1,0 +1,10 @@
+PASS Project fields OAuth: four-scope owner creates four stable typed fields and Issue PR values while read member only reads
+PASS Project fields OAuth: complete live custom projection typed Boolean selection native conditions and deterministic empty-last ordering
+PASS Project fields OAuth: global SQL revision prevents cell versus field lost updates and preserves immutable field type UUID
+PASS Project fields OAuth: select options rename reorder archive restore and field archive preserve existing values
+PASS Project fields OAuth: saved query applies custom predicates and current values not a cached card snapshot
+PASS Project fields OAuth: actual native card removal hides dormant values and reattachment restores same native identity
+PASS Project fields OAuth: archive and final zero-match Issue PR unit changes cannot weaken current authorization
+PASS Project fields OAuth: actual late writer membership revoke preserves committed cell and returns uncertain without leaking values
+PASS Project fields OAuth: strict CSRF HEAD logout persistence and feature-off saved query fail closed without opening native writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794682327336\report.json

@@ -1,0 +1,145 @@
+✔ independent refreshed actor cannot replace original dispatch credential (247.4437ms)
+✔ independent refreshed token cannot replace original dispatch credential (3.2441ms)
+✔ independent refreshed grant cannot replace original dispatch credential (2.6643ms)
+✔ actual dispatch actor mutation fails even with independent original refresh (13.4342ms)
+✔ actual dispatch token mutation fails even with independent original refresh (2.6611ms)
+✔ actual dispatch grant mutation fails even with independent original refresh (2.3974ms)
+✔ post-commit audit failure returns uncertain and persisted revision can be read (8.4694ms)
+✔ post-commit write failure returns uncertain and persisted revision can be read (4.68ms)
+✔ post-commit repo failure returns uncertain and persisted revision can be read (4.7684ms)
+✔ precommit write removal refuses without saved row (2.6382ms)
+✔ production refuses implicit relative or memory config database (1.0825ms)
+✔ unsupported database schema fails closed without rewriting origin version (21.7888ms)
+✖ view scope lookup cannot rebind initial credential during first await actual (4.0115ms)
+✔ view scope lookup cannot rebind initial credential during first await refresh (1.6574ms)
+✖ view scope lookup cannot rebind initial credential during first await grant (2.3914ms)
+✔ two live SQL connections use one project CAS for definitions and cells, restart and origin binding (67.6639ms)
+✔ field count includes archive and rollback is complete at capacity (1.0422ms)
+✔ one thousand native card identities including cleared dormant cells are bounded (168.2343ms)
+✔ document four MiB budget is transactional with valid maximum typed values (1240.1855ms)
+✔ native identity cannot reuse values and no partial changes survive invalid patch (0.6646ms)
+✔ single select option lifecycle stable IDs additive updates and immutable type (0.68ms)
+✔ strict field create null (0.0867ms)
+✔ strict field create array (0.0512ms)
+✔ strict field create empty (0.0559ms)
+✔ strict field create negative (0.0742ms)
+✔ strict field create extra (0.044ms)
+✔ strict field create unknownType (0.0481ms)
+✔ strict field create controlName (0.0441ms)
+✔ strict field create emptyName (0.0267ms)
+✔ strict field create bigName (0.0613ms)
+✔ strict field create optionsMissing (0.0391ms)
+✔ strict field create optionsText (0.0344ms)
+✔ strict field create emptyOptions (0.0279ms)
+✔ strict field create manyOptions (0.0221ms)
+✔ custom fields default off and dependency gate, no database opened (306.24ms)
+✔ ordinary read sees empty schema but cannot create field or patch values (31.8713ms)
+✔ four field types write real Issue/PR values, clear, filter and stable sort (92.9254ms)
+✔ field archive restore preserves values, type immutable and names unique (46.8761ms)
+✔ select option IDs survive rename reorder archive restore and reject silent deletion (43.4017ms)
+✔ document CAS protects field schema and cells together; no accidental immutable overwrite (25.0002ms)
+✔ current placed membership and issue identity bind dormant values without leakage (34.8843ms)
+✔ durable field values restart and current archive write policy (62.6455ms)
+✔ invalid text values and unknown field do not advance revision (32.1817ms)
+✔ invalid number values and unknown field do not advance revision (26.4763ms)
+✔ invalid date values and unknown field do not advance revision (35.3641ms)
+✔ invalid single_select values and unknown field do not advance revision (25.9671ms)
+✔ field value postcommit revoked is uncertain and reveals no values (17.7717ms)
+✔ field value postcommit logout is uncertain and reveals no values (21.5549ms)
+✔ field value postcommit unit is uncertain and reveals no values (18.3072ms)
+✔ field value postcommit readonly is uncertain and reveals no values (20.6105ms)
+✔ view field revision change while native data reads cannot mix revisions (15.7125ms)
+✔ saved custom predicates sort and feature-off stored definition are explicit (62.4174ms)
+✔ whole custom predicate schema validation cannot short circuit or be hidden by native zero match (24.5229ms)
+✔ custom fields full unscreened budget and malformed native rows are checked before matching (13.8469ms)
+✔ definition options and arbitrary patch input cannot alter immutable attributes (18.2852ms)
+✔ strict field HTTP IDs queries revision bodies CSRF and HEAD (17.9395ms)
+✔ final revoke denies zero matching custom values (16.7698ms)
+✔ final logout denies zero matching custom values (12.6561ms)
+✔ final project denies zero matching custom values (16.905ms)
+✔ final pull denies zero matching custom values (13.2478ms)
+✔ final issue denies zero matching custom values (17.4446ms)
+✔ partial invalid cell patch is atomic and no cache authorizes another Project (21.0716ms)
+✔ number date text and option ordering empty values last in both directions (91.5391ms)
+✔ invalid field expression null (0.7811ms)
+✔ invalid field expression array (0.2596ms)
+✔ invalid field expression empty (0.0999ms)
+✔ invalid field expression both (0.1167ms)
+✔ invalid field expression emptyAll (0.0727ms)
+✔ invalid field expression emptyAny (0.0548ms)
+✔ invalid field expression notArray (0.0521ms)
+✔ invalid field expression largeGroup (0.0708ms)
+✔ invalid field expression badId (0.0934ms)
+✔ invalid field expression unknown (0.107ms)
+✔ invalid field expression emptyValue (0.1355ms)
+✔ invalid field expression control (0.067ms)
+✔ invalid field expression utf8 (0.1006ms)
+✔ invalid field expression bigText (0.0601ms)
+✔ invalid field expression badNumber (0.0353ms)
+✔ invalid field expression wrongValue (0.0498ms)
+✔ invalid field expression unknownOp (0.046ms)
+✔ invalid field expression emptyWithValue (0.0256ms)
+✔ invalid field expression missingValue (0.0386ms)
+✔ invalid field expression badDirection (0.0312ms)
+✔ custom predicate duplicate and escaped equivalent JSON keys rejected (0.6244ms)
+✔ custom expression byte depth node boundaries and sort syntax (0.8894ms)
+✔ typed numeric eq 3 (0.1745ms)
+✔ typed numeric gt 2 (0.0384ms)
+✔ typed numeric gte 3 (0.0263ms)
+✔ typed numeric lt 4 (0.0219ms)
+✔ typed numeric lte 3 (0.03ms)
+✔ typed numeric gt 3 (0.0867ms)
+✔ typed numeric eq 4 (0.0879ms)
+✔ empty complement text contains literal SQL HTML and scalar type checks (0.2881ms)
+ℹ tests 93
+ℹ suites 0
+ℹ pass 91
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2188.7404
+
+✖ failing tests:
+
+test at server\project-custom-field-auth.test.ts:43:49
+✖ view scope lookup cannot rebind initial credential during first await actual (4.0115ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 项目或文件不存在，或你没有访问权限。
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-custom-field-auth.test.ts:47:124)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 项目或文件不存在，或你没有访问权限。
+        at missing (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\domain.ts:6:30)
+        at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:68:88)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\project-custom-field-auth.test.ts:43:49
+✖ view scope lookup cannot rebind initial credential during first await grant (2.3914ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 项目或文件不存在，或你没有访问权限。
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-custom-field-auth.test.ts:47:124)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 项目或文件不存在，或你没有访问权限。
+        at missing (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\domain.ts:6:30)
+        at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:68:88)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5),
+    operator: 'rejects',
+    diff: 'simple'
+  }

@@ -1,0 +1,22 @@
+{
+  "currentBatchInstances": [
+    "1794681111358",
+    "1794681905002",
+    "1794682298759",
+    "1794682327336",
+    "1794682457303",
+    "1794682492237",
+    "1794682541390"
+  ],
+  "currentBatchGiteaClosed": true,
+  "testPorts": [
+    4580,
+    4480,
+    4288
+  ],
+  "testListenersClosed": true,
+  "existingServicesStopped": false,
+  "forcedStops": [],
+  "cleanupMethod": "Harness finally stopped only its own children; verified exact batch work paths and test ports absent",
+  "observationCommandCorrection": "First process-check command had a PowerShell parser error before execution; corrected syntax and reran observation only, not tests"
+}

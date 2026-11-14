@@ -1,6 +1,6 @@
 # Projects类型化自定义字段、卡片值和实时视图
 
-F09后端字段数据闭环，不是完整Projects/新表格UI/全B。[计划](plans/2026-11-15-project-custom-fields.md)；新能力默认关闭，只本地开发与隔离验收，不推送/合main/部署/生产启用。
+F09后端字段数据闭环，不是完整Projects/新表格UI/全B。[计划](plans/2026-11-15-project-custom-fields.md)、[验收回执](evidence/2026-11-15-project-custom-fields.md)；新能力默认关闭，只本地开发与隔离验收，不推送/合main/部署/生产启用。
 
 ## 数据权威与开关
 

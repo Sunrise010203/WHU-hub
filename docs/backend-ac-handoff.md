@@ -1,8 +1,16 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-15最新：[Projects四类型自定义字段与实时卡片值](backend-project-custom-fields.md)新增1限定能力，累计69子项（不是69完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用SQLite保存新增字段及实际自定义值，原生仍是仓库/Project/卡片成员与当前权限唯一来源。text/number/date/single_select、稳定UUID、schema/cell同文档SQL CAS、归档恢复/选项生命周期、移出卡片值休眠、实时筛选排序及保存视图联通。95新专项、1827服务/423 Projects与列专项、类型构建、冻结native3/真实OAuth9、旧saved7/logic7/view7和工作台4通过；[回执](evidence/2026-11-15-project-custom-fields.md)保留初始失败。696源码/2507历史证据逐字保全；新产品原生零写，无新UI。原生与字段库/权限/审计非分布式事务，写后409未知不重试；同源重装/迁移/备份/容量及A/C非作者/生产未签收。内建与自定义任意混合OR、未分配成员/迭代/路线图/自动化、删除/卡片排序NO_GO/批量/跨仓及其它F域仍缺。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
+
 > 2026-11-15最新：[Projects个人与仓库共享保存视图](backend-project-saved-views.md)新增1限定能力，累计68子项（不是68完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用配置SQLite只存查询定义，个人仅创建者、共享当前read可读且当前write管理，规范查询/UUID/revision SQL CAS、分页、归档恢复与重启持久化。apply实时读取完整原生视图并终检全部类型单元，固定/独立刷新actor-token-grant；无产品原生写、卡片缓存或新UI。[回执](evidence/2026-11-15-project-saved-views.md)保留两次真实OAuth发现的共享属性覆盖/权限绕过失败及修复。56新专项、1732服务/328 Projects与列专项、类型构建通过；源码683份/历史2453份逐字保全。配置CAS不代表原生CAS，无create幂等、永久删除、自动scope迁移/同源重装识别、整体deadline/生产预算签收；A/C非作者与生产仍待签收。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
 
 > 2026-11-14最新：[Projects跨字段布尔组合与排除筛选](backend-project-logic.md)新增1限定业务，累计67子项。独立默认关闭依赖view/read，原四scope/当前read；有界结构化all/any/not树，labels/assignees/milestone集合与kind/state/column/title叶、排除任意子树，和既有条件AND，规范AST回显。完整元数据先验后求值，不用条件替代授权；固定/独立刷新凭据及所有类型单元终检，无额外固定GET/目录/原生写。62新＋196旧＝258专项、1676服务/类型构建、冻结native3/真实OAuth7、旧view7/metadata6/filter5及工作台4通过，[回执](evidence/2026-11-14-project-logic.md)。676源码/2404历史证据SHA保全。where4096字节/深度6/节点50，完整未筛与最终JSON256KiB含AST；保守448固定GET另授权，无原子/整体deadline/生产容量签收。自定义字段/保存视图/未分配成员、新UI、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、模板CRLF及其它F域/全B仍缺。仅本地提交，不push/合main/部署。
+
+## 2026-11-15 自定义字段和值（待非作者签收）
+
+- **A：** [契约](backend-project-custom-fields.md)及`shared/project-custom-fields.ts`；四类型严格值/稳定UUID，schema和cell共用Project revision，修改先取当前revision。归档字段隐藏但保留值，归档选项旧值仍可显示但不能新赋；null清空。处理409冲突与WRITE_UNCERTAIN（可能已提交，不自动重试）。字段名/文本纯文本显示，不能执行HTML。view追加customFields/customValues，customWhere/customSort与原条件AND，尚无混合任意OR或新UI。
+- **C：** 字段库是实际新增业务值，不是保存查询配置库；默认关闭，生产显式绝对持久私有路径。停门户并与Gitea及saved views同恢复点备份DB/WAL；origin不能检测同源重装，repo更名/转移不自动迁移，不可让旧值跟随ID复用。现有备份脚本未修改，真实恢复/非作者/容量未签收。20字段/20选项含归档、1000历史卡身份、4MiB文档和完整未筛/最终view256KiB；无整体deadline/原子撤权。
+- **B：** [回执](evidence/2026-11-15-project-custom-fields.md)，真实OAuth9组含真实移出/移回、末段单元关闭和写后撤权，所有产品原生请求GET；fixture显式改变卡片成员与顺序，不能宣称原顺序未变。SQL CAS仅本地schema/cell，写后终检未知409不补偿。其它F09/F域仍继续，不转称只等A/C。
 
 ## 2026-11-15 保存查询定义（待非作者签收）
 
