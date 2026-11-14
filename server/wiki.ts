@@ -11,7 +11,7 @@ const changed = () => new PortalError(409, 'WIKI_CHANGED', 'Wiki、身份或项�
 const uncertain = () => new PortalError(503, 'WIKI_WRITE_UNCERTAIN', 'Wiki可能已改变，请只读核对，不要自动重试或反向恢复。');
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function wikiFlags(env: NodeJS.ProcessEnv) {
-  const read = metadataFlag(env, 'WEB_WIKI_ENABLED'), write = metadataFlag(env, 'WEB_WIKI_WRITE_ENABLED'), history = metadataFlag(env, 'WEB_WIKI_HISTORY_ENABLED'), unicodeRead = metadataFlag(env, 'WEB_WIKI_UNICODE_READ_ENABLED'); if (unicodeRead && !read) throw Error('WEB_WIKI_UNICODE_READ_ENABLED requires WEB_WIKI_ENABLED=true'); if (write && !read) throw Error('WEB_WIKI_WRITE_ENABLED requires WEB_WIKI_ENABLED=true'); if (history && !read) throw Error('WEB_WIKI_HISTORY_ENABLED requires WEB_WIKI_ENABLED=true'); return { read, write, history, unicodeRead };
+  const read = metadataFlag(env, 'WEB_WIKI_ENABLED'), write = metadataFlag(env, 'WEB_WIKI_WRITE_ENABLED'), history = metadataFlag(env, 'WEB_WIKI_HISTORY_ENABLED'), unicodeRead = metadataFlag(env, 'WEB_WIKI_UNICODE_READ_ENABLED'), unicodeWrite = metadataFlag(env, 'WEB_WIKI_UNICODE_WRITE_ENABLED'); if (unicodeWrite && (!unicodeRead || !write)) throw Error('WEB_WIKI_UNICODE_WRITE_ENABLED requires Unicode read and Wiki write'); if (unicodeRead && !read) throw Error('WEB_WIKI_UNICODE_READ_ENABLED requires WEB_WIKI_ENABLED=true'); if (write && !read) throw Error('WEB_WIKI_WRITE_ENABLED requires WEB_WIKI_ENABLED=true'); if (history && !read) throw Error('WEB_WIKI_HISTORY_ENABLED requires WEB_WIKI_ENABLED=true'); return { read, write, history, unicodeRead, unicodeWrite };
 }
 export function wikiObject(raw: unknown, keys: string[]): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !keys.includes(k))) throw wikiInvalid(); return raw as Record<string, unknown>;
@@ -118,14 +118,14 @@ class WikiContext {
   }
   body(v: unknown) { try { const s = text(v, 32768, true); if (!s) throw wikiInvalid(); return s; } catch { throw wikiInvalid(); } }
   others(before: WikiIndex, after: WikiIndex, name: string) { if (!after.available) throw bad(); if (before.available && JSON.stringify(before.pages.filter(p => p.name !== name)) !== JSON.stringify(after.pages.filter(p => p.name !== name))) throw bad(); }
-  async absent(name: string) { const { repo } = await this.access(true), r = await this.c.adapter.readRepositoryWikiPage(this.c.identity, repo, name); await this.access(true); return r.status === 404; }
+  async absent(name: string) { const { repo } = await this.access(true), r = await this.c.adapter.readRepositoryWikiPage(this.c.identity, repo, name, this.unicodeRead); await this.access(true); return r.status === 404; }
   async create(raw: unknown): Promise<WikiPageSnapshot> {
-    const v = this.input(raw, ['name', 'body', 'confirmUnavailable']); if (typeof v.name !== 'string' || !/^[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(v.name) || (v.confirmUnavailable !== undefined && typeof v.confirmUnavailable !== 'boolean')) throw wikiInvalid(); const name = v.name, body = this.body(v.body), before = await this.index(true);
+    const v = this.input(raw, ['name', 'body', 'confirmUnavailable']); if (typeof v.name !== 'string' || (this.unicodeRead ? !supportedName(v.name, true) || !/^\p{L}[\p{L}\p{M}\p{N}]*$/u.test(v.name) : !/^[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(v.name)) || (v.confirmUnavailable !== undefined && typeof v.confirmUnavailable !== 'boolean')) throw wikiInvalid(); const name = v.name, body = this.body(v.body), before = await this.index(true);
     if (before.revision !== v.expectedRevision) throw changed(); if (!before.available && (v.confirmUnavailable !== true || name !== 'Home')) throw wikiInvalid();
     if (before.available && before.pages.some(p => p.name.toLowerCase() === name.toLowerCase())) throw changed(); if (!await this.absent(name)) throw changed();
     const latest = await this.index(true); await this.access(true); if (latest.revision !== v.expectedRevision) throw changed();
     try {
-      const r = await this.c.adapter.request<any>(this.c.root + '/wiki/new', this.c.identity, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: name, content_base64: Buffer.from(body).toString('base64'), message: 'Portal Wiki create' }) }); if (r.status !== 201) throw bad(); const written = content(r.data, name);
+      const r = await this.c.adapter.request<any>(this.c.root + '/wiki/new', this.c.identity, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: name, content_base64: Buffer.from(body).toString('base64'), message: 'Portal Wiki create' }) }, this.unicodeRead ? 'bytes' : 'json'); if (r.status !== 201) throw bad(); const written = content(this.unicodeRead ? readJson(r.data) : r.data, name, this.unicodeRead);
       const after = await this.page(name, true); if (after.snapshot.page.body !== body || JSON.stringify(written) !== JSON.stringify(after.snapshot.page)) throw bad(); this.others(before, after.index, name); await this.access(true); this.c.recordWrite('wiki.created', `${digest(name)}:${written.commitSha}:non-atomic`); return after.snapshot;
     } catch { throw uncertain(); }
   }
@@ -133,9 +133,9 @@ class WikiContext {
     const v = this.input(raw, ['body']), body = this.body(v.body), before = await this.page(name, true);
     if (before.snapshot.revision !== v.expectedRevision) throw changed(); if (before.snapshot.page.body === body) throw new PortalError(409, 'WIKI_NO_CHANGE', '正文未改变，没有派发操作。');
     const latest = await this.page(name, true); await this.access(true); if (latest.snapshot.revision !== v.expectedRevision) throw changed();
-    const title = latest.snapshot.page.title; if (!/^[A-Za-z][A-Za-z0-9]*(?: [A-Za-z0-9]+)*$/.test(title) || title.replaceAll(' ', '-') !== name) throw new PortalError(422, 'UNSUPPORTED_WIKI_EDIT_NAME', '当前Wiki名称无法安全保留，门户未派发编辑。');
+    const title = latest.snapshot.page.title; if (!(this.unicodeRead ? supportedName(name, true) && /^\p{L}[\p{L}\p{M}\p{N}]*(?: [\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u.test(title) : /^[A-Za-z][A-Za-z0-9]*(?: [A-Za-z0-9]+)*$/.test(title)) || title.replaceAll(' ', '-') !== name) throw new PortalError(422, 'UNSUPPORTED_WIKI_EDIT_NAME', '当前Wiki名称无法安全保留，门户未派发编辑。');
     try {
-      const r = await this.c.adapter.request<any>(this.c.root + '/wiki/page/' + encodeURIComponent(name), this.c.identity, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content_base64: Buffer.from(body).toString('base64'), message: 'Portal Wiki edit' }) }); if (r.status !== 200) throw bad(); const written = content(r.data, name), after = await this.page(name, true);
+      const r = await this.c.adapter.request<any>(this.c.root + '/wiki/page/' + encodeURIComponent(name), this.c.identity, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content_base64: Buffer.from(body).toString('base64'), message: 'Portal Wiki edit' }) }, this.unicodeRead ? 'bytes' : 'json'); if (r.status !== 200) throw bad(); const written = content(this.unicodeRead ? readJson(r.data) : r.data, name, this.unicodeRead), after = await this.page(name, true);
       if (written.body !== body || written.title !== before.snapshot.page.title || written.commitSha === before.snapshot.page.commitSha || JSON.stringify(written) !== JSON.stringify(after.snapshot.page)) throw bad(); this.others(before.index, after.index, name); await this.access(true); this.c.recordWrite('wiki.edited', `${digest(name)}:${written.commitSha}:non-atomic`); return after.snapshot;
     } catch { throw uncertain(); }
   }
@@ -152,6 +152,6 @@ class WikiContext {
 export const wikiIndex = (c: MetadataContext, unicodeRead = false) => new WikiContext(c, unicodeRead).index();
 export const wikiPage = async (c: MetadataContext, name: string, unicodeRead = false) => (await new WikiContext(c, unicodeRead).page(name)).snapshot;
 export const wikiHistory = (c: MetadataContext, name: string, unicodeRead = false) => new WikiContext(c, unicodeRead).history(name);
-export const createWikiPage = (c: MetadataContext, raw: unknown) => new WikiContext(c).create(raw);
-export const editWikiPage = (c: MetadataContext, name: string, raw: unknown) => new WikiContext(c).edit(name, raw);
-export const deleteWikiPage = (c: MetadataContext, name: string, raw: unknown) => new WikiContext(c).remove(name, raw);
+export const createWikiPage = (c: MetadataContext, raw: unknown, unicodeWrite = false) => new WikiContext(c, unicodeWrite).create(raw);
+export const editWikiPage = (c: MetadataContext, name: string, raw: unknown, unicodeWrite = false) => new WikiContext(c, unicodeWrite).edit(name, raw);
+export const deleteWikiPage = (c: MetadataContext, name: string, raw: unknown, unicodeWrite = false) => new WikiContext(c, unicodeWrite).remove(name, raw);

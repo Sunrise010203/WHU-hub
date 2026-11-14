@@ -42,9 +42,9 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (!Number.isSafeInteger(page) || page < 1 || page > 6) throw new Error('Invalid Wiki page');
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/pages?page=${page}&limit=50`, identity, {}, format, true);
   }
-  async readRepositoryWikiPage(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, name: string) {
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/.test(name)) throw new Error('Invalid Wiki name');
-    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/page/${encodeURIComponent(name)}`, identity, {}, 'json', true);
+  async readRepositoryWikiPage(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, name: string, unicodeName = false) {
+    if (unicodeName ? Buffer.byteLength(name) > 200 || Buffer.from(name).toString('utf8') !== name || name.normalize('NFC') !== name || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N}._-]*$/u.test(name) : !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/.test(name)) throw new Error('Invalid Wiki name');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/wiki/page/${encodeURIComponent(name)}`, identity, {}, unicodeName ? 'bytes' : 'json', true);
   }
   // Release deletion verification must distinguish actual404 from hidden403.
   // Keep this exception fixed to an authenticated GET, never arbitrary paths or writes.
