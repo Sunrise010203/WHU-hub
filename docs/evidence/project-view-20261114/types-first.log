@@ -1,0 +1,5 @@
+server/project-view.test.ts(42,3): error TS7023: ''label name'' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+server/project-view.test.ts(42,54): error TS7023: ''label color'' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+server/project-view.test.ts(42,104): error TS7023: ''assignee login'' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+server/project-view.test.ts(42,161): error TS7023: ''milestone title'' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+server/project-view.test.ts(42,218): error TS7023: ''milestone state'' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.

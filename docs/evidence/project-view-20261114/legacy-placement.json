@@ -1,0 +1,40 @@
+{
+  "completed": true,
+  "phase": "strict HTTP CSRF empty HEAD existing375px workspace and logout work without new card UI",
+  "checks": [
+    "exact four-scope actor-bound management lets nonadmin write attach Issue without removing its control Project membership",
+    "closed Issue and PR alias moves preserve source non-target cards other Project column binding content config and refs",
+    "no-op intent stale foreign column closed archive disabled discussion units downgrade and actual revocation deny product writes",
+    "strict HTTP CSRF empty HEAD existing375px workspace and logout work without new card UI"
+  ],
+  "evidence": {
+    "nonadminWriter": true,
+    "actorBound": true,
+    "closedIssue": true,
+    "prGlobalAlias": true,
+    "controlBindingPreserved": true,
+    "otherCardsPreserved": true,
+    "contentConfigPreserved": true,
+    "guardsDenied": true,
+    "revocationDeniesContent": true,
+    "disabledDiscussionDenied": true,
+    "refsPreserved": true,
+    "productCardWrites": 4,
+    "idOnlyAudit": true
+  },
+  "errors": [],
+  "screenshots": [
+    "project-card-placement-existing-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newCardUi": false,
+  "productionEnabled": false
+}

@@ -1,5 +1,9 @@
 # B 任务完成台账
 
+> 2026-11-14最新：[Projects多值筛选与元数据行视图](backend-project-view.md)新增1限定业务，累计66子项。独立默认关闭、仅依赖read、原四scope/当前普通read；label/assignee最多10ID的any/all或none、milestone多值与组间AND，友好标签/负责人/里程碑投影及扁平全局展示排序。完整list/alias/双轮观察含友好字段，所有卡片先验再筛，固定/独立刷新actor-token-grant及全部类型单元最终核验；不新增固定GET/个人目录/原生写。66新＋130旧＝196个Projects专项、1614服务/类型构建、冻结native3/真实OAuth7、旧metadata6/filter5/placement4及工作台4通过，[回执](evidence/2026-11-14-project-view.md)。671源码/2351历史证据SHA保全。仅placed-cards/20列100卡/全观察及最终JSON256KiB，22卡实测66固定GET，保守448另频繁授权；非原子/无整体deadline/生产容量签收。任意布尔/排除、自定义字段/保存视图/未分配成员、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、新UI/非作者/其它F域与全B仍缺。仅本地提交，不push/合main/部署。
+
+新增1，65→66；不按展示字段、筛选模式、HTTP方法或测试分别计数。不是完整F09、66完整包或全B；学校SSO排除，下方旧时点事实保留。
+
 > 2026-11-14最新：[固定提交跨仓代码正文检索](backend-code-search.md)新增1限定业务，累计65子项。独立默认关闭/原四scope/当前read，1..5明确仓库与固定commit；完整有界目录及普通blob，canonical base64/size/Git SHA核验，真实行匹配而非文件名或URL跳转。全部仓先授权、每资源前后及最终固定/刷新actor-token-grant与全仓复核；binary/链接/子模块明确覆盖，不跟随目标，不跳过大文件伪造complete。62新＋50旧＝112专项、1548服务/类型构建、冻结native3/真OAuth8、旧comments7/fixed-tree6及工作台4通过，[回执](evidence/2026-11-14-code-search.md)。665源码/2306历史证据SHA保全，新产品零原生写；真实分支前进/跨仓外来SHA/隐藏、末仓读中首仓可见性改变或撤权和注销均独立验证。最多120固定资源GET另频繁授权，无总体deadline/原子撤权/生产预算；全站/大仓/跨ref代码索引、定义引用/完整Blame、其它搜索和F域、新UI/非作者/生产/全B仍缺。仅本地提交，不push/合main/部署。
 
 新增1，64→65；不按仓库/文本编码/HTTP方法/测试分别计数。检索所有所选固定快照合格文本，不伪装全站索引或语言服务；完整F12和全B仍未完成。下方64及以下保留历史时点，学校SSO排除，A/C非作者/生产签收不自签。

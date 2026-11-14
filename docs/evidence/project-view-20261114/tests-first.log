@@ -1,0 +1,88 @@
+✔ view independent flag default-off strict boolean only depends on read; login and Demo required (357.4855ms)
+✔ flat friendly rows retain all empty columns and coverage; no private native fields or additional reads/writes (28.4851ms)
+✔ multivalue any all none AND basic conditions canonical filters and unknown IDs (94.5382ms)
+✔ global table sort is not per-column and stable ties use ID (36.0807ms)
+✔ sets canonicalize order but all cards validate even when no metadata filter is requested (18.5075ms)
+✔ closed Projects and archived repositories remain readable for ordinary read role (17.9907ms)
+✔ unmatched malformed labels missing fails whole view (17.0054ms)
+✔ unmatched malformed labels null fails whole view (14.0569ms)
+✔ unmatched malformed duplicate label fails whole view (13.2675ms)
+✔ unmatched malformed unsafe ID fails whole view (15.6308ms)
+✔ unmatched malformed label name missing fails whole view (11.1494ms)
+✔ unmatched malformed label color hash fails whole view (15.0213ms)
+✔ unmatched malformed label color missing fails whole view (12.3146ms)
+✔ unmatched malformed label color nonhex fails whole view (12.299ms)
+✔ unmatched malformed label name newline fails whole view (17.5419ms)
+✔ unmatched malformed label invalid UTF8 fails whole view (12.758ms)
+✔ unmatched malformed assignees missing fails whole view (15.0001ms)
+✔ unmatched malformed assignees wrong type fails whole view (10.8495ms)
+✔ unmatched malformed duplicate assignee fails whole view (11.6303ms)
+✔ unmatched malformed legacy mismatch fails whole view (14.2087ms)
+✔ unmatched malformed login missing fails whole view (13.9461ms)
+✔ unmatched malformed login invalid fails whole view (10.8159ms)
+✖ unmatched malformed login long fails whole view (16.2389ms)
+✔ unmatched malformed milestone missing fails whole view (13.1343ms)
+✔ unmatched malformed milestone type fails whole view (10.8786ms)
+✔ unmatched malformed milestone state fails whole view (15.0278ms)
+✔ unmatched malformed milestone title fails whole view (10.0168ms)
+✔ unmatched malformed pull discriminator missing fails whole view (12.6887ms)
+✔ unmatched malformed pull discriminator array fails whole view (10.1396ms)
+✔ alias label name change with unchanged ID and timestamp rejects unmatching Issue (10.5755ms)
+✔ alias label color change with unchanged ID and timestamp rejects unmatching Issue (14.455ms)
+✔ alias assignee login change with unchanged ID and timestamp rejects unmatching Issue (12.0295ms)
+✔ alias milestone title change with unchanged ID and timestamp rejects unmatching Issue (10.4128ms)
+✔ alias milestone state change with unchanged ID and timestamp rejects unmatching Issue (15.0826ms)
+✔ cross-card contradictory label cannot be hidden by filters (13.0441ms)
+✔ cross-card contradictory assignee cannot be hidden by filters (17.556ms)
+✔ cross-card contradictory milestone cannot be hidden by filters (13.5074ms)
+✔ cross-card contradictory login cannot be hidden by filters (14.6165ms)
+✔ second whole observation changed friendly metadata returns409 (19.1277ms)
+✔ strict CSV query no repeats extra keys singular legacy fields arrays or bodies; HEAD full read (23.3364ms)
+✔ old board/filter paths keep minimal shape and singular filter contract (28.4276ms)
+✔ capacity labels fails before filtering (11.0291ms)
+✔ capacity assignees fails before filtering (11.5477ms)
+✔ capacity labelText fails before filtering (23.4732ms)
+✔ capacity milestoneText fails before filtering (21.4016ms)
+✔ whole unfiltered projected byte budget cannot be bypassed by zero matches (26.0183ms)
+✔ final JSON exact256KiB boundary includes echoed filters; no off-by-one escape (70.3288ms)
+✔ late revoked cannot return zero-match partial view (13.1217ms)
+✔ late issues cannot return zero-match partial view (13.5794ms)
+✔ late pulls cannot return zero-match partial view (17.3766ms)
+✔ late projects cannot return zero-match partial view (14.1233ms)
+✔ late actor cannot return zero-match partial view (19.3239ms)
+✔ late logout cannot return zero-match partial view (14.4857ms)
+✔ late failure cannot return zero-match partial view (13.7817ms)
+✔ independent fixed token stays bound to dispatch credential (19.9183ms)
+✔ independent fixed scope stays bound to dispatch credential (14.5315ms)
+✔ independent fixed actor stays bound to dispatch credential (13.5487ms)
+✔ independent refreshed token stays bound to dispatch credential (19.8923ms)
+✔ independent refreshed scope stays bound to dispatch credential (14.8141ms)
+✔ independent refreshed actor stays bound to dispatch credential (16.258ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 59
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2531.0463
+
+✖ failing tests:
+
+test at server\project-view.test.ts:40:54
+✖ unmatched malformed login long fails whole view (16.2389ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"PROJECT_VIEW_LIMIT","message":"项目视图超过容量限制，不会截断返回。"}}
+  
+  413 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-view.test.ts:40:241)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 413,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

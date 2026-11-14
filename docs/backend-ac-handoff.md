@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-14最新：[Projects多值筛选与元数据行视图](backend-project-view.md)新增1限定业务，累计66子项。独立默认关闭、仅依赖read、原四scope/当前普通read；label/assignee最多10ID的any/all或none、milestone多值与组间AND，友好标签/负责人/里程碑投影及扁平全局展示排序。完整list/alias/双轮观察含友好字段，所有卡片先验再筛，固定/独立刷新actor-token-grant及全部类型单元最终核验；不新增固定GET/个人目录/原生写。66新＋130旧＝196个Projects专项、1614服务/类型构建、冻结native3/真实OAuth7、旧metadata6/filter5/placement4及工作台4通过，[回执](evidence/2026-11-14-project-view.md)。671源码/2351历史证据SHA保全。仅placed-cards/20列100卡/全观察及最终JSON256KiB，22卡实测66固定GET，保守448另频繁授权；非原子/无整体deadline/生产容量签收。任意布尔/排除、自定义字段/保存视图/未分配成员、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、新UI/非作者/其它F域与全B仍缺。仅本地提交，不push/合main/部署。
+
+## 2026-11-14 Projects元数据行视图（待非作者签收）
+
+- **A：** [契约](backend-project-view.md)与`shared/project-view.ts`。独立view端点扁平cards，columns不含cards；多值组内any/all、组间AND、none，排序是全局显示而非原生卡片顺序。只能标注placed-cards覆盖/非原子完整有界观察；名称/登录名是不可信纯文本，不执行HTML，不把任务负责人误标为公开profile许可。新表格/选择器与完整UI尚未交付。
+- **C：** 默认false开关仅依赖read，不需旧filter/metadata flags，不启写或目录。全未筛投影及最终JSON256KiB；20列100卡，最多448固定GET另频繁授权，无整体deadline/原子撤权保证。独立预算/并发限制、非作者/生产签收仍待完成，不因作者测试自动启用。
+- **B：** [回执](evidence/2026-11-14-project-view.md)。真实只读成员/原四scope、未命中Issue/PR/Project末段单元关闭、真实最后窗口撤权与标签名称变动均验证整请求失败；新产品零原生写，fixture写另计。旧接口保持原形状，未push/合main/部署；删除/卡片排序NO_GO/批量/跨仓/未分配成员/自定义字段/任意布尔/保存视图/迭代/路线图/自动化及全B仍缺。
+
 > 2026-11-14最新：[固定提交跨仓代码正文检索](backend-code-search.md)新增1限定业务，累计65子项。独立默认关闭/原四scope/当前read，1..5明确仓库与固定commit；完整有界目录及普通blob，canonical base64/size/Git SHA核验，真实行匹配而非文件名或URL跳转。全部仓先授权、每资源前后及最终固定/刷新actor-token-grant与全仓复核；binary/链接/子模块明确覆盖，不跟随目标，不跳过大文件伪造complete。62新＋50旧＝112专项、1548服务/类型构建、冻结native3/真OAuth8、旧comments7/fixed-tree6及工作台4通过，[回执](evidence/2026-11-14-code-search.md)。665源码/2306历史证据SHA保全，新产品零原生写；真实分支前进/跨仓外来SHA/隐藏、末仓读中首仓可见性改变或撤权和注销均独立验证。最多120固定资源GET另频繁授权，无总体deadline/原子撤权/生产预算；全站/大仓/跨ref代码索引、定义引用/完整Blame、其它搜索和F域、新UI/非作者/生产/全B仍缺。仅本地提交，不push/合main/部署。
 
 > 2026-11-14最新：[显式普通Issue批量编辑](backend-issue-batch.md)新增1限定业务，累计64子项。独立默认关闭/原四scope，当前write、非归档及Issue单元；同仓1..20个明确number、单一change，八种状态/标签/负责人/里程碑操作按序执行、无变化跳过。双轮完整选择及actor/token/grant/仓库安全上下文revision，逐项及末尾复核；派发后失败统一未知503停派，不返回进度、不重试/续跑/回滚/补偿。39新＋88旧＝127专项、1486服务/类型构建、冻结native3/真OAuth9、旧content7/metadata7及工作台4通过，[回执](evidence/2026-11-14-issue-batch.md)。658源码/2246历史证据SHA保全；每次完整新OAuth20次产品写（17完成请求内/3未知请求内），真实首项/末项成功后撤权保留已生效结果。最多924固定资源GET＋20写另授权，无CAS/事务/持久幂等/整体deadline/容量签收。更大/跨仓/多change/title-body批量、完整高级Issue/模板及其它F域、新UI/非作者/生产/全B仍缺；仅本地提交，不push/合main/部署。
