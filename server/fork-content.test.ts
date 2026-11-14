@@ -127,3 +127,9 @@ test('head identity field types malformed PR native ID and maintainer-edit field
     assert.equal((await f.read()).statusCode, 502, kind); assert.equal(f.writes().length, 0);
   }
 });
+
+test('documented nonAtomic limitation: a native title-only edit after final precheck leaves version unchanged and full payload can overwrite it', async t => {
+  const f = await fixture(t), s = await f.snapshot(); let interleaved = false;
+  f.fork.hook = (p, m) => { if (p.endsWith('/pulls/2') && m === 'PATCH') { f.state.pull.title = 'Concurrent native title-only'; interleaved = true; } };
+  const r = await f.send('PATCH', path, input(s.revision)); assert.equal(r.statusCode, 200); assert.equal(r.json().nonAtomic, true); assert.equal(interleaved, true); assert.equal(f.state.pull.title, 'Edited cross-Fork'); assert.equal(f.writes().length, 1);
+});

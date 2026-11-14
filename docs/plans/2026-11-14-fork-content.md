@@ -11,4 +11,6 @@
 3. 真四scope双context OAuth：作者base read但fork write；basewriter不拥有fork的编辑；实际降权/撤权/归档/关闭恢复、native201后实际fixture撤权导致503且编辑保留；零Git/refs写，仅一次目标PR PATCH，无head PR/Issue alias旁路。无新UI/模拟字节/业务行种入。
 4. 冻结源码后专项/全服务/类型构建、新实例native/OAuth及既有内容/跨Fork兼容/工作台回归；历史证据备份逐SHA恢复，失败/绿日志及全部原始报告/源码和历史manifest/cleanup/凭据模式扫描/SHA/index字节保全。验证前不增加55计数；真实完成后契约/回执/台账/F06/路线/AC同步，全B和未完成项继续保留。
 
-**原生发现/修正：** 首次无条件If-Match不保护；二次发现content_version能拒绝已过期值、正确值递增。第三次实际并发同版本返回[201,201]推翻CAS假设（失败完整保留）。新路径仍可在显式nonAtomic条件下提交content_version作尽力过期检查，并核验单次+1；不得宣称防并发覆盖，要求原子性时不可启用。原生门禁记录NO_GO的是atomic content version保证，不把后续单次[201,409]改判成GO。
+**原生发现/修正：** 首次无条件If-Match不保护；二次发现content_version能拒绝已过期值、正确值递增。第三次实际并发同版本title-only返回[201,201]且版本未前进，推翻通用CAS假设（失败完整保留）。归档首校验误期望标题并发后版本+1；原始失败保留，追加与产品完全相同title/body/version三字段的body并发探测。新路径仍可在显式nonAtomic条件下提交content_version作尽力过期检查，并核验单次+1；不得宣称防并发覆盖，要求原子性时不可启用。原生门禁记录NO_GO的是atomic content version保证，不把后续单次[201,409]改判成GO。
+
+**精确字段补证：** title/body/version并发实测[201,409]，不将title-only当作该payload失败。另证外部title-only修改不推进version，随后携带旧version的完整三字段仍201覆盖该标题；因此对跨原生通道的完整PR编辑原子保证仍NO_GO。服务增加同样时序的限制测试，明确nonAtomic成功可能覆盖外部并发标题，不伪装为被拒绝。
