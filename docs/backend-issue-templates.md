@@ -1,5 +1,7 @@
 # Issue 模板目录与 Markdown 正文只读后端
 
+> 2026-11-13后续[模板固定/刷新身份一致性修复](evidence/2026-11-13-template-identity-guards.md)：共享读取helper在初始及每次准入同时校验固定请求身份与刷新身份的actor/token/精确grant；即使刷新返回独立新对象也不能漏检固定凭据变化。旧HTTP/投影/规则及写入未知边界不变，不新增能力或scope，累计仍52；不声称真实OAuth已注入身份对象分离或原子撤权。
+
 > 后续独立默认关闭的[Markdown模板显式应用](backend-markdown-issue-apply.md)提供编辑预览/确认创建；旧目录HTTP仍无写且三字段形状不变，不自动应用元数据。
 
 > 后续增量：[受限Issue forms](backend-issue-forms.md)另设独立默认关闭的结构/校验/预览接口。**本文旧接口仍保持摘要和投影稳定性语义**，不因新接口交付而变成完整表单/创建接口；下文“未交付”描述保留其原切片边界，最新范围见新契约。

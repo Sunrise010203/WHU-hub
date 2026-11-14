@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-13 后续修复：模板固定请求/刷新身份一致性
+
+共享issueTemplates读取helper原来初始固定identity只在full proof模式校验，后续access仅校验刷新identity；MetadataContext允许刷新返回独立新对象时，固定请求身份的actor/token/精确supported grant变化可能漏检。新12项（11行为红＋1稳定对照）证明初始legacy不一致仍读、两次观察后固定凭据变化仍返回摘要/proof/forms/Markdown；当前HTTP会话通常同引用，**不把服务边界复现宣称为已实证的生产漏洞利用**。最小两处守卫补齐固定/刷新双校验，排序不同仍同grant，旧HTTP/规则/创建/审计及未知503边界不变。
+
+73模板/表单/Markdown专项、1215服务及类型构建、冻结后原生4与旧模板/表单/表单提交/Markdown四条真实OAuth链路、工作台4复验见[回执](evidence/2026-11-13-template-identity-guards.md)。保留11红和测试readonly reverse的2条类型诊断，复制数组修正，不改生产契约。**既有守卫修复，不新增能力、不重复叠加计数，累计仍52个限定能力/修复子项，非完整包或全B。** 原子撤权/ABA/持久幂等、CRLF frontmatter/完整模板规则/元数据/高级Issue、A/C新UI/非作者/容量/生产仍缺。学校SSO排除，仅本地提交不push/合main/部署。
+
 ## 2026-11-13 最新增量：受限Unicode Wiki名称只读
 
 [Unicode只读](backend-wiki-unicode-read.md)独立默认关闭依赖Wiki read，history仍另需旧开关，不启写/新scope。沿旧GET/HEAD形状，原生canonical percent-encoded sub_url严格解码一次并精确回环，返回逻辑NFC字母/数字/标记及._-子集、200 UTF8字节；客户端路径编码一次。新模式目录/正文/历史严格UTF8 JSON bytes、完整有界双轮及末次授权，不支持名称整单拒绝（history仅所选页），不返回作者/URL等原生私有元数据。所有旧POST仍ASCII，混合目录也可能令旧ASCII写422；historyRetainedOnDelete不是Unicode删除权限。

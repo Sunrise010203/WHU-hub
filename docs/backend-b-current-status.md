@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-13后续：[模板固定/刷新身份守卫](evidence/2026-11-13-template-identity-guards.md)补既有helper在独立刷新对象下漏检固定actor/token/精确grant的边界；无新接口/能力/权限，累计仍52。73专项/1215服务/类型构建与原生及四条既有真实OAuth链路、工作台4通过；身份对象分离仅服务夹具，非生产漏洞利用/原子撤权证明。既有模板/Wiki及全部F域未完成范围保留，新UI/非作者/容量/生产仍待签收，仅本地提交。
+
 > 2026-11-13最新：[受限Unicode Wiki名称只读](backend-wiki-unicode-read.md)新增1限定能力，累计52子项，精确grant守卫修复包含但不另计。独立默认关闭/原四scope、逻辑NFC名称200 UTF8字节/严格原生编码/JSON bytes；不开放Unicode写，混合目录仍可能阻止旧ASCII写，全部Wiki旧revision须重读。51专项/1203服务/构建/冻结后原生4/真OAuth6＋旧Wiki OAuth8/历史OAuth4/工作台4通过，[回执](evidence/2026-11-13-wiki-unicode-read.md)。非完整Unicode/原子快照，Unicode写/附件/更名与历史正文NO_GO、Discussions、新UI/非作者/容量/生产及全B仍缺。仅本地提交，PR #14不是本批发布，下方51及以下保留当时事实。
 
 > 2026-11-13最新：[Markdown Issue模板显式编辑/预览/确认创建](backend-markdown-issue-apply.md)新增1个限定能力，累计51子项；独立默认关闭依赖templates/原四scope、不启forms，当前read成员仅title/body普通创建，不应用元数据。61专项/1185服务/构建/冻结后原生4/真OAuth6＋旧表单OAuth5/工作台4通过，[回执](evidence/2026-11-13-markdown-issue-apply.md)。CRLF frontmatter原生不识别导致门户502，不自解析/自动修复；无事务/持久幂等，重复创建和原生通知风险仍在。完整规则/元数据/管理、依赖写/高级治理、新UI/非作者/容量/生产、全B仍缺。仅本地提交，PR #14不是本批发布，下方50及以下保留当时事实。

@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-13 模板固定/刷新身份守卫修复补充（待签收）
+
+- **A：** 无新HTTP/字段/开关。旧模板/forms/Markdown读取在固定凭据与刷新身份不一致时拒绝401（不受支持grant仍403），不显示旧私有结构，退出/换身份清状态；提交派发后仍未知503，不自动重试/同名认领/删除补偿。学校SSO排除，无新UI验收。
+- **C：** [修复回执](evidence/2026-11-13-template-identity-guards.md)。共享helper初始和每次access同时核对固定原生请求identity及refresh返回identity的actor/token/精确supported grant；独立新对象/同集合排序无变化仍通过。不扩scope、不改MetadataContext全局或原生请求预算，仍非原子/无ABA/持久幂等/全局容量承诺。当前HTTP通常同identity引用，服务分离对象夹具不是已验证生产利用；非作者/生产保持PENDING。
+- **B：** 新12（11红＋1稳定对照）、73专项/1215服务/类型构建、冻结原生4/四条旧真实OAuth链路及工作台4；初始readonly数组reverse的2条类型诊断保留，修正仅测试。守卫修复不加数，累计仍52，F08/全B未结项；不代签、不push/合main/部署或向其它聊天派任务。
+
 ## 2026-11-13 受限Unicode Wiki只读补充（待签收）
 
 - **A：** [契约](backend-wiki-unicode-read.md)，沿旧GET/HEAD `/repos/:id/wiki/pages`、`/:name`、`/:name/history`形状。保存逻辑Unicode name（非原生escaped sub_url），URL路径encodeURIComponent一次；200 UTF8字节/NFC受限子集，不自动NFD归一化/推测标题映射。safe Markdown禁原始HTML/自动远端加载，title/name用文本；失败/退出/换身份清私有正文/历史。全部Wiki旧revision须重新读取。无Unicode写按钮；兼容historyRetainedOnDelete字段不是Unicode删除许可，混合目录可能令旧ASCII写422。未知不支持/超限不显示残缺或假空，无新UI验收。
