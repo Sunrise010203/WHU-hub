@@ -7,7 +7,7 @@ import { changeLabel, createLabel, issueLabels, listLabels } from './issue-label
 import { assignableUsers, changeAssignee, issueAssignees } from './issue-assignees';
 import { createMilestone, issueMilestone, listMilestones, milestoneState, setMilestone } from './issue-milestones';
 import { labelSnapshot, mutateLabel } from './label-lifecycle';
-import { milestoneSnapshot, mutateMilestone } from './milestone-lifecycle';
+import { milestoneSnapshot, mutateMilestone, openMilestoneContext } from './milestone-lifecycle';
 
 export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
@@ -55,7 +55,7 @@ export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter 
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_METADATA', '演示环境不模拟真实里程碑管理。');
     metadataInput(request.query, []);
     if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
-    const p = request.params as Record<string, string>, id = metadataId(p.milestoneId), c = await MetadataContext.open(adapter, metadataId(p.id), repo => options.access(request, repo), options.audit, true);
+    const p = request.params as Record<string, string>, id = metadataId(p.milestoneId), c = await openMilestoneContext(adapter, metadataId(p.id), repo => options.access(request, repo), options.audit);
     return method === 'GET' ? milestoneSnapshot(c, id) : mutateMilestone(c, id, request.body, method === 'POST');
   } });
 }

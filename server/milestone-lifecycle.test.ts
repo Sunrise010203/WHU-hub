@@ -65,3 +65,46 @@ test('milestone audit excludes free text and audit failures after dispatch are u
     assert.equal(events.length, 1); assert.doesNotMatch(JSON.stringify(events), /Original description|New\\n|fixture-editing-token/); assert.equal(f.writes().length, 1);
   }
 });
+
+test('milestone lifecycle refuses disabled missing or malformed Issue unit before reading or dispatching', async t => {
+  for (const value of [false, undefined, 'true']) {
+    const f = await issueEditingFixture(t); f.repo.has_issues = value;
+    for (const method of ['GET', 'PATCH', 'POST'] as const) { const r = await f.send(method, root + (method === 'POST' ? '/delete' : '/management'), method === 'GET' ? undefined : input('a'.repeat(64), method === 'POST')); assert.equal(r.statusCode, value === false ? 422 : 502); }
+    assert.equal(f.writes().length, 0); assert.equal(f.calls.filter(c => c.path.endsWith('/milestones/4')).length, 0);
+  }
+});
+
+test('milestone invalid native UTF8 is not silently repaired into a private snapshot', async t => {
+  const f = await issueEditingFixture(t), raw = JSON.stringify(milestoneRow()), bytes = Buffer.from(raw.replace('Original milestone', 'X'));
+  bytes[bytes.indexOf(Buffer.from('"X"')) + 1] = 255;
+  f.state.hook = (p, m) => p.endsWith('/milestones/4') && m === 'GET' ? new Response(bytes) : undefined;
+  const r = await f.send('GET', root + '/management'); assert.equal(r.statusCode, 502); assert.doesNotMatch(r.body, /Original description|\ufffd/);
+});
+
+test('milestone fixed and independently refreshed token and exact grant changes invalidate the management context', async t => {
+  const module = await import('./milestone-lifecycle') as any;
+  assert.equal(typeof module.openMilestoneContext, 'function');
+  for (const kind of ['fixedToken', 'freshToken', 'fixedGrant', 'freshGrant', 'unsupportedGrant', 'scopeOrder']) {
+    const f = await issueEditingFixture(t), scopes = ['write:user', 'write:repository', 'write:issue', 'read:organization'], identity = { user: { id: 2, login: 'member', name: 'Member' }, accessToken: 'fixed', oauthScopes: scopes }, refreshed = structuredClone(identity), adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3980', clientId: '', clientSecret: '', portalOrigin: 'http://127.0.0.1:4180' }, f.fetcher); let accessCount = 0, reads = 0;
+    const c = await module.openMilestoneContext(adapter, 10, async () => ({ identity: ++accessCount === 1 ? identity : refreshed, repo: await adapter.repo(identity, 10) }), () => {});
+    f.state.hook = p => { if (p.endsWith('/milestones/4') && ++reads === 1) { const obj = kind.startsWith('fixed') ? identity : refreshed; if (kind.endsWith('Token')) obj.accessToken = 'changed'; if (kind.endsWith('Grant')) obj.oauthScopes = [...scopes, kind === 'unsupportedGrant' ? 'admin' : 'read:notification']; if (kind === 'scopeOrder') obj.oauthScopes = [...scopes].reverse(); } };
+    if (kind === 'scopeOrder') assert.equal((await milestoneSnapshot(c, 4)).milestone.id, 4); else await assert.rejects(milestoneSnapshot(c, 4), (e: any) => e.status === (kind === 'unsupportedGrant' ? 403 : 401));
+  }
+});
+
+test('Issue unit disablement after a native edit or deletion preserves the unknown outcome without retry', async t => {
+  for (const remove of [false, true]) {
+    const f = await issueEditingFixture(t), s = await snapshot(f); f.state.afterWrite = () => { f.repo.has_issues = false; };
+    const r = await f.send(remove ? 'POST' : 'PATCH', root + (remove ? '/delete' : '/management'), input(s.revision, remove));
+    assert.equal(r.statusCode, 503); assert.equal(r.json().error.code, 'MILESTONE_WRITE_UNCERTAIN'); assert.equal(f.writes().length, 1);
+    assert.equal(remove ? f.state.milestone : f.state.milestone.title, remove ? null : 'Updated');
+  }
+});
+
+test('milestone actual dispatched identity stays bound when access returns a new independent copy every time', async t => {
+  const { openMilestoneContext } = await import('./milestone-lifecycle');
+  const f = await issueEditingFixture(t), identity = { user: { id: 2, login: 'member', name: 'Member' }, accessToken: 'fixed', oauthScopes: ['write:user', 'write:repository', 'write:issue', 'read:organization'] }, adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3980', clientId: '', clientSecret: '', portalOrigin: 'http://127.0.0.1:4180' }, f.fetcher);
+  const c = await openMilestoneContext(adapter, 10, async () => ({ identity: structuredClone(identity), repo: await adapter.repo(identity, 10) }), () => {});
+  f.state.hook = p => { if (p.endsWith('/milestones/4')) c.identity.accessToken = 'changed'; };
+  await assert.rejects(milestoneSnapshot(c, 4), (e: any) => e.status === 401);
+});
