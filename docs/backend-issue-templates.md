@@ -1,5 +1,7 @@
 # Issue 模板目录与 Markdown 正文只读后端
 
+> 2026-11-14后续：[多行描述兼容修复](backend-template-description.md)允许有界about原样含CR/LF/tab，仍禁止其它控制字符；合法多行描述不再导致整目录失败。全CRLF Markdown仅保留原生未解析的frontmatter正文，不推断元数据，不代表完整CRLF语义或模板管理完成；无新API/权限/写能力，累计仍63。
+
 > 2026-11-14：另有[模板标签/负责人/分支显式应用](backend-template-metadata.md)，独立默认关闭、两格式需当前write，显式预览/确认后仅一次创建POST；不是对下述旧title/body-only或只读接口隐式应用元数据。累计53限定子项，完整模板/F08/全B仍未完成。
 
 > 2026-11-13后续[模板固定/刷新身份一致性修复](evidence/2026-11-13-template-identity-guards.md)：共享读取helper在初始及每次准入同时校验固定请求身份与刷新身份的actor/token/精确grant；即使刷新返回独立新对象也不能漏检固定凭据变化。旧HTTP/投影/规则及写入未知边界不变，不新增能力或scope，累计仍52；不声称真实OAuth已注入身份对象分离或原子撤权。
@@ -35,7 +37,7 @@
 - 最多50个模板、无重复fileName；fileName相对路径文本1024字节，拒绝空段、`.`/`..`和反斜杠，不据其发起文件/网络访问。
 - name256、about2048、title1024、ref512字节；name非空。labels最多100个，每个非空100字节；未知/损坏类型不静默省略。
 - Markdown扩展名md、body必须null，content最多32768字节；表单yaml/yml须原生body数组和空content，只投影摘要。未知格式整页422，而非丢弃后称完整。
-- 所有输出文本严格UTF8/控制符校验，Markdown允许换行/制表；整个JSON模板投影最多262144字节，超限413，不截断。
+- 所有输出文本严格UTF8/控制符校验，Markdown正文及about允许CR/LF/制表且不归一化；其它字段仍单行。整个JSON模板投影最多262144字节，超限413，不截断。
 
 两轮**投影及顺序**必须一致；未返回的表单结构/assignees不作内容稳定保证。每轮前及返回前复核当前仓库/单元，MetadataContext绑定仓库身份/所有者/名称/可见性/归档，额外绑定默认分支和actor/token/精确grant/本地会话。当前read、Issue单元关闭、撤权或退出不能靠旧目录绕过；默认分支或投影变化409，缺权限/单元/未知状态整页拒绝，不泄漏部分正文。
 

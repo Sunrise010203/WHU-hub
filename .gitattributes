@@ -147,3 +147,7 @@
 /docs/evidence/comment-search-20261114/** -text whitespace=cr-at-eol
 /docs/evidence/comment-search-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/comment-search-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/template-description-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/template-description-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/template-description-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol

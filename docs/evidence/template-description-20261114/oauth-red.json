@@ -1,0 +1,20 @@
+{
+  "completed": false,
+  "phase": "four-scope read member previews explicit edited Markdown and creates title/body only without applying real hints",
+  "checks": [],
+  "evidence": {},
+  "errors": [],
+  "productNativeWrites": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "fixtureNativeRevocation": true,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

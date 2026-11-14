@@ -26,7 +26,7 @@ POST bodyLimit128KiB。title/body都必须显式传入字符串：标题原输�
 
 ## 原生来源和创建边界
 
-不从任意URL/原始文件重读，不自建YAML/frontmatter解析器；目录content是原生投影，而不是对所有Markdown文件的重新解释。Gitea28.2.0夹具发现：**全CRLF frontmatter未被原生识别**，labels/assignees为空，frontmatter保留在content，about含换行；门户沿既有单行元数据校验整目录502，不返回部分模板/自动纠正。LF frontmatter＋CRLF正文正常识别且正文保真。真实OAuth亦实际Git写入全CRLF夹具，核对502，再明确恢复LF；这是支持边界，不称完整CRLF frontmatter兼容。
+不从任意URL/原始文件重读，不自建YAML/frontmatter解析器；目录content是原生投影，而不是对所有Markdown文件的重新解释。Gitea28.2.0夹具发现：**全CRLF frontmatter未被原生识别**，labels/assignees为空，frontmatter保留在content，about含换行。最初该夹具被单行about校验整目录502拒绝（旧回执保留当时事实）；[2026-11-14多行描述修复](backend-template-description.md)后，限额内about/正文按原生原文保留，可显式预览/应用，但不剥离或推断frontmatter元数据。LF frontmatter＋CRLF正文正常识别且正文保真；仍不是完整CRLF frontmatter语义兼容。
 
 预览先后两次完整目录观察（每次双原生GET），当前revision和准确Markdown filename必须匹配，再返回显式编辑结果。提交复用相同预览；抽出已有表单创建核验供两个实际调用者共享，旧表单错误码/审计/HTTP不变。当前非归档read、同凭据/仓库/默认分支持续核验，单次固定POST `/repos/:owner/:repo/issues`仅`{title,body}`、严格201/UTF8 JSON。核验正整数id/number、同仓库/作者、open普通Issue、精确内容、空labels/assignees/assignee/milestone/ref/assets/projects且未锁定；两次固定number回读，再完整模板观察和最后授权。成功ID-only审计`issue_markdown.submitted`，detail=`id:number:non-atomic`。
 

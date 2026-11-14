@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 模板多行描述兼容修复（待签收）
+
+- **A：** [契约](backend-template-description.md)。既有about允许CR/LF/tab，仍是2048 UTF8字节上限的纯文本；不执行HTML/Markdown内资源，不将链接自动加载。旧响应形状不变，form/Markdown显式应用输入不变；全CRLF Markdown可能包含未识别的frontmatter，展示原文不能提示元数据已正确解析。
+- **C：** 无新开关/权限/原生GET/写路径，原默认关闭开关及预算保持。实际修复仅一处校验，错误类型/危险控制字符/超限仍整请求拒绝；完整原生revision保留描述换行，不是源SHA/CAS/原子快照。新原始archive与2197历史证据SHA分别核验，非作者/生产预算仍待签收。
+- **B：** [回执](evidence/2026-11-14-template-description.md)。13新测试、149专项/1447服务/类型构建、真实native与四scope OAuth；修复前真实502保留，实际描述Git编辑在两个200目录间被409拒绝，原文fallback可用但不自解析。真实201后撤权仍未知503且一个结果保留、不重试；回归写与fixture写另计，没有新增产品写能力。累计仍63，不push/合main/部署；完整模板/配置管理、CRLF语义、其它F域/全B仍缺。
+
+
 ## 2026-11-14 所选仓库会话评论正文检索（待签收）
 
 - **A：** [契约](backend-comment-search.md)，新GET/HEAD search/comments，q/repos必填，kind/state默认all；这是显式范围完整结果，不是全站分页索引。q大小写敏感字面body子串，不匹配title/description/渲染HTML；state来自当前讨论，PR带merged。展示所选仓库与scannedComments/complete/nonAtomic，不把它当全站总数；body按不可信文本保留CRLF，不执行HTML或自动加载图片/URL。没有新UI验收，退出/换身份/失败清旧私有命中，不返回假空/自动重试。

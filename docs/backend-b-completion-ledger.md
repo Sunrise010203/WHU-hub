@@ -1,5 +1,7 @@
 # B 任务完成台账
 
+> 2026-11-14后续：[模板多行描述兼容修复](backend-template-description.md)解除合法about多行导致整个目录/应用链502的问题；只改既有校验，不新增API/scope/写能力，累计仍63限定子项。13新测试、149专项/1447服务及类型构建通过；真实OAuth先复现502，后验证原文保留、form预览/Markdown创建、描述并发409及201后撤权未知503，[回执](evidence/2026-11-14-template-description.md)。全CRLF frontmatter仍不解析，完整模板/配置管理、其它F域、新UI/非作者/容量/生产及全B仍未完成；仅本地提交，不push/合main/部署。
+
 ## 2026-11-14 后续增量：跨仓真实会话评论检索
 
 > 2026-11-14最新：[显式所选仓库会话评论正文检索](backend-comment-search.md)新增1限定业务，累计63子项。独立默认关闭/原四scope/当前read，不启旧搜索或写；只匹配真实body的区分大小写字面子串，Issue/PR及当前state，≤5仓/100原生评论含非匹配项，必须实际空页和完整三轮目录、两轮单评论/三轮讨论与最终授权，超限整请求拒绝。39新＋37旧＝76专项、1434服务/类型构建、冻结native3/真OAuth7、旧Issue4/PR4/filters5及工作台4通过，[回执](evidence/2026-11-14-comment-search.md)。651源码/2143历史证据SHA保全，新产品零原生写；fixture单独编辑/关闭/撤权及native显式review，已测行review/关闭事件不在会话目录。原生q确实能命中评论且后续PR命中，不能把初样本未命中当索引NO_GO；返回讨论不等于具体评论。最多542固定资源GET另授权，非原子/ABA/无整体deadline/容量签收。全站/更大索引、代码/行review/Discussions搜索、导航/Blame、新UI/非作者/生产及其它F域/全B仍缺，仅本地提交，不push/合main/部署。

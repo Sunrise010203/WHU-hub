@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue template config real OAuth: 6 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_TEMPLATE_CONFIG_REAL_OAUTH_API_ONLY"
+}
