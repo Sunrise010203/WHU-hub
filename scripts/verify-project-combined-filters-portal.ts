@@ -1,0 +1,75 @@
+// Native fixture changes are independent; observed product responses are never mocked or replaced.
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { chromium } from '@playwright/test';
+import { createApp } from '../server/app';
+import { OAUTH_SCOPES, type GiteaAdapter } from '../server/gitea';
+import type { GiteaCollaboration } from '../server/collaboration';
+import type { Identity } from '../server/domain';
+import { prepareProjectViewFixture, nativeProjectViewMetadata } from './verify-project-view-gate';
+import { projectFilterRefs } from './verify-project-board-filter-gate';
+
+export async function verifyProjectCombinedFiltersPortal(adapter:GiteaAdapter,service:GiteaCollaboration,owner:Identity,member:Identity,passwords:Map<string,string>,work:string){
+ const origin=adapter.config.portalOrigin,api=origin+'/api/portal/v1',checks:string[]=[],errors:string[]=[],nativeRequests:any[]=[],evidence:Record<string,any>={};
+ let completed=false,phase='startup',triggerPath='',triggerCount=0,triggerAt=1,trigger:undefined|(()=>Promise<void>);
+ const observed:typeof fetch=async(url,init)=>{const u=new URL(String(url)),method=init?.method||'GET',r=await fetch(url,init);if(u.pathname.startsWith('/api/v1/'))nativeRequests.push({path:u.pathname,query:u.search,method,status:r.status});if(u.pathname===triggerPath&&++triggerCount===triggerAt&&trigger){const run=trigger;trigger=undefined;await run();}return r;};
+ const {data:oauth}=await adapter.request<any>('/api/v1/user/applications/oauth2',owner,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Project combined query acceptance',confidential_client:true,redirect_uris:[origin+'/auth/callback']})});
+ const fieldDb=path.join(work,'combined-fields.sqlite'),viewDb=path.join(work,'combined-saved-views.sqlite'),auditDb=path.join(work,'combined-security.sqlite');
+ const open=(enabled=true,customEnabled=true)=>createApp({env:{MODE:'gitea',NODE_ENV:'test',PORTAL_ORIGIN:origin,GITEA_URL:adapter.config.giteaUrl,GITEA_CLIENT_ID:oauth.client_id,GITEA_CLIENT_SECRET:oauth.client_secret,WEB_PROJECTS_READ_ENABLED:'true',WEB_PROJECTS_VIEW_ENABLED:'true',WEB_PROJECTS_VIEW_LOGIC_ENABLED:'true',WEB_PROJECTS_SAVED_VIEWS_ENABLED:'true',WEB_PROJECTS_CUSTOM_FIELDS_ENABLED:String(customEnabled),WEB_PROJECTS_COMBINED_FILTERS_ENABLED:String(enabled),PROJECT_FIELDS_DB_PATH:fieldDb,PROJECT_VIEWS_DB_PATH:viewDb,SECURITY_DB_PATH:auditDb,CAMPUS_DB_PATH:path.join(work,'campus.sqlite'),AGENT_ENABLED:'false'},fetch:observed});
+ let app=await open();const browser=await chromium.launch({channel:process.platform==='win32'?'msedge':undefined,headless:true});
+ const step=async(name:string,fn:()=>Promise<void>)=>{phase=name;await fn();checks.push(name);console.log('PASS Combined query OAuth: '+name);};
+  const login=async(actor:Identity)=>{const context=await browser.newContext(),page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));const r=await page.request.get(origin+'/auth/login',{maxRedirects:0}),target=new URL(r.headers().location);assert.equal(r.status(),302);assert.deepEqual(target.searchParams.get('scope')!.split(' '),[...OAUTH_SCOPES]);const callback=page.waitForResponse(r=>r.url().startsWith(origin+'/auth/callback?'));await page.goto(target.href);await page.getByRole('textbox',{name:/用户名或邮箱|Username or Email/}).fill(actor.user.login);await page.getByLabel(/^(密码|Password)$/).fill(passwords.get(actor.user.login)!);await page.getByRole('button',{name:/^(登录|Sign In)$/}).click();const consent=page.getByRole('button',{name:/授权|Authorize/});if(await Promise.race([callback.then(()=>'callback'),consent.waitFor({state:'visible'}).then(()=>'consent')])==='consent')await consent.click();assert.equal((await callback).status(),302);await page.waitForURL(origin+'/');const me=await(await page.request.get(api+'/me')).json();assert.equal(me.user.id,actor.user.id);return{page,headers:{Origin:origin,'X-CSRF-Token':me.csrfToken}};};
+ try{
+  await app.listen({host:'127.0.0.1',port:Number(new URL(origin).port)});let a=await login(owner),b=await login(member);
+  const f=await prepareProjectViewFixture(adapter,service,owner,member),board='/repos/'+f.repo.id+'/projects/'+f.project.id,base=api+board+'/custom-fields',refs=await projectFilterRefs(f),nativeProject=f.root+'/projects/'+f.project.id;
+  const call=async(s:typeof a,method:'GET'|'POST',suffix='',data?:unknown,status=200)=>{const r=await s.page.request.fetch(base+suffix,{method,headers:s.headers,...(data===undefined?{}:{data})}),text=await r.text();assert.equal(r.status(),status,text.slice(0,300));assert.equal(r.headers()['cache-control'],'no-store, private');return JSON.parse(text);};
+  const view=async(query:Record<string,string>={},status=200,s=b)=>{const r=await s.page.request.get(api+board+'/view?'+new URLSearchParams(query),{headers:s.headers}),text=await r.text();assert.equal(r.status(),status,text.slice(0,300));return JSON.parse(text);};
+
+  let revision=0,text:any,num:any,date:any,choice:any,saved:any;const issue=f.issues[0],pull=f.pull;
+  const create=async(name:string,type:string,options?:string[])=>{const r=await call(a,'POST','',{revision,name,type,...(options?{options}:{})});revision=r.revision;return r.fields.at(-1);};
+  const set=async(number:number,values:Record<string,unknown>)=>{const r=await call(a,'POST','/cards/'+number,{revision,values});revision=r.revision;return r;};
+  const mixed=async(expr:unknown,status=200,extra:Record<string,string>={})=>view({combinedWhere:JSON.stringify(expr),...extra},status);
+  const numbers=(v:any)=>v.cards.map((r:any)=>r.number),nativeRows:any[]=[];
+  for(const column of f.columns)for(const row of await f.send('/projects/'+f.project.id+'/columns/'+column.id+'/issues?limit=50'))nativeRows.push({...row,columnId:column.id});
+  const originalOrder=nativeRows.map(r=>[r.id,r.columnId]);
+  await step('four-scope read member and four typed fields preserve plain native view and metadata',async()=>{
+   assert.equal((await adapter.repo(member,f.repo.id)).permissions.write,false);text=await create('Notes','text');num=await create('Effort','number');date=await create('Due','date');choice=await create('Priority','single_select',['High','Normal']);
+   await set(issue.number,{[num.id]:3.5,[text.id]:'Literal <b>note</b>',[date.id]:'2028-02-29',[choice.id]:choice.options[0].id});await set(pull.number,{[num.id]:8,[choice.id]:choice.options[1].id});
+   const plain=await view();assert.equal(plain.cards.length,22);assert.equal(plain.filters.combinedWhere,undefined);for(const card of plain.cards){const raw=nativeRows.find(r=>r.id===card.id);assert.deepEqual({labels:card.labels,assignees:card.assignees,milestone:card.milestone},nativeProjectViewMetadata(raw));}await call(b,'POST','/cards/'+issue.number,{revision,values:{[num.id]:99}},403);evidence.realReadMember=true;evidence.fourTypes=true;evidence.plainShape=true;
+  });
+  await step('native and custom leaves form nested OR AND NOT with independent native expectations and all four types',async()=>{
+   const expr={any:[{field:'kind',value:'pull'},{fieldId:num.id,op:'lt',value:5}]},r=await mixed(expr);assert.deepEqual(numbers(r),nativeRows.filter(row=>row.pull_request!==null||row.number===issue.number).map(row=>row.number));assert.deepEqual(r.filters.combinedWhere,expr);
+   const typed={all:[{not:{field:'kind',value:'pull'}},{fieldId:num.id,op:'gte',value:3},{fieldId:date.id,op:'lt',value:'2029-01-01'},{fieldId:choice.id,op:'eq',value:choice.options[0].id},{fieldId:text.id,op:'contains',value:'<B>NOTE'}]};assert.deepEqual(numbers(await mixed(typed)),[issue.number]);
+   const complement={not:{any:[{field:'kind',value:'pull'},{not:{fieldId:num.id,op:'empty'}}]}};assert.deepEqual(numbers(await mixed(complement)),nativeRows.filter(row=>row.pull_request===null&&row.number!==issue.number).map(row=>row.number));
+   assert.deepEqual(numbers(await mixed(expr,200,{where:JSON.stringify({field:'labels',op:'any',ids:[f.labels[0].id]}),kind:'pull',customWhere:JSON.stringify({fieldId:num.id,op:'gt',value:7}),customSort:num.id+':desc'})),[pull.number]);evidence.independentMixedOracle=true;evidence.nestedAllTypes=true;evidence.oldConditionsAnd=true;
+  });
+  await step('whole schema strict JSON and unchanged66 native GETs forbid short circuit leaks or delegated predicates',async()=>{
+   await mixed({any:[{field:'kind',value:'issue'},{fieldId:'11111111-1111-4111-8111-111111111111',op:'empty'}]},404);await mixed({any:[{field:'kind',value:'issue'},{fieldId:num.id,op:'contains',value:'8'}]},400);
+   let r=await call(a,'POST','/'+text.id+'/archive',{revision});revision=r.revision;await mixed({any:[{field:'kind',value:'issue'},{fieldId:text.id,op:'empty'}]},409);r=await call(a,'POST','/'+text.id+'/restore',{revision});revision=r.revision;
+   const raw='{"any":[{"field":"kind","value":"pull"}],"any":[{"field":"kind","value":"issue"}]}';await view({combinedWhere:raw},400);
+   const before=nativeRequests.length;await mixed({any:[{field:'kind',value:'pull'},{fieldId:num.id,op:'empty'}]});const reads=nativeRequests.slice(before).filter(r=>r.path.includes('/projects/')||/\/issues\/\d+$/.test(r.path));assert.equal(reads.length,66);evidence.fixedResourceGets=reads.length;evidence.noHiddenInvalidBranch=true;
+  });
+  await step('saved mixed query follows both actual custom cell and native Issue PR metadata changes',async()=>{
+   const expr={any:[{field:'title',value:'Combined native marker'},{fieldId:num.id,op:'lt',value:5}]},r=await a.page.request.post(api+board+'/saved-views',{headers:a.headers,data:{name:'Mixed live',visibility:'shared',query:{combinedWhere:JSON.stringify(expr),customSort:num.id+':desc'}}});assert.equal(r.status(),200,await r.text());saved=await r.json();
+   const apply=async()=>{const r=await b.page.request.get(api+board+'/saved-views/'+saved.id+'/apply');assert.equal(r.status(),200,await r.text());return(await r.json()).view;};assert.deepEqual(numbers(await apply()),[issue.number]);await set(issue.number,{[num.id]:9});assert.deepEqual(numbers(await apply()),[]);await f.send('/issues/'+pull.number,'PATCH',{title:'Combined native marker'});assert.deepEqual(numbers(await apply()),[pull.number]);assert.equal(saved.filters.combinedWhere.any.length,2);evidence.savedLiveCustomAndNative=true;
+  });
+  await step('field revision and actual unmatched native metadata changes reject complete mixed zero-match result',async()=>{
+   triggerPath=nativeProject+'/columns/'+f.columns[0].id+'/issues';triggerCount=0;triggerAt=1;trigger=async()=>{const r=await call(a,'POST','/'+text.id+'/update',{revision,name:'Changed notes'});revision=r.revision;};await mixed({all:[{field:'title',value:'never match'},{fieldId:text.id,op:'empty'}]},409);assert.equal(trigger,undefined);
+   triggerPath=nativeProject+'/columns/'+f.columns[0].id+'/issues';triggerCount=0;triggerAt=1;trigger=async()=>{await f.send('/labels/'+f.labels[0].id,'PATCH',{name:'Changed native label',color:'abcdef'});};await mixed({all:[{field:'title',value:'never match'},{fieldId:num.id,op:'empty'}]},409);assert.equal(trigger,undefined);assert.equal((await view()).cards.length,22);evidence.fieldRevisionConflict=true;evidence.unmatchedNativeMutation=true;
+  });
+  await step('actual final unmatched unit close membership revoke and logout deny zero-match mixed queries',async()=>{
+   const expr={all:[{field:'kind',value:'pull'},{fieldId:num.id,op:'gt',value:999}]};for(const unit of ['has_issues','has_pull_requests']){triggerPath=nativeProject;triggerCount=0;triggerAt=4;trigger=async()=>{await f.send('','PATCH',{[unit]:false});};await mixed(expr,422);assert.equal(trigger,undefined);await f.send('','PATCH',{[unit]:true});}
+   triggerPath=nativeProject;triggerCount=0;triggerAt=4;trigger=async()=>{await service.setMember(owner,f.repo,member.user.login,null);};await mixed(expr,404);assert.equal(trigger,undefined);await service.setMember(owner,f.repo,member.user.login,'read');await b.page.request.post(origin+'/auth/logout',{headers:b.headers});await mixed(expr,401);b=await login(member);evidence.finalUnmatchedUnits=true;evidence.actualLateRevoke=true;evidence.logout=true;
+  });
+  await step('HEAD restarts combined-off and custom-off stored queries fail closed without new native writes or scopes',async()=>{
+   const head=await b.page.request.head(api+board+'/view?combinedWhere='+encodeURIComponent(JSON.stringify({fieldId:num.id,op:'empty'})));assert.equal(head.status(),200);assert.equal(await head.text(),'');
+   for(const fields of [true,false]){await app.close();app=await open(false,fields);await app.listen({host:'127.0.0.1',port:Number(new URL(origin).port)});a=await login(owner);b=await login(member);assert.equal((await b.page.request.get(api+board+'/saved-views/'+saved.id)).status(),200);assert.equal((await b.page.request.get(api+board+'/saved-views')).status(),200);const apply=await b.page.request.get(api+board+'/saved-views/'+saved.id+'/apply');assert.equal(apply.status(),503,await apply.text());assert.equal((await apply.json()).error.code,fields?'PROJECT_COMBINED_FILTERS_DISABLED':'PROJECT_CUSTOM_FIELDS_DISABLED');await mixed({field:'kind',value:'pull'},400);const plain=await view();assert.equal(plain.filters.combinedWhere,undefined);if(!fields)assert.equal(plain.customFields,undefined);}
+   await app.close();app=await open();await app.listen({host:'127.0.0.1',port:Number(new URL(origin).port)});b=await login(member);const apply=await b.page.request.get(api+board+'/saved-views/'+saved.id+'/apply');assert.equal(apply.status(),200,await apply.text());assert.deepEqual(numbers((await apply.json()).view),[pull.number]);
+   const order=[];for(const column of f.columns)for(const row of await f.send('/projects/'+f.project.id+'/columns/'+column.id+'/issues?limit=50'))order.push([row.id,column.id]);assert.deepEqual(order,originalOrder);assert.deepEqual(await projectFilterRefs(f),refs);assert.ok(nativeRequests.every(r=>r.method==='GET'));assert.ok(nativeRequests.every(r=>!/[?&](?:combinedWhere|customWhere|where)=/.test(r.query)));assert.deepEqual(errors,[]);evidence.restartAndFlagOff=true;evidence.refsAndOrderPreserved=true;
+   const db=new DatabaseSync(viewDb,{readOnly:true});try{const rows=db.prepare('SELECT data FROM project_saved_views').all();assert.equal(rows.length,1);const stored=JSON.parse(String(rows[0].data));assert.equal(JSON.parse(stored.query.combinedWhere).any.length,2);assert.doesNotMatch(String(rows[0].data),/accessToken|oauthScopes|customValues|"cards"|"body"/);evidence.persistedDefinitions=rows.length;}finally{db.close();}
+  });completed=true;
+ }finally{await browser.close();await app.close();writeFileSync(path.join(work,'project-combined-filters-portal.json'),JSON.stringify({completed,phase,checks,evidence,errors,nativeRequests,realOAuth:true,exactScopes:OAUTH_SCOPES,mockedResponses:false,seededBusinessRows:false,newUi:false,productionEnabled:false},null,2));}
+ return `Project combined queries real OAuth: ${checks.length} groups`;
+}

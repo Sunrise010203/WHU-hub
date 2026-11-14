@@ -13,6 +13,8 @@ import { attachProjectFields } from './project-field-projection';
 
 export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const enabled = metadataFlag(options.env, 'WEB_PROJECTS_CUSTOM_FIELDS_ENABLED');
+  const combined = metadataFlag(options.env, 'WEB_PROJECTS_COMBINED_FILTERS_ENABLED');
+  if (combined && !enabled) throw Error('WEB_PROJECTS_COMBINED_FILTERS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
   if (enabled && ['WEB_PROJECTS_VIEW_LOGIC_ENABLED', 'WEB_PROJECTS_VIEW_ENABLED', 'WEB_PROJECTS_READ_ENABLED'].some(key => options.env[key] !== 'true')) throw Error('WEB_PROJECTS_CUSTOM_FIELDS_ENABLED requires WEB_PROJECTS_VIEW_LOGIC_ENABLED=true and VIEW/READ=true');
   let store: ProjectCustomFields | undefined;
   if (enabled && adapter instanceof GiteaAdapter) {
@@ -21,7 +23,7 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
     if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
     store = new ProjectCustomFields(file, adapter.config.giteaUrl); app.addHook('onClose', async () => store?.close());
   }
-  const reader = store ? projectCustomView(store) : undefined;
+  const reader = store ? projectCustomView(store, combined) : undefined;
   for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values'] as const) {
     const write = !['schema', 'card'].includes(action), cell = action === 'card' || action === 'values', field = ['update', 'archive', 'restore'].includes(action);
     app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' : field ? '/:fieldId/' + action : ''), bodyLimit: 32 * 1024, handler: async request => {

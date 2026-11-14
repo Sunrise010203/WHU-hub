@@ -2,8 +2,10 @@ import type { ProjectCustomState, ProjectFieldValue } from '../shared/project-cu
 import type { ProjectView, ProjectViewCard, ProjectViewFilters } from '../shared/project-view';
 import { projectFieldChanged, projectFieldValue } from './project-custom-fields';
 import { activeProjectField, matchesProjectFieldExpression, validateProjectFieldExpression } from './project-field-expression';
+import { validateProjectCombinedExpression } from './project-combined-expression';
 
 export function attachProjectFields(view: ProjectView, state: ProjectCustomState) {
+  if (view.filters.combinedWhere) validateProjectCombinedExpression(view.filters.combinedWhere, state.fields);
   if (view.filters.customWhere) validateProjectFieldExpression(view.filters.customWhere, state.fields); if (view.filters.customSort) activeProjectField(state.fields, view.filters.customSort.fieldId);
   const fields = state.fields.filter(f => !f.archived); view.customFields = { revision: state.revision, fields };
   for (const card of view.cards) {

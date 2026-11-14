@@ -1,6 +1,7 @@
 import type { ProjectFieldExpression, ProjectFieldSchema, ProjectFieldSort, ProjectFieldValue } from './project-custom-fields';
 import type { ProjectBoardFilters, ProjectCard, ProjectColumnMetadata, RepositoryProject } from './projects';
 import type { ProjectViewExpression } from './project-view-expression';
+import type { ProjectCombinedExpression } from './project-combined-expression';
 
 export type ProjectViewSelection = { ids: number[]; mode: 'any' | 'all' } | 'none';
 export interface ProjectViewFilters extends Omit<ProjectBoardFilters, 'labelId' | 'assigneeId' | 'milestoneId'> {
@@ -10,6 +11,7 @@ export interface ProjectViewFilters extends Omit<ProjectBoardFilters, 'labelId' 
   where?: ProjectViewExpression;
   customWhere?: ProjectFieldExpression;
   customSort?: ProjectFieldSort;
+  combinedWhere?: ProjectCombinedExpression;
 }
 export interface ProjectViewMetadata {
   labels: Array<{ id: number; name: string; color: string }>;
