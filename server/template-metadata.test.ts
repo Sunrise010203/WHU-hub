@@ -138,3 +138,13 @@ test('supported grant/token changes after dispatch or audit failure never claim 
     await assert.rejects(submitTemplateMetadata(c, s), (e: any) => e.status === 503 && e.code === 'ISSUE_TEMPLATE_METADATA_UNCERTAIN'); assert.equal(f.writes().length, 1); assert.equal(f.metadata.created.length, 1); assert.equal(events.length, kind === 'audit' ? 1 : 0);
   }
 });
+
+
+test('multiline descriptions in both formats do not change resolved metadata or add implicit create fields', async t => {
+  const f = await fixture(t); f.metadata.rows.forEach(r => { r.about = 'First line\r\nSecond line\t<script>plain text</script>'; });
+  for (const format of ['markdown', 'form'] as const) {
+    const v = await f.input(format), s = await f.confirmed(v), r = await f.submit(s); assert.equal(r.statusCode, 201, r.body);
+    assert.deepEqual(r.json().issue.labels, [{ id: 7, name: 'bug' }]); assert.deepEqual(r.json().issue.assignees, [{ id: 1, login: 'owner' }]); assert.equal(r.json().issue.ref, 'refs/heads/main');
+  }
+  assert.equal(f.writes().length, 2); for (const w of f.writes()) assert.deepEqual(Object.keys(w.body).sort(), ['assignees', 'body', 'labels', 'ref', 'title']);
+});

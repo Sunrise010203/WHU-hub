@@ -48,3 +48,46 @@ test('late repository owner visibility unit actor and logout changes discard all
   for(const kind of ['revoked','owner','visibility','unit','actor','logout']){const f=await fixture(t);let n=0;f.templates.before=async p=>{if(p.endsWith('/issue_templates')&&++n===2){if(kind==='revoked')f.state.denied=true;if(kind==='owner')f.repo.owner.id=99;if(kind==='visibility')f.repo.private=false;if(kind==='unit')f.repo.has_issues=false;if(kind==='actor')f.state.actor=3;if(kind==='logout')await f.app.inject({method:'POST',url:'/auth/logout',headers:f.headers});}};const r=await f.send('GET',suffix);assert.equal(r.statusCode,kind==='revoked'?404:kind==='unit'?422:['actor','logout'].includes(kind)?401:409,kind+r.body);assert.doesNotMatch(r.body,/PRIVATE|Describe it/);}
   for(const kind of ['token','grant','profile']){const f=await fixture(t),identity:Identity={user:{id:2,login:'member',name:'Member'},accessToken:'original',oauthScopes:[...OAUTH_SCOPES]},adapter=new GiteaAdapter({giteaUrl:'http://127.0.0.1:3980',clientId:'fixture',clientSecret:'fixture',portalOrigin:'http://127.0.0.1:4180'},f.fetcher),c=await MetadataContext.open(adapter,10,async id=>({identity,repo:await adapter.repo(identity,id)}),()=>{},false);let n=0;f.templates.before=p=>{if(p.endsWith('/issue_templates')&&++n===2){if(kind==='token')identity.accessToken='replacement';else identity.oauthScopes=kind==='profile'?['write:user','write:repository','write:issue','write:organization']:['read:user'];}};await assert.rejects(issueTemplates(c),(e:any)=>e.status===(kind==='grant'?403:401));}
 });
+
+
+for (const [kind, about] of [['LF', 'First line\nSecond line\n'], ['CRLF', 'First line\r\nSecond line\r\n'], ['tab', 'First\tline\nSecond\tline']] as const) {
+  test(`native ${kind} descriptions are preserved in both template formats without extra resource reads`, async t => {
+    const f = await fixture(t); f.templates.rows.forEach((r: any) => { r.about = about; });
+    const r = await f.send('GET', suffix); assert.equal(r.statusCode, 200, r.body);
+    assert.deepEqual(r.json().templates.map((r: any) => r.about), [about, about]); assert.equal(f.reads().length, 2);
+    assert.ok(f.calls.every(c => c.path === '/login/oauth/access_token' || c.method === 'GET'));
+    assert.ok(!f.calls.some(c => c.path.includes('/contents/') || c.path.includes('/not-fetched')));
+  });
+}
+test('multiline about remains plain text, not parsed HTML Markdown metadata or a fetched URL', async t => {
+  const f = await fixture(t), about = '<img src="https://example.invalid/not-fetched">\r\n[not fetched](http://127.0.0.1/not-fetched)\nlabels: hidden';
+  f.templates.rows[0].about = about; const r = await f.send('GET', suffix); assert.equal(r.statusCode, 200, r.body);
+  assert.equal(r.json().templates[0].about, about); assert.deepEqual(r.json().templates[0].labels, ['bug']); assert.equal(f.reads().length, 2);
+});
+test('multiline description UTF8 byte boundary is exactly 2048 without newline normalization or truncation', async t => {
+  const f = await fixture(t), about = '测'.repeat(682) + '\r\n'; assert.equal(Buffer.byteLength(about), 2048);
+  f.templates.rows[0].about = about; const good = await f.send('GET', suffix); assert.equal(good.statusCode, 200, good.body); assert.equal(good.json().templates[0].about, about);
+  f.templates.rows[0].about += 'x'; const bad = await f.send('GET', suffix); assert.equal(bad.statusCode, 413); assert.doesNotMatch(bad.body, /测/);
+});
+test('description multiline allowance still rejects every forbidden C0 DEL C1 codepoint and malformed text as a whole catalog', async t => {
+  for (const v of [...Array.from({ length: 32 }, (_, i) => i).filter(i => ![9, 10, 13].includes(i)), ...Array.from({ length: 33 }, (_, i) => 127 + i)].map(i => 'First\n' + String.fromCharCode(i)).concat(['\ud800', '\udfff'])) {
+    const f = await fixture(t); f.templates.rows[1].about = v; const r = await f.send('GET', suffix); assert.equal(r.statusCode, 502, JSON.stringify(v)); assert.doesNotMatch(r.body, /Describe it|PRIVATE/);
+  }
+  for (const v of [null, undefined, 1, [], {}]) { const f = await fixture(t); f.templates.rows[0].about = v; assert.equal((await f.send('GET', suffix)).statusCode, 502); }
+});
+test('description allowance never relaxes single-line names title ref label or file paths', async t => {
+  for (const key of ['name', 'title', 'ref', 'file_name', 'labels']) {
+    const f = await fixture(t); f.templates.rows[0][key] = key === 'labels' ? ['bug\ntriage'] : 'one\r\ntwo';
+    assert.equal((await f.send('GET', suffix)).statusCode, 502, key);
+  }
+});
+test('description line-ending-only changes between full observations discard every row', async t => {
+  const f = await fixture(t); f.templates.rows[0].about = 'First\nSecond'; let reads = 0;
+  f.templates.before = p => { if (p.endsWith('/issue_templates') && ++reads === 2) f.templates.rows[0].about = 'First\r\nSecond'; };
+  const r = await f.send('GET', suffix); assert.equal(r.statusCode, 409, r.body); assert.doesNotMatch(r.body, /First|Describe it|PRIVATE/);
+});
+test('successful multiline catalog responses never bypass the last current read authorization', async t => {
+  const f = await fixture(t); f.templates.rows[0].about = 'First\nSecond'; let reads = 0;
+  f.templates.before = p => { if (p.endsWith('/issue_templates') && ++reads === 2) f.state.denied = true; };
+  const r = await f.send('GET', suffix); assert.equal(r.statusCode, 404, r.body); assert.equal(reads, 2); assert.doesNotMatch(r.body, /First|Describe it|PRIVATE/);
+});

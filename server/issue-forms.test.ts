@@ -114,3 +114,10 @@ test('forms-only catalog leaves legacy Markdown templates intact and validates c
   assert.equal((await f.catalog()).forms.length, 1); assert.equal((await f.send('GET', '/issue-templates')).json().templates[0].content, 'Native Markdown');
   f.forms.rows.push({ ...form(), file_name: 'other.yaml', body: [{ ...field(), type: 'unknown' }] }); assert.equal((await f.send('GET', route)).statusCode, 422);
 });
+
+
+test('native multiline form description survives catalog and explicit-answer preview unchanged without writes', async t => {
+  const f = await fixture(t), about = 'First form line\r\nSecond form line\tplain text'; f.forms.rows[0].about = about;
+  const s = await f.catalog(); assert.equal(s.forms[0].about, about); const v = await f.input(), r = await f.send('POST', route + '/preview', v);
+  assert.equal(r.statusCode, 200, r.body); assert.ok(r.json().body.includes('New summary')); assert.ok(!r.json().body.includes(about)); assert.equal(f.writes().length, 0);
+});

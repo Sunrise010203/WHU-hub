@@ -78,7 +78,7 @@ test('revision binds full raw catalog including hidden forms metadata and array 
 });
 
 test('catalog native malformed shapes UTF8 statuses and limits fail without private or truncated results', async t => {
-  for (const kind of ['null', 'duplicate', '51', 'content', 'unknown', 'crlfFallback', 'empty', 'utf8', '404', '403', '429', '500']) { const f = await fixture(t); if (kind === 'null') f.templates.rows = null as any; if (kind === 'duplicate') f.templates.rows.push(markdown()); if (kind === '51') f.templates.rows = Array.from({ length: 51 }, (_, n) => ({ ...markdown(), file_name: n + '.md' })); if (kind === 'content') f.templates.rows[0].content = 'x'.repeat(32769); if (kind === 'unknown') f.templates.rows[0].file_name = 'bad.txt'; if (kind === 'crlfFallback') f.templates.rows[0].about = '---\r\nname: Bug'; if (kind === 'empty' || kind === 'utf8' || /^\d/.test(kind) && kind !== '51') f.templates.hook = p => p.endsWith('/issue_templates') ? new Response(kind === 'empty' ? null : kind === 'utf8' ? new Uint8Array([255]) : null, { status: /^\d/.test(kind) ? Number(kind) : 200 }) : undefined; const r = await f.send('GET', route); assert.equal(r.statusCode, kind === 'null' ? 200 : kind === '51' || kind === 'content' ? 413 : kind === 'unknown' ? 422 : ['403', '404'].includes(kind) ? 404 : kind === '429' ? 503 : 502, kind + r.body); if (kind === 'null') assert.deepEqual(r.json().templates, []); else assert.doesNotMatch(r.body, /PRIVATE/); }
+  for (const kind of ['null', 'duplicate', '51', 'content', 'unknown', 'empty', 'utf8', '404', '403', '429', '500']) { const f = await fixture(t); if (kind === 'null') f.templates.rows = null as any; if (kind === 'duplicate') f.templates.rows.push(markdown()); if (kind === '51') f.templates.rows = Array.from({ length: 51 }, (_, n) => ({ ...markdown(), file_name: n + '.md' })); if (kind === 'content') f.templates.rows[0].content = 'x'.repeat(32769); if (kind === 'unknown') f.templates.rows[0].file_name = 'bad.txt'; if (kind === 'empty' || kind === 'utf8' || /^\d/.test(kind) && kind !== '51') f.templates.hook = p => p.endsWith('/issue_templates') ? new Response(kind === 'empty' ? null : kind === 'utf8' ? new Uint8Array([255]) : null, { status: /^\d/.test(kind) ? Number(kind) : 200 }) : undefined; const r = await f.send('GET', route); assert.equal(r.statusCode, kind === 'null' ? 200 : kind === '51' || kind === 'content' ? 413 : kind === 'unknown' ? 422 : ['403', '404'].includes(kind) ? 404 : kind === '429' ? 503 : 502, kind + r.body); if (kind === 'null') assert.deepEqual(r.json().templates, []); else assert.doesNotMatch(r.body, /PRIVATE/); }
 });
 
 test('archive permits catalog preview but not submit; unavailable read/unit unknown archive or transfer denies', async t => {
@@ -130,4 +130,20 @@ test('new revision envelope is included in the 256KiB catalog budget, not just t
   const projection = () => ({ templates: f.templates.rows.map(r => ({ fileName: r.file_name, name: r.name, about: r.about, title: r.title, labels: r.labels, ref: r.ref, format: 'markdown', content: r.content })), complete: true, nonAtomic: true });
   const excess = Buffer.byteLength(JSON.stringify(projection())) - 262100; assert.ok(excess > 0); f.templates.rows[8].content = f.templates.rows[8].content.slice(0, -excess);
   assert.equal((await f.send('GET', '/issue-templates')).statusCode, 200); const r = await f.send('GET', route); assert.equal(r.statusCode, 413, r.body.slice(0, 100)); assert.doesNotMatch(r.body, /PRIVATE/);
+});
+
+
+test('native CRLF fallback stays raw body and description; no portal frontmatter inference or implicit metadata', async t => {
+  const f = await fixture(t), row = f.templates.rows[0], source = '---\r\nname: Bug\r\nlabels: private-label\r\nassignees: hidden\r\n---\r\nPlain body\r\n';
+  row.name = 'bug'; row.about = source; row.content = source; row.labels = null as any; row.assignees = null as any; row.title = ''; row.ref = 'refs/heads/';
+  const s = await f.catalog(); assert.equal(s.templates[0].content, source); assert.equal(s.templates[0].about, source); assert.deepEqual(s.templates[0].labels, []);
+  const v = { fileName: row.file_name, expectedRevision: s.revision, title: 'Explicit report', body: source };
+  const p = await f.preview(v); assert.equal(p.statusCode, 200, p.body); assert.equal(p.json().body, source);
+  const r = await f.submit({ ...v, confirm: true, nonAtomic: true }); assert.equal(r.statusCode, 201, r.body); assert.equal(r.json().issue.body, source);
+  assert.deepEqual(f.writes().map(c => c.body), [{ title: 'Explicit report', body: source }]);
+});
+test('multiline description participates in existing Markdown preview and submission revisions', async t => {
+  const f = await fixture(t); f.templates.rows[0].about = 'First\nSecond'; const v = await f.submission();
+  f.templates.rows[0].about = 'First\r\nSecond'; assert.equal((await f.preview({ fileName: v.fileName, expectedRevision: v.expectedRevision, title: v.title, body: v.body })).statusCode, 409);
+  assert.equal((await f.submit(v)).statusCode, 409); assert.equal(f.writes().length, 0);
 });

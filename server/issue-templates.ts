@@ -18,7 +18,7 @@ function text(v: unknown, max: number, multiline = false) {
 }
 function template(raw: any): IssueTemplate {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad();
-  const fileName = text(raw.file_name, 1024), name = text(raw.name, 256), about = text(raw.about, 2048), title = text(raw.title, 1024), ref = text(raw.ref, 512);
+  const fileName = text(raw.file_name, 1024), name = text(raw.name, 256), about = text(raw.about, 2048, true), title = text(raw.title, 1024), ref = text(raw.ref, 512);
   if (!name.trim() || fileName.includes('\\') || fileName.split('/').some(p => !p || p === '.' || p === '..')) throw bad();
   const labels = raw.labels === null ? [] : raw.labels;
   if (!Array.isArray(labels)) throw bad(); if (labels.length > 100) throw limit();
