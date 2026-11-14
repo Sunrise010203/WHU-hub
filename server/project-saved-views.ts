@@ -1,3 +1,4 @@
+import { projectCustomViewQuery } from './project-custom-view';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import type { SavedProjectView } from '../shared/project-saved-views';
@@ -9,8 +10,10 @@ export const savedViewConflict = () => new PortalError(409, 'SAVED_VIEW_CHANGED'
 export const savedViewInvalid = () => new PortalError(400, 'INVALID_SAVED_VIEW', '保存视图请求格式无效。');
 export type SavedViewScope = { key: string; repoId: number; projectId: number; actor: { id: number; login: string } };
 type Stored = Omit<SavedProjectView, 'filters'>;
-export function savedViewQuery(raw: unknown): { query: Record<string, string>; filters: SavedProjectView['filters'] } {
-  const filters = projectViewQuery(raw, true), query: Record<string, string> = { kind: filters.kind, state: filters.state, sort: filters.sort };
+export function savedViewQuery(raw: unknown, allowCustom = false): { query: Record<string, string>; filters: SavedProjectView['filters'] } {
+  const filters = allowCustom ? projectCustomViewQuery(raw) : projectViewQuery(raw, true), query: Record<string, string> = { kind: filters.kind, state: filters.state, sort: filters.sort };
+  if (filters.customWhere) query.customWhere = JSON.stringify(filters.customWhere);
+  if (filters.customSort) query.customSort = filters.customSort.fieldId + ':' + filters.customSort.direction;
   if (filters.q) query.q = filters.q;
   if (filters.columnId !== null) query.columnId = String(filters.columnId);
   for (const [field, ids, mode] of [['labels', 'labelIds', 'labelMode'], ['assignees', 'assigneeIds', 'assigneeMode']] as const) {
@@ -21,12 +24,12 @@ export function savedViewQuery(raw: unknown): { query: Record<string, string>; f
   if (Buffer.byteLength(JSON.stringify(query)) > 8192) throw savedViewInvalid();
   return { query, filters };
 }
-export function savedViewBody(raw: unknown, create: boolean) {
+export function savedViewBody(raw: unknown, create: boolean, allowCustom = false) {
   const body = metadataInput(raw, create ? ['name', 'visibility', 'query'] : ['revision', 'name', 'query']);
   if (typeof body.name !== 'string' || /[\x00-\x1f\x7f-\x9f]/.test(body.name)) throw savedViewInvalid();
   const name = metadataText(body.name, 160);
   if (body.query === undefined) throw savedViewInvalid();
-  const { query } = savedViewQuery(body.query);
+  const { query } = savedViewQuery(body.query, allowCustom);
   if (create && body.visibility !== 'personal' && body.visibility !== 'shared') throw savedViewInvalid();
   return { name, query, visibility: body.visibility as Stored['visibility'], ...(create ? {} : { revision: savedViewRevision(body.revision) }) };
 }
@@ -53,7 +56,7 @@ export class ProjectSavedViews {
   private owner(scope: SavedViewScope) { return JSON.stringify([scope.actor.id, scope.actor.login]); }
   private project(raw: string): SavedProjectView {
     const value = JSON.parse(raw) as Stored;
-    return { ...value, ...savedViewQuery(value.query) };
+    return { ...value, ...savedViewQuery(value.query, true) };
   }
   get(scope: SavedViewScope, id: string): SavedProjectView {
     const row = this.db.prepare("SELECT data FROM project_saved_views WHERE id=? AND scope=? AND project=? AND (visibility='shared' OR owner=?)").get(id, scope.key, scope.projectId, this.owner(scope));

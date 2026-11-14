@@ -1,0 +1,95 @@
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectFieldOption, ProjectFieldValue } from '../shared/project-custom-fields';
+import { missing, PortalError } from './domain';
+import { metadataInput } from './issue-metadata';
+
+export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
+export const projectFieldChanged = () => new PortalError(409, 'PROJECT_FIELDS_CHANGED', '自定义字段或值版本已变化，请重新读取。');
+export const projectFieldLimit = () => new PortalError(413, 'PROJECT_FIELD_LIMIT', '自定义字段或值超过完整读取/存储上限，不会截断。');
+export function projectFieldId(raw: unknown): string { if (typeof raw !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(raw)) throw projectFieldInvalid(); return raw; }
+export function projectFieldRevision(raw: unknown): number { if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw >= Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw; }
+export function projectFieldText(raw: unknown, max = 160): string {
+  if (typeof raw !== 'string' || Buffer.from(raw).toString('utf8') !== raw || /[\x00-\x1f\x7f-\x9f]/.test(raw)) throw projectFieldInvalid(); const text = raw.trim(); if (!text || Buffer.byteLength(text) > max) throw projectFieldInvalid(); return text;
+}
+export function projectFieldValue(field: ProjectCustomField, raw: unknown, assignment = false): ProjectFieldValue {
+  if (field.type === 'text') return projectFieldText(raw, 1024);
+  if (field.type === 'number') { if (typeof raw !== 'number' || !Number.isFinite(raw) || Math.abs(raw) > Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw === 0 ? 0 : raw; }
+  if (field.type === 'date') { if (typeof raw !== 'string' || !/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(raw) || !Number.isFinite(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) throw projectFieldInvalid(); return raw; }
+  const id = projectFieldId(raw), option = field.options!.find(o => o.id === id); if (!option || assignment && option.archived) throw projectFieldInvalid(); return id;
+}
+export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values') {
+  const keys = action === 'create' ? ['revision', 'name', 'type', 'options'] : action === 'update' ? ['revision', 'name', 'options'] : action === 'values' ? ['revision', 'values'] : ['revision'];
+  const body = metadataInput(raw, keys), revision = projectFieldRevision(body.revision);
+  if (action === 'archive' || action === 'restore') return { revision };
+  if (action === 'values') {
+    const values = metadataInput(body.values, Object.keys(body.values && typeof body.values === 'object' ? body.values : {})), entries = Object.entries(values);
+    if (!entries.length || entries.length > 20) throw projectFieldInvalid();
+    for (const [id, value] of entries) { projectFieldId(id); if (value !== null && typeof value !== 'string' && typeof value !== 'number') throw projectFieldInvalid(); }
+    return { revision, values };
+  }
+  const name = projectFieldText(body.name);
+  if (action === 'create' && !['text', 'number', 'date', 'single_select'].includes(body.type as string)) throw projectFieldInvalid();
+  if (body.options !== undefined) {
+    if (!Array.isArray(body.options) || !body.options.length || body.options.length > 20) throw projectFieldInvalid();
+    if (action === 'create') body.options = body.options.map(o => projectFieldText(o));
+    else body.options = body.options.map(o => { const v = metadataInput(o, ['id', 'name', 'archived']); if (v.id !== null) projectFieldId(v.id); if (typeof v.archived !== 'boolean') throw projectFieldInvalid(); return { id: v.id, name: projectFieldText(v.name), archived: v.archived }; });
+  }
+  if (action === 'create' && (body.type === 'single_select') !== (body.options !== undefined)) throw projectFieldInvalid();
+  return { ...body, revision, name };
+}
+type Scope = { key: string; projectId: number };
+export class ProjectCustomFields {
+  private db: DatabaseSync;
+  constructor(file: string, origin: string) {
+    this.db = new DatabaseSync(file); let transaction = false;
+    try {
+      this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;'); this.db.exec('BEGIN IMMEDIATE'); transaction = true;
+      this.db.exec('CREATE TABLE IF NOT EXISTS project_field_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS project_field_documents(scope TEXT NOT NULL,project INTEGER NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project));');
+      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
+      this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin); this.db.exec('COMMIT');
+    } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
+  }
+  close() { this.db.close(); }
+  get(scope: Scope): ProjectCustomState { const row = this.db.prepare('SELECT data FROM project_field_documents WHERE scope=? AND project=?').get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : { revision: 0, fields: [], cards: {} }; }
+  revision(scope: Scope): number { return Number(this.db.prepare('SELECT revision FROM project_field_documents WHERE scope=? AND project=?').get(scope.key, scope.projectId)?.revision ?? 0); }
+  private mutate(scope: Scope, revision: number, change: (state: ProjectCustomState) => void, validate?: (state: ProjectCustomState) => void) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged(); change(state); state.revision++; validate?.(state);
+      if (state.fields.length > 20 || Object.keys(state.cards).length > 1000) throw projectFieldLimit();
+      const raw = JSON.stringify(state); if (Buffer.byteLength(raw) > 4 * 1024 * 1024) throw projectFieldLimit();
+      if (revision === 0) this.db.prepare('INSERT INTO project_field_documents VALUES(?,?,?,?)').run(scope.key, scope.projectId, state.revision, raw);
+      else if (!this.db.prepare('UPDATE project_field_documents SET revision=?,data=? WHERE scope=? AND project=? AND revision=?').run(state.revision, raw, scope.key, scope.projectId, revision).changes) throw projectFieldChanged();
+      this.db.exec('COMMIT'); return state;
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  field(scope: Scope, id: string | undefined, action: 'create' | 'update' | 'archive' | 'restore', input: any) {
+    return this.mutate(scope, input.revision, state => {
+      const old = state.fields.find(f => f.id === id); if (action !== 'create' && !old) throw missing();
+      if (old && old.archived !== (action === 'restore')) throw projectFieldChanged();
+      if (action === 'archive' || action === 'restore') { old!.archived = action === 'archive'; return; }
+      if (state.fields.some(f => f.id !== id && f.name.toLowerCase() === input.name.toLowerCase())) throw projectFieldChanged();
+      if (action === 'create') {
+        const field: ProjectCustomField = { id: randomUUID(), name: input.name, type: input.type, archived: false };
+        if (field.type === 'single_select') field.options = input.options.map((name: string) => ({ id: randomUUID(), name, archived: false }));
+        this.uniqueOptions(field.options); state.fields.push(field); return;
+      }
+      if (input.options !== undefined) {
+        if (old!.type !== 'single_select') throw projectFieldInvalid(); const options: ProjectFieldOption[] = input.options.map((o: any) => ({ id: o.id === null ? randomUUID() : o.id, name: o.name, archived: o.archived }));
+        if (old!.options!.some(o => !options.some(n => n.id === o.id)) || options.some((o, i) => input.options[i].id !== null && !old!.options!.some(p => p.id === o.id))) throw projectFieldInvalid();
+        this.uniqueOptions(options); old!.options = options;
+      }
+      old!.name = input.name;
+    });
+  }
+  private uniqueOptions(options?: ProjectFieldOption[]) { if (options && (new Set(options.map(o => o.id)).size !== options.length || new Set(options.map(o => o.name.toLowerCase())).size !== options.length)) throw projectFieldInvalid(); }
+  values(scope: Scope, revision: number, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>, validate?: (state: ProjectCustomState) => void) {
+    return this.mutate(scope, revision, state => {
+      const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
+      const values = { ...old?.values };
+      for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (value === null) delete values[id]; else values[id] = projectFieldValue(field, value, true); }
+      state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
+    }, validate);
+  }
+}

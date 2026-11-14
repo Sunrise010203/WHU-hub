@@ -1,3 +1,4 @@
+import { projectCustomFieldRoutes } from './project-custom-field-routes';
 import { projectSavedViewRoutes } from './project-saved-view-routes';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
@@ -348,8 +349,10 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectCardPlacementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
-  projectsReadRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
-  projectSavedViewRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+  const customProjectView = projectCustomFieldRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  projectsReadRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
+  projectSavedViewRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   issueTemplatesRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

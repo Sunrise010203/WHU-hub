@@ -1,3 +1,4 @@
+import type { ProjectCustomView } from './project-custom-view';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { parseRepositoryProject, projectsActor, readProjectsJson } from './proje
 import { projectView } from './project-view';
 import { ProjectSavedViews, savedViewBody, savedViewConflict, savedViewInvalid, savedViewRevision, type SavedViewScope } from './project-saved-views';
 
-export function projectSavedViewRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
+export function projectSavedViewRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { customView?: ProjectCustomView; env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const enabled = metadataFlag(options.env, 'WEB_PROJECTS_SAVED_VIEWS_ENABLED');
   if (enabled && options.env.WEB_PROJECTS_VIEW_LOGIC_ENABLED !== 'true') throw Error('WEB_PROJECTS_SAVED_VIEWS_ENABLED requires WEB_PROJECTS_VIEW_LOGIC_ENABLED=true');
   let store: ProjectSavedViews | undefined;
@@ -31,7 +32,7 @@ export function projectSavedViewRoutes(app: FastifyInstance, adapter: GiteaAdapt
       const q = metadataInput(request.query, action === 'list' ? ['page', 'archived'] : []), page = q.page === undefined ? 1 : metadataId(q.page);
       if (page > 10000 || q.archived !== undefined && q.archived !== 'true' && q.archived !== 'false') throw savedViewInvalid();
       if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw savedViewInvalid();
-      const input = action === 'create' || action === 'update' ? savedViewBody(request.body, action === 'create') : undefined;
+      const input = action === 'create' || action === 'update' ? savedViewBody(request.body, action === 'create', !!options.customView) : undefined;
       const revision = action === 'archive' || action === 'restore' ? savedViewRevision(metadataInput(request.body, ['revision']).revision) : input?.revision;
       const access = async () => {
         if (projectsActor(identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。');
@@ -58,7 +59,8 @@ export function projectSavedViewRoutes(app: FastifyInstance, adapter: GiteaAdapt
         else if (action === 'get') result = before;
         else if (action === 'apply') {
           if (before!.archived) throw savedViewConflict();
-          const view = await projectView(c, projectId, before!.filters);
+          if (!options.customView && (before!.filters.customWhere || before!.filters.customSort)) throw new PortalError(503, 'PROJECT_CUSTOM_FIELDS_DISABLED', '保存查询需要当前环境开放Projects自定义字段。');
+          const view = await (options.customView ?? projectView)(c, projectId, before!.filters);
           // Do not label a result with a revision replaced while native reads were in flight.
           if (store.get(scope, before!.id).revision !== before!.revision) throw savedViewConflict();
           result = { savedView: before, view };

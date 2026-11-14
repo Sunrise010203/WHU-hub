@@ -1,3 +1,4 @@
+import { projectCustomViewQuery, type ProjectCustomView } from './project-custom-view';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
@@ -7,7 +8,7 @@ import { projectBoard, projectCatalog } from './projects-read';
 import { filteredProjectBoard, projectBoardFilterQuery } from './project-board-filter';
 import { projectView, projectViewQuery } from './project-view';
 
-export function projectsReadRoutes(app:FastifyInstance,adapter:GiteaAdapter|DemoAdapter,options:{env:NodeJS.ProcessEnv;current(r:FastifyRequest):Promise<Identity>;access(r:FastifyRequest,id:number):ReturnType<MetadataAccess>}){
+export function projectsReadRoutes(app:FastifyInstance,adapter:GiteaAdapter|DemoAdapter,options:{customView?:ProjectCustomView;env:NodeJS.ProcessEnv;current(r:FastifyRequest):Promise<Identity>;access(r:FastifyRequest,id:number):ReturnType<MetadataAccess>}){
   const enabled=metadataFlag(options.env,'WEB_PROJECTS_READ_ENABLED');
   const filtersEnabled=metadataFlag(options.env,'WEB_PROJECTS_FILTER_ENABLED');
   const metadataEnabled=metadataFlag(options.env,'WEB_PROJECTS_METADATA_FILTERS_ENABLED');
@@ -18,7 +19,7 @@ export function projectsReadRoutes(app:FastifyInstance,adapter:GiteaAdapter|Demo
   if(metadataEnabled&&(!filtersEnabled||!enabled))throw Error('WEB_PROJECTS_METADATA_FILTERS_ENABLED requires WEB_PROJECTS_FILTER_ENABLED=true and WEB_PROJECTS_READ_ENABLED=true');
   if(filtersEnabled&&!enabled)throw Error('WEB_PROJECTS_FILTER_ENABLED requires WEB_PROJECTS_READ_ENABLED=true');
   app.get('/api/portal/v1/repos/:id/projects/:projectId/view',async r=>{
-    await options.current(r);if(!viewEnabled)throw new PortalError(503,'PROJECTS_VIEW_DISABLED','当前环境未开放Projects元数据视图。');if(!(adapter instanceof GiteaAdapter))throw new PortalError(422,'UNSUPPORTED_PROJECT','演示环境不模拟原生Projects。');const filters=projectViewQuery(r.query,logicEnabled);if(r.body!==undefined||Number(r.headers['content-length']||0)>0||r.headers['transfer-encoding']!==undefined)throw metadataInvalid();const params=r.params as {id:string;projectId:string},repoId=metadataId(params.id),projectId=metadataId(params.projectId),c=await MetadataContext.open(adapter,repoId,id=>options.access(r,id),()=>{},false);return projectView(c,projectId,filters);
+    await options.current(r);if(!viewEnabled)throw new PortalError(503,'PROJECTS_VIEW_DISABLED','当前环境未开放Projects元数据视图。');if(!(adapter instanceof GiteaAdapter))throw new PortalError(422,'UNSUPPORTED_PROJECT','演示环境不模拟原生Projects。');const filters=options.customView?projectCustomViewQuery(r.query):projectViewQuery(r.query,logicEnabled);if(r.body!==undefined||Number(r.headers['content-length']||0)>0||r.headers['transfer-encoding']!==undefined)throw metadataInvalid();const params=r.params as {id:string;projectId:string},repoId=metadataId(params.id),projectId=metadataId(params.projectId),c=await MetadataContext.open(adapter,repoId,id=>options.access(r,id),()=>{},false);return options.customView?options.customView(c,projectId,filters):projectView(c,projectId,filters);
   });
   app.get('/api/portal/v1/repos/:id/projects/:projectId/filter',async r=>{
     await options.current(r);if(!filtersEnabled)throw new PortalError(503,'PROJECTS_FILTER_DISABLED','当前环境未开放Projects看板筛选。');if(!(adapter instanceof GiteaAdapter))throw new PortalError(422,'UNSUPPORTED_PROJECT','演示环境不模拟原生Projects。');const filters=projectBoardFilterQuery(r.query,metadataEnabled);if(r.body!==undefined||Number(r.headers['content-length']||0)>0||r.headers['transfer-encoding']!==undefined)throw metadataInvalid();const params=r.params as {id:string;projectId:string},repoId=metadataId(params.id),projectId=metadataId(params.projectId),c=await MetadataContext.open(adapter,repoId,id=>options.access(r,id),()=>{},false);return filteredProjectBoard(c,projectId,filters);

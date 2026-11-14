@@ -1,0 +1,22 @@
+import type { ProjectCustomState, ProjectFieldValue } from '../shared/project-custom-fields';
+import type { ProjectView, ProjectViewCard, ProjectViewFilters } from '../shared/project-view';
+import { projectFieldChanged, projectFieldValue } from './project-custom-fields';
+import { activeProjectField, matchesProjectFieldExpression, validateProjectFieldExpression } from './project-field-expression';
+
+export function attachProjectFields(view: ProjectView, state: ProjectCustomState) {
+  if (view.filters.customWhere) validateProjectFieldExpression(view.filters.customWhere, state.fields); if (view.filters.customSort) activeProjectField(state.fields, view.filters.customSort.fieldId);
+  const fields = state.fields.filter(f => !f.archived); view.customFields = { revision: state.revision, fields };
+  for (const card of view.cards) {
+    const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
+    const values: Record<string, ProjectFieldValue> = {}; for (const field of fields) if (old?.values[field.id] !== undefined) values[field.id] = projectFieldValue(field, old.values[field.id]); card.customValues = values;
+  }
+}
+export function selectProjectFields(cards: ProjectViewCard[], filters: ProjectViewFilters, state: ProjectCustomState): ProjectViewCard[] {
+  const rows = filters.customWhere ? cards.filter(c => matchesProjectFieldExpression(filters.customWhere!, c.customValues!)) : cards, sort = filters.customSort;
+  if (sort) { const field = activeProjectField(state.fields, sort.fieldId); rows.sort((a, b) => {
+    const av = a.customValues![field.id], bv = b.customValues![field.id]; if (av === undefined || bv === undefined) return av === bv ? a.id - b.id : av === undefined ? 1 : -1;
+    const key = (v: ProjectFieldValue) => field.type === 'single_select' ? field.options!.findIndex(o => o.id === v) : field.type === 'text' ? String(v).toLowerCase() : v;
+    const x = key(av), y = key(bv), order = x < y ? -1 : x > y ? 1 : 0; return (sort.direction === 'desc' ? -order : order) || a.id - b.id;
+  }); }
+  return rows;
+}
