@@ -45,12 +45,15 @@ type Candidate = ReturnType<typeof labels>[number] | ReturnType<typeof milestone
 type Observation = { rows: Row[]; candidate: Candidate };
 export class IssueBatch {
   private readonly key: string;
+  private context: string | undefined;
   constructor(private readonly c: MetadataContext) { this.key = actor(c.identity); }
   private async access() {
     const current = await this.c.refresh(true);
     if (actor(this.c.identity) !== this.key || actor(current.identity) !== this.key) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。');
     if (current.repo.issuesEnabled === false) throw new PortalError(422, 'ISSUE_UNIT_DISABLED', '项目未开启Issue单元。');
     if (current.repo.issuesEnabled !== true) throw metadataBad();
+    const repo = current.repo, context = hash([repo.id, repo.ownerId, repo.owner, repo.name, repo.visibility, repo.archived, repo.issuesEnabled]);
+    if (this.context !== undefined && this.context !== context) throw changed(); this.context = context;
   }
   private decode(raw: unknown) {
     if (!(raw instanceof Uint8Array)) throw metadataBad(); const bytes = Buffer.from(raw); if (bytes.length > 1048576) throw limit(); const body = bytes.toString('utf8');
@@ -103,7 +106,7 @@ export class IssueBatch {
   }
   private view(o: Observation, change: IssueBatchChange): IssueBatchPreview {
     const target = o.candidate === null ? null : { id: o.candidate.id, display: 'login' in o.candidate ? o.candidate.login : 'name' in o.candidate ? o.candidate.name : o.candidate.title };
-    return this.bounded({ change, target, items: o.rows.map(r => ({ id: r.id, number: r.number, title: r.title, state: r.state, updatedAt: r.updatedAt, labels: r.labels.map(({ id, name }) => ({ id, name })), assignees: r.assignees, milestone: r.milestone === null ? null : { id: r.milestone.id, title: r.milestone.title, state: r.milestone.state }, willChange: !same(r, this.expected(r, change, o.candidate)) })), revision: hash(canonical([this.key, this.c.id, this.c.root, change, o])), complete: true, nonAtomic: true });
+    return this.bounded({ change, target, items: o.rows.map(r => ({ id: r.id, number: r.number, title: r.title, state: r.state, updatedAt: r.updatedAt, labels: r.labels.map(({ id, name }) => ({ id, name })), assignees: r.assignees, milestone: r.milestone === null ? null : { id: r.milestone.id, title: r.milestone.title, state: r.milestone.state }, willChange: !same(r, this.expected(r, change, o.candidate)) })), revision: hash(canonical([this.key, this.context, this.c.id, this.c.root, change, o])), complete: true, nonAtomic: true });
   }
   private bounded<T>(v: T): T { if (Buffer.byteLength(JSON.stringify(v)) > 262144) throw limit(); return v; }
   private async snapshot(numbers: number[], change: IssueBatchChange) {

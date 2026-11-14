@@ -91,3 +91,11 @@ test('complete portal snapshot budget includes projected metadata and the final 
 test('exact twenty explicitly selected Issues are supported without selecting a twenty-first implicit row', async t => {
   const f = await issueBatchFixture(t); f.batch.rows = Array.from({ length: 21 }, (_, i) => ({ ...structuredClone(f.batch.rows[0]), id: 100 + i, number: i + 1 })); const s = await f.preview(commands[0], Array.from({ length: 20 }, (_, i) => i + 1)); assert.equal(s.items.length, 20); assert.equal(s.complete, true); assert.ok(!f.calls.some(c => c.path.endsWith('/issues/21')));
 });
+
+
+test('batch confirmation revision binds repository visibility and owner identity across separate preview and apply requests', async t => {
+  for (const kind of ['visibility', 'owner']) {
+    const f = await issueBatchFixture(t), v = await f.input(); if (kind === 'visibility') f.repo.private = false; else f.repo.owner.id = 99;
+    const r = await f.apply(v); assert.equal(r.statusCode, 409, r.body); assert.equal(f.writes().length, 0);
+  }
+});

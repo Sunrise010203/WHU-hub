@@ -56,6 +56,10 @@ export async function verifyIssueBatchPortal(adapter: GiteaAdapter, service: Git
       }
       assert.equal(writes.length, 16); evidence.allVariantsApplied = true;
     });
+    await step('actual repository visibility change between preview and apply invalidates confirmation before any write', async () => {
+      const v = await confirmed(), n = writes.length; await f.send('', 'PATCH', { private: false });
+      await call(b, '/apply', v, 409); assert.equal(writes.length, n); await f.send('', 'PATCH', { private: true }); evidence.actualVisibilityChange = true;
+    });
     await step('mixed no-op is skipped and all-noop rejects without redispatch; strict query confirmation CSRF and method contracts hold', async () => {
       const n = writes.length; await call(b, '/apply', await confirmed({ kind: 'state', state: 'open' }), 422); assert.equal(writes.length, n);
       await f.send('/issues/' + numbers[0], 'PATCH', { state: 'closed' }, 201); const result = await call(b, '/apply', await confirmed()); assert.deepEqual(result.results, [{ number: numbers[0], status: 'unchanged' }, { number: numbers[1], status: 'changed' }]); assert.equal(writes.length, n + 1);
