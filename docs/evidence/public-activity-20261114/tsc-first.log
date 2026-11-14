@@ -1,0 +1,1 @@
+server/public-activity.test.ts(90,254): error TS2353: Object literal may only specify known properties, and ''content-length'' does not exist in type '{ cookie: string; origin: string; 'x-csrf-token': any; }'.

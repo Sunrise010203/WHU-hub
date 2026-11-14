@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Public activity native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PUBLIC_ACTIVITY_NATIVE_DISCOVERY_ONLY"
+}

@@ -1,0 +1,10 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --public-social-lists-portal
+
+PASS public social lists OAuth: independent exact-four-scope OAuth actors read authorized empty other-public-user windows
+PASS public social lists OAuth: public source21 native20/1/0 preserves ordering and includes public viewer; opposite actor sees distinct source1
+PASS public social lists OAuth: source limited/private is hidden even while native list remains200; viewer privacy never bypasses candidate filtering
+PASS public social lists OAuth: real following and follower removal change independent windows and explicit fixture restoration preserves native membership
+PASS public social lists OAuth: strict HTTP HEAD no-write-route self source and logout preserve own-window contracts and zero native product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794637707962\report.json

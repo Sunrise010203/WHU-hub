@@ -1,0 +1,100 @@
+{
+  "baseline": "1bbda71",
+  "testedSourceCommit": "640f4317b26350a57598d0fac0074402fdc10738",
+  "branch": "codex/b-public-activity-20261114",
+  "finalizedOn": "2026-11-14",
+  "sourceFiles": 612,
+  "sourceUnchanged": true,
+  "historyFiles": 1567,
+  "historyUnchanged": true,
+  "newTests": 15,
+  "initialRed": {
+    "tests": 13,
+    "pass": 1,
+    "fail": 12
+  },
+  "strengthenedRed": {
+    "tests": 13,
+    "pass": 0,
+    "fail": 13
+  },
+  "firstImplementation": {
+    "tests": 13,
+    "pass": 13,
+    "fail": 0
+  },
+  "extendedFirst": {
+    "tests": 15,
+    "pass": 14,
+    "fail": 1
+  },
+  "specialized": {
+    "pass": 78,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1263,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "phase2-isolated-1794636732271",
+      "groups": 3
+    },
+    {
+      "name": "native-strengthened",
+      "instance": "phase2-isolated-1794637593062",
+      "groups": 3
+    },
+    {
+      "name": "native-frozen",
+      "instance": "phase2-isolated-1794637701190",
+      "groups": 3
+    },
+    {
+      "name": "oauth-first",
+      "instance": "phase2-isolated-1794637568023",
+      "groups": 6
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "phase2-isolated-1794637676508",
+      "groups": 6
+    },
+    {
+      "name": "legacy-social-oauth",
+      "instance": "phase2-isolated-1794637685431",
+      "groups": 6
+    },
+    {
+      "name": "legacy-lists-oauth",
+      "instance": "phase2-isolated-1794637707962",
+      "groups": 5
+    },
+    {
+      "name": "legacy-counts-oauth",
+      "instance": "phase2-isolated-1794637730839",
+      "groups": 5
+    }
+  ],
+  "newProductNativeWrites": 0,
+  "actual200FixtureChangesDiscarded409": 3,
+  "newCapabilities": 1,
+  "capabilityCount": 55,
+  "newScopes": false,
+  "newUi": false,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

@@ -103,3 +103,7 @@
 /docs/evidence/wiki-unicode-write-20261114/** -text whitespace=cr-at-eol
 /docs/evidence/wiki-unicode-write-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/wiki-unicode-write-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/public-activity-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/public-activity-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/public-activity-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol

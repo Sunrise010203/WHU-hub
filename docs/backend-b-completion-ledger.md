@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-14 最新增量：公开用户仓库动态窗口
+
+[契约](backend-public-activity.md)独立默认关闭依赖social read，不增加scope/写入/UI。原生only-performed-by固定true，来源public User本人无豁免；27显式动作类型/真实UTC时间/当前公开仓库最小导航，无原生内容/目标/URL。三次窗口、两轮当前资格及计入仓库/来源最终核验，精确actor/token/grant绑定；原生sticky私密标记、嵌入/当前私密、不可见和关闭unit过滤不补位。原生user_id是接收者，不能拿它替代act_user_id执行者校验。
+
+新15＋既有社交63＝78专项，全服务1263、类型构建、冻结原生3/真四scope双context OAuth6及旧社交6/公开列表5/公开计数5、工作台4通过，[回执](evidence/2026-11-14-public-activity.md)。保留初始13中12红/1假控制、纠正路由夹具后的13全红、首次15中1个匿名Demo预期错误及4条累计类型诊断，未放宽产品边界。真实native200后的新事件、第三窗口后仓库变私密、最终仓库access200后变私密三种fixture变化均409丢弃，零产品原生API写。**新增1，累计54＋1＝55个限定后端能力/修复子项，不是55完整包。** 612源码/1567历史证据SHA不变；128固定资源GET另身份核验，无整体deadline/全站并发/生产容量或原子隐私保证。hasMore/windowComplete会透露覆盖，不是反差分匿名化。完整主页/贡献、私有活动/目标详情/聚合、更大完整关系图及完整类型计数、新UI/非作者/生产和F11/其它F域/全B仍缺；学校SSO排除，仅本地提交，不push/合main/部署。
+
 ## 2026-11-14 最新增量：受限Unicode Wiki生命周期写入
 
 [Unicode Wiki写](backend-wiki-unicode-write.md)独立默认关闭，依赖旧write和Unicode read，原四scope/当前非归档write，沿已有三个POST/输出/审计；不启history。逻辑NFC首字母＋字母/标记/数字新建≤200 UTF8字节，原标题单空格映射精确保持name的正文编辑、Unicode只读名称子集的历史保留式删除。完整混合目录/页和写结果严格UTF8/编码，固定authenticated raw404 GET只opt-in名称子集，不将隐藏403当absence；关闭仍原ASCII策略。unavailable仍只明确Home初始化，不开放复杂title更名/保留页或历史擦除。

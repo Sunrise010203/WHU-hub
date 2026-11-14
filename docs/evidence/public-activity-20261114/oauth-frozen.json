@@ -1,0 +1,49 @@
+{
+  "completed": true,
+  "phase": "strict HTTP HEAD body query no-write default unrelated gates and logout preserve independent other actor",
+  "checks": [
+    "exact-four-scope independent OAuth contexts read typed actual activity with native20/3/0 own windows and no payload leakage",
+    "actual unit disable role downgrade private membership revocation and public archive preserve only currently eligible activity",
+    "actual repository private then public honors sticky historical private markers and only newly public actions reappear",
+    "limited and private source fail404 for self and other despite native own access then public restores fresh timeline",
+    "real200 feed mutation and two late native repository privacy injections discard the entire response without mocked payloads",
+    "strict HTTP HEAD body query no-write default unrelated gates and logout preserve independent other actor"
+  ],
+  "evidence": {
+    "initialWindows": [
+      19,
+      3,
+      0
+    ],
+    "otherVisible": 20,
+    "stickyPrivacyEnforced": true,
+    "injectedAfterReal200": [
+      {
+        "mode": "feed-change",
+        "nativeStatus": 200
+      },
+      {
+        "mode": "feed-privacy",
+        "nativeStatus": 200
+      },
+      {
+        "mode": "repo-privacy",
+        "nativeStatus": 200
+      }
+    ]
+  },
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "nativeApiWritesByProduct": [],
+  "errors": [],
+  "newUi": false,
+  "realOAuth": true,
+  "mockedResponses": false,
+  "fixtureMutationsAfterRealResponse": true,
+  "seededBusinessRows": false,
+  "scope": "REAL_FOUR_SCOPE_OAUTH_API_ONLY"
+}

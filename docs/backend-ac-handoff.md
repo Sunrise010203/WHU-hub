@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 公开用户仓库动态窗口补充（待签收）
+
+- **A：** [契约](backend-public-activity.md)，GET/HEAD `/social/users/:login/activity?page=N`，不是repos子路由。展示实际typed动作/UTC时间和返回的最小repository导航，不用原生URL/内容或关系计数冒充动态，不生成未授权目标详情链接。本人/他人均须public User；保留hasMore/windowComplete语义、过滤不补位/不累计推总数。覆盖提示不是隐藏事件存在性保证；要求更强隐私时不接入。退出/换身份/404/409/失败清旧资料和分页，不显示假空成功，不自动轮询；无新UI验收。
+- **C：** `WEB_PUBLIC_ACTIVITY_ENABLED=false`依赖`WEB_SOCIAL_ENABLED=true`，不启用lists/counts/write、不增scope。128固定资源GET另多次身份核验，无整体deadline/全站并发/速率/生产容量。原生旧is_private可能在仓库重新公开后仍true，必须继续隐藏；相关unit关闭也隐藏。三窗口/两轮资格/最终复核只是非原子观察，有ABA/最后核验后窗口，不能承诺实时原子撤权。非作者/容量/生产签收前保持关闭，不改真实.env或旧服务。
+- **B：** [回执](evidence/2026-11-14-public-activity.md)：15新增/78专项、1263服务/构建/冻结原生3/真OAuth6、旧社交6/公开列表5/公开计数5/工作台4。真四scope双账号，无mocked bytes或业务行种入；三次实际200后fixture变化均409丢弃、产品零原生API写。全部失败与类型诊断保留、612源码及1567历史证据SHA不变。新增1累计55限定子项，非完整F11/全B；私有活动/目标详情/聚合/贡献图与全部其它缺口继续保留。学校SSO排除，只本地提交，不代签、不push/合main/部署、不向其它聊天派任务。
+
 ## 2026-11-14 Unicode Wiki生命周期写补充（待签收）
 
 - **A：** [契约](backend-wiki-unicode-write.md)，沿旧三个POST/输出/confirm/nonAtomic。清单revision创建，当前页revision编辑/删除；逻辑NFC首字母及字母/标记/数字新建≤200 UTF8字节，不猜复杂slug，unavailable仍只显式Home/confirmUnavailable。编辑仅body、原标题单空格精确映射保持name；删除明确confirmHistoryRetained，不是历史擦除。保存逻辑name、路径编码一次，禁止rename/title/隐式恢复；未知503可已应用，禁重试/认领/反向恢复/补偿。安全文本/Markdown、退出/换身份/失败清私有状态；无新Wiki UI验收。

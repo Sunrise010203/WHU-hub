@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "phase": "strict HTTP HEAD no-write-route self source and logout preserve own-window contracts and zero native product writes",
+  "checks": [
+    "independent exact-four-scope OAuth actors read authorized empty other-public-user windows",
+    "public source21 native20/1/0 preserves ordering and includes public viewer; opposite actor sees distinct source1",
+    "source limited/private is hidden even while native list remains200; viewer privacy never bypasses candidate filtering",
+    "real following and follower removal change independent windows and explicit fixture restoration preserves native membership",
+    "strict HTTP HEAD no-write-route self source and logout preserve own-window contracts and zero native product writes"
+  ],
+  "evidence": {
+    "windows": [
+      20,
+      1,
+      0
+    ],
+    "publicViewerIncluded": true,
+    "nativePrivateSourceStill200": true,
+    "sourceAndViewerPrivacyEnforced": true,
+    "membershipRestored": true
+  },
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "nativeApiWritesByProduct": [],
+  "errors": [],
+  "newUi": false,
+  "realOAuth": true,
+  "mocked": false,
+  "seededBusinessRows": false,
+  "scope": "REAL_FOUR_SCOPE_OAUTH_API_ONLY"
+}

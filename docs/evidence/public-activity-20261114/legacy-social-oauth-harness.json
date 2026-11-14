@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Social real OAuth: 6 groups; API-only plus existing read UI"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "SOCIAL_REAL_OAUTH_API_ONLY"
+}

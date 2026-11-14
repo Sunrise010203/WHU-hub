@@ -1,5 +1,7 @@
 # 他人公开普通用户的完整有界关系计数
 
+> 2026-11-14另有独立默认关闭的[公开用户仓库动态窗口](backend-public-activity.md)，不是本关系接口的扩展或完整活动/贡献系统；本页旧批次范围保留其当时事实。
+
 F11限定只读能力，复用[本人有界计数](backend-social-counts.md)的双方向双轮完整扫描及[公开来源窗口](backend-public-social-lists.md)的来源隐私约束。不使用原生profile计数、不把分页可见长度当完整总数，无关系写/新UI/DB/依赖；学校SSO排除，仅本地提交，不自动push/合main/部署。
 
 ## 配置与HTTP
