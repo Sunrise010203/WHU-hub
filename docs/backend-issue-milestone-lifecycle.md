@@ -1,5 +1,7 @@
 # Issue/PR 内容编辑与里程碑生命周期
 
+> 2026-11-14后续守卫修复：[回执](evidence/2026-11-14-draft-milestones.md)。仅既有milestone lifecycle入口使用严格context：对应Issue单元必须当前true（关闭422/缺失畸形502），固定实际派发身份与独立刷新身份的actor/token/精确支持grant持续绑定；快照及PATCH确认严格UTF8 bytes，DELETE204须空字节。不会改基础metadata/旧state-only或共享MetadataContext的行为，不新增能力、开关、scope或UI，累计仍58。派发后关闭单元/失权照旧未知503，无重试回滚，不增加成功审计。原生归档/关闭Issue单元仍可PATCH200，不能以原生状态代替门户守卫；校验仍非原子CAS。原日期日历语义、输出、编辑/删除确认及审计协议不变。
+
 > 2026-11-14另有独立默认关闭的[直接Fork未合并PR标题/正文编辑](backend-fork-content.md)，新fork-content路径，不改变本页原有路径/权限，也不启审核/合并/同步；原生版本并发不是CAS。历史批次范围保留其当时事实。
 
 ## 共同边界

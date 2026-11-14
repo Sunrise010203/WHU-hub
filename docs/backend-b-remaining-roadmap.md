@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-14后续：[里程碑生命周期守卫修复与独立草稿PR核验](evidence/2026-11-14-draft-milestones.md)无新增能力，累计仍58。现有milestone管理路径新增Issue单元当前true、实际派发及独立刷新actor/token/精确支持grant绑定、严格UTF8回包及DELETE空字节；旧基础metadata/state-only与共享helper不改。新5＋旧81＝86专项、1320服务/构建、冻结原生3/真OAuth6、旧内容/里程碑OAuth7与Fork内容OAuth6、工作台4通过；627源码/1834历史证据SHA保全。原生归档/关闭Issue单元仍200，门户独立拒绝，写后单元关闭或writer降级均未知503且结果保留、不重试补偿。[独立draft字段路线NO_GO](backend-pr-draft-state.md)：create/edit draft被忽略，标志只随WIP标题变化，不做假状态、不计完成。安全审核/草稿/线程/suggestion/冲突及全B仍缺，非作者/生产待签；仅本地提交，不push/合main/部署。
+
 > 2026-11-14最新：[团队与个人审核人统一管理](backend-reviewer-management.md)新增1限定能力，累计58子项。组织目标仓库普通write可单项请求/撤销团队或个人，支持既有直接个人Fork双端当前授权，旧个人路径遇团队仍422；独立默认关闭/原四scope，无新UI/review提交。真实repo teams可见非成员团队而org清单隐藏；原生closed仍201，门户独立拒绝。新21＋旧25＝46专项、1315服务/构建、原生5/真OAuth6、旧个人native4/OAuth6及工作台4通过，[回执](evidence/2026-11-14-team-reviewers.md)。625源码/1754历史证据SHA核验，8次产品写（6完成/2未知）和16条审计；真实source撤权/target降级后201结果保留、不重试回滚。非原子，无CAS/持久幂等/整体deadline或容量签收；安全审核NO_GO、完整线程/suggestion/草稿/冲突、其它F域/新UI/非作者/生产/全B仍缺。仅本地提交、不push/合main/部署，下方57及以下保留历史事实。
 
 > 2026-11-14最新：[跨仓Issue/PR条件筛选](backend-discussion-search-filters.md)新增1限定能力，累计57子项。既有两搜索增加owner/作者/本人创建与分派/标签/里程碑/UTC时间，独立默认关闭，原四scope，无新UI/产品写。三个窗口/两轮当前详情独立核验全部所选条件，缺名称被原生忽略及撤权再授权后的assigned假阳性均拒绝，不静默放宽；created与他人作者冲突派发前400。新15＋旧22＝37专项、1294服务/构建、原生3/真实OAuth5、旧Issue搜索OAuth4/旧PR搜索OAuth4及工作台4通过，详见[回执](evidence/2026-11-14-search-filters.md)。620源码/1703历史证据SHA核验，非原子、无整体deadline/容量/非作者/生产签收；代码/评论搜索、导航/Blame及全B仍缺。仅本地提交、不push/合main/部署；下方56及以下保留历史事实。

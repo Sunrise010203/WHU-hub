@@ -1,0 +1,83 @@
+{
+  "baseline": "afac7c5",
+  "testedSourceCommit": "0d28ac51189a7d42d155b1abaabc80f3ae8f02a4",
+  "branch": "codex/b-draft-milestones-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 627,
+  "sourceUnchanged": true,
+  "historyFiles": 1834,
+  "historyUnchanged": true,
+  "newTests": 5,
+  "specialized": 86,
+  "service": 1320,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794644724090",
+      "groups": 2,
+      "completed": false
+    },
+    {
+      "name": "native-2",
+      "instance": "1794644835888",
+      "groups": 2,
+      "completed": false
+    },
+    {
+      "name": "native-3",
+      "instance": "1794645037592",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794645138645",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794645329036",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "1794645317209",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-content",
+      "instance": "1794645405937",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fork",
+      "instance": "1794645415723",
+      "groups": 6,
+      "completed": true
+    }
+  ],
+  "draftStateDecision": "NO_GO_INDEPENDENT_DRAFT_STATE",
+  "milestoneGuardProductWrites": 6,
+  "milestoneGuardLifecycleWrites": 5,
+  "milestoneGuardCompletedEdits": 3,
+  "milestoneGuardUncertainEdits": 2,
+  "oldStateOnlyWrites": 1,
+  "successAuditRows": 4,
+  "newCapabilities": 0,
+  "capabilityCount": 58,
+  "newScopes": false,
+  "newUi": false,
+  "safeReview": "NO_GO",
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

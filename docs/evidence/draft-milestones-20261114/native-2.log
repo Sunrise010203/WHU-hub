@@ -1,0 +1,89 @@
+PASS draft/milestones native: explicit native draft fields and title-derived WIP behavior are observed without fabricating a separate state
+PASS draft/milestones native: ordinary writer milestone metadata state and UTC deadline round trips are recorded
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      object: {
+        sha: 'ef8fbaeeb3264140330efdf303952093dbdbff13',
+        type: 'commit',
+...
+    },
++   {
++     object: {
++       sha: '73b5c04210f9252c1bc57f578541e2119c547509',
++       type: 'commit',
++       url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/commits/73b5c04210f9252c1bc57f578541e2119c547509'
++     },
++     ref: 'refs/pull/1/head',
++     url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/refs/pull/1/head'
++   }
+  ]
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-draft-milestones-gate.ts:43:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-draft-milestones-gate.ts:15:68)
+    at async verifyDraftMilestonesGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-draft-milestones-gate.ts:37:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:196:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    {
+      ref: 'refs/heads/main',
+      url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/refs/heads/main',
+      object: {
+        type: 'commit',
+        sha: 'ef8fbaeeb3264140330efdf303952093dbdbff13',
+        url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/commits/ef8fbaeeb3264140330efdf303952093dbdbff13'
+      }
+    },
+    {
+      ref: 'refs/heads/topic',
+      url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/refs/heads/topic',
+      object: {
+        type: 'commit',
+        sha: '73b5c04210f9252c1bc57f578541e2119c547509',
+        url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/commits/73b5c04210f9252c1bc57f578541e2119c547509'
+      }
+    },
+    {
+      ref: 'refs/pull/1/head',
+      url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/refs/pull/1/head',
+      object: {
+        type: 'commit',
+        sha: '73b5c04210f9252c1bc57f578541e2119c547509',
+        url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/commits/73b5c04210f9252c1bc57f578541e2119c547509'
+      }
+    }
+  ],
+  expected: [
+    {
+      ref: 'refs/heads/main',
+      url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/refs/heads/main',
+      object: {
+        type: 'commit',
+        sha: 'ef8fbaeeb3264140330efdf303952093dbdbff13',
+        url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/commits/ef8fbaeeb3264140330efdf303952093dbdbff13'
+      }
+    },
+    {
+      ref: 'refs/heads/topic',
+      url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/refs/heads/topic',
+      object: {
+        type: 'commit',
+        sha: '73b5c04210f9252c1bc57f578541e2119c547509',
+        url: 'http://127.0.0.1:4581/api/v1/repos/sandbox-alice/draft-milestones-native/git/commits/73b5c04210f9252c1bc57f578541e2119c547509'
+      }
+    }
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

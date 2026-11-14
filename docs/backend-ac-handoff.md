@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 里程碑现有入口守卫与草稿核验补充（待签收）
+
+- **A：** 既有[里程碑生命周期](backend-issue-milestone-lifecycle.md)路径、输出、日历dueDate/null、删除confirmDetach和旧state-only均不变。管理路径关闭Issue单元422/缺失畸形502；凭据变化401/不支持grant403、坏JSON bytes502，写后仍统一未知503，只读核对、不重试回滚。无新UI验收；失败/退出清私密旧状态。
+- **C：** 无新开关/scope/依赖/数据库；原四scope验证及已有精确支持profile，修复只限lifecycle，不是全metadata/token治理或原子撤权。原生归档/Issue单元关闭仍PATCH200，必须保留门户独立守卫。快照两轮及grant绑定不是CAS/事务/持久幂等或整体deadline/容量签收，生产仍默认关闭。
+- **B：** [回执](evidence/2026-11-14-draft-milestones.md)保留所有失败，新5＋旧81＝86专项/1320服务/构建、native3/新OAuth6、旧内容/里程碑OAuth7/Fork内容OAuth6/工作台4；627源码/1834历史证据SHA及index核验。新OAuth6次产品PATCH，生命周期3完成2未知，旧state-only1次，既有成功审计4条，refs/Issue绑定保持。累计仍58，不自签、不发布。
+- **F06草稿：** [独立draft字段路线](backend-pr-draft-state.md)原生成功却忽略draft true/false，仅WIP标题派生；本次NO_GO不证明所有替代方案已穷尽。无新产品能力/假状态/本地第二真相源；草稿/ready、相关审核请求/通知/合并守卫仍缺，safe-review隔离NO_GO另行保留。学校SSO排除。
+
 ## 2026-11-14 团队与个人审核人统一入口（待签收）
 
 - **A：** [契约](backend-reviewer-management.md)。新reviewer-management快照/完整有界candidates和单项POST kind=user|team；旧reviewer-requests不变且遇team仍422。nativeName不是slug；保留另一类和其它请求。409须刷新确认；未知503只读核对，不能自动重试/回滚。未新增或验收UI，退出/换身份/失败清旧私密状态。

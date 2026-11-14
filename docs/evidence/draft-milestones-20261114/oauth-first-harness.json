@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Milestone lifecycle guards real OAuth: 6 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "MILESTONE_GUARDS_REAL_OAUTH_API_ONLY"
+}

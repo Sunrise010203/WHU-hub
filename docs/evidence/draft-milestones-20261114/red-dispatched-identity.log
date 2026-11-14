@@ -1,0 +1,39 @@
+✔ milestone lifecycle is default-off, literal-only and requires milestone base module (311.6059ms)
+✔ milestone snapshot and editor preserve identity/state/counters while setting and clearing deadline (21.8785ms)
+✔ milestone deletion explicitly detaches Issue/PR bindings without deleting either discussion (18.248ms)
+✔ milestone editor rejects unsupported fields, unsafe Unicode/controls, invalid dates and missing confirmations (30.1528ms)
+✔ milestone stale revision includes state, counts and deadline; foreign IDs never dispatch (21.5435ms)
+✔ milestone readonly/archived/context changes and second-read races are rejected before dispatch (15.6573ms)
+✔ milestone post-dispatch failures are uniformly uncertain, never retry and never disclose body (211.4526ms)
+✔ milestone routes enforce CSRF, session, query/body, maintenance and old state-only contract (35.6779ms)
+✔ milestone closed-state editing, invalid upstream deadlines and repository Unicode remain fail-closed (15.5944ms)
+✔ milestone audit excludes free text and audit failures after dispatch are uncertain (41.8868ms)
+✔ milestone lifecycle refuses disabled missing or malformed Issue unit before reading or dispatching (35.5332ms)
+✔ milestone invalid native UTF8 is not silently repaired into a private snapshot (12.8884ms)
+✔ milestone fixed and independently refreshed token and exact grant changes invalidate the management context (65.5183ms)
+✔ Issue unit disablement after a native edit or deletion preserves the unknown outcome without retry (26.9037ms)
+✖ milestone actual dispatched identity stays bound when access returns a new independent copy every time (11.8763ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 14
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1732.9617
+
+✖ failing tests:
+
+test at server\milestone-lifecycle.test.ts:104:1
+✖ milestone actual dispatched identity stays bound when access returns a new independent copy every time (11.8763ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\milestone-lifecycle.test.ts:109:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
