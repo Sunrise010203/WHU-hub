@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Wiki Unicode write native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "WIKI_UNICODE_WRITE_NATIVE_ONLY"
+}

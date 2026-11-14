@@ -1,0 +1,163 @@
+✔ Wiki history is independently default-off, validates flags/dependency and does not enable writes (513.0994ms)
+✔ Wiki history projects only page/complete/SHA/message, reads to empty page twice and never leaks identities (27.5684ms)
+✔ Wiki history supports read members and archive, but denies disabled/external/unknown Wiki without history reads (115.7752ms)
+✔ Wiki history GET/HEAD reject body/query/path traversal; anonymous and demo fail closed (41.7025ms)
+✔ Wiki history is complete for exactly100, rejects101 and never treats short native pages as EOF (25.1391ms)
+✔ Wiki history rejects duplicate/missing/extra commits, inconsistent counts, malformed SHA/messages without private partial data (163.2707ms)
+✔ Wiki history discards data on between-pass changes, last-commit mismatch or current page mutation (75.6199ms)
+✔ Wiki history rechecks identity/repo/visibility/unit and revocation after private data reads (93.0695ms)
+✔ Wiki history native404/403/redirect/429/network failures cannot produce empty success (91.5849ms)
+✔ Wiki history requires valid numeric totals and a current ordinary supported page, never deleted-page recovery (142.5408ms)
+✔ Wiki history success HEAD is bodyless and unusual upstream success status is not accepted (20.962ms)
+✔ existing Wiki edit/create/delete APIs cannot carry native destructive rename fields (458.8539ms)
+✔ native rename NO_GO adds no enabled, rejected-placeholder or demo Wiki rename product endpoint (32.3729ms)
+✔ Unicode read is independently default off, strict and depends on Wiki read, never enabling history or writes (547.6199ms)
+✔ mixed complete catalog decodes native canonical names once, exposes logical Unicode with exact minimal unchanged shape (26.5029ms)
+✔ Unicode page body and bounded history resolve one encoded fixed path and preserve CRLF without identity metadata (53.1387ms)
+✔ Unicode mode leaves ASCII response shapes intact and all old write name restrictions remain when both flags enabled (23.5516ms)
+✔ only NFC letter-number-mark logical names fit200 UTF8 bytes; traversal percent double encoding bidi emoji and reserved names reject (28.2013ms)
+✔ unsupported noncanonical native encoded aliases or invalid decoded names discard the complete catalog rather than filtering (197.1867ms)
+✔ decoded case-folded duplicate canonical names and mismatched selected page identity fail closed (31.7078ms)
+✔ Unicode index reads to real empty pages, enforces total100 and never truncates short or unstable windows (20.777ms)
+✔ Unicode availability distinguishes actual native404 from403 and unchanged empty complete catalogs (41.6005ms)
+✔ native Unicode JSON encoding malformed body commit and HTTP failures never expose partial page results (152.2057ms)
+✔ read permission archive and explicit enabled internal Wiki govern all Unicode paths (105.3142ms)
+✔ complete observations detect Unicode catalog or selected page changes and discard all content (69.5132ms)
+✔ history count SHA order late page changes and limit100 use the unchanged complete bounded rules (22.5309ms)
+✔ late actor revocation logout archive and external changes reject final Unicode data (71.8087ms)
+✔ strict query GET HEAD body encoded path and anonymous checks never write (34.3862ms)
+✔ Wiki exact supported grant switch during old ASCII index is rejected before returning data (17.8214ms)
+✔ Unicode index page and history bind exact grant token and actor across final authorization (104.4773ms)
+✔ old ASCII create stops on supported-grant switch before dispatch or reports uncertain after one applied prefix (27.6194ms)
+✔ Unicode lifecycle independently defaults off and strictly depends on Unicode read and old write without enabling either (511.9886ms)
+✖ ordinary writer creates edits and deletes logical Unicode page in mixed catalog with exact bytes and untouched other pages (35.9627ms)
+✔ Unicode existing spaced title is forwarded unchanged without accepting rename fields or changing the canonical name (37.1759ms)
+✖ NFC Unicode create accepts combining marks and exactly200UTF8bytes but rejects normalization punctuation and unsupported aliases before any write (29.0449ms)
+✖ Unicode edit rejects unsupported existing title mappings while delete still uses supported logical-name policy (41.1627ms)
+✔ Unicode mode still initializes unavailable only through explicitly confirmed Home and can delete final page without erasing history (46.2623ms)
+✔ Unicode create collision stale content borrowed actor and no-op proofs deny before dispatch (33.9122ms)
+✔ all Unicode operations require current write nonarchive internal enabled Wiki and preserve original errors before dispatch (163.3885ms)
+✔ strict query double encoding confirmation body budget CSRF and maintenance cannot create hidden Unicode writes (39.0212ms)
+✔ unsupported mixed index names bad UTF8 or incomplete totals discard predispatch Unicode write plans (93.3121ms)
+✔ late changes in private Unicode plans or session are detected before native dispatch (117.8416ms)
+✖ postdispatch create edit delete failures retain applied Unicode state and return uncertain without retry compensation or private result (27.2767ms)
+✔ bad UTF8 or renamed original native write response remains uncertain even with applied content (66.1973ms)
+✖ direct Unicode helpers bind exact grant fixed identity token and audit failure to existing uncertain boundaries (88.0566ms)
+✔ Wiki default/read-only flags, strict flags and write dependency (549.6915ms)
+✔ Wiki index and page project exact safe fields, never author/email/URL/sidebar (42.4408ms)
+✔ actual first-page404 is explicitly unavailable, not an empty complete list;403 never becomes unavailable (22.2774ms)
+✔ unavailable creation requires explicit confirmation and Home, initializes without pretending known empty (37.9517ms)
+✔ writer creates, edits without rename, and deletes one page while other pages are preserved (56.1172ms)
+✔ read can read but cannot create/edit/delete; archived can read but not write (41.8653ms)
+✔ disabled/external/unknown Wiki units fail closed without reading Wiki content (59.6346ms)
+✔ Wiki list reads to empty native page, not requested page length; bounds and duplicate pages never truncate (27.4346ms)
+✔ strict input confirmations, name/path/query/HEAD/size and CSRF boundaries never write (33.1207ms)
+✔ duplicate, stale list/content revision and no-op editing are rejected before dispatch (30.0172ms)
+✔ malformed base64/UTF8/name/commit/page consistency cannot become successful Wiki data (135.6463ms)
+✔ final authorization, identity or Wiki unit changes discard private read results (50.8673ms)
+✔ native hidden403 after delete never proves absence; every dispatched error is single uncertain write (612.4167ms)
+✔ Wiki maintenance and anonymous requests cannot dispatch (10.8509ms)
+✔ Wiki revision binds repository owner identity and visibility across requests (38.1858ms)
+✔ Wiki requires exact consistent totals and valid index rows, not partial/truncated success (76.8062ms)
+✔ Wiki rejects late pre-dispatch changes in list, current actor, write role or unit (49.9696ms)
+✔ create forbids native name normalization and edit forwards only the unchanged native title (22.1677ms)
+✔ deleting the last page returns a proven available empty Wiki, not history erasure (17.3832ms)
+✔ Wiki rejects direct unsupported grants and detects logout during private reads (10.7731ms)
+✔ Wiki audit is ID/digest-only and failed audit becomes one uncertain write (30.7923ms)
+✔ complex native title codec is readable and deletable but editing is rejected before dispatch (80.9605ms)
+ℹ tests 67
+ℹ suites 0
+ℹ pass 62
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3665.1907
+
+✖ failing tests:
+
+test at server\wiki-unicode-write.test.ts:37:1
+✖ ordinary writer creates edits and deletes logical Unicode page in mixed catalog with exact bytes and untouched other pages (35.9627ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-write.test.ts:39:82)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-write.test.ts:50:1
+✖ NFC Unicode create accepts combining marks and exactly200UTF8bytes but rejects normalization punctuation and unsupported aliases before any write (29.0449ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-write.test.ts:52:154)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-write.test.ts:58:1
+✖ Unicode edit rejects unsupported existing title mappings while delete still uses supported logical-name policy (41.1627ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"WIKI_WRITE_UNCERTAIN","message":"Wiki可能已改变，请只读核对，不要自动重试或反向恢复。"}}
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-write.test.ts:59:404)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-write.test.ts:96:1
+✖ postdispatch create edit delete failures retain applied Unicode state and return uncertain without retry compensation or private result (27.2767ms)
+  AssertionError [ERR_ASSERTION]: createread{"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-write.test.ts:98:220)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\wiki-unicode-write.test.ts:106:1
+✖ direct Unicode helpers bind exact grant fixed identity token and audit failure to existing uncertain boundaries (88.0566ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\wiki-unicode-write.test.ts:109:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

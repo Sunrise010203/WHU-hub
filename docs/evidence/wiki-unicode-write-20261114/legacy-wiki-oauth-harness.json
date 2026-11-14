@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Wiki real OAuth: 8 groups; API-only plus existing code read UI"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "WIKI_REAL_OAUTH_API_ONLY"
+}

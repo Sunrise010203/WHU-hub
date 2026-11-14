@@ -1,0 +1,11 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --wiki-unicode-read-portal
+
+PASS Wiki Unicode OAuth: four-scope read member gets complete mixed logical-name catalog and exact Unicode pages/history without native identity metadata
+PASS Wiki Unicode OAuth: actual Unicode fixture edit changes page revision and bounded history while Home and ordinary Git refs remain intact
+PASS Wiki Unicode OAuth: strict HTTP and logical-name codec reject query double encoding and hidden writes while HEAD stays private and empty
+PASS Wiki Unicode OAuth: archive remains readable but actual disabled or external Wiki is denied without external URL access
+PASS Wiki Unicode OAuth: actual native200 page followed by fixture revocation is discarded before private portal response and never triggers a write
+PASS Wiki Unicode OAuth: actual revocation logout and independent other-actor access preserve native page state with zero product API writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794636169038\report.json

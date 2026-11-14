@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-14 最新增量：受限Unicode Wiki生命周期写入
+
+[Unicode Wiki写](backend-wiki-unicode-write.md)独立默认关闭，依赖旧write和Unicode read，原四scope/当前非归档write，沿已有三个POST/输出/审计；不启history。逻辑NFC首字母＋字母/标记/数字新建≤200 UTF8字节，原标题单空格映射精确保持name的正文编辑、Unicode只读名称子集的历史保留式删除。完整混合目录/页和写结果严格UTF8/编码，固定authenticated raw404 GET只opt-in名称子集，不将隐藏403当absence；关闭仍原ASCII策略。unavailable仍只明确Home初始化，不开放复杂title更名/保留页或历史擦除。
+
+新16＋既有Wiki53＝69专项，全服务1248/类型构建、冻结后原生4/真四scope双context OAuth7、旧Wiki生命周期8/Unicode只读6/历史4和工作台4通过，[回执](evidence/2026-11-14-wiki-unicode-write.md)。首次Git历史用字面Unicode路径失败，实际原生路径percent-encoded＋.md，修正探测而非产品Git旁路；14初始12红/2旧控制、首轮67中62过5失败及补固定absence adapter guard/夹具修正保留。真实native201/200/204后分别fixture撤权，三种已应用状态保留且503/单写/无补偿；产品11写仅8成功digest-only审计。**新增1个限定能力，累计53＋1＝54个后端能力/修复子项，非54完整包。** 无CAS/事务/原子撤权/持久幂等/ABA，错误If-Match仍应用，删除不擦历史，创建50/编辑75/删除63固定GET＋1写另身份核验，无整体deadline/容量签收。完整Unicode/复杂标题、附件、更名与历史正文/恢复NO_GO、Discussions/问答/治理、新UI/非作者/生产和F13/全B仍缺。学校SSO排除，仅本地提交不push/合main/部署。
+
 ## 2026-11-14 最新增量：模板标签、负责人及分支显式应用
 
 [模板元数据应用](backend-template-metadata.md)新增独立默认关闭入口，兼容Markdown与受限表单，原四scope、当前write/非归档/Issues明确开启。旧read成员title/body-only接口不变；原生read的201会静默丢弃标签/负责人，不能当作完整应用。新入口两轮完整有界标签/不分页assignees及固定branch观察、完整模板proof/最终内容/身份凭据精确grant绑定，显式确认后一次POST五字段，双固定Issue回读及最终预览/授权；没有创建后补写或自动降级。

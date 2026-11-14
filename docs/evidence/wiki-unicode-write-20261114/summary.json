@@ -1,0 +1,91 @@
+{
+  "baseline": "4fb7619",
+  "testedSourceCommit": "cf4463860cddb9a68b7cb26a226e818db7465519",
+  "branch": "codex/b-wiki-unicode-write-20261114",
+  "finalizedOn": "2026-11-14",
+  "sourceFiles": 607,
+  "sourceUnchanged": true,
+  "historyFiles": 1519,
+  "historyUnchanged": true,
+  "newTests": 16,
+  "initialRed": {
+    "tests": 14,
+    "pass": 2,
+    "fail": 12
+  },
+  "firstImplementation": {
+    "tests": 67,
+    "pass": 62,
+    "fail": 5
+  },
+  "specialized": {
+    "pass": 69,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1248,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "runs": [
+    {
+      "name": "native-2",
+      "instance": "phase2-isolated-1794635451614",
+      "groups": 4
+    },
+    {
+      "name": "native-final",
+      "instance": "phase2-isolated-1794635913024",
+      "groups": 4
+    },
+    {
+      "name": "oauth-first",
+      "instance": "phase2-isolated-1794635696499",
+      "groups": 7
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "phase2-isolated-1794636048885",
+      "groups": 7
+    },
+    {
+      "name": "legacy-wiki-oauth",
+      "instance": "phase2-isolated-1794635981468",
+      "groups": 8
+    },
+    {
+      "name": "legacy-unicode-read-oauth",
+      "instance": "phase2-isolated-1794636169038",
+      "groups": 6
+    },
+    {
+      "name": "legacy-history-oauth",
+      "instance": "phase2-isolated-1794636285451",
+      "groups": 4
+    }
+  ],
+  "initialNativeHistoryPathFailed": true,
+  "nativeGitPathIsPercentEncoded": true,
+  "unicodeLifecycleCreateEditDelete": true,
+  "newProductNativeWrites": 11,
+  "successfulDigestOnlyAuditRows": 8,
+  "uncertainActualWrites": 3,
+  "nativeWrongIfMatchStillApplies": true,
+  "durableIdempotency": false,
+  "newCapabilities": 1,
+  "capabilityCount": 54,
+  "newScopes": false,
+  "newUi": false,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

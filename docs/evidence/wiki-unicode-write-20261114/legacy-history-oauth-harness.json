@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Wiki history real OAuth: 4 groups; read-only API plus existing mobile reader"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "WIKI_HISTORY_REAL_OAUTH_API_ONLY"
+}

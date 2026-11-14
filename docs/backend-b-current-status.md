@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-14最新：[受限Unicode Wiki生命周期写](backend-wiki-unicode-write.md)新增1限定能力，累计54子项；独立默认关闭依赖旧write/Unicode read，原四scope，支持受限名称创建/原标题保持的正文编辑/明确历史保留删除，关闭仍旧ASCII。69专项/1248服务/构建/原生4/真OAuth7＋旧三条OAuth兼容/工作台4通过，[回执](evidence/2026-11-14-wiki-unicode-write.md)。原生历史路径实际percent-encoded，删除不擦历史；无CAS/事务/持久幂等/原子撤权，未知不重试/补偿。完整名称/复杂标题、附件、更名/历史正文恢复NO_GO及Discussions、新UI/非作者/容量/生产、其它F域和全B仍缺。仅本地提交，下方53及以下保留历史事实。
+
 > 2026-11-14最新：[模板元数据显式应用](backend-template-metadata.md)新增1限定能力，累计53子项；Markdown和form同一独立默认关闭入口，要求当前write，不改旧read的title/body-only契约。完整候选/proof与显式确认、一次原生POST五字段，不创建后补写；90专项/1232服务/构建/原生4/真OAuth7＋旧提交兼容/工作台4通过，[回执](evidence/2026-11-14-template-metadata.md)。ref仍可变分支、无事务/CAS/持久幂等，未知503保留可能已创建结果，不重试/认领/补写/删除。完整规则/更多元数据/管理、CRLF frontmatter/可靠依赖/高级Issue与其它F域、新UI/非作者/容量/生产仍缺，仅本地提交，下方52及以下保留历史事实。
 
 > 2026-11-13后续：[模板固定/刷新身份守卫](evidence/2026-11-13-template-identity-guards.md)补既有helper在独立刷新对象下漏检固定actor/token/精确grant的边界；无新接口/能力/权限，累计仍52。73专项/1215服务/类型构建与原生及四条既有真实OAuth链路、工作台4通过；身份对象分离仅服务夹具，非生产漏洞利用/原子撤权证明。既有模板/Wiki及全部F域未完成范围保留，新UI/非作者/容量/生产仍待签收，仅本地提交。
@@ -61,7 +63,7 @@
 | F10 通知 | 两态Watch/本人订阅、收件箱、单条已读、[窗口覆盖](backend-notification-coverage.md)及[可见Issue/PR有界未读计数](backend-notification-count.md) | 全类型统计、完整提及/忽略/自定义偏好、可靠事件/投递与跨通道语义；不是只读收件箱阶段，也不是完整通知生命周期 |
 | F11 社交发现 | 仓库发现及starred筛选，[Star/关注写入与最小资料](backend-social-foundation.md)、[本人following/followers窗口](backend-social-lists.md)、[本人公开个人双向有界计数](backend-social-counts.md)、[他人公开个人关系窗口](backend-public-social-lists.md)、[他人公开个人双向有界计数](backend-public-social-counts.md) | 完整主页/贡献、完整类型计数/更大完整关系图与计数、活动流及私有活动过滤；窗口不是完整关系图，不另造同义Star列表重复计数 |
 | F12 搜索导航 | 仓库/路径/语言/文件查找，[跨仓普通Issue关键词搜索](backend-issue-search.md)、[跨仓PR关键词搜索](backend-pull-search.md)；Blame worker组件 | 跨仓代码/评论搜索、定义引用、完整Blame产品接入及新搜索UI/签收；[Blame真实隔离门禁未通过](backend-blame-worker.md)，组件单测不算交付 |
-| F13 知识讨论 | [限定Wiki列表/正文/创建编辑删除](backend-wiki.md)、[当前页有界提交历史](backend-wiki-history.md)、[受限Unicode名称只读](backend-wiki-unicode-read.md) | Unicode写/完整名称、历史正文/恢复（[原生REST ref路线NO_GO](backend-wiki-revision.md)，不计完成）、附件/重命名（[目标覆盖路线NO_GO](backend-wiki-rename.md)），以及独立Discussions/问答/分类/置顶/治理；不能用普通Issue冒充 |
+| F13 知识讨论 | [限定Wiki列表/正文/创建编辑删除](backend-wiki.md)、[当前页有界提交历史](backend-wiki-history.md)、[受限Unicode名称只读](backend-wiki-unicode-read.md)、[受限Unicode创建/编辑/历史保留删除](backend-wiki-unicode-write.md) | 完整Unicode名称/复杂标题、历史正文/恢复（[原生REST ref路线NO_GO](backend-wiki-revision.md)，不计完成）、附件/重命名（[目标覆盖路线NO_GO](backend-wiki-rename.md)），以及独立Discussions/问答/分类/置顶/治理；不能用普通Issue冒充 |
 | F14 组织团队 | 本人org/team清单、[组织/团队创建、邀请、成员/角色与仓库绑定](backend-management-writes.md) | 退出/继承/自定义角色及高级组织治理；已交付管理不是仅fixture provisioner，不把现有写入误列为未批准 |
 | F15 企业身份 | 非学校OAuth基础 | 非学校企业身份与治理；学校SSO/学校绑定/离校停用排除，不用排除项转移剩余责任 |
 | F16 Actions | 限定状态/日志读取与受控验证基础 | 运行控制API、产物访问授权、Secrets/变量与可信状态；C提供Runner/队列/隔离，真实执行仍需授权 |

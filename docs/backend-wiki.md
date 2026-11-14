@@ -1,5 +1,7 @@
 # 原生 Wiki 基础生命周期后端契约
 
+> 2026-11-14：后续[受限Unicode生命周期写](backend-wiki-unicode-write.md)独立默认关闭，依赖旧write及Unicode read，沿旧POST显式创建/原标题保持编辑/历史保留式删除；不是更名/历史擦除或恢复。新开关关闭仍旧ASCII策略，下文Unicode只读及旧未实现范围为原批次事实，当前累计54限定子项，F13/全B未完成。
+
 后续[受限Unicode名称只读](backend-wiki-unicode-read.md)独立默认关闭，逻辑name/路径编码一次；仅GET/HEAD，不开放Unicode写，混合目录仍可能阻止旧ASCII写。全部Wiki actor/revision已补精确grant绑定，更新后重新读取；下文旧ASCII及未实现范围保留为原批次事实。
 
 后续[Wiki更名原生REST路线NO_GO](backend-wiki-rename.md)：实际会覆盖已有目标、移除源，且没有no-replace/CAS。没有门户更名API/开关；下文原标题保留及不接收更名字段的约束不变，不得用双写/反向补偿或原生跳转替代。

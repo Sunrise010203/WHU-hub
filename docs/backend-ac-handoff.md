@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 Unicode Wiki生命周期写补充（待签收）
+
+- **A：** [契约](backend-wiki-unicode-write.md)，沿旧三个POST/输出/confirm/nonAtomic。清单revision创建，当前页revision编辑/删除；逻辑NFC首字母及字母/标记/数字新建≤200 UTF8字节，不猜复杂slug，unavailable仍只显式Home/confirmUnavailable。编辑仅body、原标题单空格精确映射保持name；删除明确confirmHistoryRetained，不是历史擦除。保存逻辑name、路径编码一次，禁止rename/title/隐式恢复；未知503可已应用，禁重试/认领/反向恢复/补偿。安全文本/Markdown、退出/换身份/失败清私有状态；无新Wiki UI验收。
+- **C：** `WEB_WIKI_UNICODE_WRITE_ENABLED=false`须旧Wiki write及Unicode read同时开启，各自依赖Wiki read；原四scope/当前非归档write/内部Wiki。混合目录写严格Unicode codec/JSON bytes，原始固定absence GET只opt-in名称安全子集，隐藏403不算不存在；关闭旧ASCII策略不变。创建50/编辑75/删除63固定资源GET＋一次原生写，另多次身份核验，无整体deadline/全站并发速率/生产容量保证。原生Git历史路径percent-encoded逻辑name＋.md，删除仍留历史；测试Git读取不是产品恢复旁路。无事务/CAS/原子撤权/持久幂等/ABA/原生活动副作用隔离，非作者及容量/生产签收前关闭。
+- **B：** [回执](evidence/2026-11-14-wiki-unicode-write.md)保留Git路径误判失败、初始12红/2旧控制及首次5失败；新16＋旧53＝69专项/1248服务/构建/冻结原生4/真OAuth7、旧Wiki8/Unicode read6/history4/工作台4。普通writer真实多语生命周期；native201/200/204后实际fixture撤权使503、单写/已应用状态保留，产品11写仅8成功digest-only审计。新增1累计54限定子项，完整Unicode/复杂标题/附件及NO_GO/Discussions/F13/全B仍缺；不代签、不push/合main/部署或向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-14 模板元数据显式应用补充（待签收）
 
 - **A：** [契约](backend-template-metadata.md)，旧forms/Markdown目录revision作templateRevision，POST `/repos/:id/issue-template-metadata/preview`显式format/fileName/templateRevision/title及answers或body。展示返回最终内容与全部label id/name、assignee id/login、ref及观察SHA；确认后同输入加expectedRevision=新preview.revision、confirm:true/nonAtomic:true到`/submit`。两种revision不要混用；ref不是不可变commit pin。不能自带labels/assignees/ref、隐式默认/自动回退旧接口。原旧title/body-only路径不变。安全Markdown禁HTML/自动外部加载；退出/换身份/失败清私有状态；未知503可能已创建且元数据不完整，禁重试/按同名认领/补写/删除补偿。无新UI验收。

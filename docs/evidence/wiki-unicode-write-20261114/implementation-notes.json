@@ -1,0 +1,38 @@
+{
+  "initialNativeFailure": "Git history lookup used literal Unicode filename; native stores percent-encoded logical name plus.md. Initial partial JSON and fatal log retained. Fixed probe, not product Git bypass.",
+  "initialNativeInstance": "phase2-isolated-1794635211095",
+  "firstShellIntegrationFailure": "Inline PowerShell/Python quoting caused ParserError before executing or changing files; corrected using apply_patch and here-string",
+  "red": {
+    "tests": 14,
+    "pass": 2,
+    "fail": 12
+  },
+  "firstSpecialized": {
+    "tests": 67,
+    "pass": 62,
+    "fail": 5
+  },
+  "productFixAfterFirstImplementation": "Four test groups exposed raw404 adapter helper ASCII hardcoding: create500 predispatch and delete503 postdispatch. Added explicit Unicode-safe fixed GET opt-in/bytes, default ASCII and hidden403 behavior unchanged.",
+  "fixtureFixAfterFirstImplementation": "Detached-identity audit test initially mutated a third unused identity; corrected to mutate c.identity, the actual fixed request identity. No production guard relaxed.",
+  "twoAdditionalRegressionGroups": "Opt-in fixed-path codec and Unicode hidden403 never absence; final16 new plus53 previous includes2 rename safety tests",
+  "detachedIdentityScope": "Service-boundary fixture only, not demonstrated real OAuth detached-object exploit",
+  "audit": "11 native writes,8 successful digest-only audit rows,3 applied uncertain operations; not complete applied-operation ledger",
+  "newFlagDefault": false,
+  "namePolicy": "Limited NFC/200 UTF8 bytes; creation L followed L/M/N; edit original title maps single ASCII spaces to canonical hyphens; delete read-name subset",
+  "notFullUnicodeCasefoldOrHomoglyphProtection": true,
+  "notImmutableHistoryEraseOrRecovery": true,
+  "maxFixedGet": {
+    "create": 50,
+    "edit": 75,
+    "delete": 63
+  },
+  "noWholeRequestDeadlineConcurrencyBudgetOrProductionCapacityClaim": true,
+  "sourceFiles": 607,
+  "historyFiles": 1519,
+  "capabilitiesAdded": 1,
+  "cumulativeLimitedSubitems": 54,
+  "newUi": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false
+}

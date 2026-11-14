@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-14最新：[受限Unicode Wiki生命周期写](backend-wiki-unicode-write.md)默认关闭交付，累计54限定子项，非完整F13/全B；依赖旧write和Unicode read、不扩scope，受限新建/原标题保持编辑/明确历史保留删除，关闭时仍旧ASCII。原生201/200/204后真实fixture撤权均未知503且保留已应用状态，不重试/反向恢复/补偿；无CAS/事务/持久幂等，删除不是擦除，[回执](evidence/2026-11-14-wiki-unicode-write.md)。完整Unicode/复杂标题、附件、更名与历史正文/恢复NO_GO、Discussions/问答/分类/治理、新UI/非作者/容量/生产和其它F域继续保留；学校SSO排除，仅本地提交，下方53及以下保留历史事实。
+
 > 2026-11-14最新：[模板标签/负责人/分支显式应用](backend-template-metadata.md)独立默认关闭交付，累计53限定子项，非完整F08/全B。两格式新入口需当前write，旧read title/body-only不变；完整有界候选/模板proof、显式确认后仅一次POST，无创建后补写。原生read201静默丢元数据，分支SHA不是不可变pin；无事务/CAS/持久幂等/原子撤权，未知503不重试/认领/补写/删除，[回执](evidence/2026-11-14-template-metadata.md)。完整规则/更多元数据/管理、CRLF frontmatter/可靠依赖/高级Issue、知识协作/其它F域、新UI/非作者/容量/生产仍缺，不编造剩余总数/百分比。学校SSO排除，仅本地提交，下方52及以下保留历史事实。
 
 > 2026-11-13后续：[模板固定/刷新身份守卫修复](evidence/2026-11-13-template-identity-guards.md)已补既有读取helper双身份一致性，不新增业务能力/接口/scope、累计仍52。旧模板摘要、forms、两种提交链路兼容复验；身份对象分离由服务夹具证明，不冒称原子撤权或真实OAuth注入。完整规则/模板元数据/管理、CRLF frontmatter、可靠依赖及知识协作/其它B缺口不因此缩减；学校SSO排除，仅本地提交，既有新功能保持默认关闭。

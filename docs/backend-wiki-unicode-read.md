@@ -1,5 +1,7 @@
 # 受限 Unicode Wiki 名称只读后端
 
+> 2026-11-14：后续[受限Unicode生命周期写](backend-wiki-unicode-write.md)独立默认关闭，依赖旧write及Unicode read，沿旧POST显式创建/原标题保持编辑/历史保留式删除；不是更名/历史擦除或恢复。新开关关闭仍旧ASCII策略，下文Unicode只读及旧未实现范围为原批次事实，当前累计54限定子项，F13/全B未完成。
+
 F13 限定增量，沿用[Wiki基础](backend-wiki.md)及[有界历史](backend-wiki-history.md)，不是完整Unicode/Wiki/F13/全B。无新UI、数据库、依赖或OAuth scope，学校SSO排除。
 
 ## 开关与兼容
