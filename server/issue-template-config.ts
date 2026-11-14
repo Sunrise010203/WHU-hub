@@ -13,9 +13,9 @@ function actor(i: Identity) { requireManagementGrant(i, 'write:user'); return di
 function object(v: any, keys: string[]) {
   if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length !== keys.length || keys.some(k => !Object.hasOwn(v, k))) throw bad(); return v;
 }
-function text(v: unknown, max: number) {
+function text(v: unknown, max: number, multiline = false) {
   if (typeof v !== 'string') throw bad(); if (Buffer.byteLength(v) > max) throw limit();
-  if (Buffer.from(v).toString('utf8') !== v || /[\x00-\x1f\x7f-\x9f]/.test(v)) throw bad(); return v;
+  if (Buffer.from(v).toString('utf8') !== v || (multiline ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/ : /[\x00-\x1f\x7f-\x9f]/).test(v)) throw bad(); return v;
 }
 function config(raw: any) {
   object(raw, ['blank_issues_enabled', 'contact_links']);
@@ -57,7 +57,7 @@ export async function issueTemplateConfig(c: MetadataContext): Promise<IssueTemp
   };
   const validate = async () => {
     const v = object(await read('/validate'), ['valid', 'message']);
-    if (typeof v.valid !== 'boolean') throw bad(); text(v.message, 16384);
+    if (typeof v.valid !== 'boolean') throw bad(); text(v.message, 16384, true);
     if (!v.valid) throw new PortalError(422, 'ISSUE_TEMPLATE_CONFIG_INVALID', '原生Issue模板配置验证未通过，请修复配置后重新读取。');
     if (v.message !== '') throw bad();
   };

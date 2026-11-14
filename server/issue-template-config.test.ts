@@ -47,7 +47,7 @@ test('strict shapes missing fields booleans nulls and unknown response fields ne
 });
 
 test('invalid native validation is never fallback success and diagnostic source is not disclosed', async t => {
-  const f = await fixture(t); f.config.config = { blank_issues_enabled: true, contact_links: [] }; f.config.validation = { valid: false, message: 'PRIVATE source yaml credentials' }; const r = await f.read(); assert.equal(r.statusCode, 422); assert.doesNotMatch(r.body, /PRIVATE|credentials/); assert.equal(f.config.reads, 1);
+  const f = await fixture(t); f.config.config = { blank_issues_enabled: true, contact_links: [] }; f.config.validation = { valid: false, message: 'PRIVATE source yaml credentials\nline 2: diagnostic only' }; const r = await f.read(); assert.equal(r.statusCode, 422); assert.doesNotMatch(r.body, /PRIVATE|credentials/); assert.equal(f.config.reads, 1);
 });
 
 test('validation response shape is strict and true with unexpected diagnostic is not accepted', async t => {
