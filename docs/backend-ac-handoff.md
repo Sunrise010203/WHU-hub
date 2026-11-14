@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-14 模板元数据显式应用补充（待签收）
+
+- **A：** [契约](backend-template-metadata.md)，旧forms/Markdown目录revision作templateRevision，POST `/repos/:id/issue-template-metadata/preview`显式format/fileName/templateRevision/title及answers或body。展示返回最终内容与全部label id/name、assignee id/login、ref及观察SHA；确认后同输入加expectedRevision=新preview.revision、confirm:true/nonAtomic:true到`/submit`。两种revision不要混用；ref不是不可变commit pin。不能自带labels/assignees/ref、隐式默认/自动回退旧接口。原旧title/body-only路径不变。安全Markdown禁HTML/自动外部加载；退出/换身份/失败清私有状态；未知503可能已创建且元数据不完整，禁重试/按同名认领/补写/删除补偿。无新UI验收。
+- **C：** `WEB_ISSUE_TEMPLATE_METADATA_ENABLED=false`依赖templates及对应旧提交开关，form还依旧forms依赖；原四scope不变，preview/submit均需当前write/非归档/Issues明确开启。不用原生read201当元数据成功；原生/门户不分页assignees最多100，标签6×20含实际EOF最多100、branch安全子集，候选仅绑定投影字段。preview最多24 GET/submit50 GET＋1 POST另身份仓库核验，无整体deadline/并发速率/容量保证；无CAS/事务/持久幂等/ABA和原子撤权，重复创建/原生通知等副作用仍在，需exactly-once环境不得开启。非作者/独立预算/生产保持PENDING。
+- **B：** [回执](evidence/2026-11-14-template-metadata.md)，新17＋旧73＝90专项/1232服务/类型构建/冻结原生4/真OAuth7、两条旧提交OAuth及工作台4。原生read/write差异、真实两格式应用、候选/模板变更/降权/撤权/退出及native201后真实fixture撤权→503/单Issue保留；5产品POST含旧1、新4，新成功审计3而非完整已应用账本。新增1累计53限定子项，完整规则/更多元数据/模板管理、CRLF frontmatter/高级Issue及F08/全B仍缺；不代签、不push/合main/部署或向其它聊天派任务，学校SSO排除。
+
 ## 2026-11-13 模板固定/刷新身份守卫修复补充（待签收）
 
 - **A：** 无新HTTP/字段/开关。旧模板/forms/Markdown读取在固定凭据与刷新身份不一致时拒绝401（不受支持grant仍403），不显示旧私有结构，退出/换身份清状态；提交派发后仍未知503，不自动重试/同名认领/删除补偿。学校SSO排除，无新UI验收。

@@ -1,5 +1,7 @@
 # Issue 模板目录与 Markdown 正文只读后端
 
+> 2026-11-14：另有[模板标签/负责人/分支显式应用](backend-template-metadata.md)，独立默认关闭、两格式需当前write，显式预览/确认后仅一次创建POST；不是对下述旧title/body-only或只读接口隐式应用元数据。累计53限定子项，完整模板/F08/全B仍未完成。
+
 > 2026-11-13后续[模板固定/刷新身份一致性修复](evidence/2026-11-13-template-identity-guards.md)：共享读取helper在初始及每次准入同时校验固定请求身份与刷新身份的actor/token/精确grant；即使刷新返回独立新对象也不能漏检固定凭据变化。旧HTTP/投影/规则及写入未知边界不变，不新增能力或scope，累计仍52；不声称真实OAuth已注入身份对象分离或原子撤权。
 
 > 后续独立默认关闭的[Markdown模板显式应用](backend-markdown-issue-apply.md)提供编辑预览/确认创建；旧目录HTTP仍无写且三字段形状不变，不自动应用元数据。

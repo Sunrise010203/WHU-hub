@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue template metadata native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "TEMPLATE_METADATA_NATIVE_ONLY"
+}

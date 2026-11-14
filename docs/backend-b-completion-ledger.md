@@ -1,5 +1,11 @@
 # B 任务完成台账
 
+## 2026-11-14 最新增量：模板标签、负责人及分支显式应用
+
+[模板元数据应用](backend-template-metadata.md)新增独立默认关闭入口，兼容Markdown与受限表单，原四scope、当前write/非归档/Issues明确开启。旧read成员title/body-only接口不变；原生read的201会静默丢弃标签/负责人，不能当作完整应用。新入口两轮完整有界标签/不分页assignees及固定branch观察、完整模板proof/最终内容/身份凭据精确grant绑定，显式确认后一次POST五字段，双固定Issue回读及最终预览/授权；没有创建后补写或自动降级。
+
+新17＋旧73＝90专项，全服务1232、类型构建、冻结后原生4/真实四scope双context OAuth7与既有工作台4通过，旧form submit/Markdown submit真实OAuth另行兼容复验，见[回执](evidence/2026-11-14-template-metadata.md)。产品5 POST＝旧title/body1＋metadata4，metadata成功ID-only审计3；实际native201后fixture撤权使503且完整元数据Issue保留，不重试/补写/删除。初始15红、首次13通过2预期错误、2条类型诊断均保留。**新增1个限定能力，累计52＋1＝53个后端能力/修复子项，不是53完整包。** 候选仅绑定投影字段；branch SHA观察不是不可变commit pin。无事务/CAS/持久幂等/原子撤权/ABA保障，相同请求可重复创建且原生通知不可撤回，未知503不代表未创建。preview最多24固定GET/submit50 GET＋1 POST另有身份仓库核验，无整体deadline/生产容量。完整规则/更多元数据/管理、CRLF frontmatter、可靠依赖及高级Issue、新UI/非作者/生产和F08/全B仍缺。学校SSO排除，仅本地提交，不push/合main/部署。
+
 ## 2026-11-13 后续修复：模板固定请求/刷新身份一致性
 
 共享issueTemplates读取helper原来初始固定identity只在full proof模式校验，后续access仅校验刷新identity；MetadataContext允许刷新返回独立新对象时，固定请求身份的actor/token/精确supported grant变化可能漏检。新12项（11行为红＋1稳定对照）证明初始legacy不一致仍读、两次观察后固定凭据变化仍返回摘要/proof/forms/Markdown；当前HTTP会话通常同引用，**不把服务边界复现宣称为已实证的生产漏洞利用**。最小两处守卫补齐固定/刷新双校验，排序不同仍同grant，旧HTTP/规则/创建/审计及未知503边界不变。
