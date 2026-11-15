@@ -45,7 +45,7 @@ function consistent(cards:ProjectViewMetadata[]){
   for(const card of cards){for(const r of card.labels)check(labels,r);for(const r of card.assignees){check(assignees,r);const login=r.login.toLowerCase();if(logins.has(login)&&logins.get(login)!==r.id)throw bad();logins.set(login,r.id);}if(card.milestone)check(milestones,card.milestone);}
 }
 export function projectViewBudget(value:ProjectView){if(Buffer.byteLength(JSON.stringify(value))>256*1024)throw limit();}
-export async function projectView(c:MetadataContext,projectId:number,filters:ProjectViewFilters,custom?:ProjectCustomState):Promise<ProjectView> {
+export async function projectView(c:MetadataContext,projectId:number,filters:ProjectViewFilters,custom?:ProjectCustomState,checkComplete?:(view:ProjectView)=>void):Promise<ProjectView> {
   if(!custom&&(filters.customWhere||filters.customSort||filters.combinedWhere))throw new PortalError(503,'PROJECT_CUSTOM_FIELDS_DISABLED','当前读取未配置自定义字段来源，不能忽略条件。');
   const identity=c.identity,bound=projectsActor(identity),kinds=new Set<ProjectCard['kind']>();
   const guarded=await MetadataContext.open(c.adapter,c.id,async()=>{
@@ -68,6 +68,8 @@ export async function projectView(c:MetadataContext,projectId:number,filters:Pro
   // Validate the complete projection before selection; filters cannot hide an overlarge board.
   if(custom)attachProjectFields(view,custom);
   projectViewBudget(view);
+  // Timeline consumers must validate every member before user filters can hide rows.
+  checkComplete?.(view);
   const selected=(wanted:ProjectViewSelection|undefined,values:number[])=>wanted===undefined||(wanted==='none'?values.length===0:wanted.mode==='all'?wanted.ids.every(id=>values.includes(id)):wanted.ids.some(id=>values.includes(id)));
   view.cards=cards.filter(row=>(filters.placement===undefined||(filters.placement==='placed'?row.columnId!==null:row.columnId===null))&&(filters.combinedWhere===undefined||matchesProjectCombinedExpression(filters.combinedWhere,row,custom?.fields))&&(filters.where===undefined||matchesProjectExpression(filters.where,row))&&(filters.columnId===null||row.columnId===filters.columnId)&&(filters.kind==='all'||row.kind===filters.kind)&&(filters.state==='all'||row.state===filters.state)&&row.title.toLowerCase().includes(filters.q.toLowerCase())&&selected(filters.labels,row.labels.map(r=>r.id))&&selected(filters.assignees,row.assignees.map(r=>r.id))&&selected(filters.milestones===undefined?undefined:filters.milestones==='none'?'none':{ids:filters.milestones,mode:'any'},row.milestone===null?[]:[row.milestone.id]));
   if(filters.sort!=='native')view.cards.sort((a,b)=>{const title=filters.sort.startsWith('title'),av=title?a.title:Date.parse(a.updatedAt),bv=title?b.title:Date.parse(b.updatedAt),order=av<bv?-1:av>bv?1:0;return(filters.sort.endsWith('desc')?-order:order)||a.id-b.id;});
