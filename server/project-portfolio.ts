@@ -32,7 +32,7 @@ export function projectPortfolioInput(raw: unknown, env: NodeJS.ProcessEnv) {
   return targets;
 }
 
-export async function projectPortfolio(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess): Promise<ProjectPortfolio> {
+export async function projectPortfolio(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess, completion?: { authorize(): Promise<void>; assertCurrent(): void }): Promise<ProjectPortfolio> {
   const identity = await current(), bound = projectsActor(identity);
   const checkActor = async () => { if (projectsActor(identity) !== bound || projectsActor(await current()) !== bound || projectsActor(identity) !== bound) throw session(); };
   const authority: MetadataAccess = async id => {
@@ -76,7 +76,8 @@ export async function projectPortfolio(adapter: GiteaAdapter, targets: ReturnTyp
     await c.refresh(); const latest = parseRepositoryProject(await readProjectsJson(c, '/projects/' + target.projectId), c, target.projectId); await c.refresh();
     if (hash(latest) !== hash(project)) throw changed();
   }
-  await checkActor();
+  await completion?.authorize(); await checkActor();
   for (const proof of after.proofs) proof();
+  completion?.assertCurrent();
   return envelope(after.groups);
 }
