@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 实时数值公式（待非作者签收）
+
+- **A：** [契约](backend-project-formulas.md)；formula是结构化数值AST而非可执行文本，只读显示/不能将返回计算值回写（null也拒）；稳定字段引用，缺失与0区分，整图/坏算术和409/503体验明确，保存查询实时而非结果缓存。无新公式UI，旧工作台不可代签。
+- **C：** WEB_PROJECTS_FORMULAS_ENABLED默认false依赖fields+membership，沿字段库原路径/备份与scope隔离，无新库/worker/scope/原生写。AST每字段4096字节/50节点/深度6，20字段/100当前成员与256KiB预算；仅纯数值解释器、不执行脚本。涉及公式的schema写新增完整前后原生读取，请求放大/延迟/并发/限流/容量需独立签收。新JSON类型不保证旧二进制降级。
+- **B：** [回执](evidence/2026-11-15-project-formulas.md)；真实SQL提交后撤权返回未知409已只读核对，不重试。默认/必填、燃尽/自动分配/自动化及其它F域继续，不代签生产、不把全部差距转给A/C。
+
+> 2026-11-15最新：[Projects实时数值公式](backend-project-formulas.md)新增1限定业务能力，累计76子项（非76完整包/完整公式语言/F09/全B）。独立默认关闭依赖fields+membership，有界AST常量/活动number或formula稳定引用/四则，完整无环图先验、缺失不猜0、除零/越界409、只读派生值不持久化；schema和值候选完整成员计算/256KiB预算后提交，写后实时终检，接通数字/混合筛选排序和保存查询。34新专项、2114服务/710 Projects与列专项、类型构建、冻结真实OAuth6及旧recurring6/roadmap7/iteration9/membership7/fields9/mixed7/saved7/multi9和旧工作台4通过，[回执](evidence/2026-11-15-project-formulas.md)保留语法gate、提交时点和容量fixture失败。721源码/2877历史证据逐字保全；无eval/用户脚本/新库/scope/原生写/UI。默认值/必填、自动分配/燃尽/通用自动化、跨Project统一规划/依赖/路线图配置、真实无列验收/管理写及其它F域仍缺，公式仅限定数值AST。非原子读取/撤权，无整体deadline/生产容量承诺，schema写新增完整前后读取需C签收。仅本地提交，不push/合main/部署/启用，学校SSO排除，非作者/生产PENDING，全B继续active，下方历史事实保留。
+
 ## 2026-11-15 自动循环迭代（待非作者签收）
 
 - **A：** [契约](backend-project-recurring.md)；recurring_iteration与手动iteration分开，写卡片索引number，0不为空、null清空；period.id是字段UUID+冒号+索引，不能当手动UUID赋值。服务器返回on/UTC排除端/gap无期，规则不可改、改名不改归属，固定日期保存查询不会暗中随今天滚动。路线图返回index与当前期日期；旧工作台不能代签新UI。

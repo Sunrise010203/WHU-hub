@@ -1,0 +1,93 @@
+✔ formula flag is independently strict default-off and requires fields plus complete membership (301.9503ms)
+✔ numeric constants and nested stable field references calculate all four operators including zero and missing propagation (160.419ms)
+✔ invalid formula or bad current constant result null never commits (14.7893ms)
+✔ invalid formula or bad current constant result [] never commits (20.6097ms)
+✔ invalid formula or bad current constant result {} never commits (14.2385ms)
+✔ invalid formula or bad current constant result "1+2" never commits (17.2272ms)
+✔ invalid formula or bad current constant result "process.exit()" never commits (13.5916ms)
+✔ invalid formula or bad current constant result {"fieldId":"bad"} never commits (16.5829ms)
+✔ invalid formula or bad current constant result {"fieldId":"11111111-1111-4111-8111-111111111111","extra":true} never commits (13.2014ms)
+✔ invalid formula or bad current constant result {"op":"pow","left":2,"right":3} never commits (16.103ms)
+✔ invalid formula or bad current constant result {"op":"add","left":1} never commits (13.8853ms)
+✔ invalid formula or bad current constant result {"op":"divide","left":1,"right":0} never commits (30.0209ms)
+✔ invalid formula or bad current constant result 9007199254740992 never commits (12.9937ms)
+✔ invalid formula or bad current constant result {"op":"multiply","left":9007199254740991,"right":2} never commits (23.1808ms)
+✔ formula cannot reference unknown nonnumeric archived cross-scope or self and mutual cycles even without matched cards (113.1407ms)
+✔ formula definitions enforce shared byte node and depth bounds without running strings (24.8185ms)
+✔ formula values are read-only even null and mixed patch rolls back native number changes (122.8999ms)
+✔ division zero and overflow candidate writes or schema updates roll back and clear can repair missing arithmetic (99.6606ms)
+✔ formula numeric predicates empty sorting and mixed full-tree validation are live and strict (163.9642ms)
+✔ returning native member with dormant zero cannot hide bad arithmetic behind zero matches and source clearing repairs (77.021ms)
+✔ schema restore revalidates active dependency graph while unused archived formula retains history (77.4974ms)
+✔ schema formula edits and numeric values contend on CAS and late schema change during projection returns conflict (81.0969ms)
+✖ formula schema write postcommit revoke reports unknown not false rollback (35.0572ms)
+✖ formula schema write postcommit unit reports unknown not false rollback (42.2035ms)
+✖ formula schema write postcommit logout reports unknown not false rollback (39.6392ms)
+✔ live saved definitions rename reexpression archive graph restart and flag-off do not persist computed results (222.3936ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 23
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2723.2776
+
+✖ failing tests:
+
+test at server\project-formulas.test.ts:71:57
+✖ formula schema write postcommit revoke reports unknown not false rollback (35.0572ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"NOT_FOUND","message":"项目或文件不存在，或你没有访问权限。"}}
+  
+  404 !== 409
+  
+      at update (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:14:206)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:74:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:71:57
+✖ formula schema write postcommit unit reports unknown not false rollback (42.2035ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"PULL_UNIT_DISABLED","message":"看板或卡片对应单元未开启。"}}
+  
+  422 !== 409
+  
+      at update (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:14:206)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:74:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:71:57
+✖ formula schema write postcommit logout reports unknown not false rollback (39.6392ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"SESSION_EXPIRED","message":"登录已失效，请重新登录。"}}
+  
+  401 !== 409
+  
+      at update (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:14:206)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:74:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

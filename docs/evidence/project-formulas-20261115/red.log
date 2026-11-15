@@ -1,0 +1,163 @@
+✖ formula flag is independently strict default-off and requires fields plus complete membership (2457.9514ms)
+✖ numeric constants and nested stable field references calculate all four operators including zero and missing propagation (59.5716ms)
+✔ invalid formula or bad current constant result null never commits (38.6489ms)
+✔ invalid formula or bad current constant result [] never commits (36.634ms)
+✔ invalid formula or bad current constant result {} never commits (30.4077ms)
+✔ invalid formula or bad current constant result "1+2" never commits (24.9188ms)
+✔ invalid formula or bad current constant result "process.exit()" never commits (35.039ms)
+✔ invalid formula or bad current constant result {"fieldId":"bad"} never commits (26.3295ms)
+✔ invalid formula or bad current constant result {"fieldId":"11111111-1111-4111-8111-111111111111","extra":true} never commits (32.9603ms)
+✔ invalid formula or bad current constant result {"op":"pow","left":2,"right":3} never commits (22.2797ms)
+✔ invalid formula or bad current constant result {"op":"add","left":1} never commits (31.8146ms)
+✔ invalid formula or bad current constant result {"op":"divide","left":1,"right":0} never commits (22.2946ms)
+✔ invalid formula or bad current constant result 9007199254740992 never commits (29.9786ms)
+✔ invalid formula or bad current constant result {"op":"multiply","left":9007199254740991,"right":2} never commits (28.6386ms)
+✖ formula cannot reference unknown nonnumeric archived cross-scope or self and mutual cycles even without matched cards (33.4223ms)
+✔ formula definitions enforce shared byte node and depth bounds without running strings (22.5227ms)
+✖ formula values are read-only even null and mixed patch rolls back native number changes (29.599ms)
+✖ division zero and overflow candidate writes or schema updates roll back and clear can repair missing arithmetic (90.2607ms)
+✖ formula numeric predicates empty sorting and mixed full-tree validation are live and strict (26.5728ms)
+✖ live saved definitions rename reexpression archive graph restart and flag-off do not persist computed results (65.6592ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 13
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11411.3635
+
+✖ failing tests:
+
+test at server\project-formulas.test.ts:19:1
+✖ formula flag is independently strict default-off and requires fields plus complete membership (2457.9514ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 503
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:12:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:20:69)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:23:1
+✖ numeric constants and nested stable field references calculate all four operators including zero and missing propagation (59.5716ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:12:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:25:4)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:32:1
+✖ formula cannot reference unknown nonnumeric archived cross-scope or self and mutual cycles even without matched cards (33.4223ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:12:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:34:4)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:42:1
+✖ formula values are read-only even null and mixed patch rolls back native number changes (29.599ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:12:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:43:102)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:46:1
+✖ division zero and overflow candidate writes or schema updates roll back and clear can repair missing arithmetic (90.2607ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:12:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:47:137)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:51:1
+✖ formula numeric predicates empty sorting and mixed full-tree validation are live and strict (26.5728ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:12:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:52:101)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-formulas.test.ts:57:1
+✖ live saved definitions rename reexpression archive graph restart and flag-off do not persist computed results (65.6592ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:12:228)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:58:315)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

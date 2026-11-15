@@ -1,0 +1,3 @@
+import { projectMembershipFixture } from '../../../server/project-membership.test-fixture';
+const f=await projectMembershipFixture({after(){}},{WEB_PROJECTS_READ_ENABLED:'true',WEB_PROJECTS_VIEW_ENABLED:'true',WEB_PROJECTS_VIEW_LOGIC_ENABLED:'true',WEB_PROJECTS_CUSTOM_FIELDS_ENABLED:'true',WEB_PROJECTS_FORMULAS_ENABLED:'true'});f.repo.permissions.push=true;
+try{const payload='{"revision":0,"name":"Deep","type":"formula","formula":'+'['.repeat(8000)+'1'+']'.repeat(8000)+'}',r=await f.app.inject({method:'POST',url:'/api/portal/v1/repos/10/projects/4/custom-fields',headers:{...f.headers,'content-type':'application/json'},payload});console.log(JSON.stringify({bytes:Buffer.byteLength(payload),status:r.statusCode,body:r.json()}));}finally{await f.app.close();}

@@ -1,0 +1,22 @@
+{
+  "scope": "New Project numeric formula definition/evaluation and modified field mutation/projection paths, not a whole-platform OWASP certification.",
+  "runtime": "Node26.10.0, TypeScript/Fastify, existing SQLite fields DB",
+  "newDependencies": false,
+  "structuredFormulaOnly": true,
+  "arbitraryCodeExecutionAdded": false,
+  "checks": {
+    "access": "Current repository Project/member and fixed/refreshed actor-token-grant checks inherited; read versus write enforced; real late revocation and postcommit unknown tested.",
+    "injection": "Closed AST with numeric literal, UUID field reference and four enumerated operators. No eval/Function/VM, file/process or network functions; SQL values remain prepared parameters.",
+    "resourceBounds": "32KiB HTTP field body, 4096 serialized formula bytes/50 AST nodes/depth6, max20 historical fields; DAG topological evaluation avoids exponential repeated references; complete projection budget checked before candidates commit.",
+    "arithmetic": "Missing is not zero; zero normalization, finite magnitude bound; divide-zero and invalid results reject409 before filtering/candidate commit. Formula direct writes including null reject400.",
+    "data": "Only actual source values persisted. Schema/values use same CAS and candidate rollback. No new secret store or result database. Current native membership gates dormant source values.",
+    "http": "Existing CSRF/session/no-store-private/HEAD policy retained and exercised. 16057-byte deeply nested invalid JSON formula request returned400 in current runtime.",
+    "evidence": "No actual.env, DB, OAuth secrets or session headers copied; textual credential-pattern scan accompanies raw evidence."
+  },
+  "limitations": [
+    "Not an atomic native/local/authorization transaction; committed SQL can precede later revocation, returned as unknown409 and never automatically retried.",
+    "No overall request deadline or production latency/concurrency/quota acceptance; formula schema edits add complete native reads before and after writes.",
+    "Older Node runtimes and old-binary JSON downgrade are not certified by Node26 validation.",
+    "No new UI, nonauthor or production acceptance; credential-pattern scan is not universal secrecy proof."
+  ]
+}

@@ -1,0 +1,48 @@
+✔ formula flag is independently strict default-off and requires fields plus complete membership (342.9107ms)
+✔ numeric constants and nested stable field references calculate all four operators including zero and missing propagation (176.9483ms)
+✔ invalid formula or bad current constant result null never commits (16.3303ms)
+✔ invalid formula or bad current constant result [] never commits (20.6691ms)
+✔ invalid formula or bad current constant result {} never commits (13.1802ms)
+✔ invalid formula or bad current constant result "1+2" never commits (18.4742ms)
+✔ invalid formula or bad current constant result "process.exit()" never commits (15.4839ms)
+✔ invalid formula or bad current constant result {"fieldId":"bad"} never commits (16.1103ms)
+✔ invalid formula or bad current constant result {"fieldId":"11111111-1111-4111-8111-111111111111","extra":true} never commits (16.6736ms)
+✔ invalid formula or bad current constant result {"op":"pow","left":2,"right":3} never commits (16.7668ms)
+✔ invalid formula or bad current constant result {"op":"add","left":1} never commits (14.2757ms)
+✔ invalid formula or bad current constant result {"op":"divide","left":1,"right":0} never commits (30.2463ms)
+✔ invalid formula or bad current constant result 9007199254740992 never commits (12.7369ms)
+✔ invalid formula or bad current constant result {"op":"multiply","left":9007199254740991,"right":2} never commits (25.6922ms)
+✔ formula cannot reference unknown nonnumeric archived cross-scope or self and mutual cycles even without matched cards (110.2284ms)
+✔ formula definitions enforce shared byte node and depth bounds without running strings (20.8559ms)
+✔ formula values are read-only even null and mixed patch rolls back native number changes (128.3408ms)
+✔ division zero and overflow candidate writes or schema updates roll back and clear can repair missing arithmetic (147.1081ms)
+✖ formula numeric predicates empty sorting and mixed full-tree validation are live and strict (280.6988ms)
+✔ live saved definitions rename reexpression archive graph restart and flag-off do not persist computed results (391.0946ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 19
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2812.1393
+
+✖ failing tests:
+
+test at server\project-formulas.test.ts:51:1
+✖ formula numeric predicates empty sorting and mixed full-tree validation are live and strict (280.6988ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"PROJECT_ITERATIONS_DISABLED","message":"当前环境未开放Projects迭代日程，不会忽略已有迭代字段或查询。"}}
+  
+  503 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:55:244)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
