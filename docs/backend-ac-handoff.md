@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 同Project多卡片字段批量事务（待非作者签收）
+
+- **A：** [契约](backend-project-field-batch.md)。用户明确1..20个讨论number/各自patch与confirm；同一schema revision。响应按请求顺序，仅所选当前值。atomic仅local-field-document，nonAtomic仍true，不可包装为跨原生平台事务。写后409未知不能显示全失败后逐卡重试；仍授权时只读核对全部卡片，退出/失权清理旧值。新UI/非作者PENDING。
+- **C：** 原字段库同一JSON document/表/事务，无迁移/新库或scope；单卡/schema/batch共享CAS与原库恢复点，不在运行库复制SQL。完整原生成员与候选预算、写后完整重读有请求放大；新真实链24851次原生请求含登录，全部GET，非单接口预算。没有整体deadline/限流/生产容量签收，SQLite本地COMMIT不涵盖原生成员/权限/审计，未知不补偿。
+- **范围：** 81→82仅一个字段值批量能力；原生列/成员/排序批量与自动化仍缺。[真实无列三路线探测](backend-project-unassigned.md)未通过、不计完成，不能关闭无列管理缺口。全F01–F27不缩减，学校SSO排除，仅本地提交不push/main/部署/启用。[回执](evidence/2026-11-15-project-field-batch.md)。
+
+
 ## 2026-11-15 跨项目原生依赖与计划关键路径（待非作者签收）
 
 - **A：** [契约](backend-project-planning.md)。图不受展示过滤裁剪，matched只是出现标志。边为前置→后续；同Issue去重工期但保留各Project计划，缺失/冲突/边界/周期时图仍完整、分析unavailable，不画假关键路径。ready为UTC整日finish-to-start零lag的当前计划网络，planned start为release下限；含等待的network duration不等于任一链工期之和。返回所有关键边，不是实际完工预测/自动排程。新UI/非作者签收仍缺。

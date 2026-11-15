@@ -1,0 +1,124 @@
+{
+  "date": "2026-11-15",
+  "baseline": "1f3a63b",
+  "planCommit": "9443817",
+  "initialSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1",
+  "testedSourceCommit": "a3ec90ed57257e3e59fab6fd8212556ad400ba42",
+  "sourceFiles": 754,
+  "sourceUnchanged": true,
+  "priorSourceDifference": [
+    "scripts/verify-project-field-batch-portal.ts"
+  ],
+  "nonHarnessSourcesIdenticalToPrior": true,
+  "historyFiles": 3253,
+  "historyRawBytesUnchanged": true,
+  "newTests": 55,
+  "relatedTests": 617,
+  "services": 2411,
+  "projectsAndColumns": 1007,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "initial-oauth",
+      "report": "project-field-batch-portal",
+      "instance": "1794744075660",
+      "checks": 7,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    },
+    {
+      "name": "oauth",
+      "report": "project-field-batch-portal",
+      "instance": "1794745522928",
+      "checks": 7,
+      "completed": true,
+      "testedSourceCommit": "a3ec90ed57257e3e59fab6fd8212556ad400ba42"
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794744299165",
+      "checks": 9,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794744370402",
+      "checks": 7,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    },
+    {
+      "name": "legacy-required",
+      "report": "project-required-portal",
+      "instance": "1794744529514",
+      "checks": 7,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    },
+    {
+      "name": "legacy-formulas",
+      "report": "project-formulas-portal",
+      "instance": "1794744742610",
+      "checks": 6,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794744916546",
+      "checks": 7,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    },
+    {
+      "name": "legacy-portfolio",
+      "report": "project-portfolio-portal",
+      "instance": "1794744952217",
+      "checks": 6,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    },
+    {
+      "name": "legacy-planning",
+      "report": "project-planning-portal",
+      "instance": "1794745139403",
+      "checks": 8,
+      "completed": true,
+      "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 82,
+  "unassignedExplorationNewCapabilities": 0,
+  "newUi": false,
+  "newScope": false,
+  "newDatabaseOrTable": false,
+  "productNativeWrites": 0,
+  "atomic": "local-field-document",
+  "nativeGlobalAtomicity": false,
+  "nativeAbaOrFinalWindowSolved": false,
+  "wholeLifecycleDeadline": false,
+  "maxCardsPerBatch": 20,
+  "maxFieldsPerCard": 20,
+  "maxBodyBytes": 32768,
+  "maxWholeProjectionBytes": 262144,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeRequests": 24851,
+  "failuresPreserved": [
+    "Initial28:8false-positive passes20failures",
+    "First implementation27/28:hook counts column routes; precise repository directory path and stronger unchanged SQL proof fixes fixture",
+    "Expanded43:39pass4Windows cleanup hook failures; close second app before removing own temp directory",
+    "Initial OAuth passed7 but lacked three direct typed bulk observations. Extended only new verifier; re-froze and reran full tests/build/browser/new OAuth. Old unaffected chains preserve actual prior source attribution."
+  ]
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "initial-oauth",
+    "report": "project-field-batch-portal",
+    "instance": "1794744075660",
+    "checks": 7,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  },
+  {
+    "name": "oauth",
+    "report": "project-field-batch-portal",
+    "instance": "1794745522928",
+    "checks": 7,
+    "completed": true,
+    "testedSourceCommit": "a3ec90ed57257e3e59fab6fd8212556ad400ba42"
+  },
+  {
+    "name": "legacy-fields",
+    "report": "project-custom-fields-portal",
+    "instance": "1794744299165",
+    "checks": 9,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  },
+  {
+    "name": "legacy-membership",
+    "report": "project-membership-portal",
+    "instance": "1794744370402",
+    "checks": 7,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  },
+  {
+    "name": "legacy-required",
+    "report": "project-required-portal",
+    "instance": "1794744529514",
+    "checks": 7,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  },
+  {
+    "name": "legacy-formulas",
+    "report": "project-formulas-portal",
+    "instance": "1794744742610",
+    "checks": 6,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  },
+  {
+    "name": "legacy-saved",
+    "report": "project-saved-views-portal",
+    "instance": "1794744916546",
+    "checks": 7,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  },
+  {
+    "name": "legacy-portfolio",
+    "report": "project-portfolio-portal",
+    "instance": "1794744952217",
+    "checks": 6,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  },
+  {
+    "name": "legacy-planning",
+    "report": "project-planning-portal",
+    "instance": "1794745139403",
+    "checks": 8,
+    "completed": true,
+    "testedSourceCommit": "77c0cea15ee9b9785c6d1d945eb36202d01e9ca1"
+  }
+]

@@ -1,0 +1,36 @@
+✔ SQL batch commits multiple identities exactly once and legacy single cell shares same CAS (4.7067ms)
+✔ SQL batch last-value leaves exact original document and revision (0.9679ms)
+✔ SQL batch last-field leaves exact original document and revision (0.5127ms)
+✔ SQL batch candidate leaves exact original document and revision (0.4702ms)
+✔ SQL batch duplicate leaves exact original document and revision (0.4176ms)
+✔ SQL batch too-many leaves exact original document and revision (0.4481ms)
+✔ SQL batch empty leaves exact original document and revision (0.3011ms)
+✔ bulk flag is independently default off strict and depends on fields plus complete membership (412.8636ms)
+✔ single transaction patches placed Issue PR and fixture-only unassigned members in request order without native writes (83.69ms)
+✔ strict explicit body rejects duplicate coerced foreign identity unknown keys query and size before any SQL write (28.1018ms)
+✔ nonmember or missing target 27 prevents earlier valid target changes (51.6047ms)
+✔ nonmember or missing target 99 prevents earlier valid target changes (52.6695ms)
+✔ late invalid number value rolls back every selected card (50.3363ms)
+✔ late invalid text value rolls back every selected card (48.0458ms)
+✔ late invalid date value rolls back every selected card (49.8789ms)
+✔ late invalid single_select value rolls back every selected card (52.0205ms)
+✔ late invalid multi_select value rolls back every selected card (59.2117ms)
+✔ late invalid iteration value rolls back every selected card (46.8679ms)
+✔ late invalid recurring_iteration value rolls back every selected card (47.9385ms)
+✔ twenty targets succeed once while twenty-one are refused without partial changes (72.1816ms)
+✔ bulk and single-cell concurrent requests cannot both consume the same project revision (49.0191ms)
+✔ required clear in last patch rejects all cards and never silently initializes defaults (188.1387ms)
+✔ formula remains derived and a late direct assignment rolls back prior input change (60.9045ms)
+✔ precommit real-member removal during second directory observation prevents any local changes (45.0699ms)
+✔ postcommit member never leaks partial batch and committed revision remains reconcilable (122.9993ms)
+✔ postcommit revoked never leaks partial batch and committed revision remains reconcilable (122.4935ms)
+✔ postcommit readonly never leaks partial batch and committed revision remains reconcilable (111.2513ms)
+✔ postcommit unit never leaks partial batch and committed revision remains reconcilable (110.6223ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2979.6133

@@ -1,0 +1,411 @@
+✖ SQL batch commits multiple identities exactly once and legacy single cell shares same CAS (3.2295ms)
+✔ SQL batch last-value leaves exact original document and revision (0.9861ms)
+✔ SQL batch last-field leaves exact original document and revision (0.3098ms)
+✔ SQL batch candidate leaves exact original document and revision (0.2617ms)
+✔ SQL batch duplicate leaves exact original document and revision (0.2496ms)
+✔ SQL batch too-many leaves exact original document and revision (0.2556ms)
+✔ SQL batch empty leaves exact original document and revision (0.2087ms)
+✖ bulk flag is independently default off strict and depends on fields plus complete membership (256.3843ms)
+✖ single transaction patches placed Issue PR and fixture-only unassigned members in request order without native writes (18.8015ms)
+✖ strict explicit body rejects duplicate coerced foreign identity unknown keys query and size before any SQL write (20.1072ms)
+✔ nonmember or missing target 27 prevents earlier valid target changes (45.7024ms)
+✔ nonmember or missing target 99 prevents earlier valid target changes (43.1021ms)
+✖ late invalid number value rolls back every selected card (22.2621ms)
+✖ late invalid text value rolls back every selected card (14.3127ms)
+✖ late invalid date value rolls back every selected card (15.9725ms)
+✖ late invalid single_select value rolls back every selected card (13.5028ms)
+✖ late invalid multi_select value rolls back every selected card (16.9377ms)
+✖ late invalid iteration value rolls back every selected card (13.1003ms)
+✖ late invalid recurring_iteration value rolls back every selected card (15.6904ms)
+✖ twenty targets succeed once while twenty-one are refused without partial changes (12.2038ms)
+✖ bulk and single-cell concurrent requests cannot both consume the same project revision (29.9818ms)
+✖ required clear in last patch rejects all cards and never silently initializes defaults (135.0177ms)
+✖ formula remains derived and a late direct assignment rolls back prior input change (33.441ms)
+✖ precommit real-member removal during second directory observation prevents any local changes (18.1751ms)
+✖ postcommit member never leaks partial batch and committed revision remains reconcilable (25.1592ms)
+✖ postcommit revoked never leaks partial batch and committed revision remains reconcilable (22.3844ms)
+✖ postcommit readonly never leaks partial batch and committed revision remains reconcilable (25.4345ms)
+✖ postcommit unit never leaks partial batch and committed revision remains reconcilable (30.0402ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 8
+ℹ fail 20
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1690.1867
+
+✖ failing tests:
+
+test at server\project-field-batch.test.ts:21:1
+✖ SQL batch commits multiple identities exactly once and legacy single cell shares same CAS (3.2295ms)
+  TypeError [Error]: s.valuesBatch is not a function
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:21:140)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at server\project-field-batch.test.ts:24:1
+✖ bulk flag is independently default off strict and depends on fields plus complete membership (256.3843ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 503
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:24:199)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:25:1
+✖ single transaction patches placed Issue PR and fixture-only unassigned members in request order without native writes (18.8015ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:25:199)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:26:1
+✖ strict explicit body rejects duplicate coerced foreign identity unknown keys query and size before any SQL write (20.1072ms)
+  AssertionError [ERR_ASSERTION]: {"revision":1,"confirm":false,"changes":[{"number":21,"values":{"55592f93-4418-4577-905a-cb9396d87944":"x"}}]}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:26:750)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:28:118
+✖ late invalid number value rolls back every selected card (22.2621ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:28:864)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:28:118
+✖ late invalid text value rolls back every selected card (14.3127ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:28:864)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:28:118
+✖ late invalid date value rolls back every selected card (15.9725ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:28:864)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:28:118
+✖ late invalid single_select value rolls back every selected card (13.5028ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:28:864)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:28:118
+✖ late invalid multi_select value rolls back every selected card (16.9377ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:28:864)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:28:118
+✖ late invalid iteration value rolls back every selected card (13.1003ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:28:864)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:28:118
+✖ late invalid recurring_iteration value rolls back every selected card (15.6904ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:28:864)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:29:1
+✖ twenty targets succeed once while twenty-one are refused without partial changes (12.2038ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:29:434)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:30:1
+✖ bulk and single-cell concurrent requests cannot both consume the same project revision (29.9818ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   404
+  -   409
+    ]
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:30:395)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 404 ],
+    expected: [ 200, 409 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:31:1
+✖ required clear in last patch rejects all cards and never silently initializes defaults (135.0177ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:31:466)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:32:1
+✖ formula remains derived and a late direct assignment rolls back prior input change (33.441ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:32:333)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:33:1
+✖ precommit real-member removal during second directory observation prevents any local changes (18.1751ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:33:319)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:34:67
+✖ postcommit member never leaks partial batch and committed revision remains reconcilable (25.1592ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:34:939)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:34:67
+✖ postcommit revoked never leaks partial batch and committed revision remains reconcilable (22.3844ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:34:939)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:34:67
+✖ postcommit readonly never leaks partial batch and committed revision remains reconcilable (25.4345ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:34:939)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-field-batch.test.ts:34:67
+✖ postcommit unit never leaks partial batch and committed revision remains reconcilable (30.0402ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/bulk-values not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at batch (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:16:147)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:34:939)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

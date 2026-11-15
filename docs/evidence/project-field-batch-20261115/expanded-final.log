@@ -1,0 +1,129 @@
+✔ SQL batch commits multiple identities exactly once and legacy single cell shares same CAS (4.8117ms)
+✔ SQL batch last-value leaves exact original document and revision (0.7848ms)
+✔ SQL batch last-field leaves exact original document and revision (0.3123ms)
+✔ SQL batch candidate leaves exact original document and revision (0.3072ms)
+✔ SQL batch duplicate leaves exact original document and revision (0.2409ms)
+✔ SQL batch too-many leaves exact original document and revision (0.2563ms)
+✔ SQL batch empty leaves exact original document and revision (0.2206ms)
+✔ bulk flag is independently default off strict and depends on fields plus complete membership (332.6814ms)
+✔ single transaction patches placed Issue PR and fixture-only unassigned members in request order without native writes (65.7793ms)
+✔ strict explicit body rejects duplicate coerced foreign identity unknown keys query and size before any SQL write (20.7125ms)
+✔ nonmember or missing target 27 prevents earlier valid target changes (44.1965ms)
+✔ nonmember or missing target 99 prevents earlier valid target changes (48.9982ms)
+✔ late invalid number value rolls back every selected card (47.2058ms)
+✔ late invalid text value rolls back every selected card (45.2156ms)
+✔ late invalid date value rolls back every selected card (45.2999ms)
+✔ late invalid single_select value rolls back every selected card (45.214ms)
+✔ late invalid multi_select value rolls back every selected card (44.4509ms)
+✔ late invalid iteration value rolls back every selected card (42.2619ms)
+✔ late invalid recurring_iteration value rolls back every selected card (53.2795ms)
+✔ twenty targets succeed once while twenty-one are refused without partial changes (61.4775ms)
+✔ bulk and single-cell concurrent requests cannot both consume the same project revision (50.3015ms)
+✔ required clear in last patch rejects all cards and never silently initializes defaults (178.1624ms)
+✔ formula remains derived and a late direct assignment rolls back prior input change (59.1054ms)
+✔ precommit real-member removal during second directory observation prevents any local changes (44.2431ms)
+✔ postcommit member never leaks partial batch and committed revision remains reconcilable (116.0691ms)
+✔ postcommit revoked never leaks partial batch and committed revision remains reconcilable (139.329ms)
+✔ postcommit readonly never leaks partial batch and committed revision remains reconcilable (137.613ms)
+✔ postcommit unit never leaks partial batch and committed revision remains reconcilable (138.0779ms)
+✔ two independent live SQLite connections contend on one batch revision and survive restart (50.116ms)
+✔ defaults remain configuration rather than silently populating untouched fields in batch (76.7494ms)
+✔ archived field and archived option in last patch reject first patch without advancing revision (76.1926ms)
+✔ full unscreened candidate budget is enforced inside SQL transaction despite a valid small request (198.8795ms)
+✔ precommit readonly denies batch without touching existing values (33.0025ms)
+✔ precommit archived denies batch without touching existing values (35.2149ms)
+✔ precommit issue denies batch without touching existing values (38.5462ms)
+✔ precommit pull denies batch without touching existing values (37.2178ms)
+✔ precommit revoked denies batch without touching existing values (56.9313ms)
+✔ bulk CSRF Origin logout and unknown selector cannot bypass strict existing write gates (43.4385ms)
+✔ postcommit external document revision change returns uncertain rather than stale batch values (218.9253ms)
+✖ existing active multi_select cannot be bypassed by bulk after its flag is disabled (193.5522ms)
+✖ existing active iteration cannot be bypassed by bulk after its flag is disabled (216.4731ms)
+✖ existing active recurring_iteration cannot be bypassed by bulk after its flag is disabled (226.9401ms)
+✖ existing active formula cannot be bypassed by bulk after its flag is disabled (247.4845ms)
+ℹ tests 43
+ℹ suites 0
+ℹ pass 39
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4436.8198
+
+✖ failing tests:
+
+test at server\project-field-batch.test.ts:44:413
+✖ existing active multi_select cannot be bypassed by bulk after its flag is disabled (193.5522ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\AppData\Local\Temp\batch-disabled-dVkVmy'
+      at rmSync (node:fs:1589:18)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:44:676)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async after (node:internal/test_runner/test:1342:9)
+      at async Test.run (node:internal/test_runner/test:1428:7) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\AppData\\Local\\Temp\\batch-disabled-dVkVmy',
+    syscall: 'rm'
+  }
+
+test at server\project-field-batch.test.ts:44:413
+✖ existing active iteration cannot be bypassed by bulk after its flag is disabled (216.4731ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\AppData\Local\Temp\batch-disabled-qg9klr'
+      at rmSync (node:fs:1589:18)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:44:676)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async after (node:internal/test_runner/test:1342:9)
+      at async Test.run (node:internal/test_runner/test:1428:7) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\AppData\\Local\\Temp\\batch-disabled-qg9klr',
+    syscall: 'rm'
+  }
+
+test at server\project-field-batch.test.ts:44:413
+✖ existing active recurring_iteration cannot be bypassed by bulk after its flag is disabled (226.9401ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\AppData\Local\Temp\batch-disabled-JCTPdP'
+      at rmSync (node:fs:1589:18)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:44:676)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async after (node:internal/test_runner/test:1342:9)
+      at async Test.run (node:internal/test_runner/test:1428:7) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\AppData\\Local\\Temp\\batch-disabled-JCTPdP',
+    syscall: 'rm'
+  }
+
+test at server\project-field-batch.test.ts:44:413
+✖ existing active formula cannot be bypassed by bulk after its flag is disabled (247.4845ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\AppData\Local\Temp\batch-disabled-nMFTee'
+      at rmSync (node:fs:1589:18)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:44:676)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async after (node:internal/test_runner/test:1342:9)
+      at async Test.run (node:internal/test_runner/test:1428:7) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\AppData\\Local\\Temp\\batch-disabled-nMFTee',
+    syscall: 'rm'
+  }
