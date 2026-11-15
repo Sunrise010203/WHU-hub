@@ -1,5 +1,7 @@
 # Projects类型化自定义字段、卡片值和实时视图
 
+> 2026-11-15后续：[默认值配置与显式初始化](backend-project-defaults.md)已联通字段schema/实际卡片值/实时公式和保存查询；读/原生加入/移回不隐式初始化，学校SSO排除、仅本地提交。自动化初始化/必填仍缺，以下保持历史验收时点。
+
 > 2026-11-15后续：[实时数值公式](backend-project-formulas.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-formulas.md)。formula是只读派生number的有界常量/字段引用/四则AST，完整图/未筛当前成员计算及候选预算，查询/保存apply实时，无计算结果表/脚本执行/新库/scope/UI。下方“公式尚缺”保留历史时点；默认/必填、自动分配/燃尽/通用自动化、新UI/非作者/生产仍缺，非完整公式语言/F09/全B。
 
 > 2026-11-15后续：[自动循环迭代](backend-project-recurring.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-recurring.md)。新增recurring_iteration的不可变UTC固定日数规则/0起索引与即时周期查询，接通日期谓词、保存查询和路线图iterationFieldId；手动UUID日程语义不变。没有预复制有限周期、后台worker、原生写/新库/scope/UI。下方“自动循环尚缺”保留历史时点；任意月历/逐期覆盖未支持，自动分配/燃尽/通用自动化、新UI/非作者/生产仍缺。

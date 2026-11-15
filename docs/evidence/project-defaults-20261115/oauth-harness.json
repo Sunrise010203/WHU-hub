@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project defaults real OAuth: 7 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_DEFAULTS_REAL_OAUTH_API_ONLY"
+}

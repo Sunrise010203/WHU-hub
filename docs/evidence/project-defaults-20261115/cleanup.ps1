@@ -1,0 +1,19 @@
+$ErrorActionPreference='Stop'
+$batch='.runtime/b-completion/project-defaults-20261115'
+$instances=@()
+foreach($run in @(@('oauth','project-defaults-portal',7),@('legacy-formulas','project-formulas-portal',6),@('legacy-fields','project-custom-fields-portal',9),@('legacy-multi','project-multi-select-portal',9),@('legacy-iterations','project-iterations-portal',9),@('legacy-recurring','project-recurring-portal',6),@('legacy-membership','project-membership-portal',7),@('legacy-saved','project-saved-views-portal',7))) {
+ $log=Get-Content -LiteralPath "$batch/$($run[0]).log" -Raw
+ if($log -notmatch 'phase2-isolated-(\d+)'){throw "Missing successful report path for $($run[0])"}
+ $id=$Matches[1];$instances+=$id
+ $report=Get-Content -LiteralPath ".runtime/phase2-isolated-$id/$($run[1]).json" -Raw | ConvertFrom-Json
+ if(-not $report.completed -or $report.checks.Count -ne $run[2]){throw "Incomplete $($run[0])"}
+}
+if(@($instances|Select-Object -Unique).Count -ne 8){throw 'Wrong instance count'}
+$root=(Get-Location).Path
+$running=@(Get-CimInstance Win32_Process | Where-Object { $proc=$_; $_.Name -match '^gitea.*\.exe$' -and @($instances | Where-Object { $proc.CommandLine -like "*$(Join-Path $root ".runtime\phase2-isolated-$_")*" }).Count -gt 0 })
+if($running.Count){throw 'Batch Gitea process still running'}
+$ports=@(4580,4480,4288)
+$listeners=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object {$_.LocalPort -in $ports})
+if($listeners.Count){throw 'Test listener still running'}
+[ordered]@{currentBatchInstances=$instances;currentBatchGiteaClosed=$true;testPorts=$ports;testListenersClosed=$true;existingServicesStopped=$false;forcedStops=@();cleanupMethod='Each harness finally stopped only its own child; verified all eight exact instance paths and test listener ports absent'} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$batch/cleanup.json" -Encoding utf8
+Write-Output 'Verified eight batch instances and three test ports closed; existing services untouched'
