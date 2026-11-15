@@ -1,0 +1,78 @@
+✔ independent refreshed actor cannot replace original dispatch credential (230.1829ms)
+✔ independent refreshed token cannot replace original dispatch credential (3.4215ms)
+✔ independent refreshed grant cannot replace original dispatch credential (2.6439ms)
+✔ actual dispatch actor mutation fails even with independent original refresh (11.4121ms)
+✔ actual dispatch token mutation fails even with independent original refresh (2.5349ms)
+✔ actual dispatch grant mutation fails even with independent original refresh (2.4961ms)
+✔ post-commit audit failure returns uncertain and persisted revision can be read (10.7819ms)
+✔ post-commit write failure returns uncertain and persisted revision can be read (6.0873ms)
+✔ post-commit repo failure returns uncertain and persisted revision can be read (3.8889ms)
+✔ precommit write removal refuses without saved row (4.5378ms)
+✔ production refuses implicit relative or memory config database (0.7587ms)
+✔ saved roadmaps default off without new storage or native reads and have strict dependency (291.24ms)
+✔ personal definitions canonicalize complete multi-project schedules and apply current values not old results (300.3884ms)
+✔ read-only creator can manage personal but cannot create shared (44.9312ms)
+✔ shared authorizations are current anchor write plus all-target read, personal records never leak to another writer (131.9986ms)
+✔ stored definition never replays inaccessible or rebound target content: revoke (40.5929ms)
+✔ stored definition never replays inaccessible or rebound target content: project (37.6654ms)
+✔ stored definition never replays inaccessible or rebound target content: rename (31.0054ms)
+✔ stored definition never replays inaccessible or rebound target content: foreign-project (35.2093ms)
+✔ lost target allows explicit replacement or metadata-only archival but restore still requires all targets (103.2881ms)
+✔ revision and archive state CAS prevent lost writes and archived application (54.235ms)
+✔ strict saved roadmap input rejects visibility (34.9691ms)
+✔ strict saved roadmap input rejects creator (33.0519ms)
+✔ strict saved roadmap input rejects result (34.3063ms)
+✔ strict saved roadmap input rejects duplicate (27.3471ms)
+✔ strict saved roadmap input rejects query (34.5917ms)
+✔ strict saved roadmap input rejects bad-name (40.9288ms)
+✔ strict saved roadmap input rejects string-revision (40.0243ms)
+✔ strict saved roadmap input rejects scale (31.2351ms)
+✔ strict saved roadmap input rejects unknown (35.0592ms)
+✔ HTTP Origin CSRF unknown URL queries read bodies UUID and HEAD boundaries (28.3866ms)
+✔ configuration CRUD reads Project identities but never scans cards, source fields resolved only on live apply (54.7966ms)
+✔ new additive storage preserves old saved-view bytes, survives restart, stores no cards and permits definition repair with portfolio off (223.6213ms)
+✔ lists paginate definitions with hasMore and enforce per-person shared capacity including archives (515.9254ms)
+✔ last native check cannot return changed saved definition or earlier field revision: definition (187.7773ms)
+✔ last native check cannot return changed saved definition or earlier field revision: archive (192.0227ms)
+✔ last native check cannot return changed saved definition or earlier field revision: field (186.5882ms)
+✔ last native check cannot return changed saved definition or earlier field revision: revoke (171.6889ms)
+✔ list rechecks earlier non-anchor target after later definition reads and never silently drops a denied row (36.348ms)
+✔ list SQL page changes while identities are read fail instead of returning old membership or hasMore (35.8987ms)
+✔ actual persisted create followed by revoked writer returns unknown, never fake rollback (65.3966ms)
+✔ actual persisted update followed by revoked writer returns unknown, never fake rollback (71.4494ms)
+✔ actual persisted archive followed by revoked writer returns unknown, never fake rollback (85.9255ms)
+✔ actual persisted restore followed by revoked writer returns unknown, never fake rollback (80.5567ms)
+✔ all target authorization precedes any live application card reads and zero matches cannot hide invalid dates (69.7055ms)
+✔ final combined saved wrapper budget rejects when the standalone complete portfolio itself still fits (2267.7017ms)
+✔ origin/schema binding rejects unrelated existing stores without rewriting version (26.2224ms)
+✔ definitions retain mixed custom syntax when field and portfolio features are disabled without broadening apply (126.3038ms)
+✖ normalized configuration and HTTP byte limits reject before native reads or SQL writes (29.1303ms)
+✔ shared storage quota spans creators while personal quotas are isolated and UTF8 names remain bounded (34.0064ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 49
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6790.9401
+
+✖ failing tests:
+
+test at server\project-saved-roadmaps.test.ts:122:1
+✖ normalized configuration and HTTP byte limits reject before native reads or SQL writes (29.1303ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:124:111)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,44 @@
+✔ saved roadmaps default off without new storage or native reads and have strict dependency (312.3202ms)
+✔ personal definitions canonicalize complete multi-project schedules and apply current values not old results (312.316ms)
+✔ read-only creator can manage personal but cannot create shared (46.1418ms)
+✔ shared authorizations are current anchor write plus all-target read, personal records never leak to another writer (140.4046ms)
+✔ stored definition never replays inaccessible or rebound target content: revoke (31.8459ms)
+✔ stored definition never replays inaccessible or rebound target content: project (37.8629ms)
+✔ stored definition never replays inaccessible or rebound target content: rename (39.42ms)
+✔ stored definition never replays inaccessible or rebound target content: foreign-project (37.759ms)
+✔ lost target allows explicit replacement or metadata-only archival but restore still requires all targets (105.376ms)
+✔ revision and archive state CAS prevent lost writes and archived application (49.7462ms)
+✔ strict saved roadmap input rejects visibility (39.378ms)
+✔ strict saved roadmap input rejects creator (35.3796ms)
+✔ strict saved roadmap input rejects result (29.0975ms)
+✔ strict saved roadmap input rejects duplicate (48.4212ms)
+✔ strict saved roadmap input rejects query (31.6574ms)
+✔ strict saved roadmap input rejects bad-name (32.3297ms)
+✔ strict saved roadmap input rejects string-revision (30.0122ms)
+✔ strict saved roadmap input rejects scale (29.8402ms)
+✔ strict saved roadmap input rejects unknown (25.4097ms)
+✔ HTTP Origin CSRF unknown URL queries read bodies UUID and HEAD boundaries (30.347ms)
+✔ configuration CRUD reads Project identities but never scans cards, source fields resolved only on live apply (46.3088ms)
+✔ new additive storage preserves old saved-view bytes, survives restart, stores no cards and permits definition repair with portfolio off (225.3088ms)
+✔ lists paginate definitions with hasMore and enforce per-person shared capacity including archives (697.8631ms)
+✔ last native check cannot return changed saved definition or earlier field revision: definition (188.2316ms)
+✔ last native check cannot return changed saved definition or earlier field revision: archive (194.8483ms)
+✔ last native check cannot return changed saved definition or earlier field revision: field (280.2731ms)
+✔ last native check cannot return changed saved definition or earlier field revision: revoke (189.4164ms)
+✔ list rechecks earlier non-anchor target after later definition reads and never silently drops a denied row (34.1203ms)
+✔ list SQL page changes while identities are read fail instead of returning old membership or hasMore (29.9698ms)
+✔ actual persisted create followed by revoked writer returns unknown, never fake rollback (95.5486ms)
+✔ actual persisted update followed by revoked writer returns unknown, never fake rollback (115.9242ms)
+✔ actual persisted archive followed by revoked writer returns unknown, never fake rollback (107.9251ms)
+✔ actual persisted restore followed by revoked writer returns unknown, never fake rollback (151.6527ms)
+✔ all target authorization precedes any live application card reads and zero matches cannot hide invalid dates (97.9386ms)
+✔ final combined saved wrapper budget rejects when the standalone complete portfolio itself still fits (2595.2878ms)
+✔ production and origin/schema binding reject unsafe database paths or unrelated existing stores (31.0679ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7612.5194

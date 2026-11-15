@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 保存统一路线图配置（待非作者签收）
+
+- **A：** [契约](backend-project-saved-roadmaps.md)。anchor个人/共享及目标read是不同权限；失权列表不是空列表，失败不可回放旧条件。update是完整新定义修复，archive仅回执，restore需所有旧目标。固定窗口不滚动，不按同名字段猜测；apply实时非原子，409未知须只读核对、不盲重试。无新UI，50专项与真实OAuth8不替代独立验收。
+- **C：** WEB_PROJECTS_SAVED_ROADMAPS_ENABLED默认false，依赖saved-views而非强依赖portfolio；关闭portfolio仍保留管理定义但apply503。同PROJECT_VIEWS_DB_PATH加性表/原origin/schemaVersion1，旧行字节不改；原四scope，无新库/worker/索引/原生产品写。新增完整目标与配置终检增加GET与授权成本，本批真实整链18936次原生请求含登录、全部GET，非单接口预算。100域内配置/24KiB定义/256KiB包装为拒绝边界，非生产并发/延迟签收；仍无整体deadline/原子撤权，需独立容量与恢复签收。
+- **范围：** 79→80仅一个限定能力，不拆CRUD计数；依赖关键路径、全站发现、可靠事件/自动化及其它F域/全B仍未完成。学校SSO排除，仅本地提交、不push/合main/部署/启用。[回执](evidence/2026-11-15-project-saved-roadmaps.md)。
+
+
 ## 2026-11-15 跨 Project 实时统一路线图（待非作者签收）
 
 - **A：** [契约](backend-project-portfolio.md)。明确1..5目标与各自字段UUID，共用时间窗口而非按同名字段拼图；同Issue跨Project不合并，totalCards是完整成员关系次数而非去重卡数/匹配数。每组保留未排期/窗口外/必填缺失等真实状态，失败整请求拒绝；只读POST仍要Origin/CSRF，无新UI。54专项、真实OAuth6及旧链/工作台通过不代替A独立验收。

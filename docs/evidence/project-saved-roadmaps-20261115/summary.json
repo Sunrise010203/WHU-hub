@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-15",
+  "baseline": "e7a2708",
+  "planCommit": "d848c1f",
+  "testedSourceCommit": "4132d1bb3758bd9a363d0c79f22f7103c6f0960a",
+  "branch": "codex/b-saved-roadmaps-20261115",
+  "sourceFiles": 739,
+  "sourceUnchanged": true,
+  "historyFiles": 3109,
+  "historyRawBytesUnchanged": true,
+  "newTests": 50,
+  "services": 2292,
+  "allProjectsAndColumns": 888,
+  "relatedTests": 157,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "realOAuthRuns": [
+    {
+      "name": "oauth",
+      "report": "project-saved-roadmaps-portal",
+      "instance": "1794731106236",
+      "checks": 8,
+      "completed": true
+    },
+    {
+      "name": "legacy-portfolio",
+      "report": "project-portfolio-portal",
+      "instance": "1794731287032",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-roadmap",
+      "report": "project-roadmap-portal",
+      "instance": "1794731466296",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-recurring",
+      "report": "project-recurring-portal",
+      "instance": "1794731574384",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794731647844",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794731729958",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-mixed",
+      "report": "project-combined-filters-portal",
+      "instance": "1794731784584",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794731909168",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-formulas",
+      "report": "project-formulas-portal",
+      "instance": "1794731940410",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-defaults",
+      "report": "project-defaults-portal",
+      "instance": "1794732055124",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-required",
+      "report": "project-required-portal",
+      "instance": "1794732209495",
+      "checks": 7,
+      "completed": true
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 80,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "maxDefinitionsPerPersonalOrSharedDomain": 100,
+  "maxDefinitionBytes": 24576,
+  "maxHttpBodyBytes": 32768,
+  "maxResponseBytes": 262144,
+  "globalNativeAtomicity": false,
+  "nativeAbaOrFinalObservationWindowSolved": false,
+  "synchronousFinalLocalSqlAndDefinitionRevisionProofs": true,
+  "noOverallDeadline": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "newOAuthObservedNativeRequests": 18936,
+  "findings": [
+    "Initial23/23red; implementation23green then36green. First TypeScript3 errors corrected.",
+    "Expanded50:49green1red: fixture incorrectly forbade legitimate identity GET before oversized normalized definition rejection; allowed identity only, product authentication unchanged.",
+    "PowerShell inline Python quoting failure did not edit files; precise patch applied. Retained failed logs. Final50green and157related green.",
+    "Initial document check found duplicated CR from Windows newline translation; rebuilt only added paragraphs from original HEAD documents and verified old content unchanged. Product source unaffected; retained failed and corrected diff-check logs."
+  ],
+  "integrity": {
+    "historyFiles": 3109,
+    "historyRawBytesUnchanged": true,
+    "sourceFiles": 739,
+    "sourceUnchanged": true,
+    "rootBrowserReportRestored": true,
+    "archiveFiles": 66,
+    "sha256sumsVerified": true,
+    "archiveGitIndexRawBytesEqual": true,
+    "archiveTextAttributeUnset": true,
+    "newOrChangedDocLinksVerified": 21
+  }
+}

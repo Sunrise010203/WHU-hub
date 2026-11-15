@@ -1,0 +1,491 @@
+✖ saved roadmaps default off without new storage or native reads and have strict dependency (483.0765ms)
+✖ personal definitions canonicalize complete multi-project schedules and apply current values not old results (61.4142ms)
+✖ read-only creator can manage personal but cannot create shared (37.3402ms)
+✖ shared authorizations are current anchor write plus all-target read, personal records never leak to another writer (42.2266ms)
+✖ stored definition never replays inaccessible or rebound target content: revoke (51.1999ms)
+✖ stored definition never replays inaccessible or rebound target content: project (47.2002ms)
+✖ stored definition never replays inaccessible or rebound target content: rename (36.6362ms)
+✖ stored definition never replays inaccessible or rebound target content: foreign-project (31.5128ms)
+✖ lost target allows explicit replacement or metadata-only archival but restore still requires all targets (23.0247ms)
+✖ revision and archive state CAS prevent lost writes and archived application (29.3274ms)
+✖ strict saved roadmap input rejects visibility (26.3239ms)
+✖ strict saved roadmap input rejects creator (21.9964ms)
+✖ strict saved roadmap input rejects result (25.5341ms)
+✖ strict saved roadmap input rejects duplicate (23.3421ms)
+✖ strict saved roadmap input rejects query (26.333ms)
+✖ strict saved roadmap input rejects bad-name (24.9568ms)
+✖ strict saved roadmap input rejects string-revision (20.3439ms)
+✖ strict saved roadmap input rejects scale (23.2621ms)
+✖ strict saved roadmap input rejects unknown (19.6173ms)
+✖ HTTP Origin CSRF unknown URL queries read bodies UUID and HEAD boundaries (24.1122ms)
+✖ configuration CRUD reads Project identities but never scans cards, source fields resolved only on live apply (19.4316ms)
+✖ new additive storage preserves old saved-view bytes, survives restart, stores no cards and permits definition repair with portfolio off (72.8872ms)
+✖ lists paginate definitions with hasMore and enforce per-person shared capacity including archives (24.9053ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 0
+ℹ fail 23
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2135.5948
+
+✖ failing tests:
+
+test at server\project-saved-roadmaps.test.ts:18:1
+✖ saved roadmaps default off without new storage or native reads and have strict dependency (483.0765ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 503
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:20:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:24:1
+✖ personal definitions canonicalize complete multi-project schedules and apply current values not old results (61.4142ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:26:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:31:1
+✖ read-only creator can manage personal but cannot create shared (37.3402ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 403
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:32:89)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:35:1
+✖ shared authorizations are current anchor write plus all-target read, personal records never leak to another writer (42.2266ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:36:67)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:41:74
+✖ stored definition never replays inaccessible or rebound target content: revoke (51.1999ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:42:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:41:74
+✖ stored definition never replays inaccessible or rebound target content: project (47.2002ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:42:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:41:74
+✖ stored definition never replays inaccessible or rebound target content: rename (36.6362ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:42:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:41:74
+✖ stored definition never replays inaccessible or rebound target content: foreign-project (31.5128ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:42:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:45:1
+✖ lost target allows explicit replacement or metadata-only archival but restore still requires all targets (23.0247ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:46:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:51:1
+✖ revision and archive state CAS prevent lost writes and archived application (29.3274ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:52:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects visibility (26.3239ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects creator (21.9964ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects result (25.5341ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects duplicate (23.3421ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects query (26.333ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects bad-name (24.9568ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects string-revision (20.3439ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects scale (23.2621ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:55:134
+✖ strict saved roadmap input rejects unknown (19.6173ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:56:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:60:1
+✖ HTTP Origin CSRF unknown URL queries read bodies UUID and HEAD boundaries (24.1122ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:61:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:63:1
+✖ configuration CRUD reads Project identities but never scans cards, source fields resolved only on live apply (19.4316ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:64:160)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:66:1
+✖ new additive storage preserves old saved-view bytes, survives restart, stores no cards and permits definition repair with portfolio off (72.8872ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:68:126)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-roadmaps.test.ts:71:1
+✖ lists paginate definitions with hasMore and enforce per-person shared capacity including archives (24.9053ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/saved-roadmaps not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at request (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:14:207)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async make (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:15:70)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-roadmaps.test.ts:72:108)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,5 +1,7 @@
 # 多 Project 实时统一路线图（限定能力）
 
+> 2026-11-15后续：[保存统一路线图配置](backend-project-saved-roadmaps.md)已接通个人/共享定义、显式修复/最小归档及真实live apply，独立默认关闭；50专项/真实OAuth8及相关旧链通过，见[回执](evidence/2026-11-15-project-saved-roadmaps.md)。无新UI/原生写/结果缓存，不是完整跨项目规划/F09/全B，依赖关键路径、全局原子/最终观察后窗口及非作者/生产容量签收仍缺。以下保留原契约及历史时点。
+
 ## 范围与开关
 
 `WEB_PROJECTS_PORTFOLIO_ENABLED=false` 独立默认关闭；启用依赖 `WEB_PROJECTS_ROADMAP_ENABLED=true`，后者继续依赖 custom fields、完整成员及既有 logic/view/read。各字段类型、混合查询和必填开关照常生效，不能用聚合或零命中降级绕过。仅 Gitea，demo 不伪造数据；学校统一登录排除。

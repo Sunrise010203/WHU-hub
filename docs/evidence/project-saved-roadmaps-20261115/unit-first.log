@@ -1,0 +1,31 @@
+✔ saved roadmaps default off without new storage or native reads and have strict dependency (286.566ms)
+✔ personal definitions canonicalize complete multi-project schedules and apply current values not old results (276.454ms)
+✔ read-only creator can manage personal but cannot create shared (37.2309ms)
+✔ shared authorizations are current anchor write plus all-target read, personal records never leak to another writer (128.4132ms)
+✔ stored definition never replays inaccessible or rebound target content: revoke (36.6812ms)
+✔ stored definition never replays inaccessible or rebound target content: project (36.9549ms)
+✔ stored definition never replays inaccessible or rebound target content: rename (30.7909ms)
+✔ stored definition never replays inaccessible or rebound target content: foreign-project (40.6115ms)
+✔ lost target allows explicit replacement or metadata-only archival but restore still requires all targets (105.8403ms)
+✔ revision and archive state CAS prevent lost writes and archived application (55.1505ms)
+✔ strict saved roadmap input rejects visibility (38.8451ms)
+✔ strict saved roadmap input rejects creator (30.0492ms)
+✔ strict saved roadmap input rejects result (35.3673ms)
+✔ strict saved roadmap input rejects duplicate (29.3828ms)
+✔ strict saved roadmap input rejects query (34.8216ms)
+✔ strict saved roadmap input rejects bad-name (41.0688ms)
+✔ strict saved roadmap input rejects string-revision (45.0059ms)
+✔ strict saved roadmap input rejects scale (30.4263ms)
+✔ strict saved roadmap input rejects unknown (39.4006ms)
+✔ HTTP Origin CSRF unknown URL queries read bodies UUID and HEAD boundaries (40.6225ms)
+✔ configuration CRUD reads Project identities but never scans cards, source fields resolved only on live apply (60.8413ms)
+✔ new additive storage preserves old saved-view bytes, survives restart, stores no cards and permits definition repair with portfolio off (246.8523ms)
+✔ lists paginate definitions with hasMore and enforce per-person shared capacity including archives (521.4502ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3190.2392

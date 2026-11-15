@@ -1,0 +1,6 @@
+server/project-saved-roadmap-routes.ts(57,152): error TS2345: Argument of type '{ repositoryId: number; projectId: number; ownerId: number | undefined; owner: string; name: string; }' is not assignable to parameter of type 'SavedRoadmapBinding'.
+  Types of property 'ownerId' are incompatible.
+    Type 'number | undefined' is not assignable to type 'number'.
+      Type 'undefined' is not assignable to type 'number'.
+server/project-saved-roadmaps.test.ts(25,76): error TS2339: Property 'query' does not exist on type '{ repositoryId: number; projectId: number; source: { startFieldId: any; endFieldId: any; }; }'.
+server/project-saved-roadmaps.ts(19,353): error TS2554: Expected 1-6 arguments, but got 7.
