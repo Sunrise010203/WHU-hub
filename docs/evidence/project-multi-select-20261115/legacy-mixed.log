@@ -1,0 +1,8 @@
+PASS Combined query OAuth: four-scope read member and four typed fields preserve plain native view and metadata
+PASS Combined query OAuth: native and custom leaves form nested OR AND NOT with independent native expectations and all four types
+PASS Combined query OAuth: whole schema strict JSON and unchanged66 native GETs forbid short circuit leaks or delegated predicates
+PASS Combined query OAuth: saved mixed query follows both actual custom cell and native Issue PR metadata changes
+PASS Combined query OAuth: field revision and actual unmatched native metadata changes reject complete mixed zero-match result
+PASS Combined query OAuth: actual final unmatched unit close membership revoke and logout deny zero-match mixed queries
+PASS Combined query OAuth: HEAD restarts combined-off and custom-off stored queries fail closed without new native writes or scopes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794713103096\report.json

@@ -1,0 +1,45 @@
+✔ multi-select is independently default off and strictly depends on fields (309.7865ms)
+✔ unordered selection is canonical, same set eq is order independent, [] and null both clear (85.629ms)
+✔ multi-select has_any has_all exact sets and nested mixed predicates use live values (73.0908ms)
+✔ invalid multi-selection duplicate is atomic and revision stays fixed (31.6044ms)
+✔ invalid multi-selection foreign is atomic and revision stays fixed (24.8246ms)
+✔ invalid multi-selection scalar is atomic and revision stays fixed (27.9651ms)
+✔ invalid multi-selection nested is atomic and revision stays fixed (24.8139ms)
+✔ invalid multi-selection number is atomic and revision stays fixed (21.2714ms)
+✔ invalid multi-selection null-element is atomic and revision stays fixed (28.2499ms)
+✔ invalid multi-selection over20 is atomic and revision stays fixed (21.8763ms)
+✔ invalid multi-selection upper-uuid is atomic and revision stays fixed (24.8978ms)
+✔ invalid multi-selection object is atomic and revision stays fixed (22.1069ms)
+✔ option UUIDs cannot be borrowed across fields or scalar fields given arrays (23.8193ms)
+✔ multi-select sort uses option-rank vectors with empty last and card-id ties in both directions (73.1258ms)
+✔ archived options retain historical set and predicates but reject reassignment; options cannot be deleted (60.8658ms)
+✔ field archive and restore preserve multiple selections, do not permit type changes (38.604ms)
+✔ invalid multi predicate contains is rejected even in an unmatched OR branch (16.8739ms)
+✔ invalid multi predicate gt is rejected even in an unmatched OR branch (22.6522ms)
+✔ invalid multi predicate has_any-empty is rejected even in an unmatched OR branch (12.3541ms)
+✔ invalid multi predicate eq-scalar is rejected even in an unmatched OR branch (20.646ms)
+✔ invalid multi predicate eq-duplicate is rejected even in an unmatched OR branch (12.2324ms)
+✔ invalid multi predicate has_all-foreign is rejected even in an unmatched OR branch (19.7696ms)
+✔ saved selection predicates remain live after value changes and restart; flag off preserves definitions but refuses interpretation (138.0009ms)
+✔ schema cell CAS and invalid mixed patch do not partially persist selections (28.396ms)
+✔ multi-selection actual postcommit revoke returns unknown without values (22.708ms)
+✔ multi-selection actual postcommit unit returns unknown without values (19.0802ms)
+✔ multi-selection actual postcommit logout returns unknown without values (20.3999ms)
+✔ unplaced members support selections only with complete native membership; leaving Project makes values dormant (63.5576ms)
+✔ new option IDs preserve older selections and 20-choice numeric rank sorting is not string sorting (44.485ms)
+✔ new option lifecycle generates stable UUID without silently losing existing values (38.1067ms)
+✔ active multi field cannot be bypassed by old scalar query or scalar-cell write when flag is disabled (49.24ms)
+✔ multi-schema revision mutation during native scan discards both old selections and ordering (15.676ms)
+✔ full multi-selection projection budget rejects before SQL commit even when query would match zero (322.6284ms)
+✔ set operators never coerce text fields to selections (16.3463ms)
+✔ set operators never coerce number fields to selections (25.3633ms)
+✔ set operators never coerce date fields to selections (14.2935ms)
+✔ set operators never coerce single_select fields to selections (21.0139ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2695.5684

@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-15当前：新增[Project多选字段及真实集合/实时查询闭环](../backend-project-multi-select.md)1限定能力，累计72子项非完整包/全B。37新专项、1962服务/558 Projects与列专项、冻结真实OAuth9及旧链回归通过，[回执](../evidence/2026-11-15-project-multi-select.md)。独立默认关闭/仅本地提交，无新库/scope/UI或产品原生写。必填/默认/公式/迭代/路线图/自动化、真实无列状态验收及放置写、其它F域及非作者/容量/生产仍缺；完整范围见[当前矩阵](../backend-b-current-status.md)，学校SSO排除，长期目标active。
+
 > 2026-11-15当前：新增[完整原生Project成员读取及字段/保存查询联通](../backend-project-membership.md)1限定能力，累计71子项非完整包/全B。45新专项、1925服务/521 Projects与列专项、冻结真实OAuth7通过，[回执](../evidence/2026-11-15-project-membership.md)。默认关闭/仅本地提交，无新库/scope/UI/产品原生写。原生真实无列状态未构造、仅单测分支验证，未分配放置写/专门验收、迭代/路线图/自动化、其它F域及非作者/容量/生产仍缺，完整范围见[当前矩阵](../backend-b-current-status.md)。学校SSO排除，目标保持active，下方历史事实保留。
 
 > 2026-11-15当前：新增[内建与自定义字段统一混合布尔查询](../backend-project-combined-filters.md)1限定能力，累计70子项非完整包/全B。53新专项/1880服务/476 Projects与列专项及冻结真实OAuth7通过，[回执](../evidence/2026-11-15-project-combined-filters.md)；默认关闭，仅本地提交、无新库/scope/UI或产品原生写。完整范围见[当前矩阵](../backend-b-current-status.md)，未分配成员/迭代/路线图/自动化及其它F域、非作者/生产仍缺；学校SSO排除，下方保留历史事实。

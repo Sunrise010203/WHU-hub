@@ -1,5 +1,7 @@
 # Projects类型化自定义字段、卡片值和实时视图
 
+> 2026-11-15后续：[多选字段](backend-project-multi-select.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-multi-select.md)。新增multi_select及真实UUID集合、同选项生命周期/SQL CAS/候选预算，旧四类型不变。本页下方“多选尚缺/四类型”保留原时点基础契约；必填/默认/公式/迭代及完整UI仍缺。
+
 > 2026-11-15后续：[完整成员模式](backend-project-membership.md)与[回执](evidence/2026-11-15-project-membership.md)。同时开启membership与fields后，cell GET/POST按完整原生成员授权并验证完整候选投影；无参数view仍placed。真实原生无列状态本批未构造、该分支仅单测；未分配放置写与专门验收仍缺。下方旧placed范围为当时基础行为，不能据此回退新显式完整模式。
 
 > 2026-11-15后续：[统一混合表达式](backend-project-combined-filters.md)已独立默认关闭交付combinedWhere，内建与字段叶可同树任意AND/OR/NOT并保存实时apply；关闭时定义可读/apply明确503。旧条件仍与整树AND，本页下方“混合任意OR尚缺”为此前时点事实，见[新回执](evidence/2026-11-15-project-combined-filters.md)。

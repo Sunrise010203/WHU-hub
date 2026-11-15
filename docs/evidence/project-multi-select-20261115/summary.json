@@ -1,0 +1,108 @@
+{
+  "baseline": "f1899fa",
+  "planCommit": "34e8f0a",
+  "testedSourceCommit": "a5d19df1c31b0c9f9e1752ab762d4eee18630e26",
+  "branch": "codex/b-project-multi-select-20261115",
+  "date": "2026-11-15",
+  "sourceFiles": 708,
+  "sourceUnchanged": true,
+  "historyFiles": 2662,
+  "historyUnchanged": true,
+  "newTests": 37,
+  "specializedAllProjectsAndColumnPermutation": 558,
+  "services": 1962,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "oauth-first",
+      "instance": "1794712374596",
+      "report": "project-multi-select-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": false
+    },
+    {
+      "name": "native-final",
+      "instance": "1794712656236",
+      "report": "project-custom-fields-native",
+      "checks": 3,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794712678690",
+      "report": "project-multi-select-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-membership",
+      "instance": "1794712904642",
+      "report": "project-membership-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-fields",
+      "instance": "1794713025765",
+      "report": "project-custom-fields-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-mixed",
+      "instance": "1794713103096",
+      "report": "project-combined-filters-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-saved",
+      "instance": "1794713180204",
+      "report": "project-saved-views-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    }
+  ],
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 72,
+  "newUi": false,
+  "newScopes": false,
+  "newDatabase": false,
+  "selectOptionsMax": 20,
+  "selectionCardinalityMax": 20,
+  "selectionOrder": "UUID_LEXICOGRAPHIC_CANONICAL_SET",
+  "emptyArrayAndNull": "CLEAR_TO_ABSENT",
+  "predicateOps": [
+    "empty",
+    "eq",
+    "has_any",
+    "has_all"
+  ],
+  "sort": "LEXICOGRAPHIC_NUMERIC_OPTION_RANK_VECTOR_EMPTY_LAST",
+  "fixedResourceGetsFor22MembersIn23RowRepo": 118,
+  "worstCompleteMemberFixedResourceGets": 752,
+  "authorizationExtra": true,
+  "nativeUnassignedFixtureCreated": false,
+  "unassignedPlacementWrite": "NOT_DELIVERED",
+  "wholeUnfilteredAndFinalViewBudgetBytes": 262144,
+  "savedQueryBudgetBytes": 8192,
+  "postcommitFailure": "EXISTING_409_PROJECT_FIELD_WRITE_UNCERTAIN",
+  "nativeCAS": false,
+  "overallDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

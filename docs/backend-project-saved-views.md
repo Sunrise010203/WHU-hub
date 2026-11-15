@@ -1,5 +1,7 @@
 # Projects个人与仓库共享保存视图
 
+> 2026-11-15后续：[多选字段](backend-project-multi-select.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-multi-select.md)。集合eq/has_any/has_all进入custom/mixed定义，存量解析不依赖flag，apply实时核验；关闭multi时定义可读而涉及活动多选的view/apply503。本页下方“多选尚缺/四类型”保留原时点基础契约；必填/默认/公式/迭代及完整UI仍缺。
+
 > 2026-11-15后续：[完整成员模式](backend-project-membership.md)与[回执](evidence/2026-11-15-project-membership.md)。保存定义可持久化includeUnassigned/placement；membership关闭定义仍可读，apply503 PROJECT_MEMBERSHIP_DISABLED，不丢范围。真实原生无列状态本批未构造、该分支仅单测；未分配放置写与专门验收仍缺。下方旧placed范围为当时基础行为，不能据此回退新显式完整模式。
 
 > 2026-11-15后续：[统一混合表达式](backend-project-combined-filters.md)已独立默认关闭交付combinedWhere，内建与字段叶可同树任意AND/OR/NOT并保存实时apply；关闭时定义可读/apply明确503。旧条件仍与整树AND，本页下方“混合任意OR尚缺”为此前时点事实，见[新回执](evidence/2026-11-15-project-combined-filters.md)。
