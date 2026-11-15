@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 必填约束与真实缺失状态（待非作者签收）
+
+- **A：** [契约](backend-project-required.md)；required是门户真实写规则，不是UI星号或原生全局事务。缺失UUID数组与0区分，requiredValidation为筛选前覆盖统计，不是matched计数；placed模式不是完整成员。默认配置不算实际值，清空/遗漏混合写409整笔不生效；其它成员缺失仍可逐卡修复。归档必填无法恢复时可先显式required:false解除；未知409先只读核对，不自动重发。无新UI，工作台4不能代签。
+- **C：** WEB_PROJECTS_REQUIRED_ENABLED默认false依赖fields+membership，活动规则在关flag时view/cell/apply和值写503防降级；schema/保存定义可读。沿原字段SQLite/WAL/备份/scope，无worker/新库/scope/原生产品写。新规则及涉及必填schema写完整前后读取，整链20155原生请求含登录/权限复核，不是单请求预算；118固定GET也只是22成员基础读另授权。并发/限流/延迟/deadline/恢复/容量需独立签收，新JSON属性不保证旧二进制降级。
+- **B：** [回执](evidence/2026-11-15-project-required.md)；规则/值patch/默认初始化真实SQL提交后撤writer均未知409；规则提交后真实加入缺失成员亦未知并保留规则、只读显式缺失，不能宣称全局原子合规。原生全局写联动/可靠自动化、燃尽/其它F域继续，不代签生产或非作者、不将业务差距转交A/C。
+
+> 2026-11-15最新：[Projects必填约束与真实缺失状态](backend-project-required.md)新增1限定能力，累计78子项（非78完整包/全局原生强制/F09/全B）。独立默认关闭依赖fields+membership；七可写类型规则沿字段SQL CAS，启用/恢复完整当前成员门禁，普通patch/默认初始化强制目标全部活动必填，0及合法历史值有效；混合写缺失整笔回滚。原生新增/移回可产生缺失，view/card实时UUID与筛选前覆盖统计、saved apply联通，不读时填值/不存验证结果；归档保留规则且可显式解除后恢复。37专项、2188服务/784 Projects与列、类型构建、冻结真实OAuth7及旧defaults7/formulas6/fields9/multi9/iterations9/recurring6/membership7/saved7和工作台4通过，[回执](evidence/2026-11-15-project-required.md)保留容量fixture origin拒绝及纠正。726源码/2987历史证据原字节保全；无新库/scope/原生产品写/UI。全局原生管理写联动、可靠事件/自动默认初始化/批量、燃尽/自动分配/通用自动化、跨Project规划/依赖/路线图配置、真实无列验收/管理写及其它F域仍缺；非原子/无整体deadline/生产容量承诺，完整前后读取请求预算需C签收。仅本地提交，不push/合main/部署/启用，学校SSO排除，非作者/生产PENDING，全B保持active，下方保留历史时点。
+
 ## 2026-11-15 有类型默认值与显式初始化（待非作者签收）
 
 - **A：** [契约](backend-project-defaults.md)；defaultValue配置和实际卡片值分开，不展示读时fallback冒充实际值。两个新POST严格CAS，默认配置null删除、初始化只补缺失、既有0不可覆盖；GET/原生加入/移回不自动初始化。PR用Issue alias，清空不自动补回，未知409必须先只读核对，不能自动重发。无新UI，工作台4不能代签。

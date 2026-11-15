@@ -1,0 +1,38 @@
+✔ required flag is strict default-off and depends on fields plus complete membership (288.472ms)
+✔ strict required body rejects omission coercion unknown keys query and shadow create/update (32.4547ms)
+✔ required text activates only after all real placed unassigned and PR members have values and refuses clears atomically (245.3368ms)
+✔ required number activates only after all real placed unassigned and PR members have values and refuses clears atomically (201.5446ms)
+✔ required date activates only after all real placed unassigned and PR members have values and refuses clears atomically (193.7744ms)
+✔ required single_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (215.815ms)
+✔ required multi_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (212.4747ms)
+✔ required iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (186.4072ms)
+✔ required recurring_iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (190.1742ms)
+✔ default configuration is not actual data and explicit initialization must satisfy all target requirements without partial writes (79.2957ms)
+✔ uninitialized defaults cannot satisfy a nonempty Project activation and initialized source still drives live formula (179.2914ms)
+✔ native joins are reported before filters without hidden writes and can be repaired card by card while others remain missing (71.7813ms)
+✔ formula required config is always read-only and unknown or archived activation never mutates (97.6156ms)
+✔ archival pauses but retains rule and restore checks current complete members with explicit archived relaxation recovery (78.0415ms)
+✔ required presence accepts historical archived single_select value but new archived assignments still fail (141.5246ms)
+✔ required presence accepts historical archived multi_select value but new archived assignments still fail (143.0678ms)
+✔ required presence accepts historical archived iteration value but new archived assignments still fail (170.6358ms)
+✔ saved queries apply current missing status and zero result cannot hide prefilter validation counters (35.7818ms)
+✔ required writes and values contend on one SQL CAS revision (143.2295ms)
+✔ required postcommit revoke remains unknown not rollback (169.4228ms)
+✔ required postcommit unit remains unknown not rollback (163.0944ms)
+✔ required postcommit logout remains unknown not rollback (155.9085ms)
+✔ values postcommit revoke remains unknown not rollback (180.5376ms)
+✔ values postcommit unit remains unknown not rollback (169.5023ms)
+✔ values postcommit logout remains unknown not rollback (175.1653ms)
+✔ initialize postcommit revoke remains unknown not rollback (180.5041ms)
+✔ initialize postcommit unit remains unknown not rollback (171.8997ms)
+✔ initialize postcommit logout remains unknown not rollback (174.5676ms)
+✔ required activation postcommit native join yields unknown while stored rule and live missing state survive (70.9589ms)
+✔ required rule survives restart and flag off prevents value clear initialize saved apply or required restore bypass (232.7805ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5742.8225

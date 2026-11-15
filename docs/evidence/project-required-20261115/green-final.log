@@ -1,0 +1,45 @@
+✔ required flag is strict default-off and depends on fields plus complete membership (313.188ms)
+✔ strict required body rejects omission coercion unknown keys query and shadow create/update (31.9745ms)
+✔ required text activates only after all real placed unassigned and PR members have values and refuses clears atomically (265.4268ms)
+✔ required number activates only after all real placed unassigned and PR members have values and refuses clears atomically (216.0622ms)
+✔ required date activates only after all real placed unassigned and PR members have values and refuses clears atomically (201.6897ms)
+✔ required single_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (208.6383ms)
+✔ required multi_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (225.4186ms)
+✔ required iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (194.7181ms)
+✔ required recurring_iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (197.5583ms)
+✔ default configuration is not actual data and explicit initialization must satisfy all target requirements without partial writes (85.1342ms)
+✔ uninitialized defaults cannot satisfy a nonempty Project activation and initialized source still drives live formula (178.843ms)
+✔ native joins are reported before filters without hidden writes and can be repaired card by card while others remain missing (78.8412ms)
+✔ formula required config is always read-only and unknown or archived activation never mutates (100.9958ms)
+✔ archival pauses but retains rule and restore checks current complete members with explicit archived relaxation recovery (78.766ms)
+✔ required presence accepts historical archived single_select value but new archived assignments still fail (167.7672ms)
+✔ required presence accepts historical archived multi_select value but new archived assignments still fail (166.5556ms)
+✔ required presence accepts historical archived iteration value but new archived assignments still fail (150.9903ms)
+✔ saved queries apply current missing status and zero result cannot hide prefilter validation counters (40.5247ms)
+✔ required writes and values contend on one SQL CAS revision (150.6886ms)
+✔ required postcommit revoke remains unknown not rollback (172.9705ms)
+✔ required postcommit unit remains unknown not rollback (172.903ms)
+✔ required postcommit logout remains unknown not rollback (179.1002ms)
+✔ values postcommit revoke remains unknown not rollback (192.0243ms)
+✔ values postcommit unit remains unknown not rollback (187.7101ms)
+✔ values postcommit logout remains unknown not rollback (194.838ms)
+✔ initialize postcommit revoke remains unknown not rollback (182.5994ms)
+✔ initialize postcommit unit remains unknown not rollback (188.617ms)
+✔ initialize postcommit logout remains unknown not rollback (185.9343ms)
+✔ required activation postcommit native join yields unknown while stored rule and live missing state survive (62.3498ms)
+✔ required rule survives restart and flag off prevents value clear initialize saved apply or required restore bypass (233.8867ms)
+✔ missing native members do not block rule relaxation default repair or rename and initializer can repair one while others remain missing (74.5835ms)
+✔ late rule revision change rejects even a zero-match read while preserving current explicit values (155.9261ms)
+✔ required config honors current write archive unit CSRF and no-op false preserves legacy response shape (47.9947ms)
+✔ required cannot bypass disabled multi_select gate (50.0767ms)
+✔ required cannot bypass disabled iteration gate (43.6881ms)
+✔ required cannot bypass disabled recurring_iteration gate (37.325ms)
+✔ required activation complete projection growth rejects overbudget candidate and preserves SQL revision and values (1260.6356ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7615.9938

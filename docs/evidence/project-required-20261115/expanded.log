@@ -1,0 +1,56 @@
+✔ required flag is strict default-off and depends on fields plus complete membership (292.5485ms)
+✔ strict required body rejects omission coercion unknown keys query and shadow create/update (30.06ms)
+✔ required text activates only after all real placed unassigned and PR members have values and refuses clears atomically (249.6791ms)
+✔ required number activates only after all real placed unassigned and PR members have values and refuses clears atomically (196.1984ms)
+✔ required date activates only after all real placed unassigned and PR members have values and refuses clears atomically (196.7773ms)
+✔ required single_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (215.7822ms)
+✔ required multi_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (203.4465ms)
+✔ required iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (185.6253ms)
+✔ required recurring_iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (184.6978ms)
+✔ default configuration is not actual data and explicit initialization must satisfy all target requirements without partial writes (75.0988ms)
+✔ uninitialized defaults cannot satisfy a nonempty Project activation and initialized source still drives live formula (179.7277ms)
+✔ native joins are reported before filters without hidden writes and can be repaired card by card while others remain missing (73.054ms)
+✔ formula required config is always read-only and unknown or archived activation never mutates (98.9318ms)
+✔ archival pauses but retains rule and restore checks current complete members with explicit archived relaxation recovery (79.1072ms)
+✔ required presence accepts historical archived single_select value but new archived assignments still fail (146.3855ms)
+✔ required presence accepts historical archived multi_select value but new archived assignments still fail (144.3461ms)
+✔ required presence accepts historical archived iteration value but new archived assignments still fail (163.5013ms)
+✔ saved queries apply current missing status and zero result cannot hide prefilter validation counters (43.2037ms)
+✔ required writes and values contend on one SQL CAS revision (141.7773ms)
+✔ required postcommit revoke remains unknown not rollback (159.7323ms)
+✔ required postcommit unit remains unknown not rollback (161.9235ms)
+✔ required postcommit logout remains unknown not rollback (158.3318ms)
+✔ values postcommit revoke remains unknown not rollback (163.533ms)
+✔ values postcommit unit remains unknown not rollback (169.6031ms)
+✔ values postcommit logout remains unknown not rollback (172.9538ms)
+✔ initialize postcommit revoke remains unknown not rollback (171.3503ms)
+✔ initialize postcommit unit remains unknown not rollback (168.7074ms)
+✔ initialize postcommit logout remains unknown not rollback (166.9097ms)
+✔ required activation postcommit native join yields unknown while stored rule and live missing state survive (61.4048ms)
+✔ required rule survives restart and flag off prevents value clear initialize saved apply or required restore bypass (232.0716ms)
+✔ missing native members do not block rule relaxation default repair or rename and initializer can repair one while others remain missing (70.0413ms)
+✔ late rule revision change rejects even a zero-match read while preserving current explicit values (154.6766ms)
+✔ required config honors current write archive unit CSRF and no-op false preserves legacy response shape (43.2038ms)
+✔ required cannot bypass disabled multi_select gate (48.7019ms)
+✔ required cannot bypass disabled iteration gate (43.105ms)
+✔ required cannot bypass disabled recurring_iteration gate (37.2731ms)
+✖ required activation complete projection growth rejects overbudget candidate and preserves SQL revision and values (48.9275ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 36
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6027.9094
+
+✖ failing tests:
+
+test at server\project-required.test.ts:94:1
+✖ required activation complete projection growth rejects overbudget candidate and preserves SQL revision and values (48.9275ms)
+  Error: Project fields database belongs to another Gitea origin or unsupported schema
+      at new ProjectCustomFields (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-custom-fields.ts:109:167)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:96:157)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

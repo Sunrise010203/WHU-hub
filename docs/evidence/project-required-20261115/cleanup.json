@@ -1,0 +1,23 @@
+{
+  "currentBatchInstances": [
+    "1794725424996",
+    "1794725631920",
+    "1794725829956",
+    "1794726036221",
+    "1794726117784",
+    "1794726331567",
+    "1794726557255",
+    "1794726643017",
+    "1794726733270"
+  ],
+  "currentBatchGiteaClosed": true,
+  "testPorts": [
+    4580,
+    4480,
+    4288
+  ],
+  "testListenersClosed": true,
+  "existingServicesStopped": false,
+  "forcedStops": [],
+  "cleanupMethod": "Each harness finally stopped only its own child; verified all nine exact instance paths and test listener ports absent"
+}

@@ -1,0 +1,613 @@
+✖ required flag is strict default-off and depends on fields plus complete membership (284.8114ms)
+✖ strict required body rejects omission coercion unknown keys query and shadow create/update (20.4858ms)
+✖ required text activates only after all real placed unassigned and PR members have values and refuses clears atomically (19.5258ms)
+✖ required number activates only after all real placed unassigned and PR members have values and refuses clears atomically (20.815ms)
+✖ required date activates only after all real placed unassigned and PR members have values and refuses clears atomically (19.6727ms)
+✖ required single_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (22.7355ms)
+✖ required multi_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (15.1297ms)
+✖ required iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (22.083ms)
+✖ required recurring_iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (16.3238ms)
+✖ default configuration is not actual data and explicit initialization must satisfy all target requirements without partial writes (30.1692ms)
+✖ uninitialized defaults cannot satisfy a nonempty Project activation and initialized source still drives live formula (48.6481ms)
+✖ native joins are reported before filters without hidden writes and can be repaired card by card while others remain missing (13.7459ms)
+✖ formula required config is always read-only and unknown or archived activation never mutates (33.7021ms)
+✖ archival pauses but retains rule and restore checks current complete members with explicit archived relaxation recovery (13.5482ms)
+✖ required presence accepts historical archived single_select value but new archived assignments still fail (133.6657ms)
+✖ required presence accepts historical archived multi_select value but new archived assignments still fail (136.9166ms)
+✖ required presence accepts historical archived iteration value but new archived assignments still fail (137.408ms)
+✖ saved queries apply current missing status and zero result cannot hide prefilter validation counters (13.6899ms)
+✖ required writes and values contend on one SQL CAS revision (146.6569ms)
+✖ required postcommit revoke remains unknown not rollback (141.8931ms)
+✖ required postcommit unit remains unknown not rollback (147.9217ms)
+✖ required postcommit logout remains unknown not rollback (138.1731ms)
+✖ values postcommit revoke remains unknown not rollback (124.9745ms)
+✖ values postcommit unit remains unknown not rollback (133.8731ms)
+✖ values postcommit logout remains unknown not rollback (126.1977ms)
+✖ initialize postcommit revoke remains unknown not rollback (129.6338ms)
+✖ initialize postcommit unit remains unknown not rollback (129.9598ms)
+✖ initialize postcommit logout remains unknown not rollback (117.7292ms)
+✖ required activation postcommit native join yields unknown while stored rule and live missing state survive (25.2814ms)
+✖ required rule survives restart and flag off prevents value clear initialize saved apply or required restore bypass (133.6214ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 0
+ℹ fail 30
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3455.472
+
+✖ failing tests:
+
+test at server\project-required.test.ts:23:1
+✖ required flag is strict default-off and depends on fields plus complete membership (284.8114ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/d8a99a04-2452-463d-a753-899e7afc35cf/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 503
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:24:87)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:27:1
+✖ strict required body rejects omission coercion unknown keys query and shadow create/update (20.4858ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:29:265)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:32:388
+✖ required text activates only after all real placed unassigned and PR members have values and refuses clears atomically (19.5258ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/f9aca892-1f72-41fb-b555-1615aa77a9e1/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:34:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:32:388
+✖ required number activates only after all real placed unassigned and PR members have values and refuses clears atomically (20.815ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/b5184135-0f90-4f0c-a7a5-483b7e23ce60/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:34:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:32:388
+✖ required date activates only after all real placed unassigned and PR members have values and refuses clears atomically (19.6727ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/c622e031-ad32-4efe-b858-f8bc571da7d7/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:34:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:32:388
+✖ required single_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (22.7355ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/11e78b2a-c9e3-49f2-92da-bb27fa49fe5c/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:34:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:32:388
+✖ required multi_select activates only after all real placed unassigned and PR members have values and refuses clears atomically (15.1297ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/266ff978-763e-485d-ac4a-8c5f2a9a63f2/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:34:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:32:388
+✖ required iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (22.083ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/d18bd1ce-acb1-4b73-b08d-075751f91c64/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:34:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:32:388
+✖ required recurring_iteration activates only after all real placed unassigned and PR members have values and refuses clears atomically (16.3238ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/9be0d313-9d87-401d-81d7-b4f566a89437/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:34:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:38:1
+✖ default configuration is not actual data and explicit initialization must satisfy all target requirements without partial writes (30.1692ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/808e2120-cab7-4658-acf5-864fc6b3ea9a/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:40:101)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:43:1
+✖ uninitialized defaults cannot satisfy a nonempty Project activation and initialized source still drives live formula (48.6481ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/528fd6d6-3b62-42fb-9acb-3b5f4c9bfc83/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:44:159)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:46:1
+✖ native joins are reported before filters without hidden writes and can be repaired card by card while others remain missing (13.7459ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/451d1c81-b190-4d32-90ce-67c177b98a48/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:47:147)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:51:1
+✖ formula required config is always read-only and unknown or archived activation never mutates (33.7021ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/fd65fcba-74c9-4daa-81a6-f6c46a4897ac/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 400
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:52:117)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:55:1
+✖ archival pauses but retains rule and restore checks current complete members with explicit archived relaxation recovery (13.5482ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/356db703-ae8c-4744-9b18-afa5af356576/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:56:78)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:59:64
+✖ required presence accepts historical archived single_select value but new archived assignments still fail (133.6657ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/aa2b9fe3-0a82-48ce-ad76-7800e1c879cb/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:60:494)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:59:64
+✖ required presence accepts historical archived multi_select value but new archived assignments still fail (136.9166ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/2314a03d-32f8-4717-9831-0e7086364c95/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:60:494)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:59:64
+✖ required presence accepts historical archived iteration value but new archived assignments still fail (137.408ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/9c75b8a7-36d6-4dba-bf02-60ab030c44f4/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:60:494)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:62:1
+✖ saved queries apply current missing status and zero result cannot hide prefilter validation counters (13.6899ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/138b7c82-0e34-498b-a8d0-8d6967c79b97/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:63:78)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:65:1
+✖ required writes and values contend on one SQL CAS revision (146.6569ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   404
+  -   409
+    ]
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:66:276)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 404 ],
+    expected: [ 200, 409 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ required postcommit revoke remains unknown not rollback (141.8931ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/a17051c9-dfc8-4b69-86e8-fc3ecf3e4e95/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:71:30)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ required postcommit unit remains unknown not rollback (147.9217ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/7a4ab176-d68a-4e8b-bd28-0938615e60e3/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:71:30)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ required postcommit logout remains unknown not rollback (138.1731ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/1da745e4-e538-4bb7-8f0e-fe9a853b1c1f/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:71:30)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ values postcommit revoke remains unknown not rollback (124.9745ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/71f58cb7-f770-411e-a955-1259f5eebe2d/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:69:245)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ values postcommit unit remains unknown not rollback (133.8731ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/46190ee3-11f0-417b-b993-0835c7feae44/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:69:245)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ values postcommit logout remains unknown not rollback (126.1977ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/77c5c684-00a3-4baa-9449-72c8dc47f9fe/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:69:245)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ initialize postcommit revoke remains unknown not rollback (129.6338ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/219f41d6-326d-47e3-aced-935f8d40bbcc/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:69:245)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ initialize postcommit unit remains unknown not rollback (129.9598ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/473cd00f-cfbb-4a47-8632-0451a1d94c2f/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:69:245)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:68:121
+✖ initialize postcommit logout remains unknown not rollback (117.7292ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/c7e732f1-c43d-436a-b1d7-738ffcd9c5b2/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:69:245)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:73:1
+✖ required activation postcommit native join yields unknown while stored rule and live missing state survive (25.2814ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/c7236c19-7025-485a-9014-995da41daafe/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:74:530)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-required.test.ts:76:1
+✖ required rule survives restart and flag off prevents value clear initialize saved apply or required restore bypass (133.6214ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/projects/4/custom-fields/7a05b3fc-1300-4b31-80ae-483077bbb252/required not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at rule (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:16:163)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-required.test.ts:77:274)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
