@@ -1,0 +1,99 @@
+{
+  "baseline": "4917ee9",
+  "planCommit": "5e0ffe1",
+  "testedSourceCommit": "acb5ce1fac92efac1a34acf1b69a69e9066b536a",
+  "branch": "codex/b-project-roadmap-20261115",
+  "sourceFiles": 715,
+  "sourceUnchanged": true,
+  "historyFiles": 2771,
+  "historyRawBytesUnchanged": true,
+  "date": "2026-11-15",
+  "newTests": 37,
+  "services": 2043,
+  "allProjectsAndColumns": 639,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "supplementalValidCsrfPostStatus": 404,
+  "realOAuthRuns": [
+    {
+      "name": "oauth-final",
+      "report": "project-roadmap-portal",
+      "instance": "1794716661068",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-iterations",
+      "report": "project-iterations-portal",
+      "instance": "1794716771960",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794716976735",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794717072602",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-mixed",
+      "report": "project-combined-filters-portal",
+      "instance": "1794717215726",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794717283926",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-multi",
+      "report": "project-multi-select-portal",
+      "instance": "1794717318744",
+      "checks": 9,
+      "completed": true
+    }
+  ],
+  "failedOAuthRunsPreserved": 2,
+  "firstFailureSessionHeadersRedacted": true,
+  "newCapabilities": 1,
+  "capabilityCount": 74,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "completeMemberFixedResourceGets": 118,
+  "worstCompleteMemberFixedResourceGets": 752,
+  "authorizationExtra": true,
+  "roadmapCombinedBudgetBytes": 262144,
+  "windowMaxDays": 366,
+  "scales": [
+    "day",
+    "week",
+    "month"
+  ],
+  "dateSemantics": "UTC_START_INCLUSIVE_END_EXCLUSIVE",
+  "actualNativeUnplacedStateAcceptance": false,
+  "noOverallDeadline": true,
+  "noAtomicReadOrRevoke": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "automaticRecurrence": "NOT_DELIVERED",
+  "burndown": "NOT_DELIVERED",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

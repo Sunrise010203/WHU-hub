@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 路线图（待非作者签收）
+
+- **A：** [契约](backend-project-roadmap.md)；直接用view取任务元数据、timeline.bars绘图，未排期/窗口外不能丢任务；起止均UTC且end排除，日周月桶/裁剪/当前归档期明确展示。无新UI，旧工作台不能代签路线图。
+- **C：** WEB_PROJECTS_ROADMAP_ENABLED默认false依赖fields及membership，无新库/scope/原生写。完整未筛及最终总JSON256KiB、窗口最多366天、100成员，118实测/752最坏固定资源GET另授权，无整体deadline/生产容量承诺。首次并发服务测试下字段赋值触发30秒客户端超时，根因未独立证明；串行验收通过不代替容量签收。沿字段库私有路径/同恢复点DB-WAL备份及原scope隔离。
+- **B：** [回执](evidence/2026-11-15-project-roadmap.md)；真实日期/迭代实时路线图、负向守卫和旧链通过；跨Project统一规划/依赖/保存配置、燃尽/循环/自动化等继续，不转给A/C代完成、不代签生产。
+
+> 2026-11-15最新：[Projects真实日期/迭代路线图](backend-project-roadmap.md)新增1限定业务能力，累计74子项（非74完整包/完整F09/全B）。默认关闭依赖fields及membership，完整成员、两日期字段或迭代归属、明确UTC左闭右开窗口、日周月刻度及裁剪条带，未排期/窗口外明确分类；完整未筛日期/组合JSON预算先验，继承筛选排序、原生授权及字段revision终检，无缓存/原生写/新库/scope/UI。37新专项、2043服务/639 Projects与列专项、类型构建、冻结真实OAuth7及旧iteration9/membership7/fields9/mixed7/saved7/multi9和旧工作台4通过，[回执](evidence/2026-11-15-project-roadmap.md)保留超时及PR/Issue ID oracle失败。715源码/2771历史证据逐字保全；完整22成员仍118固定GET另授权，无整体deadline/原子读取/生产容量签收。跨Project统一路线图/依赖关键路径/路线图配置保存、自动循环/燃尽/自动化、必填/默认/公式、真实无列状态验收/管理写及其它F域仍缺。仅本地提交，不push/合main/部署/启用；学校SSO排除，非作者/生产PENDING，全B保持active，下方保留历史时点。
+
 ## 2026-11-15 迭代日程（待非作者签收）
 
 - **A：** [契约](backend-project-iterations.md)；真实日历及卡片归属控件未实现，需说明UTC结束日排除、固定日期查询、历史归档和改期影响保存结果，处理409未知/503，安全纯文本展示。

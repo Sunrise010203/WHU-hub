@@ -1,5 +1,7 @@
 # Projects类型化自定义字段、卡片值和实时视图
 
+> 2026-11-15后续：[真实日期/迭代路线图](backend-project-roadmap.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-roadmap.md)。沿完整原生成员、当前schema/值及revision与授权终检；筛选前验证完整时间区间及路线图预算，改期/归档/移出移回实时反映，无额外固定GET或原生写。下方“路线图尚缺”保留历史时点，跨Project统一规划/依赖/保存配置、新UI/生产和自动循环/燃尽仍未完成。
+
 > 2026-11-15后续：[迭代日程与卡片归属](backend-project-iterations.md)独立默认关闭交付，见[回执](evidence/2026-11-15-project-iterations.md)。iteration为独立日程结构及稳定UUID归属，不是单选换名；明确UTC日期谓词进入custom/mixed及保存定义，改期实时影响结果。关闭flag定义可读但活动迭代使view/cell/apply503；SQL CAS/预算与旧类型不变。下方“迭代尚缺”是原时点记录，自动循环/燃尽/路线图、必填/默认/公式和新UI仍未完成。
 
 > 2026-11-15后续：[多选字段](backend-project-multi-select.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-multi-select.md)。新增multi_select及真实UUID集合、同选项生命周期/SQL CAS/候选预算，旧四类型不变。本页下方“多选尚缺/四类型”保留原时点基础契约；必填/默认/公式/迭代及完整UI仍缺。
