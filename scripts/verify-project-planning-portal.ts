@@ -13,8 +13,8 @@ import { projectFilterRefs } from './verify-project-board-filter-gate';
 
 export async function verifyProjectPlanningPortal(adapter:GiteaAdapter,service:GiteaCollaboration,owner:Identity,member:Identity,passwords:Map<string,string>,work:string){
  const origin=adapter.config.portalOrigin,api=origin+'/api/portal/v1',route=api+'/projects/planning/preview',checks:string[]=[],errors:string[]=[],nativeRequests:any[]=[],evidence:Record<string,any>={};
- let completed=false,phase='startup',triggerPath='',triggerAt=1,triggerCount=0,trigger:undefined|(()=>Promise<void>);
- const observed:typeof fetch=async(url,init)=>{const u=new URL(String(url)),method=init?.method||'GET',r=await fetch(url,init);if(u.pathname.startsWith('/api/v1/'))nativeRequests.push({path:u.pathname,query:u.search,method,status:r.status});if(u.pathname===triggerPath&&++triggerCount>=triggerAt&&trigger){const run=trigger;trigger=undefined;await run();}return r;};
+ let completed=false,phase='startup',triggerPath='',triggerAt=1,triggerCount=0,trigger:undefined|(()=>Promise<void>), captureBlocks='', capturedBlocks:any[]=[];
+ const observed:typeof fetch=async(url,init)=>{const u=new URL(String(url)),method=init?.method||'GET',r=await fetch(url,init);if(u.pathname.startsWith('/api/v1/'))nativeRequests.push({path:u.pathname,query:u.search,method,status:r.status});if(u.pathname===captureBlocks)capturedBlocks.push({status:r.status,ids:(await r.clone().json()).map((x:any)=>x.id)});if(u.pathname===triggerPath&&++triggerCount>=triggerAt&&trigger){const run=trigger;trigger=undefined;await run();}return r;};
  const {data:oauth}=await adapter.request<any>('/api/v1/user/applications/oauth2',owner,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Project dependency planning acceptance',confidential_client:true,redirect_uris:[origin+'/auth/callback']})});
  const dbFile=path.join(work,'portfolio-fields.sqlite');
  const open=(enabled=true)=>createApp({env:{MODE:'gitea',NODE_ENV:'test',PORTAL_ORIGIN:origin,GITEA_URL:adapter.config.giteaUrl,GITEA_CLIENT_ID:oauth.client_id,GITEA_CLIENT_SECRET:oauth.client_secret,WEB_PROJECTS_READ_ENABLED:'true',WEB_PROJECTS_VIEW_ENABLED:'true',WEB_PROJECTS_VIEW_LOGIC_ENABLED:'true',WEB_PROJECTS_CUSTOM_FIELDS_ENABLED:'true',WEB_PROJECTS_COMBINED_FILTERS_ENABLED:'true',WEB_PROJECTS_MEMBERSHIP_ENABLED:'true',WEB_PROJECTS_ITERATIONS_ENABLED:'true',WEB_PROJECTS_MULTI_SELECT_ENABLED:'true',WEB_PROJECTS_RECURRING_ENABLED:'true',WEB_PROJECTS_FORMULAS_ENABLED:'true',WEB_PROJECTS_DEFAULTS_ENABLED:'true',WEB_PROJECTS_REQUIRED_ENABLED:'true',WEB_PROJECTS_ROADMAP_ENABLED:'true',WEB_PROJECTS_PORTFOLIO_ENABLED:'true',WEB_PROJECTS_PLANNING_ENABLED:String(enabled),PROJECT_FIELDS_DB_PATH:dbFile,SECURITY_DB_PATH:path.join(work,'portfolio-security.sqlite'),CAMPUS_DB_PATH:path.join(work,'portfolio-campus.sqlite'),AGENT_ENABLED:'false'},fetch:observed});
@@ -74,7 +74,14 @@ export async function verifyProjectPlanningPortal(adapter:GiteaAdapter,service:G
    arm(nativeOtherPath,count,async()=>{await removeCross();});assert.equal((await chart(targets,409)).error.code,'PROJECT_PLANNING_CHANGED');assert.equal(trigger,undefined);await addCross();evidence.actualFinalSqlProof=true;evidence.actualFinalEarlierMembership=true;evidence.actualThirdRoundEdgeChange=true;
   });
   await step('final graph target authorization rejects real earlier repo revocation and disabled PR unit before replaying a graph',async()=>{
-   arm(nativeOtherPath,3,async()=>{await service.setMember(owner,f.repo,member.user.login,null);});await chart(targets,404);assert.equal(trigger,undefined);await service.setMember(owner,f.repo,member.user.login,'read');
+   // Gitea removes unreadable source Issues from the still-readable target's blocks list.
+   // The third round sees a missing reverse edge before its fresh source authorization.
+   captureBlocks=otherRoot+'/issues/'+otherIssue.number+'/blocks';capturedBlocks=[];
+   arm(nativeOtherPath,3,async()=>{await service.setMember(owner,f.repo,member.user.login,null);});
+   const denied=await chart(targets,409);assert.deepEqual(Object.keys(denied),['error']);assert.equal(denied.error.code,'PROJECT_PLANNING_CHANGED');assert.equal(trigger,undefined);
+   assert.ok(capturedBlocks.some(x=>x.ids.includes(issue.id)));assert.deepEqual(capturedBlocks.at(-1),{status:200,ids:[]});captureBlocks='';
+   const noAccess=await chart(targets,404);assert.deepEqual(Object.keys(noAccess),['error']);evidence.revokedReverseProjection=capturedBlocks;evidence.revokedInFlightStatus=409;evidence.revokedNextRequestStatus=404;
+   await service.setMember(owner,f.repo,member.user.login,'read');
    arm(nativeOtherPath,3,async()=>{await f.send('','PATCH',{has_pull_requests:false});});await chart(targets,422);assert.equal(trigger,undefined);await f.send('','PATCH',{has_pull_requests:true});evidence.actualFinalRevoke=true;evidence.actualFinalUnit=true;
   });
   await step('strict CSRF Origin logout independent flag-off and restart preserve actual fields refs and original portfolio without new native product writes or scopes',async()=>{
