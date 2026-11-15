@@ -11,3 +11,5 @@ export interface ProjectCustomState extends ProjectFieldSchema { cards: Record<s
 export type ProjectFieldExpression = { all: ProjectFieldExpression[] } | { any: ProjectFieldExpression[] } | { not: ProjectFieldExpression } | { fieldId: string; op: 'empty' } | { fieldId: string; op: 'eq' | 'contains' | 'gt' | 'gte' | 'lt' | 'lte' | 'has_any' | 'has_all' | 'active_on' | 'starts_before' | 'starts_on_or_after'; value: ProjectFieldValue };
 export interface ProjectFieldSort { fieldId: string; direction: 'asc' | 'desc' }
 export interface ProjectFieldCardResult { requiredMissing?: string[]; revision: number; card: { id: number; number: number; kind: 'issue' | 'pull' }; values: Record<string, ProjectFieldValue> }
+
+export interface ProjectFieldBatchResult { revision: number; cards: Array<Omit<ProjectFieldCardResult, 'revision'>>; atomic: 'local-field-document'; nonAtomic: true }

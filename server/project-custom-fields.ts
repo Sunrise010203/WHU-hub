@@ -180,13 +180,18 @@ export class ProjectCustomFields {
     }, validate);
   }
   private uniqueOptions(options?: ProjectFieldOption[]) { if (options && (new Set(options.map(o => o.id)).size !== options.length || new Set(options.map(o => o.name.toLowerCase())).size !== options.length)) throw projectFieldInvalid(); }
+  private applyValues(state: ProjectCustomState, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>) {
+    const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
+    const values = { ...old?.values };
+    for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (field.type === 'formula') throw projectFormulaReadOnly(); if (value === null || field.type === 'multi_select' && Array.isArray(value) && !value.length) delete values[id]; else values[id] = projectFieldValue(field, value, true); }
+    projectRequiredValues(state.fields, values);
+    state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
+  }
   values(scope: Scope, revision: number, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>, validate?: (state: ProjectCustomState) => void) {
-    return this.mutate(scope, revision, state => {
-      const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
-      const values = { ...old?.values };
-      for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (field.type === 'formula') throw projectFormulaReadOnly(); if (value === null || field.type === 'multi_select' && Array.isArray(value) && !value.length) delete values[id]; else values[id] = projectFieldValue(field, value, true); }
-      projectRequiredValues(state.fields, values);
-      state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
-    }, validate);
+    return this.mutate(scope, revision, state => this.applyValues(state, card, patch), validate);
+  }
+  valuesBatch(scope: Scope, revision: number, changes: Array<{ card: Omit<ProjectFieldCard, 'values'>; values: Record<string, unknown> }>, validate?: (state: ProjectCustomState) => void) {
+    if (!changes.length || changes.length > 20 || new Set(changes.map(c => c.card.id)).size !== changes.length || new Set(changes.map(c => c.card.number)).size !== changes.length) throw projectFieldInvalid();
+    return this.mutate(scope, revision, state => { for (const change of changes) this.applyValues(state, change.card, change.values); }, validate);
   }
 }

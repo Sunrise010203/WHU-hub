@@ -1,3 +1,5 @@
+import { projectFieldBatchBody } from './project-field-batch';
+import type { ProjectFieldBatchResult } from '../shared/project-custom-fields';
 import { projectRequiredDisabled, projectRequiredGuard, projectRequiredMembers } from './project-required';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { mkdirSync } from 'node:fs';
@@ -18,6 +20,8 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
   const enabled = metadataFlag(options.env, 'WEB_PROJECTS_CUSTOM_FIELDS_ENABLED');
   const combined = metadataFlag(options.env, 'WEB_PROJECTS_COMBINED_FILTERS_ENABLED');
   const membership = metadataFlag(options.env, 'WEB_PROJECTS_MEMBERSHIP_ENABLED');
+  const bulk = metadataFlag(options.env, 'WEB_PROJECTS_BULK_FIELDS_ENABLED');
+  if (bulk && (!enabled || !membership)) throw Error('WEB_PROJECTS_BULK_FIELDS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true and WEB_PROJECTS_MEMBERSHIP_ENABLED=true');
   const multiSelect = metadataFlag(options.env, 'WEB_PROJECTS_MULTI_SELECT_ENABLED');
   const iterations = metadataFlag(options.env, 'WEB_PROJECTS_ITERATIONS_ENABLED');
   const recurring = metadataFlag(options.env, 'WEB_PROJECTS_RECURRING_ENABLED');
@@ -40,18 +44,20 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
     store = new ProjectCustomFields(file, adapter.config.giteaUrl); app.addHook('onClose', async () => store?.close());
   }
   const reader = store ? projectCustomView(store, combined, membership, multiSelect, iterations, recurring, formulas, required) : undefined;
-  for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values', 'periods', 'default', 'initialize-defaults', 'required'] as const) {
+  for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values', 'periods', 'default', 'initialize-defaults', 'required', 'bulk-values'] as const) {
     const write = !['schema', 'card', 'periods'].includes(action), cell = action === 'card' || action === 'values' || action === 'initialize-defaults', field = ['update', 'archive', 'restore', 'periods', 'default', 'required'].includes(action);
-    app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' + (action === 'initialize-defaults' ? '/initialize-defaults' : '') : field ? '/:fieldId/' + action : ''), bodyLimit: 32 * 1024, handler: async request => {
+    app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' + (action === 'initialize-defaults' ? '/initialize-defaults' : '') : field ? '/:fieldId/' + action : action === 'bulk-values' ? '/bulk-values' : ''), bodyLimit: 32 * 1024, handler: async request => {
       const identity = await options.current(request);
       if (!enabled) throw new PortalError(503, 'PROJECT_CUSTOM_FIELDS_DISABLED', '当前环境未开放Projects自定义字段。');
       if (!(adapter instanceof GiteaAdapter) || !store || !reader) throw new PortalError(422, 'UNSUPPORTED_PROJECT', '演示环境不模拟Projects自定义字段。');
+      if (action === 'bulk-values' && !bulk) throw new PortalError(503, 'PROJECT_BULK_FIELDS_DISABLED', '当前环境未开放Projects字段批量修改。');
       if (action === 'required' && !required) throw projectRequiredDisabled();
       if ((action === 'default' || action === 'initialize-defaults') && !defaults) throw projectDefaultsDisabled();
       if (action === 'periods' && !recurring) throw projectRecurringDisabled();
       const calendar = action === 'periods' ? projectRecurringQuery(request.query) : undefined;
       if (!calendar) metadataInput(request.query, []); if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw new PortalError(400, 'INVALID_PROJECT_FIELD', '字段读取不接受正文。');
-      const input = write ? projectFieldBody(request.body, action as 'create' | 'update' | 'archive' | 'restore' | 'values' | 'default' | 'initialize-defaults' | 'required') : undefined;
+      const batch = action === 'bulk-values' ? projectFieldBatchBody(request.body) : undefined;
+      const input = write && !batch ? projectFieldBody(request.body, action as 'create' | 'update' | 'archive' | 'restore' | 'values' | 'default' | 'initialize-defaults' | 'required') : undefined;
       if (!multiSelect && action === 'create' && (input as { type?: unknown }).type === 'multi_select') throw projectMultiSelectDisabled();
       if (!iterations && action === 'create' && (input as { type?: unknown }).type === 'iteration') throw projectIterationsDisabled();
       if (!recurring && action === 'create' && (input as { type?: unknown }).type === 'recurring_iteration') throw projectRecurringDisabled();
@@ -70,19 +76,24 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
       const scope = await projectFieldScope(c, projectId), check = async () => { await c.refresh(); parseRepositoryProject(await readProjectsJson(c, '/projects/' + projectId), c, projectId); await c.refresh(); };
       let committed = false;
       try {
-        if (cell) {
+        if (cell || batch) {
           projectMultiSelectGuard(store.get(scope), multiSelect);
           projectIterationsGuard(store.get(scope), iterations);
           projectRecurringGuard(store.get(scope), recurring);
           projectFormulasGuard(store.get(scope), formulas); projectRequiredGuard(store.get(scope), required);
-          const before = await (write ? projectView : reader)(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), card = before.cards.find(row => row.number === number); if (!card) throw missing();
+          const before = await (write ? projectView : reader)(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), selected = (batch?.changes ?? [{ number: number! }]).map(change => { const card = before.cards.find(row => row.number === change.number); if (!card) throw missing(); return card; }), card = selected[0];
           if (!write) return { revision: before.customFields!.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: card.customValues!, ...(card.requiredMissing === undefined ? {} : { requiredMissing: card.requiredMissing }) };
           const validate = (state: ReturnType<ProjectCustomFields['get']>) => { projectMultiSelectGuard(state, multiSelect); projectIterationsGuard(state, iterations); projectRecurringGuard(state, recurring); projectFormulasGuard(state, formulas); projectRequiredGuard(state, required); const candidate = structuredClone(before); attachProjectFields(candidate, state); projectViewBudget(candidate); };
           const target = { id: card.id, number: card.number, kind: card.kind };
-          const next = action === 'initialize-defaults' ? store.initializeDefaults(scope, input!.revision, target, validate) : store.values(scope, input!.revision, target, input!.values!, validate); committed = true;
-          options.audit('projects.custom-field.' + (action === 'initialize-defaults' ? action : 'values'), repoId, identity.user.id, JSON.stringify({ projectId, number, revision: next.revision, ...(action === 'initialize-defaults' ? {} : { fieldIds: Object.keys(input!.values!) }) }));
+          const next = batch ? store.valuesBatch(scope, batch.revision, selected.map((card, i) => ({ card: { id: card.id, number: card.number, kind: card.kind }, values: batch.changes[i].values })), validate) : action === 'initialize-defaults' ? store.initializeDefaults(scope, input!.revision, target, validate) : store.values(scope, input!.revision, target, input!.values!, validate); committed = true;
+          if (batch) options.audit('projects.custom-field.bulk-values', repoId, identity.user.id, JSON.stringify({ projectId, revision: next.revision, changes: batch.changes.map(change => ({ number: change.number, fieldIds: Object.keys(change.values) })) }));
+          else options.audit('projects.custom-field.' + (action === 'initialize-defaults' ? action : 'values'), repoId, identity.user.id, JSON.stringify({ projectId, number, revision: next.revision, ...(action === 'initialize-defaults' ? {} : { fieldIds: Object.keys(input!.values!) }) }));
           const after = await reader(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), current = after.cards.find(row => row.id === card.id && row.number === card.number && row.kind === card.kind);
           if (!current || after.customFields!.revision !== next.revision) throw projectFieldChanged();
+          if (batch) {
+            const cards = selected.map(card => { const current = after.cards.find(row => row.id === card.id && row.number === card.number && row.kind === card.kind); if (!current) throw projectFieldChanged(); return { card: { id: current.id, number: current.number, kind: current.kind }, values: current.customValues!, ...(current.requiredMissing === undefined ? {} : { requiredMissing: current.requiredMissing }) }; });
+            return { revision: next.revision, cards, atomic: 'local-field-document', nonAtomic: true } satisfies ProjectFieldBatchResult;
+          }
           return { revision: next.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: current.customValues!, ...(current.requiredMissing === undefined ? {} : { requiredMissing: current.requiredMissing }) };
         }
         await check();
