@@ -32,7 +32,7 @@ export function projectPortfolioInput(raw: unknown, env: NodeJS.ProcessEnv) {
   return targets;
 }
 
-export async function projectPortfolio(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess, completion?: { authorize(): Promise<void>; assertCurrent(): void }): Promise<ProjectPortfolio> {
+export async function projectPortfolio(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess, completion?: { observe?(full: ProjectPortfolio['groups'], filtered: ProjectPortfolio['groups']): Promise<void>; authorize(): Promise<void>; assertCurrent(): void }): Promise<ProjectPortfolio> {
   const identity = await current(), bound = projectsActor(identity);
   const checkActor = async () => { if (projectsActor(identity) !== bound || projectsActor(await current()) !== bound || projectsActor(identity) !== bound) throw session(); };
   const authority: MetadataAccess = async id => {
@@ -67,7 +67,7 @@ export async function projectPortfolio(adapter: GiteaAdapter, targets: ReturnTyp
       if (!full || !proof) throw changed();
       proofs.push(proof); groups.push({ repository, projectId: target.projectId, roadmap: projectRoadmap(view, target.options) });
     }
-    budget(groups); return { groups, full: hash(fullGroups), proofs };
+    budget(groups); await completion?.observe?.(fullGroups, groups); return { groups, full: hash(fullGroups), proofs };
   };
   const before = await observe(), after = await observe();
   if (before.full !== after.full || hash(before.groups) !== hash(after.groups)) throw changed();

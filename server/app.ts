@@ -1,6 +1,7 @@
 import { projectCustomFieldRoutes } from './project-custom-field-routes';
 import { projectRoadmapRoutes } from './project-roadmap-routes';
 import { projectPortfolioRoutes } from './project-portfolio-routes';
+import { projectPlanningRoutes } from './project-planning-routes';
 import { projectSavedViewRoutes } from './project-saved-view-routes';
 import { projectSavedRoadmapRoutes } from './project-saved-roadmap-routes';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
@@ -357,6 +358,7 @@ export async function createApp(options: AppOptions = {}) {
   projectsReadRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
   projectRoadmapRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
   projectPortfolioRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
+  projectPlanningRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
   projectSavedViewRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectSavedRoadmapRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess,
