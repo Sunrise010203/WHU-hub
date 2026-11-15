@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 跨项目原生依赖与计划关键路径（待非作者签收）
+
+- **A：** [契约](backend-project-planning.md)。图不受展示过滤裁剪，matched只是出现标志。边为前置→后续；同Issue去重工期但保留各Project计划，缺失/冲突/边界/周期时图仍完整、分析unavailable，不画假关键路径。ready为UTC整日finish-to-start零lag的当前计划网络，planned start为release下限；含等待的network duration不等于任一链工期之和。返回所有关键边，不是实际完工预测/自动排程。新UI/非作者签收仍缺。
+- **C：** 新WEB_PROJECTS_PLANNING_ENABLED默认false依赖portfolio；原四scope，无新库/关系缓存/原生产品写。原生隐藏关系可200返回id0占位，不能跳过后假称完整；不在显式已选仓库范围422。200节点/1000边/每方向100/完整包装256KiB只是拒绝边界。三轮关系与每轮末端点重读加原完整视图及授权开销，本批真实整链34384次原生请求含登录、全部GET，非单请求预算；无整体deadline/生产并发容量签收，需独立限流/恢复/运行验收。最终SQL证明不等于原生关系CAS/原子撤权。
+- **范围：** 80→81只计一个限定能力，不拆图/CPM/API计数。递归全闭包、资源日历/资源平衡、可靠依赖写/自动排程、其它Projects与F域/全B仍缺。学校SSO排除，仅本地提交不push/main/部署/启用。[回执](evidence/2026-11-15-project-planning.md)。
+
+
 ## 2026-11-15 保存统一路线图配置（待非作者签收）
 
 - **A：** [契约](backend-project-saved-roadmaps.md)。anchor个人/共享及目标read是不同权限；失权列表不是空列表，失败不可回放旧条件。update是完整新定义修复，archive仅回执，restore需所有旧目标。固定窗口不滚动，不按同名字段猜测；apply实时非原子，409未知须只读核对、不盲重试。无新UI，50专项与真实OAuth8不替代独立验收。

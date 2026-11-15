@@ -1,0 +1,391 @@
+✖ planning default off and strict dependency leave existing portfolio independent (4478.0639ms)
+✖ real native cross-repo dependencies and PR alias produce current complete graph and critical path (229.58ms)
+✖ zero match retains full dependency graph and critical tasks instead of inducing a misleading filtered subgraph (160.9812ms)
+✖ same Issue across Projects is unique work but all occurrences and matching plans remain explicit (349.0743ms)
+✖ missing plan and genuine cycles return explicit diagnostics without hiding edges (238.453ms)
+✖ direct endpoint outside Projects but inside explicitly authorized repo is visible boundary, not invented duration or recursive closure (194.1822ms)
+✖ unknown repository relation is rejected without following native URL or replaying a private partial graph (253.7966ms)
+✖ strict native relationship reads reject redacted (197.4616ms)
+✖ strict native relationship reads reject repo-name (130.1755ms)
+✖ strict native relationship reads reject wrong-detail (140.5597ms)
+✖ strict native relationship reads reject reverse (174.1202ms)
+✖ strict native relationship reads reject duplicate (180.4324ms)
+✖ strict native relationship reads reject repeated-page (204.8738ms)
+✖ strict native relationship reads reject oversized-page (223.3054ms)
+✔ all selected repositories authorize before any first-project members or relation list (219.3271ms)
+✖ two complete native graph rounds catch changes in earlier edges during later repo reads even with zero matches (247.4271ms)
+✖ final third native relation observation rejects changes after the second complete graph (224.191ms)
+✖ final relation reads cannot return earlier SQL field revisions after changing a different repo value (209.8119ms)
+✔ late third-round source revocation and unit changes reject instead of returning completed graph (207.7854ms)
+✖ plan analysis uses full iteration and recurring schedules outside the visual window (411.8176ms)
+✖ strict request shape session CSRF Origin query and HTTP size are enforced without accepting client-authored edges (241.8264ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 2
+ℹ fail 19
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10040.9907
+
+✖ failing tests:
+
+test at server\project-planning.test.ts:16:1
+✖ planning default off and strict dependency leave existing portfolio independent (4478.0639ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 503
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:16:165)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:17:1
+✖ real native cross-repo dependencies and PR alias produce current complete graph and critical path (229.58ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:17:214)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:18:1
+✖ zero match retains full dependency graph and critical tasks instead of inducing a misleading filtered subgraph (160.9812ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:18:157)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:19:1
+✖ same Issue across Projects is unique work but all occurrences and matching plans remain explicit (349.0743ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:19:372)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:20:1
+✖ missing plan and genuine cycles return explicit diagnostics without hiding edges (238.453ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:20:238)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:21:1
+✖ direct endpoint outside Projects but inside explicitly authorized repo is visible boundary, not invented duration or recursive closure (194.1822ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:21:228)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:22:1
+✖ unknown repository relation is rejected without following native URL or replaying a private partial graph (253.7966ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 422
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:22:346)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:23:123
+✖ strict native relationship reads reject redacted (197.4616ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:23:1004)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:23:123
+✖ strict native relationship reads reject repo-name (130.1755ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:23:1004)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:23:123
+✖ strict native relationship reads reject wrong-detail (140.5597ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:23:1004)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:23:123
+✖ strict native relationship reads reject reverse (174.1202ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:23:1004)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:23:123
+✖ strict native relationship reads reject duplicate (180.4324ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:23:1004)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:23:123
+✖ strict native relationship reads reject repeated-page (204.8738ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 502
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:23:1004)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:23:123
+✖ strict native relationship reads reject oversized-page (223.3054ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 413
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:23:1004)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:25:1
+✖ two complete native graph rounds catch changes in earlier edges during later repo reads even with zero matches (247.4271ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:25:310)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:26:1
+✖ final third native relation observation rejects changes after the second complete graph (224.191ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:26:287)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:27:1
+✖ final relation reads cannot return earlier SQL field revisions after changing a different repo value (209.8119ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:27:342)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:29:1
+✖ plan analysis uses full iteration and recurring schedules outside the visual window (411.8176ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/projects/planning/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:13:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:29:376)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-planning.test.ts:30:1
+✖ strict request shape session CSRF Origin query and HTTP size are enforced without accepting client-authored edges (241.8264ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:30:446)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

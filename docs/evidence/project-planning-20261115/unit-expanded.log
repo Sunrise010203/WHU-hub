@@ -1,0 +1,93 @@
+✔ empty complete network has no fabricated dates or path (2.0955ms)
+✔ single native work item has true full duration independent of display window (2.9388ms)
+✔ serial prerequisites shift successor earliest times instead of treating planned overlap as feasible (0.446ms)
+✔ fork join forward and backward passes distinguish genuine noncritical float (0.3333ms)
+✔ all tied critical branches and edges are returned without exponential path enumeration (0.3466ms)
+✔ planned starts are explicit release constraints, gaps are not invented dependency work (0.1945ms)
+✔ disconnected components share one finish horizon and shorter component has positive float (0.1438ms)
+✔ same Issue in two Projects with identical schedules is one work item and keeps one duration (0.2936ms)
+✔ conflicting duplicate schedules block analysis instead of silently choosing shorter or first plan (0.2469ms)
+✔ one missing duplicate plan cannot be hidden by the other complete occurrence (0.1927ms)
+✔ missing schedule and boundary are explicit and no fake critical task list is returned (0.1442ms)
+✔ self edge is diagnosed as a real cycle, never quietly deleted (0.1639ms)
+✔ cycle diagnostics identify SCC members rather than incorrectly labeling blocked downstream nodes cyclic (0.1265ms)
+✔ separate cyclic components and self cycles are deterministic (0.1437ms)
+✔ closed issues and PR aliases retain planned durations, closed state is not an invented actual finish (0.1188ms)
+✔ unmatched work remains in full graph and can be critical (0.0822ms)
+✔ leap day arithmetic is UTC and does not use local DST or inclusive-end durations (0.0883ms)
+✔ upper calendar overflow yields unavailable instead of invalid JSON dates or wrapped years (0.1276ms)
+✔ early Gregorian years remain correct rather than Date.UTC treating 1 as 1901 (0.0943ms)
+✔ ordering is deterministic across native page order and definition target order (0.1478ms)
+✔ invalid internal graph rejects duplicate-node (0.4333ms)
+✔ invalid internal graph rejects dangling-edge (0.0727ms)
+✔ invalid internal graph rejects duplicate-edge (0.0436ms)
+✔ invalid internal graph rejects invalid-date (0.0495ms)
+✔ invalid internal graph rejects zero-duration (0.0412ms)
+✔ invalid internal graph rejects backwards (0.0369ms)
+✔ final native graph dispatch actor mutation cannot replace bound identity (2448.2408ms)
+✔ final native graph dispatch token mutation cannot replace bound identity (408.8032ms)
+✔ final native graph dispatch grant mutation cannot replace bound identity (288.5244ms)
+✔ final native graph refreshed actor mutation cannot replace bound identity (417.5086ms)
+✔ final native graph refreshed token mutation cannot replace bound identity (413.9971ms)
+✔ final native graph refreshed grant mutation cannot replace bound identity (364.5826ms)
+✔ planning default off and strict dependency leave existing portfolio independent (2449.459ms)
+✔ real native cross-repo dependencies and PR alias produce current complete graph and critical path (433.1087ms)
+✔ zero match retains full dependency graph and critical tasks instead of inducing a misleading filtered subgraph (279.9988ms)
+✔ same Issue across Projects is unique work but all occurrences and matching plans remain explicit (853.0067ms)
+✔ missing plan and genuine cycles return explicit diagnostics without hiding edges (421.333ms)
+✔ direct endpoint outside Projects but inside explicitly authorized repo is visible boundary, not invented duration or recursive closure (429.8873ms)
+✔ unknown repository relation is rejected without following native URL or replaying a private partial graph (396.2384ms)
+✔ strict native relationship reads reject redacted (257.8855ms)
+✔ strict native relationship reads reject repo-name (344.3657ms)
+✔ strict native relationship reads reject wrong-detail (429.8419ms)
+✔ strict native relationship reads reject reverse (333.8673ms)
+✔ strict native relationship reads reject duplicate (272.9249ms)
+✔ strict native relationship reads reject repeated-page (297.4755ms)
+✔ strict native relationship reads reject oversized-page (255.9277ms)
+✔ all selected repositories authorize before any first-project members or relation list (171.1673ms)
+✔ two complete native graph rounds catch changes in earlier edges during later repo reads even with zero matches (334.0968ms)
+✔ final third native relation observation rejects changes after the second complete graph (445.3639ms)
+✔ final relation reads cannot return earlier SQL field revisions after changing a different repo value (379.1762ms)
+✔ late third-round source revocation and unit changes reject instead of returning completed graph (376.4861ms)
+✔ plan analysis uses full iteration and recurring schedules outside the visual window (428.5784ms)
+✔ strict request shape session CSRF Origin query and HTTP size are enforced without accepting client-authored edges (208.9031ms)
+✔ each direct relation direction permits 100 with real empty page and rejects 101 without truncation (724.8586ms)
+✔ combined selected and direct-boundary graph permits 200 unique nodes but rejects 201 (1171.6473ms)
+✔ 1000 directed edges are complete and 1001 cannot be hidden by zero matches (3092.511ms)
+✔ complete planning wrapper budget rejects even when standalone portfolio fits and selected view is empty (619.2125ms)
+✔ final native graph phase rejects actual actor change (341.1746ms)
+✔ final native graph phase rejects actual logout change (303.4852ms)
+✔ final native graph phase rejects actual issue change (356.8793ms)
+✔ final native graph phase rejects actual pull change (391.5262ms)
+✔ final native graph phase rejects actual project change (434.2792ms)
+✔ final native graph phase rejects actual title change (349.2193ms)
+✖ final native graph phase rejects actual member change (375.0858ms)
+ℹ tests 64
+ℹ suites 0
+ℹ pass 63
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25871.4041
+
+✖ failing tests:
+
+test at server\project-planning.test.ts:28:91
+✖ final native graph phase rejects actual member change (375.0858ms)
+  AssertionError [ERR_ASSERTION]: {"portfolio":{"windowStart":"2028-02-27","windowEnd":"2028-03-05","scale":"week","groups":[{"repository":{"id":10,"owner":"owner","name":"target"},"projectId":4,"roadmap":{"view":{"project":{"id":4,"title":"Planning","description":"Board","state":"open"},"columns":[{"id":5,"title":"Column 5","color":"","default":true,"sorting":0},{"id":6,"title":"Column 6","color":"","default":false,"sorting":1},{"id":7,"title":"Column 7","color":"","default":false,"sorting":2}],"cards":[{"id":21,"number":21,"ti
+  
+  200 !== 409
+  
+      at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test-fixture.ts:9:148)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-planning.test.ts:28:762)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

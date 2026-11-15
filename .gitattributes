@@ -221,3 +221,8 @@
 /docs/evidence/project-saved-roadmaps-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/project-saved-roadmaps-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
 /docs/evidence/project-saved-roadmaps-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-planning-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-planning-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-planning-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/project-planning-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol

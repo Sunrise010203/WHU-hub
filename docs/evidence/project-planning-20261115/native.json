@@ -1,0 +1,68 @@
+{
+  "completed": true,
+  "checks": [
+    "cross private-repository dependencies reverse direction and explicit empty page observed by real reader",
+    "actual PR relationship support statuses and Issue alias identities recorded without assuming schema support",
+    "target and source revoke behavior observed independently; endpoint authorization cannot be inferred from list",
+    "same Issue multiple Projects and native archived disabled-unit behavior observed with refs unchanged"
+  ],
+  "observations": {
+    "crossRepository": {
+      "dependency": [
+        {
+          "id": 23,
+          "number": 1,
+          "kind": "issue",
+          "repository": {
+            "id": 2,
+            "name": "planning-private-target",
+            "owner": "sandbox-alice",
+            "full_name": "sandbox-alice/planning-private-target"
+          }
+        }
+      ],
+      "blocks": [
+        {
+          "id": 1,
+          "number": 1,
+          "kind": "issue",
+          "repository": {
+            "id": 1,
+            "name": "projects-native",
+            "owner": "sandbox-alice",
+            "full_name": "sandbox-alice/projects-native"
+          }
+        }
+      ],
+      "readActor": true
+    },
+    "issueDependsOnPullStatus": 201,
+    "pullDependsOnIssueStatus": 201,
+    "pullAlias": {
+      "issueId": 22,
+      "pullId": 1,
+      "number": 22
+    },
+    "pagedIds": [
+      22,
+      23
+    ],
+    "revokedTarget": {
+      "listStatus": 200,
+      "returnedIds": [
+        22,
+        0
+      ],
+      "targetStatus": 404
+    },
+    "revokedSourceStatus": 404,
+    "issueDisabledListStatus": 404,
+    "pullDisabledListStatus": 404,
+    "archivedListStatus": 200,
+    "sameIssueTwoProjects": true,
+    "refsPreserved": true
+  },
+  "scope": "NATIVE_ONLY",
+  "productionEnabled": false,
+  "mockedResponses": false
+}

@@ -1,0 +1,165 @@
+{
+  "date": "2026-11-15",
+  "baseline": "34d0202",
+  "planCommit": "f784c22",
+  "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca",
+  "branch": "codex/b-project-planning-20261115",
+  "sourceFiles": 749,
+  "sourceUnchanged": true,
+  "historyFiles": 3176,
+  "historyRawBytesUnchanged": true,
+  "newTests": 64,
+  "relatedTests": 183,
+  "services": 2356,
+  "allProjectsAndColumns": 952,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "realRuns": [
+    {
+      "name": "native-initial",
+      "report": "project-planning-native",
+      "instance": "1794732920324",
+      "checks": 4,
+      "completed": true,
+      "testedSourceCommit": null
+    },
+    {
+      "name": "native-frozen-initial",
+      "report": "project-planning-native",
+      "instance": "1794740628284",
+      "checks": 4,
+      "completed": true,
+      "testedSourceCommit": "177a1ba3fae5ebbf395ac30e146a879566fa65c4"
+    },
+    {
+      "name": "native",
+      "report": "project-planning-native",
+      "instance": "1794741822097",
+      "checks": 4,
+      "completed": true,
+      "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+    },
+    {
+      "name": "oauth",
+      "report": "project-planning-portal",
+      "instance": "1794741855379",
+      "checks": 8,
+      "completed": true,
+      "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+    },
+    {
+      "name": "legacy-portfolio",
+      "report": "project-portfolio-portal",
+      "instance": "1794742054174",
+      "checks": 6,
+      "completed": true,
+      "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+    },
+    {
+      "name": "legacy-saved-roadmaps",
+      "report": "project-saved-roadmaps-portal",
+      "instance": "1794742231796",
+      "checks": 8,
+      "completed": true,
+      "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+    },
+    {
+      "name": "legacy-roadmap",
+      "report": "project-roadmap-portal",
+      "instance": "1794742360815",
+      "checks": 7,
+      "completed": true,
+      "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794742502004",
+      "checks": 9,
+      "completed": true,
+      "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+    },
+    {
+      "name": "legacy-issue-governance",
+      "report": "issue-governance-portal",
+      "instance": "1794742575823",
+      "checks": 6,
+      "completed": true,
+      "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+    }
+  ],
+  "failedRuns": [
+    {
+      "name": "oauth-failed",
+      "report": "project-planning-portal",
+      "instance": "1794740651147",
+      "completed": false,
+      "checks": 6,
+      "reason": "Expected404 but got409 before final source authorization; instrumented retry proves unreadable source disappears from target blocks, triggering reverse-edge consistency rejection. Six prior groups passed; no outer success report.",
+      "testedSourceCommit": "177a1ba3fae5ebbf395ac30e146a879566fa65c4"
+    }
+  ],
+  "priorSourceCommit": "177a1ba3fae5ebbf395ac30e146a879566fa65c4",
+  "newCapabilities": 1,
+  "capabilityCount": 81,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "maxMemberRelationships": 100,
+  "maxGraphNodes": 200,
+  "maxDirectedEdges": 1000,
+  "maxRelationsPerDirection": 100,
+  "maxCompleteEnvelopeBytes": 262144,
+  "globalNativeAtomicity": false,
+  "nativeAbaOrFinalObservationWindowSolved": false,
+  "synchronousFinalLocalSqlRevisionProofs": true,
+  "noOverallDeadline": true,
+  "graphScope": "selected-project-members-and-direct-relations",
+  "recursiveClosure": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "newOAuthObservedNativeRequests": 34384,
+  "revocationRejection": {
+    "inFlightStatus": 409,
+    "subsequentRequestStatus": 404,
+    "reverseProjection": [
+      {
+        "status": 200,
+        "ids": [
+          1
+        ]
+      },
+      {
+        "status": 200,
+        "ids": []
+      },
+      {
+        "status": 200,
+        "ids": [
+          1
+        ]
+      },
+      {
+        "status": 200,
+        "ids": []
+      },
+      {
+        "status": 200,
+        "ids": []
+      }
+    ],
+    "graphReturned": false
+  },
+  "findings": [
+    "Analysis first red: missing module causes1file failure; then26analysis passed. HTTP initially21tests:19fail2pass because missing route accidentally satisfies two404-only expectations, not authorization proof; first implemented combined47/47green.",
+    "Expanded64:63pass1fail. Actual third-round earlier membership removal incorrectly returned200 due to cached endpoint details. Product fixed with fresh endpoint and membership verification at every round end, before synchronous field revision proofs. Final64green and183related green.",
+    "First OAuth run stopped after6groups: expected404, actual409. Subsequent instrumented native blocks projection proves reverse edge disappears before source refresh. Exact409 error-only plus next independent request404 error-only verified; no product authorization guard weakened.",
+    "Native read after target revoke returns200 with id0 placeholder while target endpoint404. Product never drops malformed redacted relationships or trusts list as authorization."
+  ]
+}

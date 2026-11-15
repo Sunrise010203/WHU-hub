@@ -1,0 +1,28 @@
+PASS Project planning OAuth: real read actor sees cross-repo and PR dependencies with duplicate Project plans explicitly conflicting rather than silently collapsed
+PASS Project planning OAuth: consistent date recurring and manual schedules produce actual seven-day critical chain with true UTC durations and no stored graph results
+PASS Project planning OAuth: zero matches keep full graph and real live dependency or missing schedule changes alter analysis instead of returning old critical path
+PASS Project planning OAuth: actual outside-Project boundary self-cycle and unselected or redacted private repository dependencies never fabricate a closed network
+PASS Project planning OAuth: later repository native relation reads cannot conceal earlier edge changes even when all display filters match nothing
+PASS Project planning OAuth: final third graph observation rechecks earlier membership and SQL proofs after real native relation reads
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":{"code":"PROJECT_PLANNING_CHANGED","message":"完整项目依赖或规划已变化，请重新读取。"}}
+
+409 !== 404
+
+    at chart (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-planning-portal.ts:40:202)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-planning-portal.ts:77:100)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-planning-portal.ts:22:66)
+    at async verifyProjectPlanningPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-planning-portal.ts:76:3)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:256:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 409,
+  expected: 404,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0
