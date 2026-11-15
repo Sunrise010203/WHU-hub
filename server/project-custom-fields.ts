@@ -6,6 +6,7 @@ import { metadataInput } from './issue-metadata';
 import { parseProjectFormula, projectFormulaGraph, projectFormulaReadOnly } from './project-formulas';
 
 export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
+export const projectDefaultsDisabled = () => new PortalError(503, 'PROJECT_DEFAULTS_DISABLED', '当前环境未开放Projects默认值配置或显式初始化。');
 export const projectFieldChanged = () => new PortalError(409, 'PROJECT_FIELDS_CHANGED', '自定义字段或值版本已变化，请重新读取。');
 export const projectFieldLimit = () => new PortalError(413, 'PROJECT_FIELD_LIMIT', '自定义字段或值超过完整读取/存储上限，不会截断。');
 export const projectMultiSelectDisabled = () => new PortalError(503, 'PROJECT_MULTI_SELECT_DISABLED', '当前环境未开放Projects多选字段，不会忽略已有多选数据或查询。');
@@ -68,10 +69,11 @@ export function projectFieldValue(field: ProjectCustomField, raw: unknown, assig
   for (const id of ids) { const option = field.options!.find(o => o.id === id); if (!option || assignment && option.archived) throw projectFieldInvalid(); }
   return field.type === 'multi_select' ? ids : ids[0];
 }
-export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values') {
-  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations', 'recurrence', 'formula'] : action === 'update' ? ['revision', 'name', 'options', 'iterations', 'formula'] : action === 'values' ? ['revision', 'values'] : ['revision'];
+export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values' | 'default' | 'initialize-defaults') {
+  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations', 'recurrence', 'formula'] : action === 'update' ? ['revision', 'name', 'options', 'iterations', 'formula'] : action === 'values' ? ['revision', 'values'] : action === 'default' ? ['revision', 'defaultValue'] : ['revision'];
   const body = metadataInput(raw, keys), revision = projectFieldRevision(body.revision);
-  if (action === 'archive' || action === 'restore') return { revision };
+  if (action === 'archive' || action === 'restore' || action === 'initialize-defaults') return { revision };
+  if (action === 'default') { if (!Object.hasOwn(body, 'defaultValue')) throw projectFieldInvalid(); return { revision, defaultValue: body.defaultValue }; }
   if (action === 'values') {
     const values = metadataInput(body.values, Object.keys(body.values && typeof body.values === 'object' ? body.values : {})), entries = Object.entries(values);
     if (!entries.length || entries.length > 20) throw projectFieldInvalid();
@@ -112,7 +114,9 @@ export class ProjectCustomFields {
   private mutate(scope: Scope, revision: number, change: (state: ProjectCustomState) => void, validate?: (state: ProjectCustomState) => void) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged(); change(state); projectFormulaGraph(state.fields); state.revision++; validate?.(state);
+      const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged(); change(state); projectFormulaGraph(state.fields);
+      for (const field of state.fields) if (!field.archived && field.defaultValue !== undefined) projectFieldValue(field, field.defaultValue, true);
+      state.revision++; validate?.(state);
       if (state.fields.length > 20 || Object.keys(state.cards).length > 1000) throw projectFieldLimit();
       const raw = JSON.stringify(state); if (Buffer.byteLength(raw) > 4 * 1024 * 1024) throw projectFieldLimit();
       if (revision === 0) this.db.prepare('INSERT INTO project_field_documents VALUES(?,?,?,?)').run(scope.key, scope.projectId, state.revision, raw);
@@ -148,6 +152,21 @@ export class ProjectCustomFields {
         validateIterations(periods); old!.iterations = periods;
       }
       old!.name = input.name;
+    }, validate);
+  }
+  default(scope: Scope, id: string, revision: number, value: unknown, validate: (state: ProjectCustomState) => void) {
+    return this.mutate(scope, revision, state => {
+      const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged();
+      if (field.type === 'formula') throw projectFormulaReadOnly();
+      if (value === null) delete field.defaultValue; else field.defaultValue = projectFieldValue(field, value, true);
+    }, validate);
+  }
+  initializeDefaults(scope: Scope, revision: number, card: Omit<ProjectFieldCard, 'values'>, validate: (state: ProjectCustomState) => void) {
+    return this.mutate(scope, revision, state => {
+      const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
+      const values = { ...old?.values };
+      for (const field of state.fields) if (!field.archived && field.defaultValue !== undefined && values[field.id] === undefined) values[field.id] = projectFieldValue(field, field.defaultValue, true);
+      state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
     }, validate);
   }
   private uniqueOptions(options?: ProjectFieldOption[]) { if (options && (new Set(options.map(o => o.id)).size !== options.length || new Set(options.map(o => o.name.toLowerCase())).size !== options.length)) throw projectFieldInvalid(); }

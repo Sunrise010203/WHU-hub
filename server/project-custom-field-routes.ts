@@ -6,7 +6,7 @@ import { GiteaAdapter } from './gitea';
 import { missing, PortalError, type Identity } from './domain';
 import { MetadataContext, metadataFlag, metadataId, metadataInput, type MetadataAccess, type MetadataAudit } from './issue-metadata';
 import { parseRepositoryProject, projectsActor, readProjectsJson } from './projects-read';
-import { ProjectCustomFields, projectFieldBody, projectFieldChanged, projectFieldId, projectMultiSelectDisabled, projectMultiSelectGuard, projectIterationsDisabled, projectIterationsGuard, projectRecurringDisabled, projectRecurringGuard } from './project-custom-fields';
+import { ProjectCustomFields, projectFieldBody, projectDefaultsDisabled, projectFieldChanged, projectFieldId, projectMultiSelectDisabled, projectMultiSelectGuard, projectIterationsDisabled, projectIterationsGuard, projectRecurringDisabled, projectRecurringGuard } from './project-custom-fields';
 import { projectRecurringCalendar, projectRecurringQuery } from './project-recurring';
 import { projectFormulasDisabled, projectFormulasGuard } from './project-formulas';
 import { projectCustomView, projectFieldScope } from './project-custom-view';
@@ -20,6 +20,8 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
   const multiSelect = metadataFlag(options.env, 'WEB_PROJECTS_MULTI_SELECT_ENABLED');
   const iterations = metadataFlag(options.env, 'WEB_PROJECTS_ITERATIONS_ENABLED');
   const recurring = metadataFlag(options.env, 'WEB_PROJECTS_RECURRING_ENABLED');
+  const defaults = metadataFlag(options.env, 'WEB_PROJECTS_DEFAULTS_ENABLED');
+  if (defaults && (!enabled || !membership)) throw Error('WEB_PROJECTS_DEFAULTS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true and WEB_PROJECTS_MEMBERSHIP_ENABLED=true');
   const formulas = metadataFlag(options.env, 'WEB_PROJECTS_FORMULAS_ENABLED');
   if (formulas && (!enabled || !membership)) throw Error('WEB_PROJECTS_FORMULAS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true and WEB_PROJECTS_MEMBERSHIP_ENABLED=true');
   if (recurring && !enabled) throw Error('WEB_PROJECTS_RECURRING_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
@@ -35,16 +37,17 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
     store = new ProjectCustomFields(file, adapter.config.giteaUrl); app.addHook('onClose', async () => store?.close());
   }
   const reader = store ? projectCustomView(store, combined, membership, multiSelect, iterations, recurring, formulas) : undefined;
-  for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values', 'periods'] as const) {
-    const write = !['schema', 'card', 'periods'].includes(action), cell = action === 'card' || action === 'values', field = ['update', 'archive', 'restore', 'periods'].includes(action);
-    app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' : field ? '/:fieldId/' + action : ''), bodyLimit: 32 * 1024, handler: async request => {
+  for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values', 'periods', 'default', 'initialize-defaults'] as const) {
+    const write = !['schema', 'card', 'periods'].includes(action), cell = action === 'card' || action === 'values' || action === 'initialize-defaults', field = ['update', 'archive', 'restore', 'periods', 'default'].includes(action);
+    app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' + (action === 'initialize-defaults' ? '/initialize-defaults' : '') : field ? '/:fieldId/' + action : ''), bodyLimit: 32 * 1024, handler: async request => {
       const identity = await options.current(request);
       if (!enabled) throw new PortalError(503, 'PROJECT_CUSTOM_FIELDS_DISABLED', '当前环境未开放Projects自定义字段。');
       if (!(adapter instanceof GiteaAdapter) || !store || !reader) throw new PortalError(422, 'UNSUPPORTED_PROJECT', '演示环境不模拟Projects自定义字段。');
+      if ((action === 'default' || action === 'initialize-defaults') && !defaults) throw projectDefaultsDisabled();
       if (action === 'periods' && !recurring) throw projectRecurringDisabled();
       const calendar = action === 'periods' ? projectRecurringQuery(request.query) : undefined;
       if (!calendar) metadataInput(request.query, []); if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw new PortalError(400, 'INVALID_PROJECT_FIELD', '字段读取不接受正文。');
-      const input = write ? projectFieldBody(request.body, action as 'create' | 'update' | 'archive' | 'restore' | 'values') : undefined;
+      const input = write ? projectFieldBody(request.body, action as 'create' | 'update' | 'archive' | 'restore' | 'values' | 'default' | 'initialize-defaults') : undefined;
       if (!multiSelect && action === 'create' && (input as { type?: unknown }).type === 'multi_select') throw projectMultiSelectDisabled();
       if (!iterations && action === 'create' && (input as { type?: unknown }).type === 'iteration') throw projectIterationsDisabled();
       if (!recurring && action === 'create' && (input as { type?: unknown }).type === 'recurring_iteration') throw projectRecurringDisabled();
@@ -70,8 +73,10 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
           projectFormulasGuard(store.get(scope), formulas);
           const before = await (write ? projectView : reader)(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), card = before.cards.find(row => row.number === number); if (!card) throw missing();
           if (!write) return { revision: before.customFields!.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: card.customValues! };
-          const next = store.values(scope, input!.revision, { id: card.id, number: card.number, kind: card.kind }, input!.values!, state => { projectMultiSelectGuard(state, multiSelect); projectIterationsGuard(state, iterations); projectRecurringGuard(state, recurring); projectFormulasGuard(state, formulas); const candidate = structuredClone(before); attachProjectFields(candidate, state); projectViewBudget(candidate); }); committed = true;
-          options.audit('projects.custom-field.values', repoId, identity.user.id, JSON.stringify({ projectId, number, revision: next.revision, fieldIds: Object.keys(input!.values!) }));
+          const validate = (state: ReturnType<ProjectCustomFields['get']>) => { projectMultiSelectGuard(state, multiSelect); projectIterationsGuard(state, iterations); projectRecurringGuard(state, recurring); projectFormulasGuard(state, formulas); const candidate = structuredClone(before); attachProjectFields(candidate, state); projectViewBudget(candidate); };
+          const target = { id: card.id, number: card.number, kind: card.kind };
+          const next = action === 'initialize-defaults' ? store.initializeDefaults(scope, input!.revision, target, validate) : store.values(scope, input!.revision, target, input!.values!, validate); committed = true;
+          options.audit('projects.custom-field.' + (action === 'initialize-defaults' ? action : 'values'), repoId, identity.user.id, JSON.stringify({ projectId, number, revision: next.revision, ...(action === 'initialize-defaults' ? {} : { fieldIds: Object.keys(input!.values!) }) }));
           const after = await reader(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), current = after.cards.find(row => row.id === card.id && row.number === card.number && row.kind === card.kind);
           if (!current || after.customFields!.revision !== next.revision) throw projectFieldChanged();
           return { revision: next.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: current.customValues! };
@@ -84,15 +89,17 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
           const result = { revision: snapshot.revision, fieldId, ...projectRecurringCalendar(target, calendar) };
           await check(); if (store.revision(scope) !== snapshot.revision) throw projectFieldChanged(); return result;
         }
-        if (!multiSelect && (action === 'update' || action === 'restore') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'multi_select')) throw projectMultiSelectDisabled();
-        if (!iterations && (action === 'update' || action === 'restore') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'iteration')) throw projectIterationsDisabled();
-        if (!recurring && (action === 'update' || action === 'restore') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'recurring_iteration')) throw projectRecurringDisabled();
-        if (!formulas && (action === 'update' || action === 'restore') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'formula')) throw projectFormulasDisabled();
+        if (!multiSelect && (action === 'update' || action === 'restore' || action === 'default') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'multi_select')) throw projectMultiSelectDisabled();
+        if (!iterations && (action === 'update' || action === 'restore' || action === 'default') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'iteration')) throw projectIterationsDisabled();
+        if (!recurring && (action === 'update' || action === 'restore' || action === 'default') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'recurring_iteration')) throw projectRecurringDisabled();
+        if (!formulas && (action === 'update' || action === 'restore' || action === 'default') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'formula')) throw projectFormulasDisabled();
         const formulaWrite = formulas && write && ((input as { type?: unknown }).type === 'formula' || store.get(scope).fields.some(f => f.type === 'formula' && (!f.archived || f.id === fieldId)));
-        const full = formulaWrite ? await projectView(c, projectId, { ...projectViewQuery({}), includeUnassigned: true }) : undefined;
-        const next = write ? store.field(scope, fieldId, action as 'create' | 'update' | 'archive' | 'restore', input, full ? state => { projectMultiSelectGuard(state, multiSelect); projectIterationsGuard(state, iterations); projectRecurringGuard(state, recurring); const candidate = structuredClone(full); attachProjectFields(candidate, state); projectViewBudget(candidate); } : undefined) : store.get(scope); committed = write;
+        const fullWrite = formulaWrite || action === 'default';
+        const full = fullWrite ? await projectView(c, projectId, { ...projectViewQuery({}), includeUnassigned: true }) : undefined;
+        const validate = full ? (state: ReturnType<ProjectCustomFields['get']>) => { projectMultiSelectGuard(state, multiSelect); projectIterationsGuard(state, iterations); projectRecurringGuard(state, recurring); projectFormulasGuard(state, formulas); const candidate = structuredClone(full); attachProjectFields(candidate, state); projectViewBudget(candidate); } : undefined;
+        const next = action === 'default' ? store.default(scope, fieldId!, input!.revision, input!.defaultValue, validate!) : write ? store.field(scope, fieldId, action as 'create' | 'update' | 'archive' | 'restore', input, validate) : store.get(scope); committed = write;
         if (write) options.audit('projects.custom-field.' + action, repoId, identity.user.id, JSON.stringify({ projectId, fieldId: fieldId ?? next.fields.at(-1)?.id, revision: next.revision }));
-        if (formulaWrite) await reader(c, projectId, { ...projectViewQuery({}), includeUnassigned: true });
+        if (fullWrite) await reader(c, projectId, { ...projectViewQuery({}), includeUnassigned: true });
         await check(); if (store.revision(scope) !== next.revision) throw projectFieldChanged(); return { revision: next.revision, fields: next.fields };
       } catch (error) { if (committed) throw new PortalError(409, 'PROJECT_FIELD_WRITE_UNCERTAIN', '自定义字段操作可能已经生效，请先只读核对版本和目标，不要盲目重试。'); throw error; }
     } });
