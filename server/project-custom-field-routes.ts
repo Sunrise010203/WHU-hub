@@ -6,7 +6,7 @@ import { GiteaAdapter } from './gitea';
 import { missing, PortalError, type Identity } from './domain';
 import { MetadataContext, metadataFlag, metadataId, metadataInput, type MetadataAccess, type MetadataAudit } from './issue-metadata';
 import { parseRepositoryProject, projectsActor, readProjectsJson } from './projects-read';
-import { ProjectCustomFields, projectFieldBody, projectFieldChanged, projectFieldId } from './project-custom-fields';
+import { ProjectCustomFields, projectFieldBody, projectFieldChanged, projectFieldId, projectMultiSelectDisabled, projectMultiSelectGuard } from './project-custom-fields';
 import { projectCustomView, projectFieldScope } from './project-custom-view';
 import { projectView, projectViewBudget, projectViewQuery } from './project-view';
 import { attachProjectFields } from './project-field-projection';
@@ -15,6 +15,8 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
   const enabled = metadataFlag(options.env, 'WEB_PROJECTS_CUSTOM_FIELDS_ENABLED');
   const combined = metadataFlag(options.env, 'WEB_PROJECTS_COMBINED_FILTERS_ENABLED');
   const membership = metadataFlag(options.env, 'WEB_PROJECTS_MEMBERSHIP_ENABLED');
+  const multiSelect = metadataFlag(options.env, 'WEB_PROJECTS_MULTI_SELECT_ENABLED');
+  if (multiSelect && !enabled) throw Error('WEB_PROJECTS_MULTI_SELECT_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
   if (combined && !enabled) throw Error('WEB_PROJECTS_COMBINED_FILTERS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
   if (enabled && ['WEB_PROJECTS_VIEW_LOGIC_ENABLED', 'WEB_PROJECTS_VIEW_ENABLED', 'WEB_PROJECTS_READ_ENABLED'].some(key => options.env[key] !== 'true')) throw Error('WEB_PROJECTS_CUSTOM_FIELDS_ENABLED requires WEB_PROJECTS_VIEW_LOGIC_ENABLED=true and VIEW/READ=true');
   let store: ProjectCustomFields | undefined;
@@ -24,7 +26,7 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
     if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
     store = new ProjectCustomFields(file, adapter.config.giteaUrl); app.addHook('onClose', async () => store?.close());
   }
-  const reader = store ? projectCustomView(store, combined, membership) : undefined;
+  const reader = store ? projectCustomView(store, combined, membership, multiSelect) : undefined;
   for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values'] as const) {
     const write = !['schema', 'card'].includes(action), cell = action === 'card' || action === 'values', field = ['update', 'archive', 'restore'].includes(action);
     app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' : field ? '/:fieldId/' + action : ''), bodyLimit: 32 * 1024, handler: async request => {
@@ -33,6 +35,7 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
       if (!(adapter instanceof GiteaAdapter) || !store || !reader) throw new PortalError(422, 'UNSUPPORTED_PROJECT', '演示环境不模拟Projects自定义字段。');
       metadataInput(request.query, []); if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw new PortalError(400, 'INVALID_PROJECT_FIELD', '字段读取不接受正文。');
       const input = write ? projectFieldBody(request.body, action as 'create' | 'update' | 'archive' | 'restore' | 'values') : undefined;
+      if (!multiSelect && action === 'create' && (input as { type?: unknown }).type === 'multi_select') throw projectMultiSelectDisabled();
       const p = request.params as { id: string; projectId: string; fieldId?: string; number?: string }, repoId = metadataId(p.id), projectId = metadataId(p.projectId), fieldId = field ? projectFieldId(p.fieldId) : undefined, number = cell ? metadataId(p.number) : undefined, bound = projectsActor(identity);
       const c = await MetadataContext.open(adapter, repoId, async () => {
         if (projectsActor(identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。');
@@ -48,15 +51,17 @@ export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAda
       let committed = false;
       try {
         if (cell) {
+          projectMultiSelectGuard(store.get(scope), multiSelect);
           const before = await (write ? projectView : reader)(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), card = before.cards.find(row => row.number === number); if (!card) throw missing();
           if (!write) return { revision: before.customFields!.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: card.customValues! };
-          const next = store.values(scope, input!.revision, { id: card.id, number: card.number, kind: card.kind }, input!.values!, state => { const candidate = structuredClone(before); attachProjectFields(candidate, state); projectViewBudget(candidate); }); committed = true;
+          const next = store.values(scope, input!.revision, { id: card.id, number: card.number, kind: card.kind }, input!.values!, state => { projectMultiSelectGuard(state, multiSelect); const candidate = structuredClone(before); attachProjectFields(candidate, state); projectViewBudget(candidate); }); committed = true;
           options.audit('projects.custom-field.values', repoId, identity.user.id, JSON.stringify({ projectId, number, revision: next.revision, fieldIds: Object.keys(input!.values!) }));
           const after = await reader(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), current = after.cards.find(row => row.id === card.id && row.number === card.number && row.kind === card.kind);
           if (!current || after.customFields!.revision !== next.revision) throw projectFieldChanged();
           return { revision: next.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: current.customValues! };
         }
         await check();
+        if (!multiSelect && (action === 'update' || action === 'restore') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'multi_select')) throw projectMultiSelectDisabled();
         const next = write ? store.field(scope, fieldId, action as 'create' | 'update' | 'archive' | 'restore', input) : store.get(scope); committed = write;
         if (write) options.audit('projects.custom-field.' + action, repoId, identity.user.id, JSON.stringify({ projectId, fieldId: fieldId ?? next.fields.at(-1)?.id, revision: next.revision }));
         await check(); if (store.revision(scope) !== next.revision) throw projectFieldChanged(); return { revision: next.revision, fields: next.fields };
