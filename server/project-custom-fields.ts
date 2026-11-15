@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectFieldOption, ProjectFieldValue } from '../shared/project-custom-fields';
+import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectFieldOption, ProjectFieldValue, ProjectIteration } from '../shared/project-custom-fields';
 import { missing, PortalError } from './domain';
 import { metadataInput } from './issue-metadata';
 
@@ -9,6 +9,8 @@ export const projectFieldChanged = () => new PortalError(409, 'PROJECT_FIELDS_CH
 export const projectFieldLimit = () => new PortalError(413, 'PROJECT_FIELD_LIMIT', '自定义字段或值超过完整读取/存储上限，不会截断。');
 export const projectMultiSelectDisabled = () => new PortalError(503, 'PROJECT_MULTI_SELECT_DISABLED', '当前环境未开放Projects多选字段，不会忽略已有多选数据或查询。');
 export function projectMultiSelectGuard(state: ProjectCustomState, enabled: boolean) { if (!enabled && state.fields.some(f => f.type === 'multi_select' && !f.archived)) throw projectMultiSelectDisabled(); }
+export const projectIterationsDisabled = () => new PortalError(503, 'PROJECT_ITERATIONS_DISABLED', '当前环境未开放Projects迭代日程，不会忽略已有迭代字段或查询。');
+export function projectIterationsGuard(state: ProjectCustomState, enabled: boolean) { if (!enabled && state.fields.some(f => f.type === 'iteration' && !f.archived)) throw projectIterationsDisabled(); }
 export function projectFieldId(raw: unknown): string { if (typeof raw !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(raw)) throw projectFieldInvalid(); return raw; }
 export function projectFieldRevision(raw: unknown): number { if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw >= Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw; }
 export function projectFieldText(raw: unknown, max = 160): string {
@@ -18,16 +20,35 @@ export function projectFieldSelection(raw: unknown, allowEmpty = false): string[
   if (!Array.isArray(raw) || !allowEmpty && !raw.length || raw.length > 20) throw projectFieldInvalid(); const ids = raw.map(projectFieldId);
   if (new Set(ids).size !== ids.length) throw projectFieldInvalid(); return ids.sort();
 }
+export function projectFieldDate(raw: unknown): string {
+  if (typeof raw !== 'string' || !/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(raw) || !Number.isFinite(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) throw projectFieldInvalid(); return raw;
+}
+function iterationInput(raw: unknown, create: boolean) {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 20) throw projectFieldInvalid();
+  return raw.map(item => {
+    const v = metadataInput(item, create ? ['name', 'startDate', 'endDate'] : ['id', 'name', 'startDate', 'endDate', 'archived']);
+    const name = projectFieldText(v.name), startDate = projectFieldDate(v.startDate), endDate = projectFieldDate(v.endDate), days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+    if (days < 1 || days > 366) throw projectFieldInvalid();
+    if (!create) { if (v.id !== null) projectFieldId(v.id); if (typeof v.archived !== 'boolean') throw projectFieldInvalid(); }
+    return { name, startDate, endDate, ...(create ? {} : { id: v.id, archived: v.archived }) };
+  });
+}
+function validateIterations(periods: ProjectIteration[]) {
+  if (new Set(periods.map(p => p.id)).size !== periods.length || new Set(periods.map(p => p.name.toLowerCase())).size !== periods.length) throw projectFieldInvalid();
+  const active = periods.filter(p => !p.archived).sort((a, b) => a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : 0);
+  for (let i = 1; i < active.length; i++) if (active[i].startDate < active[i - 1].endDate) throw projectFieldInvalid();
+}
 export function projectFieldValue(field: ProjectCustomField, raw: unknown, assignment = false): ProjectFieldValue {
   if (field.type === 'text') return projectFieldText(raw, 1024);
   if (field.type === 'number') { if (typeof raw !== 'number' || !Number.isFinite(raw) || Math.abs(raw) > Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw === 0 ? 0 : raw; }
-  if (field.type === 'date') { if (typeof raw !== 'string' || !/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(raw) || !Number.isFinite(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) throw projectFieldInvalid(); return raw; }
+  if (field.type === 'date') return projectFieldDate(raw);
+  if (field.type === 'iteration') { const id = projectFieldId(raw), period = field.iterations!.find(p => p.id === id); if (!period || assignment && period.archived) throw projectFieldInvalid(); return id; }
   const ids = field.type === 'multi_select' ? projectFieldSelection(raw) : [projectFieldId(raw)];
   for (const id of ids) { const option = field.options!.find(o => o.id === id); if (!option || assignment && option.archived) throw projectFieldInvalid(); }
   return field.type === 'multi_select' ? ids : ids[0];
 }
 export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values') {
-  const keys = action === 'create' ? ['revision', 'name', 'type', 'options'] : action === 'update' ? ['revision', 'name', 'options'] : action === 'values' ? ['revision', 'values'] : ['revision'];
+  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations'] : action === 'update' ? ['revision', 'name', 'options', 'iterations'] : action === 'values' ? ['revision', 'values'] : ['revision'];
   const body = metadataInput(raw, keys), revision = projectFieldRevision(body.revision);
   if (action === 'archive' || action === 'restore') return { revision };
   if (action === 'values') {
@@ -37,13 +58,15 @@ export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'ar
     return { revision, values };
   }
   const name = projectFieldText(body.name);
-  if (action === 'create' && !['text', 'number', 'date', 'single_select', 'multi_select'].includes(body.type as string)) throw projectFieldInvalid();
+  if (action === 'create' && !['text', 'number', 'date', 'single_select', 'multi_select', 'iteration'].includes(body.type as string)) throw projectFieldInvalid();
   if (body.options !== undefined) {
     if (!Array.isArray(body.options) || !body.options.length || body.options.length > 20) throw projectFieldInvalid();
     if (action === 'create') body.options = body.options.map(o => projectFieldText(o));
     else body.options = body.options.map(o => { const v = metadataInput(o, ['id', 'name', 'archived']); if (v.id !== null) projectFieldId(v.id); if (typeof v.archived !== 'boolean') throw projectFieldInvalid(); return { id: v.id, name: projectFieldText(v.name), archived: v.archived }; });
   }
   if (action === 'create' && (body.type === 'single_select' || body.type === 'multi_select') !== (body.options !== undefined)) throw projectFieldInvalid();
+  if (body.iterations !== undefined) body.iterations = iterationInput(body.iterations, action === 'create');
+  if (action === 'create' && (body.type === 'iteration') !== (body.iterations !== undefined)) throw projectFieldInvalid();
   return { ...body, revision, name };
 }
 type Scope = { key: string; projectId: number };
@@ -81,12 +104,19 @@ export class ProjectCustomFields {
       if (action === 'create') {
         const field: ProjectCustomField = { id: randomUUID(), name: input.name, type: input.type, archived: false };
         if (field.type === 'single_select' || field.type === 'multi_select') field.options = input.options.map((name: string) => ({ id: randomUUID(), name, archived: false }));
+        if (field.type === 'iteration') { field.iterations = input.iterations.map((p: any) => ({ id: randomUUID(), name: p.name, startDate: p.startDate, endDate: p.endDate, archived: false })); validateIterations(field.iterations!); }
         this.uniqueOptions(field.options); state.fields.push(field); return;
       }
       if (input.options !== undefined) {
         if (old!.type !== 'single_select' && old!.type !== 'multi_select') throw projectFieldInvalid(); const options: ProjectFieldOption[] = input.options.map((o: any) => ({ id: o.id === null ? randomUUID() : o.id, name: o.name, archived: o.archived }));
         if (old!.options!.some(o => !options.some(n => n.id === o.id)) || options.some((o, i) => input.options[i].id !== null && !old!.options!.some(p => p.id === o.id))) throw projectFieldInvalid();
         this.uniqueOptions(options); old!.options = options;
+      }
+      if (input.iterations !== undefined) {
+        if (old!.type !== 'iteration') throw projectFieldInvalid();
+        const periods: ProjectIteration[] = input.iterations.map((p: any) => ({ id: p.id === null ? randomUUID() : p.id, name: p.name, startDate: p.startDate, endDate: p.endDate, archived: p.archived }));
+        if (old!.iterations!.some(p => !periods.some(n => n.id === p.id)) || periods.some((p, i) => input.iterations[i].id !== null && !old!.iterations!.some(n => n.id === p.id))) throw projectFieldInvalid();
+        validateIterations(periods); old!.iterations = periods;
       }
       old!.name = input.name;
     });

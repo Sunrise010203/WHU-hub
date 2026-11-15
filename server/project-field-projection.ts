@@ -14,10 +14,10 @@ export function attachProjectFields(view: ProjectView, state: ProjectCustomState
   }
 }
 export function selectProjectFields(cards: ProjectViewCard[], filters: ProjectViewFilters, state: ProjectCustomState): ProjectViewCard[] {
-  const rows = filters.customWhere ? cards.filter(c => matchesProjectFieldExpression(filters.customWhere!, c.customValues!)) : cards, sort = filters.customSort;
+  const rows = filters.customWhere ? cards.filter(c => matchesProjectFieldExpression(filters.customWhere!, c.customValues!, state.fields)) : cards, sort = filters.customSort;
   if (sort) { const field = activeProjectField(state.fields, sort.fieldId); rows.sort((a, b) => {
     const av = a.customValues![field.id], bv = b.customValues![field.id]; if (av === undefined || bv === undefined) return av === bv ? a.id - b.id : av === undefined ? 1 : -1;
-    const key = (v: ProjectFieldValue) => field.type === 'single_select' ? field.options!.findIndex(o => o.id === v) : field.type === 'text' ? String(v).toLowerCase() : v;
+    const key = (v: ProjectFieldValue) => { if (field.type === 'iteration') { const p = field.iterations!.find(p => p.id === v)!; return p.startDate + '/' + p.endDate + '/' + p.id; } return field.type === 'single_select' ? field.options!.findIndex(o => o.id === v) : field.type === 'text' ? String(v).toLowerCase() : v; };
     let order: number;
     if (field.type === 'multi_select') { const ranks = (v: ProjectFieldValue) => (v as string[]).map(id => field.options!.findIndex(o => o.id === id)).sort((x, y) => x - y), x = ranks(av), y = ranks(bv); order = 0; for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) { order = x[i] - y[i]; break; } if (!order) order = x.length - y.length; }
     else { const x = key(av), y = key(bv); order = x < y ? -1 : x > y ? 1 : 0; } return (sort.direction === 'desc' ? -order : order) || a.id - b.id;

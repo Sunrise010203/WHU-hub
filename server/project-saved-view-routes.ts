@@ -32,7 +32,7 @@ export function projectSavedViewRoutes(app: FastifyInstance, adapter: GiteaAdapt
       const q = metadataInput(request.query, action === 'list' ? ['page', 'archived'] : []), page = q.page === undefined ? 1 : metadataId(q.page);
       if (page > 10000 || q.archived !== undefined && q.archived !== 'true' && q.archived !== 'false') throw savedViewInvalid();
       if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw savedViewInvalid();
-      const input = action === 'create' || action === 'update' ? savedViewBody(request.body, action === 'create', !!options.customView, options.env.WEB_PROJECTS_COMBINED_FILTERS_ENABLED === 'true', options.env.WEB_PROJECTS_MEMBERSHIP_ENABLED === 'true', options.env.WEB_PROJECTS_MULTI_SELECT_ENABLED === 'true') : undefined;
+      const input = action === 'create' || action === 'update' ? savedViewBody(request.body, action === 'create', !!options.customView, options.env.WEB_PROJECTS_COMBINED_FILTERS_ENABLED === 'true', options.env.WEB_PROJECTS_MEMBERSHIP_ENABLED === 'true', options.env.WEB_PROJECTS_MULTI_SELECT_ENABLED === 'true', options.env.WEB_PROJECTS_ITERATIONS_ENABLED === 'true') : undefined;
       const revision = action === 'archive' || action === 'restore' ? savedViewRevision(metadataInput(request.body, ['revision']).revision) : input?.revision;
       const access = async () => {
         if (projectsActor(identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。');

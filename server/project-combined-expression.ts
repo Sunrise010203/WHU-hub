@@ -26,9 +26,9 @@ export function validateProjectCombinedExpression(expr: ProjectCombinedExpressio
   else if ('not' in expr) validateProjectCombinedExpression(expr.not, fields);
   else if ('fieldId' in expr) validateProjectFieldExpression(expr, fields);
 }
-export function matchesProjectCombinedExpression(expr: ProjectCombinedExpression, card: ProjectViewCard): boolean {
-  if ('all' in expr) return expr.all.every(child => matchesProjectCombinedExpression(child, card));
-  if ('any' in expr) return expr.any.some(child => matchesProjectCombinedExpression(child, card));
-  if ('not' in expr) return !matchesProjectCombinedExpression(expr.not, card);
-  return 'fieldId' in expr ? matchesProjectFieldExpression(expr, card.customValues!) : matchesProjectExpression(expr, card);
+export function matchesProjectCombinedExpression(expr: ProjectCombinedExpression, card: ProjectViewCard, fields: ProjectCustomField[] = []): boolean {
+  if ('all' in expr) return expr.all.every(child => matchesProjectCombinedExpression(child, card, fields));
+  if ('any' in expr) return expr.any.some(child => matchesProjectCombinedExpression(child, card, fields));
+  if ('not' in expr) return !matchesProjectCombinedExpression(expr.not, card, fields);
+  return 'fieldId' in expr ? matchesProjectFieldExpression(expr, card.customValues!, fields) : matchesProjectExpression(expr, card);
 }
