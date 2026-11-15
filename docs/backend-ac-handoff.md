@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 自动循环迭代（待非作者签收）
+
+- **A：** [契约](backend-project-recurring.md)；recurring_iteration与手动iteration分开，写卡片索引number，0不为空、null清空；period.id是字段UUID+冒号+索引，不能当手动UUID赋值。服务器返回on/UTC排除端/gap无期，规则不可改、改名不改归属，固定日期保存查询不会暗中随今天滚动。路线图返回index与当前期日期；旧工作台不能代签新UI。
+- **C：** WEB_PROJECTS_RECURRING_ENABLED默认false依赖fields；没有周期worker/后台凭据/新数据库或原生写，查询不增长字段revision。沿原字段库私有路径/DB-WAL同恢复点备份和scope隔离，新JSON类型不保证旧二进制降级。固定天数规则有明确0001..9999完整期边界，不承诺任意月历。高请求放大/限流/并发/延迟/容量和生产恢复需独立签收。
+- **B：** [回执](evidence/2026-11-15-project-recurring.md)；新增真OAuth6及旧七链通过、无业务SQL种值。燃尽/自动归属/自动化及其它F域继续，不转A/C代完成、不代签非作者/生产。
+
+> 2026-11-15最新：[Projects自动循环迭代](backend-project-recurring.md)新增1限定业务能力，累计75子项（非75完整包/完整F09/全B）。独立默认关闭依赖fields，不可变UTC固定天数锚点/时长/间隔，0起稳定索引及任意可表示完整期即时推演，无预复制期表/worker/新库/scope/原生写/UI。单日或有界窗口周期查询不增长SQL/revision，接通真实卡片归属、日期/混合筛选排序、保存查询和完整成员路线图；关闭不丢定义/历史。37新专项、2080服务/676 Projects与列专项、类型构建、冻结真实OAuth6及旧roadmap7/iteration9/membership7/fields9/mixed7/saved7/multi9和旧工作台4通过，[回执](evidence/2026-11-15-project-recurring.md)保留初始红及关闭错误码失败。718源码/2831历史证据逐字保全。固定日数不是任意月历/例外/逐期覆盖；自动分配/燃尽/通用自动化、跨Project统一规划/依赖/保存路线图配置、必填/默认/公式、真实无列验收/管理写及其它F域仍缺。非原子读取/撤权，无整体deadline/生产容量保证；仅本地提交，不push/合main/部署/启用，学校SSO排除，非作者/生产PENDING，全B继续active，下方保留历史时点。
+
 ## 2026-11-15 路线图（待非作者签收）
 
 - **A：** [契约](backend-project-roadmap.md)；直接用view取任务元数据、timeline.bars绘图，未排期/窗口外不能丢任务；起止均UTC且end排除，日周月桶/裁剪/当前归档期明确展示。无新UI，旧工作台不能代签路线图。

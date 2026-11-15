@@ -1,0 +1,38 @@
+✔ recurring flag defaults off is strict and requires custom fields (275.1158ms)
+✔ cycle zero leap-day gap and boundary dates are exact and reads never increase schema revision (31.1155ms)
+✔ recurrence generates far beyond twenty periods without persisted enumeration and preserves stable IDs on rename (24.941ms)
+✔ invalid recurrence null never commits (16.1998ms)
+✔ invalid recurrence [] never commits (17.7141ms)
+✔ invalid recurrence {} never commits (15.0331ms)
+✔ invalid recurrence "daily" never commits (17.8007ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":0,"gapDays":1} never commits (14.0774ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":367,"gapDays":1} never commits (15.1968ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":1.5,"gapDays":1} never commits (13.0643ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":-1} never commits (15.989ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":367} never commits (15.3786ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":"0"} never commits (17.1212ms)
+✔ invalid recurrence {"startDate":"2027-02-29","durationDays":2,"gapDays":1} never commits (13.9912ms)
+✔ invalid recurrence {"startDate":"0000-01-01","durationDays":2,"gapDays":1} never commits (18.234ms)
+✔ invalid recurrence {"startDate":"9999-12-31","durationDays":2,"gapDays":1} never commits (18.5758ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":1,"extra":true} never commits (23.2202ms)
+✔ rule cannot change after creation, other field types cannot carry recurrence, zero is not empty and numeric strings cannot coerce (83.5814ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query on=2027-02-29 (11.3199ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query on=2028-02-28&windowStart=2028-02-28&windowEnd=2028-03-01 (19.4079ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query windowStart=2028-02-28 (21.8607ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query windowStart=2028-02-28&windowEnd=2028-02-28 (11.3738ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query windowStart=2028-01-01&windowEnd=2029-01-02 (12.8827ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query bad=true (10.9434ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query on=2028-02-28&on=2028-03-01 (14.966ms)
+✔ default UTC today is explicit one-time context and empty pre-anchor windows stay empty (13.7191ms)
+✔ date predicates mixed full-tree validation and index chronological sorting integrate without manual iteration flag (81.9453ms)
+✔ saved query restart flag-off archive and restore keep immutable historical assignment and live roadmap (174.665ms)
+✔ period schema revision and last native read permission are rechecked even with no matching period (21.4829ms)
+✔ recurring SQL assignment and rename CAS contend without partial changes and strict read semantics hold (23.4392ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2071.9178
