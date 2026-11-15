@@ -37,7 +37,7 @@ export function validateProjectFieldExpression(expr: ProjectFieldExpression, fie
   const field = activeProjectField(fields, expr.fieldId); if (expr.op === 'empty') return;
   if (['active_on', 'starts_before', 'starts_on_or_after'].includes(expr.op)) { if (field.type !== 'iteration' && field.type !== 'recurring_iteration') throw projectFieldInvalid(); projectFieldDate(expr.value); return; }
   if ((expr.op === 'has_any' || expr.op === 'has_all') && field.type !== 'multi_select') throw projectFieldInvalid();
-  if (expr.op === 'contains' && field.type !== 'text' || ['gt', 'gte', 'lt', 'lte'].includes(expr.op) && field.type !== 'number' && field.type !== 'date') throw projectFieldInvalid();
+  if (expr.op === 'contains' && field.type !== 'text' || ['gt', 'gte', 'lt', 'lte'].includes(expr.op) && field.type !== 'number' && field.type !== 'date' && field.type !== 'formula') throw projectFieldInvalid();
   projectFieldValue(field, expr.value);
 }
 export function matchesProjectFieldExpression(expr: ProjectFieldExpression, values: Record<string, ProjectFieldValue>, fields: ProjectCustomField[] = []): boolean {

@@ -3,7 +3,8 @@ export interface ProjectFieldOption { id: string; name: string; archived: boolea
 export interface ProjectIteration { id: string; name: string; startDate: string; endDate: string; archived: boolean }
 export interface ProjectRecurrence { startDate: string; durationDays: number; gapDays: number }
 export interface ProjectRecurringPeriod extends ProjectIteration { index: number }
-export interface ProjectCustomField { id: string; name: string; type: 'text' | 'number' | 'date' | 'single_select' | 'multi_select' | 'iteration' | 'recurring_iteration'; archived: boolean; options?: ProjectFieldOption[]; iterations?: ProjectIteration[]; recurrence?: ProjectRecurrence }
+export type ProjectFormula = number | { fieldId: string } | { op: 'add' | 'subtract' | 'multiply' | 'divide'; left: ProjectFormula; right: ProjectFormula };
+export interface ProjectCustomField { id: string; name: string; type: 'text' | 'number' | 'date' | 'single_select' | 'multi_select' | 'iteration' | 'recurring_iteration' | 'formula'; archived: boolean; options?: ProjectFieldOption[]; iterations?: ProjectIteration[]; recurrence?: ProjectRecurrence; formula?: ProjectFormula }
 export interface ProjectFieldSchema { revision: number; fields: ProjectCustomField[] }
 export interface ProjectFieldCard { id: number; number: number; kind: 'issue' | 'pull'; values: Record<string, ProjectFieldValue> }
 export interface ProjectCustomState extends ProjectFieldSchema { cards: Record<string, ProjectFieldCard> }

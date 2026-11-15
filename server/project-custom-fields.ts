@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectFieldOption, ProjectFieldValue, ProjectIteration, ProjectRecurrence, ProjectRecurringPeriod } from '../shared/project-custom-fields';
 import { missing, PortalError } from './domain';
 import { metadataInput } from './issue-metadata';
+import { parseProjectFormula, projectFormulaGraph, projectFormulaReadOnly } from './project-formulas';
 
 export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
 export const projectFieldChanged = () => new PortalError(409, 'PROJECT_FIELDS_CHANGED', '自定义字段或值版本已变化，请重新读取。');
@@ -58,7 +59,8 @@ function validateIterations(periods: ProjectIteration[]) {
 }
 export function projectFieldValue(field: ProjectCustomField, raw: unknown, assignment = false): ProjectFieldValue {
   if (field.type === 'text') return projectFieldText(raw, 1024);
-  if (field.type === 'number') { if (typeof raw !== 'number' || !Number.isFinite(raw) || Math.abs(raw) > Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw === 0 ? 0 : raw; }
+  if (field.type === 'formula' && assignment) throw projectFormulaReadOnly();
+  if (field.type === 'number' || field.type === 'formula') { if (typeof raw !== 'number' || !Number.isFinite(raw) || Math.abs(raw) > Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw === 0 ? 0 : raw; }
   if (field.type === 'date') return projectFieldDate(raw);
   if (field.type === 'recurring_iteration') return projectRecurringPeriod(field, raw).index;
   if (field.type === 'iteration') { const id = projectFieldId(raw), period = field.iterations!.find(p => p.id === id); if (!period || assignment && period.archived) throw projectFieldInvalid(); return id; }
@@ -67,7 +69,7 @@ export function projectFieldValue(field: ProjectCustomField, raw: unknown, assig
   return field.type === 'multi_select' ? ids : ids[0];
 }
 export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values') {
-  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations', 'recurrence'] : action === 'update' ? ['revision', 'name', 'options', 'iterations'] : action === 'values' ? ['revision', 'values'] : ['revision'];
+  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations', 'recurrence', 'formula'] : action === 'update' ? ['revision', 'name', 'options', 'iterations', 'formula'] : action === 'values' ? ['revision', 'values'] : ['revision'];
   const body = metadataInput(raw, keys), revision = projectFieldRevision(body.revision);
   if (action === 'archive' || action === 'restore') return { revision };
   if (action === 'values') {
@@ -77,7 +79,7 @@ export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'ar
     return { revision, values };
   }
   const name = projectFieldText(body.name);
-  if (action === 'create' && !['text', 'number', 'date', 'single_select', 'multi_select', 'iteration', 'recurring_iteration'].includes(body.type as string)) throw projectFieldInvalid();
+  if (action === 'create' && !['text', 'number', 'date', 'single_select', 'multi_select', 'iteration', 'recurring_iteration', 'formula'].includes(body.type as string)) throw projectFieldInvalid();
   if (body.options !== undefined) {
     if (!Array.isArray(body.options) || !body.options.length || body.options.length > 20) throw projectFieldInvalid();
     if (action === 'create') body.options = body.options.map(o => projectFieldText(o));
@@ -88,6 +90,8 @@ export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'ar
   if (action === 'create' && (body.type === 'iteration') !== (body.iterations !== undefined)) throw projectFieldInvalid();
   if (action === 'create' && (body.type === 'recurring_iteration') !== (body.recurrence !== undefined)) throw projectFieldInvalid();
   if (body.recurrence !== undefined) body.recurrence = projectRecurrenceInput(body.recurrence);
+  if (action === 'create' && (body.type === 'formula') !== (body.formula !== undefined)) throw projectFieldInvalid();
+  if (body.formula !== undefined) body.formula = parseProjectFormula(body.formula);
   return { ...body, revision, name };
 }
 type Scope = { key: string; projectId: number };
@@ -108,7 +112,7 @@ export class ProjectCustomFields {
   private mutate(scope: Scope, revision: number, change: (state: ProjectCustomState) => void, validate?: (state: ProjectCustomState) => void) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged(); change(state); state.revision++; validate?.(state);
+      const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged(); change(state); projectFormulaGraph(state.fields); state.revision++; validate?.(state);
       if (state.fields.length > 20 || Object.keys(state.cards).length > 1000) throw projectFieldLimit();
       const raw = JSON.stringify(state); if (Buffer.byteLength(raw) > 4 * 1024 * 1024) throw projectFieldLimit();
       if (revision === 0) this.db.prepare('INSERT INTO project_field_documents VALUES(?,?,?,?)').run(scope.key, scope.projectId, state.revision, raw);
@@ -116,7 +120,7 @@ export class ProjectCustomFields {
       this.db.exec('COMMIT'); return state;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
-  field(scope: Scope, id: string | undefined, action: 'create' | 'update' | 'archive' | 'restore', input: any) {
+  field(scope: Scope, id: string | undefined, action: 'create' | 'update' | 'archive' | 'restore', input: any, validate?: (state: ProjectCustomState) => void) {
     return this.mutate(scope, input.revision, state => {
       const old = state.fields.find(f => f.id === id); if (action !== 'create' && !old) throw missing();
       if (old && old.archived !== (action === 'restore')) throw projectFieldChanged();
@@ -127,9 +131,11 @@ export class ProjectCustomFields {
         if (field.type === 'single_select' || field.type === 'multi_select') field.options = input.options.map((name: string) => ({ id: randomUUID(), name, archived: false }));
         if (field.type === 'iteration') { field.iterations = input.iterations.map((p: any) => ({ id: randomUUID(), name: p.name, startDate: p.startDate, endDate: p.endDate, archived: false })); validateIterations(field.iterations!); }
         if (field.type === 'recurring_iteration') field.recurrence = projectRecurrenceInput(input.recurrence);
+        if (field.type === 'formula') field.formula = parseProjectFormula(input.formula);
         this.uniqueOptions(field.options); state.fields.push(field); return;
       }
       if (input.recurrence !== undefined) throw projectFieldInvalid();
+      if (input.formula !== undefined) { if (old!.type !== 'formula') throw projectFieldInvalid(); old!.formula = parseProjectFormula(input.formula); }
       if (input.options !== undefined) {
         if (old!.type !== 'single_select' && old!.type !== 'multi_select') throw projectFieldInvalid(); const options: ProjectFieldOption[] = input.options.map((o: any) => ({ id: o.id === null ? randomUUID() : o.id, name: o.name, archived: o.archived }));
         if (old!.options!.some(o => !options.some(n => n.id === o.id)) || options.some((o, i) => input.options[i].id !== null && !old!.options!.some(p => p.id === o.id))) throw projectFieldInvalid();
@@ -142,14 +148,14 @@ export class ProjectCustomFields {
         validateIterations(periods); old!.iterations = periods;
       }
       old!.name = input.name;
-    });
+    }, validate);
   }
   private uniqueOptions(options?: ProjectFieldOption[]) { if (options && (new Set(options.map(o => o.id)).size !== options.length || new Set(options.map(o => o.name.toLowerCase())).size !== options.length)) throw projectFieldInvalid(); }
   values(scope: Scope, revision: number, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>, validate?: (state: ProjectCustomState) => void) {
     return this.mutate(scope, revision, state => {
       const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
       const values = { ...old?.values };
-      for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (value === null || field.type === 'multi_select' && Array.isArray(value) && !value.length) delete values[id]; else values[id] = projectFieldValue(field, value, true); }
+      for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (field.type === 'formula') throw projectFormulaReadOnly(); if (value === null || field.type === 'multi_select' && Array.isArray(value) && !value.length) delete values[id]; else values[id] = projectFieldValue(field, value, true); }
       state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
     }, validate);
   }

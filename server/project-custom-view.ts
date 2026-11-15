@@ -6,6 +6,7 @@ import { projectView, projectViewQuery } from './project-view';
 import { ProjectCustomFields, projectFieldChanged, projectMultiSelectDisabled, projectMultiSelectGuard, projectIterationsDisabled, projectIterationsGuard, projectRecurringGuard } from './project-custom-fields';
 import { parseProjectFieldExpression, parseProjectFieldSort, projectExpressionUsesMulti, projectExpressionUsesIterations } from './project-field-expression';
 import { parseProjectCombinedExpression } from './project-combined-expression';
+import { projectFormulasGuard } from './project-formulas';
 
 export type ProjectCustomView = (c: MetadataContext, projectId: number, filters: ProjectViewFilters, checkComplete?: (view: ProjectView) => void) => Promise<ProjectView>;
 export function projectCustomViewQuery(raw: unknown, allowCombined = false, allowMembership = false, allowMultiSelect = false, allowIterations = false): ProjectViewFilters {
@@ -17,7 +18,7 @@ export function projectCustomViewQuery(raw: unknown, allowCombined = false, allo
   if (!allowIterations && (projectExpressionUsesIterations(filters.customWhere) || projectExpressionUsesIterations(filters.combinedWhere))) throw projectIterationsDisabled(); return filters;
 }
 export async function projectFieldScope(c: MetadataContext, projectId: number) { const { repo } = await c.refresh(); return { key: JSON.stringify([c.id, repo.ownerId, repo.owner, repo.name]), projectId }; }
-export function projectCustomView(store: ProjectCustomFields, allowCombined = false, allowMembership = false, allowMultiSelect = false, allowIterations = false, allowRecurring = false): ProjectCustomView {
+export function projectCustomView(store: ProjectCustomFields, allowCombined = false, allowMembership = false, allowMultiSelect = false, allowIterations = false, allowRecurring = false, allowFormulas = false): ProjectCustomView {
   return async (c, projectId, filters, checkComplete) => {
     if (filters.includeUnassigned && !allowMembership) throw new PortalError(503, 'PROJECT_MEMBERSHIP_DISABLED', '当前环境未开放Projects完整成员读取。');
     if (filters.combinedWhere && !allowCombined) throw new PortalError(503, 'PROJECT_COMBINED_FILTERS_DISABLED', '当前环境未开放Projects混合字段查询。');
@@ -25,6 +26,7 @@ export function projectCustomView(store: ProjectCustomFields, allowCombined = fa
     if (projectsActor(identity) !== bound || projectsActor(current.identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。');
     const repo = current.repo, scope = { key: JSON.stringify([c.id, repo.ownerId, repo.owner, repo.name]), projectId }, snapshot = store.get(scope);
     projectMultiSelectGuard(snapshot, allowMultiSelect); projectIterationsGuard(snapshot, allowIterations); projectRecurringGuard(snapshot, allowRecurring);
+    projectFormulasGuard(snapshot, allowFormulas);
     if (!allowMultiSelect && (projectExpressionUsesMulti(filters.customWhere) || projectExpressionUsesMulti(filters.combinedWhere))) throw projectMultiSelectDisabled();
     if (!allowIterations && !allowRecurring && (projectExpressionUsesIterations(filters.customWhere) || projectExpressionUsesIterations(filters.combinedWhere))) throw projectIterationsDisabled();
     const view = await projectView(c, projectId, filters, snapshot, checkComplete);

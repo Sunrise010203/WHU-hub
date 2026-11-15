@@ -3,14 +3,16 @@ import type { ProjectView, ProjectViewCard, ProjectViewFilters } from '../shared
 import { projectFieldChanged, projectFieldValue } from './project-custom-fields';
 import { activeProjectField, matchesProjectFieldExpression, validateProjectFieldExpression } from './project-field-expression';
 import { validateProjectCombinedExpression } from './project-combined-expression';
+import { attachProjectFormulaValues, projectFormulaGraph } from './project-formulas';
 
 export function attachProjectFields(view: ProjectView, state: ProjectCustomState) {
+  const formulas = projectFormulaGraph(state.fields);
   if (view.filters.combinedWhere) validateProjectCombinedExpression(view.filters.combinedWhere, state.fields);
   if (view.filters.customWhere) validateProjectFieldExpression(view.filters.customWhere, state.fields); if (view.filters.customSort) activeProjectField(state.fields, view.filters.customSort.fieldId);
   const fields = state.fields.filter(f => !f.archived); view.customFields = { revision: state.revision, fields };
   for (const card of view.cards) {
     const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
-    const values: Record<string, ProjectFieldValue> = {}; for (const field of fields) if (old?.values[field.id] !== undefined) values[field.id] = projectFieldValue(field, old.values[field.id]); card.customValues = values;
+    const values: Record<string, ProjectFieldValue> = {}; for (const field of fields) if (old?.values[field.id] !== undefined) { if (field.type === 'formula') throw projectFieldChanged(); values[field.id] = projectFieldValue(field, old.values[field.id]); } attachProjectFormulaValues(values, formulas); card.customValues = values;
   }
 }
 export function selectProjectFields(cards: ProjectViewCard[], filters: ProjectViewFilters, state: ProjectCustomState): ProjectViewCard[] {
