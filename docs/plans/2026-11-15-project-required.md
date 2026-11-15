@@ -9,7 +9,7 @@
 ## 设计与取舍
 
 - 不采用“required只是UI提示”：它不能阻止清空/遗漏。也不宣称全局原生强制：独立Gitea新增/移回不能与自定义SQL原子拦截，没有可靠事件系统不能偷添worker。选择实际门户写约束+启用/恢复完整门禁+真实缺失投影；全局原生写联动/可靠自动化仍保留为缺口。
-- POST custom-fields/:fieldId/required严格{revision,required:boolean}；true写required:true，false删除属性，旧create/update不接受影子入口。仅活动text/number/date/single_select/multi_select/iteration/recurring_iteration，formula只读不允许连false配置。已有0、循环索引0、合法历史归档选项/迭代值算已填，不靠truthy；未赋值才缺失。非法空字符串/空集合沿原赋值语义，不构造假占位值。
+- POST custom-fields/:fieldId/required严格{revision,required:boolean}；true写required:true，false删除属性，旧create/update不接受影子入口。true仅活动text/number/date/single_select/multi_select/iteration/recurring_iteration，false亦允许归档可写字段解除规则以避免恢复缺失时无法修复，formula只读不允许连false配置。已有0、循环索引0、合法历史归档选项/迭代值算已填，不靠truthy；未赋值才缺失。非法空字符串/空集合沿原赋值语义，不构造假占位值。
 - 启用前以完整未筛当前成员候选验证全部活动必填，任何缺失409 PROJECT_REQUIRED_VALUES_MISSING且不提交；定义默认值不算实际赋值，空Project可启用。归档字段暂停规则但保留required，恢复必填字段重验全部当前成员。不删除休眠值，移出不阻止启用，移回若缺失真实报告而不是擅填。
 - 普通值patch/initialize-defaults在同SQL候选内要求**目标卡**全部活动必填有值，null/[]清空必填或漏填其它必填整请求回滚，不自动用默认补齐；显式initialize可补有配置项，但仍缺的必填必须一并显式手动修复。其它成员新缺失不阻止逐卡修复、改默认、改名/关闭规则；启用/恢复才全成员门禁。无变化初始化仍沿旧语义revision+1。
 - 当有活动必填时，每张view/card增加requiredMissing:[稳定字段UUID]（满足时[]）；view增加requiredValidation:{scope,missingCards,missingValues}，**筛选前**按本次完整覆盖范围统计，q零命中不能藏总缺失；placed模式明确只覆盖placed-cards，includeUnassigned才project-members。schema/原值/查询不隐式写SQL，不存验证结果；已有empty/mixed/saved查询可实时定位缺失。无活动必填保持旧响应形状。

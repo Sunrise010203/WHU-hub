@@ -1,3 +1,4 @@
+import { projectRequiredValues } from './project-required';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectFieldOption, ProjectFieldValue, ProjectIteration, ProjectRecurrence, ProjectRecurringPeriod } from '../shared/project-custom-fields';
@@ -69,10 +70,11 @@ export function projectFieldValue(field: ProjectCustomField, raw: unknown, assig
   for (const id of ids) { const option = field.options!.find(o => o.id === id); if (!option || assignment && option.archived) throw projectFieldInvalid(); }
   return field.type === 'multi_select' ? ids : ids[0];
 }
-export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values' | 'default' | 'initialize-defaults') {
-  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations', 'recurrence', 'formula'] : action === 'update' ? ['revision', 'name', 'options', 'iterations', 'formula'] : action === 'values' ? ['revision', 'values'] : action === 'default' ? ['revision', 'defaultValue'] : ['revision'];
+export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values' | 'default' | 'initialize-defaults' | 'required') {
+  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations', 'recurrence', 'formula'] : action === 'update' ? ['revision', 'name', 'options', 'iterations', 'formula'] : action === 'values' ? ['revision', 'values'] : action === 'default' ? ['revision', 'defaultValue'] : action === 'required' ? ['revision', 'required'] : ['revision'];
   const body = metadataInput(raw, keys), revision = projectFieldRevision(body.revision);
   if (action === 'archive' || action === 'restore' || action === 'initialize-defaults') return { revision };
+  if (action === 'required') { if (typeof body.required !== 'boolean') throw projectFieldInvalid(); return { revision, required: body.required }; }
   if (action === 'default') { if (!Object.hasOwn(body, 'defaultValue')) throw projectFieldInvalid(); return { revision, defaultValue: body.defaultValue }; }
   if (action === 'values') {
     const values = metadataInput(body.values, Object.keys(body.values && typeof body.values === 'object' ? body.values : {})), entries = Object.entries(values);
@@ -154,6 +156,13 @@ export class ProjectCustomFields {
       old!.name = input.name;
     }, validate);
   }
+  required(scope: Scope, id: string, revision: number, required: boolean, validate: (state: ProjectCustomState) => void) {
+    return this.mutate(scope, revision, state => {
+      const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived && required) throw projectFieldChanged();
+      if (field.type === 'formula') throw projectFormulaReadOnly();
+      if (required) field.required = true; else delete field.required;
+    }, validate);
+  }
   default(scope: Scope, id: string, revision: number, value: unknown, validate: (state: ProjectCustomState) => void) {
     return this.mutate(scope, revision, state => {
       const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged();
@@ -166,6 +175,7 @@ export class ProjectCustomFields {
       const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
       const values = { ...old?.values };
       for (const field of state.fields) if (!field.archived && field.defaultValue !== undefined && values[field.id] === undefined) values[field.id] = projectFieldValue(field, field.defaultValue, true);
+      projectRequiredValues(state.fields, values);
       state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
     }, validate);
   }
@@ -175,6 +185,7 @@ export class ProjectCustomFields {
       const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
       const values = { ...old?.values };
       for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (field.type === 'formula') throw projectFormulaReadOnly(); if (value === null || field.type === 'multi_select' && Array.isArray(value) && !value.length) delete values[id]; else values[id] = projectFieldValue(field, value, true); }
+      projectRequiredValues(state.fields, values);
       state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
     }, validate);
   }
