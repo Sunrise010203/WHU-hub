@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
@@ -10,10 +11,13 @@ const enabled = { WEB_ISSUE_TEMPLATES_ENABLED: 'true', WEB_ISSUE_MARKDOWN_APPLY_
 const markdown = (): any => ({ file_name: '.gitea/ISSUE_TEMPLATE/bug.md', name: 'Bug report', about: 'Synthetic report', title: '[Bug] ', labels: ['bug'], ref: 'refs/heads/main', assignees: ['PRIVATE-ASSIGNEE'], body: null, content: '## Reproduction\r\nPRIVATE-TEMPLATE 测试.\r\n' });
 async function fixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = enabled) {
   const f = await issueEditingFixture(t, env); f.repo.default_branch = 'main'; f.repo.permissions.push = false;
-  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/form.yaml', body: [{ type: 'future-rule' }], content: '' }], created: [] as any[], hook: undefined as undefined | ((p: string, m: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
+  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/form.yaml', body: [{ type: 'future-rule' }], content: '' }], sources: new Map<string, string>(), created: [] as any[], hook: undefined as undefined | ((p: string, m: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
   f.state.hook = async (p, m) => {
     const override = await state.hook?.(p, m); if (override) return override;
     if (p.endsWith('/issue_templates')) return Response.json(state.rows);
+    const sourceRow = Array.isArray(state.rows) ? state.rows.find(r => r && p.endsWith('/contents/' + r.file_name)) : undefined;
+    if (sourceRow && m === 'GET') { const source = state.sources.get(sourceRow.file_name) ?? sourceRow.content, bytes = Buffer.from(source); return Response.json({ type: 'file', path: sourceRow.file_name, encoding: 'base64', content: bytes.toString('base64'), size: bytes.length, sha: createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') }); }
+
     if (p.endsWith('/issues') && m === 'POST') {
       const issue = { id: 50 + state.created.length, number: 30 + state.created.length, ...f.calls.at(-1)!.body, state: 'open', user: { id: 2, login: 'member' }, repository: { id: 10, owner: 'owner', name: 'target' }, labels: [], assignee: null, assignees: null, milestone: null, ref: '', assets: [], projects: null, pull_request: null, is_locked: false };
       state.created.push(issue); const result = structuredClone(issue); await state.after?.(); return Response.json(result, { status: 201 });

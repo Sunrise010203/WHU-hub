@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
@@ -13,10 +14,13 @@ const markdown = (): any => ({ file_name: '.gitea/ISSUE_TEMPLATE/bug.md', name: 
 const crlfSource = (sequence = false) => ['---', 'name: Bug', 'about: |-', '  First line', '  Second line', 'title: "[Bug] "', 'labels: ' + (sequence ? '[bug]' : 'bug'), 'assignees: ' + (sequence ? '[owner]' : 'owner'), 'ref: main', 'ignored: no authority', '---', '## Report', 'Keep 测试.', ''].join('\r\n');
 async function fixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = flags) {
   const f = await issueEditingFixture(t, env); f.repo.default_branch = 'main';
-  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/report.yaml', content: '', body: [{ type: 'input', id: 'summary', visible: ['form', 'content'], attributes: { label: 'Summary' }, validations: { required: true } }] }], labels: [label()], users: [{ id: 1, login: 'owner', full_name: 'Owner', email: 'PRIVATE-EMAIL' }], sha: 'a'.repeat(40), created: [] as any[], hook: undefined as undefined | ((p: string, m: string, q: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
+  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/report.yaml', content: '', body: [{ type: 'input', id: 'summary', visible: ['form', 'content'], attributes: { label: 'Summary' }, validations: { required: true } }] }], sources: new Map<string, string>(), labels: [label()], users: [{ id: 1, login: 'owner', full_name: 'Owner', email: 'PRIVATE-EMAIL' }], sha: 'a'.repeat(40), created: [] as any[], hook: undefined as undefined | ((p: string, m: string, q: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
   f.state.hook = async (p, m, q) => {
     const override = await state.hook?.(p, m, q); if (override) return override; if (f.state.denied) return;
     if (p.endsWith('/issue_templates')) return Response.json(state.rows);
+    const sourceRow = Array.isArray(state.rows) ? state.rows.find(r => r && p.endsWith('/contents/' + r.file_name)) : undefined;
+    if (sourceRow && m === 'GET') { const source = state.sources.get(sourceRow.file_name) ?? sourceRow.content, bytes = Buffer.from(source); return Response.json({ type: 'file', path: sourceRow.file_name, encoding: 'base64', content: bytes.toString('base64'), size: bytes.length, sha: createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') }); }
+
     if (p.endsWith('/labels')) { const page = Number(new URLSearchParams(q).get('page')); return Response.json(state.labels.slice((page - 1) * 20, page * 20), { headers: { 'x-total-count': String(state.labels.length) } }); }
     if (p.endsWith('/assignees')) return Response.json(state.users);
     if (p.endsWith('/branches/main')) return Response.json({ name: 'main', commit: { id: state.sha, author: { email: 'PRIVATE-EMAIL' } } });
@@ -156,7 +160,7 @@ for (const sequence of [false, true]) test('CRLF compatibility metadata ' + (seq
   assert.equal(template.name, 'Bug'); assert.equal(template.about, 'First line\nSecond line'); assert.equal(template.title, '[Bug] '); assert.deepEqual(template.labels, ['bug']); assert.equal(template.content, '## Report\r\nKeep 测试.\r\n');
   const v = { ...await f.input(), body: template.content }, p = await f.preview(v); assert.equal(p.statusCode, 200, p.body); assert.deepEqual(p.json().metadata, { labels: [{ id: 7, name: 'bug' }], assignees: [{ id: 1, login: 'owner' }], ref: { name: 'refs/heads/main', commitSha: 'a'.repeat(40) } });
   const r = await f.submit(await f.confirmed(v)); assert.equal(r.statusCode, 201, r.body); assert.equal(f.metadata.created.length, 1); assert.deepEqual(f.metadata.created[0].labels.map((r: any) => r.name), ['bug']); assert.equal(f.metadata.created[0].assignees[0].login, 'owner'); assert.equal(f.metadata.created[0].body, template.content);
-  assert.doesNotMatch(JSON.stringify(r.json()), /frontmatter|ignored|native fallback/); assert.ok(!f.calls.some(c => c.path.includes('/contents/')));
+  assert.doesNotMatch(JSON.stringify(r.json()), /frontmatter|ignored|native fallback/); assert.equal(f.calls.filter(c => c.path.includes('/contents/')).length, f.calls.filter(c => c.path.endsWith('/issue_templates')).length);
 });
 test('CRLF compatibility complete raw source still binds revision even when ignored header edit leaves projected metadata unchanged', async t => {
   const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); const v = await f.input(), confirmation = await f.confirmed(v);
@@ -173,4 +177,32 @@ test('CRLF compatibility actual native201 followed by header edit returns uncert
   const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); const v = await f.input(), confirmation = await f.confirmed(v);
   f.metadata.after = () => { f.metadata.rows[0].content = crlfSource().replace('name: Bug', 'name: Changed'); };
   const r = await f.submit(confirmation); assert.equal(r.statusCode, 503, r.body); assert.equal(r.json().error.code, 'ISSUE_TEMPLATE_METADATA_UNCERTAIN'); assert.deepEqual(Object.keys(r.json()), ['error']); assert.equal(f.metadata.created.length, 1); assert.equal(f.metadata.created[0].labels[0].name, 'bug');
+});
+
+test('LF outer template with a CRLF frontmatter example in its body must never be parsed twice', async t => {
+  const f = await fixture(t), example = crlfSource().replace('name: Bug', 'name: Inner example');
+  f.metadata.rows[0].content = example; f.metadata.sources.set(f.metadata.rows[0].file_name, '---\nname: Bug\nabout: Outer description\nlabels: bug\nassignees: owner\nref: main\n---\n' + example);
+  const r = await f.send('GET', '/issue-markdown-templates'); assert.equal(r.statusCode, 200, r.body);
+  assert.equal(r.json().templates[0].name, 'Bug'); assert.equal(r.json().templates[0].content, example);
+  assert.deepEqual(r.json().templates[0].labels, ['bug']);
+});
+
+for (const mode of ['type', 'path', 'encoding', 'base64', 'size', 'sha', 'utf8', 'json', 'status', 'missing', 'budget'] as const) test('CRLF source proof rejects ' + mode + ' without falling back to guessed metadata', async t => {
+  const f = await fixture(t); f.metadata.rows[0].content = crlfSource();
+  f.metadata.hook = p => {
+    if (!p.includes('/contents/')) return;
+    if (mode === 'missing') return new Response(null, { status: 404 }); if (mode === 'status') return new Response('{}', { status: 202 }); if (mode === 'json') return new Response('{');
+    if (mode === 'utf8') return new Response(new Uint8Array([0xff])); if (mode === 'budget') return Response.json({ oversized: 'x'.repeat(131072) });
+    const bytes = Buffer.from(crlfSource()), value: any = { type: 'file', path: f.metadata.rows[0].file_name, encoding: 'base64', content: bytes.toString('base64'), size: bytes.length, sha: createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') };
+    if (mode === 'type') value.type = 'symlink'; if (mode === 'path') value.path = '../other.md'; if (mode === 'encoding') value.encoding = 'raw'; if (mode === 'base64') value.content += ' '; if (mode === 'size') value.size++; if (mode === 'sha') value.sha = 'f'.repeat(40); return Response.json(value);
+  };
+  const r = await f.send('GET', '/issue-markdown-templates'); assert.equal(r.statusCode, mode === 'missing' ? 404 : mode === 'budget' ? 413 : 502, r.body); assert.deepEqual(Object.keys(r.json()), ['error']); assert.equal(f.metadata.created.length, 0);
+});
+test('CRLF native body cannot be replaced with different current source even if metadata has not yet changed', async t => {
+  const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); f.metadata.sources.set(f.metadata.rows[0].file_name, crlfSource().replace('ignored: no authority', 'ignored: changed'));
+  const r = await f.send('GET', '/issue-markdown-templates'); assert.equal(r.statusCode, 409, r.body); assert.deepEqual(Object.keys(r.json()), ['error']);
+});
+for (const mode of ['revoked', 'unit', 'actor'] as const) test('CRLF source read followed by ' + mode + ' never returns effective hints', async t => {
+  const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); f.metadata.hook = p => { if (!p.includes('/contents/')) return; if (mode === 'revoked') f.state.denied = true; if (mode === 'unit') f.repo.has_issues = false; if (mode === 'actor') f.state.actor = 3; };
+  const r = await f.send('GET', '/issue-markdown-templates'); assert.equal(r.statusCode, mode === 'revoked' ? 404 : mode === 'unit' ? 422 : 401, r.body); assert.deepEqual(Object.keys(r.json()), ['error']);
 });

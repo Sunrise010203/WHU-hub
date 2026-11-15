@@ -3,8 +3,8 @@ import { PortalError } from './domain';
 
 const unsupported = () => new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATE_FRONTMATTER', 'CRLF模板头必须是完整安全的单文档YAML，名称和描述为文本，提示为文本或文本数组。');
 
-// Only repair the native fallback which still contains a CRLF frontmatter header.
-// The original native row is kept separately by issueTemplates for revision proofs.
+// Called only after issueTemplates proves content is the complete repository source.
+// The original native row and source SHA remain bound to its revision proofs.
 export function crlfMarkdownTemplate(raw: any): any {
   if (!raw || typeof raw.file_name !== 'string' || !/\.md$/i.test(raw.file_name) || raw.body !== null || typeof raw.content !== 'string' || !raw.content.startsWith('---\r\n')) return raw;
   const source: string = raw.content;

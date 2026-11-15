@@ -48,15 +48,35 @@ export async function issueTemplates(c: MetadataContext, full?: (proof: IssueTem
     let raw: unknown;
     try { raw = JSON.parse(body); } catch { throw bad(); }
     // This exact native200/null means an available empty catalog;404/403 never reach here.
-    if (raw === null) return { rows: [], raw: [], effective: [] };
+    if (raw === null) return { rows: [], raw: [], effective: [], sources: [] };
     if (!Array.isArray(raw)) throw bad(); if (raw.length > 50) throw limit();
-    const effective = raw.map(crlfMarkdownTemplate), rows = effective.map(template);
+    const effective: any[] = [], sources: Array<{ fileName: string; sha: string }> = [];
+    for (const row of raw) {
+      const native = template(row);
+      if (native.format !== 'markdown' || !native.content.startsWith('---\r\n')) { effective.push(row); continue; }
+      // A parsed LF template can itself contain a CRLF header example. Only the
+      // complete repository source, not a fallback-looking name/about, proves repair.
+      await access();
+      const response = await c.adapter.request<Uint8Array>(c.root + '/contents/' + native.fileName.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(branch), c.identity, {}, 'bytes');
+      await access();
+      const wire = Buffer.from(response.data), json = wire.toString('utf8'); let file: any;
+      if (wire.length > 131072) throw limit(); if (!Buffer.from(json).equals(wire)) throw bad();
+      try { file = JSON.parse(json); } catch { throw bad(); }
+      if (response.status !== 200 || !file || file.type !== 'file' || file.path !== native.fileName || file.encoding !== 'base64' || typeof file.content !== 'string' || typeof file.sha !== 'string' || !/^[a-f0-9]{40}$/.test(file.sha) || !Number.isSafeInteger(file.size) || file.size < 0) throw bad();
+      const bytes = Buffer.from(file.content, 'base64'), source = bytes.toString('utf8');
+      if (bytes.length !== file.size || bytes.toString('base64') !== file.content || !Buffer.from(source).equals(bytes) || createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') !== file.sha) throw bad();
+      sources.push({ fileName: native.fileName, sha: file.sha });
+      if (source === native.content) effective.push(crlfMarkdownTemplate(row));
+      else if (source.startsWith('---\n') && source.endsWith(native.content)) effective.push(row);
+      else throw changed();
+    }
+    const rows = effective.map(template);
     if (new Set(rows.map(r => r.fileName)).size !== rows.length) throw bad();
-    if (Buffer.byteLength(JSON.stringify(rows)) > 262144) throw limit(); return { rows, raw, effective };
+    if (Buffer.byteLength(JSON.stringify(rows)) > 262144) throw limit(); return { rows, raw, effective, sources };
   };
   const a = await observe(), b = await observe(); await access();
-  if (digest(a.rows) !== digest(b.rows) || (full && digest(canonical(a.raw)) !== digest(canonical(b.raw)))) throw changed();
+  if (digest(a.rows) !== digest(b.rows) || digest(a.sources) !== digest(b.sources) || (full && digest(canonical(a.raw)) !== digest(canonical(b.raw)))) throw changed();
   const repo = initial.repo;
-  full?.({ rows: b.effective, revision: digest(canonical([identityKey, repo.id, repo.ownerId, c.root, repo.visibility, repo.archived, branch, b.raw])) });
+  full?.({ rows: b.effective, revision: digest(canonical([identityKey, repo.id, repo.ownerId, c.root, repo.visibility, repo.archived, branch, b.raw, ...(b.sources.length ? [b.sources] : [])])) });
   return { templates: b.rows, complete: true, nonAtomic: true };
 }

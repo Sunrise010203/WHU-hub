@@ -14,10 +14,11 @@ export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, servic
   const crlfSource = f.source.replace('about: Fictional Markdown report', 'about: |-\n  First line\n  Second line').replaceAll('\r\n', '\n').replaceAll('\n', '\r\n');
   const replaceMarkdown = async (source: string) => { const file = await f.send('/contents/' + f.fileName + '?ref=main'); await f.send('/contents/' + f.fileName, 'PUT', { branch: 'main', sha: file.sha, message: 'Synthetic CRLF semantic acceptance', content: Buffer.from(source).toString('base64') }); };
   if (crlf) await replaceMarkdown(crlfSource);
-  const checks: string[] = [], errors: string[] = [], writes: any[] = [], evidence: Record<string, any> = {}; let completed = false, phase = 'startup', revokeAfterCreate = false, uncertainIssue = 0;
+  const checks: string[] = [], errors: string[] = [], writes: any[] = [], sourceReads: string[] = [], evidence: Record<string, any> = {}; let completed = false, phase = 'startup', revokeAfterCreate = false, uncertainIssue = 0, sourceHook: undefined | (() => Promise<void>);
   const { data: oauth } = await adapter.request<any>('/api/v1/user/applications/oauth2', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Template metadata acceptance', confidential_client: true, redirect_uris: [origin + '/auth/callback'] }) });
   const open = () => createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: adapter.config.giteaUrl, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, WEB_ISSUE_TEMPLATES_ENABLED: 'true', WEB_ISSUE_FORMS_ENABLED: 'true', WEB_ISSUE_FORM_SUBMIT_ENABLED: 'true', WEB_ISSUE_MARKDOWN_APPLY_ENABLED: 'true', WEB_ISSUE_TEMPLATE_METADATA_ENABLED: 'true', SECURITY_DB_PATH: dbPath, CAMPUS_DB_PATH: path.join(work, 'campus.sqlite'), AGENT_ENABLED: 'false' }, fetch: async (url, init) => {
     const p = new URL(String(url)).pathname, m = init?.method || 'GET', r = await fetch(url, init);
+    if (m === 'GET' && p === f.root + '/contents/' + f.fileName) { sourceReads.push(p); if (sourceHook) { const run = sourceHook; sourceHook = undefined; await run(); } }
     if (p.startsWith('/api/') && !['GET', 'HEAD'].includes(m)) {
       assert.equal(m, 'POST'); assert.equal(p, f.root + '/issues'); const body = JSON.parse(String(init!.body)); writes.push({ method: m, path: p, keys: Object.keys(body).sort(), status: r.status });
       if (revokeAfterCreate && r.status === 201) { revokeAfterCreate = false; uncertainIssue = (await r.clone().json()).number; await service.setMember(owner, f.repo, member.user.login, null); }
@@ -43,10 +44,12 @@ export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, servic
     if (crlf) await step('complete CRLF scalar and sequence frontmatter projects actual source semantics while body bytes and native fallback remain unchanged', async () => {
       for (const source of [crlfSource, crlfSource.replace('labels: bug, triage', 'labels: [bug, triage]').replace('assignees: ' + owner.user.login, 'assignees: [' + owner.user.login + ']')]) {
         await replaceMarkdown(source); const native = (await f.send('/issue_templates')).find((r: any) => r.file_name === f.fileName); assert.equal(native.content, source); assert.equal(native.labels, null); assert.equal(native.assignees, null);
-        const catalog = await call(b, repo + '/issue-markdown-templates'), template = catalog.templates.find((r: any) => r.fileName === f.fileName); assert.equal(template.name, 'Bug report'); assert.equal(template.about, 'First line\nSecond line'); assert.equal(template.title, '[Bug] '); assert.deepEqual(template.labels, ['bug', 'triage']); assert.equal(template.ref, 'refs/heads/main'); assert.equal(template.content, f.template.content);
+        const before = sourceReads.length, catalog = await call(b, repo + '/issue-markdown-templates'), template = catalog.templates.find((r: any) => r.fileName === f.fileName); assert.equal(sourceReads.length, before + 2); assert.equal(template.name, 'Bug report'); assert.equal(template.about, 'First line\nSecond line'); assert.equal(template.title, '[Bug] '); assert.deepEqual(template.labels, ['bug', 'triage']); assert.equal(template.ref, 'refs/heads/main'); assert.equal(template.content, f.template.content);
         const stored = await f.send('/contents/' + f.fileName + '?ref=main'); assert.equal(Buffer.from(stored.content, 'base64').toString(), source); assert.equal(writes.length, 0);
       }
-      await replaceMarkdown(crlfSource); expectedRefs = await refs(); evidence.realCrlfFrontmatter = true; evidence.bothCrlfHintForms = true; evidence.sourceUnchangedByProduct = true;
+      await replaceMarkdown('---\nname: Outer report\nabout: Outer description\nlabels: bug\n---\n' + crlfSource);
+      const outer = (await call(b, repo + '/issue-markdown-templates')).templates.find((r: any) => r.fileName === f.fileName); assert.equal(outer.name, 'Outer report'); assert.equal(outer.content, crlfSource); assert.deepEqual(outer.labels, ['bug']);
+      await replaceMarkdown(crlfSource); expectedRefs = await refs(); evidence.realCrlfFrontmatter = true; evidence.bothCrlfHintForms = true; evidence.sourceUnchangedByProduct = true; evidence.realLfBodyExampleNotReparsed = true;
     });
     await step('real four-scope read member is denied metadata while legacy title-body-only creation still ignores native hints', async () => {
       const v = await input(b); assert.equal((await adapter.repo(member, f.repo.id)).permissions.write, false); await call(b, route + '/preview', 'POST', v, 403);
@@ -62,6 +65,11 @@ export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, servic
         assert.deepEqual(raw.labels.map((l: any) => l.id).sort(), expectedLabels); assert.deepEqual(raw.assignees.map((u: any) => u.login), [owner.user.login]); assert.equal(raw.ref, 'refs/heads/main'); assert.equal(raw.body, p.body); assert.equal(raw.user.id, member.user.id); assert.deepEqual(await refs(), expectedRefs);
       }
       evidence.bothFormatsApplied = true;
+    });
+    if (crlf) await step('source proof rejects actual in-flight revocation and native header changes without returning partial hints', async () => {
+      const before = writes.length; sourceHook = async () => { await service.setMember(owner, f.repo, member.user.login, null); }; const revoked = await call(b, repo + '/issue-markdown-templates', 'GET', undefined, 404); assert.deepEqual(Object.keys(revoked), ['error']); assert.equal(sourceHook, undefined);
+      await service.setMember(owner, f.repo, member.user.login, 'write'); sourceHook = async () => { await replaceMarkdown(crlfSource.replace('First line', 'Changed during source proof')); }; const changed = await call(b, repo + '/issue-markdown-templates', 'GET', undefined, 409); assert.deepEqual(Object.keys(changed), ['error']); assert.equal(sourceHook, undefined);
+      await replaceMarkdown(crlfSource); expectedRefs = await refs(); assert.equal(writes.length, before); evidence.actualSourceReadRevocation = true; evidence.actualSourceReadChange = true;
     });
     if (crlf) await step('real CRLF header-only edit invalidates old confirmation and current writer CSRF Origin HEAD guards remain active', async () => {
       const v = await input(b), confirmedInput = await confirmed(b, v), before = writes.length;
@@ -98,7 +106,7 @@ export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, servic
   } finally {
     await browser.close(); await app.close();
     if (completed) { const db = new DatabaseSync(dbPath, { readOnly: true }); try { const rows = db.prepare("SELECT event,detail FROM security_audit WHERE event='issue_template_metadata.submitted' ORDER BY id").all(); assert.equal(rows.length, 3); for (const r of rows) assert.match(String(r.detail), /^\d+:\d+:non-atomic$/); evidence.metadataIdOnlyAudit = rows; } finally { db.close(); } }
-    writeFileSync(path.join(work, 'template-metadata-portal.json'), JSON.stringify({ completed, phase, checks, evidence, errors, productNativeWrites: writes, realOAuth: true, exactScopes: OAUTH_SCOPES, crlf, mockedResponses: false, seededBusinessRows: false, newUi: false, productionEnabled: false }, null, 2));
+    writeFileSync(path.join(work, 'template-metadata-portal.json'), JSON.stringify({ completed, phase, checks, evidence, errors, productNativeWrites: writes, candidateSourceReads: sourceReads.length, realOAuth: true, exactScopes: OAUTH_SCOPES, crlf, mockedResponses: false, seededBusinessRows: false, newUi: false, productionEnabled: false }, null, 2));
   }
   return `Template metadata real OAuth: ${checks.length} groups`;
 }
