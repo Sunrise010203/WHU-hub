@@ -133,10 +133,10 @@ test('new revision envelope is included in the 256KiB catalog budget, not just t
 });
 
 
-test('native CRLF fallback stays raw body and description; no portal frontmatter inference or implicit metadata', async t => {
-  const f = await fixture(t), row = f.templates.rows[0], source = '---\r\nname: Bug\r\nlabels: private-label\r\nassignees: hidden\r\n---\r\nPlain body\r\n';
+test('CRLF frontmatter is projected but explicit title-body-only creation never implicitly applies its hints', async t => {
+  const f = await fixture(t), row = f.templates.rows[0], source = '---\r\nname: Bug\r\nabout: Plain description\r\nlabels: private-label\r\nassignees: hidden\r\n---\r\nPlain body\r\n';
   row.name = 'bug'; row.about = source; row.content = source; row.labels = null as any; row.assignees = null as any; row.title = ''; row.ref = 'refs/heads/';
-  const s = await f.catalog(); assert.equal(s.templates[0].content, source); assert.equal(s.templates[0].about, source); assert.deepEqual(s.templates[0].labels, []);
+  const s = await f.catalog(); assert.equal(s.templates[0].content, 'Plain body\r\n'); assert.equal(s.templates[0].about, 'Plain description'); assert.deepEqual(s.templates[0].labels, ['private-label']);
   const v = { fileName: row.file_name, expectedRevision: s.revision, title: 'Explicit report', body: source };
   const p = await f.preview(v); assert.equal(p.statusCode, 200, p.body); assert.equal(p.json().body, source);
   const r = await f.submit({ ...v, confirm: true, nonAtomic: true }); assert.equal(r.statusCode, 201, r.body); assert.equal(r.json().issue.body, source);

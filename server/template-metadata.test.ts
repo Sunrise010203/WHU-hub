@@ -10,6 +10,7 @@ import { previewTemplateMetadata, submitTemplateMetadata } from './template-meta
 const flags = { WEB_ISSUE_TEMPLATES_ENABLED: 'true', WEB_ISSUE_FORMS_ENABLED: 'true', WEB_ISSUE_FORM_SUBMIT_ENABLED: 'true', WEB_ISSUE_MARKDOWN_APPLY_ENABLED: 'true', WEB_ISSUE_TEMPLATE_METADATA_ENABLED: 'true' }, route = '/issue-template-metadata';
 const label = (id = 7, name = 'bug'): any => ({ id, name, color: 'ff0000', description: '', exclusive: false, is_archived: false });
 const markdown = (): any => ({ file_name: '.gitea/ISSUE_TEMPLATE/bug.md', name: 'Bug', about: '', title: '', labels: ['bug'], assignees: ['owner'], ref: 'refs/heads/main', body: null, content: 'PRIVATE-TEMPLATE' });
+const crlfSource = (sequence = false) => ['---', 'name: Bug', 'about: |-', '  First line', '  Second line', 'title: "[Bug] "', 'labels: ' + (sequence ? '[bug]' : 'bug'), 'assignees: ' + (sequence ? '[owner]' : 'owner'), 'ref: main', 'ignored: no authority', '---', '## Report', 'Keep 测试.', ''].join('\r\n');
 async function fixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = flags) {
   const f = await issueEditingFixture(t, env); f.repo.default_branch = 'main';
   const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/report.yaml', content: '', body: [{ type: 'input', id: 'summary', visible: ['form', 'content'], attributes: { label: 'Summary' }, validations: { required: true } }] }], labels: [label()], users: [{ id: 1, login: 'owner', full_name: 'Owner', email: 'PRIVATE-EMAIL' }], sha: 'a'.repeat(40), created: [] as any[], hook: undefined as undefined | ((p: string, m: string, q: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
@@ -147,4 +148,29 @@ test('multiline descriptions in both formats do not change resolved metadata or 
     assert.deepEqual(r.json().issue.labels, [{ id: 7, name: 'bug' }]); assert.deepEqual(r.json().issue.assignees, [{ id: 1, login: 'owner' }]); assert.equal(r.json().issue.ref, 'refs/heads/main');
   }
   assert.equal(f.writes().length, 2); for (const w of f.writes()) assert.deepEqual(Object.keys(w.body).sort(), ['assignees', 'body', 'labels', 'ref', 'title']);
+});
+
+for (const sequence of [false, true]) test('CRLF compatibility metadata ' + (sequence ? 'sequence' : 'scalar') + ' resolves source hints and explicitly creates once without leaking frontmatter', async t => {
+  const f = await fixture(t); f.metadata.rows[0] = { ...markdown(), name: 'bug.md', about: 'native fallback', title: '', labels: null, assignees: null, ref: 'refs/heads/', content: crlfSource(sequence) };
+  const catalog = await f.send('GET', '/issue-markdown-templates'); assert.equal(catalog.statusCode, 200, catalog.body); const template = catalog.json().templates[0];
+  assert.equal(template.name, 'Bug'); assert.equal(template.about, 'First line\nSecond line'); assert.equal(template.title, '[Bug] '); assert.deepEqual(template.labels, ['bug']); assert.equal(template.content, '## Report\r\nKeep 测试.\r\n');
+  const v = { ...await f.input(), body: template.content }, p = await f.preview(v); assert.equal(p.statusCode, 200, p.body); assert.deepEqual(p.json().metadata, { labels: [{ id: 7, name: 'bug' }], assignees: [{ id: 1, login: 'owner' }], ref: { name: 'refs/heads/main', commitSha: 'a'.repeat(40) } });
+  const r = await f.submit(await f.confirmed(v)); assert.equal(r.statusCode, 201, r.body); assert.equal(f.metadata.created.length, 1); assert.deepEqual(f.metadata.created[0].labels.map((r: any) => r.name), ['bug']); assert.equal(f.metadata.created[0].assignees[0].login, 'owner'); assert.equal(f.metadata.created[0].body, template.content);
+  assert.doesNotMatch(JSON.stringify(r.json()), /frontmatter|ignored|native fallback/); assert.ok(!f.calls.some(c => c.path.includes('/contents/')));
+});
+test('CRLF compatibility complete raw source still binds revision even when ignored header edit leaves projected metadata unchanged', async t => {
+  const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); const v = await f.input(), confirmation = await f.confirmed(v);
+  f.metadata.rows[0].content = crlfSource().replace('ignored: no authority', 'ignored: changed');
+  const p = await f.preview(v); assert.equal(p.statusCode, 409, p.body); assert.equal((await f.submit(confirmation)).statusCode, 409); assert.equal(f.metadata.created.length, 0);
+  assert.notEqual((await f.input()).templateRevision, v.templateRevision);
+});
+test('CRLF compatibility parser does not grant read member explicit metadata write and legacy creation still ignores all hints', async t => {
+  const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); f.repo.permissions.push = false; const v = await f.input(); assert.equal((await f.preview(v)).statusCode, 403);
+  const r = await f.send('POST', '/issue-markdown-templates/submit', { fileName: v.fileName, expectedRevision: v.templateRevision, title: v.title, body: 'Explicit legacy body', confirm: true, nonAtomic: true });
+  assert.equal(r.statusCode, 201, r.body); assert.deepEqual(f.metadata.created[0].labels, []); assert.equal(f.metadata.created[0].assignees, null); assert.equal(f.metadata.created[0].ref, '');
+});
+test('CRLF compatibility actual native201 followed by header edit returns uncertain without retry or compensation', async t => {
+  const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); const v = await f.input(), confirmation = await f.confirmed(v);
+  f.metadata.after = () => { f.metadata.rows[0].content = crlfSource().replace('name: Bug', 'name: Changed'); };
+  const r = await f.submit(confirmation); assert.equal(r.statusCode, 503, r.body); assert.equal(r.json().error.code, 'ISSUE_TEMPLATE_METADATA_UNCERTAIN'); assert.deepEqual(Object.keys(r.json()), ['error']); assert.equal(f.metadata.created.length, 1); assert.equal(f.metadata.created[0].labels[0].name, 'bug');
 });

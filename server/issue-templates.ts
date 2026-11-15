@@ -3,6 +3,7 @@ import type { IssueTemplate, IssueTemplates } from '../shared/issue-templates';
 import { PortalError, type Identity } from './domain';
 import { MetadataContext } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
+import { crlfMarkdownTemplate } from './template-crlf';
 
 const bad = () => new PortalError(502, 'INVALID_ISSUE_TEMPLATES', '代码服务未返回完整有效的Issue模板目录。');
 const limit = () => new PortalError(413, 'ISSUE_TEMPLATES_LIMIT', '模板目录超过门户容量限制，不会返回截断结果。');
@@ -47,15 +48,15 @@ export async function issueTemplates(c: MetadataContext, full?: (proof: IssueTem
     let raw: unknown;
     try { raw = JSON.parse(body); } catch { throw bad(); }
     // This exact native200/null means an available empty catalog;404/403 never reach here.
-    if (raw === null) return { rows: [], raw: [] };
+    if (raw === null) return { rows: [], raw: [], effective: [] };
     if (!Array.isArray(raw)) throw bad(); if (raw.length > 50) throw limit();
-    const rows = raw.map(template);
+    const effective = raw.map(crlfMarkdownTemplate), rows = effective.map(template);
     if (new Set(rows.map(r => r.fileName)).size !== rows.length) throw bad();
-    if (Buffer.byteLength(JSON.stringify(rows)) > 262144) throw limit(); return { rows, raw };
+    if (Buffer.byteLength(JSON.stringify(rows)) > 262144) throw limit(); return { rows, raw, effective };
   };
   const a = await observe(), b = await observe(); await access();
   if (digest(a.rows) !== digest(b.rows) || (full && digest(canonical(a.raw)) !== digest(canonical(b.raw)))) throw changed();
   const repo = initial.repo;
-  full?.({ rows: b.raw, revision: digest(canonical([identityKey, repo.id, repo.ownerId, c.root, repo.visibility, repo.archived, branch, b.raw])) });
+  full?.({ rows: b.effective, revision: digest(canonical([identityKey, repo.id, repo.ownerId, c.root, repo.visibility, repo.archived, branch, b.raw])) });
   return { templates: b.rows, complete: true, nonAtomic: true };
 }
