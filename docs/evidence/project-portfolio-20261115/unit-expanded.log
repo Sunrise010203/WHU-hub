@@ -1,0 +1,77 @@
+✔ portfolio defaults off and leaves old single Project view available (292.6396ms)
+✔ portfolio flag is strict and requires roadmap (16.3679ms)
+✔ same Issue in two Projects retains separate UUID mappings values and common UTC axes with cross-repo PR (190.0204ms)
+✔ manual and recurring sources share an axis but not same-name identities (152.5349ms)
+✔ query filters native custom mixed and unassigned only after complete validation (83.0861ms)
+✔ strict portfolio input rejects empty (28.8039ms)
+✔ strict portfolio input rejects six (16.9177ms)
+✔ strict portfolio input rejects duplicate (22.3329ms)
+✔ strict portfolio input rejects repo-string (17.6457ms)
+✔ strict portfolio input rejects project-zero (22.3298ms)
+✔ strict portfolio input rejects unknown (16.0716ms)
+✔ strict portfolio input rejects target-window (22.1684ms)
+✔ strict portfolio input rejects query-window (15.4265ms)
+✔ strict portfolio input rejects query-scale (23.4084ms)
+✔ strict portfolio input rejects placed-only (27.5942ms)
+✔ strict portfolio input rejects query-number (17.7038ms)
+✔ strict portfolio input rejects query-array (16.9357ms)
+✔ strict portfolio input rejects source-both (25.3563ms)
+✔ strict portfolio input rejects source-extra (16.4236ms)
+✔ strict portfolio input rejects same-date (24.4227ms)
+✔ strict portfolio input rejects window (15.7697ms)
+✔ strict portfolio input rejects scale (20.8489ms)
+✔ HTTP preview requires session Origin CSRF no query and enforces body limit (17.1077ms)
+✔ all targets preauthorized before first card read: revoke (26.0244ms)
+✔ all targets preauthorized before first card read: project (22.2686ms)
+✔ all targets preauthorized before first card read: issue (27.0332ms)
+✔ all targets preauthorized before first card read: pull (19.4307ms)
+✔ all targets preauthorized before first card read: wrong-project (29.7337ms)
+✔ later target cannot hide earlier target change: schema (63.3389ms)
+✔ later target cannot hide earlier target change: value (89.1381ms)
+✔ later target cannot hide earlier target change: title (59.298ms)
+✔ later target cannot hide earlier target change: member (63.0562ms)
+✔ later target cannot hide earlier target change: repo (43.7706ms)
+✔ later target cannot hide earlier target change: issue (43.135ms)
+✔ later target cannot hide earlier target change: pull (43.0239ms)
+✔ later target cannot hide earlier target change: revoke (44.3942ms)
+✔ later target cannot hide earlier target change: actor (40.3025ms)
+✔ later target cannot hide earlier target change: logout (35.4321ms)
+✔ unmatched invalid dates in any group reject the whole portfolio (52.0417ms)
+✔ synchronous all-target SQL proof catches earlier revision changed during second-round (109.5904ms)
+✔ synchronous all-target SQL proof catches earlier revision changed during final-project (101.7779ms)
+✔ synchronous all-target SQL proof catches earlier revision changed during final-authority (103.289ms)
+✔ final all-target authority recheck rejects revoke (82.1591ms)
+✔ final all-target authority recheck rejects issue (102.1314ms)
+✔ final all-target authority recheck rejects project-title (101.0308ms)
+✖ combined limit counts Project memberships rather than deduplicating shared Issues and cannot be filtered away (397.033ms)
+✔ combined unfiltered byte budget rejects even when each full roadmap fits and every filter has zero matches (293.54ms)
+✔ portfolio restart preserves stored schema and values and flag off does not change SQL (213.55ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 47
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4180.9281
+
+✖ failing tests:
+
+test at server\project-portfolio.test.ts:101:1
+✖ combined limit counts Project memberships rather than deduplicating shared Issues and cannot be filtered away (397.033ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"PROJECT_MEMBERSHIP_CHANGED","message":"项目成员、列或讨论已变化，请重新读取。"}}
+  
+  409 !== 413
+  
+      at check (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-portfolio.test.ts:12:149)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-portfolio.test.ts:106:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

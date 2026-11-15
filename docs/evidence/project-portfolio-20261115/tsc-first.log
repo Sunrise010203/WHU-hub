@@ -1,0 +1,2 @@
+server/project-portfolio.ts(48,9): error TS7034: Variable 'entries' implicitly has type 'any[]' in some locations where its type cannot be determined.
+server/project-portfolio.ts(58,54): error TS7005: Variable 'entries' implicitly has an 'any[]' type.

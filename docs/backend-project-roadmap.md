@@ -1,5 +1,7 @@
 # Projects真实日期与迭代路线图
 
+> 2026-11-15后续：[跨Project统一路线图](backend-project-portfolio.md)已接通明确同仓/跨仓多目标及本契约既有实时语义；54专项、真实OAuth6和受影响旧链通过，见[回执](evidence/2026-11-15-project-portfolio.md)。这是默认关闭、无新UI的只读聚合限定能力，不是完整跨项目规划/F09/全B；依赖/关键路径/保存路线图配置、原生最终观察后窗口、非作者与生产容量签收仍缺。以下为原契约及历史时点，不以本批替代。
+
 > 2026-11-15后续：[自动循环迭代](backend-project-recurring.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-recurring.md)。新增recurring_iteration的不可变UTC固定日数规则/0起索引与即时周期查询，接通日期谓词、保存查询和路线图iterationFieldId；手动UUID日程语义不变。没有预复制有限周期、后台worker、原生写/新库/scope/UI。下方“自动循环尚缺”保留历史时点；任意月历/逐期覆盖未支持，自动分配/燃尽/通用自动化、新UI/非作者/生产仍缺。
 
 F09路线图后端：真实完整Project成员、真实字段日期/迭代归属、可直接绘图的时间条与UTC刻度。不是原生里程碑别名、UI、完整规划系统或全B。[计划](plans/2026-11-15-project-roadmap.md)。学校SSO排除，仅本地开发；冻结源码与完整验收见[交付回执](evidence/2026-11-15-project-roadmap.md)，未签收生产。

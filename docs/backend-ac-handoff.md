@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 跨 Project 实时统一路线图（待非作者签收）
+
+- **A：** [契约](backend-project-portfolio.md)。明确1..5目标与各自字段UUID，共用时间窗口而非按同名字段拼图；同Issue跨Project不合并，totalCards是完整成员关系次数而非去重卡数/匹配数。每组保留未排期/窗口外/必填缺失等真实状态，失败整请求拒绝；只读POST仍要Origin/CSRF，无新UI。54专项、真实OAuth6及旧链/工作台通过不代替A独立验收。
+- **C：** WEB_PROJECTS_PORTFOLIO_ENABLED默认false，依赖roadmap及其原依赖；原四scope，每仓当前普通read，无新库/索引/worker或产品原生写。两轮最多五个完整Project链及逐目标终检大幅放大GET，新真实整链实测17926次原生GET（含登录/授权），末Project每次基线预览14次Project读取，不是单接口总请求预算。100关系/256KiB是拒绝边界，不是生产容量/并发/延迟承诺，无整体deadline；需独立限流/恢复/容量签收。最后同步SQL证明只防字段revision窗口，不使原生或撤权原子化。
+- **范围：** 78→79只计一个限定能力，不按仓库/项目/API拆计。跨项目依赖/关键路径、保存路线图配置、全站发现/索引、其它F域和全B仍未完成。学校SSO排除；本批仅本地提交，不push/合main/部署/启用。[回执](evidence/2026-11-15-project-portfolio.md)。
+
+
 ## 2026-11-15 必填约束与真实缺失状态（待非作者签收）
 
 - **A：** [契约](backend-project-required.md)；required是门户真实写规则，不是UI星号或原生全局事务。缺失UUID数组与0区分，requiredValidation为筛选前覆盖统计，不是matched计数；placed模式不是完整成员。默认配置不算实际值，清空/遗漏混合写409整笔不生效；其它成员缺失仍可逐卡修复。归档必填无法恢复时可先显式required:false解除；未知409先只读核对，不自动重发。无新UI，工作台4不能代签。
