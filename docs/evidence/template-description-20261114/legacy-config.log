@@ -1,0 +1,7 @@
+PASS issue config OAuth: missing config has validated native default; real read member and actor-bound stable revision
+PASS issue config OAuth: actual Git config preserves authored contacts without fetching and leaves old template summaries and forms compatible
+PASS issue config OAuth: native fallback on broken source and native-valid unsafe URL are rejected whole without disclosing YAML diagnostics
+PASS issue config OAuth: real native config200 followed by source edit gives409; fresh request sees changed effective config
+PASS issue config OAuth: archive read allowed; real final native200 then disabled Issue unit or membership revocation discards private config
+PASS issue config OAuth: strict HEAD queries bodies logout session no-store; no product writes or extra resources
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794655854690\report.json

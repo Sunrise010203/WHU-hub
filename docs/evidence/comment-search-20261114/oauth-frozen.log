@@ -1,0 +1,8 @@
+PASS comment search OAuth: actual read member searches exact authored bodies across private Issue and PR conversations with no URL email or asset projection
+PASS comment search OAuth: body-only kind and current state filters preserve closed and PR matches while no-hit still proves the complete selected source
+PASS comment search OAuth: real native comment200 followed by fixture edit yields409 and fresh search sees only updated literal body
+PASS comment search OAuth: real current discussion200 then close changes context and all source refs and discussion IDs remain intact
+PASS comment search OAuth: archive readable and disabled requested unit rejects even empty query; unrequested unit need not be enabled
+PASS comment search OAuth: final actual catalog200 then fixture private membership revocation discards prior matches without partial fallback or retries
+PASS comment search OAuth: strict GET HEAD no-store bodies selection validation old Issue PR searches and logout remain compatible; product only native GETs
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794654190104\report.json

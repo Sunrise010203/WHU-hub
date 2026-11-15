@@ -1,0 +1,82 @@
+{
+  "baseline": "54cc269",
+  "testedSourceCommit": "6801501",
+  "firstNative": {
+    "completed": false,
+    "instance": "phase2-isolated-1794567073402",
+    "rawLog": "native-1.log",
+    "nativeJsonWritten": false,
+    "failure": "fixture preparation expected labels bug/triage, actual null for unrecognized all-CRLF frontmatter; failure before gate finally"
+  },
+  "secondNative": {
+    "completed": true,
+    "instance": "phase2-isolated-1794567246938",
+    "groups": 4,
+    "fixture": "LF frontmatter with CRLF body"
+  },
+  "thirdNative": {
+    "completed": true,
+    "instance": "phase2-isolated-1794567296509",
+    "groups": 4,
+    "fixture": "explicit all-CRLF discovery then LF restore, native fallback captured"
+  },
+  "initialBehaviorRed": {
+    "tests": 17,
+    "pass": 0,
+    "fail": 17,
+    "rawLog": "red.log"
+  },
+  "testFixtureCorrectionBeforeImplementation": "empty-catalog test must supply explicit missing filename instead of reading rows[0] after clearing rows; expected404 unchanged",
+  "firstSpecialized": {
+    "pass": 60,
+    "fail": 0
+  },
+  "additionalEnvelopeRed": {
+    "tests": 1,
+    "pass": 0,
+    "fail": 1,
+    "rawLog": "envelope-red.log",
+    "cause": "new revision envelope not included in 256KiB catalog cap; legacy projection262100 bytes passed",
+    "fix": "check complete new result envelope, no change to legacy HTTP; original synthetic large error diagnostic retained"
+  },
+  "finalSpecialized": {
+    "pass": 61,
+    "fail": 0
+  },
+  "extraCrlfRegression": "native fallback about with newline rejects entire catalog502; no custom parser, no partial results",
+  "types": "types-1/2/3.log successful no-diagnostic files; frozen build includes tsc",
+  "firstOAuth": {
+    "completed": true,
+    "groups": 6,
+    "instance": "phase2-isolated-1794567557646"
+  },
+  "finalOAuth": {
+    "completed": true,
+    "groups": 6,
+    "adds": "actual Git CRLF frontmatter502 and explicit LF restore",
+    "productIssuePosts": 4,
+    "successIdOnlyAuditRows": 3,
+    "persistedUnauditedCreation": 1
+  },
+  "legacyFormOAuth": {
+    "completed": true,
+    "groups": 5,
+    "productIssuePosts": 3,
+    "successIdOnlyAuditRows": 2,
+    "persistedUnauditedCreation": 1
+  },
+  "realTiming": "product fetch wrapper observes real native201 then explicitly revokes member through fixture API; no mocked native response",
+  "serviceOnlyTiming": [
+    "token and exact grant changes",
+    "late final-schema actor/archive/unit/default-branch/logout changes",
+    "audit failure",
+    "malformed native payloads and extreme capacities"
+  ],
+  "durableIdempotency": false,
+  "nativeNotificationIsolation": false,
+  "newUi": false,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "capacityAccepted": false,
+  "toolReadingDiagnostics": "two historical native-final.json paths did not exist; listed directory and read native-gate.json; no source or historical evidence edits"
+}

@@ -1,0 +1,77 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import type { DemoAdapter } from './demo';
+import { GiteaAdapter } from './gitea';
+import { missing, PortalError, type Identity } from './domain';
+import { MetadataContext, metadataFlag, metadataId, metadataInput, type MetadataAccess, type MetadataAudit } from './issue-metadata';
+import { parseRepositoryProject, projectsActor, readProjectsJson } from './projects-read';
+import { ProjectCustomFields, projectFieldBody, projectFieldChanged, projectFieldId, projectMultiSelectDisabled, projectMultiSelectGuard, projectIterationsDisabled, projectIterationsGuard } from './project-custom-fields';
+import { projectCustomView, projectFieldScope } from './project-custom-view';
+import { projectView, projectViewBudget, projectViewQuery } from './project-view';
+import { attachProjectFields } from './project-field-projection';
+
+export function projectCustomFieldRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
+  const enabled = metadataFlag(options.env, 'WEB_PROJECTS_CUSTOM_FIELDS_ENABLED');
+  const combined = metadataFlag(options.env, 'WEB_PROJECTS_COMBINED_FILTERS_ENABLED');
+  const membership = metadataFlag(options.env, 'WEB_PROJECTS_MEMBERSHIP_ENABLED');
+  const multiSelect = metadataFlag(options.env, 'WEB_PROJECTS_MULTI_SELECT_ENABLED');
+  const iterations = metadataFlag(options.env, 'WEB_PROJECTS_ITERATIONS_ENABLED');
+  if (iterations && !enabled) throw Error('WEB_PROJECTS_ITERATIONS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
+  if (multiSelect && !enabled) throw Error('WEB_PROJECTS_MULTI_SELECT_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
+  if (combined && !enabled) throw Error('WEB_PROJECTS_COMBINED_FILTERS_ENABLED requires WEB_PROJECTS_CUSTOM_FIELDS_ENABLED=true');
+  if (enabled && ['WEB_PROJECTS_VIEW_LOGIC_ENABLED', 'WEB_PROJECTS_VIEW_ENABLED', 'WEB_PROJECTS_READ_ENABLED'].some(key => options.env[key] !== 'true')) throw Error('WEB_PROJECTS_CUSTOM_FIELDS_ENABLED requires WEB_PROJECTS_VIEW_LOGIC_ENABLED=true and VIEW/READ=true');
+  let store: ProjectCustomFields | undefined;
+  if (enabled && adapter instanceof GiteaAdapter) {
+    const file = options.env.PROJECT_FIELDS_DB_PATH || (options.env.NODE_ENV === 'test' ? ':memory:' : path.resolve('.runtime/project-fields.sqlite'));
+    if (options.env.NODE_ENV === 'production' && (!options.env.PROJECT_FIELDS_DB_PATH || file === ':memory:' || !path.isAbsolute(file))) throw Error('Production custom fields require an absolute persistent PROJECT_FIELDS_DB_PATH');
+    if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
+    store = new ProjectCustomFields(file, adapter.config.giteaUrl); app.addHook('onClose', async () => store?.close());
+  }
+  const reader = store ? projectCustomView(store, combined, membership, multiSelect, iterations) : undefined;
+  for (const action of ['schema', 'create', 'update', 'archive', 'restore', 'card', 'values'] as const) {
+    const write = !['schema', 'card'].includes(action), cell = action === 'card' || action === 'values', field = ['update', 'archive', 'restore'].includes(action);
+    app.route({ method: write ? 'POST' : 'GET', url: '/api/portal/v1/repos/:id/projects/:projectId/custom-fields' + (cell ? '/cards/:number' : field ? '/:fieldId/' + action : ''), bodyLimit: 32 * 1024, handler: async request => {
+      const identity = await options.current(request);
+      if (!enabled) throw new PortalError(503, 'PROJECT_CUSTOM_FIELDS_DISABLED', '当前环境未开放Projects自定义字段。');
+      if (!(adapter instanceof GiteaAdapter) || !store || !reader) throw new PortalError(422, 'UNSUPPORTED_PROJECT', '演示环境不模拟Projects自定义字段。');
+      metadataInput(request.query, []); if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw new PortalError(400, 'INVALID_PROJECT_FIELD', '字段读取不接受正文。');
+      const input = write ? projectFieldBody(request.body, action as 'create' | 'update' | 'archive' | 'restore' | 'values') : undefined;
+      if (!multiSelect && action === 'create' && (input as { type?: unknown }).type === 'multi_select') throw projectMultiSelectDisabled();
+      if (!iterations && action === 'create' && (input as { type?: unknown }).type === 'iteration') throw projectIterationsDisabled();
+      const p = request.params as { id: string; projectId: string; fieldId?: string; number?: string }, repoId = metadataId(p.id), projectId = metadataId(p.projectId), fieldId = field ? projectFieldId(p.fieldId) : undefined, number = cell ? metadataId(p.number) : undefined, bound = projectsActor(identity);
+      const c = await MetadataContext.open(adapter, repoId, async () => {
+        if (projectsActor(identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。');
+        const current = await options.access(request, repoId);
+        if (projectsActor(identity) !== bound || projectsActor(current.identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。');
+        if (current.repo.projectsEnabled === false) throw new PortalError(422, 'PROJECT_UNIT_DISABLED', '仓库未开启Projects单元。');
+        if (current.repo.projectsEnabled !== true || typeof current.repo.archived !== 'boolean') throw new PortalError(502, 'INVALID_PROJECTS_RESPONSE', '代码服务未返回明确单元/归档状态。');
+        if (write && !current.repo.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '此操作需要当前仓库写权限。');
+        if (write && current.repo.archived) throw new PortalError(409, 'REPO_ARCHIVED', '归档仓库不允许修改自定义字段。');
+        return { identity, repo: current.repo };
+      }, options.audit, write);
+      const scope = await projectFieldScope(c, projectId), check = async () => { await c.refresh(); parseRepositoryProject(await readProjectsJson(c, '/projects/' + projectId), c, projectId); await c.refresh(); };
+      let committed = false;
+      try {
+        if (cell) {
+          projectMultiSelectGuard(store.get(scope), multiSelect);
+          projectIterationsGuard(store.get(scope), iterations);
+          const before = await (write ? projectView : reader)(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), card = before.cards.find(row => row.number === number); if (!card) throw missing();
+          if (!write) return { revision: before.customFields!.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: card.customValues! };
+          const next = store.values(scope, input!.revision, { id: card.id, number: card.number, kind: card.kind }, input!.values!, state => { projectMultiSelectGuard(state, multiSelect); projectIterationsGuard(state, iterations); const candidate = structuredClone(before); attachProjectFields(candidate, state); projectViewBudget(candidate); }); committed = true;
+          options.audit('projects.custom-field.values', repoId, identity.user.id, JSON.stringify({ projectId, number, revision: next.revision, fieldIds: Object.keys(input!.values!) }));
+          const after = await reader(c, projectId, { ...projectViewQuery({}), ...(membership ? { includeUnassigned: true as const } : {}) }), current = after.cards.find(row => row.id === card.id && row.number === card.number && row.kind === card.kind);
+          if (!current || after.customFields!.revision !== next.revision) throw projectFieldChanged();
+          return { revision: next.revision, card: { id: card.id, number: card.number, kind: card.kind }, values: current.customValues! };
+        }
+        await check();
+        if (!multiSelect && (action === 'update' || action === 'restore') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'multi_select')) throw projectMultiSelectDisabled();
+        if (!iterations && (action === 'update' || action === 'restore') && store.get(scope).fields.some(f => f.id === fieldId && f.type === 'iteration')) throw projectIterationsDisabled();
+        const next = write ? store.field(scope, fieldId, action as 'create' | 'update' | 'archive' | 'restore', input) : store.get(scope); committed = write;
+        if (write) options.audit('projects.custom-field.' + action, repoId, identity.user.id, JSON.stringify({ projectId, fieldId: fieldId ?? next.fields.at(-1)?.id, revision: next.revision }));
+        await check(); if (store.revision(scope) !== next.revision) throw projectFieldChanged(); return { revision: next.revision, fields: next.fields };
+      } catch (error) { if (committed) throw new PortalError(409, 'PROJECT_FIELD_WRITE_UNCERTAIN', '自定义字段操作可能已经生效，请先只读核对版本和目标，不要盲目重试。'); throw error; }
+    } });
+  }
+  return reader;
+}

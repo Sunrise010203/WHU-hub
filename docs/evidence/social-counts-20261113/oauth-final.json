@@ -1,0 +1,41 @@
+{
+  "completed": true,
+  "phase": "strict HTTP HEAD CSRF anonymous and write-off boundaries with actual logout",
+  "checks": [
+    "independent exact-four-scope OAuth actors start with real empty counts",
+    "both complete21 counts span native20/1/0 and another actor sees only own1/1",
+    "limited and private accounts remain native-visible but are not included or exposed by counts",
+    "real independent unfollow and follower removal restore with explicit fixture writes only",
+    "strict HTTP HEAD CSRF anonymous and write-off boundaries with actual logout"
+  ],
+  "evidence": {
+    "member": {
+      "followingCount": 21,
+      "followersCount": 21,
+      "coverage": {
+        "scope": "visible-public-users",
+        "complete": true
+      },
+      "nonAtomic": true
+    },
+    "owner": {
+      "followingCount": 1,
+      "followersCount": 1,
+      "coverage": {
+        "scope": "visible-public-users",
+        "complete": true
+      },
+      "nonAtomic": true
+    },
+    "nativePrivateStillListed": true
+  },
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "nativeApiWritesByProduct": [],
+  "newUi": false,
+  "scope": "REAL_FOUR_SCOPE_OAUTH_API_ONLY"
+}

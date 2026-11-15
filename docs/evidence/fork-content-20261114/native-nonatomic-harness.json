@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Cross-Fork PR content native: 4 groups"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "FORK_CONTENT_NATIVE_ONLY"
+}

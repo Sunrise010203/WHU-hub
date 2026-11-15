@@ -1,0 +1,48 @@
+✖ code search native prototype property type is a bad manifest not an internal error (331.2714ms)
+✖ code search full final response budget includes binary counters incremented after the last text match (53.5781ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1445.2628
+
+✖ failing tests:
+
+test at server\code-search.test.ts:46:1
+✖ code search native prototype property type is a bad manifest not an internal error (331.2714ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\code-search.test.ts:46:203)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\code-search.test.ts:47:1
+✖ code search full final response budget includes binary counters incremented after the last text match (53.5781ms)
+  AssertionError [ERR_ASSERTION]: whole final JSON must not exceed256KiB
+  
+  200 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\code-search.test.ts:49:275)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

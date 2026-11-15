@@ -1,0 +1,44 @@
+{
+  "completed": false,
+  "phase": "revocation invalidates even author access, clears private UI, and logout rejects editor reads",
+  "checks": [
+    "owner edits member Issue/PR and nonadmin writer edits owner Issue; raw metadata and refs are preserved",
+    "readonly author edits own Issue/PR and closed Issue; readonly nonauthor cannot obtain snapshots or write",
+    "owner sets calendar date, writer clears it; closed milestone edits preserve state and native deadline semantics",
+    "writer deletes milestone definition; Issue/PR bindings clear without changing other fields or refs",
+    "disabled Issue/PR units reject portal content writes before native dispatch",
+    "existing desktop/mobile read UI renders edited Markdown; new management capability remains API-only"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "nonAdminNonauthorEdit": true,
+    "readonlyAuthorButNotNonauthor": true,
+    "deadline": {
+      "calendarDateOnly": true,
+      "nullClears": true,
+      "closedStatePreserved": true
+    },
+    "deletion": {
+      "issueAndPrDetached": true,
+      "otherMetadataAndRefsPreserved": true
+    }
+  },
+  "errors": [
+    "Unable to preload CSS for http://127.0.0.1:4481/assets/App-DETgmu4y.css"
+  ],
+  "screenshots": [
+    "edited-issue-desktop.png",
+    "edited-pr-mobile.png"
+  ],
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "realOAuth": true,
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newEditorUi": false,
+  "productionEnabled": false
+}

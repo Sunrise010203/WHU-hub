@@ -1,0 +1,127 @@
+✔ single notification read state uses current recipient/subject and exactly one native PATCH (16.1482ms)
+✔ read-only grants and broad grants do not obtain notification writes (0.6424ms)
+✔ foreign/missing thread and revoked repository never dispatch a write (1.1007ms)
+✔ invalid confirmation, stale timestamps, changed recipients/subjects and hostile URLs fail closed (1.6323ms)
+✔ dispatch failure and a subsequent unread event are uncertain and not retried (0.9448ms)
+✔ native read-state timestamp advancement is accepted without pretending to be timestamp CAS (1.4346ms)
+✖ same actor token replacement before dispatch rejects without a native write (1.0151ms)
+✖ changing between otherwise supported grant profiles before dispatch rejects (0.5975ms)
+✖ closed or unknown current Issue unit rejects before any write (0.7411ms)
+✖ Issue unit closed during current subject read is rejected at final repository authorization (0.5711ms)
+✖ Pull notifications enforce the PR unit rather than the Issue alias unit (0.3772ms)
+✖ token replacement after dispatch yields uncertainty and never repeats the PATCH (0.5617ms)
+✖ unit closure after dispatch yields uncertainty and never repeats the PATCH (0.4805ms)
+✔ archive alone still permits marking the current recipient notification read (1.4396ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 7
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1172.5512
+
+✖ failing tests:
+
+test at server\notification-write.test.ts:33:1
+✖ same actor token replacement before dispatch rejects without a native write (1.0151ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:35:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notification-write.test.ts:38:1
+✖ changing between otherwise supported grant profiles before dispatch rejects (0.5975ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:40:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notification-write.test.ts:43:1
+✖ closed or unknown current Issue unit rejects before any write (0.7411ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:45:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notification-write.test.ts:49:1
+✖ Issue unit closed during current subject read is rejected at final repository authorization (0.5711ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:51:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notification-write.test.ts:54:1
+✖ Pull notifications enforce the PR unit rather than the Issue alias unit (0.3772ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 通知或访问上下文已变化，请刷新后重新确认。
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:56:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 通知或访问上下文已变化，请刷新后重新确认。
+        at changed (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.ts:9:23)
+        at read (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.ts:27:267)
+        at async markNotificationRead (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.ts:33:18)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:56:3)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notification-write.test.ts:59:1
+✖ token replacement after dispatch yields uncertainty and never repeats the PATCH (0.5617ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:61:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\notification-write.test.ts:64:1
+✖ unit closure after dispatch yields uncertainty and never repeats the PATCH (0.4805ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\notification-write.test.ts:66:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

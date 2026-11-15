@@ -1,0 +1,79 @@
+✔ iteration flag is strict independently omitted by default and requires fields (300.0232ms)
+✔ iteration schema has stable distinct IDs and real dates, card values are not milestones or select labels (50.0575ms)
+✔ invalid iteration schedule empty never commits schema (18.9635ms)
+✔ invalid iteration schedule overlap never commits schema (20.3064ms)
+✔ invalid iteration schedule reverse never commits schema (13.0911ms)
+✔ invalid iteration schedule zero never commits schema (17.3323ms)
+✔ invalid iteration schedule too-long never commits schema (15.327ms)
+✔ invalid iteration schedule invalid-leap never commits schema (16.2283ms)
+✔ invalid iteration schedule timestamp never commits schema (13.5843ms)
+✔ invalid iteration schedule year-zero never commits schema (15.5295ms)
+✔ invalid iteration schedule same-name never commits schema (14.1818ms)
+✔ invalid iteration schedule create-id never commits schema (15.0693ms)
+✔ invalid iteration schedule create-archived never commits schema (12.7874ms)
+✔ invalid iteration schedule over20 never commits schema (16.9582ms)
+✔ one-day and 366-day ranges and exact adjacency are accepted, leap dates remain exact (12.2114ms)
+✔ date predicates use inclusive start exclusive end and whole schema validation with nested mixed logic (79.3562ms)
+✔ iteration predicate active_on rejects wrong type even in true OR branch and zero query (15.791ms)
+✔ iteration predicate active_on rejects wrong type even in true OR branch and zero query (12.3844ms)
+✔ iteration predicate starts_before rejects wrong type even in true OR branch and zero query (18.1777ms)
+✔ iteration predicate gt rejects wrong type even in true OR branch and zero query (14.2026ms)
+✔ iteration predicate contains rejects wrong type even in true OR branch and zero query (22.8434ms)
+✔ iteration predicate eq rejects wrong type even in true OR branch and zero query (21.4421ms)
+✔ iteration predicate has_any rejects wrong type even in true OR branch and zero query (14.0201ms)
+✔ iteration sort is chronological not name input-order UUID or lexicographic array coercion (45.4272ms)
+✔ reschedule rename and list reorder change time queries without changing assignment or deleting period IDs (40.2423ms)
+✔ archived period retains history and time predicates, does not occupy active interval and restore detects overlap (44.6064ms)
+✔ period IDs and schema cannot cross fields or accept scalar options arrays or extra keys (33.3372ms)
+✔ field archive restore and null clearing preserve historical periods (44.2355ms)
+✔ real membership including unplaced unit fixture binds iteration values and leaving makes dormant (60.8825ms)
+✔ SQL schema and assignment CAS share revision and invalid schedule never partially persists (33.088ms)
+✔ saved date windows are live after reschedule and restart, flag off keeps definitions but refuses field interpretation (127.7328ms)
+✔ iteration assignment postcommit revoke returns unknown without values (17.8281ms)
+✔ iteration assignment postcommit unit returns unknown without values (24.246ms)
+✔ iteration assignment postcommit logout returns unknown without values (20.3616ms)
+✔ date-window operators cannot treat text as an iteration (22.3317ms)
+✔ date-window operators cannot treat number as an iteration (18.0972ms)
+✔ date-window operators cannot treat date as an iteration (23.8279ms)
+✔ date-window operators cannot treat single_select as an iteration (20.6949ms)
+✔ date-window operators cannot treat multi_select as an iteration (23.6138ms)
+✔ duplicate period IDs and archived duplicate names are rejected without changing revision (16.081ms)
+✖ twenty periods are complete, 21st rejected, new period ID remains stable through rename (27.75ms)
+✔ reschedule while native view is reading causes revision conflict instead of stale period interpretation (21.0099ms)
+✖ complete iteration projection budget is checked before committing values and clearing can repair (48.5379ms)
+ℹ tests 43
+ℹ suites 0
+ℹ pass 41
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2344.6233
+
+✖ failing tests:
+
+test at server\project-iterations.test.ts:83:1
+✖ twenty periods are complete, 21st rejected, new period ID remains stable through rename (27.75ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '1')
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-iterations.test.ts:85:337)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\project-iterations.test.ts:90:1
+✖ complete iteration projection budget is checked before committing values and clearing can repair (48.5379ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"PROJECTS_READ_LIMIT","message":"项目看板超过读取容量限制，不会截断返回。"}}
+  
+  413 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-iterations.test.ts:92:47)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 413,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

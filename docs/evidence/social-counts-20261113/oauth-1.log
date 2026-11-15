@@ -1,0 +1,6 @@
+PASS social counts OAuth: independent exact-four-scope OAuth actors start with real empty counts
+PASS social counts OAuth: both complete21 counts span native20/1/0 and another actor sees only own1/1
+PASS social counts OAuth: limited and private accounts remain native-visible but are not included or exposed by counts
+PASS social counts OAuth: real independent unfollow and follower removal restore with explicit fixture writes only
+PASS social counts OAuth: strict HTTP HEAD CSRF anonymous and write-off boundaries with actual logout
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794550521396\report.json

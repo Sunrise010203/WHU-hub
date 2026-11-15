@@ -1,0 +1,283 @@
+✔ saved views default off authenticates first and creates no database (272.8729ms)
+✔ strict flag and transitive view logic read dependencies (30.9075ms)
+✖ personal CRUD normalizes filters and never changes native resources (26.8095ms)
+✖ read-only user cannot create shared but can create personal (19.4586ms)
+✖ shared view readable by another reader but all shared mutations require current write (19.8878ms)
+✖ other user even writer cannot see personal definition or mutate it (139.9145ms)
+✖ revision CAS rejects stale updates archive and restore without lost writes (21.8475ms)
+✖ restart persistence and archived repo read only policy (129.4233ms)
+✖ deleted project and disabled projects never expose definitions (14.3315ms)
+✖ apply always uses fresh native view; invalid unmatched metadata cannot hide (17.206ms)
+✖ final-window revoke rejects configuration reads and writes (13.2617ms)
+✖ final-window logout rejects configuration reads and writes (19.6385ms)
+✖ final-window unit rejects configuration reads and writes (13.4672ms)
+✔ invalid saved view input null before native read (12.3356ms)
+✔ invalid saved view input array before native read (14.1358ms)
+✔ invalid saved view input empty before native read (12.0359ms)
+✔ invalid saved view input name before native read (16.0021ms)
+✔ invalid saved view input visibility before native read (11.692ms)
+✔ invalid saved view input immutable before native read (11.1138ms)
+✔ invalid saved view input queryArray before native read (15.3401ms)
+✔ invalid saved view input queryNumber before native read (14.2785ms)
+✔ invalid saved view input badWhere before native read (16.4532ms)
+✔ invalid saved view input unknownQuery before native read (11.1685ms)
+✔ invalid saved view input duplicateWhere before native read (10.8633ms)
+✖ invalid saved view input nameControl before native read (14.4649ms)
+✔ invalid saved view input nameBytes before native read (12.4772ms)
+✖ strict methods query body UUID revision and CSRF (14.8194ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 14
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1882.8388
+
+✖ failing tests:
+
+test at server\project-saved-views.test.ts:21:1
+✖ personal CRUD normalizes filters and never changes native resources (26.8095ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:22:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:27:1
+✖ read-only user cannot create shared but can create personal (19.4586ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:27:177)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:28:1
+✖ shared view readable by another reader but all shared mutations require current write (19.8878ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:29:64)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:35:1
+✖ other user even writer cannot see personal definition or mutate it (139.9145ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:36:218)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:39:1
+✖ revision CAS rejects stale updates archive and restore without lost writes (21.8475ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:40:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:45:1
+✖ restart persistence and archived repo read only policy (129.4233ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:46:218)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:48:1
+✖ deleted project and disabled projects never expose definitions (14.3315ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:48:108)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:49:1
+✖ apply always uses fresh native view; invalid unmatched metadata cannot hide (17.206ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:49:121)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:50:57
+✖ final-window revoke rejects configuration reads and writes (13.2617ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:51:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:50:57
+✖ final-window logout rejects configuration reads and writes (19.6385ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:51:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:50:57
+✖ final-window unit rejects configuration reads and writes (13.4672ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:51:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:55:56
+✖ invalid saved view input nameControl before native read (14.4649ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:55:192)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-saved-views.test.ts:56:1
+✖ strict methods query body UUID revision and CSRF (14.8194ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INTERNAL_ERROR","message":"服务暂时无法完成请求，请稍后重试。"}}
+  
+  500 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:12:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-saved-views.test.ts:57:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 500,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

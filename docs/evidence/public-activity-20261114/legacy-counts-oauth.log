@@ -1,0 +1,10 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --public-social-counts-portal
+
+PASS public social counts OAuth: independent exact-four-scope OAuth actors count valid empty other-public-user collections
+PASS public social counts OAuth: full21 per direction includes public viewer and opposite actor sees1; canonical source identity and old counts shape preserved
+PASS public social counts OAuth: native limited private source still200 but portal404; private viewer is excluded without self exemption and public restore recounts
+PASS public social counts OAuth: actual following and follower removal changes counts independently and explicit fixture restoration preserves native membership
+PASS public social counts OAuth: strict GET HEAD query body CSRF no-write and actual logout leave current other actor authorized with zero product API writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794637730839\report.json

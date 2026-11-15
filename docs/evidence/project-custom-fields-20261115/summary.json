@@ -1,0 +1,100 @@
+{
+  "baseline": "ff6e8b0",
+  "planCommit": "4acdb76",
+  "testedSourceCommit": "08adc1350e1bdb2aa244f5afee44a2fd2cbfcf1e",
+  "branch": "codex/b-project-custom-fields-20261115",
+  "date": "2026-11-15",
+  "sourceFiles": 696,
+  "sourceUnchanged": true,
+  "historyFiles": 2507,
+  "historyUnchanged": true,
+  "newTests": 95,
+  "specializedAllProjectsAndColumnPermutation": 423,
+  "services": 1827,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794681111358",
+      "report": "project-custom-fields-native",
+      "checks": 3,
+      "frozenSource": false
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794681905002",
+      "report": "project-custom-fields-portal",
+      "checks": 9,
+      "frozenSource": false
+    },
+    {
+      "name": "native-final",
+      "instance": "1794682298759",
+      "report": "project-custom-fields-native",
+      "checks": 3,
+      "frozenSource": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794682327336",
+      "report": "project-custom-fields-portal",
+      "checks": 9,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-saved",
+      "instance": "1794682457303",
+      "report": "project-saved-views-portal",
+      "checks": 7,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-logic",
+      "instance": "1794682492237",
+      "report": "project-logic-portal",
+      "checks": 7,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-view",
+      "instance": "1794682541390",
+      "report": "project-view-portal",
+      "checks": 7,
+      "frozenSource": true
+    }
+  ],
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 69,
+  "newUi": false,
+  "newScopes": false,
+  "fieldDatabase": "ISOLATED_NEW_CUSTOM_SCHEMA_AND_VALUES_ONLY",
+  "actualBusinessDatabaseModified": false,
+  "types": [
+    "text",
+    "number",
+    "date",
+    "single_select"
+  ],
+  "currentRead": "VISIBLE_SCHEMA_AND_PLACED_CARD_VALUES",
+  "currentWrite": "NONARCHIVED_REPO_REQUIRED",
+  "fieldAndCellDocumentSQLCAS": true,
+  "nativeCAS": false,
+  "createIdempotency": false,
+  "postcommitFailure": "409_PROJECT_FIELD_WRITE_UNCERTAIN",
+  "delete": "REVERSIBLE_ARCHIVE_ONLY",
+  "dormantCardValuesReturned": false,
+  "fixtureNativeMembershipMutation": true,
+  "originalNativeCardOrderPreserved": "NOT_ASSERTED_DETACH_REATTACH_CHANGES_ORDER",
+  "automaticScopeMigration": false,
+  "originBindingDoesNotDetectSameOriginReinstallation": true,
+  "overallDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

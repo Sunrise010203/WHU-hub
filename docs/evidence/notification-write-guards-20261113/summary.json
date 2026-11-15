@@ -1,0 +1,45 @@
+{
+  "mergedPreviousPr": 14,
+  "mergedPreviousMain": "25f2e08771e6954f1824791c01900f5166745360",
+  "testedSourceCommit": "f7a373ae3050db4cf102dae8c6553c8323e71a85",
+  "branch": "codex/b-notification-write-guards-20261113",
+  "sourceFiles": 568,
+  "sourceUnchanged": true,
+  "initialRed": {
+    "tests": 14,
+    "pass": 7,
+    "fail": 7
+  },
+  "additionalRegressions": 2,
+  "notificationWriteTests": 16,
+  "allNotificationSpecialized": {
+    "pass": 69,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1077,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeServiceGroups": 6,
+  "freshRealOAuthExistingUiGroups": 7,
+  "freshInstance": "phase2-isolated-1794549536465",
+  "existingUiMockBrowser": {
+    "pass": 22,
+    "fail": 0
+  },
+  "historyFiles": 1124,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "newScopes": false,
+  "newProductApi": false,
+  "capabilitiesAdded": 0,
+  "capabilityCount": 44,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

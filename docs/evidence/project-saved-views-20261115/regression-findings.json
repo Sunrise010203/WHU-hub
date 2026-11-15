@@ -1,0 +1,31 @@
+{
+  "firstUnitRun": {
+    "tests": 27,
+    "pass": 0,
+    "fail": 27
+  },
+  "firstImplementation": {
+    "tests": 27,
+    "pass": 14,
+    "fail": 13,
+    "rootCause": "Canonical query explicitly emitted illegal empty q; project parsing after COMMIT then ROLLBACK masked original error. Validate result before COMMIT and omit empty q."
+  },
+  "secondImplementation": {
+    "tests": 27,
+    "pass": 26,
+    "fail": 1,
+    "rootCause": "Test cleanup hook preceded SQLite close on Windows; move cleanup after app close hooks."
+  },
+  "initialOAuthFailures": {
+    "runs": [
+      "oauth-first",
+      "oauth-second"
+    ],
+    "groupsPassedBeforeFailure": 2,
+    "statusExpected": 403,
+    "actual": 200,
+    "rootCause": "Update input contained visibility:undefined; spreading it overwrote shared visibility in JSON while SQL visibility stayed shared. Mutation guard consulted JSON, therefore bypassed write check after update. Fixed explicit name/query projection and added repeated update/demotion regression. Second run independently established native reader write=false before failing; this is a product implementation bug, not attributed to native downgrade behavior."
+  },
+  "fixedOAuthRun": "oauth-third",
+  "scope": "New local development code only, not pushed or production enabled"
+}

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project metadata filters real OAuth: 6 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_METADATA_FILTER_REAL_OAUTH_API_ONLY"
+}

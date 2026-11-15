@@ -1,3 +1,45 @@
+import { verifyProjectIterationsPortal } from './verify-project-iterations-portal';
+import { verifyProjectRoadmapPortal } from './verify-project-roadmap-portal';
+import { verifyProjectMultiSelectPortal } from './verify-project-multi-select-portal';
+import { verifyProjectMembershipPortal } from './verify-project-membership-portal';
+import { verifyProjectMembershipGate } from './verify-project-membership-gate';
+import { verifyProjectCombinedFiltersPortal } from './verify-project-combined-filters-portal';
+import { verifyProjectCustomFieldsPortal } from './verify-project-custom-fields-portal';
+import { verifyProjectCustomFieldsGate } from './verify-project-custom-fields-gate';
+import { verifyProjectSavedViewsPortal } from './verify-project-saved-views-portal';
+import { verifyCodeSearchPortal } from './verify-code-search-portal';
+import { verifyCodeSearchGate } from './verify-code-search-gate';
+import { verifyIssueBatchPortal } from './verify-issue-batch-portal';
+import { verifyIssueBatchGate } from './verify-issue-batch-gate';
+import { verifyCommentSearchPortal } from './verify-comment-search-portal';
+import { verifyCommentSearchGate } from './verify-comment-search-gate';
+import { verifyIssueTemplateConfigPortal } from './verify-issue-template-config-portal';
+import { verifyIssueTemplateConfigGate } from './verify-issue-template-config-gate';
+import { verifyIssueFormPresentationPortal } from './verify-issue-form-presentation-portal';
+import { verifyIssueFormPresentationGate } from './verify-issue-form-presentation-gate';
+import { verifyContributionHeatmapGate } from './verify-contribution-heatmap-gate';
+import { verifyProjectMetadataFilterPortal } from './verify-project-metadata-filter-portal';
+import { verifyProjectLogicPortal } from './verify-project-logic-portal';
+import { verifyProjectLogicGate } from './verify-project-logic-gate';
+import { verifyProjectViewPortal } from './verify-project-view-portal';
+import { verifyProjectViewGate } from './verify-project-view-gate';
+import { verifyProjectMetadataFilterGate } from './verify-project-metadata-filter-gate';
+import { verifyProjectBoardFilterGate } from './verify-project-board-filter-gate';
+import { verifyProjectBoardFilterPortal } from './verify-project-board-filter-portal';
+import { verifyMilestoneGuardsPortal } from './verify-milestone-guards-portal';
+import { verifyDraftMilestonesGate } from './verify-draft-milestones-gate';
+import { verifyTeamReviewerGate } from './verify-team-reviewer-gate';
+import { verifyTeamReviewerPortal } from './verify-team-reviewer-portal';
+import { verifySearchFiltersGate } from './verify-search-filters-gate';
+import { verifySearchFiltersPortal } from './verify-search-filters-portal';
+import { verifyForkContentPortal } from './verify-fork-content-portal';
+import { verifyForkContentGate } from './verify-fork-content-gate';
+import { verifyPublicActivityPortal } from './verify-public-activity-portal';
+import { verifyPublicActivityGate } from './verify-public-activity-gate';
+import { verifyWikiUnicodeWritePortal } from './verify-wiki-unicode-write-portal';
+import { verifyWikiUnicodeWriteGate } from './verify-wiki-unicode-write-gate';
+import { verifyTemplateMetadataPortal } from './verify-template-metadata-portal';
+import { verifyTemplateMetadataGate } from './verify-template-metadata-gate';
 // Creates an isolated disposable Gitea instance. Never reads existing credentials or .env.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -85,6 +127,7 @@ import { verifySocialPortal } from './verify-social-portal';
 import { verifySocialGate } from './verify-social-gate';
 import { verifySocialListsGate } from './verify-social-lists-gate';
 import { verifySocialListsPortal } from './verify-social-lists-portal';
+import { verifySocialCountsPortal } from './verify-social-counts-portal';
 import { verifyIssueSearchGate } from './verify-issue-search-gate';
 import { verifyIssueSearchPortal } from './verify-issue-search-portal';
 import { verifyProjectCardDetachmentPortal } from './verify-project-card-detachment-portal';
@@ -107,6 +150,20 @@ import { verifyProjectsManagementGate } from './verify-projects-management-gate'
 import { verifyProjectsReadPortal } from './verify-projects-read-portal';
 import { verifyProjectsReadGate } from './verify-projects-read-gate';
 import { verifyIssueTemplatesGate } from './verify-issue-templates-gate';
+import { verifyPublicSocialListsPortal } from './verify-public-social-lists-portal';
+import { verifyColumnPermutationPortal } from './verify-column-permutation-portal';
+import { verifyColumnPermutationGate } from './verify-column-permutation-gate';
+import { verifyPublicSocialCountsPortal } from './verify-public-social-counts-portal';
+import { verifyPublicSocialCountsGate } from './verify-public-social-counts-gate';
+import { verifyPublicSocialListsGate } from './verify-public-social-lists-gate';
+import { verifyWikiUnicodeReadPortal } from './verify-wiki-unicode-read-portal';
+import { verifyWikiUnicodeReadGate } from './verify-wiki-unicode-read-gate';
+import { verifyMarkdownIssueApplyPortal } from './verify-markdown-issue-apply-portal';
+import { verifyMarkdownIssueApplyGate } from './verify-markdown-issue-apply-gate';
+import { verifyIssueFormSubmitPortal } from './verify-issue-form-submit-portal';
+import { verifyIssueFormSubmitGate } from './verify-issue-form-submit-gate';
+import { verifyIssueFormsGate } from './verify-issue-forms-gate';
+import { verifyIssueFormsPortal } from './verify-issue-forms-portal';
 import { verifyIssueTemplatesPortal } from './verify-issue-templates-portal';
 import { verifyIssueGovernanceGate } from './verify-issue-governance-gate';
 import { verifyIssueGovernancePortal } from './verify-issue-governance-portal';
@@ -143,7 +200,7 @@ function cli(args: string[]) {
 }
 cli(['migrate']);
 const passwords = new Map<string, string>();
-const socialListNames = (process.argv.includes('--social-lists-gate') || process.argv.includes('--social-lists-portal')) ? Array.from({ length: 20 }, (_, n) => 'sandbox-social-' + String(n + 1).padStart(2, '0')) : [];
+const socialListNames = (process.argv.includes('--public-social-counts-gate') || process.argv.includes('--public-social-counts-portal') || process.argv.includes('--public-social-lists-gate') || process.argv.includes('--public-social-lists-portal') || process.argv.includes('--social-lists-gate') || process.argv.includes('--social-lists-portal') || process.argv.includes('--social-counts-portal')) ? Array.from({ length: 20 }, (_, n) => 'sandbox-social-' + String(n + 1).padStart(2, '0')) : [];
 for (const login of ['sandbox-alice', 'sandbox-bob', 'sandbox-scanner', ...socialListNames, ...((process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--pr-reviewer-requests-portal')) ? ['sandbox-reviewer-outsider'] : []), ...((process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? ['sandbox-org-provisioner'] : [])]) {
   const password = randomBytes(24).toString('base64url') + 'Aa1!'; passwords.set(login, password);
   cli(['admin', 'user', 'create', '--username', login, '--password', password, '--email', `${login}@example.invalid`, '--must-change-password=false']);
@@ -164,7 +221,123 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
-  if (process.argv.includes('--project-column-default-portal')) {
+  if (process.argv.includes('--code-search-portal')) {
+    report.push(await verifyCodeSearchPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--code-search-gate')) {
+    report.push(await verifyCodeSearchGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-batch-portal')) {
+    report.push(await verifyIssueBatchPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-batch-gate')) {
+    report.push(await verifyIssueBatchGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--comment-search-portal')) {
+    report.push(await verifyCommentSearchPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--comment-search-gate')) {
+    report.push(await verifyCommentSearchGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-template-config-portal')) {
+    report.push(await verifyIssueTemplateConfigPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-template-config-gate')) {
+    report.push(await verifyIssueTemplateConfigGate(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-form-presentation-portal')) {
+    report.push(await verifyIssueFormPresentationPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-form-presentation-gate')) {
+    report.push(await verifyIssueFormPresentationGate(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--contribution-heatmap-gate')) {
+    const reader = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-heatmap-reader'); reader.user = await adapter.currentUser(reader);
+    report.push(await verifyContributionHeatmapGate(adapter, service, alice, bob, reader, passwords, work));
+  } else if (process.argv.includes('--project-roadmap-portal')) {
+    report.push(await verifyProjectRoadmapPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-iterations-portal')) {
+    report.push(await verifyProjectIterationsPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-multi-select-portal')) {
+    report.push(await verifyProjectMultiSelectPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-membership-portal')) {
+    report.push(await verifyProjectMembershipPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-membership-gate')) {
+    report.push(await verifyProjectMembershipGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--project-combined-filters-portal')) {
+    report.push(await verifyProjectCombinedFiltersPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-custom-fields-portal')) {
+    report.push(await verifyProjectCustomFieldsPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-custom-fields-gate')) {
+    report.push(await verifyProjectCustomFieldsGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--project-saved-views-portal')) {
+    report.push(await verifyProjectSavedViewsPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-logic-portal')) {
+    report.push(await verifyProjectLogicPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-logic-gate')) {
+    report.push(await verifyProjectLogicGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--project-view-portal')) {
+    report.push(await verifyProjectViewPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-view-gate')) {
+    report.push(await verifyProjectViewGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--project-metadata-filter-portal')) {
+    report.push(await verifyProjectMetadataFilterPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--project-metadata-filter-gate')) {
+    report.push(await verifyProjectMetadataFilterGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--project-board-filter-gate')) {
+    report.push(await verifyProjectBoardFilterGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--project-board-filter-portal')) {
+    report.push(await verifyProjectBoardFilterPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--milestone-guards-portal')) {
+    report.push(await verifyMilestoneGuardsPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--draft-milestones-gate')) {
+    report.push(await verifyDraftMilestonesGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--team-reviewer-portal')) {
+    const provisioner = identity('sandbox-scanner', ['write:user', 'write:repository', 'write:issue', 'write:organization'], 'isolated-team-reviewer-provisioner'); provisioner.user = await adapter.currentUser(provisioner);
+    report.push(await verifyTeamReviewerPortal(adapter, alice, bob, provisioner, passwords, work));
+  } else if (process.argv.includes('--team-reviewer-gate')) {
+    const provisioner = identity('sandbox-scanner', ['write:user', 'write:repository', 'write:issue', 'write:organization'], 'isolated-team-reviewer-provisioner'); provisioner.user = await adapter.currentUser(provisioner);
+    report.push(await verifyTeamReviewerGate(adapter, alice, bob, provisioner, work));
+  } else if (process.argv.includes('--search-filters-portal')) {
+    report.push(await verifySearchFiltersPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--search-filters-gate')) {
+    report.push(await verifySearchFiltersGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--fork-content-portal')) {
+    report.push(await verifyForkContentPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--fork-content-gate')) {
+    const reader = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-fork-content-reader'); reader.user = await adapter.currentUser(reader);
+    report.push(await verifyForkContentGate(adapter, service, alice, bob, reader, work));
+  } else if (process.argv.includes('--public-activity-portal')) {
+    report.push(await verifyPublicActivityPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--public-activity-gate')) {
+    report.push(await verifyPublicActivityGate(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--wiki-unicode-write-portal')) {
+    report.push(await verifyWikiUnicodeWritePortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--wiki-unicode-write-gate')) {
+    report.push(await verifyWikiUnicodeWriteGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--template-metadata-portal')) {
+    report.push(await verifyTemplateMetadataPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--template-metadata-gate')) {
+    report.push(await verifyTemplateMetadataGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--wiki-unicode-read-portal')) {
+    report.push(await verifyWikiUnicodeReadPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--wiki-unicode-read-gate')) {
+    report.push(await verifyWikiUnicodeReadGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--markdown-issue-apply-portal')) {
+    report.push(await verifyMarkdownIssueApplyPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--markdown-issue-apply-gate')) {
+    report.push(await verifyMarkdownIssueApplyGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-form-submit-portal')) {
+    report.push(await verifyIssueFormSubmitPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-form-submit-gate')) {
+    report.push(await verifyIssueFormSubmitGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--public-social-counts-portal')) {
+    const peers = []; for (const login of socialListNames) { const peer = identity(login); peer.user = await adapter.currentUser(peer); peers.push(peer); }
+    report.push(await verifyPublicSocialCountsPortal(adapter, alice, bob, peers, passwords, work));
+  } else if (process.argv.includes('--public-social-counts-gate')) {
+    const peers = []; for (const login of socialListNames) { const peer = identity(login); peer.user = await adapter.currentUser(peer); peers.push(peer); }
+    report.push(await verifyPublicSocialCountsGate(adapter, alice, bob, peers, passwords, work));
+  } else if (process.argv.includes('--column-permutation-portal')) {
+    report.push(await verifyColumnPermutationPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--column-permutation-gate')) {
+    report.push(await verifyColumnPermutationGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--public-social-lists-portal')) {
+    const peers = []; for (const login of socialListNames) { const peer = identity(login); peer.user = await adapter.currentUser(peer); peers.push(peer); }
+    report.push(await verifyPublicSocialListsPortal(adapter, alice, bob, peers, passwords, work));
+  } else if (process.argv.includes('--public-social-lists-gate')) {
+    const peers = []; for (const login of socialListNames) { const peer = identity(login); peer.user = await adapter.currentUser(peer); peers.push(peer); }
+    report.push(await verifyPublicSocialListsGate(adapter, alice, bob, peers, passwords, work));
+  } else if (process.argv.includes('--project-column-default-portal')) {
     report.push(await verifyProjectColumnDefaultPortal(adapter, service, alice, bob, passwords, work));
   } else if (process.argv.includes('--project-column-default-gate')) {
     report.push(await verifyProjectColumnDefaultGate(adapter, service, alice, bob, work));
@@ -202,6 +375,10 @@ try {
     report.push(await verifyProjectsReadPortal(adapter, service, alice, bob, passwords, work));
   } else if (process.argv.includes('--projects-read-gate')) {
     report.push(await verifyProjectsReadGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--issue-forms-portal')) {
+    report.push(await verifyIssueFormsPortal(adapter, service, alice, bob, passwords, work));
+  } else if (process.argv.includes('--issue-forms-gate')) {
+    report.push(await verifyIssueFormsGate(adapter, service, alice, bob, work));
   } else if (process.argv.includes('--issue-templates-portal')) {
     report.push(await verifyIssueTemplatesPortal(adapter, service, alice, bob, passwords, work));
   } else if (process.argv.includes('--issue-templates-gate')) {
@@ -210,6 +387,9 @@ try {
     report.push(await verifyIssueSearchPortal(adapter, service, alice, bob, passwords, work));
   } else if (process.argv.includes('--issue-search-gate')) {
     report.push(await verifyIssueSearchGate(adapter, service, alice, bob, work));
+  } else if (process.argv.includes('--social-counts-portal')) {
+    const peers = socialListNames.map(n => identity(n, OAUTH_SCOPES, 'social-counts-fixture')); for (const p of peers) p.user = await adapter.currentUser(p);
+    report.push(await verifySocialCountsPortal(adapter, alice, bob, peers, passwords, work));
   } else if (process.argv.includes('--social-lists-gate')) {
     const peers = socialListNames.map(n => identity(n, OAUTH_SCOPES, 'social-lists-fixture')); for (const p of peers) p.user = await adapter.currentUser(p);
     report.push(await verifySocialListsGate(adapter, alice, bob, peers, passwords, work));
@@ -590,9 +770,9 @@ try {
     report.push(await verifyRepositoryLifecycleRecovery(work, exe, childEnv, origin, alice, bob));
     if (process.argv.includes('--c-runtime-recovery')) report.push(await verifyCManagedRecovery(work, exe, childEnv, origin, alice, bob));
   }
-  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--notification-count-portal') ? 'NOTIFICATION_COUNT_REAL_OAUTH_API_ONLY' : process.argv.includes('--notification-count-gate') ? 'NOTIFICATION_COUNT_NATIVE_ONLY' : process.argv.includes('--wiki-rename-gate') ? 'WIKI_RENAME_NATIVE_ONLY' : process.argv.includes('--project-column-default-portal') ? 'PROJECT_COLUMN_DEFAULT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-column-default-gate') ? 'PROJECT_COLUMN_DEFAULT_NATIVE_ONLY' : process.argv.includes('--release-asset-upload-portal') ? 'RELEASE_ASSET_UPLOAD_REAL_OAUTH_API_ONLY' : process.argv.includes('--release-asset-upload-gate') ? 'RELEASE_ASSET_UPLOAD_NATIVE_ONLY' : process.argv.includes('--release-asset-rename-portal') ? 'RELEASE_ASSET_RENAME_REAL_OAUTH_API_ONLY' : process.argv.includes('--release-asset-rename-gate') ? 'RELEASE_ASSET_RENAME_NATIVE_ONLY' : process.argv.includes('--project-card-order-gate') ? 'PROJECT_CARD_ORDER_NATIVE_ONLY' : process.argv.includes('--project-column-order-portal') ? 'PROJECT_COLUMN_ORDER_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-column-order-gate') ? 'PROJECT_COLUMN_ORDER_NATIVE_ONLY' : process.argv.includes('--project-card-detachment-portal') ? 'PROJECT_CARD_DETACHMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-card-detachment-gate') ? 'PROJECT_CARD_DETACHMENT_NATIVE_ONLY' : process.argv.includes('--release-assets-portal') ? 'RELEASE_ASSETS_REAL_OAUTH_API_ONLY' : process.argv.includes('--release-assets-gate') ? 'RELEASE_ASSETS_NATIVE_ONLY' : process.argv.includes('--pull-search-portal') ? 'PULL_SEARCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--pull-search-gate') ? 'PULL_SEARCH_NATIVE_ONLY' : process.argv.includes('--wiki-revision-gate') ? 'WIKI_REVISION_NATIVE_ONLY' : process.argv.includes('--project-card-placement-portal') ? 'PROJECT_CARD_PLACEMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-card-placement-gate') ? 'PROJECT_CARD_PLACEMENT_NATIVE_ONLY' : process.argv.includes('--project-columns-portal') ? 'PROJECT_COLUMNS_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-columns-gate') ? 'PROJECT_COLUMNS_NATIVE_ONLY' : process.argv.includes('--projects-management-portal') ? 'PROJECTS_MANAGEMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--projects-management-gate') ? 'PROJECTS_MANAGEMENT_NATIVE_ONLY' : process.argv.includes('--projects-read-portal') ? 'PROJECTS_READ_REAL_OAUTH_API_ONLY' : process.argv.includes('--projects-read-gate') ? 'PROJECTS_READ_NATIVE_ONLY' : process.argv.includes('--issue-templates-portal') ? 'ISSUE_TEMPLATES_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-templates-gate') ? 'ISSUE_TEMPLATES_NATIVE_ONLY' : process.argv.includes('--issue-search-portal') ? 'ISSUE_SEARCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-search-gate') ? 'ISSUE_SEARCH_NATIVE_ONLY' : process.argv.includes('--social-lists-portal') ? 'SOCIAL_LISTS_REAL_OAUTH_API_ONLY' : process.argv.includes('--social-lists-gate') ? 'SOCIAL_LISTS_NATIVE_ONLY' : process.argv.includes('--wiki-history-portal') ? 'WIKI_HISTORY_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-history-gate') ? 'WIKI_HISTORY_NATIVE_ONLY' : process.argv.includes('--file-blame-gate') ? 'FILE_BLAME_NATIVE_ONLY' : process.argv.includes('--wiki-portal') ? 'WIKI_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-gate') ? 'WIKI_NATIVE_ONLY' : process.argv.includes('--social-portal') ? 'SOCIAL_REAL_OAUTH_API_ONLY' : process.argv.includes('--social-gate') ? 'SOCIAL_NATIVE_ONLY' : process.argv.includes('--issue-governance-portal') ? 'ISSUE_GOVERNANCE_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-governance-gate') ? 'ISSUE_GOVERNANCE_NATIVE_ONLY' : process.argv.includes('--issue-content-portal') ? 'ISSUE_CONTENT_REAL_OAUTH_API_AND_EXISTING_READ_UI' : process.argv.includes('--issue-content-gate') ? 'ISSUE_CONTENT_NATIVE_ONLY' : process.argv.includes('--review-release-portal') ? 'REVIEW_RELEASE_REAL_OAUTH_UI_AND_API_SLICE' : process.argv.includes('--review-release-gate') ? 'REVIEW_RELEASE_NATIVE_ONLY' : process.argv.includes('--integrated-roles-portal') ? 'INTEGRATED_REAL_UI_TWO_ROLES_LIMITED_SLICE' : process.argv.includes('--label-lifecycle-gate') ? 'LABEL_LIFECYCLE_NATIVE_GATE_NOT_OAUTH' : process.argv.includes('--sql-query-portal') ? 'SQL_QUERY_REAL_OAUTH_SEEDED_VOLUME' : process.argv.includes('--fixed-tree-portal') ? 'FIXED_TREE_REAL_OAUTH' : process.argv.includes('--workspace-portal') ? 'WORKSPACE_AGGREGATION_REAL_OAUTH' : process.argv.includes('--pages-eligibility-portal') ? 'PAGES_PUBLIC_ELIGIBILITY_REAL_OAUTH_NATIVE_HTTP' : process.argv.includes('--codeowner-protection-portal') ? 'CODEOWNER_PROTECTION_NATIVE_AND_REAL_OAUTH_SIGNATURE_NOT_GO' : process.argv.includes('--advanced-protection-gate') ? 'ADVANCED_PROTECTION_NATIVE_GATE_ONLY' : process.argv.includes('--pr-review-comments-portal') ? 'PR_SUBMITTED_COMMENTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-review-threads-gate') ? 'PR_SUBMITTED_COMMENTS_NATIVE_GATE_ONLY' : process.argv.includes('--pr-reviewer-requests-portal') ? 'PR_REVIEWER_REQUESTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-reviewer-requests-gate') ? 'PR_REVIEWER_REQUESTS_NATIVE_ONLY' : process.argv.includes('--fork-ancestry-portal') ? 'FORK_ANCESTRY_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--fork-ancestry-gate') ? 'FORK_ANCESTRY_NATIVE_GATE_ONLY' : process.argv.includes('--version-lifecycle-portal') ? 'VERSION_LIFECYCLE_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--version-lifecycle-gate') ? 'VERSION_LIFECYCLE_NATIVE_ONLY' : process.argv.includes('--account-portal') ? 'ACCOUNT_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--account-gate') ? 'ACCOUNT_NATIVE_GATE_ONLY' : forkDiffOnly ? 'FORK_DIFF_REAL_PORTAL_OAUTH' : process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
+  writeFileSync(path.join(work, 'report.json'), JSON.stringify({ passed: report, giteaPort: port, isolated: true, scope: process.argv.includes('--project-roadmap-portal') ? 'PROJECT_ROADMAP_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-iterations-portal') ? 'PROJECT_ITERATIONS_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-multi-select-portal') ? 'PROJECT_MULTI_SELECT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-membership-portal') ? 'PROJECT_MEMBERSHIP_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-membership-gate') ? 'PROJECT_MEMBERSHIP_NATIVE_ONLY' : process.argv.includes('--project-combined-filters-portal') ? 'PROJECT_COMBINED_FILTERS_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-custom-fields-portal') ? 'PROJECT_CUSTOM_FIELDS_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-custom-fields-gate') ? 'PROJECT_CUSTOM_FIELDS_NATIVE_ONLY' : process.argv.includes('--project-saved-views-portal') ? 'PROJECT_SAVED_VIEWS_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-logic-portal') ? 'PROJECT_LOGIC_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-logic-gate') ? 'PROJECT_LOGIC_NATIVE_ONLY' : process.argv.includes('--project-view-portal') ? 'PROJECT_VIEW_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-view-gate') ? 'PROJECT_VIEW_NATIVE_ONLY' : process.argv.includes('--code-search-portal') ? 'CODE_SEARCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--code-search-gate') ? 'CODE_SEARCH_NATIVE_ONLY' : process.argv.includes('--issue-batch-portal') ? 'ISSUE_BATCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-batch-gate') ? 'ISSUE_BATCH_NATIVE_ONLY' : process.argv.includes('--comment-search-portal') ? 'COMMENT_SEARCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--comment-search-gate') ? 'COMMENT_SEARCH_NATIVE_ONLY' : process.argv.includes('--issue-template-config-portal') ? 'ISSUE_TEMPLATE_CONFIG_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-template-config-gate') ? 'ISSUE_TEMPLATE_CONFIG_NATIVE_ONLY' : process.argv.includes('--issue-form-presentation-portal') ? 'ISSUE_FORM_PRESENTATION_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-form-presentation-gate') ? 'ISSUE_FORM_PRESENTATION_NATIVE_ONLY' : process.argv.includes('--contribution-heatmap-gate') ? 'CONTRIBUTION_HEATMAP_NATIVE_ONLY' : process.argv.includes('--project-metadata-filter-portal') ? 'PROJECT_METADATA_FILTER_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-metadata-filter-gate') ? 'PROJECT_METADATA_FILTER_NATIVE_ONLY' : process.argv.includes('--project-board-filter-gate') ? 'PROJECT_BOARD_FILTER_NATIVE_ONLY' : process.argv.includes('--project-board-filter-portal') ? 'PROJECT_BOARD_FILTER_REAL_OAUTH_API_ONLY' : process.argv.includes('--milestone-guards-portal') ? 'MILESTONE_GUARDS_REAL_OAUTH_API_ONLY' : process.argv.includes('--draft-milestones-gate') ? 'DRAFT_MILESTONES_NATIVE_ONLY' : process.argv.includes('--team-reviewer-portal') ? 'TEAM_REVIEWER_REAL_OAUTH_API_ONLY' : process.argv.includes('--team-reviewer-gate') ? 'TEAM_REVIEWER_NATIVE_ONLY' : process.argv.includes('--search-filters-portal') ? 'SEARCH_FILTERS_REAL_OAUTH_API_ONLY' : process.argv.includes('--search-filters-gate') ? 'SEARCH_FILTERS_NATIVE_ONLY' : process.argv.includes('--fork-content-portal') ? 'FORK_CONTENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--fork-content-gate') ? 'FORK_CONTENT_NATIVE_ONLY' : process.argv.includes('--public-activity-portal') ? 'PUBLIC_ACTIVITY_REAL_OAUTH_API_ONLY' : process.argv.includes('--public-activity-gate') ? 'PUBLIC_ACTIVITY_NATIVE_ONLY' : process.argv.includes('--wiki-unicode-write-portal') ? 'WIKI_UNICODE_WRITE_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-unicode-write-gate') ? 'WIKI_UNICODE_WRITE_NATIVE_ONLY' : process.argv.includes('--template-metadata-portal') ? 'TEMPLATE_METADATA_REAL_OAUTH_API_ONLY' : process.argv.includes('--template-metadata-gate') ? 'TEMPLATE_METADATA_NATIVE_ONLY' : process.argv.includes('--wiki-unicode-read-portal') ? 'WIKI_UNICODE_READ_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-unicode-read-gate') ? 'WIKI_UNICODE_READ_NATIVE_ONLY' : process.argv.includes('--markdown-issue-apply-portal') ? 'MARKDOWN_ISSUE_APPLY_REAL_OAUTH_API_ONLY' : process.argv.includes('--markdown-issue-apply-gate') ? 'MARKDOWN_ISSUE_APPLY_NATIVE_ONLY' : process.argv.includes('--issue-form-submit-portal') ? 'ISSUE_FORM_SUBMIT_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-form-submit-gate') ? 'ISSUE_FORM_SUBMIT_NATIVE_ONLY' : process.argv.includes('--public-social-counts-portal') ? 'PUBLIC_SOCIAL_COUNTS_REAL_OAUTH_API_ONLY' : process.argv.includes('--public-social-counts-gate') ? 'PUBLIC_SOCIAL_COUNTS_NATIVE_ONLY' : process.argv.includes('--column-permutation-portal') ? 'COLUMN_PERMUTATION_REAL_OAUTH_API_ONLY' : process.argv.includes('--column-permutation-gate') ? 'COLUMN_PERMUTATION_NATIVE_ONLY' : process.argv.includes('--public-social-lists-portal') ? 'PUBLIC_SOCIAL_LISTS_REAL_OAUTH_API_ONLY' : process.argv.includes('--public-social-lists-gate') ? 'PUBLIC_SOCIAL_LISTS_NATIVE_ONLY' : process.argv.includes('--issue-forms-portal') ? 'ISSUE_FORMS_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-forms-gate') ? 'ISSUE_FORMS_NATIVE_ONLY' : process.argv.includes('--social-counts-portal') ? 'SOCIAL_COUNTS_REAL_OAUTH_API_ONLY' : process.argv.includes('--notification-count-portal') ? 'NOTIFICATION_COUNT_REAL_OAUTH_API_ONLY' : process.argv.includes('--notification-count-gate') ? 'NOTIFICATION_COUNT_NATIVE_ONLY' : process.argv.includes('--wiki-rename-gate') ? 'WIKI_RENAME_NATIVE_ONLY' : process.argv.includes('--project-column-default-portal') ? 'PROJECT_COLUMN_DEFAULT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-column-default-gate') ? 'PROJECT_COLUMN_DEFAULT_NATIVE_ONLY' : process.argv.includes('--release-asset-upload-portal') ? 'RELEASE_ASSET_UPLOAD_REAL_OAUTH_API_ONLY' : process.argv.includes('--release-asset-upload-gate') ? 'RELEASE_ASSET_UPLOAD_NATIVE_ONLY' : process.argv.includes('--release-asset-rename-portal') ? 'RELEASE_ASSET_RENAME_REAL_OAUTH_API_ONLY' : process.argv.includes('--release-asset-rename-gate') ? 'RELEASE_ASSET_RENAME_NATIVE_ONLY' : process.argv.includes('--project-card-order-gate') ? 'PROJECT_CARD_ORDER_NATIVE_ONLY' : process.argv.includes('--project-column-order-portal') ? 'PROJECT_COLUMN_ORDER_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-column-order-gate') ? 'PROJECT_COLUMN_ORDER_NATIVE_ONLY' : process.argv.includes('--project-card-detachment-portal') ? 'PROJECT_CARD_DETACHMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-card-detachment-gate') ? 'PROJECT_CARD_DETACHMENT_NATIVE_ONLY' : process.argv.includes('--release-assets-portal') ? 'RELEASE_ASSETS_REAL_OAUTH_API_ONLY' : process.argv.includes('--release-assets-gate') ? 'RELEASE_ASSETS_NATIVE_ONLY' : process.argv.includes('--pull-search-portal') ? 'PULL_SEARCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--pull-search-gate') ? 'PULL_SEARCH_NATIVE_ONLY' : process.argv.includes('--wiki-revision-gate') ? 'WIKI_REVISION_NATIVE_ONLY' : process.argv.includes('--project-card-placement-portal') ? 'PROJECT_CARD_PLACEMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-card-placement-gate') ? 'PROJECT_CARD_PLACEMENT_NATIVE_ONLY' : process.argv.includes('--project-columns-portal') ? 'PROJECT_COLUMNS_REAL_OAUTH_API_ONLY' : process.argv.includes('--project-columns-gate') ? 'PROJECT_COLUMNS_NATIVE_ONLY' : process.argv.includes('--projects-management-portal') ? 'PROJECTS_MANAGEMENT_REAL_OAUTH_API_ONLY' : process.argv.includes('--projects-management-gate') ? 'PROJECTS_MANAGEMENT_NATIVE_ONLY' : process.argv.includes('--projects-read-portal') ? 'PROJECTS_READ_REAL_OAUTH_API_ONLY' : process.argv.includes('--projects-read-gate') ? 'PROJECTS_READ_NATIVE_ONLY' : process.argv.includes('--issue-templates-portal') ? 'ISSUE_TEMPLATES_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-templates-gate') ? 'ISSUE_TEMPLATES_NATIVE_ONLY' : process.argv.includes('--issue-search-portal') ? 'ISSUE_SEARCH_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-search-gate') ? 'ISSUE_SEARCH_NATIVE_ONLY' : process.argv.includes('--social-lists-portal') ? 'SOCIAL_LISTS_REAL_OAUTH_API_ONLY' : process.argv.includes('--social-lists-gate') ? 'SOCIAL_LISTS_NATIVE_ONLY' : process.argv.includes('--wiki-history-portal') ? 'WIKI_HISTORY_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-history-gate') ? 'WIKI_HISTORY_NATIVE_ONLY' : process.argv.includes('--file-blame-gate') ? 'FILE_BLAME_NATIVE_ONLY' : process.argv.includes('--wiki-portal') ? 'WIKI_REAL_OAUTH_API_ONLY' : process.argv.includes('--wiki-gate') ? 'WIKI_NATIVE_ONLY' : process.argv.includes('--social-portal') ? 'SOCIAL_REAL_OAUTH_API_ONLY' : process.argv.includes('--social-gate') ? 'SOCIAL_NATIVE_ONLY' : process.argv.includes('--issue-governance-portal') ? 'ISSUE_GOVERNANCE_REAL_OAUTH_API_ONLY' : process.argv.includes('--issue-governance-gate') ? 'ISSUE_GOVERNANCE_NATIVE_ONLY' : process.argv.includes('--issue-content-portal') ? 'ISSUE_CONTENT_REAL_OAUTH_API_AND_EXISTING_READ_UI' : process.argv.includes('--issue-content-gate') ? 'ISSUE_CONTENT_NATIVE_ONLY' : process.argv.includes('--review-release-portal') ? 'REVIEW_RELEASE_REAL_OAUTH_UI_AND_API_SLICE' : process.argv.includes('--review-release-gate') ? 'REVIEW_RELEASE_NATIVE_ONLY' : process.argv.includes('--integrated-roles-portal') ? 'INTEGRATED_REAL_UI_TWO_ROLES_LIMITED_SLICE' : process.argv.includes('--label-lifecycle-gate') ? 'LABEL_LIFECYCLE_NATIVE_GATE_NOT_OAUTH' : process.argv.includes('--sql-query-portal') ? 'SQL_QUERY_REAL_OAUTH_SEEDED_VOLUME' : process.argv.includes('--fixed-tree-portal') ? 'FIXED_TREE_REAL_OAUTH' : process.argv.includes('--workspace-portal') ? 'WORKSPACE_AGGREGATION_REAL_OAUTH' : process.argv.includes('--pages-eligibility-portal') ? 'PAGES_PUBLIC_ELIGIBILITY_REAL_OAUTH_NATIVE_HTTP' : process.argv.includes('--codeowner-protection-portal') ? 'CODEOWNER_PROTECTION_NATIVE_AND_REAL_OAUTH_SIGNATURE_NOT_GO' : process.argv.includes('--advanced-protection-gate') ? 'ADVANCED_PROTECTION_NATIVE_GATE_ONLY' : process.argv.includes('--pr-review-comments-portal') ? 'PR_SUBMITTED_COMMENTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-review-threads-gate') ? 'PR_SUBMITTED_COMMENTS_NATIVE_GATE_ONLY' : process.argv.includes('--pr-reviewer-requests-portal') ? 'PR_REVIEWER_REQUESTS_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--pr-reviewer-requests-gate') ? 'PR_REVIEWER_REQUESTS_NATIVE_ONLY' : process.argv.includes('--fork-ancestry-portal') ? 'FORK_ANCESTRY_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--fork-ancestry-gate') ? 'FORK_ANCESTRY_NATIVE_GATE_ONLY' : process.argv.includes('--version-lifecycle-portal') ? 'VERSION_LIFECYCLE_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--version-lifecycle-gate') ? 'VERSION_LIFECYCLE_NATIVE_ONLY' : process.argv.includes('--account-portal') ? 'ACCOUNT_NATIVE_AND_REAL_OAUTH' : process.argv.includes('--account-gate') ? 'ACCOUNT_NATIVE_GATE_ONLY' : forkDiffOnly ? 'FORK_DIFF_REAL_PORTAL_OAUTH' : process.argv.includes('--management-portal') ? 'MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH' : process.argv.includes('--management-gate') ? 'MANAGEMENT_NATIVE_SERVICE_GATE' : process.argv.includes('--repository-lifecycle') ? 'REPOSITORY_LIFECYCLE_NATIVE_OAUTH_AND_OFFLINE_RECOVERY' : process.argv.includes('--campus-portal') ? 'CAMPUS_REAL_GITEA_AND_ISOLATED_PAGES' : archivePortal ? 'REPOSITORY_ARCHIVE_NATIVE_AND_PORTAL' : archiveGate ? 'REPOSITORY_ARCHIVE_NATIVE_GATE_ONLY' : lifecycleOnly ? 'AUTO_PR_LIFECYCLE_PORTAL_ONLY' : reopenOnly ? 'AUTO_PR_REOPEN_PORTAL_ONLY' : appendOnly ? 'AUTO_PR_APPEND_PORTAL_ONLY' : gitLeaseOnly ? 'GIT_LEASE_NATIVE_GATE_ONLY' : dualModeOnly ? 'DUAL_MODE_PORTAL_ONLY' : process.argv.includes('--organizations-portal') ? 'ORGANIZATION_NATIVE_AND_PORTAL' : (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) ? 'ORGANIZATION_NATIVE_GATE_ONLY' : process.argv.includes('--notifications-portal') ? 'NOTIFICATION_NATIVE_AND_PORTAL' : process.argv.includes('--notifications-gate') ? 'NOTIFICATION_NATIVE_GATE_ONLY' : process.argv.includes('--releases-gate') ? 'RELEASE_NATIVE_GATE_ONLY' : process.argv.includes('--subscriptions-v2-gate') ? 'SUBSCRIPTIONS_V2_NATIVE_ONLY' : process.argv.includes('--subscriptions-gate') ? 'SUBSCRIPTIONS_NATIVE_GATE_ONLY' : process.argv.includes('--issue-metadata-gate') ? 'ISSUE_METADATA_NATIVE_GATE_ONLY' : process.argv.includes('--issue-label-boundaries') ? 'ISSUE_LABEL_BOUNDARIES_ONLY' : process.argv.includes('--issue-label-gate') ? 'ISSUE_LABEL_NATIVE_GATE_ONLY' : process.argv.includes('--fork-sync-gate') ? 'FORK_SYNC_NATIVE_GATE_ONLY' : process.argv.includes('--fork-review-gate') ? 'FORK_REVIEW_NATIVE_GATE_ONLY' : 'COMPLETE_INTEGRATION' }, null, 2));
   if (gitLeaseOnly) console.log('Git lease gate only: inspect GO/NO_GO in git-lease-capabilities.json; not product acceptance.');
-  console.log((process.argv.includes('--notification-count-gate') || process.argv.includes('--wiki-rename-gate') || process.argv.includes('--project-column-default-gate') || process.argv.includes('--release-asset-upload-gate') || process.argv.includes('--release-asset-rename-gate') || process.argv.includes('--project-card-order-gate') || process.argv.includes('--project-column-order-gate') || process.argv.includes('--project-card-detachment-gate') || process.argv.includes('--release-assets-gate') || process.argv.includes('--pull-search-gate') || process.argv.includes('--wiki-revision-gate') || process.argv.includes('--project-card-placement-gate') || process.argv.includes('--project-columns-gate') || process.argv.includes('--projects-management-gate') || process.argv.includes('--projects-read-gate') || process.argv.includes('--issue-templates-gate') || process.argv.includes('--issue-search-gate') || process.argv.includes('--social-lists-gate') || process.argv.includes('--wiki-history-gate') || process.argv.includes('--file-blame-gate') || process.argv.includes('--wiki-gate') || process.argv.includes('--social-gate') || process.argv.includes('--issue-governance-gate') || process.argv.includes('--advanced-protection-gate') || process.argv.includes('--pr-review-threads-gate') || process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--fork-ancestry-gate') || process.argv.includes('--version-lifecycle-gate') || process.argv.includes('--account-gate') || (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
+  console.log((process.argv.includes('--project-membership-gate') || process.argv.includes('--project-custom-fields-gate') || process.argv.includes('--project-logic-gate') || process.argv.includes('--project-view-gate') || process.argv.includes('--issue-batch-gate') || process.argv.includes('--comment-search-gate') || process.argv.includes('--issue-template-config-gate') || process.argv.includes('--issue-form-presentation-gate') || process.argv.includes('--contribution-heatmap-gate') || process.argv.includes('--project-metadata-filter-gate') || process.argv.includes('--project-board-filter-gate') || process.argv.includes('--draft-milestones-gate') || process.argv.includes('--team-reviewer-gate') || process.argv.includes('--search-filters-gate') || process.argv.includes('--fork-content-gate') || process.argv.includes('--public-activity-gate') || process.argv.includes('--wiki-unicode-write-gate') || process.argv.includes('--template-metadata-gate') || process.argv.includes('--wiki-unicode-read-gate') || process.argv.includes('--markdown-issue-apply-gate') || process.argv.includes('--issue-form-submit-gate') || process.argv.includes('--public-social-counts-gate') || process.argv.includes('--column-permutation-gate') || process.argv.includes('--public-social-lists-gate') || process.argv.includes('--issue-forms-gate') || process.argv.includes('--notification-count-gate') || process.argv.includes('--wiki-rename-gate') || process.argv.includes('--project-column-default-gate') || process.argv.includes('--release-asset-upload-gate') || process.argv.includes('--release-asset-rename-gate') || process.argv.includes('--project-card-order-gate') || process.argv.includes('--project-column-order-gate') || process.argv.includes('--project-card-detachment-gate') || process.argv.includes('--release-assets-gate') || process.argv.includes('--pull-search-gate') || process.argv.includes('--wiki-revision-gate') || process.argv.includes('--project-card-placement-gate') || process.argv.includes('--project-columns-gate') || process.argv.includes('--projects-management-gate') || process.argv.includes('--projects-read-gate') || process.argv.includes('--issue-templates-gate') || process.argv.includes('--issue-search-gate') || process.argv.includes('--social-lists-gate') || process.argv.includes('--wiki-history-gate') || process.argv.includes('--file-blame-gate') || process.argv.includes('--wiki-gate') || process.argv.includes('--social-gate') || process.argv.includes('--issue-governance-gate') || process.argv.includes('--advanced-protection-gate') || process.argv.includes('--pr-review-threads-gate') || process.argv.includes('--pr-reviewer-requests-gate') || process.argv.includes('--fork-ancestry-gate') || process.argv.includes('--version-lifecycle-gate') || process.argv.includes('--account-gate') || (process.argv.includes('--organizations-gate') || process.argv.includes('--organizations-portal')) || process.argv.includes('--notifications-portal') || process.argv.includes('--notifications-gate') || process.argv.includes('--releases-gate') || process.argv.includes('--subscriptions-v2-gate') || process.argv.includes('--subscriptions-gate') || process.argv.includes('--fork-sync-gate') || process.argv.includes('--issue-label-gate') || process.argv.includes('--issue-label-boundaries') || process.argv.includes('--issue-metadata-gate')) ? `隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：${path.join(work, 'report.json')}` : `隔离验证全部通过；报告：${path.join(work, 'report.json')}`);
 } finally {
   // Only the child created above is stopped. Existing portal/Gitea processes are untouched.
   child.kill();

@@ -1,0 +1,253 @@
+✖ submission independently default off strictly depends on forms and never changes preview permission or old shape (1436.7873ms)
+✖ read member explicitly submits exact validated preview and only native title body with minimal response (34.5085ms)
+✖ unknown metadata or missing confirmations malformed revision title answers and submission200byte cap reject before writes (22.724ms)
+✖ old revision unknown form and unsupported schema reject without creation (17.9858ms)
+✖ archive missing current read disabled or unknown Issue unit default branch and template changes stop before dispatch (19.77ms)
+✖ pre-dispatch template changes during preview are original409 without uncertain status or any write (20.9056ms)
+✖ every dispatched non201 transport or malformed returned payload is unknown503 with one POST and no compensation (13.8544ms)
+✖ wrong repository actor PR state title body or automatic metadata in native response or readback is uncertain (18.8709ms)
+✖ successful native write followed by archive unit revocation actor logout template or branch change stays applied but never claims success (13.8696ms)
+✖ second fixed-ID readback and final template read detect late content and schema changes with no deletion (20.8058ms)
+✖ same explicit request may create twice and endpoint never pretends durable idempotency or deletes a duplicate (13.5945ms)
+✖ actor token and supported grant remain bound through preview dispatch final authorization and audit failures (3.8421ms)
+✖ strict HTTP query ids CSRF anonymous logout size and maintenance preserve read preview and reject submit before dispatch (16.7647ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 0
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2662.5761
+
+✖ failing tests:
+
+test at server\issue-form-submit.test.ts:29:1
+✖ submission independently default off strictly depends on forms and never changes preview permission or old shape (1436.7873ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:30:102)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:33:1
+✖ read member explicitly submits exact validated preview and only native title body with minimal response (34.5085ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issue-forms/submit not found","error":"Not Found","statusCode":404}
+  
+  404 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:34:157)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:36:1
+✖ unknown metadata or missing confirmations malformed revision title answers and submission200byte cap reject before writes (22.724ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issue-forms/submit not found","error":"Not Found","statusCode":404}
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:37:310)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:39:1
+✖ old revision unknown form and unsupported schema reject without creation (17.9858ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:40:186)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:42:1
+✖ archive missing current read disabled or unknown Issue unit default branch and template changes stop before dispatch (19.77ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issue-forms/submit not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:43:451)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:45:1
+✖ pre-dispatch template changes during preview are original409 without uncertain status or any write (20.9056ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:46:178)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:48:1
+✖ every dispatched non201 transport or malformed returned payload is unknown503 with one POST and no compensation (13.8544ms)
+  AssertionError [ERR_ASSERTION]: 200{"message":"Route POST:/api/portal/v1/repos/10/issue-forms/submit not found","error":"Not Found","statusCode":404}
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:49:443)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:51:1
+✖ wrong repository actor PR state title body or automatic metadata in native response or readback is uncertain (18.8709ms)
+  AssertionError [ERR_ASSERTION]: repo{"message":"Route POST:/api/portal/v1/repos/10/issue-forms/submit not found","error":"Not Found","statusCode":404}
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:52:752)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:54:1
+✖ successful native write followed by archive unit revocation actor logout template or branch change stays applied but never claims success (13.8696ms)
+  AssertionError [ERR_ASSERTION]: archive
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:55:539)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:57:1
+✖ second fixed-ID readback and final template read detect late content and schema changes with no deletion (20.8058ms)
+  AssertionError [ERR_ASSERTION]: body
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:58:328)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:60:1
+✖ same explicit request may create twice and endpoint never pretends durable idempotency or deletes a duplicate (13.5945ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issue-forms/submit not found","error":"Not Found","statusCode":404}
+  
+  404 !== 201
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:61:103)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-form-submit.test.ts:63:1
+✖ actor token and supported grant remain bound through preview dispatch final authorization and audit failures (3.8421ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit' imported from C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+      at moduleResolve (node:internal/modules/esm/resolve:846:10)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+      at resolveDirectorySync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+      at resolveTsPathsSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+      at resolve (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/server/issue-form-submit'
+  }
+
+test at server\issue-form-submit.test.ts:69:1
+✖ strict HTTP query ids CSRF anonymous logout size and maintenance preserve read preview and reject submit before dispatch (16.7647ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-form-submit.test.ts:70:57)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

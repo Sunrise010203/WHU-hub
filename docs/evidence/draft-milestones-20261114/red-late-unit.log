@@ -1,0 +1,98 @@
+✔ milestone lifecycle is default-off, literal-only and requires milestone base module (346.5259ms)
+✔ milestone snapshot and editor preserve identity/state/counters while setting and clearing deadline (27.2093ms)
+✔ milestone deletion explicitly detaches Issue/PR bindings without deleting either discussion (22.7424ms)
+✔ milestone editor rejects unsupported fields, unsafe Unicode/controls, invalid dates and missing confirmations (32.0474ms)
+✔ milestone stale revision includes state, counts and deadline; foreign IDs never dispatch (25.1754ms)
+✔ milestone readonly/archived/context changes and second-read races are rejected before dispatch (15.7031ms)
+✔ milestone post-dispatch failures are uniformly uncertain, never retry and never disclose body (252.4823ms)
+✔ milestone routes enforce CSRF, session, query/body, maintenance and old state-only contract (26.3901ms)
+✔ milestone closed-state editing, invalid upstream deadlines and repository Unicode remain fail-closed (15.4077ms)
+✔ milestone audit excludes free text and audit failures after dispatch are uncertain (51.5199ms)
+✖ milestone lifecycle refuses disabled missing or malformed Issue unit before reading or dispatching (16.9814ms)
+✖ milestone invalid native UTF8 is not silently repaired into a private snapshot (15.4042ms)
+✖ milestone fixed and independently refreshed token and exact grant changes invalidate the management context (1.063ms)
+✖ Issue unit disablement after a native edit or deletion preserves the unknown outcome without retry (16.8219ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 10
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1916.3085
+
+✖ failing tests:
+
+test at server\milestone-lifecycle.test.ts:69:1
+✖ milestone lifecycle refuses disabled missing or malformed Issue unit before reading or dispatching (16.9814ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\milestone-lifecycle.test.ts:72:231)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\milestone-lifecycle.test.ts:77:1
+✖ milestone invalid native UTF8 is not silently repaired into a private snapshot (15.4042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\milestone-lifecycle.test.ts:81:63)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\milestone-lifecycle.test.ts:84:1
+✖ milestone fixed and independently refreshed token and exact grant changes invalidate the management context (1.063ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\milestone-lifecycle.test.ts:86:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\milestone-lifecycle.test.ts:95:1
+✖ Issue unit disablement after a native edit or deletion preserves the unknown outcome without retry (16.8219ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\milestone-lifecycle.test.ts:99:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,62 @@
+✔ reviewer management flags default off strict and write depends on read without enabling old routes (307.1122ms)
+✔ minimal mixed snapshot and complete repository-scoped team and personal candidates expose no free native fields (19.7158ms)
+✔ team add remove and coexisting personal add remove each dispatch exactly one correctly named native field (49.2718ms)
+✔ read-only authorization is sufficient to observe but never to mutate, and org owner is not required (24.7817ms)
+✖ HTTP body query URL identities full SHAs and exact mutation fields fail before dispatch (26.9862ms)
+✔ wrong identities unit archive closed merged personal target and branch changes refuse before writing (107.9239ms)
+✔ malformed duplicate foreign or oversized team and person proofs fail whole snapshot (154.2401ms)
+✔ eligibility uses exact bound team ID name and code/pull units, not org membership or caller-supplied path (91.7418ms)
+✔ stale duplicate add nonexistent remove and candidate changes are refused without native write (43.7707ms)
+✔ team cleanup permits no-longer-bound requests and personal cleanup permits no-longer-candidate accounts (34.7301ms)
+✔ all dispatch-after failures are unknown, preserve the actual edit, never retry or compensate (114.3431ms)
+✔ strict native UTF8 parsing and late logout invalidate the complete mixed result (56.3177ms)
+✖ a request collection change in the final PR read is not ignored as mere authorization refresh (49.5143ms)
+✔ direct personal Fork needs both current repositories and matching author-parent-visibility versions (122.1305ms)
+✔ strict fixed and independently refreshed actor token and exact supported grant are all bound (95.5849ms)
+✔ audit failure before dispatch writes nothing, completion failure retains one applied team and unknown result (33.8113ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 14
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2160.9236
+
+✖ failing tests:
+
+test at server\reviewer-management.test.ts:54:1
+✖ HTTP body query URL identities full SHAs and exact mutation fields fail before dispatch (26.9862ms)
+  AssertionError [ERR_ASSERTION]: {"kind":["team"]}
+  
+  422 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\reviewer-management.test.ts:59:314)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\reviewer-management.test.ts:85:1
+✖ a request collection change in the final PR read is not ignored as mere authorization refresh (49.5143ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\reviewer-management.test.ts:86:186)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

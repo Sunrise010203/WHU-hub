@@ -1,0 +1,126 @@
+{
+  "baseline": "d215258",
+  "planCommit": "702daef",
+  "testedSourceCommit": "ac86690b345ddfe06eb782a0bf632cab584dae2a",
+  "branch": "codex/b-project-iterations-20261115",
+  "date": "2026-11-15",
+  "sourceFiles": 710,
+  "sourceUnchanged": true,
+  "historyFiles": 2714,
+  "historyUnchanged": true,
+  "newTests": 44,
+  "specializedAllProjectsAndColumnPermutation": 602,
+  "services": 2006,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "frozenOAuthFailedBeforeRetry": {
+    "instance": "1794714372019",
+    "passedGroups": 8,
+    "completed": false,
+    "recoveredBy": "oauth-final"
+  },
+  "runs": [
+    {
+      "name": "oauth-first",
+      "instance": "1794713996041",
+      "report": "project-iterations-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": false
+    },
+    {
+      "name": "native-final",
+      "instance": "1794714343047",
+      "report": "project-custom-fields-native",
+      "checks": 3,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794714961574",
+      "report": "project-iterations-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-multi",
+      "instance": "1794714615290",
+      "report": "project-multi-select-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-membership",
+      "instance": "1794714852110",
+      "report": "project-membership-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-fields",
+      "instance": "1794714954417",
+      "report": "project-custom-fields-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-mixed",
+      "instance": "1794715029585",
+      "report": "project-combined-filters-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-saved",
+      "instance": "1794715160749",
+      "report": "project-saved-views-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    }
+  ],
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 73,
+  "newUi": false,
+  "newScopes": false,
+  "newDatabase": false,
+  "iterationsPerFieldMax": 20,
+  "periodDaysMin": 1,
+  "periodDaysMax": 366,
+  "dateRange": "UTC_START_INCLUSIVE_END_EXCLUSIVE",
+  "activeOverlap": "REJECTED",
+  "historicalArchivedAssignment": "RETAINED_AND_QUERYABLE",
+  "predicateOps": [
+    "empty",
+    "eq",
+    "active_on",
+    "starts_before",
+    "starts_on_or_after"
+  ],
+  "dateQueryClock": "EXPLICIT_FIXED_DATE_NOT_ROLLING_TODAY",
+  "fixedResourceGetsFor22MembersIn23RowRepo": 118,
+  "worstCompleteMemberFixedResourceGets": 752,
+  "authorizationExtra": true,
+  "nativeUnassignedFixtureCreated": false,
+  "unassignedPlacementWrite": "NOT_DELIVERED",
+  "wholeUnfilteredAndFinalViewBudgetBytes": 262144,
+  "savedQueryBudgetBytes": 8192,
+  "postcommitFailure": "EXISTING_409_PROJECT_FIELD_WRITE_UNCERTAIN",
+  "nativeCAS": false,
+  "overallDeadline": false,
+  "automaticRecurrence": "NOT_DELIVERED",
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

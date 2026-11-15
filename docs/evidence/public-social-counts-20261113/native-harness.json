@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Public social counts native: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PUBLIC_SOCIAL_COUNTS_NATIVE_ONLY"
+}

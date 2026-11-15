@@ -1,0 +1,3 @@
+server/template-metadata.test.ts(45,124): error TS2339: Property 'body' does not exist on type '{ format: "form" | "markdown"; fileName: any; templateRevision: any; title: string; answers: { summary: string; }; } | { format: "form" | "markdown"; fileName: any; templateRevision: any; title: string; body: string; }'.
+  Property 'body' does not exist on type '{ format: "form" | "markdown"; fileName: any; templateRevision: any; title: string; answers: { summary: string; }; }'.
+server/template-metadata.test.ts(65,300): error TS18048: 'patch.title' is possibly 'undefined'.

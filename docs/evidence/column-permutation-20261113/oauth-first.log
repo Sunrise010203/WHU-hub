@@ -1,0 +1,10 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --column-permutation-portal
+
+PASS Column permutation OAuth: four-scope nonadmin writer reverses full existing set and explicitly restores order with cards metadata Control Issue PR and refs preserved
+PASS Column permutation OAuth: strict complete set no-op CSRF HEAD query and independent default-off writes reject before dispatch
+PASS Column permutation OAuth: discussion units independent; closed archive Projects disabled downgrade revoke and restore recheck current native authorization
+PASS Column permutation OAuth: real fixture downgrade immediately after first native PATCH produces uncertain503 and preserves prefix without retry or compensation
+PASS Column permutation OAuth: actual logout invalidates management and old-CSRF writes; no frontend or new UI claimed
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794558921454\report.json

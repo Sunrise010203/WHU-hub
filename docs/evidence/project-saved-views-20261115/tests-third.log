@@ -1,0 +1,44 @@
+✔ store origin/schema binding persistence independent connections and real SQL CAS (52.7647ms)
+✔ scope and creator login bind personal rows; shared owner not needed for visibility (0.9855ms)
+✔ canonical query round trips all selectors without illegal empty q (0.6868ms)
+✔ saved views default off authenticates first and creates no database (299.716ms)
+✔ strict flag and transitive view logic read dependencies (24.8145ms)
+✔ personal CRUD normalizes filters and never changes native resources (43.6629ms)
+✔ read-only user cannot create shared but can create personal (16.2865ms)
+✔ shared view readable by another reader but all shared mutations require current write (32.9848ms)
+✔ other user even writer cannot see personal definition or mutate it (22.7238ms)
+✔ revision CAS rejects stale updates archive and restore without lost writes (40.5542ms)
+✔ restart persistence and archived repo read only policy (53.8343ms)
+✔ deleted project and disabled projects never expose definitions (13.9393ms)
+✔ apply always uses fresh native view; invalid unmatched metadata cannot hide (20.7637ms)
+✔ final-window revoke rejects configuration reads and writes (13.3438ms)
+✔ final-window logout rejects configuration reads and writes (18.2248ms)
+✔ final-window unit rejects configuration reads and writes (12.3867ms)
+✔ invalid saved view input null before native read (10.8028ms)
+✔ invalid saved view input array before native read (14.8203ms)
+✔ invalid saved view input empty before native read (10.9254ms)
+✔ invalid saved view input name before native read (13.4313ms)
+✔ invalid saved view input visibility before native read (11.4785ms)
+✔ invalid saved view input immutable before native read (11.0725ms)
+✔ invalid saved view input queryArray before native read (13.4289ms)
+✔ invalid saved view input queryNumber before native read (10.5587ms)
+✔ invalid saved view input badWhere before native read (13.7105ms)
+✔ invalid saved view input unknownQuery before native read (11.2535ms)
+✔ invalid saved view input duplicateWhere before native read (10.9781ms)
+✔ invalid saved view input nameControl before native read (14.5257ms)
+✔ invalid saved view input nameBytes before native read (11.5875ms)
+✔ strict methods query body UUID revision and CSRF (21.0153ms)
+✔ bounded pages and per-scope capacity retain archived rows (134.0714ms)
+✔ apply revision race refuses mixed definition and card result (23.5012ms)
+✔ apply zero matches still checks final has_issues (24.7968ms)
+✔ apply zero matches still checks final has_pull_requests (16.8298ms)
+✔ missing column is stored unchanged but apply refuses rather than broadens (21.1787ms)
+✔ POST query and body limit never create definitions (14.501ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1917.2475

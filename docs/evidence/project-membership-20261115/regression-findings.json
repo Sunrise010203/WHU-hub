@@ -1,0 +1,15 @@
+{
+  "initialRouteRed": {"tests":25,"passed":0,"failed":25,"reason":"Core observer was drafted, but route parameters and feature flag were not wired; not a claim that no source existed."},
+  "firstImplementation": {"tests":25,"passed":24,"failed":1,"reason":"Capacity fixture expected 413 but two approximately 100KiB rows plus 16KiB were below the real 256KiB budget.","fix":"Added a third unassigned-member fixture; product budget was not changed."},
+  "secondImplementation": {"tests":30,"passed":30},
+  "expandedWithExisting": {"tests":302,"passed":302,"newTestsAtThatPoint":36},
+  "review": {"tests":45,"passed":45,"added":"Nine strict relationship, identity, UTF8, Project and capacity validation cases."},
+  "nativeFirst": {"instance":"1794684157590","completed":false,"groups":2,"reason":"Probe incorrectly expected column zero GET to succeed; actual 404 stopped the probe.","fix":"Record unsupported column zero GET and move-zero statuses, without assuming support."},
+  "nativeSecond": {"instance":"1794684257783","completed":true,"groups":4,"columnZeroGet":404,"moveToZero":422,"noTemplateAddAutoPlaces":true},
+  "realOAuthFirst": {"instance":"1794684980517","completed":true,"groups":7,"scope":"Before source freeze; does not replace frozen-source verification."},
+  "nativeDirectoryRisk": "Disabling PR unit still returns 200 but omits PRs. Complete membership requires both Issues and PR units even for an Issue-only Project.",
+  "nativeUnassignedFixtureCreated": false,
+  "unassignedBranchVerification": "UNIT_FIXTURE_ONLY_NATIVE_ADD_AUTO_PLACES",
+  "newNativeRelationshipWrite": false,
+  "fixtureNativeMutation": "Explicit independent membership remove/reattach changes native card order. Git refs preserved; original card order is not claimed preserved."
+}

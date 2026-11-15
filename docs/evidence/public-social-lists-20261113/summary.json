@@ -1,0 +1,46 @@
+{
+  "baseline": "6815ebe",
+  "testedSourceCommit": "6b7b53476bbba9edd2b15855adb178b63cd4109f",
+  "branch": "codex/b-public-social-lists-20261113",
+  "sourceFiles": 580,
+  "sourceUnchanged": true,
+  "initialRed": {
+    "tests": 12,
+    "pass": 0,
+    "fail": 12
+  },
+  "additionalRegressions": 2,
+  "newPublicListsTests": 14,
+  "allSocialSpecialized": {
+    "pass": 57,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1121,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeGroups": 3,
+  "freshRealOAuthApiGroups": 5,
+  "freshNativeInstance": "phase2-isolated-1794556842083",
+  "freshOAuthInstance": "phase2-isolated-1794556895853",
+  "existingWorkbenchDemoBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "historyFiles": 1210,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "nativeApiWritesByProduct": 0,
+  "newScopes": false,
+  "newUi": false,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 47,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

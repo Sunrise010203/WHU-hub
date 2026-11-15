@@ -1,0 +1,13 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --wiki-portal
+
+PASS Wiki OAuth: unavailable is not empty; read cannot initialize, owner explicitly creates Home
+PASS Wiki OAuth: reader sees exact Wiki projection; nonadmin writer creates Guide; owner creates independent Anchor
+PASS Wiki OAuth: writer edits UTF8 body and canonical legacy slug without renaming or changing unrelated pages
+PASS Wiki OAuth: stale actor/content revisions, no-op, CSRF and read-only edits/deletion are refused
+PASS Wiki OAuth: archived reads allowed; archive, disabled and external Wiki independently stop writes
+PASS Wiki OAuth: writer deletes only Guide; native Wiki Git history retains content and main refs remain unchanged
+PASS Wiki OAuth: owner and writer delete remaining pages; proven initialized empty Wiki differs from unavailable and can create again
+PASS Wiki OAuth: existing mobile code reader stays compatible; private revocation clears content; logout blocks Wiki reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794635981468\report.json

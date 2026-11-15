@@ -1,5 +1,9 @@
 # 当前 Wiki 页面历史只读后端
 
+> 2026-11-14：后续[受限Unicode生命周期写](backend-wiki-unicode-write.md)独立默认关闭，依赖旧write及Unicode read，沿旧POST显式创建/原标题保持编辑/历史保留式删除；不是更名/历史擦除或恢复。新开关关闭仍旧ASCII策略，下文Unicode只读及旧未实现范围为原批次事实，当前累计54限定子项，F13/全B未完成。
+
+后续[受限Unicode名称只读](backend-wiki-unicode-read.md)可在独立开关下读取Unicode当前页历史；仍另需history开关，不支持历史正文/恢复或Unicode写。逻辑名称/UTF8字节上限见新契约；下文ASCII是原批次范围，不表示新模式的完整名称支持。全部Wiki revision已补精确grant绑定，更新后重新读取。
+
 F13 的限定增量，复用[Wiki 基础授权](backend-wiki.md)。仅原生 Gitea 当前存在、名称受支持的 Wiki 页面；无新 UI、数据库、写操作或 OAuth scope。默认关闭，不代表完整 Wiki/F13/B 已完成。
 
 ## 开关与接口

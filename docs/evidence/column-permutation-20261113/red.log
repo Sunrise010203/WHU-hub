@@ -1,0 +1,264 @@
+✖ permutation is independent default-off strict and depends only on Projects read, not enabling single-column writes (1123.7935ms)
+✖ minimal complete management and HEAD preserve empty catalog semantics without fetching cards (22.0699ms)
+✖ nonadmin full permutation and explicit order restoration skip unchanged sorting and touch only sorting PATCHes (20.5422ms)
+✖ exact complete ID set, scalar confirmations and bounded JSON reject missing extra duplicate foreign or malformed input before writes (21.2002ms)
+✖ single-column and same order are no-op even with noncanonical sort keys; all twenty columns can be permuted (16.4612ms)
+✖ read archive closed disabled unknown Projects and foreign Project deny preflight; discussion units are not required (14.2987ms)
+✖ malformed duplicate descending overflowing or unbounded native metadata never starts a permutation (17.487ms)
+✖ first-stage preflight change retains original409 with zero dispatch, not an uncertain batch (17.8772ms)
+✖ first dispatched failure is specific unknown503 and never retries remaining columns or compensates (15.1845ms)
+✖ failed second native PATCH preserves the applied first prefix and stops all subsequent or reverse writes (16.491ms)
+✖ late peer config archive unit downgrade revoked actor and logout after one successful PATCH are unknown and stop the prefix (11.4605ms)
+✖ operation binds exact token and supported grant across the sequence and ID-only audit failure is uncertain (17.8975ms)
+✖ strict HTTP query IDs HEAD body CSRF anonymous and maintenance boundaries preserve old single-column contract (15.9619ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 0
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2242.1737
+
+✖ failing tests:
+
+test at server\column-permutation.test.ts:23:1
+✖ permutation is independent default-off strict and depends only on Projects read, not enabling single-column writes (1123.7935ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:24:77)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:28:1
+✖ minimal complete management and HEAD preserve empty catalog semantics without fetching cards (22.0699ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:29:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:31:1
+✖ nonadmin full permutation and explicit order restoration skip unchanged sorting and touch only sorting PATCHes (20.5422ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:32:85)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:35:1
+✖ exact complete ID set, scalar confirmations and bounded JSON reject missing extra duplicate foreign or malformed input before writes (21.2002ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:36:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:41:1
+✖ single-column and same order are no-op even with noncanonical sort keys; all twenty columns can be permuted (16.4612ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:42:91)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:45:1
+✖ read archive closed disabled unknown Projects and foreign Project deny preflight; discussion units are not required (14.2987ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:46:482)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:49:1
+✖ malformed duplicate descending overflowing or unbounded native metadata never starts a permutation (17.487ms)
+  AssertionError [ERR_ASSERTION]: duplicate
+  
+  404 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:51:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:54:1
+✖ first-stage preflight change retains original409 with zero dispatch, not an uncertain batch (17.8772ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:55:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:57:1
+✖ first dispatched failure is specific unknown503 and never retries remaining columns or compensates (15.1845ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:58:105)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:60:1
+✖ failed second native PATCH preserves the applied first prefix and stops all subsequent or reverse writes (16.491ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:61:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:63:1
+✖ late peer config archive unit downgrade revoked actor and logout after one successful PATCH are unknown and stop the prefix (11.4605ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:64:133)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\column-permutation.test.ts:68:1
+✖ operation binds exact token and supported grant across the sequence and ID-only audit failure is uncertain (17.8975ms)
+  TypeError [Error]: mod.permuteProjectColumns is not a function
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:71:39)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at server\column-permutation.test.ts:74:1
+✖ strict HTTP query IDs HEAD body CSRF anonymous and maintenance boundaries preserve old single-column contract (15.9619ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/columns/permutation/manage not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at snapshot (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:19:90)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Object.input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:20:72)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\column-permutation.test.ts:75:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

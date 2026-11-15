@@ -1,0 +1,36 @@
+{
+  "baseline": "c831663",
+  "testedSourceCommit": "239585b",
+  "newCapabilities": 0,
+  "capabilityCount": 52,
+  "reproduction": "MetadataContext fixed identity and refresh identity are detached objects; former can diverge while refresh stays stable",
+  "productionExploitDemonstrated": false,
+  "currentHttpSessionNormallySameIdentityReference": true,
+  "red": {
+    "tests": 12,
+    "pass": 1,
+    "fail": 11,
+    "stableControlPassed": true
+  },
+  "minimalFix": "two guards in issue-templates.ts compare fixed identity on initial and every access, existing actor digest and errors retained",
+  "typeFailure": {
+    "log": "types-1.log",
+    "diagnostics": 2,
+    "cause": "test attempted reverse on readonly scope array",
+    "fix": "copy arrays before reverse, no production behavior change"
+  },
+  "specialized": {
+    "newTests": 12,
+    "existingTemplateFormMarkdown": 61,
+    "pass": 73,
+    "fail": 0
+  },
+  "types-2": "successful no-diagnostic empty log",
+  "realOAuthScope": "compatibility of four existing workflows and real revocation after native201; detached identity switching is service-only, not injected into real OAuth",
+  "securityLimits": "no atomic revoke/token snapshot, ABA prevention, deadline/concurrency/capacity acceptance or complete applied audit ledger",
+  "noNewUi": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "toolReadingDiagnostics": "Windows rg literal wildcard path and missing singular template-routes/auth filenames produced read-only lookup errors; actual issue-templates-routes file located, no test/source mutation from lookups",
+  "pauseResume": "source/full-service/build/native/four OAuth completed Nov13; paused before browser/archive, resumed Nov14, prior process handle missing and no test listeners; preserved terminal logs instead of restarting harnesses"
+}

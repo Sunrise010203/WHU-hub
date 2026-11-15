@@ -1,0 +1,14 @@
+PASS draft/milestones native: explicit native draft fields and title-derived WIP behavior are observed without fabricating a separate state
+PASS draft/milestones native: ordinary writer milestone metadata state and UTC deadline round trips are recorded
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-draft-milestones-gate.ts:42
+      await service.removeMember(owner, repo, writer.user.login); observations.revoked = await request(p, 'PATCH', { title: 'Revoked denied' }, writer);
+                    ^
+
+TypeError: service.removeMember is not a function
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-draft-milestones-gate.ts:42:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-draft-milestones-gate.ts:15:68)
+    at async verifyDraftMilestonesGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-draft-milestones-gate.ts:37:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:196:17)
+
+Node.js v26.10.0

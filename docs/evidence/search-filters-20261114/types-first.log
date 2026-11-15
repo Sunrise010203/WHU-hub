@@ -1,0 +1,8 @@
+scripts/verify-search-filters-gate.ts(9,9): error TS7034: Variable 'repos' implicitly has type 'any[]' in some locations where its type cannot be determined.
+scripts/verify-search-filters-gate.ts(14,149): error TS7005: Variable 'repos' implicitly has an 'any[]' type.
+scripts/verify-search-filters-gate.ts(14,171): error TS7005: Variable 'repos' implicitly has an 'any[]' type.
+scripts/verify-search-filters-gate.ts(46,41): error TS2345: Argument of type '{ labels?: undefined; owner: string; created_by?: undefined; assigned?: undefined; milestones?: undefined; } | { owner?: undefined; labels?: undefined; created_by: string; assigned?: undefined; milestones?: undefined; } | { ...; } | { ...; } | { ...; }' is not assignable to parameter of type 'Record<string, string> | undefined'.
+  Type '{ labels?: undefined; owner: string; created_by?: undefined; assigned?: undefined; milestones?: undefined; }' is not assignable to type 'Record<string, string>'.
+    Property 'labels' is incompatible with index signature.
+      Type 'undefined' is not assignable to type 'string'.
+scripts/verify-search-filters-gate.ts(51,67): error TS7006: Parameter 'r' implicitly has an 'any' type.

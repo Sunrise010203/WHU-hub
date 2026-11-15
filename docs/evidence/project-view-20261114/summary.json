@@ -1,0 +1,93 @@
+{
+  "baseline": "bf5c13b",
+  "planCommit": "2951b99",
+  "testedSourceCommit": "5f5f9837180dfa544213a25ad262e636de8e8e67",
+  "branch": "codex/b-project-view-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 671,
+  "sourceUnchanged": true,
+  "historyFiles": 2351,
+  "historyUnchanged": true,
+  "newTests": 66,
+  "initialTests": 60,
+  "initialCompatibilityPasses": 1,
+  "initialPassesDueToAbsentRoute": 1,
+  "initialFailures": 58,
+  "addedIndependentFinalUnitTests": 3,
+  "addedMaximumAndGrantTests": 3,
+  "specializedReadPaths": 122,
+  "specializedAllProjects": 196,
+  "services": 1614,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794660149189",
+      "report": "project-view-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794660503341",
+      "report": "project-view-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "native-final",
+      "instance": "1794660706709",
+      "report": "project-view-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794660737201",
+      "report": "project-view-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-metadata",
+      "instance": "1794660813404",
+      "report": "project-metadata-filter-portal",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-filter",
+      "instance": "1794660878995",
+      "report": "project-board-filter-portal",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-placement",
+      "instance": "1794660936777",
+      "report": "project-card-placement-portal",
+      "groups": 4,
+      "completed": true
+    }
+  ],
+  "newProductApis": 1,
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 66,
+  "newUi": false,
+  "newScopes": false,
+  "maxFixedResourceGets": 448,
+  "fixtureFixedGetsPerView": 66,
+  "overallDeadline": false,
+  "arbitraryBooleanFilters": "NOT_DELIVERED",
+  "unplacedMembers": "NOT_DELIVERED",
+  "customFieldsSavedViews": "NOT_DELIVERED",
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

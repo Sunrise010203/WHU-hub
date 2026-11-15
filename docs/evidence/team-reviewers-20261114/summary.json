@@ -1,0 +1,103 @@
+{
+  "baseline": "f26b37c",
+  "testedSourceCommit": "4f51085d81b20a392dd05801b650606758f65619",
+  "branch": "codex/b-team-reviewers-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 625,
+  "sourceUnchanged": true,
+  "historyFiles": 1754,
+  "historyUnchanged": true,
+  "newTests": 21,
+  "specialized": 46,
+  "service": 1315,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794642155240",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "native-2",
+      "instance": "1794642473517",
+      "groups": 4,
+      "completed": true
+    },
+    {
+      "name": "native-3",
+      "instance": "1794642988581",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794643137275",
+      "groups": 0,
+      "completed": false
+    },
+    {
+      "name": "oauth-2",
+      "instance": "1794643334011",
+      "groups": 0,
+      "completed": false
+    },
+    {
+      "name": "oauth-3",
+      "instance": "1794643387485",
+      "groups": 3,
+      "completed": false
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794643601602",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "native-final",
+      "instance": "1794643924626",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "native-delivery",
+      "instance": "1794644156985",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794644116506",
+      "groups": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-reviewers",
+      "instance": "1794643717679",
+      "groups": 6,
+      "completed": true
+    }
+  ],
+  "nativeProductWrites": 8,
+  "native201": 4,
+  "native204": 4,
+  "started": 8,
+  "completed": 6,
+  "uncertain": 2,
+  "auditRows": 16,
+  "newCapabilities": 1,
+  "capabilityCount": 58,
+  "newScopes": false,
+  "newUi": false,
+  "safeReview": "NO_GO",
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "redactedTimeoutLogOriginalRetainedLocally": true,
+  "auditArithmeticFailureRetained": true
+}

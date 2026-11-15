@@ -1,0 +1,14 @@
+{
+  "processes": [],
+  "testListenersClosed": true,
+  "checkedPorts": [
+    4580,
+    4581,
+    4480,
+    4481,
+    4288
+  ],
+  "existingServicesStopped": false,
+  "listeners": [],
+  "currentBatchGiteaClosed": true
+}

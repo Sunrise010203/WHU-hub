@@ -1,0 +1,7 @@
+PASS milestone guards OAuth: nonowner writer edits and clears calendar deadline preserving Issue binding and counters
+PASS milestone guards OAuth: closed milestone editing and old state-only PATCH retain their existing independent contracts
+PASS milestone guards OAuth: real Issue unit disablement blocks management reads edits and existing deletion route without dispatch
+PASS milestone guards OAuth: native200 followed by actual Issue unit disablement is unknown with the edit retained and no retry or compensation
+PASS milestone guards OAuth: native200 followed by writer downgrade is unknown and actual revocation hides later snapshots
+PASS milestone guards OAuth: HEAD body query CSRF and logout checks do not change old response shape or submit drafts
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794645317209\report.json

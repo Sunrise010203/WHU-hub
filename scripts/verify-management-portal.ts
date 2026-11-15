@@ -29,7 +29,7 @@ export async function verifyManagementPortal(adapter: GiteaAdapter, alice: Ident
   try {
     await app.listen({ port: Number(port), host: '127.0.0.1' }); browser = await chromium.launch({ channel: 'msedge', headless: true });
     const ownerContext = await browser.newContext(), owner = await ownerContext.newPage(), memberContext = await browser.newContext(), member = await memberContext.newPage();
-    const ownerMe = await login(owner, alice); await login(member, bob);
+    const ownerMe = await login(owner, alice), memberMe = await login(member, bob);
     await step('real OAuth exact write scopes, CSRF and owner separation', async () => {
       assert.equal((await owner.request.post(origin + '/api/portal/v1/orgs', { data: { login: 'csrf-forbidden', name: 'No', confirm: true } })).status(), 403);
       assert.ok([403, 404].includes((await member.request.get(origin + '/api/portal/v1/orgs/' + ids.org.login + '/manage')).status()));
@@ -64,6 +64,11 @@ export async function verifyManagementPortal(adapter: GiteaAdapter, alice: Ident
       const repo = await adapter.repo(alice, ids.repo), root = `/api/v1/repos/${repo.owner}/${repo.name}`; await native(root + '/issues', alice, 'POST', { title: 'Portal notification fixture', body: 'Synthetic event' });
       await member.goto(origin + '/notifications'); const row = member.locator('.notification-row').filter({ hasText: 'Portal notification fixture' });
       for (let i = 0; !await row.count() && i < 20; i++) { await new Promise(r => setTimeout(r, 300)); await member.getByRole('button', { name: '刷新通知', exact: true }).click(); await member.waitForTimeout(200); }
+      const notification = (await (await member.request.get(origin + '/api/portal/v1/notifications')).json()).items.find((n: any) => n.title === 'Portal notification fixture'); assert.ok(notification);
+      await native(root, alice, 'PATCH', { has_issues: false });
+      await post(member, memberMe.csrfToken, `/notifications/${notification.id}/read`, { expected: notification, confirm: true }, 422);
+      assert.equal((await native('/api/v1/notifications/threads/' + notification.id, bob)).unread, true);
+      await native(root, alice, 'PATCH', { has_issues: true });
       await expect(row).toBeVisible(); await row.getByText('标为已读', { exact: true }).click(); await confirm(member, '标记此通知为已读'); await expect(row).toHaveCount(0);
     });
     await step('cross-Fork dedicated merge UI, native approval and double current grants', async () => {

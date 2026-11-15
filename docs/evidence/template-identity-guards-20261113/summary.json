@@ -1,0 +1,69 @@
+{
+  "baseline": "c831663",
+  "testedSourceCommit": "239585b8250b4ea0bb49e8d2d9d1531c7f6dfaf1",
+  "branch": "codex/b-template-identity-guards-20261113",
+  "finalizedOn": "2026-11-14",
+  "sourceFiles": 599,
+  "sourceUnchanged": true,
+  "historyFiles": 1435,
+  "historyUnchanged": true,
+  "newGuardTests": 12,
+  "initialRed": {
+    "pass": 1,
+    "fail": 11
+  },
+  "specialized": {
+    "pass": 73,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1215,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "runs": [
+    {
+      "name": "native-final",
+      "instance": "phase2-isolated-1794570148258",
+      "groups": 4
+    },
+    {
+      "name": "templates-oauth",
+      "instance": "phase2-isolated-1794570179440",
+      "groups": 4
+    },
+    {
+      "name": "forms-oauth",
+      "instance": "phase2-isolated-1794570218301",
+      "groups": 5
+    },
+    {
+      "name": "submit-oauth",
+      "instance": "phase2-isolated-1794570249063",
+      "groups": 5
+    },
+    {
+      "name": "markdown-oauth",
+      "instance": "phase2-isolated-1794570282356",
+      "groups": 6
+    }
+  ],
+  "productionExploitDemonstrated": false,
+  "detachedIdentityServiceFixtureOnly": true,
+  "newCapabilities": 0,
+  "capabilityCount": 52,
+  "newScopes": false,
+  "newUi": false,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

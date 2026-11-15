@@ -1,0 +1,142 @@
+{
+  "baseline": "0a91fa7",
+  "testedSourceCommit": "e82cee30902f8b3525add10a979ef0142b5691bd",
+  "initialSourceCommit": "b956b144f339be49a7c5b7b1a5e118de433c0e66",
+  "branch": "codex/b-issue-template-config-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 645,
+  "sourceUnchanged": true,
+  "historyFiles": 2064,
+  "historyUnchanged": true,
+  "newTests": 32,
+  "initialRedTests": 19,
+  "initialRedFailures": 19,
+  "additionalDiagnosticRedTests": 1,
+  "specialized": 136,
+  "service": 1395,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794651291880",
+      "report": "issue-template-config-native",
+      "groups": 3,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "native-chooser",
+      "instance": "1794651825394",
+      "report": "issue-template-config-native",
+      "groups": 3,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794651901332",
+      "report": "issue-template-config-portal",
+      "groups": 6,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794652082031",
+      "report": "issue-template-config-native",
+      "groups": 3,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "1794652141009",
+      "report": "issue-template-config-portal",
+      "groups": 6,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "legacy-templates",
+      "instance": "1794652225151",
+      "report": "issue-templates-portal",
+      "groups": 4,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "legacy-forms",
+      "instance": "1794652265964",
+      "report": "issue-forms-portal",
+      "groups": 5,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "legacy-presentation",
+      "instance": "1794652300414",
+      "report": "issue-form-presentation-portal",
+      "groups": 7,
+      "completed": true,
+      "finalSourceRun": false
+    },
+    {
+      "name": "native-final",
+      "instance": "1794652442965",
+      "report": "issue-template-config-native",
+      "groups": 3,
+      "completed": true,
+      "finalSourceRun": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794652500565",
+      "report": "issue-template-config-portal",
+      "groups": 6,
+      "completed": true,
+      "finalSourceRun": true
+    },
+    {
+      "name": "legacy-templates-final",
+      "instance": "1794652565568",
+      "report": "issue-templates-portal",
+      "groups": 4,
+      "completed": true,
+      "finalSourceRun": true
+    },
+    {
+      "name": "legacy-forms-final",
+      "instance": "1794652608852",
+      "report": "issue-forms-portal",
+      "groups": 5,
+      "completed": true,
+      "finalSourceRun": true
+    },
+    {
+      "name": "legacy-presentation-final",
+      "instance": "1794652643924",
+      "report": "issue-form-presentation-portal",
+      "groups": 7,
+      "completed": true,
+      "finalSourceRun": true
+    }
+  ],
+  "nativeFirstChooserFilterOmittedContact": true,
+  "correctedChooserVerified": true,
+  "nativeInvalidConfigFallsBack": true,
+  "nativeValidationDoesNotRejectUnsafeUrlsOrUnknownSourceFields": true,
+  "blankDisabledIsNotAuthorization": true,
+  "newConfigOAuthProductWrites": 0,
+  "oldPresentationEachRunProductWrites": 4,
+  "newUi": false,
+  "newScopes": false,
+  "newCapabilities": 1,
+  "capabilityCount": 62,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

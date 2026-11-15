@@ -1,0 +1,9 @@
+{
+  "initialRed": {"tests":12,"pass":0,"fail":12,"cause":"new module, routes and flag not implemented"},
+  "firstSpecialized": {"pass":22,"fail":0,"newGroups":12,"legacyGroups":10},
+  "firstTypecheck": {"passed":false,"errors":7,"cause":"input|textarea combined discriminant did not narrow options in render","fix":"separate input and textarea discriminated type members","rawDiagnostics":"Observed in tool output; not separately captured to a raw log. This is a retrospective note."},
+  "additionalGroups":5,
+  "secondSpecialized": {"pass":27,"fail":0,"newGroups":17,"legacyGroups":10},
+  "firstOAuth": {"completed":false,"completedGroups":4,"cause":"verifier expected post-logout POST 401 with old CSRF but existing global CSRF guard correctly returns403","fix":"verifier expects old-CSRF403; frozen verifier also checks current anonymous CSRF gets401; no product guard weakened"},
+  "secondOAuth": {"completed":true,"groups":5,"sourceNote":"Before frozen final anonymous-CSRF401 addition; final frozen run separately required"}
+}

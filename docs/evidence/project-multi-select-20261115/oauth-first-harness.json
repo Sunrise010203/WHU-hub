@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project multi-select real OAuth: 9 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_MULTI_SELECT_REAL_OAUTH_API_ONLY"
+}

@@ -1,0 +1,35 @@
+{
+  "initialRed": {
+    "tests": 18,
+    "passed": 0,
+    "failed": 18,
+    "reason": "new routes not implemented"
+  },
+  "firstRun": {
+    "tests": 18,
+    "passed": 17,
+    "failed": 1,
+    "reason": "test fixture overwrote schema response with card response before reading field id; retained id explicitly"
+  },
+  "expandedRun": {
+    "tests": 93,
+    "passed": 91,
+    "failed": 2,
+    "reason": "test identity fixture mutated a different object than the actual dispatch binding; corrected fixture binding, then 93 passed"
+  },
+  "budgetRepair": {
+    "tests": 94,
+    "passed": 94,
+    "change": "validate candidate complete projection inside SQL transaction before commit; base native pre-read permits reducing values to repair oversized views"
+  },
+  "baseHelperFailClosed": {
+    "newTests": 95,
+    "combinedWithLogicAndSavedViews": 213,
+    "passed": 213,
+    "change": "reject custom selectors without an explicit field snapshot, never silently ignore filters"
+  },
+  "realOAuthFirstRun": "9 groups passed before final base-helper guard; frozen-source final verification separately required",
+  "productSecurityFailureObservedInThisBatch": false,
+  "fixtureNativeMutation": "explicit detach and reattach changes native list order; no assertion of original list order preservation",
+  "historicalEvidenceFiles": 2507
+}

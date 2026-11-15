@@ -1,0 +1,104 @@
+{
+  "completed": true,
+  "phase": "private revocation hides relationship and existing mobile read UI clears content; regrant sees native star retained; logout invalidates reads",
+  "checks": [
+    "minimal canonical personal profile with four exact fields; no emails URLs or administrative fields",
+    "readonly nonowner stars and unstars using real OAuth; native actor relationship agrees",
+    "follow/unfollow is self-actor only; native reverse relationship remains absent",
+    "limited/private target profiles and relationships are hidden; private self profile remains readable",
+    "archived repository permits personal preference; stale actor revision and CSRF refuse; refs/subscription unchanged",
+    "private revocation hides relationship and existing mobile read UI clears content; regrant sees native star retained; logout invalidates reads"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "writeOperations": [
+      "starred",
+      "starred",
+      "following",
+      "following",
+      "following",
+      "following",
+      "starred",
+      "starred",
+      "starred",
+      "starred"
+    ],
+    "audit": [
+      {
+        "repo": 1,
+        "event": "social.star",
+        "actor": "2",
+        "detail": "true:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "social.star",
+        "actor": "2",
+        "detail": "false:non-atomic"
+      },
+      {
+        "repo": 0,
+        "event": "social.following",
+        "actor": "2",
+        "detail": "1:true:non-atomic"
+      },
+      {
+        "repo": 0,
+        "event": "social.following",
+        "actor": "2",
+        "detail": "1:false:non-atomic"
+      },
+      {
+        "repo": 0,
+        "event": "social.following",
+        "actor": "2",
+        "detail": "1:true:non-atomic"
+      },
+      {
+        "repo": 0,
+        "event": "social.following",
+        "actor": "2",
+        "detail": "1:false:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "social.star",
+        "actor": "2",
+        "detail": "true:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "social.star",
+        "actor": "2",
+        "detail": "false:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "social.star",
+        "actor": "2",
+        "detail": "true:non-atomic"
+      },
+      {
+        "repo": 1,
+        "event": "social.star",
+        "actor": "2",
+        "detail": "false:non-atomic"
+      }
+    ]
+  },
+  "errors": [],
+  "screenshots": [
+    "social-existing-repo-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newSocialUi": false,
+  "productionEnabled": false
+}

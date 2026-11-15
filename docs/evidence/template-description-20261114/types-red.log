@@ -1,0 +1,1 @@
+server/issue-forms.test.ts(120,92): error TS2339: Property 'templates' does not exist on type '{ app: FastifyInstance<Server<typeof IncomingMessage, typeof ServerResponse>, IncomingMessage, ServerResponse<IncomingMessage>, FastifyBaseLogger, FastifyTypeProviderDefault>; ... 10 more ...; preview: (body: any) => Promise<...>; }'.

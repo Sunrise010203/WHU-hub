@@ -59,3 +59,139 @@
 /docs/evidence/notification-count-20261113/** -text whitespace=cr-at-eol
 /docs/evidence/notification-count-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/notification-count-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/notification-write-guards-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/notification-write-guards-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/notification-write-guards-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/social-counts-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/social-counts-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/social-counts-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/issue-forms-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/issue-forms-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-forms-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/public-social-lists-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/public-social-lists-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/public-social-lists-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/column-permutation-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/column-permutation-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/column-permutation-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/public-social-counts-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/public-social-counts-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/public-social-counts-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-form-submit-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/issue-form-submit-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-form-submit-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/markdown-issue-apply-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/markdown-issue-apply-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/markdown-issue-apply-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/wiki-unicode-read-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/wiki-unicode-read-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/wiki-unicode-read-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/template-identity-guards-20261113/** -text whitespace=cr-at-eol
+/docs/evidence/template-identity-guards-20261113/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/template-identity-guards-20261113/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/template-metadata-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/template-metadata-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/template-metadata-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/wiki-unicode-write-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/wiki-unicode-write-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/wiki-unicode-write-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/public-activity-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/public-activity-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/public-activity-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/fork-content-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/fork-content-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/fork-content-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/search-filters-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/search-filters-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/search-filters-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/team-reviewers-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/team-reviewers-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/team-reviewers-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/draft-milestones-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/draft-milestones-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/draft-milestones-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-board-filters-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/project-board-filters-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-board-filters-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-metadata-filters-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/project-metadata-filters-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-metadata-filters-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/contribution-heatmap-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/contribution-heatmap-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/contribution-heatmap-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-form-presentation-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/issue-form-presentation-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-form-presentation-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-template-config-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/issue-template-config-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-template-config-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/comment-search-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/comment-search-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/comment-search-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/template-description-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/template-description-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/template-description-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-batch-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/issue-batch-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-batch-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/code-search-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/code-search-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/code-search-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-view-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/project-view-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-view-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-logic-20261114/** -text whitespace=cr-at-eol
+/docs/evidence/project-logic-20261114/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-logic-20261114/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-saved-views-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-saved-views-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-saved-views-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-custom-fields-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-custom-fields-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-custom-fields-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-combined-filters-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-combined-filters-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-combined-filters-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-membership-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-membership-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-membership-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-multi-select-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-multi-select-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-multi-select-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-iterations-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-iterations-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-iterations-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-roadmap-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-roadmap-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-roadmap-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol

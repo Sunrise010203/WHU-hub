@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project custom fields real OAuth: 9 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_CUSTOM_FIELDS_REAL_OAUTH_API_ONLY"
+}

@@ -1,5 +1,189 @@
 # B 任务完成台账
 
+> 2026-11-15最新：[Projects真实日期/迭代路线图](backend-project-roadmap.md)新增1限定业务能力，累计74子项（非74完整包/完整F09/全B）。默认关闭依赖fields及membership，完整成员、两日期字段或迭代归属、明确UTC左闭右开窗口、日周月刻度及裁剪条带，未排期/窗口外明确分类；完整未筛日期/组合JSON预算先验，继承筛选排序、原生授权及字段revision终检，无缓存/原生写/新库/scope/UI。37新专项、2043服务/639 Projects与列专项、类型构建、冻结真实OAuth7及旧iteration9/membership7/fields9/mixed7/saved7/multi9和旧工作台4通过，[回执](evidence/2026-11-15-project-roadmap.md)保留超时及PR/Issue ID oracle失败。715源码/2771历史证据逐字保全；完整22成员仍118固定GET另授权，无整体deadline/原子读取/生产容量签收。跨Project统一路线图/依赖关键路径/路线图配置保存、自动循环/燃尽/自动化、必填/默认/公式、真实无列状态验收/管理写及其它F域仍缺。仅本地提交，不push/合main/部署/启用；学校SSO排除，非作者/生产PENDING，全B保持active，下方保留历史时点。
+
+> 2026-11-15最新：[Projects迭代日程和真实卡片归属](backend-project-iterations.md)新增1限定能力，累计73子项（不是73完整包、完整F09或全B）。独立默认关闭、沿字段SQLite/原四scope；稳定UUID日程、UTC左闭右开日期、活动期不重叠、归档历史保留，归属/日期窗口/时间排序与保存查询实时联通。44新专项、2006服务/602 Projects与列专项、类型构建、冻结真实OAuth9及旧multi9/membership7/fields9/mixed7/saved7和工作台4通过，[回执](evidence/2026-11-15-project-iterations.md)保留初始失败和fixture修正。710源码/2714历史证据逐字保全，无新库/scope/UI或产品原生写；关闭flag定义可读，活动迭代使view/cell/apply503。完整22成员仍118固定GET另授权，无整体deadline/生产容量签收；SQL CAS不是原生/权限/审计分布式事务，写后409未知不重试。自动循环/批量生成/自动归属/燃尽/路线图/自动化、必填/默认/公式、真实无列状态与放置写、删除/排序NO_GO/批量/跨仓和其它F域仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；A/C非作者与生产未签收，下方保留历史时点。
+
+> 2026-11-15最新：[Projects多选字段与实时集合查询](backend-project-multi-select.md)新增1限定能力，累计72子项（不是72完整包或全B）。独立默认关闭依赖custom fields，稳定UUID选项/1..20唯一UUID集合、[]或null清空，归档保留历史值而新赋值拒归档项；eq精确集合/has_any/has_all/empty进入custom及mixed同一有界树，当前选项数字rank向量排序，旧条件AND/排序优先级不变。完整成员/字段CAS/候选预算与保存查询实时联通；关闭flag schema/存量定义可读，活动多选使view/cell/apply明确503不丢字段。37新专项、1962服务/558 Projects与列专项、类型构建、冻结真实OAuth9、旧membership7/fields9/mixed7/saved7及工作台4通过，[回执](evidence/2026-11-15-project-multi-select.md)保留27全红和两处初始类型报错。708源码/2662历史证据逐字保全；无新库/scope/UI或产品原生写，完整22成员仍118固定GET另授权，无整体deadline/生产容量签收。必填/默认值/公式/迭代/路线图/自动化、真实无列状态验收及放置写、删除/排序NO_GO/批量/跨仓及其它F域/非作者/生产仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；下方保留历史时点。
+
+## 2026-11-15 多选字段限定能力
+
+新增1，71→72；稳定选项/集合值/集合谓词与排序/保存查询是同一业务闭环，不按运算符/API或测试拆计。不把多选补齐当字段系统或F09完成；必填/默认/公式/迭代及其它F域仍缺。默认关闭、只本地提交；[回执](evidence/2026-11-15-project-multi-select.md)保留27全红/两处TS报错，37专项及真实OAuth9验证持久集合与实时权限/写后未知，不冒称原生有multi_select字段。
+
+> 2026-11-15最新：[Project完整原生成员读取与字段/保存查询联通](backend-project-membership.md)新增1限定能力，累计71子项（不是71完整包或全B）。独立默认关闭依赖view/read，显式includeUnassigned=true返回project-members覆盖及可空columnId，placement与既有混合条件AND；无参数仍placed。两轮全仓Issue/PR目录及目标alias夹双轮看板，前后Project/全部单元/固定及刷新actor-token-grant终检；完整模式始终要求Issue及PR单元，防止原生200省略PR。字段按真实完整成员授权、同Issue跨Project值隔离/移出休眠，保存定义flag-off可读但apply503不丢范围。45新专项、1925服务/521 Projects与列专项、类型构建、冻结native4/真实OAuth7、旧fields9/mixed7/saved7与工作台4通过，[回执](evidence/2026-11-15-project-membership.md)保留首探测404中止与容量fixture错误预期。706源码/2608历史证据逐字保全；22成员/23仓库行118固定GET，最坏752另授权，无整体deadline/容量签收。无新库/scope/UI或产品原生写；本轮原生添加关系自动入默认列，真实无列状态未构造，该分支仅单元fixture验证，未分配放置/解绑写仍缺。迭代/路线图/自动化、字段多选/公式/必填/默认值、删除/排序NO_GO/批量/跨仓、其它F域与A/C非作者/生产仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；下方保留历史时点。
+
+## 2026-11-15 完整成员限定能力
+
+新增1，70→71；不把扫描、placement筛选、字段和保存查询接口分别计数。完整成员读取已补，真实无列状态原生验收及无列放置/解绑写仍缺，不把F09整体结项。752固定GET上界另授权，不是整体deadline/生产容量保证；本地字段SQL CAS非原生/权限/审计分布式事务，写后409未知不重试。完整证据见[回执](evidence/2026-11-15-project-membership.md)，其它F域和长期全B目标继续。
+
+> 2026-11-15最新：[Projects内建/自定义字段统一布尔查询](backend-project-combined-filters.md)新增1限定能力，累计70子项（不是70完整包或全B）。独立默认关闭并依赖custom fields及logic/view/read；combinedWhere在同一树任意混合原生/四类型字段all/any/not，旧条件与整树AND、排序不变。整树4096字节/深度6/50节点共享预算，先完整schema/原生/未筛投影验证再匹配；保存查询实时联通，关闭flag存量定义可读、apply明确503不丢条件。53新专项、1880服务/476 Projects与列专项、类型构建、冻结真实OAuth7、旧fields9/saved7/logic7和工作台4通过，[回执](evidence/2026-11-15-project-combined-filters.md)保留初始18项2绿16红。701源码/2562历史证据逐字保全；无新库/scope/UI或产品原生写，22卡仍66固定GET另授权，无原子/整体deadline/容量签收。未分配成员/迭代/路线图/自动化、字段多选/公式/必填/默认值、删除/卡片排序NO_GO/批量/跨仓和其它F域仍缺；A/C非作者/生产未签收。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
+
+> 2026-11-15最新：[Projects四类型自定义字段与实时卡片值](backend-project-custom-fields.md)新增1限定能力，累计69子项（不是69完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用SQLite保存新增字段及实际自定义值，原生仍是仓库/Project/卡片成员与当前权限唯一来源。text/number/date/single_select、稳定UUID、schema/cell同文档SQL CAS、归档恢复/选项生命周期、移出卡片值休眠、实时筛选排序及保存视图联通。95新专项、1827服务/423 Projects与列专项、类型构建、冻结native3/真实OAuth9、旧saved7/logic7/view7和工作台4通过；[回执](evidence/2026-11-15-project-custom-fields.md)保留初始失败。696源码/2507历史证据逐字保全；新产品原生零写，无新UI。原生与字段库/权限/审计非分布式事务，写后409未知不重试；同源重装/迁移/备份/容量及A/C非作者/生产未签收。内建与自定义任意混合OR、未分配成员/迭代/路线图/自动化、删除/卡片排序NO_GO/批量/跨仓及其它F域仍缺。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
+
+> 2026-11-15最新：[Projects个人与仓库共享保存视图](backend-project-saved-views.md)新增1限定能力，累计68子项（不是68完整包或全B）。独立默认关闭，依赖logic/view/read，原四scope；专用配置SQLite只存查询定义，个人仅创建者、共享当前read可读且当前write管理，规范查询/UUID/revision SQL CAS、分页、归档恢复与重启持久化。apply实时读取完整原生视图并终检全部类型单元，固定/独立刷新actor-token-grant；无产品原生写、卡片缓存或新UI。[回执](evidence/2026-11-15-project-saved-views.md)保留两次真实OAuth发现的共享属性覆盖/权限绕过失败及修复。56新专项、1732服务/328 Projects与列专项、类型构建通过；源码683份/历史2453份逐字保全。配置CAS不代表原生CAS，无create幂等、永久删除、自动scope迁移/同源重装识别、整体deadline/生产预算签收；A/C非作者与生产仍待签收。仅本地提交，不push/合main/部署/启用，学校SSO排除；下方旧条目保留历史时点。
+
+> 2026-11-14最新：[Projects跨字段布尔组合与排除筛选](backend-project-logic.md)新增1限定业务，累计67子项。独立默认关闭依赖view/read，原四scope/当前read；有界结构化all/any/not树，labels/assignees/milestone集合与kind/state/column/title叶、排除任意子树，和既有条件AND，规范AST回显。完整元数据先验后求值，不用条件替代授权；固定/独立刷新凭据及所有类型单元终检，无额外固定GET/目录/原生写。62新＋196旧＝258专项、1676服务/类型构建、冻结native3/真实OAuth7、旧view7/metadata6/filter5及工作台4通过，[回执](evidence/2026-11-14-project-logic.md)。676源码/2404历史证据SHA保全。where4096字节/深度6/节点50，完整未筛与最终JSON256KiB含AST；保守448固定GET另授权，无原子/整体deadline/生产容量签收。自定义字段/保存视图/未分配成员、新UI、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、模板CRLF及其它F域/全B仍缺。仅本地提交，不push/合main/部署。
+
+新增1，66→67；不按运算符、叶字段或测试分别计数。不是完整F09、67完整包或全B；CRLF核对只确认现有原生缺口，没有产品修改或新增计数。学校SSO排除，历史时点保留。
+
+> 2026-11-14最新：[Projects多值筛选与元数据行视图](backend-project-view.md)新增1限定业务，累计66子项。独立默认关闭、仅依赖read、原四scope/当前普通read；label/assignee最多10ID的any/all或none、milestone多值与组间AND，友好标签/负责人/里程碑投影及扁平全局展示排序。完整list/alias/双轮观察含友好字段，所有卡片先验再筛，固定/独立刷新actor-token-grant及全部类型单元最终核验；不新增固定GET/个人目录/原生写。66新＋130旧＝196个Projects专项、1614服务/类型构建、冻结native3/真实OAuth7、旧metadata6/filter5/placement4及工作台4通过，[回执](evidence/2026-11-14-project-view.md)。671源码/2351历史证据SHA保全。仅placed-cards/20列100卡/全观察及最终JSON256KiB，22卡实测66固定GET，保守448另频繁授权；非原子/无整体deadline/生产容量签收。任意布尔/排除、自定义字段/保存视图/未分配成员、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、新UI/非作者/其它F域与全B仍缺。仅本地提交，不push/合main/部署。
+
+新增1，65→66；不按展示字段、筛选模式、HTTP方法或测试分别计数。不是完整F09、66完整包或全B；学校SSO排除，下方旧时点事实保留。
+
+> 2026-11-14最新：[固定提交跨仓代码正文检索](backend-code-search.md)新增1限定业务，累计65子项。独立默认关闭/原四scope/当前read，1..5明确仓库与固定commit；完整有界目录及普通blob，canonical base64/size/Git SHA核验，真实行匹配而非文件名或URL跳转。全部仓先授权、每资源前后及最终固定/刷新actor-token-grant与全仓复核；binary/链接/子模块明确覆盖，不跟随目标，不跳过大文件伪造complete。62新＋50旧＝112专项、1548服务/类型构建、冻结native3/真OAuth8、旧comments7/fixed-tree6及工作台4通过，[回执](evidence/2026-11-14-code-search.md)。665源码/2306历史证据SHA保全，新产品零原生写；真实分支前进/跨仓外来SHA/隐藏、末仓读中首仓可见性改变或撤权和注销均独立验证。最多120固定资源GET另频繁授权，无总体deadline/原子撤权/生产预算；全站/大仓/跨ref代码索引、定义引用/完整Blame、其它搜索和F域、新UI/非作者/生产/全B仍缺。仅本地提交，不push/合main/部署。
+
+新增1，64→65；不按仓库/文本编码/HTTP方法/测试分别计数。检索所有所选固定快照合格文本，不伪装全站索引或语言服务；完整F12和全B仍未完成。下方64及以下保留历史时点，学校SSO排除，A/C非作者/生产签收不自签。
+
+> 2026-11-14最新：[显式普通Issue批量编辑](backend-issue-batch.md)新增1限定业务，累计64子项。独立默认关闭/原四scope，当前write、非归档及Issue单元；同仓1..20个明确number、单一change，八种状态/标签/负责人/里程碑操作按序执行、无变化跳过。双轮完整选择及actor/token/grant/仓库安全上下文revision，逐项及末尾复核；派发后失败统一未知503停派，不返回进度、不重试/续跑/回滚/补偿。39新＋88旧＝127专项、1486服务/类型构建、冻结native3/真OAuth9、旧content7/metadata7及工作台4通过，[回执](evidence/2026-11-14-issue-batch.md)。658源码/2246历史证据SHA保全；每次完整新OAuth20次产品写（17完成请求内/3未知请求内），真实首项/末项成功后撤权保留已生效结果。最多924固定资源GET＋20写另授权，无CAS/事务/持久幂等/整体deadline/容量签收。更大/跨仓/多change/title-body批量、完整高级Issue/模板及其它F域、新UI/非作者/生产/全B仍缺；仅本地提交，不push/合main/部署。
+
+新增1，63→64；不将八种操作、两个端点或安全修复拆成独立能力计数。F08业务批量入口取得限定成果，不是完整F08或全B结项。新能力仍需A/C显式非原子确认UI和非作者/生产签收；学校SSO排除，全部其它域缺口保留。下方63及以下为历史事实。
+
+> 2026-11-14后续：[模板多行描述兼容修复](backend-template-description.md)解除合法about多行导致整个目录/应用链502的问题；只改既有校验，不新增API/scope/写能力，累计仍63限定子项。13新测试、149专项/1447服务及类型构建通过；真实OAuth先复现502，后验证原文保留、form预览/Markdown创建、描述并发409及201后撤权未知503，[回执](evidence/2026-11-14-template-description.md)。全CRLF frontmatter仍不解析，完整模板/配置管理、其它F域、新UI/非作者/容量/生产及全B仍未完成；仅本地提交，不push/合main/部署。
+
+## 2026-11-14 后续增量：跨仓真实会话评论检索
+
+> 2026-11-14最新：[显式所选仓库会话评论正文检索](backend-comment-search.md)新增1限定业务，累计63子项。独立默认关闭/原四scope/当前read，不启旧搜索或写；只匹配真实body的区分大小写字面子串，Issue/PR及当前state，≤5仓/100原生评论含非匹配项，必须实际空页和完整三轮目录、两轮单评论/三轮讨论与最终授权，超限整请求拒绝。39新＋37旧＝76专项、1434服务/类型构建、冻结native3/真OAuth7、旧Issue4/PR4/filters5及工作台4通过，[回执](evidence/2026-11-14-comment-search.md)。651源码/2143历史证据SHA保全，新产品零原生写；fixture单独编辑/关闭/撤权及native显式review，已测行review/关闭事件不在会话目录。原生q确实能命中评论且后续PR命中，不能把初样本未命中当索引NO_GO；返回讨论不等于具体评论。最多542固定资源GET另授权，非原子/ABA/无整体deadline/容量签收。全站/更大索引、代码/行review/Discussions搜索、导航/Blame、新UI/非作者/生产及其它F域/全B仍缺，仅本地提交，不push/合main/部署。
+
+新增1，62→63；不是把kind/state/正文/两个HTTP方法/三个目录观察分别计数。明确所选仓库完整有界检索推进F12真实业务，不以native讨论结果冒充comment ID，不以部分分页假装完整。原生q支持Issue及后续PR评论命中，本批没有证明native索引不可用或其它全站路线已穷尽；全站/代码/行review/Discussions与全部其它F域仍未完成。下方62及以下为历史事实，学校SSO排除，当前总目标保留。
+
+## 2026-11-14 后续增量：有效Issue模板配置只读
+
+> 2026-11-14最新：[Issue模板选择器有效配置只读](backend-issue-template-config.md)新增1限定能力，累计62子项。独立默认关闭依赖templates，原四scope/当前read，不启forms或任何写；blankIssuesEnabled是工作流提示，不追溯限制旧Issue创建。两轮validate/config/validate共6固定GET，另当前固定/独立刷新凭据及仓库单元核验；坏YAML原生200默认fallback、native-valid危险URL整请求拒绝。32新＋104旧＝136专项、1395服务/类型构建、冻结native3/真OAuth6、旧templates4/forms5/presentation7及工作台4通过，[回执](evidence/2026-11-14-issue-template-config.md)。645源码/2064历史证据SHA保全，新config产品零写，旧presentation兼容另有4次既有写；真实末段200后单元关闭/撤权拒绝，联系URL不访问。complete仅有效原生配置，未知源字段/ABA不可检出，无原子/CAS/整体deadline/容量签收；完整配置管理/源审计/表单规则、CRLF frontmatter/高级Issue、其它F域、新UI/非作者/生产及全B仍缺。仅本地提交，不push/合main/部署。
+
+新增1，61→62；不是按blank字段/contact字段/两个原生路径/测试计数。提供原生有效配置的完整有界投影，不是配置管理或源文件严格审计；原生validate会允许未知源字段及javascript URL，坏源读取会fallback。本批独立验证和链接政策都不改既有创建授权，六次资源观察仍非原子，不能写入源配置或自动访问联系入口。前述贡献图NO_GO仍未完成完整贡献展示，全部其它F域仍保留，下方61及以下为历史事实。
+
+## 2026-11-14 最新增量：Issue表单原生展示属性兼容
+
+> 2026-11-14最新：[Issue表单代码文本域与下拉默认提示](backend-issue-form-presentation.md)新增1限定兼容能力，累计61子项。独立默认关闭依赖forms，原四scope，不启提交/写；render安全语言标记和自适应围栏，defaultIndex仅提示、必填仍需显式答案。目录/预览/普通read title-body提交/当前write元数据五字段提交及写后复核统一policy，旧无属性形状/正文不变。14新（12先失败、2旧边界已过）＋90旧＝104专项、1363服务/类型构建、冻结native3/真OAuth7、旧forms5/submit5/metadata7和工作台4通过，[回执](evidence/2026-11-14-issue-form-presentation.md)。两链路真实201后撤权均未知503，单个已创建Issue保留、不重试补偿；639源码/2014历史证据SHA保全。原生非法default会200/null丢模板，不把收到目录complete冒称源树审计；格式非原生渲染字节等价，无事务/CAS/幂等/生产容量签收。完整规则/配置/管理、CRLF frontmatter/高级Issue与其它F域、新UI/非作者/生产仍缺，仅本地提交，不push/合main/部署。
+
+新增1限定兼容能力，60→61，不将render/default/接口/测试分别计数。原生chooser完整编码路径下实际单选/多选默认值1/0已核验；短template路径初探打开的是普通空表单，原始记录不改写。default数组/负数/null/string导致原生200/null丢弃模板，门户对收到行的严格校验不代表Git源树完整审计。新policy贯穿两种提交和最终重读，无新表/索引/执行器或UI；前轮热力图NO_GO仍未完成贡献展示。下方60及以下保留当时事实，全部F域未完成范围不缩减。
+
+## 2026-11-14 后续核验：贡献热力图直接包装路线NO_GO
+
+> 2026-11-14后续：[贡献热力图直接包装路线NO_GO](backend-contribution-heatmap.md)。真实原生计数包含viewer可访问的私有贡献；公开→私有→公开后热力图恢复计数而feed仍保留历史私密标记，关闭Issue单元也不减少聚合，且无仓库/动作维度可独立剔除。新增native-only门禁，不新增产品API/开关/scope/UI，累计仍60子项，完整贡献展示仍缺。冻结native5组、原1349服务/类型构建、旧公开活动真实OAuth6组与工作台4通过，[回执](evidence/2026-11-14-contribution-heatmap.md)。不是新贡献产品验收、原生越权漏洞或全替代路线不可能的结论；636源码/1984历史证据SHA保全，仅本地提交，不push/合main/部署。非作者/生产及全B继续保留。
+
+本批只新增隔离原生反例及可复跑断言，未写产品代码，不将native门禁组/回归测试/文档记作能力完成。完整F11主页/贡献、所有其它F域未完成范围不变，后续须有权威口径及逐项资格/覆盖证明，不能用原生聚合或动态窗口充当完整公开年度贡献。下方60及以下交付保留当时事实。
+
+## 2026-11-14 最新增量：Project标准元数据筛选
+
+> 2026-11-14最新：[Project标签/负责人/里程碑筛选](backend-project-metadata-filters.md)新增1限定能力，累计60子项。独立默认关闭依赖基础filter/read，原四scope/普通read；三字段ID或none、组间AND，不请求时旧filters/最小卡片输出不变。元数据纳入同一list/当前alias/双轮完整观察，不新增固定GET，22卡片基础及新条件均实测66固定GET；内部metadata不返回。13新＋109旧＝122专项/1349服务/类型构建、冻结native3/真OAuth6、旧filter5/read4/placement4及工作台4通过，[回执](evidence/2026-11-14-project-metadata-filters.md)。635源码/1936历史证据SHA保全，新筛选产品零写，旧放置回归另有4次既有写。仍非原子/ABA、最坏448固定资源GET另授权/仓库核验，无整体deadline/容量签收；多值/逻辑筛选、友好元数据投影/字段/保存视图/迭代/路线图/自动化/跨仓/删除、新UI/非作者/生产与全B仍缺。仅本地提交，不push/合main/部署；下方59及以下保留历史事实。
+
+13项新回归中12项先失败，严格非法query此前已400的一项通过，完整日志保留。新增标准字段ID/none而非另造索引或把普通Issue改名Project；复用原生同一响应的元数据并纳入两轮digest，不增加逐卡HTTP、不是对原生忽略query的盲目信任。旧card parser先执行，内部元数据在返回前剥除，无条件/旧基本条件仍不解析未请求元数据，旧路径契约不改。新增1累计60限定子项，不是完整F09或全B。
+
+原生先核验空labels[]/assignees null/milestone null和只读成员可被分派的复数关系201，再将双负责人纳入冻结夹具；关闭里程碑仍可筛选。真实未命中卡片元数据修改及末段撤权分别409/404；OAuth修改同时变更updatedAt，不冒称单独隔离同时间戳问题，同时间戳ID变化由专项验证。非作者/生产及其余域继续，仅本地提交。
+
+## 2026-11-14 最新增量：当前Project看板筛选和展示排序
+
+> 2026-11-14最新：[当前Project看板筛选与列内展示排序](backend-project-board-filters.md)新增1限定能力，累计59子项。独立默认关闭依赖Projects read，原四scope/只读成员、完整有界看板后按kind/state/标题字面子串/列AND筛选，列内排序不改原生顺序；保留空列与placed-cards覆盖数。原生忽略筛选query、关闭PR单元仍200，门户独立核验全部卡片，零命中也不绕过权限。16新＋93旧＝109专项/1336服务/类型构建，冻结native3/真OAuth5、旧Projects读取4/放置4及工作台4通过，[回执](evidence/2026-11-14-project-board-filters.md)。631源码/1882历史证据SHA保全，新filter产品零写；旧放置兼容另有4次既有写。非原子，最多448固定资源GET另授权/仓库核验，无整体deadline/容量签收；元数据筛选/保存视图/字段/迭代/路线图/自动化/跨仓/删除、新UI/非作者/生产及全B仍缺。仅本地提交，不push/合main/部署；下方58及以下保留历史事实。
+
+新增1限定只读能力，不把筛选/排序/测试数量各自计数，不是完整F09结项。新独立filter路径保留旧HTTP/query拒绝与原生顺序；全部原始卡片先核验再筛选，规范条件/覆盖数明确只含原生列接口已列卡片，不冒称Project成员总账或全站索引。最后复核原看板全部卡片类型单元，实际派发及独立刷新凭据局部绑定。真实末段撤权/关闭未命中单元均拒绝，无产品原生写；原生参数忽略不可冒称已筛选。
+
+首轮native夹具建仓遇UPSTREAM_UNAVAILABLE且零门禁组完成；保留原日志/空失败报告/实例日志，不确认根因或重试该仓库，后续从全新隔离实例重新运行。类型日志保留DELETE测试helper类型错误，demo验证最初误用alice导致400也保留；均为夹具/测试修正，不改变业务范围。详见回执，A/C新UI/非作者/容量/生产待签，学校SSO排除。
+
+## 2026-11-14 后续修复：里程碑凭据/单元/字节守卫，草稿字段路线核验
+
+> 2026-11-14后续：[里程碑生命周期守卫修复与独立草稿PR核验](evidence/2026-11-14-draft-milestones.md)无新增能力，累计仍58。现有milestone管理路径新增Issue单元当前true、实际派发及独立刷新actor/token/精确支持grant绑定、严格UTF8回包及DELETE空字节；旧基础metadata/state-only与共享helper不改。新5＋旧81＝86专项、1320服务/构建、冻结原生3/真OAuth6、旧内容/里程碑OAuth7与Fork内容OAuth6、工作台4通过；627源码/1834历史证据SHA保全。原生归档/关闭Issue单元仍200，门户独立拒绝，写后单元关闭或writer降级均未知503且结果保留、不重试补偿。[独立draft字段路线NO_GO](backend-pr-draft-state.md)：create/edit draft被忽略，标志只随WIP标题变化，不做假状态、不计完成。安全审核/草稿/线程/suggestion/冲突及全B仍缺，非作者/生产待签；仅本地提交，不push/合main/部署。
+
+本次先核对现有源码，里程碑编辑/期限/删除已交付，未重复另造接口或计数。5项新增回归先复现Issue单元关闭仍可管理、原生坏UTF8被修复后返回、固定/刷新凭据未绑定及写后关闭单元错误成功；首版scoped修复又由独立副本回归发现实际派发身份对象漏绑，先红后修。只在lifecycle路径包装既有MetadataContext，旧metadata输出/字段/开关及日历期限/删除确认/审计不变。
+
+本批真实OAuth产品6次PATCH200：3次确定的生命周期编辑、2次已应用但未知的编辑、1次旧state-only；仅4条既有成功审计，不为未知结果补记成功或重试。独立草稿路线上游忽略显式draft，WIP title派生行为不算GitHub独立生命周期；原目标未缩减，累计仍58。失败/三次native过程、真实兼容及完整性见回执，A/C新UI/非作者/生产与其它F域继续。
+
+## 2026-11-14 最新增量：团队与个人审核人统一管理
+
+> 2026-11-14最新：[团队与个人审核人统一管理](backend-reviewer-management.md)新增1限定能力，累计58子项。组织目标仓库普通write可单项请求/撤销团队或个人，支持既有直接个人Fork双端当前授权，旧个人路径遇团队仍422；独立默认关闭/原四scope，无新UI/review提交。真实repo teams可见非成员团队而org清单隐藏；原生closed仍201，门户独立拒绝。新21＋旧25＝46专项、1315服务/构建、原生5/真OAuth6、旧个人native4/OAuth6及工作台4通过，[回执](evidence/2026-11-14-team-reviewers.md)。625源码/1754历史证据SHA核验，8次产品写（6完成/2未知）和16条审计；真实source撤权/target降级后201结果保留、不重试回滚。非原子，无CAS/持久幂等/整体deadline或容量签收；安全审核NO_GO、完整线程/suggestion/草稿/冲突、其它F域/新UI/非作者/生产/全B仍缺。仅本地提交、不push/合main/部署，下方57及以下保留历史事实。
+
+[契约](backend-reviewer-management.md)新增三类独立默认关闭入口，组织仓库普通write、完整有界repo teams及个人候选、单项原生payload、双轮当前PR/双仓/分支/commit/固定及独立刷新身份校验。旧个人路由输出和非空team拒绝不变；不新增组织管理/审核提交。移除可清理已不再候选的现有请求，仍须原生ID/name证明。所有派发后失败未知503，无补偿。新增1，累计57＋1＝58限定能力/修复，非58完整包或F06完成。
+
+[回执](evidence/2026-11-14-team-reviewers.md)保留数组输入/末次PR集合漏检、原生limited可见性、source owner类型、客户端30秒超时、审计错误预期18（实际正确合计16）及全部中间类型/测试失败。超时原始日志在本地逐字保留，归档仅两类虚构会话认证头的四处出现脱敏，原SHA单列；没有改写历史失败。容量/不完整分页和响应字节预算回归亦已通过。A/C非作者及生产待签，不自签/发布。
+
+## 2026-11-14 最新增量：跨仓Issue/PR条件筛选
+
+[契约](backend-discussion-search-filters.md)为原两搜索补owner/作者/本人创建和分派/标签/里程碑/UTC时间边界，独立默认关闭、各旧搜索仍分别受控。不加UI/索引/数据库/scope/产品写；三窗口/两轮当前详情独立谓词、当前仓库/单元和固定/独立刷新身份授权，筛选请求strict bytes，最小结果不扩字段。原生不认识名称会放宽、created优先级非交集、撤权再授权后assigned结果可没有当前负责人；产品整单拒绝失配/派发前拒绝冲突，不修原生存储或重试。
+
+[回执](evidence/2026-11-14-search-filters.md)保存初红12组中10失败/2既有拒绝通过、fixture无资格分派422、native作者优先级断言失败、URL裸空白测试编码修正、类型诊断和两次OAuth HEAD失败。后者源于原生assigned假阳性，诊断证明产品409正确；后续先断言拒绝，再明确恢复一次性fixture分派继续HEAD，不放宽产品。新15＋旧22＝37专项，1294服务/类型构建、原生3/真实四scope双context OAuth5、工作台4通过；旧搜索兼容及620源码/1703历史证据完整性见回执。**新增1，累计56＋1＝57限定能力/修复子项，非完整F12/全B。** 三搜索/40详情另身份/仓库核验，无原子快照/完整索引/跨页一致性/整体deadline/容量。代码/评论搜索、定义引用/Blame、新UI/非作者/生产及其它F域未完成，学校SSO排除，仅本地提交不push/合main/部署。
+
+## 2026-11-14 最新增量：直接Fork未合并PR标题/正文编辑
+
+[契约](backend-fork-content.md)新独立默认关闭fork-content GET/HEAD/PATCH路径，依赖旧content，不增加scope，不启审核/合并/同步或修改旧路由。固定/刷新双identity精确token/grant、两端当前access/直接parent/同visibility/非归档和PR原生ID/ref/SHA/选择性metadata绑定；作者base read或目标write，不用source write代替目标授权。open/closed未合并均可编辑，旧content仍422。仅一次目标PR PATCH title/body/content_version，严格PR JSON bytes，回读+1/选择性保留和ID-only审计。
+
+初始9全红、加入版本检查后10全红；新16＋既有内容/Fork64＝80专项，1279全服务/构建/冻结原生4/真四scope双context OAuth6、旧内容OAuth7/固定Fork Diff OAuth7、工作台4通过，[回执](evidence/2026-11-14-fork-content.md)。原生并发门禁真实title-only [201,201]且版本不前进，推翻原子假设，失败原样保留；后续验证明确atomic NO_GO，不用某次成功拒绝改判。首次OAuth五组通过后audit正则误匹配合法event名，修正为精确ID-only detail，不改产品审计。产品5 PATCH＝3成功审计＋2实际201后双端撤权未知503；已编辑内容保留，无重试/回滚/补偿、无Git写。616源码和1618历史证据逐SHA不变。**新增1，累计55＋1＝56限定能力/修复子项，非完整F06/全B。** 版本条件只是尽力过期检查；存在并发覆盖、ABA/原子撤权/持久幂等缺口，要求不能丢失编辑时不得启用。快照11/编辑33固定GET＋1写另身份核验，无整体deadline/生产容量。merged/其它Fork内容、安全审核NO_GO、完整线程/suggestion、团队审核人/草稿/冲突、新UI/非作者/生产及全部其它F域仍缺；学校SSO排除，只本地提交不push/合main/部署。
+
+## 2026-11-14 最新增量：公开用户仓库动态窗口
+
+[契约](backend-public-activity.md)独立默认关闭依赖social read，不增加scope/写入/UI。原生only-performed-by固定true，来源public User本人无豁免；27显式动作类型/真实UTC时间/当前公开仓库最小导航，无原生内容/目标/URL。三次窗口、两轮当前资格及计入仓库/来源最终核验，精确actor/token/grant绑定；原生sticky私密标记、嵌入/当前私密、不可见和关闭unit过滤不补位。原生user_id是接收者，不能拿它替代act_user_id执行者校验。
+
+新15＋既有社交63＝78专项，全服务1263、类型构建、冻结原生3/真四scope双context OAuth6及旧社交6/公开列表5/公开计数5、工作台4通过，[回执](evidence/2026-11-14-public-activity.md)。保留初始13中12红/1假控制、纠正路由夹具后的13全红、首次15中1个匿名Demo预期错误及4条累计类型诊断，未放宽产品边界。真实native200后的新事件、第三窗口后仓库变私密、最终仓库access200后变私密三种fixture变化均409丢弃，零产品原生API写。**新增1，累计54＋1＝55个限定后端能力/修复子项，不是55完整包。** 612源码/1567历史证据SHA不变；128固定资源GET另身份核验，无整体deadline/全站并发/生产容量或原子隐私保证。hasMore/windowComplete会透露覆盖，不是反差分匿名化。完整主页/贡献、私有活动/目标详情/聚合、更大完整关系图及完整类型计数、新UI/非作者/生产和F11/其它F域/全B仍缺；学校SSO排除，仅本地提交，不push/合main/部署。
+
+## 2026-11-14 最新增量：受限Unicode Wiki生命周期写入
+
+[Unicode Wiki写](backend-wiki-unicode-write.md)独立默认关闭，依赖旧write和Unicode read，原四scope/当前非归档write，沿已有三个POST/输出/审计；不启history。逻辑NFC首字母＋字母/标记/数字新建≤200 UTF8字节，原标题单空格映射精确保持name的正文编辑、Unicode只读名称子集的历史保留式删除。完整混合目录/页和写结果严格UTF8/编码，固定authenticated raw404 GET只opt-in名称子集，不将隐藏403当absence；关闭仍原ASCII策略。unavailable仍只明确Home初始化，不开放复杂title更名/保留页或历史擦除。
+
+新16＋既有Wiki53＝69专项，全服务1248/类型构建、冻结后原生4/真四scope双context OAuth7、旧Wiki生命周期8/Unicode只读6/历史4和工作台4通过，[回执](evidence/2026-11-14-wiki-unicode-write.md)。首次Git历史用字面Unicode路径失败，实际原生路径percent-encoded＋.md，修正探测而非产品Git旁路；14初始12红/2旧控制、首轮67中62过5失败及补固定absence adapter guard/夹具修正保留。真实native201/200/204后分别fixture撤权，三种已应用状态保留且503/单写/无补偿；产品11写仅8成功digest-only审计。**新增1个限定能力，累计53＋1＝54个后端能力/修复子项，非54完整包。** 无CAS/事务/原子撤权/持久幂等/ABA，错误If-Match仍应用，删除不擦历史，创建50/编辑75/删除63固定GET＋1写另身份核验，无整体deadline/容量签收。完整Unicode/复杂标题、附件、更名与历史正文/恢复NO_GO、Discussions/问答/治理、新UI/非作者/生产和F13/全B仍缺。学校SSO排除，仅本地提交不push/合main/部署。
+
+## 2026-11-14 最新增量：模板标签、负责人及分支显式应用
+
+[模板元数据应用](backend-template-metadata.md)新增独立默认关闭入口，兼容Markdown与受限表单，原四scope、当前write/非归档/Issues明确开启。旧read成员title/body-only接口不变；原生read的201会静默丢弃标签/负责人，不能当作完整应用。新入口两轮完整有界标签/不分页assignees及固定branch观察、完整模板proof/最终内容/身份凭据精确grant绑定，显式确认后一次POST五字段，双固定Issue回读及最终预览/授权；没有创建后补写或自动降级。
+
+新17＋旧73＝90专项，全服务1232、类型构建、冻结后原生4/真实四scope双context OAuth7与既有工作台4通过，旧form submit/Markdown submit真实OAuth另行兼容复验，见[回执](evidence/2026-11-14-template-metadata.md)。产品5 POST＝旧title/body1＋metadata4，metadata成功ID-only审计3；实际native201后fixture撤权使503且完整元数据Issue保留，不重试/补写/删除。初始15红、首次13通过2预期错误、2条类型诊断均保留。**新增1个限定能力，累计52＋1＝53个后端能力/修复子项，不是53完整包。** 候选仅绑定投影字段；branch SHA观察不是不可变commit pin。无事务/CAS/持久幂等/原子撤权/ABA保障，相同请求可重复创建且原生通知不可撤回，未知503不代表未创建。preview最多24固定GET/submit50 GET＋1 POST另有身份仓库核验，无整体deadline/生产容量。完整规则/更多元数据/管理、CRLF frontmatter、可靠依赖及高级Issue、新UI/非作者/生产和F08/全B仍缺。学校SSO排除，仅本地提交，不push/合main/部署。
+
+## 2026-11-13 后续修复：模板固定请求/刷新身份一致性
+
+共享issueTemplates读取helper原来初始固定identity只在full proof模式校验，后续access仅校验刷新identity；MetadataContext允许刷新返回独立新对象时，固定请求身份的actor/token/精确supported grant变化可能漏检。新12项（11行为红＋1稳定对照）证明初始legacy不一致仍读、两次观察后固定凭据变化仍返回摘要/proof/forms/Markdown；当前HTTP会话通常同引用，**不把服务边界复现宣称为已实证的生产漏洞利用**。最小两处守卫补齐固定/刷新双校验，排序不同仍同grant，旧HTTP/规则/创建/审计及未知503边界不变。
+
+73模板/表单/Markdown专项、1215服务及类型构建、冻结后原生4与旧模板/表单/表单提交/Markdown四条真实OAuth链路、工作台4复验见[回执](evidence/2026-11-13-template-identity-guards.md)。保留11红和测试readonly reverse的2条类型诊断，复制数组修正，不改生产契约。**既有守卫修复，不新增能力、不重复叠加计数，累计仍52个限定能力/修复子项，非完整包或全B。** 原子撤权/ABA/持久幂等、CRLF frontmatter/完整模板规则/元数据/高级Issue、A/C新UI/非作者/容量/生产仍缺。学校SSO排除，仅本地提交不push/合main/部署。
+
+## 2026-11-13 最新增量：受限Unicode Wiki名称只读
+
+[Unicode只读](backend-wiki-unicode-read.md)独立默认关闭依赖Wiki read，history仍另需旧开关，不启写/新scope。沿旧GET/HEAD形状，原生canonical percent-encoded sub_url严格解码一次并精确回环，返回逻辑NFC字母/数字/标记及._-子集、200 UTF8字节；客户端路径编码一次。新模式目录/正文/历史严格UTF8 JSON bytes、完整有界双轮及末次授权，不支持名称整单拒绝（history仅所选页），不返回作者/URL等原生私有元数据。所有旧POST仍ASCII，混合目录也可能令旧ASCII写422；historyRetainedOnDelete不是Unicode删除权限。
+
+同时修复全部Wiki actor/revision未绑定精确supported grant；旧revision须重新读取，支持grant切换在派发前401/旧ASCII写派发后未知503且已应用前缀保留，不承诺原子撤权。新18＋旧Wiki/历史33＝51专项、服务1203、类型构建、冻结后全新原生4/真OAuth6及旧Wiki OAuth8/历史OAuth4、工作台4通过，[回执](evidence/2026-11-13-wiki-unicode-read.md)。首次探测双编码404和17组初始2通过/15红、强化后18全红均保留；坏UTF8在值内部注入而非缺字段。**新增1个限定能力，累计51＋1＝52后端能力/修复子项，不是52完整包；grant修复不另叠加。** 名称非完整Unicode/casefold/同形字保护；无CAS/原子快照/ABA、整体deadline/并发速率/容量签收。目录/正文/历史最多12/25/14固定资源GET另有身份核验。Unicode写/完整名、附件、更名与历史正文NO_GO、独立Discussions及新UI/非作者/生产、F13/全B仍缺；学校SSO排除，仅本地提交不push/合main/部署。
+
+## 2026-11-13 最新增量：Markdown Issue模板显式编辑与应用
+
+独立默认关闭的[Markdown应用](backend-markdown-issue-apply.md)，依赖templates、原四scope，不依赖/开启forms或其它写。GET仅Markdown投影及完整原生actor-bound revision，用户明确传完整title/body编辑预览、confirm/nonAtomic后创建普通Issue；当前read成员/非归档/Issues明确开启，只写title/body，不自动应用labels/assignees/ref。标题输入200 UTF8字节、正文32768，显式空正文允许，不插值/合并/隐式默认；新revision envelope纳入256KiB完整容量限制。抽出旧表单创建核验供两个实际调用者共用，旧HTTP/错误码/审计不变。
+
+新18＋既有表单/模板43＝61专项、全服务1185、冻结后类型构建、新原生4/真四scope双context OAuth6及旧表单真OAuth5/既有工作台4通过，[回执](evidence/2026-11-13-markdown-issue-apply.md)。真实编辑/空正文、有效元数据不应用、模板Git变化/撤权和native201后真实fixture撤权→503/Issue保留验证；4产品创建仅3成功审计，非完整操作账本。全CRLF frontmatter原生未识别、about多行使门户502，明确恢复LF；不冒称完整兼容。17初始行为红、envelope新增1红、首次原生夹具失败及全部复验保留。**新增1个限定能力，累计50＋1＝51后端能力/修复子项，不是51完整包。** 无事务/CAS/持久幂等，重复提交可重复创建和原生通知，未知503不重试/同名认领/删除补偿。submit最坏8固定资源GET＋1 POST另有身份核验，无整体deadline/生产容量。完整规则/配置、模板元数据应用/管理、依赖写/子任务/重复/批量/高级治理、CRLF frontmatter兼容、新UI/非作者/生产及F08/全B仍缺；学校SSO排除，仅本地提交不push/合main/部署。
+
+## 2026-11-13 最新增量：受限Issue表单显式创建普通Issue
+
+独立默认关闭的[表单提交](backend-issue-form-submit.md)，依赖forms/templates、原四scope，当前非归档read成员/Issues明确启用。仅显式title/answers、当前actor结构revision与confirm/nonAtomic；复用完整预览校验，提交title最多200 UTF8字节、body32768字节。单次原生POST只title/body，不应用模板labels/assignees/ref；严格201、两次固定Issue回读、最终完整结构/当前授权及ID-only审计。派发后任意失败专用未知503，不自动重试/同名认领/删除补偿。
+
+新16＋旧表单17/模板10＝43专项、全服务1167、冻结后类型构建、新原生3组/真四scope双context OAuth5组及既有工作台4项通过，[回执](evidence/2026-11-13-issue-form-submit.md)。真实201后产品外fixture撤权使503且一个Issue持久存在、恰好一次POST；成功2条纯ID审计，另1实际创建未成功审计，审计不是完整已应用账本。相同请求/错误If-Match可重复创建，原生通知/提及/Hook不能撤回。初始语法失败、13行为红、维护模式测试预期错误/类型错误及全部复验保留。**新增1个限定能力，累计49＋1＝50后端能力/修复子项，不是50完整包。** 无CAS/持久幂等/事务，最坏8固定资源GET＋1 POST另有身份核验，无整体deadline/生产容量承诺。完整规则/配置、模板元数据应用/管理、Markdown模板应用、依赖写/子任务/重复/批量/高级治理及新UI/非作者/生产、F08/全B仍缺。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
+## 2026-11-13 最新增量：他人公开个人完整有界关系计数
+
+独立默认关闭的[他人public User计数](backend-public-social-counts.md)，依赖public lists与own counts、原四scope，不启写。复用原计数双方向双轮完整有界扫描并绑定来源key，每窗口前及最后来源复核，所有计入profile含viewer最后检查public。每方向100原生账号含被过滤项、实际空页结束；返回最小来源与visible-public-users计数，不返回原生总数/排除数/成员列表。本人计数/窗口HTTP不变。
+
+新16＋既有社交57＝73专项、全服务1151、冻结后类型构建、新原生4组/真四scope双context OAuth5组及既有工作台4项通过，[回执](evidence/2026-11-13-public-social-counts.md)。原生门禁复用公开窗口3组，另独立完整drain核对21/21；真实隐私/实际双方向取消恢复及产品API零写。初始4项缺路由也404的弱断言修正为先证明可读，14红后实施；服务首轮成员404测试预期错误、OAuth正则误匹配scope字面量的原失败均保留。**新增1个限定能力，累计48＋1＝49后端能力/修复子项，不是49完整包。** 最坏1146固定资源GET另有身份核验，无整体deadline/并发速率/容量保证；非原子/ABA/最后复核后隐私变化与小集合差分推断仍在。完整类型计数/更大图、活动/贡献、新UI/非作者/容量/生产、F11/全B仍缺。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
+## 2026-11-13 最新增量：完整现有列顺序调整（非原子）
+
+独立默认关闭的[完整列顺序调整](backend-column-permutation.md)，依赖Projects read、原四scope，不启单列/标题颜色/默认列/Project/卡片写。提交0..20完整现有ID集合、expectedRevision/confirm/nonAtomic；同ID顺序409，即使sorting不规范。按下标规范化sorting、跳过已满足值，复用每步完整metadata/config/revision和当前授权核验，最后全序再验证。首次派发前原错误；派发后任意失败专用未知503、停派、不重试/续跑/自动回滚。
+
+新14＋既有Projects93＝107专项、全服务1135、冻结后类型构建、新原生3组/真四scope双context OAuth5组及既有工作台4项通过，[回执](evidence/2026-11-13-column-permutation.md)。真实native降权注入发生在首PATCH成功后，实际前缀保留且503停派；恢复授权后fresh revision显式独立恢复，不是假mock/产品补偿。原生/真实OAuth保留Issue/PR绑定/Control/default/metadata/config/refs；不称产品冻结全看板。**新增1个限定能力，累计47＋1＝48后端能力/修复子项，不是48个完整包。** 无事务/CAS/持久幂等，ABA/并发覆盖仍在；最坏744固定资源GET＋20 PATCH另有身份/仓库检查，无整体deadline/生产容量。列/Project删除、卡片排序NO_GO/批量/跨仓及高级功能、新UI/非作者/容量/生产、F09/全B仍缺。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
+## 2026-11-13 最新增量：他人公开个人关系窗口
+
+独立默认关闭的[public following/followers窗口](backend-public-social-lists.md)，依赖social/lists、原四scope，不启任何关系写。来源必须他人public User，来源ID/规范名/资料/隐私在三个窗口前及最终复核；复用旧三窗口/双候选资料验证，最终再逐个复核计入成员。公开viewer可在他人图中出现，private/limited viewer无隐私豁免；过滤不补位、不返回排除数量/原生总数。旧本人窗口/计数/关系写HTTP不变。
+
+新14＋原社交43＝57专项、服务1121、冻结后类型构建、新原生3组/真实四scope双context OAuth5组通过，[回执](evidence/2026-11-13-public-social-lists.md)保留12红、两项脚本类型诊断、UTF8工具读取失败说明及全部复验。原生private/limited来源列表仍200，门户独立404；真实双向关系取消/恢复、source/viewer隐私及产品原生API零写验证。**新增1个限定能力，累计46＋1＝47个后端能力/修复子项，不是47个完整包。** 他人完整图/计数、活动/贡献、新UI/非作者/容量/生产、F11/全B仍缺；最大68个固定资源GET另有多次身份调用，无整体deadline/取消/全站并发容量或原子隐私保证。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
+## 2026-11-13 最新增量：受限Issue表单读取、答案校验与预览
+
+独立默认关闭的[Issue forms](backend-issue-forms.md)，依赖模板read、原四scope，不启写。支持markdown/input/textarea/dropdown/checkboxes明确子集，严格属性/required/visibility/容量及答案下标校验；默认值不自动提交，未知规则整目录拒绝。两轮完整原生结构绑定actor/token/精确grant/仓库/默认分支revision，忽略map key编码顺序但保留数组顺序；预览在渲染后再完整观察，返回纯文本Markdown，不创建Issue/应用labels/assignees/ref、不改旧模板HTTP。
+
+新17＋旧模板10专项通过、全服务1107、冻结后类型构建、全新原生3组/真实四scope双context OAuth5组通过；失败先行12红、类型收窄错误及首轮退出CSRF预期错误均保留，[回执](evidence/2026-11-13-issue-forms.md)。实际模板编辑/归档/单元关闭/撤权/退出、零产品API写和Issue/ref保留验证。**新增1个限定表单能力，累计45＋1＝46个后端能力/修复子项，不是46个完整包。** 完整表单规则/管理/应用创建、新UI/非作者/容量/生产、F08/全B仍缺。GET两次目录读取、preview四次另有身份仓库核验，无原子Git快照/整体deadline/取消/全站并发容量保证。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
+## 2026-11-13 最新增量：本人公开个人关系完整有界计数
+
+独立默认关闭的[following/followers计数](backend-social-counts.md)，依赖social read/lists、原四scope，不启关系写。每方向最多100原生账号且实际空页，复用三窗口/两轮资料核验，两轮双向完整观察一致后逐个最终公开资料及同actor/token/精确grant/会话复核；仅visible-public-users口径，不拿原生总数或过滤后窗口长度假装完整总数。
+
+新13＋旧社交30＝43专项、全服务1090、冻结后类型/构建、新原生3组/真四scope双context OAuth5组通过；原始红测/实际21条隐私过滤和双向取消恢复、571源指纹及1149历史证据恢复见[回执](evidence/2026-11-13-social-counts.md)。**新增1个限定关系计数能力，累计44＋1＝45个后端能力/修复子项，不是45个完整包。** 新计数UI/非作者/容量/生产，以及完整主页/贡献/他人关系图/活动流、F11/全B仍缺。最多1072固定资源GET另有身份调用，无整体deadline/全站并发容量承诺，不自动轮询。学校SSO排除，仅本地提交，不自动push/合main/部署。
+
+## 2026-11-13 PR #14合main及后续通知守卫修复（不重复计数）
+
+[PR #14](https://github.com/Sunrise010203/WHU-hub/pull/14)已合main至`25f2e08`，远端树与受测分支一致，累计44项。随后新分支修复既有已读接口：绑定同actor/token/精确grant，初始/最终仓库授权核验对应Issue/PR单元；不增scope/入口/UI，归档仍可标读，派发后未知409不重试。通知专项69、服务1077、构建/类型及全新管理原生6＋真实OAuth/既有UI7组通过；失败先行/全部原始失败与边界见[回执](evidence/2026-11-13-notification-write-guards.md)。**后续修复不重复计能力，累计仍44，F10/全B未完成。** 本批独立本地分支，未再push/合main/部署；PR #14不是本次修复发布证明。
+
 ## 2026-11-13 最新增量：当前可见Issue/PR未读统计
 
 独立默认关闭的[完整有界计数](backend-notification-count.md)，沿既有通知授权，不启写；每轮20条、最多100原生线程且必须实际空页，两轮完整枚举及最终全部仓库/单元/actor/token/grant/会话复核。原生撤权后仍保留线程且repository:null，排除但不泄露原生/排除总数，不能直接展示原生counter。只交付visible-issue-pr口径，不是全部通知或实时事务快照。
@@ -215,7 +399,7 @@ F06/F08仍缺安全审核隔离、跨Fork/已合并PR内容支持、Issue模板/
 | F06 精细PR协作 | 固定版本跨Fork Diff与只读审核列表 | 安全审核写入/草稿、行级多行线程、解决/suggestion、审核人、草稿PR与冲突处理；原生审核创建NO_GO未解决 |
 | F07 受保护合并 | 现有同仓库合并/原生保护基础 | 跨Fork安全合并、CODEOWNERS、必需审核/可信检查、签名、自动合并/合并队列；涉及C的可信执行结果 |
 | F08 Issue元数据 | 基础Issue/评论/状态；标签/负责人/基础里程碑14接口实现并通过隔离原生/真实OAuth验证，默认关闭 | A/C评审及产品验收；模板/子任务/关联/重复与批量操作、标签编辑/删除和里程碑其它管理；标签分页旧契约NO_GO保留，仅本批批准的有界快照契约已交付，不代表F08完成 |
-| F09 Projects | 仓库原生目录及真实列/Issue与PR卡片只读后端，见backend-projects-read.md | Project/列/卡片与绑定写入、字段/筛选/迭代/路线图/自动化及新UI/A/C非作者/生产签收；不把只读看板当F09完成 |
+| F09 Projects | 目录/看板、Project可逆元数据、列标题颜色/单列sorting/默认/完整顺序（非原子）、同仓绑定移动/解绑；混合筛选/四类型字段/保存查询、完整成员读取及字段绑定、多选集合查询/排序；见顶部最新回执 | Project/列删除、卡片排序NO_GO/批量/跨仓、真实无列状态验收与未分配放置管理写/字段公式默认必填/迭代/路线图/自动化及新UI/非作者/容量/生产；F09未完成 |
 | F10 通知 | 三态Watch NO_GO保留；两态Watch＋Issue本人订阅6接口已实现；用户批准的本人通知只读列表已实现，原生/真实OAuth见最新批次，默认关闭 | A/C评审、UI与产品验收；已读写入、未读总数、提及语义、忽略/自定义偏好及可靠通知投递仍未完成，邮件服务由C提供；不把只读未读标记当完整通知生命周期 |
 | F11 社交与发现 | 有限定展示 | 个人主页/贡献、Star/关注、活动流完整后端闭环与私有活动过滤 |
 | F12 搜索导航 | 基础仓库/文件查找 | 跨仓搜索、筛选、Blame/导航；索引依赖C，返回前授权不能省略 |

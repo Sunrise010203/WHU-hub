@@ -1,0 +1,99 @@
+✔ public counts independently default off strictly require public lists and own counts and never enable writes (381.2934ms)
+✔ complete21 both-direction counts include public viewer but no member profiles native totals or writes and canonical source is returned (80.3066ms)
+✔ zero and asymmetric counts require actual empty pages and valid public source (48.7023ms)
+✔ private limited organization bot missing and self sources deny before relation reads (138.5169ms)
+✔ viewer privacy has no exemption and excluded private limited bot organization source or deleted profiles do not enter counts (117.868ms)
+✔ 100 raw relations and actual empty sixth page succeed;101 even excluded fails413 without partial counts (163.2711ms)
+✔ duplicate IDs or casefolded logins across pages reject complete counts (32.2273ms)
+✔ second observation rejects insertion deletion order and excluded profile changes in either direction (136.6695ms)
+✔ source privacy profile ID type or deletion changes between directions invalidate whole result (94.5591ms)
+✔ final included profiles recheck privacy identity text and deletion including viewer (101.2117ms)
+✔ empty collection final source privacy and source change after counted-profile checks never become zero or stale success (38.6091ms)
+✔ late actor logout token and exact supported grant changes cannot return private counts (69.4893ms)
+✖ upstream errors malformed source window UTF8 or unknown kinds never become available zero (147.4577ms)
+✔ HTTP strict query body HEAD csrf anonymous no-write and old own count shapes remain unchanged (55.3517ms)
+✔ public lists are independently default-off and strictly depend on social and own list reads, never writes (394.891ms)
+✔ both public-source windows return exact minimal source and public viewer member with no private fields or writes (31.8072ms)
+✔ private limited nonordinary missing or self source is hidden before any relation read; canonical case is accepted (109.397ms)
+✔ 20/1/0 native windows retain order and coverage without filling excluded slots or pretending exact totals (47.2811ms)
+✔ nonpublic nonordinary source-self and actual404 candidates are omitted; private viewer is not a privacy exemption (104.1388ms)
+✔ source privacy ID profile deletion type or canonical login changes during any window discard the entire result (100.0524ms)
+✔ final included profiles are rechecked including viewer privacy after native window observations (61.6497ms)
+✔ window membership order and profile changes between passes fail whole public-source window (57.6129ms)
+✔ malformed source or window and bounded UTF8 profiles fail without partial success (101.362ms)
+✔ source relation and candidate upstream403404 redirect rate-limit failure are never available empty (170.412ms)
+✔ strict page query login GET-HEAD bodies CSRF no-write-route and anonymous boundaries preserve own endpoint (19.1197ms)
+✔ late actor logout credential and exact grant changes discard public graph data (54.4352ms)
+✔ empty windows still recheck source after the last list read and do not turn late-private source into empty success (14.3581ms)
+✔ final source check runs after included-profile rechecks and rejects source privacy profile or identity changes (38.4374ms)
+✔ social counts independently default off, require read and lists, and reject nonboolean flags (376.3653ms)
+✔ complete both-direction counts drain real empty windows and disclose no profiles or native totals (40.4709ms)
+✔ empty and excluded nonpublic nonpersonal self or deleted profiles yield only visible public counts (17.7917ms)
+✔ 100 native relationships per direction plus actual empty sixth page succeeds;101 including excluded refuses partial counts (75.9121ms)
+✔ duplicate IDs or casefolded logins across pages cannot produce complete counts (6.9359ms)
+✔ one empty direction does not suppress the other and final profile403 never becomes successful omission (4.7315ms)
+✔ second full observations reject relationship changes in either direction (12.8065ms)
+✔ later direction cannot hide an earlier counted profile privacy identity or text change from final verification (8.8254ms)
+✔ excluded profile changes also invalidate whole-collection observations (2.0611ms)
+✔ late actor token supported grant or logout changes reject rather than returning stale counts (4.7611ms)
+✔ unsupported grant and upstream errors malformed pages or unknown account kinds never become zero (8.3149ms)
+✔ HTTP counts enforce strict private GET HEAD and query body transfer CSRF logout boundaries (35.0102ms)
+✔ count enabling preserves old window shape and never enables following writes (17.7995ms)
+✔ social lists are independently off by default and strictly depend on social read, not writes (415.5748ms)
+✔ both own relation directions expose exact minimal public projection with three windows and two profile passes (21.5731ms)
+✔ native20/1/0 windows preserve order and hasMore from native size, not visible result length (24.2445ms)
+✔ known nonpublic/nonordinary/self and actual profile404 are omitted without counts reasons or refill (106.4963ms)
+✔ strict page/query/GET-HEAD body and anonymous boundaries dispatch no relation reads (18.619ms)
+✔ malformed oversized or duplicate native windows fail whole response, never truncate/filter damage (138.9203ms)
+✔ current public profile must match stable id/login and valid UTF8 bounded text (86.855ms)
+✔ 403/redirect/429/500/network on any profile are fatal, never treated as known omission (61.7195ms)
+✔ window order/membership/profile/privacy changes between observations discard all results (87.7794ms)
+✔ late actor change and local logout discard private relation windows; success HEAD is empty (29.9077ms)
+✔ social is off by default, read does not enable write, flags are strict and dependent (420.4243ms)
+✔ read-only repository member may star and unstar an archived repository without repository writes (29.0658ms)
+✔ minimal public personal profile is canonical, excludes all extra fields and does not reject privacy-redacted active=false (15.0889ms)
+✔ following and unfollowing is actor-only with narrow PUT/DELETE (18.7631ms)
+✔ nonpublic, organization and bot targets are hidden; private self profile allowed but self following denied (22.1835ms)
+✔ inputs require all confirmations and scalar target state; stale and no-op requests never dispatch (28.8128ms)
+✔ HTTP query/body/HEAD/path/authentication/CSRF/size boundaries do not dispatch (25.5087ms)
+✔ maintenance denies relationship writes but permits reads (18.2969ms)
+✔ relationship GET accepts only native 204 and actual404, never hidden403, 200 or malformed bodies (163.796ms)
+✔ malformed, mismatched or excessive target fields fail closed without echoing sensitive data (90.1057ms)
+✔ profile double observation rejects target identity, description, visibility and session changes (59.9753ms)
+✔ star revision binds actor, repository identity, visibility and relationship; revoked repository never leaks state (99.5195ms)
+✔ double prechecks reject late relationship or target changes before dispatch (88.4963ms)
+✔ every post-dispatch error is uncertain with exactly one write and no retry or compensation (233.3876ms)
+✔ only exact supported grants can read or change social relationships (22.8671ms)
+✔ service scope validation rejects missing, duplicate and overbroad grants without calling upstream (0.3949ms)
+✔ relationship revision rejects target identity replacement or changed projected profile (39.7634ms)
+✔ following revision is bound to the immutable actor and credential (10.8783ms)
+✔ context detects token replacement and session logout during a target read (10.1358ms)
+✔ social audits contain only numeric IDs and operation; failed audit never claims definite success (43.9845ms)
+ℹ tests 71
+ℹ suites 0
+ℹ pass 70
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2992.5392
+
+✖ failing tests:
+
+test at server\public-social-counts.test.ts:57:1
+✖ upstream errors malformed source window UTF8 or unknown kinds never become available zero (147.4577ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok([404,502,503].includes((await f.sendCounts()).statusCode))
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\public-social-counts.test.ts:58:243)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

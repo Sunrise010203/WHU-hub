@@ -1,0 +1,564 @@
+{
+  "completed": true,
+  "checks": [
+    "read member resolves native Unicode percent-encoded sub_url through one decoded logical name and one fixed encoded segment with exact body and per-page history",
+    "native canonical sub_url percent-encodes Chinese NFC accented and Greek names; spaces normalize to hyphens before encoding",
+    "actual Unicode page edit advances only its page history; archive allows reads and disabled Wiki denies native page",
+    "actual private membership revocation hides page and normal Home plus ordinary Git refs stay unchanged"
+  ],
+  "observations": {
+    "created": [
+      {
+        "title": "Home",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/Home",
+        "sub_url": "Home",
+        "last_commit": {
+          "sha": "91fdb43b6c0623bc249f83d31d4f7d357fc3419a",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:30Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:30Z"
+          },
+          "message": "Synthetic Wiki page\n"
+        },
+        "content_base64": "IyBIb21lDQpTeW50aGV0aWMgVW5pY29kZSBib2R5Lg0K",
+        "commit_count": 1,
+        "sidebar": "",
+        "footer": ""
+      },
+      {
+        "title": "中文指南",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+        "sub_url": "%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+        "last_commit": {
+          "sha": "c009775c94486b7edad4da33f8db41ed79bb2923",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:33Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:33Z"
+          },
+          "message": "Synthetic Wiki page\n"
+        },
+        "content_base64": "IyDkuK3mlofmjIfljZcNClN5bnRoZXRpYyBVbmljb2RlIGJvZHkuDQo=",
+        "commit_count": 1,
+        "sidebar": "",
+        "footer": ""
+      },
+      {
+        "title": "日本語 ガイド",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+        "sub_url": "%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+        "last_commit": {
+          "sha": "79c362e0539a1ed0c15009061fde3c8917232fb3",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:37Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:37Z"
+          },
+          "message": "Synthetic Wiki page\n"
+        },
+        "content_base64": "IyDml6XmnKzoqp4g44Ks44Kk44OJDQpTeW50aGV0aWMgVW5pY29kZSBib2R5Lg0K",
+        "commit_count": 1,
+        "sidebar": "",
+        "footer": ""
+      },
+      {
+        "title": "Café",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/Caf%C3%A9",
+        "sub_url": "Caf%C3%A9",
+        "last_commit": {
+          "sha": "1f0ab430e94beba74c97d54686263a01d0d609a9",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:40Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:40Z"
+          },
+          "message": "Synthetic Wiki page\n"
+        },
+        "content_base64": "IyBDYWbDqQ0KU3ludGhldGljIFVuaWNvZGUgYm9keS4NCg==",
+        "commit_count": 1,
+        "sidebar": "",
+        "footer": ""
+      },
+      {
+        "title": "Σημειώσεις",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%CE%A3%CE%B7%CE%BC%CE%B5%CE%B9%CF%8E%CF%83%CE%B5%CE%B9%CF%82",
+        "sub_url": "%CE%A3%CE%B7%CE%BC%CE%B5%CE%B9%CF%8E%CF%83%CE%B5%CE%B9%CF%82",
+        "last_commit": {
+          "sha": "08e3722269a3a0d5ad2d32140af9069db4f546f1",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:44Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:44Z"
+          },
+          "message": "Synthetic Wiki page\n"
+        },
+        "content_base64": "IyDOo863zrzOtc65z47Pg861zrnPgg0KU3ludGhldGljIFVuaWNvZGUgYm9keS4NCg==",
+        "commit_count": 1,
+        "sidebar": "",
+        "footer": ""
+      }
+    ],
+    "catalog": {
+      "status": 200,
+      "data": [
+        {
+          "title": "Σημειώσεις",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%CE%A3%CE%B7%CE%BC%CE%B5%CE%B9%CF%8E%CF%83%CE%B5%CE%B9%CF%82",
+          "sub_url": "%CE%A3%CE%B7%CE%BC%CE%B5%CE%B9%CF%8E%CF%83%CE%B5%CE%B9%CF%82",
+          "last_commit": {
+            "sha": "08e3722269a3a0d5ad2d32140af9069db4f546f1",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:44Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:44Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          }
+        },
+        {
+          "title": "中文指南",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+          "sub_url": "%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+          "last_commit": {
+            "sha": "c009775c94486b7edad4da33f8db41ed79bb2923",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:33Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:33Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          }
+        },
+        {
+          "title": "日本語 ガイド",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+          "sub_url": "%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+          "last_commit": {
+            "sha": "79c362e0539a1ed0c15009061fde3c8917232fb3",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:37Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:37Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          }
+        },
+        {
+          "title": "Café",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/Caf%C3%A9",
+          "sub_url": "Caf%C3%A9",
+          "last_commit": {
+            "sha": "1f0ab430e94beba74c97d54686263a01d0d609a9",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:40Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:40Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          }
+        },
+        {
+          "title": "Home",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/Home",
+          "sub_url": "Home",
+          "last_commit": {
+            "sha": "91fdb43b6c0623bc249f83d31d4f7d357fc3419a",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:30Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:30Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          }
+        }
+      ],
+      "total": "5"
+    },
+    "reads": [
+      {
+        "status": 200,
+        "data": {
+          "title": "Home",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/Home",
+          "sub_url": "Home",
+          "last_commit": {
+            "sha": "91fdb43b6c0623bc249f83d31d4f7d357fc3419a",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:30Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:30Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          },
+          "content_base64": "IyBIb21lDQpTeW50aGV0aWMgVW5pY29kZSBib2R5Lg0K",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 200,
+        "data": {
+          "title": "中文指南",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+          "sub_url": "%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+          "last_commit": {
+            "sha": "c009775c94486b7edad4da33f8db41ed79bb2923",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:33Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:33Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          },
+          "content_base64": "IyDkuK3mlofmjIfljZcNClN5bnRoZXRpYyBVbmljb2RlIGJvZHkuDQo=",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 200,
+        "data": {
+          "title": "日本語 ガイド",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+          "sub_url": "%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+          "last_commit": {
+            "sha": "79c362e0539a1ed0c15009061fde3c8917232fb3",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:37Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:37Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          },
+          "content_base64": "IyDml6XmnKzoqp4g44Ks44Kk44OJDQpTeW50aGV0aWMgVW5pY29kZSBib2R5Lg0K",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 200,
+        "data": {
+          "title": "Café",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/Caf%C3%A9",
+          "sub_url": "Caf%C3%A9",
+          "last_commit": {
+            "sha": "1f0ab430e94beba74c97d54686263a01d0d609a9",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:40Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:40Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          },
+          "content_base64": "IyBDYWbDqQ0KU3ludGhldGljIFVuaWNvZGUgYm9keS4NCg==",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 200,
+        "data": {
+          "title": "Σημειώσεις",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%CE%A3%CE%B7%CE%BC%CE%B5%CE%B9%CF%8E%CF%83%CE%B5%CE%B9%CF%82",
+          "sub_url": "%CE%A3%CE%B7%CE%BC%CE%B5%CE%B9%CF%8E%CF%83%CE%B5%CE%B9%CF%82",
+          "last_commit": {
+            "sha": "08e3722269a3a0d5ad2d32140af9069db4f546f1",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:44Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:44Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          },
+          "content_base64": "IyDOo863zrzOtc65z47Pg861zrnPgg0KU3ludGhldGljIFVuaWNvZGUgYm9keS4NCg==",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      }
+    ],
+    "histories": [
+      {
+        "status": 200,
+        "data": {
+          "commits": [
+            {
+              "sha": "91fdb43b6c0623bc249f83d31d4f7d357fc3419a",
+              "author": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:30Z"
+              },
+              "commiter": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:30Z"
+              },
+              "message": "Synthetic Wiki page\n"
+            }
+          ],
+          "count": 1
+        },
+        "total": "1"
+      },
+      {
+        "status": 200,
+        "data": {
+          "commits": [
+            {
+              "sha": "c009775c94486b7edad4da33f8db41ed79bb2923",
+              "author": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:33Z"
+              },
+              "commiter": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:33Z"
+              },
+              "message": "Synthetic Wiki page\n"
+            }
+          ],
+          "count": 1
+        },
+        "total": "1"
+      },
+      {
+        "status": 200,
+        "data": {
+          "commits": [
+            {
+              "sha": "79c362e0539a1ed0c15009061fde3c8917232fb3",
+              "author": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:37Z"
+              },
+              "commiter": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:37Z"
+              },
+              "message": "Synthetic Wiki page\n"
+            }
+          ],
+          "count": 1
+        },
+        "total": "1"
+      },
+      {
+        "status": 200,
+        "data": {
+          "commits": [
+            {
+              "sha": "1f0ab430e94beba74c97d54686263a01d0d609a9",
+              "author": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:40Z"
+              },
+              "commiter": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:40Z"
+              },
+              "message": "Synthetic Wiki page\n"
+            }
+          ],
+          "count": 1
+        },
+        "total": "1"
+      },
+      {
+        "status": 200,
+        "data": {
+          "commits": [
+            {
+              "sha": "08e3722269a3a0d5ad2d32140af9069db4f546f1",
+              "author": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:44Z"
+              },
+              "commiter": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-13T11:25:44Z"
+              },
+              "message": "Synthetic Wiki page\n"
+            }
+          ],
+          "count": 1
+        },
+        "total": "1"
+      }
+    ],
+    "changedHistory": {
+      "status": 200,
+      "data": {
+        "commits": [
+          {
+            "sha": "33c4d4d327c5e67e33932ce75899a11912374622",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:50Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:50Z"
+            },
+            "message": "Explicit fixture update\n"
+          },
+          {
+            "sha": "c009775c94486b7edad4da33f8db41ed79bb2923",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:33Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-13T11:25:33Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          }
+        ],
+        "count": 2
+      },
+      "total": "2"
+    },
+    "archived": {
+      "status": 200,
+      "data": {
+        "title": "中文指南",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+        "sub_url": "%E4%B8%AD%E6%96%87%E6%8C%87%E5%8D%97",
+        "last_commit": {
+          "sha": "33c4d4d327c5e67e33932ce75899a11912374622",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:50Z"
+          },
+          "commiter": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-13T11:25:50Z"
+          },
+          "message": "Explicit fixture update\n"
+        },
+        "content_base64": "IyBVcGRhdGVkIOS4reaWh+aMh+WNlw0K",
+        "commit_count": 2,
+        "sidebar": "",
+        "footer": ""
+      },
+      "total": null
+    },
+    "disabled": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "revoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    }
+  },
+  "scope": "NATIVE_ONLY"
+}

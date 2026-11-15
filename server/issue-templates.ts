@@ -8,6 +8,9 @@ const bad = () => new PortalError(502, 'INVALID_ISSUE_TEMPLATES', '代码服务�
 const limit = () => new PortalError(413, 'ISSUE_TEMPLATES_LIMIT', '模板目录超过门户容量限制，不会返回截断结果。');
 const changed = () => new PortalError(409, 'ISSUE_TEMPLATES_CHANGED', '模板、项目或默认分支已变化，请重新读取。');
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
+// Gitea encodes attribute maps in varying key order; array/field order is significant.
+const canonical = (v: any): any => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
+export interface IssueTemplatesProof { rows: any[]; revision: string }
 function actor(i: Identity) { requireManagementGrant(i, 'write:user'); return digest([i.user.id, i.user.login, i.accessToken, [...i.oauthScopes!].sort()]); }
 function text(v: unknown, max: number, multiline = false) {
   if (typeof v !== 'string') throw bad(); if (Buffer.byteLength(v) > max) throw limit();
@@ -15,7 +18,7 @@ function text(v: unknown, max: number, multiline = false) {
 }
 function template(raw: any): IssueTemplate {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad();
-  const fileName = text(raw.file_name, 1024), name = text(raw.name, 256), about = text(raw.about, 2048), title = text(raw.title, 1024), ref = text(raw.ref, 512);
+  const fileName = text(raw.file_name, 1024), name = text(raw.name, 256), about = text(raw.about, 2048, true), title = text(raw.title, 1024), ref = text(raw.ref, 512);
   if (!name.trim() || fileName.includes('\\') || fileName.split('/').some(p => !p || p === '.' || p === '..')) throw bad();
   const labels = raw.labels === null ? [] : raw.labels;
   if (!Array.isArray(labels)) throw bad(); if (labels.length > 100) throw limit();
@@ -25,11 +28,12 @@ function template(raw: any): IssueTemplate {
   if (/\.ya?ml$/i.test(fileName)) { if (!Array.isArray(raw.body) || raw.content !== '') throw bad(); return { ...common, format: 'form', content: null }; }
   throw new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATE', '本接口仅投影原生Markdown模板及表单摘要，不会忽略未知格式。');
 }
-export async function issueTemplates(c: MetadataContext): Promise<IssueTemplates> {
+export async function issueTemplates(c: MetadataContext, full?: (proof: IssueTemplatesProof) => void): Promise<IssueTemplates> {
   const initial = await c.refresh(), identityKey = actor(initial.identity), branch = initial.repo.defaultBranch;
+  if (actor(c.identity) !== identityKey) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
   const access = async () => {
     const { identity, repo } = await c.refresh();
-    if (actor(identity) !== identityKey) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
+    if (actor(identity) !== identityKey || actor(c.identity) !== identityKey) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
     if (repo.issuesEnabled === false) throw new PortalError(422, 'ISSUE_UNIT_DISABLED', '项目未开启Issue单元。');
     if (repo.issuesEnabled !== true || typeof repo.archived !== 'boolean' || !text(repo.defaultBranch, 255)) throw bad();
     if (repo.defaultBranch !== branch) throw changed();
@@ -43,12 +47,15 @@ export async function issueTemplates(c: MetadataContext): Promise<IssueTemplates
     let raw: unknown;
     try { raw = JSON.parse(body); } catch { throw bad(); }
     // This exact native200/null means an available empty catalog;404/403 never reach here.
-    if (raw === null) return [];
+    if (raw === null) return { rows: [], raw: [] };
     if (!Array.isArray(raw)) throw bad(); if (raw.length > 50) throw limit();
     const rows = raw.map(template);
     if (new Set(rows.map(r => r.fileName)).size !== rows.length) throw bad();
-    if (Buffer.byteLength(JSON.stringify(rows)) > 262144) throw limit(); return rows;
+    if (Buffer.byteLength(JSON.stringify(rows)) > 262144) throw limit(); return { rows, raw };
   };
   const a = await observe(), b = await observe(); await access();
-  if (digest(a) !== digest(b)) throw changed(); return { templates: b, complete: true, nonAtomic: true };
+  if (digest(a.rows) !== digest(b.rows) || (full && digest(canonical(a.raw)) !== digest(canonical(b.raw)))) throw changed();
+  const repo = initial.repo;
+  full?.({ rows: b.raw, revision: digest(canonical([identityKey, repo.id, repo.ownerId, c.root, repo.visibility, repo.archived, branch, b.raw])) });
+  return { templates: b.rows, complete: true, nonAtomic: true };
 }

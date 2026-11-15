@@ -1,0 +1,12 @@
+{
+  "listeners": [],
+  "checkedAt": "2026-11-13T19:06:09.1749005+08:00",
+  "testListenersClosed": true,
+  "ports": [
+    4288,
+    4480,
+    4580
+  ],
+  "matchingTestProcesses": [],
+  "note": "Read-only checks; harnesses stopped only their own test children, no pre-existing services stopped."
+}

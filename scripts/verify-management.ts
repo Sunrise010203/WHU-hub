@@ -77,6 +77,10 @@ export async function verifyManagement(adapter: GiteaAdapter, alice: Identity, b
       for (let i = 0; !list.items.length && i < 30; i++) { await new Promise(r => setTimeout(r, 300)); list = await NotificationContext.list(adapter, async () => bob, access(bob), {}); }
       assert.ok(list.items.length); const item = list.items[0]; ids.notification = item;
       await assert.rejects(markNotificationRead(adapter, async () => alice, access(alice), item.id, { expected: item, confirm: true }));
+      await send(root, 'PATCH', { has_issues: false });
+      await assert.rejects(markNotificationRead(adapter, async () => bob, access(bob), item.id, { expected: item, confirm: true }), (e: any) => e.status === 422 && e.code === 'NOTIFICATION_UNIT_DISABLED');
+      assert.equal((await send('/api/v1/notifications/threads/' + item.id, 'GET', undefined, bob)).data.unread, true);
+      await send(root, 'PATCH', { has_issues: true });
       assert.equal((await markNotificationRead(adapter, async () => bob, access(bob), item.id, { expected: item, confirm: true })).unread, false);
       assert.equal((await NotificationContext.list(adapter, async () => bob, access(bob), {})).items.some(n => n.id === item.id), false);
     });

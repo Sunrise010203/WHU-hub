@@ -1,0 +1,47 @@
+✔ comment search initial actual-dispatch token mismatch stops before reading any comment (295.0617ms)
+✔ comment search initial actual-dispatch grant mismatch stops before reading any comment (20.2494ms)
+✔ comment search fixed dispatch token mutation after observation1 cannot hide behind detached refreshed identity (18.8122ms)
+✔ comment search fixed dispatch token mutation after observation2 cannot hide behind detached refreshed identity (16.4881ms)
+✔ comment search fixed dispatch token mutation after observation4 cannot hide behind detached refreshed identity (18.98ms)
+✔ comment search fixed dispatch token mutation after observation6 cannot hide behind detached refreshed identity (16.5084ms)
+✔ comment search fixed dispatch token mutation after observation8 cannot hide behind detached refreshed identity (15.5208ms)
+✔ comment search fixed dispatch token mutation after observation11 cannot hide behind detached refreshed identity (18.8225ms)
+✔ comment search final initial-token mutation invalidates the whole private result (18.1485ms)
+✔ comment search final fixed-actor mutation invalidates the whole private result (18.3715ms)
+✔ comment search final fixed-grant mutation invalidates the whole private result (13.2473ms)
+✔ comment search final refreshed-token mutation invalidates the whole private result (13.8577ms)
+✔ comment search final refreshed-actor mutation invalidates the whole private result (19.0179ms)
+✔ comment search final unsupported mutation invalidates the whole private result (16.1782ms)
+✔ comment search stable detached identities and reordered exact grant still return current matches with zero writes (17.6857ms)
+✔ comment search is independently default-off strict and enables none of the old search or write paths (319.758ms)
+✔ real body matches span repositories and Issue/PR kinds with exact minimal projection and27 fixed GETs (39.5226ms)
+✔ body-only case-sensitive literal matching never treats title description HTML or regex as native search syntax (59.7727ms)
+✔ kind state closed merged and UTC sorting are taken from current bound discussions not URL or title hints (37.2739ms)
+✔ query rejects empty duplicate controls bad Unicode unknown pagination invalid kind state or repository selections before resource reads (15.9056ms)
+✔ complete pagination requires actual empty pages even after a short page and counts nonmatching comments (31.9678ms)
+✔ all selected repositories require current read and requested units even for zero comments or zero matches; archive reads allowed (84.4754ms)
+✔ empty source and zero body matches are complete only after three full catalog observations with final authority checks (20.1268ms)
+✔ oversized catalog per-page collection and output fail whole with413, never truncated matches (72.5448ms)
+✔ native catalog/detail body bytes schema IDs authors timestamps and duplicate membership are strict (154.5464ms)
+✔ untrusted or foreign URL bindings are rejected and never fetched, including both-kind ambiguous empty and wrong native bases (68.804ms)
+✔ current comment detail must preserve captured body author kind discussion and timestamps before returning matches (76.6031ms)
+✔ current alias validates repository number kind state merged and required title instead of trusting comment URLs alone (110.1017ms)
+✔ late resource observation1 revoked repository discards all matches without partial output (14.2942ms)
+✔ late resource observation4 revoked repository discards all matches without partial output (11.9586ms)
+✔ late resource observation12 revoked repository discards all matches without partial output (17.9823ms)
+✔ late resource observation18 revoked repository discards all matches without partial output (29.6274ms)
+✔ late resource observation24 revoked repository discards all matches without partial output (26.0977ms)
+✔ late resource observation27 revoked repository discards all matches without partial output (23.3037ms)
+✔ second or third catalog body/addition changes and late discussion changes invalidate even nonmatching source data (59.2037ms)
+✔ HTTP HEAD no-store body query logout and unsupported Demo are enforced without product writes (36.1247ms)
+✔ native non200 redirects rate limits unavailable details and network errors never become empty or partial search success (71.2902ms)
+✔ combined capacity includes all repositories and harmless nonmatching kinds; exactly100 comments still need their empty terminal page (75.0125ms)
+✔ late issue unit visibility owner archive or session changes invalidate all private search content (138.0583ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2623.0225

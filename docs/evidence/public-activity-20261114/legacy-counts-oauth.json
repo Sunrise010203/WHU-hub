@@ -1,0 +1,34 @@
+{
+  "completed": true,
+  "phase": "strict GET HEAD query body CSRF no-write and actual logout leave current other actor authorized with zero product API writes",
+  "checks": [
+    "independent exact-four-scope OAuth actors count valid empty other-public-user collections",
+    "full21 per direction includes public viewer and opposite actor sees1; canonical source identity and old counts shape preserved",
+    "native limited private source still200 but portal404; private viewer is excluded without self exemption and public restore recounts",
+    "actual following and follower removal changes counts independently and explicit fixture restoration preserves native membership",
+    "strict GET HEAD query body CSRF no-write and actual logout leave current other actor authorized with zero product API writes"
+  ],
+  "evidence": {
+    "publicViewerCounted": true,
+    "completeCounts": [
+      21,
+      21
+    ],
+    "sourceAndViewerPrivacyEnforced": true,
+    "nativePrivateSourceStill200": true,
+    "membershipRestored": true
+  },
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "nativeApiWritesByProduct": [],
+  "errors": [],
+  "newUi": false,
+  "realOAuth": true,
+  "mocked": false,
+  "seededBusinessRows": false,
+  "scope": "REAL_FOUR_SCOPE_OAUTH_API_ONLY"
+}

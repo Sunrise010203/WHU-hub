@@ -1,0 +1,313 @@
+✖ combined filter flag is strict default off and requires custom field dependencies (298.0294ms)
+✖ mixed OR and arbitrarily nested NOT combine native and current custom leaves (56.0826ms)
+✖ all old selectors remain AND constraints with mixed tree and custom sort wins (38.1737ms)
+✖ mixed tree reads same native sequence and HEAD adds no body or product write (41.2002ms)
+✖ matching native branch cannot hide unknown custom leaf (35.5241ms)
+✖ matching native branch cannot hide archived custom leaf (33.9476ms)
+✔ matching native branch cannot hide type custom leaf (29.2993ms)
+✖ native malformed nonmatching rows cannot be hidden by custom branch (32.6028ms)
+✖ field revision changing during native reads rejects mixed result (30.151ms)
+✖ final issues denies zero-match mixed expression (33.1156ms)
+✖ final pulls denies zero-match mixed expression (26.4055ms)
+✖ final revoke denies zero-match mixed expression (32.5622ms)
+✖ final logout denies zero-match mixed expression (34.8279ms)
+✖ complete unfiltered projection budget includes mixed AST before selection (31.3729ms)
+✖ exact final view budget cannot be exceeded by echoed combined AST (64.5154ms)
+✖ persisted mixed saved query stays readable but apply fails closed when combined disabled (64.5088ms)
+✖ persisted mixed saved query stays readable but apply fails closed when custom disabled (47.2883ms)
+✔ strict mixed HTTP inputs and old endpoints reject before resource reads (36.5108ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 2
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1812.5585
+
+✖ failing tests:
+
+test at server\project-combined-filters.test.ts:20:1
+✖ combined filter flag is strict default off and requires custom field dependencies (298.0294ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:24:193)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /WEB_PROJECTS_(COMBINED_FILTERS|CUSTOM_FIELDS)/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:26:1
+✖ mixed OR and arbitrarily nested NOT combine native and current custom leaves (56.0826ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:28:60)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:32:1
+✖ all old selectors remain AND constraints with mixed tree and custom sort wins (38.1737ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:35:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:38:1
+✖ mixed tree reads same native sequence and HEAD adds no body or product write (41.2002ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:40:134)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:42:65
+✖ matching native branch cannot hide unknown custom leaf (35.5241ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 404
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:47:212)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:42:65
+✖ matching native branch cannot hide archived custom leaf (33.9476ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:47:212)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:49:1
+✖ native malformed nonmatching rows cannot be hidden by custom branch (32.6028ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:51:143)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:53:1
+✖ field revision changing during native reads rejects mixed result (30.151ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:56:133)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:58:72
+✖ final issues denies zero-match mixed expression (33.1156ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:60:142)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:58:72
+✖ final pulls denies zero-match mixed expression (26.4055ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:60:142)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:58:72
+✖ final revoke denies zero-match mixed expression (32.5622ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 404
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:60:142)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:58:72
+✖ final logout denies zero-match mixed expression (34.8279ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:60:142)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:62:1
+✖ complete unfiltered projection budget includes mixed AST before selection (31.3729ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:64:135)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:66:1
+✖ exact final view budget cannot be exceeded by echoed combined AST (64.5154ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:71:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:73:57
+✖ persisted mixed saved query stays readable but apply fails closed when combined disabled (64.5088ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:76:138)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-combined-filters.test.ts:73:57
+✖ persisted mixed saved query stays readable but apply fails closed when custom disabled (47.2883ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-combined-filters.test.ts:76:138)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

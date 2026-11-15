@@ -1,0 +1,92 @@
+{
+  "baseline": "ff4f357",
+  "testedSourceCommit": "f69eb0cbfa1cffb1edd8717016e62a5e4adcd9f1",
+  "branch": "codex/b-template-description-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 651,
+  "sourceUnchanged": true,
+  "historyFiles": 2197,
+  "historyUnchanged": true,
+  "newTests": 13,
+  "initialTests": 12,
+  "initialBehavioralFailuresAfterFixtureCorrection": 10,
+  "initialSafetyPasses": 2,
+  "additionalGreenMetadataRegression": 1,
+  "specialized": 149,
+  "service": 1447,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794655201605",
+      "report": "markdown-issue-apply-native",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "oauth-red",
+      "instance": "1794655276264",
+      "report": "markdown-issue-apply-portal",
+      "groups": 0,
+      "completed": false
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794655388972",
+      "report": "markdown-issue-apply-portal",
+      "groups": 8,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794655592448",
+      "report": "markdown-issue-apply-native",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "1794655634790",
+      "report": "markdown-issue-apply-portal",
+      "groups": 8,
+      "completed": true
+    },
+    {
+      "name": "legacy-forms",
+      "instance": "1794655718659",
+      "report": "issue-forms-portal",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-metadata",
+      "instance": "1794655760343",
+      "report": "template-metadata-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-config",
+      "instance": "1794655854690",
+      "report": "issue-template-config-portal",
+      "groups": 6,
+      "completed": true
+    }
+  ],
+  "newProductApis": 0,
+  "newProductNativeWrites": 0,
+  "existingMarkdownProductNativeWritesPerGreenOAuthRun": 4,
+  "newUi": false,
+  "newScopes": false,
+  "newCapabilities": 0,
+  "capabilityCount": 63,
+  "crlfFrontmatterSemanticSupport": "NOT_DELIVERED",
+  "templateSourceManagement": "NOT_DELIVERED",
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

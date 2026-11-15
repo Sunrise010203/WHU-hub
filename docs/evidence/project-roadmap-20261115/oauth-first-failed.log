@@ -1,0 +1,37 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+apiRequestContext.fetch: Timeout 30000ms exceeded.
+Call log:
+  - → POST http://127.0.0.1:4480/api/portal/v1/repos/1/projects/1/custom-fields/cards/1
+    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0
+    - accept: */*
+    - accept-encoding: gzip,deflate,br
+    - Origin: http://127.0.0.1:4480
+    - X-CSRF-Token: [REDACTED_DISPOSABLE_FIXTURE_SESSION]
+    - content-type: application/json
+    - content-length: 207
+    - cookie: [REDACTED_DISPOSABLE_FIXTURE_SESSION]
+
+    at call (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-roadmap-portal.ts:25:118)
+    at set (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-roadmap-portal.ts:27:95)
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-roadmap-portal.ts:35:10)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-roadmap-portal.ts:20:66)
+    at async verifyProjectRoadmapPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-roadmap-portal.ts:32:3)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:248:17) {
+  log: [
+    '  - → POST http://127.0.0.1:4480/api/portal/v1/repos/1/projects/1/custom-fields/cards/1',
+    '    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0',
+    '    - accept: */*',
+    '    - accept-encoding: gzip,deflate,br',
+    '    - Origin: http://127.0.0.1:4480',
+    '    - X-CSRF-Token: [REDACTED_DISPOSABLE_FIXTURE_SESSION]
+    '    - content-type: application/json',
+    '    - content-length: 207',
+    '    - cookie: [REDACTED_DISPOSABLE_FIXTURE_SESSION]
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v26.10.0

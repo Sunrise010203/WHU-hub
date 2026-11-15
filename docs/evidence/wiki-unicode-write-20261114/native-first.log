@@ -1,0 +1,50 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --wiki-unicode-write-gate
+
+fatal: path '中文新页.md' does not exist in '2d252661ae121abc942b9c4f7cbd4721ee4c3442'
+node:internal/errors:999
+  const err = new Error(message);
+              ^
+
+Error: Command failed: git --git-dir C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794635211095\repositories\sandbox-alice\wiki-unicode-native.wiki.git show 2d252661ae121abc942b9c4f7cbd4721ee4c3442:中文新页.md
+fatal: path '中文新页.md' does not exist in '2d252661ae121abc942b9c4f7cbd4721ee4c3442'
+
+    at genericNodeError (node:internal/errors:999:15)
+    at wrappedFn (node:internal/errors:544:14)
+    at checkExecSyncError (node:child_process:943:11)
+    at execFileSync (node:child_process:979:15)
+    at verifyWikiUnicodeWriteGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-wiki-unicode-write-gate.ts:29:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:186:17) {
+  status: 128,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(91) [Uint8Array] [
+      102,  97, 116,  97, 108,  58,  32, 112,  97, 116, 104,  32,
+       39, 228, 184, 173, 230, 150, 135, 230, 150, 176, 233, 161,
+      181,  46, 109, 100,  39,  32, 100, 111, 101, 115,  32, 110,
+      111, 116,  32, 101, 120, 105, 115, 116,  32, 105, 110,  32,
+       39,  50, 100,  50,  53,  50,  54,  54,  49,  97, 101,  49,
+       50,  49,  97,  98,  99,  57,  52,  50,  98,  57,  99,  52,
+      102,  55,  99,  98, 100,  52,  55,  50,  49, 101, 101,  52,
+       99,  51,  52,  52,  50,  39,  10
+    ]
+  ],
+  pid: 42464,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(91) [Uint8Array] [
+    102,  97, 116,  97, 108,  58,  32, 112,  97, 116, 104,  32,
+     39, 228, 184, 173, 230, 150, 135, 230, 150, 176, 233, 161,
+    181,  46, 109, 100,  39,  32, 100, 111, 101, 115,  32, 110,
+    111, 116,  32, 101, 120, 105, 115, 116,  32, 105, 110,  32,
+     39,  50, 100,  50,  53,  50,  54,  54,  49,  97, 101,  49,
+     50,  49,  97,  98,  99,  57,  52,  50,  98,  57,  99,  52,
+    102,  55,  99,  98, 100,  52,  55,  50,  49, 101, 101,  52,
+     99,  51,  52,  52,  50,  39,  10
+  ]
+}
+
+Node.js v26.10.0

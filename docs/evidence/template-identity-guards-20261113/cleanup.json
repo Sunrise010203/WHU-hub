@@ -1,0 +1,12 @@
+{
+  "ports": [
+    4288,
+    4480,
+    4580
+  ],
+  "listeners": [],
+  "testListenersClosed": true,
+  "checkedAt": "2026-11-14T13:18:11.1023296+08:00",
+  "note": "Read-only checks; stopped no pre-existing services.",
+  "matchingTestProcesses": []
+}

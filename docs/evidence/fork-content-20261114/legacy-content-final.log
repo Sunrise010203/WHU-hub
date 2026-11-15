@@ -1,0 +1,39 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --issue-content-portal
+
+PASS Issue/milestone OAuth: owner edits member Issue/PR and nonadmin writer edits owner Issue; raw metadata and refs are preserved
+PASS Issue/milestone OAuth: readonly author edits own Issue/PR and closed Issue; readonly nonauthor cannot obtain snapshots or write
+PASS Issue/milestone OAuth: owner sets calendar date, writer clears it; closed milestone edits preserve state and native deadline semantics
+PASS Issue/milestone OAuth: writer deletes milestone definition; Issue/PR bindings clear without changing other fields or refs
+PASS Issue/milestone OAuth: disabled Issue/PR units reject portal content writes before native dispatch
+PASS Issue/milestone OAuth: existing desktop/mobile read UI renders edited Markdown; new management capability remains API-only
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Unable to preload CSS for http://127.0.0.1:4481/assets/App-DETgmu4y.css'
++ ]
+- []
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-content-portal.ts:81:162)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processImmediate (node:internal/timers:541:9)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-content-portal.ts:18:82)
+    at async verifyIssueContentPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-content-portal.ts:79:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:336:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'Unable to preload CSS for http://127.0.0.1:4481/assets/App-DETgmu4y.css'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

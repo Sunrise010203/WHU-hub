@@ -1,0 +1,61 @@
+✔ metadata application defaults off, has strict dependencies and never changes existing title/body-only contracts (303.7235ms)
+✔ explicit Markdown and form previews include complete resolved metadata without native identities or any creation (32.516ms)
+✔ both formats create metadata in exactly one native POST and return matching fixed-ID readback (45.9804ms)
+✔ read-only users archive disabled or unknown Issue state cannot preview or dispatch metadata (63.5324ms)
+✖ format flags stay independent and invalid fields confirmations CSRF queries or anonymous access never create (25.8637ms)
+✔ missing unknown duplicate or unsupported labels assignees or ref reject the entire plan without partial application (186.2623ms)
+✔ empty template metadata is explicit empty without candidate or branch lookup, not implicit defaults (28.9113ms)
+✔ complete labels read to actual EOF and cap100, complete unpaginated assignees cap100 and never truncate (42.3461ms)
+✔ bad JSON UTF8 totals pages duplicate IDs or HTTP failures discard the metadata plan (97.3177ms)
+✔ entire template proof metadata candidates and branch SHA changes invalidate preview or confirmed revisions (90.532ms)
+✔ changes between complete candidate observations and final actor unit logout checks discard private preview (170.4673ms)
+✖ cross actor proof and body confirmation cannot be reused for another identity (21.2231ms)
+✔ wrong creation or fixed readback metadata is uncertain after one POST, never corrected or deleted (187.2272ms)
+✔ postdispatch permission unit revocation template changes and logout preserve applied creation with uncertain503 (91.7751ms)
+✔ same confirmed payload may create duplicate Issues; no durable idempotency is advertised (28.6395ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 13
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2291.6854
+
+✖ failing tests:
+
+test at server\template-metadata.test.ts:63:1
+✖ format flags stay independent and invalid fields confirmations CSRF queries or anonymous access never create (25.8637ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\template-metadata.test.ts:67:208)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\template-metadata.test.ts:101:1
+✖ cross actor proof and body confirmation cannot be reused for another identity (21.2231ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"SESSION_EXPIRED","message":"登录已失效，请重新登录。"}}
+  
+  401 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\template-metadata.test.ts:102:133)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

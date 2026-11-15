@@ -1,0 +1,35 @@
+✔ multi-select is independently default off and strictly depends on fields (394.2854ms)
+✔ unordered selection is canonical, same set eq is order independent, [] and null both clear (93.4119ms)
+✔ multi-select has_any has_all exact sets and nested mixed predicates use live values (105.4748ms)
+✔ invalid multi-selection duplicate is atomic and revision stays fixed (43.1064ms)
+✔ invalid multi-selection foreign is atomic and revision stays fixed (32.321ms)
+✔ invalid multi-selection scalar is atomic and revision stays fixed (35.6979ms)
+✔ invalid multi-selection nested is atomic and revision stays fixed (23.9854ms)
+✔ invalid multi-selection number is atomic and revision stays fixed (37.0136ms)
+✔ invalid multi-selection null-element is atomic and revision stays fixed (32.2185ms)
+✔ invalid multi-selection over20 is atomic and revision stays fixed (25.6571ms)
+✔ invalid multi-selection upper-uuid is atomic and revision stays fixed (37.9437ms)
+✔ invalid multi-selection object is atomic and revision stays fixed (27.9979ms)
+✔ option UUIDs cannot be borrowed across fields or scalar fields given arrays (22.6836ms)
+✔ multi-select sort uses option-rank vectors with empty last and card-id ties in both directions (103.0393ms)
+✔ archived options retain historical set and predicates but reject reassignment; options cannot be deleted (58.5867ms)
+✔ field archive and restore preserve multiple selections, do not permit type changes (36.9642ms)
+✔ invalid multi predicate contains is rejected even in an unmatched OR branch (16.0072ms)
+✔ invalid multi predicate gt is rejected even in an unmatched OR branch (20.2272ms)
+✔ invalid multi predicate has_any-empty is rejected even in an unmatched OR branch (13.2741ms)
+✔ invalid multi predicate eq-scalar is rejected even in an unmatched OR branch (18.1054ms)
+✔ invalid multi predicate eq-duplicate is rejected even in an unmatched OR branch (11.7257ms)
+✔ invalid multi predicate has_all-foreign is rejected even in an unmatched OR branch (17.1691ms)
+✔ saved selection predicates remain live after value changes and restart; flag off preserves definitions but refuses interpretation (132.3277ms)
+✔ schema cell CAS and invalid mixed patch do not partially persist selections (26.8591ms)
+✔ multi-selection actual postcommit revoke returns unknown without values (22.1804ms)
+✔ multi-selection actual postcommit unit returns unknown without values (16.4233ms)
+✔ multi-selection actual postcommit logout returns unknown without values (23.3835ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2994.1623

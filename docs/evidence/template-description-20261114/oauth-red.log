@@ -1,0 +1,22 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+
+502 !== 200
+
+    at call (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-portal.ts:28:258)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-portal.ts:36:99)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-portal.ts:29:81)
+    at async verifyMarkdownIssueApplyPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-portal.ts:35:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:266:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 502,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

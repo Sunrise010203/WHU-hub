@@ -1,0 +1,164 @@
+{
+  "completed": true,
+  "phase": "HEAD body/query CSRF and logout checks preserve both sessions and no Git or review-submission writes",
+  "checks": [
+    "ordinary writer nonmember of requested team gets repo-scoped complete candidates and adds team beside individual request",
+    "mixed personal additions and removals preserve team and unrelated personal requests",
+    "real team rename unbinding archive unit and PR lifecycle changes refuse before dispatch without privilege escalation",
+    "cross-Fork source revocation hides metadata and native201 followed by actual source revocation is uncertain without compensation",
+    "native201 followed by real writer downgrade is uncertain and the applied team remains until explicit later removal",
+    "HEAD body/query CSRF and logout checks preserve both sessions and no Git or review-submission writes"
+  ],
+  "evidence": {
+    "oldRouteStillRejectsTeams": true,
+    "sourceUnknownApplied": true,
+    "targetUnknownApplied": true,
+    "refsPreserved": true,
+    "audit": [
+      {
+        "event": "reviewer_management.team.add.started",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.team.add.completed",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.user.add.started",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.user.add.completed",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.user.remove.started",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.user.remove.completed",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.team.remove.started",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.team.remove.completed",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.team.add.started",
+        "detail": "2:3"
+      },
+      {
+        "event": "reviewer_management.team.add.uncertain",
+        "detail": "2:3"
+      },
+      {
+        "event": "reviewer_management.team.remove.started",
+        "detail": "2:3"
+      },
+      {
+        "event": "reviewer_management.team.remove.completed",
+        "detail": "2:3"
+      },
+      {
+        "event": "reviewer_management.team.add.started",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.team.add.uncertain",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.team.remove.started",
+        "detail": "1:3"
+      },
+      {
+        "event": "reviewer_management.team.remove.completed",
+        "detail": "1:3"
+      }
+    ]
+  },
+  "errors": [],
+  "productNativeWrites": [
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "POST",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 201
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "POST",
+      "fields": [
+        "reviewers"
+      ],
+      "status": 201
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "DELETE",
+      "fields": [
+        "reviewers"
+      ],
+      "status": 204
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "DELETE",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 204
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/2/requested_reviewers",
+      "method": "POST",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 201
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/2/requested_reviewers",
+      "method": "DELETE",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 204
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "POST",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 201
+    },
+    {
+      "path": "/api/v1/repos/reviewer-org/team-reviewers/pulls/1/requested_reviewers",
+      "method": "DELETE",
+      "fields": [
+        "team_reviewers"
+      ],
+      "status": 204
+    }
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "fixtureOnlyOrganizationWrite": true,
+  "fixtureProvisionerSeparate": true,
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

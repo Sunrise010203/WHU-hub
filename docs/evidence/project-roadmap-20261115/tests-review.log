@@ -1,0 +1,45 @@
+✔ roadmap is independently default off without changing the existing view (277.0404ms)
+✔ roadmap flag is strict and requires fields plus complete membership (25.9675ms)
+✔ roadmap date fields use all real members and mutually exclusive complete classifications (144.0523ms)
+✔ iteration roadmap retains archived period and reads current rescheduled dates without reassignment (67.4682ms)
+✔ UTC day buckets independently cover leap month window exactly once (24.2894ms)
+✔ UTC week buckets independently cover leap month window exactly once (29.2079ms)
+✔ UTC month buckets independently cover leap month window exactly once (24.661ms)
+✔ all scales honor Gregorian boundary 0001-01-01 (43.1333ms)
+✔ all scales honor Gregorian boundary 9999-12-29 (46.2574ms)
+✔ roadmap query rejects windowStart=2027-02-29 (23.9802ms)
+✔ roadmap query rejects windowStart= 2028-02-27  (16.6181ms)
+✔ roadmap query rejects windowEnd=2028-02-27 (18.0942ms)
+✔ roadmap query rejects windowEnd=2028-02-26 (14.7252ms)
+✔ roadmap query rejects windowEnd=2030-03-04 (18.6323ms)
+✔ roadmap query rejects windowStart=0000-01-01 (15.656ms)
+✔ roadmap query rejects scale=quarter (19.4336ms)
+✔ roadmap query rejects includeUnassigned=false (14.2869ms)
+✔ roadmap query rejects startFieldId=7 (18.4133ms)
+✔ roadmap query rejects extra=x (14.3554ms)
+✔ 366-day window is accepted but 367 days and duplicated query values are rejected (24.583ms)
+✔ source roles must be complete exclusive different existing active typed fields (52.2136ms)
+✔ partial dates classify missing start and clear values removes the bar (90.0439ms)
+✔ window touching both endpoints is outside and multi-year planned interval clips correctly (73.0044ms)
+✔ invalid interval 2028-03-01 is rejected even outside window or excluded by all filters (44.2987ms)
+✔ invalid interval 2028-02-28 is rejected even outside window or excluded by all filters (41.7852ms)
+✔ native custom and mixed conditions and old sort still apply before timeline classification (71.4974ms)
+✔ native member removal makes its dates dormant and restore reads actual values (49.1256ms)
+✔ field revision change while complete native data is read rejects stale roadmap (31.1548ms)
+✔ native unplaced member changes between full directory observations reject zero-match roadmap (20.0654ms)
+✔ unmatched native metadata is validated before timeline selection (20.3942ms)
+✔ actual actor change during native reads rejects roadmap rather than switching identity (19.0981ms)
+✔ roadmap revoke during read never returns even zero-match chart (22.9057ms)
+✔ roadmap issue during read never returns even zero-match chart (18.6441ms)
+✔ roadmap pull during read never returns even zero-match chart (21.1242ms)
+✔ roadmap logout during read never returns even zero-match chart (18.3296ms)
+✔ roadmap HTTP requires session no body supports empty HEAD and has no write method (25.9013ms)
+✔ roadmap unfiltered combined output budget cannot be hidden by a zero-match query (19198.6428ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21643.2134

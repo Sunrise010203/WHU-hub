@@ -1,0 +1,61 @@
+{
+  "initialRouteRed": {
+    "tests": 34,
+    "passed": 1,
+    "failed": 33,
+    "alreadyPassing": "The existing revoked-session/repository guard yields404 even when the roadmap route does not yet exist; not reported as a new passing feature."
+  },
+  "firstImplementation": {
+    "tests": 34,
+    "passed": 32,
+    "failed": 2,
+    "reason": "Fixture expected only assigned PR but complete member26 is also a matching unscheduled PR. Capacity fixture with900-byte padding and two buckets still fit the documented budget.",
+    "fix": "Retain the matching unscheduled PR in the oracle; use legal1024-byte padding and a366-day daily window to actually exceed the combined chart budget, without reducing the product limit."
+  },
+  "second": {
+    "tests": 34,
+    "passed": 33,
+    "failed": 1,
+    "reason": "1024-byte padding with the short two-bucket window alone still fit; retained actual200 and adjusted valid time-window density rather than asserting all responses must fail."
+  },
+  "third": {
+    "tests": 34,
+    "passed": 34
+  },
+  "review": {
+    "tests": 37,
+    "passed": 37,
+    "added": "Actual directory observation membership change, unmatched malformed native metadata, actor change."
+  },
+  "types": "Both initial and harness type checks passed.",
+  "oauthFirst": {
+    "instance": "1794716179069",
+    "completed": false,
+    "passedGroups": 0,
+    "failure": "Playwright existing30-second HTTP client timeout during first custom-field assignment while full-service tests were running concurrently. No product response was observed; not proof of correctness or definite root-cause attribution.",
+    "action": "Retain failed report and redacted log; raw log kept private in ignored runtime folder. Re-run the full acceptance on a new disposable instance with tests/build/browser not running concurrently; do not widen timeouts or retry uncertain field writes in the same fixture.",
+    "rawLogSha256": "364a70f6467e2e2704a88eb9b2342af529affda651b78f83ca05a711387101f4",
+    "redactedFields": [
+      "X-CSRF-Token",
+      "cookie"
+    ]
+  },
+  "nativeUnassignedFixtureCreated": false,
+  "remaining": "Actual native unplaced-state and placement write, automatic recurrence/burndown/automation and other F domains still incomplete.",
+  "oauthSerialOracleFailure": {
+    "instance": "1794716411754",
+    "completed": false,
+    "passedGroups": 0,
+    "testedSource": "d8eebe476f06f1b289869979c7a5e898ff0aa097",
+    "actualBarIds": [
+      1,
+      22
+    ],
+    "incorrectOracleIds": [
+      1,
+      1
+    ],
+    "reason": "Gitea PullRequest.id is a different ID namespace from its Issue alias. Product correctly returns stable Issue alias card id22; verifier incorrectly expected native PR id1.",
+    "fix": "Read the real Issue alias independently and use that card id throughout the oracle. Product behavior, limits and assertions are not relaxed. Re-freeze and re-run full checks."
+  }
+}

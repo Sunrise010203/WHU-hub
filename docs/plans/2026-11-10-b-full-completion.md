@@ -1,5 +1,31 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-15最新：[Projects真实日期/迭代路线图](../backend-project-roadmap.md)新增1限定业务能力，累计74子项（非74完整包/完整F09/全B）。默认关闭依赖fields及membership，完整成员、两日期字段或迭代归属、明确UTC左闭右开窗口、日周月刻度及裁剪条带，未排期/窗口外明确分类；完整未筛日期/组合JSON预算先验，继承筛选排序、原生授权及字段revision终检，无缓存/原生写/新库/scope/UI。37新专项、2043服务/639 Projects与列专项、类型构建、冻结真实OAuth7及旧iteration9/membership7/fields9/mixed7/saved7/multi9和旧工作台4通过，[回执](../evidence/2026-11-15-project-roadmap.md)保留超时及PR/Issue ID oracle失败。715源码/2771历史证据逐字保全；完整22成员仍118固定GET另授权，无整体deadline/原子读取/生产容量签收。跨Project统一路线图/依赖关键路径/路线图配置保存、自动循环/燃尽/自动化、必填/默认/公式、真实无列状态验收/管理写及其它F域仍缺。仅本地提交，不push/合main/部署/启用；学校SSO排除，非作者/生产PENDING，全B保持active，下方保留历史时点。
+
+> 2026-11-15最新：[Projects迭代日程和真实卡片归属](../backend-project-iterations.md)新增1限定能力，累计73子项（不是73完整包、完整F09或全B）。独立默认关闭、沿字段SQLite/原四scope；稳定UUID日程、UTC左闭右开日期、活动期不重叠、归档历史保留，归属/日期窗口/时间排序与保存查询实时联通。44新专项、2006服务/602 Projects与列专项、类型构建、冻结真实OAuth9及旧multi9/membership7/fields9/mixed7/saved7和工作台4通过，[回执](../evidence/2026-11-15-project-iterations.md)保留初始失败和fixture修正。710源码/2714历史证据逐字保全，无新库/scope/UI或产品原生写；关闭flag定义可读，活动迭代使view/cell/apply503。完整22成员仍118固定GET另授权，无整体deadline/生产容量签收；SQL CAS不是原生/权限/审计分布式事务，写后409未知不重试。自动循环/批量生成/自动归属/燃尽/路线图/自动化、必填/默认/公式、真实无列状态与放置写、删除/排序NO_GO/批量/跨仓和其它F域仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；A/C非作者与生产未签收，下方保留历史时点。
+
+> 2026-11-15当前：新增[Project多选字段及真实集合/实时查询闭环](../backend-project-multi-select.md)1限定能力，累计72子项非完整包/全B。37新专项、1962服务/558 Projects与列专项、冻结真实OAuth9及旧链回归通过，[回执](../evidence/2026-11-15-project-multi-select.md)。独立默认关闭/仅本地提交，无新库/scope/UI或产品原生写。必填/默认/公式/迭代/路线图/自动化、真实无列状态验收及放置写、其它F域及非作者/容量/生产仍缺；完整范围见[当前矩阵](../backend-b-current-status.md)，学校SSO排除，长期目标active。
+
+> 2026-11-15当前：新增[完整原生Project成员读取及字段/保存查询联通](../backend-project-membership.md)1限定能力，累计71子项非完整包/全B。45新专项、1925服务/521 Projects与列专项、冻结真实OAuth7通过，[回执](../evidence/2026-11-15-project-membership.md)。默认关闭/仅本地提交，无新库/scope/UI/产品原生写。原生真实无列状态未构造、仅单测分支验证，未分配放置写/专门验收、迭代/路线图/自动化、其它F域及非作者/容量/生产仍缺，完整范围见[当前矩阵](../backend-b-current-status.md)。学校SSO排除，目标保持active，下方历史事实保留。
+
+> 2026-11-15当前：新增[内建与自定义字段统一混合布尔查询](../backend-project-combined-filters.md)1限定能力，累计70子项非完整包/全B。53新专项/1880服务/476 Projects与列专项及冻结真实OAuth7通过，[回执](../evidence/2026-11-15-project-combined-filters.md)；默认关闭，仅本地提交、无新库/scope/UI或产品原生写。完整范围见[当前矩阵](../backend-b-current-status.md)，未分配成员/迭代/路线图/自动化及其它F域、非作者/生产仍缺；学校SSO排除，下方保留历史事实。
+
+> 2026-11-15当前：新增[四类型Project字段/实际卡片值/实时筛选排序](../backend-project-custom-fields.md)1限定能力，累计69子项非完整包/全B。默认关闭、只本地提交；95新专项、1827服务/423 Projects与列专项、真实OAuth9和旧链回归通过，[回执](../evidence/2026-11-15-project-custom-fields.md)。新值专用SQLite，schema/cell SQL CAS不是原生/权限/审计分布式事务；混合任意OR、未分配成员/迭代/路线图/自动化和其它F域、A/C非作者/生产仍缺。完整当前范围见[矩阵](../backend-b-current-status.md)，学校SSO排除，下方保留历史事实。
+
+> 2026-11-15当前：新增[Projects个人/仓库共享保存查询定义](../backend-project-saved-views.md)1限定能力，累计68子项非完整包/全B；默认关闭/仅本地提交，56新增专项、1732服务与328 Projects/列专项通过。SQLite配置revision CAS、实时授权apply，不缓存卡片；[回执](../evidence/2026-11-15-project-saved-views.md)保留开发期权限失败及修复。自定义字段/未分配成员/完整UI/删除/卡片排序NO_GO/批量/跨仓/迭代/路线图/自动化及其它F域、非作者/生产仍缺，完整范围见[当前矩阵](../backend-b-current-status.md)。学校SSO排除，历史条目不据旧计数重算。
+
+> 2026-11-14当前：新增[Projects跨字段布尔组合与排除筛选](../backend-project-logic.md)1限定业务，累计67能力/修复子项，非67完整包或全B。258专项/1676服务及真实OAuth7组，[回执](../evidence/2026-11-14-project-logic.md)保留失败与容量/覆盖限制。自定义字段/保存视图/未分配成员、新UI、删除/排序NO_GO/批量/跨仓/迭代/路线图/自动化、CRLF及其它F域仍缺，完整范围见[核对表](../backend-b-current-status.md)。学校SSO排除，仅本地提交，下方历史事实保留。
+
+> 2026-11-14当前：新增[Projects多值筛选与友好元数据行视图](../backend-project-view.md)1限定业务，累计66能力/修复子项，非66完整包/全B。196个Projects专项/1614服务与真实OAuth7组通过；[回执](../evidence/2026-11-14-project-view.md)保留最初失败、容量边界与观察限制。任意布尔/排除、自定义字段/保存视图/未分配成员、新表格UI、删除/批量/跨仓/迭代/路线图/自动化及其它F域仍缺。完整当前范围见[核对表](../backend-b-current-status.md)，学校SSO排除，仅本地提交；下方旧事实保留。
+
+> 2026-11-14当前：新增[固定提交跨仓代码正文检索](../backend-code-search.md)1限定业务，累计65能力/修复子项，非65完整包/全B。112专项/1548服务及真实OAuth8通过；[回执](../evidence/2026-11-14-code-search.md)保留失败和覆盖限制。全站/大仓代码索引、定义引用/Blame及其它F域仍缺，完整范围见[核对表](../backend-b-current-status.md)。学校SSO排除、仅本地提交；下方指引保留历史事实。
+
+> 2026-11-14当前：新增[显式普通Issue批量编辑](../backend-issue-batch.md)1限定业务，累计64能力/修复子项，非64完整包或全B。最终127专项/1486服务及真实OAuth9组通过；[回执](../evidence/2026-11-14-issue-batch.md)保留失败及非原子前缀风险。完整范围仍见[核对表](../backend-b-current-status.md)，更大/跨仓/多change批量和其它F域未完成，学校SSO排除，仅本地提交。下方旧指引保留历史事实。
+
+> 2026-11-14后续：[模板多行描述兼容修复](../backend-template-description.md)不新增能力计数，累计仍63；合法多行描述不再误拒，CRLF原文保留不等于语义解析。当前完整范围仍见[核对表](../backend-b-current-status.md)，下方历史章节不重写。
+
+> 2026-11-14当前进度统一见[范围核对](../backend-b-current-status.md)，累计63个限定能力/修复子项，非63完整包/全B。本批[所选仓库会话评论正文检索](../backend-comment-search.md)新增1；明确完整有界范围，未替代全站索引、代码/行review/Discussions/导航/Blame及其它F域未完成要求。下方章节保留历史时点，不据其旧计数重算当前完成比例；学校SSO排除、A/C非作者/生产待签收、仅本地提交边界不变。
+
 > 2026-11-13最新：在42子项后补[Projects默认列切换](../backend-project-column-default.md)，累计43个能力/修复子项非完整包。冻结源2386996、1042服务/93专项及原生4/真实OAuth4/既有浏览器12项通过，[回执](../evidence/2026-11-13-project-column-default.md)。旧章节保留当时事实，当前范围见[核对表](../backend-b-current-status.md)；列/Project删除、整列置换及卡片高级范围/F09/全B未结项，本批不push/合main/部署。
 
 > 2026-11-13最新：在既有41子项后补[Release有界单文件上传](../backend-release-asset-upload.md)，累计42个能力/修复子项非完整包；冻结源8839dc0、1029服务/102专项及原生4/真实OAuth4/既有浏览器10项通过，[回执](../evidence/2026-11-13-release-asset-upload.md)。旧章节保留当时事实，当前范围见[核对表](../backend-b-current-status.md)；删除/替换/大文件及F18/全B未结项，本批不push/合main/部署。

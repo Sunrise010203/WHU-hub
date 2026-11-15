@@ -1,0 +1,207 @@
+✖ native multiline form description survives catalog and explicit-answer preview unchanged without writes (284.3434ms)
+✖ native LF descriptions are preserved in both template formats without extra resource reads (283.0241ms)
+✖ native CRLF descriptions are preserved in both template formats without extra resource reads (19.5865ms)
+✖ native tab descriptions are preserved in both template formats without extra resource reads (18.7125ms)
+✖ multiline about remains plain text, not parsed HTML Markdown metadata or a fetched URL (20.4802ms)
+✖ multiline description UTF8 byte boundary is exactly 2048 without newline normalization or truncation (13.8629ms)
+✔ description multiline allowance still rejects every forbidden C0 DEL C1 codepoint and malformed text as a whole catalog (850.5074ms)
+✔ description allowance never relaxes single-line names title ref label or file paths (74.0191ms)
+✖ description line-ending-only changes between full observations discard every row (12.5321ms)
+✖ successful multiline catalog responses never bypass the last current read authorization (18.7278ms)
+✖ native CRLF fallback stays raw body and description; no portal frontmatter inference or implicit metadata (286.4291ms)
+✖ multiline description participates in existing Markdown preview and submission revisions (21.597ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 2
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2287.5301
+
+✖ failing tests:
+
+test at server\issue-forms.test.ts:119:1
+✖ native multiline form description survives catalog and explicit-answer preview unchanged without writes (284.3434ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at Object.catalog (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-forms.test.ts:20:78)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-forms.test.ts:121:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-templates.test.ts:54:3
+✖ native LF descriptions are preserved in both template formats without extra resource reads (283.0241ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:56:51)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-templates.test.ts:54:3
+✖ native CRLF descriptions are preserved in both template formats without extra resource reads (19.5865ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:56:51)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-templates.test.ts:54:3
+✖ native tab descriptions are preserved in both template formats without extra resource reads (18.7125ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:56:51)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-templates.test.ts:62:1
+✖ multiline about remains plain text, not parsed HTML Markdown metadata or a fetched URL (20.4802ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:64:84)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-templates.test.ts:67:1
+✖ multiline description UTF8 byte boundary is exactly 2048 without newline normalization or truncation (13.8629ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:69:87)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-templates.test.ts:84:1
+✖ description line-ending-only changes between full observations discard every row (12.5321ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:87:49)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-templates.test.ts:89:1
+✖ successful multiline catalog responses never bypass the last current read authorization (18.7278ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 404
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-templates.test.ts:92:49)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\markdown-issue-apply.test.ts:136:1
+✖ native CRLF fallback stays raw body and description; no portal frontmatter inference or implicit metadata (286.4291ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at Object.catalog (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\markdown-issue-apply.test.ts:23:78)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\markdown-issue-apply.test.ts:139:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\markdown-issue-apply.test.ts:145:1
+✖ multiline description participates in existing Markdown preview and submission revisions (21.597ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_TEMPLATES","message":"代码服务未返回完整有效的Issue模板目录。"}}
+  
+  502 !== 200
+  
+      at catalog (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\markdown-issue-apply.test.ts:23:78)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async input (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\markdown-issue-apply.test.ts:24:86)
+      at async Object.submission (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\markdown-issue-apply.test.ts:25:82)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\markdown-issue-apply.test.ts:146:86)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

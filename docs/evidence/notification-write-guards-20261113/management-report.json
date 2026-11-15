@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-11-13T06:00:08.249Z",
+  "isolated": true,
+  "checks": [
+    "private organization creation, owner-only lists and simple team creation/edit",
+    "recipient-bound invitation acceptance does not join; owner explicitly applies, never replays",
+    "member/owner role changes preserve current owner; organization and team removal",
+    "existing-tag draft is explicitly published and read back; stale snapshots and read-only writers rejected",
+    "current recipient read state writes only the selected thread; other recipients denied",
+    "direct private Fork merge binds both repositories and native atomic head/protection enforcement",
+    "real OAuth exact write scopes, CSRF and owner separation",
+    "portal UI private organization/team creation and invitation",
+    "recipient accepts without membership, issuer explicitly confirms joining",
+    "real OAuth Release publication UI and no stale republish",
+    "personal notification UI writes only the explicitly selected thread",
+    "cross-Fork dedicated merge UI, native approval and double current grants",
+    "375px management layout and logout revoke portal write access"
+  ],
+  "scope": "NATIVE_AND_REAL_PORTAL_OAUTH",
+  "defaultOff": true,
+  "externalImportEnabled": false
+}

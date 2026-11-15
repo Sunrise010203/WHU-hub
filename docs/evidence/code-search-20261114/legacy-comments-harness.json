@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Comment search real OAuth: 7 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "COMMENT_SEARCH_REAL_OAUTH_API_ONLY"
+}

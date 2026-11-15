@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Public social lists native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PUBLIC_SOCIAL_LISTS_NATIVE_ONLY"
+}

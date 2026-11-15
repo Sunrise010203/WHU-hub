@@ -1,0 +1,86 @@
+✔ roadmap is independently default off without changing the existing view (271.0814ms)
+✔ roadmap flag is strict and requires fields plus complete membership (26.3463ms)
+✔ roadmap date fields use all real members and mutually exclusive complete classifications (157.221ms)
+✔ iteration roadmap retains archived period and reads current rescheduled dates without reassignment (67.7451ms)
+✔ UTC day buckets independently cover leap month window exactly once (25.1356ms)
+✔ UTC week buckets independently cover leap month window exactly once (29.0119ms)
+✔ UTC month buckets independently cover leap month window exactly once (27.1335ms)
+✔ all scales honor Gregorian boundary 0001-01-01 (50.5215ms)
+✔ all scales honor Gregorian boundary 9999-12-29 (41.9356ms)
+✔ roadmap query rejects windowStart=2027-02-29 (15.7924ms)
+✔ roadmap query rejects windowStart= 2028-02-27  (20.959ms)
+✔ roadmap query rejects windowEnd=2028-02-27 (13.9848ms)
+✔ roadmap query rejects windowEnd=2028-02-26 (20.0175ms)
+✔ roadmap query rejects windowEnd=2030-03-04 (14.6868ms)
+✔ roadmap query rejects windowStart=0000-01-01 (22.3859ms)
+✔ roadmap query rejects scale=quarter (14.6743ms)
+✔ roadmap query rejects includeUnassigned=false (17.5576ms)
+✔ roadmap query rejects startFieldId=7 (13.6831ms)
+✔ roadmap query rejects extra=x (19.0129ms)
+✔ 366-day window is accepted but 367 days and duplicated query values are rejected (21.3055ms)
+✔ source roles must be complete exclusive different existing active typed fields (43.3849ms)
+✔ partial dates classify missing start and clear values removes the bar (98.6553ms)
+✔ window touching both endpoints is outside and multi-year planned interval clips correctly (83.3469ms)
+✔ invalid interval 2028-03-01 is rejected even outside window or excluded by all filters (41.7278ms)
+✔ invalid interval 2028-02-28 is rejected even outside window or excluded by all filters (38.9928ms)
+✖ native custom and mixed conditions and old sort still apply before timeline classification (72.5864ms)
+✔ native member removal makes its dates dormant and restore reads actual values (65.7911ms)
+✔ field revision change while complete native data is read rejects stale roadmap (41.8369ms)
+✔ roadmap revoke during read never returns even zero-match chart (22.8165ms)
+✔ roadmap issue during read never returns even zero-match chart (28.8429ms)
+✔ roadmap pull during read never returns even zero-match chart (22.7623ms)
+✔ roadmap logout during read never returns even zero-match chart (27.4467ms)
+✔ roadmap HTTP requires session no body supports empty HEAD and has no write method (30.6401ms)
+✖ roadmap unfiltered combined output budget cannot be hidden by a zero-match query (22057.7533ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 32
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24663.7129
+
+✖ failing tests:
+
+test at server\project-roadmap.test.ts:60:1
+✖ native custom and mixed conditions and old sort still apply before timeline classification (72.5864ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      24,
+      21,
+  +   26
+    ]
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-roadmap.test.ts:61:398)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 24, 21, 26 ],
+    expected: [ 24, 21 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-roadmap.test.ts:75:1
+✖ roadmap unfiltered combined output budget cannot be hidden by a zero-match query (22057.7533ms)
+  AssertionError [ERR_ASSERTION]: {"view":{"project":{"id":4,"title":"Planning","description":"Board","state":"open"},"columns":[{"id":5,"title":"Column 5","color":"","default":true,"sorting":0},{"id":6,"title":"Column 6","color":"","default":false,"sorting":1},{"id":7,"title":"Column 7","color":"","default":false,"sorting":2}],"cards":[],"filters":{"kind":"all","state":"all","q":"zero-match","columnId":null,"sort":"native","includeUnassigned":true},"coverage":{"scope":"project-members","totalCards":100,"matchedCards":0},"complete":true,"nonAtomic":true,"customFields":{"revision":103,"fields":[{"id":"9f1cf68e-1ff0-4d4d-a21a-57a3eb4a528c","name":"Start","type":"date","archived":false},{"id":"381fc034-2b55-47d2-8af5-0139a2afaf4d","name":"End","type":"date","archived":false},{"id":"38153f48-d01d-4f41-ad84-fc097fa97281","name":"Padding","type":"text","archived":false}]}},"timeline":{"windowStart":"2028-02-27","windowEnd":"2028-03-04","scale":"week","source":{"startFieldId":"9f1cf68e-1ff0-4d4d-a21a-57a3eb4a528c","endFieldId":"381fc034-2b55-47d2-8af5-0139a2afaf4d"},"buckets":[{"startDate":"2028-02-27","endDate":"2028-02-28","offsetDays":0,"durationDays":1},{"startDate":"2028-02-28","endDate":"2028-03-04","offsetDays":1,"durationDays":5}],"bars":[],"unscheduled":[],"outsideWindow":[]}}
+  
+  200 !== 413
+  
+      at get (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-roadmap.test.ts:17:107)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-roadmap.test.ts:78:137)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

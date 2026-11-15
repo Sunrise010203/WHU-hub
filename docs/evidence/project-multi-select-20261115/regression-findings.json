@@ -1,0 +1,14 @@
+{
+  "initialRouteRed": {"tests":27,"passed":0,"failed":27,"reason":"Multi-select type, set operators and independent feature flag were not implemented."},
+  "firstTypes": {"passed":false,"errors":["TS2339: projectFieldBody union did not expose create type to route gate","TS7053: closure did not retain narrowed array expression value"],"fix":"Narrowed create-type projection and captured the equality value before array comparison; no runtime policy relaxation."},
+  "firstImplementation": {"tests":27,"passed":27,"failed":0},
+  "expandedWithExisting": {"tests":203,"passed":203,"newTestsAtThatPoint":37},
+  "review": {"tests":37,"passed":37,"added":"Complete member/unassigned unit fixture, option extension and 20-choice numeric sorting, disabled snapshot guard, concurrent schema revision, complete projection budget, and four scalar noncoercion cases."},
+  "preFreezeAllProjects": {"tests":558,"passed":558},
+  "realOAuthFirst": {"instance":"1794712374596","completed":true,"groups":9,"scope":"Before source freeze; final frozen rerun required."},
+  "postImplementationProductOrFixtureFailure": false,
+  "nativeBaseline": "Existing three-group custom-field native-only gate. Gitea has no real custom-field persistence; not new multi-select native product acceptance.",
+  "nativeUnassignedFixtureCreated": false,
+  "unassignedBranchVerification": "UNIT_FIXTURE_ONLY; native add auto-places as established by prior membership batch, not rerun as a new feature.",
+  "fixtureNativeMutation": "Independent member remove/reattach changes native card order; refs preserved. No new product native write."
+}

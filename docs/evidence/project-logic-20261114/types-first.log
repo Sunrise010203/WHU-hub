@@ -1,0 +1,2 @@
+server/project-view-expression.ts(43,115): error TS2339: Property 'value' does not exist on type '{ field: "assignees" | "labels" | "milestone"; op: "all" | "any"; ids: number[]; } | { field: "assignees" | "labels" | "milestone"; op: "none"; } | { field: "kind"; value: "issue" | "pull"; } | { ...; } | { ...; }'.
+  Property 'value' does not exist on type '{ field: "assignees" | "labels" | "milestone"; op: "all" | "any"; ids: number[]; }'.

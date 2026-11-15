@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Column permutation native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "COLUMN_PERMUTATION_NATIVE_ONLY"
+}

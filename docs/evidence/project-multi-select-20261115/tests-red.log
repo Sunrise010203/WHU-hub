@@ -1,0 +1,549 @@
+✖ multi-select is independently default off and strictly depends on fields (278.3078ms)
+✖ unordered selection is canonical, same set eq is order independent, [] and null both clear (21.1265ms)
+✖ multi-select has_any has_all exact sets and nested mixed predicates use live values (17.3196ms)
+✖ invalid multi-selection duplicate is atomic and revision stays fixed (16.9645ms)
+✖ invalid multi-selection foreign is atomic and revision stays fixed (14.7183ms)
+✖ invalid multi-selection scalar is atomic and revision stays fixed (17.5541ms)
+✖ invalid multi-selection nested is atomic and revision stays fixed (13.225ms)
+✖ invalid multi-selection number is atomic and revision stays fixed (17.712ms)
+✖ invalid multi-selection null-element is atomic and revision stays fixed (12.9116ms)
+✖ invalid multi-selection over20 is atomic and revision stays fixed (14.6743ms)
+✖ invalid multi-selection upper-uuid is atomic and revision stays fixed (17.444ms)
+✖ invalid multi-selection object is atomic and revision stays fixed (12.8772ms)
+✖ option UUIDs cannot be borrowed across fields or scalar fields given arrays (18.1273ms)
+✖ multi-select sort uses option-rank vectors with empty last and card-id ties in both directions (11.6945ms)
+✖ archived options retain historical set and predicates but reject reassignment; options cannot be deleted (12.2315ms)
+✖ field archive and restore preserve multiple selections, do not permit type changes (16.7213ms)
+✖ invalid multi predicate contains is rejected even in an unmatched OR branch (11.6056ms)
+✖ invalid multi predicate gt is rejected even in an unmatched OR branch (11.635ms)
+✖ invalid multi predicate has_any-empty is rejected even in an unmatched OR branch (23.2026ms)
+✖ invalid multi predicate eq-scalar is rejected even in an unmatched OR branch (13.8785ms)
+✖ invalid multi predicate eq-duplicate is rejected even in an unmatched OR branch (11.735ms)
+✖ invalid multi predicate has_all-foreign is rejected even in an unmatched OR branch (14.9851ms)
+✖ saved selection predicates remain live after value changes and restart; flag off preserves definitions but refuses interpretation (31.1793ms)
+✖ schema cell CAS and invalid mixed patch do not partially persist selections (16.2884ms)
+✖ multi-selection actual postcommit revoke returns unknown without values (10.9852ms)
+✖ multi-selection actual postcommit unit returns unknown without values (11.6035ms)
+✖ multi-selection actual postcommit logout returns unknown without values (14.971ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 0
+ℹ fail 27
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1650.7004
+
+✖ failing tests:
+
+test at server\project-multi-select.test.ts:16:1
+✖ multi-select is independently default off and strictly depends on fields (278.3078ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:17:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:20:1
+✖ unordered selection is canonical, same set eq is order independent, [] and null both clear (21.1265ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:21:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:25:1
+✖ multi-select has_any has_all exact sets and nested mixed predicates use live values (17.3196ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:26:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection duplicate is atomic and revision stays fixed (16.9645ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection foreign is atomic and revision stays fixed (14.7183ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection scalar is atomic and revision stays fixed (17.5541ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection nested is atomic and revision stays fixed (13.225ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection number is atomic and revision stays fixed (17.712ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection null-element is atomic and revision stays fixed (12.9116ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection over20 is atomic and revision stays fixed (14.6743ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection upper-uuid is atomic and revision stays fixed (17.444ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:30:116
+✖ invalid multi-selection object is atomic and revision stays fixed (12.8772ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:31:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:33:1
+✖ option UUIDs cannot be borrowed across fields or scalar fields given arrays (18.1273ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:34:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:36:1
+✖ multi-select sort uses option-rank vectors with empty last and card-id ties in both directions (11.6945ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:37:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:42:1
+✖ archived options retain historical set and predicates but reject reassignment; options cannot be deleted (12.2315ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:43:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:46:1
+✖ field archive and restore preserve multiple selections, do not permit type changes (16.7213ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:47:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:49:96
+✖ invalid multi predicate contains is rejected even in an unmatched OR branch (11.6056ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:50:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:49:96
+✖ invalid multi predicate gt is rejected even in an unmatched OR branch (11.635ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:50:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:49:96
+✖ invalid multi predicate has_any-empty is rejected even in an unmatched OR branch (23.2026ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:50:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:49:96
+✖ invalid multi predicate eq-scalar is rejected even in an unmatched OR branch (13.8785ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:50:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:49:96
+✖ invalid multi predicate eq-duplicate is rejected even in an unmatched OR branch (11.735ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:50:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:49:96
+✖ invalid multi predicate has_all-foreign is rejected even in an unmatched OR branch (14.9851ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:50:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:52:1
+✖ saved selection predicates remain live after value changes and restart; flag off preserves definitions but refuses interpretation (31.1793ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:53:252)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:58:1
+✖ schema cell CAS and invalid mixed patch do not partially persist selections (16.2884ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:59:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:62:57
+✖ multi-selection actual postcommit revoke returns unknown without values (10.9852ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:63:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:62:57
+✖ multi-selection actual postcommit unit returns unknown without values (11.6035ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:63:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-multi-select.test.ts:62:57
+✖ multi-selection actual postcommit logout returns unknown without values (14.971ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_PROJECT_FIELD","message":"自定义字段请求格式、类型或值无效。"}}
+  
+  400 !== 200
+  
+      at create (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:11:196)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-multi-select.test.ts:63:29)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

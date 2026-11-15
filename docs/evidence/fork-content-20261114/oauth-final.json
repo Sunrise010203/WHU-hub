@@ -1,0 +1,103 @@
+{
+  "completed": true,
+  "phase": "strict HTTP no extra fields invalid body query HEAD CSRF and actual logout preserve independent actor and ID-only audit",
+  "checks": [
+    "independent original-four-scope OAuth readonly-base author and base writer edit only PR title body plus bound native version",
+    "actual source-read removal hides still-visible base PR and base-read revocation blocks author; native visibility is not substituted for dual authorization",
+    "source/base archive unit disable and closed-unmerged PR restore safely without changing refs or merged state",
+    "real native content change rejects old portal revision before product dispatch; no CAS guarantee inferred from version checks",
+    "native201 followed by actual head or base revocation yields503 one applied edit no retry or compensation then authorized read confirms retention",
+    "strict HTTP no extra fields invalid body query HEAD CSRF and actual logout preserve independent actor and ID-only audit"
+  ],
+  "evidence": {
+    "atomicContentVersionGate": "NO_GO",
+    "uncertainApplied": [
+      {
+        "mode": "head-revoke",
+        "nativeStatus": 201
+      },
+      {
+        "mode": "base-revoke",
+        "nativeStatus": 201
+      }
+    ],
+    "refsAndMetadataPreserved": true,
+    "audit": [
+      {
+        "event": "discussion.content.edited",
+        "actor": "2",
+        "detail": "pulls:1:non-atomic"
+      },
+      {
+        "event": "discussion.content.edited",
+        "actor": "1",
+        "detail": "pulls:1:non-atomic"
+      },
+      {
+        "event": "discussion.content.edited",
+        "actor": "2",
+        "detail": "pulls:1:non-atomic"
+      }
+    ]
+  },
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "productNativeWrites": [
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/fork-content-base/pulls/1",
+      "fields": [
+        "body",
+        "content_version",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/fork-content-base/pulls/1",
+      "fields": [
+        "body",
+        "content_version",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/fork-content-base/pulls/1",
+      "fields": [
+        "body",
+        "content_version",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/fork-content-base/pulls/1",
+      "fields": [
+        "body",
+        "content_version",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/fork-content-base/pulls/1",
+      "fields": [
+        "body",
+        "content_version",
+        "title"
+      ]
+    }
+  ],
+  "errors": [],
+  "realOAuth": true,
+  "newUi": false,
+  "mockedResponses": false,
+  "fixtureMutationsAfterRealResponse": true,
+  "seededBusinessRows": false,
+  "scope": "REAL_FOUR_SCOPE_OAUTH_API_ONLY"
+}

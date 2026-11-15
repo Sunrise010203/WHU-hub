@@ -1,0 +1,21 @@
+{
+  "currentBatchInstances": [
+    "1794712374596",
+    "1794712656236",
+    "1794712678690",
+    "1794712904642",
+    "1794713025765",
+    "1794713103096",
+    "1794713180204"
+  ],
+  "currentBatchGiteaClosed": true,
+  "testPorts": [
+    4580,
+    4480,
+    4288
+  ],
+  "testListenersClosed": true,
+  "existingServicesStopped": false,
+  "forcedStops": [],
+  "cleanupMethod": "Harness finally stopped only its own children; verified exact batch instance paths and test ports absent"
+}

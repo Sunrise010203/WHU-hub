@@ -1,0 +1,10 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --issue-form-submit-portal
+
+PASS Issue form submit OAuth: exact four-scope read member creates one ordinary Issue from explicit preview without applying existing label assignee or ref hints
+PASS Issue form submit OAuth: strict answers metadata and stale template revisions deny before dispatch; fresh changed form creates exactly once and only fixture edit changes refs
+PASS Issue form submit OAuth: archive and disabled Issue unit deny create while archive read preview remains allowed; actual membership revocation hides private forms
+PASS Issue form submit OAuth: real native creation followed by explicit fixture revocation returns uncertain503 with one persisted Issue and no retry recognition or deletion
+PASS Issue form submit OAuth: strict HTTP query HEAD CSRF and logout preserve legacy preview catalog and never dispatch hidden creation
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794634775301\report.json

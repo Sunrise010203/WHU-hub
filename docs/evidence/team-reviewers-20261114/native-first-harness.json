@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Team reviewer requests native: 3 groups"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "COMPLETE_INTEGRATION"
+}

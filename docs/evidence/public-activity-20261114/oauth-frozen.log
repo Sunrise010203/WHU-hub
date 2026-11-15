@@ -1,0 +1,11 @@
+
+> luojia-forge@0.2.0 verify:collaboration
+> tsx scripts/verify-collaboration.ts --public-activity-portal
+
+PASS public activity OAuth: exact-four-scope independent OAuth contexts read typed actual activity with native20/3/0 own windows and no payload leakage
+PASS public activity OAuth: actual unit disable role downgrade private membership revocation and public archive preserve only currently eligible activity
+PASS public activity OAuth: actual repository private then public honors sticky historical private markers and only newly public actions reappear
+PASS public activity OAuth: limited and private source fail404 for self and other despite native own access then public restores fresh timeline
+PASS public activity OAuth: real200 feed mutation and two late native repository privacy injections discard the entire response without mocked payloads
+PASS public activity OAuth: strict HTTP HEAD body query no-write default unrelated gates and logout preserve independent other actor
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794637676508\report.json

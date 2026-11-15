@@ -54,22 +54,25 @@ function listIdentity(raw: any) {
   if (typeof raw.login !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(raw.login) || !['User', 'Organization', 'Bot'].includes(raw.type) || !['public', 'limited', 'private'].includes(raw.visibility)) throw bad();
   return { id, login: raw.login as string, type: raw.type as string, visibility: raw.visibility as string };
 }
+// Internal full-enumeration proof; never included in the existing window HTTP response.
+export interface SocialListObservation { members: Array<{ id: number; login: string }>; fingerprint: string }
 
 export class SocialContext {
   private readonly actor: string;
   private constructor(readonly adapter: GiteaAdapter, readonly identity: Identity, private current: () => Promise<Identity>, private audit: MetadataAudit) { this.actor = actorKey(identity); }
   static async open(adapter: GiteaAdapter, current: () => Promise<Identity>, audit: MetadataAudit) { return new SocialContext(adapter, await current(), current, audit); }
   async refresh() { const identity = await this.current(); if (actorKey(identity) !== this.actor) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。'); return identity; }
-  async target(login: string, following = false) {
+  async target(login: string, following = false, publicOnly = false) {
     const identity = await this.refresh(), r = await this.adapter.request<any>('/api/v1/users/' + encodeURIComponent(login), identity); if (r.status !== 200) throw bad();
-    const result = user(r.data, login, identity, following); await this.refresh(); return result;
+    const result = user(r.data, login, identity, following); if (publicOnly && r.data.visibility !== 'public') throw missing(); await this.refresh(); return result;
   }
   async profile(login: string): Promise<SocialUser> {
     const a = await this.target(login), b = await this.target(login); await this.refresh(); if (a.key !== b.key) throw changed(); return b.value;
   }
-  async list(kind: 'following' | 'followers', page: number): Promise<SocialList> {
+  async list(kind: 'following' | 'followers', page: number, observe?: (value: SocialListObservation) => void, source?: { value: SocialUser; key: string }): Promise<SocialList> {
     const window = async () => {
-      const identity = await this.refresh(), r = await this.adapter.request<unknown>(`/api/v1/user/${kind}?page=${page}&limit=20`, identity);
+      if (source && (await this.target(source.value.login, true)).key !== source.key) throw changed();
+      const identity = await this.refresh(), root = source ? '/api/v1/users/' + encodeURIComponent(source.value.login) : '/api/v1/user', r = await this.adapter.request<unknown>(`${root}/${kind}?page=${page}&limit=20`, identity);
       if (r.status !== 200 || !Array.isArray(r.data) || r.data.length > 20) throw bad();
       const rows = r.data.map(listIdentity);
       if (new Set(rows.map(r => r.id)).size !== rows.length || new Set(rows.map(r => r.login.toLowerCase())).size !== rows.length) throw bad(); return rows;
@@ -85,13 +88,14 @@ export class SocialContext {
         states.push(current);
         if (current.id !== candidate.id || current.login !== candidate.login) throw changed();
         if (candidate.id === identity.user.id && candidate.login !== identity.user.login) throw changed();
-        if (candidate.type !== 'User' || candidate.visibility !== 'public' || current.type !== 'User' || current.visibility !== 'public' || current.id === identity.user.id) { values.push(null); continue; }
-        values.push(user(r.data, candidate.login, identity, true).value);
+        if (candidate.type !== 'User' || candidate.visibility !== 'public' || current.type !== 'User' || current.visibility !== 'public' || current.id === (source?.value.id ?? identity.user.id)) { values.push(null); continue; }
+        values.push(user(r.data, candidate.login, identity, !source).value);
       }
       return { values, states };
     };
     const a = await profiles(); if (digest(await window()) !== key) throw changed();
     const b = await profiles(); if (digest(await window()) !== key || digest(a) !== digest(b)) throw changed(); await this.refresh();
+    observe?.({ members: before.map(({ id, login }) => ({ id, login })), fingerprint: digest([before, b]) });
     return { users: b.values.filter((u): u is SocialUser => u !== null), page, hasMore: before.length === 20, windowComplete: b.values.every(u => u !== null), nonAtomic: true };
   }
   async following(login: string): Promise<UserFollowing> {

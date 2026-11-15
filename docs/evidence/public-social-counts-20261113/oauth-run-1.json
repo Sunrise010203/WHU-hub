@@ -1,0 +1,21 @@
+{
+  "completed": false,
+  "phase": "full21 per direction includes public viewer and opposite actor sees1; canonical source identity and old counts shape preserved",
+  "checks": [
+    "independent exact-four-scope OAuth actors count valid empty other-public-user collections"
+  ],
+  "evidence": {},
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "nativeApiWritesByProduct": [],
+  "errors": [],
+  "newUi": false,
+  "realOAuth": true,
+  "mocked": false,
+  "seededBusinessRows": false,
+  "scope": "REAL_FOUR_SCOPE_OAUTH_API_ONLY"
+}

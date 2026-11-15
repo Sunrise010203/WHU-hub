@@ -1,0 +1,5 @@
+
+> luojia-forge@0.2.0 build
+> tsc --noEmit && vite build
+
+scripts/verify-management-portal.ts(69,26): error TS2552: Cannot find name 'memberMe'. Did you mean 'member'?

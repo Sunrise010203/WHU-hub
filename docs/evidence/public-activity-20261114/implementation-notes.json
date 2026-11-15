@@ -1,0 +1,21 @@
+{
+  "baseline": "1bbda71",
+  "sourceCommit": "640f431",
+  "redCorrection": "Initial social route fixture incorrectly prefixed /repos/10; corrected direct social injection and added public positive control before source privacy negatives. Strengthened red is 13 failures before implementation.",
+  "testCorrections": [
+    "Demo negative initially anonymous401, corrected genuine Demo login before422 assertion",
+    "Readonly scope fixture uses copied arrays, no product grant rule relaxation",
+    "Header helper widened to accept actual content-length test"
+  ],
+  "nativeFindings": [
+    "recipient user_id differs in meaning from actor act_user_id",
+    "native source feed own20/3/0 includes private event",
+    "owner received feed includes other actor but performed filter does not",
+    "historical private flag remains true after current repo is public again",
+    "fresh public activity appears after source and repo public restore"
+  ],
+  "realInjection": "Fixture mutation after real upstream200, not mocked bytes or a seeded business table; three stale responses discarded409",
+  "unchangedLegacyBehavior": true,
+  "noNewUI": true,
+  "noPushMergeDeploy": true
+}

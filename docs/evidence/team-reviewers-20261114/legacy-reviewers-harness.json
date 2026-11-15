@@ -1,0 +1,9 @@
+{
+  "passed": [
+    "PR reviewer requests: 4 native groups; NOT review submission or draft PR acceptance",
+    "PR reviewer requests: 6 real OAuth groups; no review submission or production deployment"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "PR_REVIEWER_REQUESTS_NATIVE_AND_REAL_OAUTH"
+}

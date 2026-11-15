@@ -1,0 +1,259 @@
+{
+  "completed": true,
+  "checks": [
+    "ordinary nonadmin writer creates NFC Chinese accented Greek combining-mark and200byte logical names with exact encoded slug/body readback; read member403",
+    "Unicode spaced original title forwards unchanged to single PATCH and preserves exact canonical slug while advancing per-page history",
+    "single Unicode DELETE removes only current page; native Wiki Git still retains exact historical content bytes",
+    "duplicate title conflict and real archive disabled Wiki revocation enforced; all unrelated original pages and ordinary refs preserved"
+  ],
+  "observations": {
+    "readDenied": {
+      "status": 403,
+      "data": {
+        "message": "user should have a permission to write to a repo",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "created": [
+      {
+        "status": 201,
+        "data": {
+          "title": "中文新页",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E4%B8%AD%E6%96%87%E6%96%B0%E9%A1%B5",
+          "sub_url": "%E4%B8%AD%E6%96%87%E6%96%B0%E9%A1%B5",
+          "last_commit": {
+            "sha": "5e5057b6649b370fc29a9e3297840bad20c7cec5",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:25Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:25Z"
+            },
+            "message": "Synthetic Unicode lifecycle\n"
+          },
+          "content_base64": "IyDkuK3mlofmlrDpobUNCkV4cGxpY2l0IGJvZHkuDQo=",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 201,
+        "data": {
+          "title": "CaféGuide",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/Caf%C3%A9Guide",
+          "sub_url": "Caf%C3%A9Guide",
+          "last_commit": {
+            "sha": "8b960e6936742ec2ab92f68d0c9ea123a487b5a7",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:30Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:30Z"
+            },
+            "message": "Synthetic Unicode lifecycle\n"
+          },
+          "content_base64": "IyBDYWbDqUd1aWRlDQpFeHBsaWNpdCBib2R5Lg0K",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 201,
+        "data": {
+          "title": "Ελληνικά",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%CE%95%CE%BB%CE%BB%CE%B7%CE%BD%CE%B9%CE%BA%CE%AC",
+          "sub_url": "%CE%95%CE%BB%CE%BB%CE%B7%CE%BD%CE%B9%CE%BA%CE%AC",
+          "last_commit": {
+            "sha": "69ca7ea00caec1afcdb369d5fc6b62af957046a8",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:34Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:34Z"
+            },
+            "message": "Synthetic Unicode lifecycle\n"
+          },
+          "content_base64": "IyDOlc67zrvOt869zrnOus6sDQpFeHBsaWNpdCBib2R5Lg0K",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 201,
+        "data": {
+          "title": "किताब",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E0%A4%95%E0%A4%BF%E0%A4%A4%E0%A4%BE%E0%A4%AC",
+          "sub_url": "%E0%A4%95%E0%A4%BF%E0%A4%A4%E0%A4%BE%E0%A4%AC",
+          "last_commit": {
+            "sha": "fde67436445c74b84d1b816c4840d83e8b063088",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:38Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:38Z"
+            },
+            "message": "Synthetic Unicode lifecycle\n"
+          },
+          "content_base64": "IyDgpJXgpL/gpKTgpL7gpKwNCkV4cGxpY2l0IGJvZHkuDQo=",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      },
+      {
+        "status": 201,
+        "data": {
+          "title": "文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文Aa",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87Aa",
+          "sub_url": "%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87%E6%96%87Aa",
+          "last_commit": {
+            "sha": "a4eabc79972b3bc79fd03b1698366636e5cff51e",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:42Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:42Z"
+            },
+            "message": "Synthetic Unicode lifecycle\n"
+          },
+          "content_base64": "IyDmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlofmlodBYQ0KRXhwbGljaXQgYm9keS4NCg==",
+          "commit_count": 1,
+          "sidebar": "",
+          "footer": ""
+        },
+        "total": null
+      }
+    ],
+    "edit": {
+      "status": 200,
+      "data": {
+        "title": "日本語 ガイド",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/wiki-unicode-native/wiki/%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+        "sub_url": "%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+        "last_commit": {
+          "sha": "33863294680e5689ee468232e4d3da0fefdbfff9",
+          "author": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-14T05:51:47Z"
+          },
+          "commiter": {
+            "name": "sandbox-bob",
+            "email": "sandbox-bob@example.invalid",
+            "date": "2026-11-14T05:51:47Z"
+          },
+          "message": "Synthetic Unicode lifecycle\n"
+        },
+        "content_base64": "IyDml6XmnKzoqp4gZWRpdGVkDQo=",
+        "commit_count": 2,
+        "sidebar": "",
+        "footer": ""
+      },
+      "total": null
+    },
+    "editedHistory": {
+      "status": 200,
+      "data": {
+        "commits": [
+          {
+            "sha": "33863294680e5689ee468232e4d3da0fefdbfff9",
+            "author": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:47Z"
+            },
+            "commiter": {
+              "name": "sandbox-bob",
+              "email": "sandbox-bob@example.invalid",
+              "date": "2026-11-14T05:51:47Z"
+            },
+            "message": "Synthetic Unicode lifecycle\n"
+          },
+          {
+            "sha": "578c757adaeab12b7b9c6d9f910210180bc282fc",
+            "author": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-14T05:51:14Z"
+            },
+            "commiter": {
+              "name": "sandbox-alice",
+              "email": "sandbox-alice@example.invalid",
+              "date": "2026-11-14T05:51:14Z"
+            },
+            "message": "Synthetic Wiki page\n"
+          }
+        ],
+        "count": 2
+      },
+      "total": "2"
+    },
+    "deleted": {
+      "status": 204,
+      "data": null,
+      "total": null
+    },
+    "deletedHistoryRetained": true,
+    "duplicate": {
+      "status": 400,
+      "data": {
+        "message": "wiki page already exists [title: Caf%C3%A9Guide.md]",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "archive": {
+      "status": 423,
+      "data": {
+        "message": "repo is archived",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "disabled": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    },
+    "revoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      },
+      "total": null
+    }
+  },
+  "scope": "NATIVE_ONLY"
+}

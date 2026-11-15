@@ -1,0 +1,195 @@
+✖ discussion filters default off, strict dependency and unchanged unfiltered search contract (334.9222ms)
+✖ both kinds forward exact combined filters and project only legacy minimal summaries (22.0066ms)
+✔ filter input rejects arrays duplicates unknowns ambiguous names booleans dates and bounds before dispatch (26.9241ms)
+✖ filters independently verify search and current detail predicates rather than trusting upstream200 (13.6863ms)
+✖ strict filter proof rejects missing malformed duplicate and contradictory users labels milestones dates (15.4566ms)
+✖ false personal filters impose no negative condition; explicit empty assignees labels and null milestones are valid nonmatches (15.4075ms)
+✖ matching names are exact while logins case-fold, time equality follows native boundary semantics (16.584ms)
+✖ malformed raw UTF8 in filtered Issue and PR windows and details is never replacement-decoded (13.6111ms)
+✖ filter changes in later windows or second detail pass discard complete response (18.6902ms)
+✔ filtered HTTP HEAD body query and anonymous checks preserve no-store and dispatch boundaries (13.754ms)
+✖ final authorization unit owner identity and logout checks still reject filtered results (14.2751ms)
+✖ filtered reads bind both independently refreshed and fixed token/grant and validate actor identity (16.8507ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 2
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1522.846
+
+✖ failing tests:
+
+test at server\discussion-search-filters.test.ts:22:1
+✖ discussion filters default off, strict dependency and unchanged unfiltered search contract (334.9222ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:24:124)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /WEB_DISCUSSION_SEARCH_FILTERS_ENABLED/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:27:1
+✖ both kinds forward exact combined filters and project only legacy minimal summaries (22.0066ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_SEARCH","message":"请仅提供有效的关键词、状态和页码。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:31:52)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:41:1
+✖ filters independently verify search and current detail predicates rather than trusting upstream200 (13.6863ms)
+  AssertionError [ERR_ASSERTION]: windowowner=other{"error":{"code":"INVALID_ISSUE_SEARCH","message":"请仅提供有效的关键词、状态和页码。"}}
+  
+  400 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:47:155)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:50:1
+✖ strict filter proof rejects missing malformed duplicate and contradictory users labels milestones dates (15.4566ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_SEARCH","message":"请仅提供有效的关键词、状态和页码。"}}
+  
+  400 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:56:208)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:58:1
+✖ false personal filters impose no negative condition; explicit empty assignees labels and null milestones are valid nonmatches (15.4075ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:59:152)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:62:1
+✖ matching names are exact while logins case-fold, time equality follows native boundary semantics (16.584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:63:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:66:1
+✖ malformed raw UTF8 in filtered Issue and PR windows and details is never replacement-decoded (13.6111ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:67:453)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:69:1
+✖ filter changes in later windows or second detail pass discard complete response (18.6902ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:70:369)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:75:1
+✖ final authorization unit owner identity and logout checks still reject filtered results (14.2751ms)
+  AssertionError [ERR_ASSERTION]: revoked{"error":{"code":"INVALID_ISSUE_SEARCH","message":"请仅提供有效的关键词、状态和页码。"}}
+  
+  400 !== 404
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:76:528)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussion-search-filters.test.ts:78:1
+✖ filtered reads bind both independently refreshed and fixed token/grant and validate actor identity (16.8507ms)
+  Error: 请仅提供有效的关键词、状态和页码。
+      at searchInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.ts:8:36)
+      at issueSearchQuery (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-search.ts:19:454)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussion-search-filters.test.ts:84:48)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    status: 400,
+    code: 'INVALID_ISSUE_SEARCH',
+    upstreamStatus: undefined
+  }

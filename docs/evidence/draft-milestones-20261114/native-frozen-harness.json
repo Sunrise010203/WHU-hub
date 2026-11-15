@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Draft PR and milestone native: 3 groups; inspect independent draft decision, not product acceptance"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "DRAFT_MILESTONES_NATIVE_ONLY"
+}

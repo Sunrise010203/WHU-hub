@@ -1,0 +1,29 @@
+✖ current alias validates repository number kind state merged and required title instead of trusting comment URLs alone (429.8207ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1375.0461
+
+✖ failing tests:
+
+test at server\comment-search.test.ts:86:1
+✖ current alias validates repository number kind state merged and required title instead of trusting comment URLs alone (429.8207ms)
+  AssertionError [ERR_ASSERTION]: mixedSameNumber
+  
+  200 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\comment-search.test.ts:87:612)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

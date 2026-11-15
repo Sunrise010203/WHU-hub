@@ -1,0 +1,275 @@
+✖ board filter independent default-off strict boolean and read dependency; anonymous and demo stay denied (399.956ms)
+✖ complete board filtered in portal with normalized conditions explicit coverage and all empty columns retained (32.7409ms)
+✖ no filters and all flags preserve native order and old board shape stays exactly unchanged (39.6513ms)
+✖ kind state and title literal Unicode conditions compose with AND; no regex or body interpretation (25.2931ms)
+✖ title and update sorts are column-local deterministic with ascending id ties; native remains untouched (28.2814ms)
+✖ empty native board and no matches have explicit counts; unknown column is not empty success (21.9549ms)
+✖ bad query duplicated keys byte and control limits canonical IDs bodies and transfer markers reject before board reads (23.8305ms)
+✖ HEAD performs full reads but returns empty private response, no product mutation routes exist (16.7675ms)
+✖ current repo permission and explicit Projects unit required, archive reads allowed (48.1831ms)
+✖ nonmatching disabled Issue or PR unit still rejects entire view rather than hide inaccessible subset (18.0501ms)
+✖ nonmatching changed or malformed current card discards view; invalid raw UTF8 is not repaired (13.6276ms)
+✖ whole board capacity not matching subset is bounded before filtering (18.4174ms)
+✖ late revocation unit identity logout and native failure with no matches cannot return partial result (28.936ms)
+✖ independent refresh objects and actual dispatch credentials bind original actor token and exact grant (4.73ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 0
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1931.9589
+
+✖ failing tests:
+
+test at server\project-board-filter.test.ts:20:1
+✖ board filter independent default-off strict boolean and read dependency; anonymous and demo stay denied (399.956ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:21:72)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:26:1
+✖ complete board filtered in portal with normalized conditions explicit coverage and all empty columns retained (32.7409ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?q=%20alpha%20&kind=pull&state=open&columnId=5 not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:27:112)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:29:1
+✖ no filters and all flags preserve native order and old board shape stays exactly unchanged (39.6513ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?kind=all&state=all&sort=native not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:30:144)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:32:1
+✖ kind state and title literal Unicode conditions compose with AND; no regex or body interpretation (25.2931ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?kind=issue&state=open not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:33:329)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:35:1
+✖ title and update sorts are column-local deterministic with ascending id ties; native remains untouched (28.2814ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?sort=native not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:37:227)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:39:1
+✖ empty native board and no matches have explicit counts; unknown column is not empty success (21.9549ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?q=missing not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:40:85)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:42:1
+✖ bad query duplicated keys byte and control limits canonical IDs bodies and transfer markers reject before board reads (23.8305ms)
+  AssertionError [ERR_ASSERTION]: ?page=1
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:43:296)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:48:1
+✖ HEAD performs full reads but returns empty private response, no product mutation routes exist (16.7675ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route HEAD:/api/portal/v1/repos/10/projects/4/filter?kind=pull not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:49:77)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:51:1
+✖ current repo permission and explicit Projects unit required, archive reads allowed (48.1831ms)
+  AssertionError [ERR_ASSERTION]: disabled{"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter not found","error":"Not Found","statusCode":404}
+  
+  404 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:52:314)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:54:1
+✖ nonmatching disabled Issue or PR unit still rejects entire view rather than hide inaccessible subset (18.0501ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?q=no-match&kind=pull not found","error":"Not Found","statusCode":404}
+  
+  404 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:55:211)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:57:1
+✖ nonmatching changed or malformed current card discards view; invalid raw UTF8 is not repaired (13.6276ms)
+  AssertionError [ERR_ASSERTION]: changed{"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?kind=pull not found","error":"Not Found","statusCode":404}
+  
+  404 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:58:449)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:60:1
+✖ whole board capacity not matching subset is bounded before filtering (18.4174ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?q=none not found","error":"Not Found","statusCode":404}
+  
+  404 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:61:151)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:63:1
+✖ late revocation unit identity logout and native failure with no matches cannot return partial result (28.936ms)
+  AssertionError [ERR_ASSERTION]: unit{"message":"Route GET:/api/portal/v1/repos/10/projects/4/filter?q=missing not found","error":"Not Found","statusCode":404}
+  
+  404 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts:64:495)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-board-filter.test.ts:66:1
+✖ independent refresh objects and actual dispatch credentials bind original actor token and exact grant (4.73ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter' imported from C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-board-filter.test.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+      at moduleResolve (node:internal/modules/esm/resolve:846:10)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+      at resolveDirectorySync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+      at resolveTsPathsSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+      at resolve (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/server/project-board-filter'
+  }

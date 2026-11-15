@@ -1,0 +1,35 @@
+{
+  "initialRed": {
+    "tests": 15,
+    "pass": 0,
+    "fail": 15
+  },
+  "firstImplementation": {
+    "tests": 15,
+    "pass": 13,
+    "fail": 2,
+    "corrections": [
+      "Anonymous POST without valid CSRF is 403 before authentication, not 401",
+      "Authenticated actor change expires HTTP session with401, not proof409"
+    ]
+  },
+  "typeCorrections": [
+    "Narrow union input body with in operator",
+    "Narrow optional patch.title using typeof"
+  ],
+  "lateLabelMutationFixture": "Before implementation moved label mutation from after the second label observation to the first assignee read, where second label observation can detect it; no atomic observation claim",
+  "addedDirectHelperTests": 2,
+  "detachedIdentityScope": "Service-boundary fixture only; no production exploit or real OAuth detached-object claim",
+  "partialSpecializedFrozen": "First frozen command omitted12 existing identity guard tests;78 pass retained, corrected full command90 pass retained separately",
+  "nativeFixtureChange": "After discovery2 added metadata form helper; final frozen gate uses new helper in fresh instance",
+  "sourceFiles": 604,
+  "historyFiles": 1473,
+  "candidateBinding": "Complete native template proof, but labels use full defined projection and assignees only id/login; not all candidate native fields",
+  "branchSha": "Observed SHA only, mutable ref is stored natively, not immutable commit pin",
+  "limits": "No full request deadline, concurrent global rate limit, production capacity, CAS, transaction, durable idempotency or atomic authorization guarantees",
+  "writeShape": "One title/body/labels/assignees/ref POST; never create-then-patch",
+  "newCapabilities": 1,
+  "cumulativeLimitedSubitems": 53,
+  "noNewUi": true,
+  "noPushMergeDeploy": true
+}

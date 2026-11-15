@@ -1,0 +1,572 @@
+✖ logic independent default-off strict boolean and view dependency; original four-scope view unchanged (445.8011ms)
+✖ Boolean cross field OR across complete rows (48.7003ms)
+✖ Boolean nested AND NOT across complete rows (15.2766ms)
+✖ Boolean NOT none across complete rows (21.4889ms)
+✖ Boolean double NOT across complete rows (18.8383ms)
+✖ Boolean NOT compound across complete rows (20.0213ms)
+✖ Boolean AND closed state across complete rows (23.5494ms)
+✖ Boolean title literal across complete rows (27.1703ms)
+✖ Boolean column exclusion across complete rows (20.5084ms)
+✖ Boolean milestone any across complete rows (16.6484ms)
+✖ Boolean milestone all across complete rows (20.5951ms)
+✖ Boolean metadata all across complete rows (22.4342ms)
+✖ Boolean assignee all across complete rows (19.5157ms)
+✖ Boolean no milestone across complete rows (17.7751ms)
+✖ Boolean NOT unknown ID across complete rows (17.6467ms)
+✖ Boolean unknown column across complete rows (19.8943ms)
+✖ De Morgan complement laws over all native empty and nonempty metadata sets (14.3174ms)
+✖ existing selectors AND with canonical expression echo and global table sort (18.5585ms)
+✖ logic and HEAD add no fixed native GET or delegated where and never write (27.6456ms)
+✔ unknown repeated HTTP keys old endpoints and bodies still reject without reads (23.3229ms)
+✔ invalid expression null rejected before native reads (21.4981ms)
+✔ invalid expression array rejected before native reads (18.0079ms)
+✔ invalid expression string rejected before native reads (16.9068ms)
+✔ invalid expression empty rejected before native reads (15.8733ms)
+✔ invalid expression manyOperators rejected before native reads (17.0233ms)
+✔ invalid expression emptyAll rejected before native reads (11.0501ms)
+✔ invalid expression emptyAny rejected before native reads (15.4795ms)
+✔ invalid expression badNot rejected before native reads (10.6294ms)
+✔ invalid expression arrayNot rejected before native reads (11.0489ms)
+✔ invalid expression largeGroup rejected before native reads (17.5444ms)
+✔ invalid expression unknown rejected before native reads (14.6265ms)
+✔ invalid expression badKind rejected before native reads (11.1667ms)
+✔ invalid expression badState rejected before native reads (18.7029ms)
+✔ invalid expression badColumn rejected before native reads (16.2886ms)
+✔ invalid expression zeroColumn rejected before native reads (11.4256ms)
+✔ invalid expression extraColumn rejected before native reads (20.0862ms)
+✔ invalid expression emptyTitle rejected before native reads (14.0741ms)
+✔ invalid expression controlTitle rejected before native reads (13.1895ms)
+✔ invalid expression utf8Title rejected before native reads (17.6238ms)
+✔ invalid expression bigTitle rejected before native reads (14.493ms)
+✔ invalid expression noIds rejected before native reads (14.3159ms)
+✔ invalid expression noneIds rejected before native reads (18.6202ms)
+✔ invalid expression arrayField rejected before native reads (11.0714ms)
+✔ invalid expression badOp rejected before native reads (12.7277ms)
+✔ invalid expression stringIds rejected before native reads (16.2634ms)
+✔ invalid expression emptyIds rejected before native reads (11.5597ms)
+✔ invalid expression duplicateIds rejected before native reads (10.6855ms)
+✔ invalid expression zeroId rejected before native reads (18.4385ms)
+✔ invalid expression unsafeId rejected before native reads (34.4461ms)
+✔ invalid expression tooManyIds rejected before native reads (16.7373ms)
+✔ invalid expression extraLeaf rejected before native reads (18.7693ms)
+✔ invalid expression wrongValue rejected before native reads (20.5573ms)
+✔ duplicate JSON keys including escaped equivalent keys are not silently overwritten (18.0736ms)
+✖ escaped object-like text is literal and cannot confuse JSON key validation or execute expressions (12.0323ms)
+✖ exact depth6 nodes50 and4096 UTF8 bytes accepted, next unit rejected (5.7342ms)
+✖ nonmatching malformed metadata and cross-card aliases cannot be hidden by NOT or OR (16.4461ms)
+✖ entire unfiltered projected byte budget includes AST even if expression matches nothing (20.0532ms)
+✖ echoed AST cannot overflow exact final256KiB boundary (70.5135ms)
+✖ last-window issues denies compound zero matches (13.9714ms)
+✖ last-window pulls denies compound zero matches (14.3001ms)
+✖ last-window revoked denies compound zero matches (20.896ms)
+✖ last-window logout denies compound zero matches (14.1762ms)
+ℹ tests 62
+ℹ suites 0
+ℹ pass 34
+ℹ fail 28
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2757.7261
+
+✖ failing tests:
+
+test at server\project-logic.test.ts:8:1
+✖ logic independent default-off strict boolean and view dependency; original four-scope view unchanged (445.8011ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:10:197)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /WEB_PROJECTS_VIEW_LOGIC_ENABLED/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean cross field OR across complete rows (48.7003ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean nested AND NOT across complete rows (15.2766ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean NOT none across complete rows (21.4889ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean double NOT across complete rows (18.8383ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean NOT compound across complete rows (20.0213ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean AND closed state across complete rows (23.5494ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean title literal across complete rows (27.1703ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean column exclusion across complete rows (20.5084ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean milestone any across complete rows (16.6484ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean milestone all across complete rows (20.5951ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean metadata all across complete rows (22.4342ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean assignee all across complete rows (19.5157ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean no milestone across complete rows (17.7751ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean NOT unknown ID across complete rows (17.6467ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:30:43
+✖ Boolean unknown column across complete rows (19.8943ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:30:171)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:31:1
+✖ De Morgan complement laws over all native empty and nonempty metadata sets (14.3174ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:31:369)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:32:1
+✖ existing selectors AND with canonical expression echo and global table sort (18.5585ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:32:278)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:33:1
+✖ logic and HEAD add no fixed native GET or delegated where and never write (27.6456ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:33:298)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:38:1
+✖ escaped object-like text is literal and cannot confuse JSON key validation or execute expressions (12.0323ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:38:300)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:39:1
+✖ exact depth6 nodes50 and4096 UTF8 bytes accepted, next unit rejected (5.7342ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-view-expression' imported from C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+      at moduleResolve (node:internal/modules/esm/resolve:846:10)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+      at nextStep (node:internal/modules/customization_hooks:189:26)
+      at resolveBaseSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+      at resolveDirectorySync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+      at resolveTsPathsSync (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)
+      at resolve (file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/multi-batch-20261111/dependency-runtime/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/server/project-view-expression'
+  }
+
+test at server\project-logic.test.ts:44:1
+✖ nonmatching malformed metadata and cross-card aliases cannot be hidden by NOT or OR (16.4461ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 502
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:44:262)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 502,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:45:1
+✖ entire unfiltered projected byte budget includes AST even if expression matches nothing (20.0532ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:45:282)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:46:1
+✖ echoed AST cannot overflow exact final256KiB boundary (70.5135ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:46:760)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:47:66
+✖ last-window issues denies compound zero matches (13.9714ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:47:552)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:47:66
+✖ last-window pulls denies compound zero matches (14.3001ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:47:552)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:47:66
+✖ last-window revoked denies compound zero matches (20.896ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 404
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:47:552)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\project-logic.test.ts:47:66
+✖ last-window logout denies compound zero matches (14.1762ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"INVALID_ISSUE_METADATA","message":"元数据请求格式无效，请检查字段、编号和容量限制。"}}
+  
+  400 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-logic.test.ts:47:552)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

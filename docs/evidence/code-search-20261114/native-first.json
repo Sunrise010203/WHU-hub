@@ -1,0 +1,535 @@
+{
+  "completed": true,
+  "checks": [
+    "two real private fixed commit manifests and UTF8 BOM CRLF empty binary blobs verify exact size base64 Git SHA1 and ordinary-reader access",
+    "old commit remains fixed after actual branch advance, foreign private repository commit404 and object reads preserve refs",
+    "archived fixed object read allowed while actual hidden repository and revoked private blob read deny404"
+  ],
+  "observations": {
+    "fixture": {
+      "repositories": [
+        {
+          "id": 1,
+          "owner": "sandbox-alice",
+          "name": "code-search-alpha"
+        },
+        {
+          "id": 2,
+          "owner": "sandbox-alice",
+          "name": "code-search-beta"
+        },
+        {
+          "id": 3,
+          "owner": "sandbox-alice",
+          "name": "code-search-hidden"
+        }
+      ],
+      "commits": [
+        "22f2f3800467173d3cc25c5d310880a0ec6a1976",
+        "480f9d72b42b987bc0eadff114cee6ff8a630014",
+        "be44db1ae2af010fb5d86f75a885db62fbc6178b"
+      ],
+      "advanced": "75ce19ad96f53ea729c50a01cd9a79a0061565da"
+    },
+    "snapshots": [
+      {
+        "commit": {
+          "status": 200,
+          "data": {
+            "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/commits/22f2f3800467173d3cc25c5d310880a0ec6a1976",
+            "sha": "22f2f3800467173d3cc25c5d310880a0ec6a1976",
+            "created": "2026-11-14T20:15:04+08:00",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice/code-search-alpha/commit/22f2f3800467173d3cc25c5d310880a0ec6a1976",
+            "commit": {
+              "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/commits/22f2f3800467173d3cc25c5d310880a0ec6a1976",
+              "author": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-14T20:15:04+08:00"
+              },
+              "committer": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-14T20:15:04+08:00"
+              },
+              "message": "Fixture code text\n",
+              "tree": {
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/trees/adc2766c6617fa77b7e7f15358a4f29436f19e79",
+                "sha": "adc2766c6617fa77b7e7f15358a4f29436f19e79",
+                "created": "2026-11-14T20:15:04+08:00"
+              },
+              "verification": {
+                "verified": false,
+                "reason": "gpg.error.not_signed_commit",
+                "signature": "",
+                "signer": null,
+                "payload": ""
+              }
+            },
+            "author": {
+              "id": 1,
+              "login": "sandbox-alice",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "1+sandbox-alice@noreply.127.0.0.1",
+              "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+              "html_url": "http://127.0.0.1:4580/sandbox-alice",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T20:14:30+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-alice"
+            },
+            "committer": {
+              "id": 1,
+              "login": "sandbox-alice",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "1+sandbox-alice@noreply.127.0.0.1",
+              "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+              "html_url": "http://127.0.0.1:4580/sandbox-alice",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T20:14:30+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-alice"
+            },
+            "parents": [
+              {
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/commits/145da2b223f012f9804ef9a6c34521710dfcfea1",
+                "sha": "145da2b223f012f9804ef9a6c34521710dfcfea1",
+                "created": "0001-01-01T00:00:00Z"
+              }
+            ],
+            "files": [
+              {
+                "filename": "binary.bin",
+                "status": "added"
+              }
+            ],
+            "stats": {
+              "total": 0,
+              "additions": 0,
+              "deletions": 0
+            }
+          }
+        },
+        "tree": {
+          "status": 200,
+          "data": {
+            "sha": "adc2766c6617fa77b7e7f15358a4f29436f19e79",
+            "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/trees/adc2766c6617fa77b7e7f15358a4f29436f19e79",
+            "tree": [
+              {
+                "path": "README.md",
+                "mode": "100644",
+                "type": "blob",
+                "size": 42,
+                "sha": "0a8880f85deb0035b7abf451c3771a4355aafa36",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/0a8880f85deb0035b7abf451c3771a4355aafa36"
+              },
+              {
+                "path": "binary.bin",
+                "mode": "100644",
+                "type": "blob",
+                "size": 7,
+                "sha": "140a40823fb0b800eb4aa0b82debfd329c81de96",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/140a40823fb0b800eb4aa0b82debfd329c81de96"
+              },
+              {
+                "path": "empty.txt",
+                "mode": "100644",
+                "type": "blob",
+                "size": 0,
+                "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+              },
+              {
+                "path": "needle-path-only.txt",
+                "mode": "100644",
+                "type": "blob",
+                "size": 20,
+                "sha": "1b7b855811a977c443b0b6ec3ec90fea62663ec0",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/1b7b855811a977c443b0b6ec3ec90fea62663ec0"
+              },
+              {
+                "path": "src",
+                "mode": "040000",
+                "type": "tree",
+                "size": 0,
+                "sha": "9d1d170a3862057c5f959bfa488401283160774b",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/trees/9d1d170a3862057c5f959bfa488401283160774b"
+              },
+              {
+                "path": "src/first.ts",
+                "mode": "100644",
+                "type": "blob",
+                "size": 50,
+                "sha": "3111c0cee06c20810084a2d1a1f4b69a4f9e0352",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/3111c0cee06c20810084a2d1a1f4b69a4f9e0352"
+              }
+            ],
+            "truncated": false,
+            "page": 1,
+            "total_count": 6
+          }
+        },
+        "blobs": [
+          {
+            "path": "src/first.ts",
+            "status": 200,
+            "data": {
+              "content": "77u/Y29uc3QgbmVlZGxlID0gIuS7o+eggSI7DQoNCm5lZWRsZSBuZWVkbGUNCmxhc3Q=",
+              "encoding": "base64",
+              "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/3111c0cee06c20810084a2d1a1f4b69a4f9e0352",
+              "sha": "3111c0cee06c20810084a2d1a1f4b69a4f9e0352",
+              "size": 50
+            }
+          },
+          {
+            "path": "needle-path-only.txt",
+            "status": 200,
+            "data": {
+              "content": "bm8gbWF0Y2hpbmcgY29udGVudAo=",
+              "encoding": "base64",
+              "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/1b7b855811a977c443b0b6ec3ec90fea62663ec0",
+              "sha": "1b7b855811a977c443b0b6ec3ec90fea62663ec0",
+              "size": 20
+            }
+          },
+          {
+            "path": "empty.txt",
+            "status": 200,
+            "data": {
+              "content": "",
+              "encoding": "base64",
+              "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0
+            }
+          },
+          {
+            "path": "binary.bin",
+            "status": 200,
+            "data": {
+              "content": "AG5lZWRsZQ==",
+              "encoding": "base64",
+              "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/blobs/140a40823fb0b800eb4aa0b82debfd329c81de96",
+              "sha": "140a40823fb0b800eb4aa0b82debfd329c81de96",
+              "size": 7
+            }
+          }
+        ]
+      },
+      {
+        "commit": {
+          "status": 200,
+          "data": {
+            "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/commits/480f9d72b42b987bc0eadff114cee6ff8a630014",
+            "sha": "480f9d72b42b987bc0eadff114cee6ff8a630014",
+            "created": "2026-11-14T20:15:09+08:00",
+            "html_url": "http://127.0.0.1:4580/sandbox-alice/code-search-beta/commit/480f9d72b42b987bc0eadff114cee6ff8a630014",
+            "commit": {
+              "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/commits/480f9d72b42b987bc0eadff114cee6ff8a630014",
+              "author": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-14T20:15:09+08:00"
+              },
+              "committer": {
+                "name": "sandbox-alice",
+                "email": "sandbox-alice@example.invalid",
+                "date": "2026-11-14T20:15:09+08:00"
+              },
+              "message": "Fixture code text\n",
+              "tree": {
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/trees/771fddfa104dcc4aec5ce72e07682db61e9cb504",
+                "sha": "771fddfa104dcc4aec5ce72e07682db61e9cb504",
+                "created": "2026-11-14T20:15:09+08:00"
+              },
+              "verification": {
+                "verified": false,
+                "reason": "gpg.error.not_signed_commit",
+                "signature": "",
+                "signer": null,
+                "payload": ""
+              }
+            },
+            "author": {
+              "id": 1,
+              "login": "sandbox-alice",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "1+sandbox-alice@noreply.127.0.0.1",
+              "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+              "html_url": "http://127.0.0.1:4580/sandbox-alice",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T20:14:30+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-alice"
+            },
+            "committer": {
+              "id": 1,
+              "login": "sandbox-alice",
+              "type": "User",
+              "login_name": "",
+              "source_id": 0,
+              "full_name": "",
+              "email": "1+sandbox-alice@noreply.127.0.0.1",
+              "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+              "html_url": "http://127.0.0.1:4580/sandbox-alice",
+              "language": "",
+              "is_admin": false,
+              "last_login": "0001-01-01T00:00:00Z",
+              "created": "2026-11-14T20:14:30+08:00",
+              "restricted": false,
+              "active": false,
+              "prohibit_login": false,
+              "location": "",
+              "website": "",
+              "description": "",
+              "visibility": "public",
+              "followers_count": 0,
+              "following_count": 0,
+              "starred_repos_count": 0,
+              "username": "sandbox-alice"
+            },
+            "parents": [
+              {
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/commits/f78e6a9a9e6838261602220612f1a7cba3ca42e7",
+                "sha": "f78e6a9a9e6838261602220612f1a7cba3ca42e7",
+                "created": "0001-01-01T00:00:00Z"
+              }
+            ],
+            "files": [
+              {
+                "filename": "第二/文件.txt",
+                "status": "added"
+              }
+            ],
+            "stats": {
+              "total": 3,
+              "additions": 3,
+              "deletions": 0
+            }
+          }
+        },
+        "tree": {
+          "status": 200,
+          "data": {
+            "sha": "771fddfa104dcc4aec5ce72e07682db61e9cb504",
+            "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/trees/771fddfa104dcc4aec5ce72e07682db61e9cb504",
+            "tree": [
+              {
+                "path": "README.md",
+                "mode": "100644",
+                "type": "blob",
+                "size": 41,
+                "sha": "da8c42d0b73a5f2e858d9fbe888d4fc04d660e53",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/blobs/da8c42d0b73a5f2e858d9fbe888d4fc04d660e53"
+              },
+              {
+                "path": "第二",
+                "mode": "040000",
+                "type": "tree",
+                "size": 0,
+                "sha": "01ed10761062d36023810cf920ceaa680d1a8a3f",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/trees/01ed10761062d36023810cf920ceaa680d1a8a3f"
+              },
+              {
+                "path": "第二/文件.txt",
+                "mode": "100644",
+                "type": "blob",
+                "size": 23,
+                "sha": "1cf66bcf07c2bb11aa03f413ea5a5a16e4f0d493",
+                "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/blobs/1cf66bcf07c2bb11aa03f413ea5a5a16e4f0d493"
+              }
+            ],
+            "truncated": false,
+            "page": 1,
+            "total_count": 3
+          }
+        },
+        "blobs": [
+          {
+            "path": "第二/文件.txt",
+            "status": 200,
+            "data": {
+              "content": "Zmlyc3QKbmVlZGxlIM6yCk5FRURMRQo=",
+              "encoding": "base64",
+              "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-beta/git/blobs/1cf66bcf07c2bb11aa03f413ea5a5a16e4f0d493",
+              "sha": "1cf66bcf07c2bb11aa03f413ea5a5a16e4f0d493",
+              "size": 23
+            }
+          }
+        ]
+      }
+    ],
+    "foreignCommit": {
+      "status": 404,
+      "data": {
+        "message": "commit doesn't exist: 22f2f3800467173d3cc25c5d310880a0ec6a1976",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "refsPreserved": true,
+    "archived": {
+      "status": 200,
+      "data": {
+        "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/commits/22f2f3800467173d3cc25c5d310880a0ec6a1976",
+        "sha": "22f2f3800467173d3cc25c5d310880a0ec6a1976",
+        "created": "2026-11-14T20:15:04+08:00",
+        "html_url": "http://127.0.0.1:4580/sandbox-alice/code-search-alpha/commit/22f2f3800467173d3cc25c5d310880a0ec6a1976",
+        "commit": {
+          "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/commits/22f2f3800467173d3cc25c5d310880a0ec6a1976",
+          "author": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-14T20:15:04+08:00"
+          },
+          "committer": {
+            "name": "sandbox-alice",
+            "email": "sandbox-alice@example.invalid",
+            "date": "2026-11-14T20:15:04+08:00"
+          },
+          "message": "Fixture code text\n",
+          "tree": {
+            "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/trees/adc2766c6617fa77b7e7f15358a4f29436f19e79",
+            "sha": "adc2766c6617fa77b7e7f15358a4f29436f19e79",
+            "created": "2026-11-14T20:15:04+08:00"
+          },
+          "verification": {
+            "verified": false,
+            "reason": "gpg.error.not_signed_commit",
+            "signature": "",
+            "signer": null,
+            "payload": ""
+          }
+        },
+        "author": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "1+sandbox-alice@noreply.127.0.0.1",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "0001-01-01T00:00:00Z",
+          "created": "2026-11-14T20:14:30+08:00",
+          "restricted": false,
+          "active": false,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "committer": {
+          "id": 1,
+          "login": "sandbox-alice",
+          "type": "User",
+          "login_name": "",
+          "source_id": 0,
+          "full_name": "",
+          "email": "1+sandbox-alice@noreply.127.0.0.1",
+          "avatar_url": "http://127.0.0.1:4580/avatars/729abf7a9c20a35202c7d56aad7ec13a2fad84ddc7bfea98838830a59e9f5104",
+          "html_url": "http://127.0.0.1:4580/sandbox-alice",
+          "language": "",
+          "is_admin": false,
+          "last_login": "0001-01-01T00:00:00Z",
+          "created": "2026-11-14T20:14:30+08:00",
+          "restricted": false,
+          "active": false,
+          "prohibit_login": false,
+          "location": "",
+          "website": "",
+          "description": "",
+          "visibility": "public",
+          "followers_count": 0,
+          "following_count": 0,
+          "starred_repos_count": 0,
+          "username": "sandbox-alice"
+        },
+        "parents": [
+          {
+            "url": "http://127.0.0.1:4580/api/v1/repos/sandbox-alice/code-search-alpha/git/commits/145da2b223f012f9804ef9a6c34521710dfcfea1",
+            "sha": "145da2b223f012f9804ef9a6c34521710dfcfea1",
+            "created": "0001-01-01T00:00:00Z"
+          }
+        ],
+        "files": [
+          {
+            "filename": "binary.bin",
+            "status": "added"
+          }
+        ],
+        "stats": {
+          "total": 0,
+          "additions": 0,
+          "deletions": 0
+        }
+      }
+    },
+    "hidden": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "revoked": {
+      "status": 404,
+      "data": {
+        "message": "not found",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    }
+  },
+  "scope": "NATIVE_ONLY",
+  "productionEnabled": false
+}

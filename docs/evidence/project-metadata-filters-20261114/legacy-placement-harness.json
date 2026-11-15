@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project card placement real OAuth: 4 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_CARD_PLACEMENT_REAL_OAUTH_API_ONLY"
+}

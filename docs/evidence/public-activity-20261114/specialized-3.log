@@ -1,0 +1,23 @@
+✔ public activity is independently default off strict and requires social read without enabling lists counts or writes (276.6641ms)
+✔ timeline returns actual typed UTC activity and current minimal repository navigation, never native event payload URLs or personal metadata (21.6294ms)
+✔ all27 native activity types have explicit mapped typed navigation and unknown future types fail closed (68.5065ms)
+✔ native private marker embedded private current private inaccessible or deleted repo are filtered without filling or exposing native total (71.0404ms)
+✔ private limited org bot or self-private source has no public timeline privacy exemption (69.2903ms)
+✔ disabled discussion release or code units filter related activity even when repository remains public (50.926ms)
+✔ 20row native windows retain raw hasMore even with filtering, real tail and empty windows do not claim complete history (16.9084ms)
+✔ invalid actor recipient repo identity duplicates order timestamp field types and oversized row window never return fabricated activity (129.4388ms)
+✔ strict source feed and current repository JSON UTF8 failures cannot be replacement-character success (33.2445ms)
+✔ window changes source public metadata repo rename or final source privacy changes discard all private results (47.1323ms)
+✔ final current repository checks catch earlier repo privacy after last window and do not leak a stale activity (10.9785ms)
+✔ unknown query noncanonical page GET body anonymous and logout have no hidden writes and HEAD stays bodyless (18.3263ms)
+✔ late session actor or logout and upstream failures fail closed rather than returning empty activity (55.8048ms)
+✔ direct service binds token and exact supported scope set while allowing scope order only (59.6738ms)
+✔ HTTP transfer body invalid logins duplicate page Demo and POST do not bypass the read-only boundary (42.611ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1746.0588

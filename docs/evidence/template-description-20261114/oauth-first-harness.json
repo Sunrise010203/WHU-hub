@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Markdown Issue application real OAuth: 8 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "MARKDOWN_ISSUE_APPLY_REAL_OAUTH_API_ONLY"
+}

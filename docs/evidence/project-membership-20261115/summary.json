@@ -1,0 +1,110 @@
+{
+  "baseline": "ec3d948",
+  "planCommit": "fab1386",
+  "testedSourceCommit": "47e7fd4535d41f4265cc0231ccbc0fa6ccd7604a",
+  "branch": "codex/b-project-membership-20261115",
+  "date": "2026-11-15",
+  "sourceFiles": 706,
+  "sourceUnchanged": true,
+  "historyFiles": 2608,
+  "historyUnchanged": true,
+  "newTests": 45,
+  "specializedAllProjectsAndColumnPermutation": 521,
+  "services": 1925,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794684157590",
+      "report": "project-membership-native",
+      "checks": 2,
+      "completed": false,
+      "frozenSource": false
+    },
+    {
+      "name": "native-second",
+      "instance": "1794684257783",
+      "report": "project-membership-native",
+      "checks": 4,
+      "completed": true,
+      "frozenSource": false
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794684980517",
+      "report": "project-membership-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": false
+    },
+    {
+      "name": "native-final",
+      "instance": "1794685306929",
+      "report": "project-membership-native",
+      "checks": 4,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794685330585",
+      "report": "project-membership-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-fields",
+      "instance": "1794685419716",
+      "report": "project-custom-fields-portal",
+      "checks": 9,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-mixed",
+      "instance": "1794685478298",
+      "report": "project-combined-filters-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    },
+    {
+      "name": "legacy-saved",
+      "instance": "1794685535898",
+      "report": "project-saved-views-portal",
+      "checks": 7,
+      "completed": true,
+      "frozenSource": true
+    }
+  ],
+  "newProductNativeWrites": 0,
+  "newCapabilities": 1,
+  "capabilityCount": 71,
+  "newUi": false,
+  "newScopes": false,
+  "newDatabase": false,
+  "completeRepositoryDirectoryRows": 1000,
+  "targetMembers": 100,
+  "directoryPageSize": 20,
+  "fixedResourceGetsFor22MembersIn23RowRepo": 118,
+  "worstFixedResourceGets": 752,
+  "authorizationExtra": true,
+  "nativeUnassignedFixtureCreated": false,
+  "unassignedBranchVerification": "UNIT_FIXTURE_ONLY_NATIVE_ADD_AUTO_PLACES",
+  "unassignedPlacementWrite": "NOT_DELIVERED",
+  "bothIssueAndPrUnitsRequired": true,
+  "wholeUnfilteredAndFinalViewBudgetBytes": 262144,
+  "savedQueryBudgetBytes": 8192,
+  "postcommitFailure": "EXISTING_409_PROJECT_FIELD_WRITE_UNCERTAIN",
+  "nativeCAS": false,
+  "overallDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

@@ -1,0 +1,109 @@
+{
+  "completed": true,
+  "checks": [
+    "nonowner writer edits and clears calendar deadline preserving Issue binding and counters",
+    "closed milestone editing and old state-only PATCH retain their existing independent contracts",
+    "real Issue unit disablement blocks management reads edits and existing deletion route without dispatch",
+    "native200 followed by actual Issue unit disablement is unknown with the edit retained and no retry or compensation",
+    "native200 followed by writer downgrade is unknown and actual revocation hides later snapshots",
+    "HEAD body query CSRF and logout checks do not change old response shape or submit drafts"
+  ],
+  "phase": "HEAD body query CSRF and logout checks do not change old response shape or submit drafts",
+  "evidence": {
+    "unitRefusedBeforeDispatch": true,
+    "unitUnknownApplied": true,
+    "writerUnknownApplied": true,
+    "refsPreserved": true,
+    "audit": [
+      {
+        "event": "issue_milestone.edited",
+        "detail": "milestone:1:non-atomic"
+      },
+      {
+        "event": "issue_milestone.edited",
+        "detail": "milestone:1:non-atomic"
+      },
+      {
+        "event": "issue_milestone.edited",
+        "detail": "milestone:1:non-atomic"
+      },
+      {
+        "event": "issue_milestone.state",
+        "detail": "milestone:1"
+      }
+    ]
+  },
+  "errors": [],
+  "productWrites": [
+    {
+      "path": "/api/v1/repos/sandbox-alice/milestone-guards-oauth/milestones/1",
+      "method": "PATCH",
+      "fields": [
+        "description",
+        "due_on",
+        "title"
+      ],
+      "status": 200
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/milestone-guards-oauth/milestones/1",
+      "method": "PATCH",
+      "fields": [
+        "description",
+        "due_on",
+        "title"
+      ],
+      "status": 200
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/milestone-guards-oauth/milestones/1",
+      "method": "PATCH",
+      "fields": [
+        "description",
+        "due_on",
+        "title"
+      ],
+      "status": 200
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/milestone-guards-oauth/milestones/1",
+      "method": "PATCH",
+      "fields": [
+        "state"
+      ],
+      "status": 200
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/milestone-guards-oauth/milestones/1",
+      "method": "PATCH",
+      "fields": [
+        "description",
+        "due_on",
+        "title"
+      ],
+      "status": 200
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/milestone-guards-oauth/milestones/1",
+      "method": "PATCH",
+      "fields": [
+        "description",
+        "due_on",
+        "title"
+      ],
+      "status": 200
+    }
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newCapability": false,
+  "newUi": false,
+  "productionEnabled": false
+}

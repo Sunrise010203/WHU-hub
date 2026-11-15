@@ -1,0 +1,35 @@
+✔ discussion content editing is independently default-off and rejects nonliteral flags (293.1996ms)
+✔ Issue and same-repo PR content edits only title/body; identity, metadata and refs are preserved (42.5703ms)
+✔ readonly author can edit own content; readonly nonauthor cannot obtain editor snapshot or edit (20.3324ms)
+✔ closed Issues remain editable; cross-Fork and merged PRs are explicit unsupported rather than using Issue path (15.3531ms)
+✔ content requests strictly validate confirmations, whitelist, UTF8 byte limits and preserve body whitespace (30.3501ms)
+✔ content revision includes author/state/update time/metadata and PR head, not just title/body (20.4867ms)
+✔ content double precheck catches concurrent edits/role loss/actor change; archive, revoke and foreign IDs never dispatch (23.9438ms)
+✔ content applied writes with lost/network/status/metadata/context readback failures are unknown without retry (170.238ms)
+✔ malformed upstream content, duplicate metadata and mismatched PR identities are rejected, not truncated (22.581ms)
+✔ content routes enforce auth/CSRF/maintenance/body budgets and do not expand the old state PATCH contract (24.1676ms)
+✔ content audit is metadata-only and audit loss cannot return definite success (25.7779ms)
+✔ disabled Issue/PR units cannot be edited even if native detail remains accessible (27.2553ms)
+✔ cross-Fork content is independently default off and requires old content without enabling review merge or source writes (326.8513ms)
+✔ readonly-base author edits actual cross-Fork content once preserving PR identity metadata and both refs (23.331ms)
+✔ native content version is bound in revision and increment checked; stale native refusal never retries or drops the condition (88.3062ms)
+✔ target writer can edit another author but source-write alone cannot authorize target PR content (20.4561ms)
+✔ both repositories must be current accessible with direct Fork identity same visibility and nonarchived state (135.2155ms)
+✔ closed-unmerged content is editable but merged never dispatches and no PR state change is accepted (17.3717ms)
+✔ source identity metadata or PR versions changed between snapshots invalidate revision before dispatch (96.248ms)
+✔ late head revocation archive actor or source identity mutation before PATCH never dispatches (56.7115ms)
+✔ applied native edits followed by source revocation identity version metadata or session loss are unknown with one write and no compensation (137.6928ms)
+✔ invalid input query GET body CSRF maintenance and logout retain global boundaries and never touch source Git (31.8804ms)
+✔ fixed and independently refreshed token and supported scope sets are both bound; scope order alone is not a change (85.2573ms)
+✔ unsupported or duplicate grants cannot open new context and late fixed token loss is unknown after one applied write (51.5836ms)
+✔ strict PR bytes including ignored fields cannot silently replace invalid UTF8 and native malformed confirmation is uncertain (29.4446ms)
+✔ audit is ID-only and audit loss cannot turn an applied cross-Fork edit into definite success (27.2272ms)
+✔ head identity field types malformed PR native ID and maintainer-edit field fail closed rather than authorizing a coercion (69.5508ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2140.2746

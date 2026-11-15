@@ -1,0 +1,23 @@
+[
+  {
+    "name": "oauth-first",
+    "instance": "1794679853653",
+    "report": "project-saved-views-portal",
+    "completed": false,
+    "checks": 2
+  },
+  {
+    "name": "oauth-second",
+    "instance": "1794679946746",
+    "report": "project-saved-views-portal",
+    "completed": false,
+    "checks": 2
+  },
+  {
+    "name": "oauth-third",
+    "instance": "1794680079731",
+    "report": "project-saved-views-portal",
+    "completed": true,
+    "checks": 7
+  }
+]

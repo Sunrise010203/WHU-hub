@@ -1,0 +1,26 @@
+PASS Issue forms OAuth: owner and read-member exact four-scope OAuth expose five native fields and explicit-answer preview without creating Issues
+PASS Issue forms OAuth: required answers invalid indices stale revision and cross-actor reuse fail closed; legacy form summary unchanged
+PASS Issue forms OAuth: actual native form file edit invalidates old revision and exposes new field content without default submission
+PASS Issue forms OAuth: archive read-preview allowed but disabled Issue unit and actual membership revocation deny content
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":{"code":"CSRF_REJECTED","message":"页面状态已更新，请刷新页面后重试。"}}
+
+403 !== 401
+
+    at call (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-forms-portal.ts:34:12)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-forms-portal.ts:70:110)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-forms-portal.ts:22:82)
+    at async verifyIssueFormsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-forms-portal.ts:65:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:209:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 403,
+  expected: 401,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

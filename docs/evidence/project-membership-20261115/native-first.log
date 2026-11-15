@@ -1,0 +1,17 @@
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\domain.ts:6
+export const missing = () => new PortalError(404, 'NOT_FOUND', '项目或文件不存在，或你没有访问权限。');
+                             ^
+
+PortalError: 项目或文件不存在，或你没有访问权限。
+    at missing (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\domain.ts:6:30)
+    at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:68:88)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async get (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-membership-gate.ts:12:39)
+    at async verifyProjectMembershipGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-membership-gate.ts:37:31)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:244:17) {
+  status: 404,
+  code: 'NOT_FOUND',
+  upstreamStatus: undefined
+}
+
+Node.js v26.10.0

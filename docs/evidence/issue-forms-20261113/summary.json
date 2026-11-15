@@ -1,0 +1,51 @@
+{
+  "baseline": "39c491b",
+  "testedSourceCommit": "1ef1a062c1b68b902805c59dd4212ceda23c2159",
+  "branch": "codex/b-issue-forms-20261113",
+  "sourceFiles": 576,
+  "sourceUnchanged": true,
+  "initialRed": {
+    "tests": 12,
+    "pass": 0,
+    "fail": 12
+  },
+  "firstTypecheckErrors": 7,
+  "firstTypecheckRawLogCaptured": false,
+  "firstOAuthCompleted": false,
+  "firstOAuthCompletedGroups": 4,
+  "additionalRegressions": 5,
+  "newFormsTests": 17,
+  "formsAndLegacyTemplates": {
+    "pass": 27,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1107,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "freshNativeGroups": 3,
+  "freshRealOAuthApiGroups": 5,
+  "freshNativeInstance": "phase2-isolated-1794552831624",
+  "freshOAuthInstance": "phase2-isolated-1794552857859",
+  "existingWorkbenchDemoBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "historyFiles": 1177,
+  "historyUnchanged": true,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "nativeApiWritesByProduct": 0,
+  "newScopes": false,
+  "newUi": false,
+  "issueCreationImplemented": false,
+  "capabilitiesAdded": 1,
+  "capabilityCount": 46,
+  "currentBatchPushed": false,
+  "currentBatchMerged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

@@ -1,0 +1,26 @@
+PASS mixed reviewer OAuth: ordinary writer nonmember of requested team gets repo-scoped complete candidates and adds team beside individual request
+PASS mixed reviewer OAuth: mixed personal additions and removals preserve team and unrelated personal requests
+PASS mixed reviewer OAuth: real team rename unbinding archive unit and PR lifecycle changes refuse before dispatch without privilege escalation
+PASS mixed reviewer OAuth: cross-Fork source revocation hides metadata and native201 followed by actual source revocation is uncertain without compensation
+PASS mixed reviewer OAuth: native201 followed by real writer downgrade is uncertain and the applied team remains until explicit later removal
+PASS mixed reviewer OAuth: HEAD body/query CSRF and logout checks preserve both sessions and no Git or review-submission writes
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+16 !== 18
+
+    at verifyTeamReviewerPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-team-reviewer-portal.ts:80:305)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:196:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 16,
+  expected: 18,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

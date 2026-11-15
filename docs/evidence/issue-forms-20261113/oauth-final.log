@@ -1,0 +1,6 @@
+PASS Issue forms OAuth: owner and read-member exact four-scope OAuth expose five native fields and explicit-answer preview without creating Issues
+PASS Issue forms OAuth: required answers invalid indices stale revision and cross-actor reuse fail closed; legacy form summary unchanged
+PASS Issue forms OAuth: actual native form file edit invalidates old revision and exposes new field content without default submission
+PASS Issue forms OAuth: archive read-preview allowed but disabled Issue unit and actual membership revocation deny content
+PASS Issue forms OAuth: strict HTTP HEAD query CSRF and logout protect schema and preview; all product API calls are read-only
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794552857859\report.json

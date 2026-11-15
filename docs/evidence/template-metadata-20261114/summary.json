@@ -1,0 +1,87 @@
+{
+  "baseline": "cdaa1e0",
+  "testedSourceCommit": "8ca87f1ce45077a34b189b6ea2f9dd80aeb3c43c",
+  "branch": "codex/b-template-metadata-20261114",
+  "finalizedOn": "2026-11-14",
+  "sourceFiles": 604,
+  "sourceUnchanged": true,
+  "historyFiles": 1473,
+  "historyUnchanged": true,
+  "newTests": 17,
+  "initialRed": {
+    "pass": 0,
+    "fail": 15
+  },
+  "firstImplementation": {
+    "pass": 13,
+    "fail": 2
+  },
+  "specialized": {
+    "pass": 90,
+    "fail": 0
+  },
+  "service": {
+    "pass": 1232,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": {
+    "pass": 4,
+    "fail": 0
+  },
+  "runs": [
+    {
+      "name": "native-1",
+      "instance": "phase2-isolated-1794633639645",
+      "groups": 4
+    },
+    {
+      "name": "native-2",
+      "instance": "phase2-isolated-1794633762977",
+      "groups": 4
+    },
+    {
+      "name": "native-final",
+      "instance": "phase2-isolated-1794634629918",
+      "groups": 4
+    },
+    {
+      "name": "oauth-first",
+      "instance": "phase2-isolated-1794634405096",
+      "groups": 7
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "phase2-isolated-1794634669440",
+      "groups": 7
+    },
+    {
+      "name": "legacy-submit-oauth",
+      "instance": "phase2-isolated-1794634775301",
+      "groups": 5
+    },
+    {
+      "name": "legacy-markdown-oauth",
+      "instance": "phase2-isolated-1794634816705",
+      "groups": 6
+    }
+  ],
+  "nativeRead201DropsLabelsAssignees": true,
+  "assigneesUnpaginated": true,
+  "oneNativeMetadataPostPerSubmission": true,
+  "candidateProofProjectedFieldsOnly": true,
+  "immutableBranchPin": false,
+  "durableIdempotency": false,
+  "newCapabilities": 1,
+  "capabilityCount": 53,
+  "newScopes": false,
+  "newUi": false,
+  "fullBrowserRerun": false,
+  "campusRerun": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

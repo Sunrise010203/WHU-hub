@@ -1,0 +1,9 @@
+PASS Issue batch OAuth: real four-scope read member cannot preview or apply; current writer has actor-bound selection and old metadata remains disabled
+PASS Issue batch OAuth: ordinary writer explicitly applies all eight state label assignee and milestone variants in selected order preserving other bindings and the third Issue
+PASS Issue batch OAuth: mixed no-op is skipped and all-noop rejects without redispatch; strict query confirmation CSRF and method contracts hold
+PASS Issue batch OAuth: real Issue200 followed by actual fixture body edit invalidates whole selection with409 and no product writes
+PASS Issue batch OAuth: actual archive and disabled Issue unit block even no-op selections before dispatch
+PASS Issue batch OAuth: real native successful write 1 followed by revocation returns503 with applied prefix retained and no retry or compensation
+PASS Issue batch OAuth: real native successful write 2 followed by revocation returns503 with applied prefix retained and no retry or compensation
+PASS Issue batch OAuth: actual logout denies future access; original unselected Issue and Git refs remain unchanged
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794657069720\report.json

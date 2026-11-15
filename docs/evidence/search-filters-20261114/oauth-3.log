@@ -1,0 +1,6 @@
+PASS search filters OAuth: independent exact four-scope actors use both Issue and PR filters without changing old minimal results
+PASS search filters OAuth: native missing-name broadening and conflicting author precedence cannot silently relax portal filters
+PASS search filters OAuth: real metadata and timestamp changes are observed through fixed current details without caching
+PASS search filters OAuth: archive stays readable, disabled unit rejects stale hits, actual final-window revocation discards complete result
+PASS search filters OAuth: bodyless HTTP HEAD validation and logout preserve independent sessions and zero product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794641339573\report.json

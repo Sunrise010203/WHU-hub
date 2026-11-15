@@ -1,0 +1,9 @@
+PASS Code search OAuth: real original-four-scope owner and ordinary reader search two private fixed commits with exact line text and no filename-only or binary matches
+PASS Code search OAuth: actual branch already advanced does not change old fixed matches and current commit is independently searched without mutable-ref fallback
+PASS Code search OAuth: literal case Unicode zero-result HEAD and strict HTTP contracts hold without product writes
+PASS Code search OAuth: actual hidden repository denies before any private objects and foreign repository commit404 never returns earlier matches
+PASS Code search OAuth: actual archived repository stays searchable at its authorized fixed commit
+PASS Code search OAuth: actual first repository visibility change during last repository blob read discards all earlier private matches
+PASS Code search OAuth: actual first repository revocation during last repository blob read drops the whole result and next request while independent owner still succeeds
+PASS Code search OAuth: actual logout during private blob read rejects pending matches and old session while fixture refs remain unchanged
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794659193326\report.json

@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue batch native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_BATCH_NATIVE_ONLY"
+}

@@ -1,0 +1,83 @@
+{
+  "completed": true,
+  "phase": "strict HTTP query HEAD CSRF and logout preserve legacy preview catalog and never dispatch hidden creation",
+  "checks": [
+    "exact four-scope read member creates one ordinary Issue from explicit preview without applying existing label assignee or ref hints",
+    "strict answers metadata and stale template revisions deny before dispatch; fresh changed form creates exactly once and only fixture edit changes refs",
+    "archive and disabled Issue unit deny create while archive read preview remains allowed; actual membership revocation hides private forms",
+    "real native creation followed by explicit fixture revocation returns uncertain503 with one persisted Issue and no retry recognition or deletion",
+    "strict HTTP query HEAD CSRF and logout preserve legacy preview catalog and never dispatch hidden creation"
+  ],
+  "evidence": {
+    "firstSubmitted": {
+      "id": 2,
+      "number": 2,
+      "title": "Synthetic submitted report",
+      "body": "### Summary\n\nExplicit summary\n\n### Details\n\nFirst line\r\nSecond line\n\n### Severity\n\nHigh\n\n### Checks\n\n- [x] Reproduced\n- [ ] Additional context",
+      "state": "open"
+    },
+    "readMember": true,
+    "hintsNotApplied": true,
+    "actualTemplateChange": true,
+    "actualRevocation": true,
+    "uncertainPersistedIssue": {
+      "id": 4,
+      "number": 4
+    },
+    "realFixtureRevocationAfter201": true,
+    "noCompensation": true,
+    "preservedOriginalIssueAndRefs": true,
+    "idOnlyAudit": [
+      {
+        "event": "issue_forms.submitted",
+        "detail": "2:2:non-atomic"
+      },
+      {
+        "event": "issue_forms.submitted",
+        "detail": "3:3:non-atomic"
+      }
+    ]
+  },
+  "errors": [],
+  "productNativeWrites": [
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-forms-native/issues",
+      "keys": [
+        "body",
+        "title"
+      ],
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-forms-native/issues",
+      "keys": [
+        "body",
+        "title"
+      ],
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-forms-native/issues",
+      "keys": [
+        "body",
+        "title"
+      ],
+      "status": 201
+    }
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "fixtureNativeRevocation": true,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

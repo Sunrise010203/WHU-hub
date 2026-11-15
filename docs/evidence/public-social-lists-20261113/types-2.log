@@ -1,0 +1,4 @@
+scripts/verify-public-social-lists-portal.ts(42,58): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ following: number[]; followers: number[]; }'.
+  No index signature with a parameter of type 'string' was found on type '{ following: number[]; followers: number[]; }'.
+scripts/verify-public-social-lists-portal.ts(62,166): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ following: number[]; followers: number[]; }'.
+  No index signature with a parameter of type 'string' was found on type '{ following: number[]; followers: number[]; }'.

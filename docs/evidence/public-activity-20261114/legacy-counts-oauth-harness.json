@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Public social counts real OAuth: 5 groups"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "PUBLIC_SOCIAL_COUNTS_REAL_OAUTH_API_ONLY"
+}

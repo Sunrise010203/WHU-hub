@@ -1,0 +1,40 @@
+✔ config initial fixed/refreshed token mismatch rejects before native dispatch (271.3813ms)
+✔ config initial fixed/refreshed grant mismatch rejects before native dispatch (20.1443ms)
+✔ config fixed token mutation after observation1 cannot hide behind detached stable refreshed identity (18.0696ms)
+✔ config fixed token mutation after observation2 cannot hide behind detached stable refreshed identity (16.1676ms)
+✔ config fixed token mutation after observation3 cannot hide behind detached stable refreshed identity (18.7436ms)
+✔ config fixed token mutation after observation4 cannot hide behind detached stable refreshed identity (20.1789ms)
+✔ config fixed token mutation after observation5 cannot hide behind detached stable refreshed identity (14.8ms)
+✔ config fixed token mutation after observation6 cannot hide behind detached stable refreshed identity (15.8096ms)
+✔ config final actor identity mutation discards all output (14.3096ms)
+✔ config final grant identity mutation discards all output (17.4196ms)
+✔ config final unsupported identity mutation discards all output (11.4973ms)
+✔ config final refreshed-token identity mutation discards all output (11.2985ms)
+✔ config scope order and detached refreshed identity preserve revision without writes (19.1437ms)
+✔ config flag is strict independently default off depends on templates and enables no writes/forms (328.4002ms)
+✔ read member receives complete ordered effective config after exactly six native GETs; default native config and stable revision (24.6999ms)
+✔ ordered duplicates and explicit HTTP intranet links remain data without fetching or normalization (14.6903ms)
+✔ unsafe or ambiguous links reject entire config without partial output or requests (193.9536ms)
+✔ strict shapes missing fields booleans nulls and unknown response fields never become defaults (102.0545ms)
+✔ invalid native validation is never fallback success and diagnostic source is not disclosed (11.8684ms)
+✔ validation response shape is strict and true with unexpected diagnostic is not accepted (77.5165ms)
+✔ native bytes require valid UTF8 and JSON and non200 is not an empty default (46.3176ms)
+✔ capacity limits reject whole list field or response without truncation (63.6015ms)
+✔ invalid text controls malformed Unicode and empty names fail closed (54.3385ms)
+✔ native observation window1 revocation discards all private config immediately (9.3956ms)
+✔ native observation window2 revocation discards all private config immediately (12.2947ms)
+✔ native observation window3 revocation discards all private config immediately (11.228ms)
+✔ native observation window4 revocation discards all private config immediately (10.3945ms)
+✔ native observation window5 revocation discards all private config immediately (18.8668ms)
+✔ native observation window6 revocation discards all private config immediately (21.3103ms)
+✔ second effective config change or validation failure at any window never returns mixed data (47.3668ms)
+✔ current default branch Issue unit actor repo visibility and archive changes fail closed including final native response (77.2683ms)
+✔ strict HTTP HEAD no-store query body identifier logout and Demo behavior (27.7859ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2159.0728

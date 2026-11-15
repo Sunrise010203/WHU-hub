@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Discussion search filters real OAuth: 5 groups"
+  ],
+  "giteaPort": 4581,
+  "isolated": true,
+  "scope": "SEARCH_FILTERS_REAL_OAUTH_API_ONLY"
+}

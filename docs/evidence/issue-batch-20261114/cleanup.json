@@ -1,0 +1,17 @@
+{
+  "testListenersClosed": true,
+  "remainingTestListeners": [],
+  "remainingBatchChildren": [],
+  "existingServicesStopped": false,
+  "currentBatchInstances": [
+    "1794656387208",
+    "1794656998055",
+    "1794657069720",
+    "1794657173578",
+    "1794657669614",
+    "1794657695200",
+    "1794657746506",
+    "1794657788541"
+  ],
+  "currentBatchGiteaClosed": true
+}

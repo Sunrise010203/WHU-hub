@@ -1,0 +1,73 @@
+import { createHash } from 'node:crypto';
+import type { CodeSearchResult,CodeSearchTarget } from '../shared/code-search';
+import { PortalError,type Identity } from './domain';
+import type { GiteaAdapter } from './gitea';
+import { MetadataContext,type MetadataAccess } from './issue-metadata';
+import { requireManagementGrant } from './management-auth';
+
+const invalid=()=>new PortalError(400,'INVALID_CODE_SEARCH','请提供有效的文本关键词和固定提交检索范围。');
+const bad=()=>new PortalError(502,'INVALID_CODE_SEARCH_RESPONSE','代码服务未返回完整有效的固定提交、目录或文件。');
+const limit=()=>new PortalError(413,'CODE_SEARCH_LIMIT','完整代码检索超过容量限制，不会截断或跳过大文件。');
+const changed=()=>new PortalError(409,'CODE_SEARCH_CHANGED','固定提交目录或项目身份已变化，请重新读取。');
+const session=()=>new PortalError(401,'SESSION_EXPIRED','登录身份或授权已变化，请重新登录。');
+const sha=(v:unknown)=>{if(typeof v!=='string'||!/^[a-f0-9]{40}$/.test(v))throw bad();return v;};
+const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+function actor(i:Identity) {
+  requireManagementGrant(i,'write:user');
+  if(!Number.isSafeInteger(i.user.id)||i.user.id<=0||typeof i.user.login!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(i.user.login)||typeof i.accessToken!=='string'||!i.accessToken)throw session();
+  return hash([i.user.id,i.user.login,i.accessToken,[...i.oauthScopes!].sort()]);
+}
+export function codeSearchQuery(raw:unknown) {
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw invalid();const v=raw as Record<string,unknown>;
+  if(Object.keys(v).some(k=>!['q','targets'].includes(k))||typeof v.q!=='string'||!v.q.trim()||Buffer.byteLength(v.q)>200||Buffer.from(v.q).toString('utf8')!==v.q||/[\x00-\x1f\x7f-\x9f]/.test(v.q)||typeof v.targets!=='string')throw invalid();
+  const targets:CodeSearchTarget[]=[],rows=v.targets.split(',');if(!rows.length||rows.length>5)throw invalid();
+  for(const row of rows){const m=row.match(/^([1-9]\d*):([a-f0-9]{40})$/);if(!m||!Number.isSafeInteger(Number(m[1]))||targets.some(t=>t.repositoryId===Number(m[1])))throw invalid();targets.push({repositoryId:Number(m[1]),commitSha:m[2]});}
+  return {q:v.q,targets};
+}
+type Entry={path:string;sha:string;mode:string;type:'tree'|'blob'|'commit';size?:number};
+function manifest(raw:any,treeSha:string):Entry[] {
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.sha!==treeSha||!Array.isArray(raw.tree))throw bad();
+  if(raw.truncated!==false||!Number.isSafeInteger(raw.total_count)||raw.total_count!==raw.tree.length||raw.tree.length>=1000)throw limit();
+  const result:Entry[]=raw.tree.map((e:any)=>{
+    if(!e||typeof e!=='object'||Array.isArray(e)||!(e.type==='tree'?['040000','40000']:e.type==='blob'?['100644','100755','120000']:e.type==='commit'?['160000']:[]).includes(e.mode))throw bad();
+    if(typeof e.path!=='string'||!e.path||Buffer.byteLength(e.path)>2048||Buffer.from(e.path).toString('utf8')!==e.path||/[\\\x00-\x1f\x7f-\x9f]/.test(e.path)||e.path.startsWith('/')||e.path.split('/').some((p:string)=>!p||p==='.'||p==='..'))throw bad();
+    if(e.size!==undefined&&(!Number.isSafeInteger(e.size)||e.size<0)||e.type==='blob'&&e.size===undefined)throw bad();
+    return {path:e.path,sha:sha(e.sha),mode:e.mode==='40000'?'040000':e.mode,type:e.type,...(e.size===undefined?{}:{size:e.size})};
+  });
+  const paths=new Map(result.map(e=>[e.path,e]));if(paths.size!==result.length)throw bad();
+  for(const e of result){const parts=e.path.split('/');for(let i=1;i<parts.length;i++)if(paths.get(parts.slice(0,i).join('/'))?.type!=='tree')throw bad();}
+  return result.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+}
+function bytes(raw:any,e:Entry):Buffer {
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.sha!==e.sha||raw.encoding!=='base64'||typeof raw.content!=='string'||raw.size!==e.size)throw bad();
+  const value=Buffer.from(raw.content,'base64');if(value.length>65536)throw limit();
+  if(value.length!==e.size||value.toString('base64')!==raw.content||createHash('sha1').update('blob '+value.length+'\0').update(value).digest('hex')!==e.sha)throw bad();return value;
+}
+export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof codeSearchQuery>,current:()=>Promise<Identity>,access:MetadataAccess):Promise<CodeSearchResult> {
+  const initial=await current(),key=actor(initial),contexts:MetadataContext[]=[],repoViews=new Map<number,CodeSearchResult['files'][number]['repository']>();
+  const refresh=async()=>{if(actor(initial)!==key||actor(await current())!==key)throw session();};
+  const authority=async(c:MetadataContext)=>{await refresh();const {identity,repo}=await c.refresh();if(actor(c.identity)!==key||actor(identity)!==key)throw session();if(typeof repo.archived!=='boolean')throw bad();return repo;};
+  for(const target of query.targets){const c=await MetadataContext.open(adapter,target.repositoryId,access,()=>{},false),r=await authority(c);contexts.push(c);repoViews.set(c.id,{id:r.id,owner:r.owner,name:r.name});}
+  const read=async(c:MetadataContext,suffix:string)=>{
+    await authority(c);const r=await adapter.request<Uint8Array>(c.root+suffix,c.identity,{},'bytes');await authority(c);
+    if(r.status!==200||!(r.data instanceof Uint8Array))throw bad();if(r.data.length>1048576)throw limit();const value=Buffer.from(r.data),text=value.toString('utf8');if(!Buffer.from(text).equals(value))throw bad();try{return JSON.parse(text);}catch{throw bad();}
+  };
+  const catalog=async()=>{
+    const result:Array<{c:MetadataContext;commitSha:string;treeSha:string;entries:Entry[]}>=[];
+    for(let i=0;i<contexts.length;i++){const c=contexts[i],commitSha=query.targets[i].commitSha,commit=await read(c,'/git/commits/'+commitSha);if(!commit||commit.sha!==commitSha)throw bad();const treeSha=sha(commit.commit?.tree?.sha),entries=manifest(await read(c,'/git/trees/'+treeSha+'?recursive=true&per_page=1000&page=1'),treeSha);result.push({c,commitSha,treeSha,entries});}
+    return result;
+  };
+  const first=await catalog(),regular=(e:Entry)=>e.type==='blob'&&e.mode!=='120000';
+  const selected=first.flatMap(s=>s.entries.filter(regular).map(e=>({s,e}))),scannedBytes=selected.reduce((n,{e})=>n+e.size!,0);
+  if(selected.length>100||selected.some(({e})=>e.size!>65536)||scannedBytes>1048576)throw limit();
+  const result:CodeSearchResult={targets:query.targets,files:[],scannedFiles:selected.length,textFiles:0,binaryFiles:0,scannedBytes,excluded:{symlinks:first.reduce((n,s)=>n+s.entries.filter(e=>e.mode==='120000').length,0),submodules:first.reduce((n,s)=>n+s.entries.filter(e=>e.type==='commit').length,0)},complete:true,nonAtomic:true};
+  for(const {s,e} of selected){
+    const value=bytes(await read(s.c,'/git/blobs/'+e.sha),e),text=value.toString('utf8');
+    if(!Buffer.from(text).equals(value)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)){result.binaryFiles++;continue;}result.textFiles++;
+    const lines=text.split(/\r\n|\r|\n/);if(/(?:\r\n|\r|\n)$/.test(text))lines.pop();if(!text)lines.length=0;
+    const matches=lines.flatMap((text,i)=>text.includes(query.q)?[{line:i+1,text}]:[]);if(matches.length)result.files.push({repository:repoViews.get(s.c.id)!,commitSha:s.commitSha,blobSha:e.sha,path:e.path,matches});
+    if(Buffer.byteLength(JSON.stringify(result))>262144)throw limit();
+  }
+  const last=await catalog(),digest=(rows:typeof first)=>hash(rows.map(({c,commitSha,treeSha,entries})=>[c.id,commitSha,treeSha,entries]));if(digest(first)!==digest(last))throw changed();
+  for(const c of contexts)await authority(c);await refresh();if(Buffer.byteLength(JSON.stringify(result))>262144)throw limit();return result;
+}

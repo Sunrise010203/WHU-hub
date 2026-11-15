@@ -1,0 +1,9 @@
+[
+  {
+    "file": "oauth-3.log",
+    "originalSha256": "b5e339706318bb5f4481fe7830b5ce78db16d5556afbe3a6fe8fd557069d77a8",
+    "redactedHeaderLines": 4,
+    "originalRetainedLocally": true,
+    "reason": "Playwright timeout included synthetic CSRF/cookie; no product failure or stack lines removed"
+  }
+]

@@ -1,0 +1,25 @@
+PASS search filters OAuth: independent exact four-scope actors use both Issue and PR filters without changing old minimal results
+PASS search filters OAuth: native missing-name broadening and conflicting author precedence cannot silently relax portal filters
+PASS search filters OAuth: real metadata and timestamp changes are observed through fixed current details without caching
+PASS search filters OAuth: archive stays readable, disabled unit rejects stale hits, actual final-window revocation discards complete result
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+409 !== 200
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-search-filters-portal.ts:74:118)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-search-filters-portal.ts:30:81)
+    at async verifySearchFiltersPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-search-filters-portal.ts:73:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:193:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 409,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

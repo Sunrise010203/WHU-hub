@@ -1,0 +1,72 @@
+✔ code search scans current authorized fixed snapshots across repositories and returns real matching lines not filename hits (479.2547ms)
+✔ code search exact literal preserves spaces case regex punctuation BOM blank lines and final-newline numbering (75.041ms)
+✔ code search zero matches still validates every selected fixed file and never performs writes (34.7155ms)
+✔ code search HEAD performs same complete verification but returns no body (24.3621ms)
+✔ code search is independently default disabled and rejects invalid startup flags (26.3943ms)
+✔ code search requires login and rejects extra duplicate mutable or ambiguous inputs before resource reads (24.2846ms)
+✔ code search rejects GET body or transfer metadata and unsupported methods (29.0203ms)
+✔ code search opens all selected repositories before reading any private Git object (27.837ms)
+✔ code search read member can search archived repositories without enabling writes or old search (24.0829ms)
+✔ code search rejects incomplete or malformed fixed manifest commit (15.8025ms)
+✔ code search rejects incomplete or malformed fixed manifest tree-sha (18.4183ms)
+✔ code search rejects incomplete or malformed fixed manifest tree-root (22.7875ms)
+✔ code search rejects incomplete or malformed fixed manifest truncated (14.1083ms)
+✔ code search rejects incomplete or malformed fixed manifest count (19.2274ms)
+✔ code search rejects incomplete or malformed fixed manifest missing-completeness (14.7706ms)
+✔ code search rejects incomplete or malformed fixed manifest size (16.0365ms)
+✔ code search rejects incomplete or malformed fixed manifest path (18.9872ms)
+✔ code search rejects incomplete or malformed fixed manifest duplicate (14.882ms)
+✔ code search rejects incomplete or malformed fixed manifest parent (25.6817ms)
+✔ code search rejects incomplete or malformed fixed manifest parent-file (15.5586ms)
+✔ code search rejects incomplete or malformed fixed manifest mode (17.2641ms)
+✔ code search rejects incomplete or malformed fixed manifest sha (24.1607ms)
+✔ code search rejects corrupt or oversized native blob sha (22.9458ms)
+✔ code search rejects corrupt or oversized native blob size (18.3061ms)
+✔ code search rejects corrupt or oversized native blob encoding (26.1498ms)
+✔ code search rejects corrupt or oversized native blob base64 (20.2668ms)
+✔ code search rejects corrupt or oversized native blob hash (17.5855ms)
+✔ code search rejects corrupt or oversized native blob utf8-json (19.9675ms)
+✔ code search rejects corrupt or oversized native blob oversized-json (18.8502ms)
+✔ code search does not follow symlinks submodules or decode binary and reports explicit coverage (19.963ms)
+✔ code search bounds entire search without partial or truncated results file (15.3977ms)
+✔ code search bounds entire search without partial or truncated results total (22.2482ms)
+✔ code search bounds entire search without partial or truncated results files (23.2523ms)
+✔ code search bounds entire search without partial or truncated results tree (18.5913ms)
+✔ code search bounds entire search without partial or truncated results result (27.6154ms)
+✖ code search discards all matches on actual authority changes during last repository read revoke-first (37.2255ms)
+✔ code search discards all matches on actual authority changes during last repository read revoke-second (19.0998ms)
+✔ code search discards all matches on actual authority changes during last repository read logout (15.9693ms)
+✔ code search discards all matches on actual authority changes during last repository read rename (13.7604ms)
+✔ code search discards all matches on actual authority changes during last repository read actor (24.8244ms)
+✔ code search native failure 302 has no cached fallback retry or partial success (25.9768ms)
+✔ code search native failure 429 has no cached fallback retry or partial success (30.533ms)
+✔ code search native failure 500 has no cached fallback retry or partial success (20.3966ms)
+✔ code search native failure 404 has no cached fallback retry or partial success (34.0144ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 43
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2898.9816
+
+✖ failing tests:
+
+test at server\code-search.test.ts:42:78
+✖ code search discards all matches on actual authority changes during last repository read revoke-first (37.2255ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"ACCOUNT_DISABLED","message":"账号或授权已失效，请重新登录或联系管理员。"}}
+  
+  401 !== 404
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\code-search.test.ts:43:413)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

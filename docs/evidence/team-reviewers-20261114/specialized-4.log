@@ -1,0 +1,72 @@
+✔ reviewer flags are strict, independent and write requires read (1.0515ms)
+✔ queries and mutations strictly bind identities, versions and explicit non-atomic confirmation (0.591ms)
+✔ read snapshot exposes requested individuals only, not review bodies or approval claims (20.5579ms)
+✔ candidate page uses native eligibility, excludes PR author and preserves bounded pagination (2.0894ms)
+✔ add and remove exactly one requested reviewer, with preflight revision and readback (15.4132ms)
+✔ read-only caller is blocked by portal even though native permits making requests (1.8782ms)
+✔ cross-Fork requires both current read grants even for upstream owner (5.2564ms)
+✔ cross-Fork hides unrelated, visibility-mismatched and nonauthor sources (0.6194ms)
+✔ closed, merged, archived and malformed context fail before dispatch (1.7262ms)
+✔ bad/duplicate/team/oversized requested collections are never filtered to a false snapshot (2.3791ms)
+✔ revision is canonical across ordering but stale collection rejects before native write (5.6985ms)
+✔ author, wrong account ID, noncandidate, duplicate add and absent remove fail closed (9.4829ms)
+✔ removal does not require continued eligibility, but login must still bind the original ID (5.0191ms)
+✔ late lost reply and native rejection are unknown, audited and never retried (3.3621ms)
+✔ late revocation and version changes discard success receipts without rollback (5.9695ms)
+✔ HTTP private snapshot, candidate pagination and strict mutation route (356.3359ms)
+✔ HTTP denies anonymous/CSRF/disabled/maintenance writes without native dispatch (75.7314ms)
+✔ logout during PR reading prevents returning private reviewer metadata (19.9059ms)
+✔ incomplete or duplicate candidate pages never authorize an add, even if the target was seen (4.967ms)
+✔ collection changes during account binding prevent native dispatch (1.2743ms)
+✔ native success without matching collection readback is unknown, not a success receipt (1.7488ms)
+✔ stale pinned inputs do not bypass source authorization or dispatch writes (0.3999ms)
+✔ logout after native mutation returns unknown and never resends the request (27.5921ms)
+✔ known full requested collection rejects the next add before dispatch; null team data is not absence proof (9.6448ms)
+✔ a readable source Fork does not need its own PR module enabled for a target review request (4.0887ms)
+✔ reviewer management flags default off strict and write depends on read without enabling old routes (426.7103ms)
+✔ minimal mixed snapshot and complete repository-scoped team and personal candidates expose no free native fields (30.1323ms)
+✔ team add remove and coexisting personal add remove each dispatch exactly one correctly named native field (71.0454ms)
+✔ read-only authorization is sufficient to observe but never to mutate, and org owner is not required (40.8039ms)
+✔ HTTP body query URL identities full SHAs and exact mutation fields fail before dispatch (83.7465ms)
+✔ wrong identities unit archive closed merged personal target and branch changes refuse before writing (133.7201ms)
+✔ malformed duplicate foreign or oversized team and person proofs fail whole snapshot (175.5444ms)
+✔ eligibility uses exact bound team ID name and code/pull units, not org membership or caller-supplied path (112.2943ms)
+✔ stale duplicate add nonexistent remove and candidate changes are refused without native write (51.7621ms)
+✔ team cleanup permits no-longer-bound requests and personal cleanup permits no-longer-candidate accounts (41.226ms)
+✔ all dispatch-after failures are unknown, preserve the actual edit, never retry or compensate (115.305ms)
+✔ strict native UTF8 parsing and late logout invalidate the complete mixed result (40.8231ms)
+✔ a request collection change in the final PR read is not ignored as mere authorization refresh (12.6257ms)
+✖ direct personal Fork needs both current repositories and matching author-parent-visibility versions (13.5924ms)
+✔ strict fixed and independently refreshed actor token and exact supported grant are all bound (77.4608ms)
+✔ audit failure before dispatch writes nothing, completion failure retains one applied team and unknown result (35.0721ms)
+✔ native Owners team limited visibility is valid in the complete repository catalog (13.3319ms)
+✔ direct Fork rejects an organizational source even when its owner identity matches the author (17.0147ms)
+✔ malformed write confirmation or a late PR identity and branch change never reports success (111.9383ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 43
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2839.0151
+
+✖ failing tests:
+
+test at server\reviewer-management.test.ts:88:1
+✖ direct personal Fork needs both current repositories and matching author-parent-visibility versions (13.5924ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\reviewer-management.test.ts:89:49)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

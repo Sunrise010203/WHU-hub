@@ -1,0 +1,53 @@
+✔ membership default off strict flag and dependencies do not change legacy reads (349.3034ms)
+✔ full native membership adds real unassigned Issue PR without fabricating a column or changing old scope (66.6863ms)
+✔ explicit placement selectors and native conditions AND over complete members (93.2349ms)
+✔ complete membership always requires has_issues even when target Project lacks that kind (17.72ms)
+✔ complete membership always requires has_pull_requests even when target Project lacks that kind (14.5998ms)
+✔ no-column Project still returns native membership rather than empty placed view (26.7569ms)
+✔ empty complete member directory is explicit while unrelated rows are not returned (18.4925ms)
+✔ full directory rejects malformed absent even nonmatching native rows (22.681ms)
+✔ full directory rejects malformed duplicate even nonmatching native rows (15.6262ms)
+✔ full directory rejects malformed foreign even nonmatching native rows (16.4628ms)
+✔ full directory rejects malformed kind even nonmatching native rows (20.0763ms)
+✔ full directory rejects malformed rowDuplicate even nonmatching native rows (17.7756ms)
+✔ full directory rejects malformed rowForeign even nonmatching native rows (20.5285ms)
+✔ placed card without corresponding native Project membership rejects whole view (24.3706ms)
+✔ two complete observations detect late membership change (32.5536ms)
+✔ two complete observations detect late metadata change (24.6398ms)
+✔ two complete observations detect late directory change (30.1426ms)
+✔ target alias membership or metadata cannot disagree with full repository list (15.254ms)
+✔ final revoke denies zero matching full members (20.6728ms)
+✔ final logout denies zero matching full members (14.5724ms)
+✔ final issue denies zero matching full members (14.9338ms)
+✔ final pull denies zero matching full members (18.7305ms)
+✔ field values bind true Project members and survive moving between unassigned and placed without leaving Project (94.3355ms)
+✔ saved full membership query persists across restart and refuses flag-off apply without dropping scope (68.7722ms)
+✖ unassigned rows contribute to entire256KiB view budget before a placed-only filter (34.5521ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 24
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2277.4501
+
+✖ failing tests:
+
+test at server\project-membership.test.ts:72:1
+✖ unassigned rows contribute to entire256KiB view budget before a placed-only filter (34.5521ms)
+  AssertionError [ERR_ASSERTION]: {"project":{"id":4,"title":"Planning","description":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  
+  200 !== 413
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-membership.test.ts:74:125)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 413,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,17 @@
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:71
+      if ([400, 422].includes(response.status)) throw new PortalError(422, 'UPSTREAM_VALIDATION', '代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。');
+                                                      ^
+
+PortalError: 代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。
+    at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:71:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-search-filters-gate.ts:14:105)
+    at async prepareSearchFiltersFixture (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-search-filters-gate.ts:19:17)
+    at async verifySearchFiltersGate (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-search-filters-gate.ts:32:15)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:192:17) {
+  status: 422,
+  code: 'UPSTREAM_VALIDATION',
+  upstreamStatus: undefined
+}
+
+Node.js v26.10.0

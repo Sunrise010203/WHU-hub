@@ -1,0 +1,36 @@
+PASS Project iterations OAuth: real four-scope read member sees stable calendar IDs and Issue PR assignments while only current writer changes them
+PASS Project iterations OAuth: complete native member oracle and independent UTC interval oracle verify exclusive end date queries mixed logic chronological sort and118 fixed GETs
+PASS Project iterations OAuth: reschedule rename and archive preserve assignment IDs while overlap deletion and archived new assignment fail without revision change
+PASS Project iterations OAuth: shared saved date query is live after actual calendar reschedule and assignments clear while schema cell revision prevents lost updates
+PASS Project iterations OAuth: native membership removal makes iteration assignment dormant and another Project never shares the same Issue value
+PASS Project iterations OAuth: calendar revision and actual native relationship mutations during directory200 discard complete zero-match results
+PASS Project iterations OAuth: final both-unit guard and actual postcommit writer revoke retain committed iteration assignment with uncertain409
+PASS Project iterations OAuth: HEAD CSRF logout and disabled iteration flag keep schema saved definitions readable but view cells apply fail closed
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
++ ]
+- []
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-iterations-portal.ts:73:583)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-iterations-portal.ts:22:66)
+    at async verifyProjectIterationsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-project-iterations-portal.ts:72:3)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:247:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

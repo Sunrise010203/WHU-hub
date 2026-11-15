@@ -1,0 +1,92 @@
+{
+  "baseline": "d11f367",
+  "testedSourceCommit": "bbcbb7c2949948aae7dfd037a17f35b0d2092487",
+  "branch": "codex/b-issue-form-presentation-20261114",
+  "date": "2026-11-14",
+  "sourceFiles": 639,
+  "sourceUnchanged": true,
+  "historyFiles": 2014,
+  "historyUnchanged": true,
+  "newTests": 14,
+  "redTestsFailed": 12,
+  "redAlreadyPassed": 2,
+  "specialized": 104,
+  "service": 1363,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "runs": [
+    {
+      "name": "native-first",
+      "instance": "1794649794415",
+      "report": "issue-form-presentation-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "native-ui",
+      "instance": "1794649910865",
+      "report": "issue-form-presentation-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-first",
+      "instance": "1794650365881",
+      "report": "issue-form-presentation-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "native-frozen",
+      "instance": "1794650532733",
+      "report": "issue-form-presentation-native",
+      "groups": 3,
+      "completed": true
+    },
+    {
+      "name": "oauth-frozen",
+      "instance": "1794650585293",
+      "report": "issue-form-presentation-portal",
+      "groups": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-forms",
+      "instance": "1794650646985",
+      "report": "issue-forms-portal",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-submit",
+      "instance": "1794650690590",
+      "report": "issue-form-submit-portal",
+      "groups": 5,
+      "completed": true
+    },
+    {
+      "name": "legacy-metadata",
+      "instance": "1794650739985",
+      "report": "template-metadata-portal",
+      "groups": 7,
+      "completed": true
+    }
+  ],
+  "nativeFirstUiWasPlainForm": true,
+  "nativeCorrectedUiVerified": true,
+  "nativeInvalidDefaultsDiscardedAsNull": true,
+  "newFrozenOAuthWrites": 4,
+  "newFrozenOAuthSuccesses": 2,
+  "newFrozenOAuthUncertain": 2,
+  "mobileScreenshotScope": "existing loading shell reachability only, not settled repository or new form UI acceptance",
+  "newCapabilities": 1,
+  "capabilityCount": 61,
+  "newScopes": false,
+  "newUi": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false
+}

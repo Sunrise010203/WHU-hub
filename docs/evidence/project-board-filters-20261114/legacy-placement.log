@@ -1,0 +1,5 @@
+PASS Project card placement OAuth: exact four-scope actor-bound management lets nonadmin write attach Issue without removing its control Project membership
+PASS Project card placement OAuth: closed Issue and PR alias moves preserve source non-target cards other Project column binding content config and refs
+PASS Project card placement OAuth: no-op intent stale foreign column closed archive disabled discussion units downgrade and actual revocation deny product writes
+PASS Project card placement OAuth: strict HTTP CSRF empty HEAD existing375px workspace and logout work without new card UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794646962004\report.json

@@ -1,0 +1,12 @@
+[
+  {
+    "instance": "phase2-isolated-1794566168158",
+    "log": "oauth-first.log",
+    "completed": true
+  },
+  {
+    "instance": "phase2-isolated-1794566553256",
+    "log": "oauth-final.log",
+    "completed": true
+  }
+]
