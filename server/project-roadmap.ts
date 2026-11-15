@@ -1,7 +1,7 @@
 import type { ProjectRoadmap, ProjectRoadmapOptions } from '../shared/project-roadmap';
 import type { ProjectView } from '../shared/project-view';
 import { missing, PortalError } from './domain';
-import { projectFieldDate, projectFieldId } from './project-custom-fields';
+import { projectAssignedPeriod, projectFieldDate, projectFieldId } from './project-custom-fields';
 
 const day = 86400000;
 export const roadmapInvalid = () => new PortalError(400, 'INVALID_PROJECT_ROADMAP', '路线图需要明确有效的日期窗口、刻度和日期字段或迭代字段。');
@@ -19,7 +19,7 @@ export function projectRoadmapOptions(raw: Record<string, unknown>): { options: 
 }
 export function projectRoadmap(view: ProjectView, options: ProjectRoadmapOptions): ProjectRoadmap {
   const { source, windowStart, windowEnd, scale } = options, fields = view.customFields!.fields;
-  const field = (id: string, type: string) => { const f = fields.find(f => f.id === id); if (!f || f.archived) throw missing(); if (f.type !== type) throw roadmapInvalid(); return f; };
+  const field = (id: string, type: string) => { const f = fields.find(f => f.id === id); if (!f || f.archived) throw missing(); if (f.type !== type && !(type === 'iteration' && f.type === 'recurring_iteration')) throw roadmapInvalid(); return f; };
   const iteration = 'iterationFieldId' in source ? field(source.iterationFieldId, 'iteration') : undefined;
   if ('startFieldId' in source) { field(source.startFieldId, 'date'); field(source.endFieldId, 'date'); }
   const timeline: ProjectRoadmap['timeline'] = { ...options, buckets: [], bars: [], unscheduled: [], outsideWindow: [] };
@@ -31,7 +31,7 @@ export function projectRoadmap(view: ProjectView, options: ProjectRoadmapOptions
     next = Math.min(next, end); timeline.buckets.push({ startDate: iso(cursor), endDate: iso(next), offsetDays: (cursor - start) / day, durationDays: (next - cursor) / day }); cursor = next;
   }
   for (const card of view.cards) {
-    const values = card.customValues!, period = iteration?.iterations!.find(p => p.id === values[iteration.id]);
+    const values = card.customValues!, period = iteration ? projectAssignedPeriod(iteration, values[iteration.id]) : undefined;
     const a = 'startFieldId' in source ? values[source.startFieldId] as string | undefined : period?.startDate, b = 'endFieldId' in source ? values[source.endFieldId] as string | undefined : period?.endDate;
     if (a === undefined || b === undefined) {
       timeline.unscheduled.push({ cardId: card.id, reason: iteration ? 'missing_iteration' : a === undefined && b === undefined ? 'missing_dates' : a === undefined ? 'missing_start' : 'missing_end' }); continue;

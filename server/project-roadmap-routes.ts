@@ -15,7 +15,7 @@ export function projectRoadmapRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (!(adapter instanceof GiteaAdapter) || !options.customView) throw new PortalError(422, 'UNSUPPORTED_PROJECT', '演示环境不模拟Projects路线图。');
     if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw roadmapInvalid();
     const { options: timeline, native } = projectRoadmapOptions(r.query as Record<string, unknown>), env = options.env;
-    const filters = projectCustomViewQuery(native, env.WEB_PROJECTS_COMBINED_FILTERS_ENABLED === 'true', true, env.WEB_PROJECTS_MULTI_SELECT_ENABLED === 'true', env.WEB_PROJECTS_ITERATIONS_ENABLED === 'true');
+    const filters = projectCustomViewQuery(native, env.WEB_PROJECTS_COMBINED_FILTERS_ENABLED === 'true', true, env.WEB_PROJECTS_MULTI_SELECT_ENABLED === 'true', (env.WEB_PROJECTS_ITERATIONS_ENABLED === 'true' || env.WEB_PROJECTS_RECURRING_ENABLED === 'true'));
     const p = r.params as { id: string; projectId: string }, id = metadataId(p.id), projectId = metadataId(p.projectId), c = await MetadataContext.open(adapter, id, repo => options.access(r, repo), () => {}, false);
     const view = await options.customView(c, projectId, filters, full => { projectRoadmap(full, timeline); });
     return projectRoadmap(view, timeline);

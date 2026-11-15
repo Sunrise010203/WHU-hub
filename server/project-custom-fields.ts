@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectFieldOption, ProjectFieldValue, ProjectIteration } from '../shared/project-custom-fields';
+import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectFieldOption, ProjectFieldValue, ProjectIteration, ProjectRecurrence, ProjectRecurringPeriod } from '../shared/project-custom-fields';
 import { missing, PortalError } from './domain';
 import { metadataInput } from './issue-metadata';
 
@@ -11,6 +11,8 @@ export const projectMultiSelectDisabled = () => new PortalError(503, 'PROJECT_MU
 export function projectMultiSelectGuard(state: ProjectCustomState, enabled: boolean) { if (!enabled && state.fields.some(f => f.type === 'multi_select' && !f.archived)) throw projectMultiSelectDisabled(); }
 export const projectIterationsDisabled = () => new PortalError(503, 'PROJECT_ITERATIONS_DISABLED', '当前环境未开放Projects迭代日程，不会忽略已有迭代字段或查询。');
 export function projectIterationsGuard(state: ProjectCustomState, enabled: boolean) { if (!enabled && state.fields.some(f => f.type === 'iteration' && !f.archived)) throw projectIterationsDisabled(); }
+export const projectRecurringDisabled = () => new PortalError(503, 'PROJECT_RECURRING_DISABLED', '当前环境未开放Projects自动循环迭代，不会忽略已有循环字段或查询。');
+export function projectRecurringGuard(state: ProjectCustomState, enabled: boolean) { if (!enabled && state.fields.some(f => f.type === 'recurring_iteration' && !f.archived)) throw projectRecurringDisabled(); }
 export function projectFieldId(raw: unknown): string { if (typeof raw !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(raw)) throw projectFieldInvalid(); return raw; }
 export function projectFieldRevision(raw: unknown): number { if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw >= Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw; }
 export function projectFieldText(raw: unknown, max = 160): string {
@@ -22,6 +24,22 @@ export function projectFieldSelection(raw: unknown, allowEmpty = false): string[
 }
 export function projectFieldDate(raw: unknown): string {
   if (typeof raw !== 'string' || !/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(raw) || !Number.isFinite(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) throw projectFieldInvalid(); return raw;
+}
+const iterationDay = 86400000, lastIterationEnd = Date.parse('9999-12-31');
+export function projectRecurrenceInput(raw: unknown): ProjectRecurrence {
+  const v = metadataInput(raw, ['startDate', 'durationDays', 'gapDays']), startDate = projectFieldDate(v.startDate);
+  if (typeof v.durationDays !== 'number' || !Number.isInteger(v.durationDays) || v.durationDays < 1 || v.durationDays > 366 || typeof v.gapDays !== 'number' || !Number.isInteger(v.gapDays) || v.gapDays < 0 || v.gapDays > 366 || Date.parse(startDate) + v.durationDays * iterationDay > lastIterationEnd) throw projectFieldInvalid();
+  return { startDate, durationDays: v.durationDays, gapDays: v.gapDays };
+}
+export function projectRecurringPeriod(field: ProjectCustomField, raw: unknown): ProjectRecurringPeriod {
+  const r = field.recurrence!, anchor = Date.parse(r.startDate), step = (r.durationDays + r.gapDays) * iterationDay;
+  if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw > Math.floor((lastIterationEnd - anchor - r.durationDays * iterationDay) / step)) throw projectFieldInvalid();
+  const index = raw === 0 ? 0 : raw, start = anchor + index * step;
+  return { id: field.id + ':' + index, index, name: field.name + ' #' + (index + 1), startDate: new Date(start).toISOString().slice(0, 10), endDate: new Date(start + r.durationDays * iterationDay).toISOString().slice(0, 10), archived: false };
+}
+export function projectAssignedPeriod(field: ProjectCustomField, value: ProjectFieldValue | undefined): ProjectIteration | ProjectRecurringPeriod | undefined {
+  if (value === undefined) return undefined;
+  return field.type === 'recurring_iteration' ? projectRecurringPeriod(field, value) : field.iterations!.find(p => p.id === value);
 }
 function iterationInput(raw: unknown, create: boolean) {
   if (!Array.isArray(raw) || !raw.length || raw.length > 20) throw projectFieldInvalid();
@@ -42,13 +60,14 @@ export function projectFieldValue(field: ProjectCustomField, raw: unknown, assig
   if (field.type === 'text') return projectFieldText(raw, 1024);
   if (field.type === 'number') { if (typeof raw !== 'number' || !Number.isFinite(raw) || Math.abs(raw) > Number.MAX_SAFE_INTEGER) throw projectFieldInvalid(); return raw === 0 ? 0 : raw; }
   if (field.type === 'date') return projectFieldDate(raw);
+  if (field.type === 'recurring_iteration') return projectRecurringPeriod(field, raw).index;
   if (field.type === 'iteration') { const id = projectFieldId(raw), period = field.iterations!.find(p => p.id === id); if (!period || assignment && period.archived) throw projectFieldInvalid(); return id; }
   const ids = field.type === 'multi_select' ? projectFieldSelection(raw) : [projectFieldId(raw)];
   for (const id of ids) { const option = field.options!.find(o => o.id === id); if (!option || assignment && option.archived) throw projectFieldInvalid(); }
   return field.type === 'multi_select' ? ids : ids[0];
 }
 export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'archive' | 'restore' | 'values') {
-  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations'] : action === 'update' ? ['revision', 'name', 'options', 'iterations'] : action === 'values' ? ['revision', 'values'] : ['revision'];
+  const keys = action === 'create' ? ['revision', 'name', 'type', 'options', 'iterations', 'recurrence'] : action === 'update' ? ['revision', 'name', 'options', 'iterations'] : action === 'values' ? ['revision', 'values'] : ['revision'];
   const body = metadataInput(raw, keys), revision = projectFieldRevision(body.revision);
   if (action === 'archive' || action === 'restore') return { revision };
   if (action === 'values') {
@@ -58,7 +77,7 @@ export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'ar
     return { revision, values };
   }
   const name = projectFieldText(body.name);
-  if (action === 'create' && !['text', 'number', 'date', 'single_select', 'multi_select', 'iteration'].includes(body.type as string)) throw projectFieldInvalid();
+  if (action === 'create' && !['text', 'number', 'date', 'single_select', 'multi_select', 'iteration', 'recurring_iteration'].includes(body.type as string)) throw projectFieldInvalid();
   if (body.options !== undefined) {
     if (!Array.isArray(body.options) || !body.options.length || body.options.length > 20) throw projectFieldInvalid();
     if (action === 'create') body.options = body.options.map(o => projectFieldText(o));
@@ -67,6 +86,8 @@ export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'ar
   if (action === 'create' && (body.type === 'single_select' || body.type === 'multi_select') !== (body.options !== undefined)) throw projectFieldInvalid();
   if (body.iterations !== undefined) body.iterations = iterationInput(body.iterations, action === 'create');
   if (action === 'create' && (body.type === 'iteration') !== (body.iterations !== undefined)) throw projectFieldInvalid();
+  if (action === 'create' && (body.type === 'recurring_iteration') !== (body.recurrence !== undefined)) throw projectFieldInvalid();
+  if (body.recurrence !== undefined) body.recurrence = projectRecurrenceInput(body.recurrence);
   return { ...body, revision, name };
 }
 type Scope = { key: string; projectId: number };
@@ -105,8 +126,10 @@ export class ProjectCustomFields {
         const field: ProjectCustomField = { id: randomUUID(), name: input.name, type: input.type, archived: false };
         if (field.type === 'single_select' || field.type === 'multi_select') field.options = input.options.map((name: string) => ({ id: randomUUID(), name, archived: false }));
         if (field.type === 'iteration') { field.iterations = input.iterations.map((p: any) => ({ id: randomUUID(), name: p.name, startDate: p.startDate, endDate: p.endDate, archived: false })); validateIterations(field.iterations!); }
+        if (field.type === 'recurring_iteration') field.recurrence = projectRecurrenceInput(input.recurrence);
         this.uniqueOptions(field.options); state.fields.push(field); return;
       }
+      if (input.recurrence !== undefined) throw projectFieldInvalid();
       if (input.options !== undefined) {
         if (old!.type !== 'single_select' && old!.type !== 'multi_select') throw projectFieldInvalid(); const options: ProjectFieldOption[] = input.options.map((o: any) => ({ id: o.id === null ? randomUUID() : o.id, name: o.name, archived: o.archived }));
         if (old!.options!.some(o => !options.some(n => n.id === o.id)) || options.some((o, i) => input.options[i].id !== null && !old!.options!.some(p => p.id === o.id))) throw projectFieldInvalid();
