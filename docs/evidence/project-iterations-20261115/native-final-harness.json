@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project custom fields native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_CUSTOM_FIELDS_NATIVE_ONLY"
+}

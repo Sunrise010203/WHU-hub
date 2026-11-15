@@ -187,3 +187,7 @@
 /docs/evidence/project-multi-select-20261115/** -text whitespace=cr-at-eol
 /docs/evidence/project-multi-select-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/project-multi-select-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-iterations-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-iterations-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-iterations-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol

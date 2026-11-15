@@ -1,0 +1,53 @@
+{
+  "initialRouteRed": {
+    "tests": 34,
+    "passed": 12,
+    "failed": 22,
+    "reason": "Iteration type/date operators/flag not implemented; 12 invalid-input rejection checks already passed and are not falsely reported red."
+  },
+  "firstImplementation": {
+    "tests": 34,
+    "passed": 33,
+    "failed": 1,
+    "reason": "has_any wrong-field test expected 400 but multi flag was disabled, so existing multi syntax gate correctly returned 503.",
+    "fix": "Enable multi only for this cross-type rejection case; no product gate relaxation."
+  },
+  "secondExpanded": {
+    "tests": 43,
+    "passed": 41,
+    "failed": 2,
+    "reason": "Two new fixture errors: referenced schema fields on a cell-result shape; used 5500-byte titles above existing native card 1024-byte cap.",
+    "fix": "Read current schema explicitly and construct 100 valid 1024-byte-title cards to test combined schema/value projection overflow, not native per-title overflow."
+  },
+  "third": {
+    "tests": 43,
+    "passed": 43
+  },
+  "review": {
+    "tests": 44,
+    "passed": 44,
+    "added": "Strict date-query whitespace rejection; all five old types reject date-window coercion, 20 periods/CAS/budget/option lifecycle/complete member branch covered."
+  },
+  "preFreezeAllProjects": {
+    "tests": 602,
+    "passed": 602
+  },
+  "types": "All iteration-batch type checks passed; no borrowed previous-batch type failures.",
+  "realOAuthFirst": {
+    "instance": "1794713996041",
+    "completed": true,
+    "groups": 9,
+    "scope": "Before source freeze. Frozen acceptance strengthens postcommit proof by clearing assignment first, then actual writer assignment plus revoke; first run's unchanged assignment/revision proof does not replace it."
+  },
+  "nativeBaseline": "Existing custom-field native-only three-group gate; not a new native iteration product or native field persistence.",
+  "nativeUnassignedFixtureCreated": false,
+  "unassignedBranchVerification": "UNIT_FIXTURE_ONLY; no claimed native orphan-state or new placement-write acceptance.",
+  "fixtureNativeMutation": "Independent native member remove/reattach changes card order; Git refs preserved; new product native requests GET only.",
+  "frozenOAuthInterrupted": {
+    "instance": "1794714372019",
+    "completed": false,
+    "groupsPassed": 8,
+    "error": "Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css",
+    "context": "Existing browser test runner invoked vite build against the same dist while OAuth browser was active. The named CSS appears in the prior build log and exists again after the browser build; transient rebuild contention is consistent with this failure. No assertion relaxed or product source changed. Retry all nine groups after browser build completion on isolated 4581/4481 ports with no concurrent dist rebuild; preserve original failed log and report."
+  }
+}

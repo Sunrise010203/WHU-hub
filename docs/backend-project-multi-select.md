@@ -1,5 +1,7 @@
 # Projects多选字段、集合查询和实时保存视图
 
+> 2026-11-15后续：[迭代日程与卡片归属](backend-project-iterations.md)独立默认关闭交付，见[回执](evidence/2026-11-15-project-iterations.md)。iteration为独立日程结构及稳定UUID归属，不是单选换名；明确UTC日期谓词进入custom/mixed及保存定义，改期实时影响结果。关闭flag定义可读但活动迭代使view/cell/apply503；SQL CAS/预算与旧类型不变。下方“迭代尚缺”是原时点记录，自动循环/燃尽/路线图、必填/默认/公式和新UI仍未完成。
+
 F09真正多选字段后端闭环，非完整字段系统/Projects/新UI/全B。[计划](plans/2026-11-15-project-multi-select.md)、[交付回执](evidence/2026-11-15-project-multi-select.md)。学校SSO排除，仅本地提交，不push/合main/部署/启用。原生自定义字段不存在的既有门禁仍适用，不重复计作新原生产品。
 
 ## 数据权威与开关

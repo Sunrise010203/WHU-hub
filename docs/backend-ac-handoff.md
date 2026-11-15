@@ -1,5 +1,13 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-15 迭代日程（待非作者签收）
+
+- **A：** [契约](backend-project-iterations.md)；真实日历及卡片归属控件未实现，需说明UTC结束日排除、固定日期查询、历史归档和改期影响保存结果，处理409未知/503，安全纯文本展示。
+- **C：** WEB_PROJECTS_ITERATIONS_ENABLED默认false依赖fields，无新库/scope/原生写；关闭不删数据、不等于旧二进制降级兼容。沿字段库私有路径及与Gitea/saved views同恢复点停门户备份DB/WAL；20期/1..366天、256KiB投影、118实测/752最坏固定GET另授权，无整体deadline/容量签收。
+- **B：** [回执](evidence/2026-11-15-project-iterations.md)；手动日程/真实归属/实时查询已限定交付，自动循环/自动分配/燃尽/路线图及其它F域继续，不代签新UI/非作者/生产。
+
+> 2026-11-15最新：[Projects迭代日程和真实卡片归属](backend-project-iterations.md)新增1限定能力，累计73子项（不是73完整包、完整F09或全B）。独立默认关闭、沿字段SQLite/原四scope；稳定UUID日程、UTC左闭右开日期、活动期不重叠、归档历史保留，归属/日期窗口/时间排序与保存查询实时联通。44新专项、2006服务/602 Projects与列专项、类型构建、冻结真实OAuth9及旧multi9/membership7/fields9/mixed7/saved7和工作台4通过，[回执](evidence/2026-11-15-project-iterations.md)保留初始失败和fixture修正。710源码/2714历史证据逐字保全，无新库/scope/UI或产品原生写；关闭flag定义可读，活动迭代使view/cell/apply503。完整22成员仍118固定GET另授权，无整体deadline/生产容量签收；SQL CAS不是原生/权限/审计分布式事务，写后409未知不重试。自动循环/批量生成/自动归属/燃尽/路线图/自动化、必填/默认/公式、真实无列状态与放置写、删除/排序NO_GO/批量/跨仓和其它F域仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；A/C非作者与生产未签收，下方保留历史时点。
+
 > 2026-11-15最新：[Projects多选字段与实时集合查询](backend-project-multi-select.md)新增1限定能力，累计72子项（不是72完整包或全B）。独立默认关闭依赖custom fields，稳定UUID选项/1..20唯一UUID集合、[]或null清空，归档保留历史值而新赋值拒归档项；eq精确集合/has_any/has_all/empty进入custom及mixed同一有界树，当前选项数字rank向量排序，旧条件AND/排序优先级不变。完整成员/字段CAS/候选预算与保存查询实时联通；关闭flag schema/存量定义可读，活动多选使view/cell/apply明确503不丢字段。37新专项、1962服务/558 Projects与列专项、类型构建、冻结真实OAuth9、旧membership7/fields9/mixed7/saved7及工作台4通过，[回执](evidence/2026-11-15-project-multi-select.md)保留27全红和两处初始类型报错。708源码/2662历史证据逐字保全；无新库/scope/UI或产品原生写，完整22成员仍118固定GET另授权，无整体deadline/生产容量签收。必填/默认值/公式/迭代/路线图/自动化、真实无列状态验收及放置写、删除/排序NO_GO/批量/跨仓及其它F域/非作者/生产仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；下方保留历史时点。
 
 ## 2026-11-15 多选字段（待非作者签收）

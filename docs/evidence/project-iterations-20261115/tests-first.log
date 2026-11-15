@@ -1,0 +1,62 @@
+✔ iteration flag is strict independently omitted by default and requires fields (279.4058ms)
+✔ iteration schema has stable distinct IDs and real dates, card values are not milestones or select labels (50.9282ms)
+✔ invalid iteration schedule empty never commits schema (18.2615ms)
+✔ invalid iteration schedule overlap never commits schema (15.6468ms)
+✔ invalid iteration schedule reverse never commits schema (18.5182ms)
+✔ invalid iteration schedule zero never commits schema (14.1425ms)
+✔ invalid iteration schedule too-long never commits schema (20.4483ms)
+✔ invalid iteration schedule invalid-leap never commits schema (13.3806ms)
+✔ invalid iteration schedule timestamp never commits schema (16.605ms)
+✔ invalid iteration schedule year-zero never commits schema (12.4877ms)
+✔ invalid iteration schedule same-name never commits schema (15.7656ms)
+✔ invalid iteration schedule create-id never commits schema (11.8563ms)
+✔ invalid iteration schedule create-archived never commits schema (16.0683ms)
+✔ invalid iteration schedule over20 never commits schema (12.0924ms)
+✔ one-day and 366-day ranges and exact adjacency are accepted, leap dates remain exact (14.8397ms)
+✔ date predicates use inclusive start exclusive end and whole schema validation with nested mixed logic (68.8895ms)
+✔ iteration predicate active_on rejects wrong type even in true OR branch and zero query (22.6981ms)
+✔ iteration predicate active_on rejects wrong type even in true OR branch and zero query (11.8232ms)
+✔ iteration predicate starts_before rejects wrong type even in true OR branch and zero query (18.1578ms)
+✔ iteration predicate gt rejects wrong type even in true OR branch and zero query (19.3894ms)
+✔ iteration predicate contains rejects wrong type even in true OR branch and zero query (22.6394ms)
+✔ iteration predicate eq rejects wrong type even in true OR branch and zero query (15.5201ms)
+✖ iteration predicate has_any rejects wrong type even in true OR branch and zero query (16.0038ms)
+✔ iteration sort is chronological not name input-order UUID or lexicographic array coercion (55.8742ms)
+✔ reschedule rename and list reorder change time queries without changing assignment or deleting period IDs (38.1773ms)
+✔ archived period retains history and time predicates, does not occupy active interval and restore detects overlap (48.2207ms)
+✔ period IDs and schema cannot cross fields or accept scalar options arrays or extra keys (31.2311ms)
+✔ field archive restore and null clearing preserve historical periods (41.7106ms)
+✔ real membership including unplaced unit fixture binds iteration values and leaving makes dormant (54.5202ms)
+✔ SQL schema and assignment CAS share revision and invalid schedule never partially persists (25.94ms)
+✔ saved date windows are live after reschedule and restart, flag off keeps definitions but refuses field interpretation (111.1763ms)
+✔ iteration assignment postcommit revoke returns unknown without values (15.8519ms)
+✔ iteration assignment postcommit unit returns unknown without values (18.8329ms)
+✔ iteration assignment postcommit logout returns unknown without values (15.5132ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 33
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2056.0581
+
+✖ failing tests:
+
+test at server\project-iterations.test.ts:43:216
+✖ iteration predicate has_any rejects wrong type even in true OR branch and zero query (16.0038ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"PROJECT_MULTI_SELECT_DISABLED","message":"当前环境未开放Projects多选字段，不会忽略已有多选数据或查询。"}}
+  
+  503 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-iterations.test.ts:44:224)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
