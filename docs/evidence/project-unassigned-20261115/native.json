@@ -1,0 +1,1986 @@
+{
+  "completed": true,
+  "checks": [
+    "no-template membership and legal zero-column routes observed without SQL business seeding",
+    "temporary column and remaining columns removed only in new fixture; actual membership content and control placement independently checked",
+    "actual read revocation denies candidate alias; exploration reports real unassigned result rather than treating empty columns as absent membership"
+  ],
+  "observations": {
+    "schema": {
+      "/orgs/{org}/projects/{id}/columns": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "organization"
+          ],
+          "summary": "List a project's columns",
+          "operationId": "orgListProjectColumns",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumnList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "post": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "organization"
+          ],
+          "summary": "Create a column in a project",
+          "operationId": "orgCreateProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/CreateProjectColumnOption"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/move": {
+        "post": {
+          "description": "Reorders every column of the project at once. The body lists all column IDs in their new order.",
+          "consumes": [
+            "application/json"
+          ],
+          "tags": [
+            "organization"
+          ],
+          "summary": "Reorder a project's columns",
+          "operationId": "orgMoveProjectColumns",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/MoveProjectColumnsOption"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "organization"
+          ],
+          "summary": "Get a project column",
+          "operationId": "orgGetProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "delete": {
+          "description": "The default column cannot be deleted while it is still the column new issues land in.",
+          "tags": [
+            "organization"
+          ],
+          "summary": "Delete a project column",
+          "operationId": "orgDeleteProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        },
+        "patch": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "organization"
+          ],
+          "summary": "Edit a project column",
+          "operationId": "orgEditProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/EditProjectColumnOption"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}/default": {
+        "post": {
+          "description": "The default column is where newly assigned issues land.",
+          "tags": [
+            "organization"
+          ],
+          "summary": "Set a project's default column",
+          "operationId": "orgSetDefaultProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}/issues": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "organization"
+          ],
+          "summary": "List the issues in a project column",
+          "operationId": "orgListProjectColumnIssues",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/IssueList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/orgs/{org}/projects/{id}/columns/{column_id}/issues/{issue_id}": {
+        "post": {
+          "description": "Assigns the issue to the project if it is not a member yet, then places it in the column.",
+          "tags": [
+            "organization"
+          ],
+          "summary": "Add an issue to a project column",
+          "operationId": "orgAddIssueToProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "organization"
+          ],
+          "summary": "Remove an issue from a project column",
+          "operationId": "orgRemoveIssueFromProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/orgs/{org}/projects/{id}/issues/{issue_id}/move": {
+        "post": {
+          "consumes": [
+            "application/json"
+          ],
+          "tags": [
+            "organization"
+          ],
+          "summary": "Move an issue between a project's columns",
+          "operationId": "orgMoveProjectIssue",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "name of the organization",
+              "name": "org",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/MoveProjectIssueOption"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "List a project's columns",
+          "operationId": "repoListProjectColumns",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumnList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "post": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "Create a column in a project",
+          "operationId": "repoCreateProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/CreateProjectColumnOption"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/move": {
+        "post": {
+          "description": "Reorders every column of the project at once. The body lists all column IDs in their new order.",
+          "consumes": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "Reorder a project's columns",
+          "operationId": "repoMoveProjectColumns",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/MoveProjectColumnsOption"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "Get a project column",
+          "operationId": "repoGetProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "delete": {
+          "description": "The default column cannot be deleted while it is still the column new issues land in.",
+          "tags": [
+            "repository"
+          ],
+          "summary": "Delete a project column",
+          "operationId": "repoDeleteProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        },
+        "patch": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "Edit a project column",
+          "operationId": "repoEditProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/EditProjectColumnOption"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}/default": {
+        "post": {
+          "description": "The default column is where newly assigned issues land.",
+          "tags": [
+            "repository"
+          ],
+          "summary": "Set a project's default column",
+          "operationId": "repoSetDefaultProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}/issues": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "List the issues in a project column",
+          "operationId": "repoListProjectColumnIssues",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/IssueList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/columns/{column_id}/issues/{issue_id}": {
+        "post": {
+          "description": "Assigns the issue to the project if it is not a member yet, then places it in the column.",
+          "tags": [
+            "repository"
+          ],
+          "summary": "Add an issue to a project column",
+          "operationId": "repoAddIssueToProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "repository"
+          ],
+          "summary": "Remove an issue from a project column",
+          "operationId": "repoRemoveIssueFromProjectColumn",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/repos/{owner}/{repo}/projects/{id}/issues/{issue_id}/move": {
+        "post": {
+          "consumes": [
+            "application/json"
+          ],
+          "tags": [
+            "repository"
+          ],
+          "summary": "Move an issue between a project's columns",
+          "operationId": "repoMoveProjectIssue",
+          "parameters": [
+            {
+              "type": "string",
+              "description": "owner of the repo",
+              "name": "owner",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "string",
+              "description": "name of the repo",
+              "name": "repo",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/MoveProjectIssueOption"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/user/projects/{id}/columns": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "user"
+          ],
+          "summary": "List a project's columns",
+          "operationId": "userCurrentListProjectColumns",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumnList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "post": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "user"
+          ],
+          "summary": "Create a column in a project",
+          "operationId": "userCurrentCreateProjectColumn",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/CreateProjectColumnOption"
+              }
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        }
+      },
+      "/user/projects/{id}/columns/move": {
+        "post": {
+          "description": "Reorders every column of the project at once. The body lists all column IDs in their new order.",
+          "consumes": [
+            "application/json"
+          ],
+          "tags": [
+            "user"
+          ],
+          "summary": "Reorder a project's columns",
+          "operationId": "userCurrentMoveProjectColumns",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/MoveProjectColumnsOption"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "user"
+          ],
+          "summary": "Get a project column",
+          "operationId": "userCurrentGetProjectColumn",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        },
+        "delete": {
+          "description": "The default column cannot be deleted while it is still the column new issues land in.",
+          "tags": [
+            "user"
+          ],
+          "summary": "Delete a project column",
+          "operationId": "userCurrentDeleteProjectColumn",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        },
+        "patch": {
+          "consumes": [
+            "application/json"
+          ],
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "user"
+          ],
+          "summary": "Edit a project column",
+          "operationId": "userCurrentEditProjectColumn",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/EditProjectColumnOption"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/ProjectColumn"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            }
+          }
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}/default": {
+        "post": {
+          "description": "The default column is where newly assigned issues land.",
+          "tags": [
+            "user"
+          ],
+          "summary": "Set a project's default column",
+          "operationId": "userCurrentSetDefaultProjectColumn",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}/issues": {
+        "get": {
+          "produces": [
+            "application/json"
+          ],
+          "tags": [
+            "user"
+          ],
+          "summary": "List the issues in a project column",
+          "operationId": "userCurrentListProjectColumnIssues",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "description": "page number of results to return (1-based)",
+              "name": "page",
+              "in": "query"
+            },
+            {
+              "type": "integer",
+              "description": "page size of results",
+              "name": "limit",
+              "in": "query"
+            }
+          ],
+          "responses": {
+            "200": {
+              "$ref": "#/responses/IssueList"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            }
+          }
+        }
+      },
+      "/user/projects/{id}/columns/{column_id}/issues/{issue_id}": {
+        "post": {
+          "description": "Assigns the issue to the project if it is not a member yet, then places it in the column.",
+          "tags": [
+            "user"
+          ],
+          "summary": "Add an issue to a project column",
+          "operationId": "userCurrentAddIssueToProjectColumn",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "201": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "user"
+          ],
+          "summary": "Remove an issue from a project column",
+          "operationId": "userCurrentRemoveIssueFromProjectColumn",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the column",
+              "name": "column_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      },
+      "/user/projects/{id}/issues/{issue_id}/move": {
+        "post": {
+          "consumes": [
+            "application/json"
+          ],
+          "tags": [
+            "user"
+          ],
+          "summary": "Move an issue between a project's columns",
+          "operationId": "userCurrentMoveProjectIssue",
+          "parameters": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "id of the project",
+              "name": "id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "type": "integer",
+              "format": "int64",
+              "description": "global id of the issue, not the repository-local index",
+              "name": "issue_id",
+              "in": "path",
+              "required": true
+            },
+            {
+              "name": "body",
+              "in": "body",
+              "schema": {
+                "$ref": "#/definitions/MoveProjectIssueOption"
+              }
+            }
+          ],
+          "responses": {
+            "204": {
+              "$ref": "#/responses/empty"
+            },
+            "403": {
+              "$ref": "#/responses/forbidden"
+            },
+            "404": {
+              "$ref": "#/responses/notFound"
+            },
+            "422": {
+              "$ref": "#/responses/validationError"
+            },
+            "423": {
+              "$ref": "#/responses/repoArchivedError"
+            }
+          }
+        }
+      }
+    },
+    "initial": {
+      "issueId": 1,
+      "number": 1,
+      "members": [
+        1,
+        2
+      ],
+      "columns": [
+        {
+          "id": 1,
+          "title": "Uncategorized",
+          "default": true,
+          "ids": [
+            1
+          ]
+        }
+      ],
+      "unassigned": false,
+      "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+    },
+    "zeroAdd": {
+      "status": 404,
+      "data": {
+        "message": "project column does not exist [id: 0]",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "afterZeroAdd": {
+      "issueId": 1,
+      "number": 1,
+      "members": [
+        1,
+        2
+      ],
+      "columns": [
+        {
+          "id": 1,
+          "title": "Uncategorized",
+          "default": true,
+          "ids": [
+            1
+          ]
+        }
+      ],
+      "unassigned": false,
+      "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+    },
+    "zeroMove": {
+      "status": 422,
+      "data": {
+        "message": "[ColumnID]: Required",
+        "url": "http://127.0.0.1:4580/api/swagger"
+      }
+    },
+    "afterZeroMove": {
+      "issueId": 1,
+      "number": 1,
+      "members": [
+        1,
+        2
+      ],
+      "columns": [
+        {
+          "id": 1,
+          "title": "Uncategorized",
+          "default": true,
+          "ids": [
+            1
+          ]
+        }
+      ],
+      "unassigned": false,
+      "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+    },
+    "beforeExtraDelete": {
+      "issueId": 1,
+      "number": 1,
+      "members": [
+        1,
+        2
+      ],
+      "columns": [
+        {
+          "id": 1,
+          "title": "Uncategorized",
+          "default": true,
+          "ids": []
+        },
+        {
+          "id": 6,
+          "title": "Temporary fixture column",
+          "default": false,
+          "ids": [
+            1
+          ]
+        }
+      ],
+      "unassigned": false,
+      "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+    },
+    "extraDelete": {
+      "status": 204,
+      "data": null
+    },
+    "afterExtraDelete": {
+      "issueId": 1,
+      "number": 1,
+      "members": [
+        1,
+        2
+      ],
+      "columns": [
+        {
+          "id": 1,
+          "title": "Uncategorized",
+          "default": true,
+          "ids": [
+            1
+          ]
+        }
+      ],
+      "unassigned": false,
+      "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+    },
+    "allColumnDeletes": [
+      {
+        "id": 1,
+        "response": {
+          "status": 422,
+          "data": {
+            "message": "cannot delete the default column",
+            "url": "http://127.0.0.1:4580/api/swagger"
+          }
+        },
+        "after": {
+          "issueId": 1,
+          "number": 1,
+          "members": [
+            1,
+            2
+          ],
+          "columns": [
+            {
+              "id": 1,
+              "title": "Uncategorized",
+              "default": true,
+              "ids": [
+                1
+              ]
+            }
+          ],
+          "unassigned": false,
+          "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+        }
+      }
+    ],
+    "afterAllDelete": {
+      "issueId": 1,
+      "number": 1,
+      "members": [
+        1,
+        2
+      ],
+      "columns": [
+        {
+          "id": 1,
+          "title": "Uncategorized",
+          "default": true,
+          "ids": [
+            1
+          ]
+        }
+      ],
+      "unassigned": false,
+      "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+    },
+    "control": {
+      "issueId": 1,
+      "number": 1,
+      "members": [
+        1,
+        2
+      ],
+      "columns": [
+        {
+          "id": 2,
+          "title": "Backlog",
+          "default": true,
+          "ids": [
+            1
+          ]
+        },
+        {
+          "id": 3,
+          "title": "To Do",
+          "default": false,
+          "ids": []
+        },
+        {
+          "id": 4,
+          "title": "In Progress",
+          "default": false,
+          "ids": []
+        },
+        {
+          "id": 5,
+          "title": "Done",
+          "default": false,
+          "ids": []
+        }
+      ],
+      "unassigned": false,
+      "content": "0cb87740110d2efb58aefbc7fe8de2a7cefe96f3aca3090005957bb054a6b29a"
+    },
+    "anyUnassigned": false,
+    "revoked": 404
+  },
+  "scope": "NATIVE_EXPLORATION_NOT_PRODUCT_ACCEPTANCE",
+  "seededBusinessRows": false,
+  "productionEnabled": false
+}
