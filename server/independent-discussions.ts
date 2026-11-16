@@ -7,6 +7,8 @@ import { applyDiscussionOrganization, isOrganizationAction, type OrganizationCom
 import { applyDiscussionTags, isTagAction, readDiscussionTags, tagsDisabled, upgradeDiscussionTags, type TagCommand } from './discussions-tags';
 import { applyDiscussionNotification, isNotificationAction, notificationsDisabled, readDiscussionInbox, readDiscussionSubscription, recordDiscussionNotifications, upgradeDiscussionNotifications, type NotificationCommand } from './discussions-notifications';
 import { searchDiscussionRows, type DiscussionSearchQuery } from './discussions-search';
+import { applyDiscussionReport, isReportAction, readDiscussionReport, readDiscussionReports, reportsDisabled, upgradeDiscussionReports, type ReportCommand } from './discussions-reports';
+import type { DiscussionReportReason, DiscussionReportStatus } from '../shared/discussions-reports';
 
 export const discussionInvalid = () => new PortalError(400, 'INVALID_DISCUSSIONS_INPUT', '独立讨论请求格式或字段无效。');
 export const discussionChanged = () => new PortalError(409, 'DISCUSSIONS_CHANGED', '讨论版本或上下文已变化，请重新读取。');
@@ -22,7 +24,7 @@ export type DiscussionCommand = Revision & (
   { action: 'archive'; categoryId: string } | { action: 'restore'; categoryId: string } |
   { action: 'topic'; categoryId: string; title: string; body: string } |
   { action: 'reply'; topicId: string; body: string; parentId: string | null } |
-  { action: 'answer'; topicId: string; replyId: string | null } | GovernanceCommand | OrganizationCommand | TagCommand | NotificationCommand
+  { action: 'answer'; topicId: string; replyId: string | null } | GovernanceCommand | OrganizationCommand | TagCommand | NotificationCommand | ReportCommand
 );
 export function discussionObject(raw: unknown, keys: string[]): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !keys.includes(k))) throw discussionInvalid(); return raw as Record<string, unknown>;
@@ -37,6 +39,15 @@ export function discussionTagIds(raw: unknown): string[] {
   if (!Array.isArray(raw) || raw.length > 10) throw discussionInvalid(); const ids = raw.map(discussionId); if (new Set(ids).size !== ids.length) throw discussionInvalid(); return ids;
 }
 export function discussionCommand(action: DiscussionCommand['action'], raw: unknown, target?: string, replyId?: string): DiscussionCommand {
+  if (isReportAction(action)) {
+    const b = discussionObject(raw, action === 'report-create' ? ['revision', 'reason', 'detail'] : ['revision', 'status', 'note']), r = revision(b.revision);
+    if (action === 'report-create') {
+      if (!['spam', 'abuse', 'off-topic', 'other'].includes(b.reason as string)) throw discussionInvalid();
+      return { action, revision: r, topicId: discussionId(target), replyId: replyId === undefined ? null : discussionId(replyId), reason: b.reason as DiscussionReportReason, detail: text(b.detail, 2048, true) };
+    }
+    if (!['pending', 'reviewing', 'resolved', 'dismissed'].includes(b.status as string)) throw discussionInvalid();
+    return { action, revision: r, reportId: discussionId(target), status: b.status as DiscussionReportStatus, note: text(b.note, 2048, true) };
+  }
   if (isNotificationAction(action)) {
     if (action === 'notification-delete') {
       const b = discussionObject(raw, ['revision', 'notificationIds']);
@@ -106,7 +117,8 @@ const topic = (r: Row): IndependentTopic => ({ id: r.id, categoryId: r.category,
 export class IndependentDiscussions {
   private db: DatabaseSync;
   private version = 1;
-  constructor(file: string, origin: string, private governance = false, upgrade = false, private tagsEnabled = false, private notificationsEnabled = false) {
+  constructor(file: string, origin: string, private governance = false, upgrade = false, private tagsEnabled = false, private notificationsEnabled = false, private reportsEnabled = false) {
+    if (reportsEnabled && !governance) throw Error('Discussions reports require governance');
     if (notificationsEnabled && !governance) throw Error('Discussions notifications require governance');
     if (tagsEnabled && !governance) throw Error('Discussions tags require governance');
     this.db = new DatabaseSync(file); let transaction = false, commitAttempted = false;
@@ -114,9 +126,9 @@ export class IndependentDiscussions {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE'); transaction = true;
       const tables = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => String(r.name));
       const stored = tables.includes('discussion_origin') ? this.db.prepare('SELECT origin,version FROM discussion_origin WHERE id=1').get() : undefined;
-      const expected = ['discussion_origin', 'discussion_spaces', 'discussion_categories', 'discussion_topics', 'discussion_replies', 'discussion_answers', ...([2, 3, 4].includes(Number(stored?.version)) ? ['discussion_history'] : []), ...([3, 4].includes(Number(stored?.version)) ? ['discussion_tags', 'discussion_topic_tags'] : []), ...(stored?.version === 4 ? ['discussion_subscriptions', 'discussion_notifications'] : [])];
+      const expected = ['discussion_origin', 'discussion_spaces', 'discussion_categories', 'discussion_topics', 'discussion_replies', 'discussion_answers', ...([2, 3, 4, 5].includes(Number(stored?.version)) ? ['discussion_history'] : []), ...([3, 4, 5].includes(Number(stored?.version)) ? ['discussion_tags', 'discussion_topic_tags'] : []), ...([4, 5].includes(Number(stored?.version)) ? ['discussion_subscriptions', 'discussion_notifications'] : []), ...(stored?.version === 5 ? ['discussion_reports', 'discussion_report_events'] : [])];
       if (tables.length && (tables.length !== expected.length || expected.some(t => !tables.includes(t)))) throw Error('Discussions require a dedicated database, not an existing foreign database');
-      if (tables.length) { if (!stored || stored.origin !== origin || ![1, 2, 3, 4].includes(Number(stored.version))) throw Error('Discussions database origin or schema version mismatch'); }
+      if (tables.length) { if (!stored || stored.origin !== origin || ![1, 2, 3, 4, 5].includes(Number(stored.version))) throw Error('Discussions database origin or schema version mismatch'); }
       else {
         this.db.exec(`
           CREATE TABLE discussion_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL);
@@ -131,8 +143,9 @@ export class IndependentDiscussions {
         this.db.prepare('INSERT INTO discussion_origin VALUES(1,?,1)').run(origin);
       }
       if (governance && Number(stored?.version ?? 1) < 2) { if (tables.length && !upgrade) throw Error('Existing v1 Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true'); upgradeDiscussions(this.db); }
-      if ((tagsEnabled || notificationsEnabled) && Number(stored?.version ?? 1) < 3) { if (tables.length && !upgrade) throw Error('Existing Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true for tags'); upgradeDiscussionTags(this.db); }
-      if (notificationsEnabled && stored?.version !== 4) { if (tables.length && !upgrade) throw Error('Existing Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true for notifications'); upgradeDiscussionNotifications(this.db); }
+      if ((tagsEnabled || notificationsEnabled || reportsEnabled) && Number(stored?.version ?? 1) < 3) { if (tables.length && !upgrade) throw Error('Existing Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true for tags'); upgradeDiscussionTags(this.db); }
+      if ((notificationsEnabled || reportsEnabled) && Number(stored?.version ?? 1) < 4) { if (tables.length && !upgrade) throw Error('Existing Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true for notifications'); upgradeDiscussionNotifications(this.db); }
+      if (reportsEnabled && Number(stored?.version ?? 1) < 5) { if (tables.length && !upgrade) throw Error('Existing Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true for reports'); upgradeDiscussionReports(this.db); }
       this.version = Number(this.db.prepare('SELECT version FROM discussion_origin WHERE id=1').get()!.version);
       commitAttempted = true; this.db.exec('COMMIT'); transaction = false; this.db.exec('PRAGMA journal_mode=WAL');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } catch { /* Initialization may already have committed. */ } finally { this.db.close(); } if (commitAttempted) throw new Error('Discussions schema result unconfirmed; inspect origin/version and offline backup before retry', { cause: error }); throw error; }
@@ -196,7 +209,14 @@ export class IndependentDiscussions {
   inbox(scope: DiscussionScope, actor: DiscussionActor, page: number, unread = false) {
     return this.snapshot(() => { const state = this.space(scope); this.requireEnabled(state); if (!this.notificationsEnabled) throw notificationsDisabled(); return readDiscussionInbox(this.db, key(scope), actor, page, unread, state.revision); });
   }
+  reports(scope: DiscussionScope, actor: DiscussionActor, page: number, status?: DiscussionReportStatus, moderation = false) {
+    return this.snapshot(() => { const state = this.space(scope); this.requireEnabled(state); if (!this.reportsEnabled) throw reportsDisabled(); return readDiscussionReports(this.db, key(scope), actor, page, state.revision, status, moderation); });
+  }
+  report(scope: DiscussionScope, actor: DiscussionActor, id: string, page: number, moderation = false) {
+    return this.snapshot(() => { const state = this.space(scope); this.requireEnabled(state); if (!this.reportsEnabled) throw reportsDisabled(); return readDiscussionReport(this.db, key(scope), actor, id, page, state.revision, moderation); });
+  }
   change(scope: DiscussionScope, actor: DiscussionActor, input: DiscussionCommand): DiscussionWriteResult {
+    if (isReportAction(input.action) && !this.reportsEnabled) throw reportsDisabled();
     if ((isGovernanceAction(input.action) || isOrganizationAction(input.action)) && !this.governance) throw governanceDisabled();
     if (isNotificationAction(input.action) && !this.notificationsEnabled) throw notificationsDisabled();
     if (isTagAction(input.action) && !this.tagsEnabled) throw tagsDisabled();
@@ -218,6 +238,8 @@ export class IndependentDiscussions {
         const c = this.findCategory(space, input.categoryId); this.active(c); if (c.kind === 'announcement' && !actor.write && !actor.admin) throw denied();
         if (Number(this.db.prepare('SELECT count(*) n FROM discussion_topics WHERE space=?').get(space)!.n) >= 1000) throw limit();
         result.topicId = randomUUID(); this.db.prepare('INSERT INTO discussion_topics(id,space,category,title,body,author,login,created) VALUES(?,?,?,?,?,?,?,?)').run(result.topicId, space, input.categoryId, input.title, input.body, actor.id, actor.login, now);
+      } else if (input.action === 'report-create' || input.action === 'report-state') {
+        Object.assign(result, applyDiscussionReport(this.db, space, actor, input, input.revision + 1, now));
       } else if (input.action === 'subscription' || input.action === 'notification-read' || input.action === 'notification-delete') {
         Object.assign(result, applyDiscussionNotification(this.db, space, actor, input));
       } else if (input.action === 'tag-create' || input.action === 'tag-edit' || input.action === 'tag-state' || input.action === 'topic-tags') {
@@ -240,7 +262,7 @@ export class IndependentDiscussions {
           else { const r = this.governance ? governanceReply(this.db, input.topicId, input.replyId, false) : this.db.prepare('SELECT parent FROM discussion_replies WHERE topic=? AND id=?').get(input.topicId, input.replyId); if (!r) throw missing(); if (r.parent !== null) throw discussionInvalid(); this.db.prepare('INSERT INTO discussion_answers VALUES(?,?) ON CONFLICT(topic) DO UPDATE SET reply=excluded.reply').run(input.topicId, input.replyId); }
         }
       }
-      if (this.version === 4) recordDiscussionNotifications(this.db, space, actor, input, result, now);
+      if (this.version >= 4) recordDiscussionNotifications(this.db, space, actor, input, result, now);
       if (!this.db.prepare('UPDATE discussion_spaces SET revision=revision+1 WHERE id=? AND revision=?').run(space, input.revision).changes) throw discussionChanged();
       commitAttempted = true; this.db.exec('COMMIT'); return result;
     } catch (error) { try { this.db.exec('ROLLBACK'); } catch { /* COMMIT may already have completed. */ } if (commitAttempted) throw discussionUncertain(); throw error; }

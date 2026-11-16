@@ -9,6 +9,8 @@ export interface RetentionPolicy { origin: string; repoId: number; createdAt: st
 interface Manifest { version: 1; source: string; policy: RetentionPolicy; space: string; revision: number; totalRows: number; selectedRows: number; generation: string; snapshotSha256: string; exportSha256: string }
 interface Receipt { version: 1; confirmation: string; deletedRows: number; revision: number; candidateSha256: string; candidateGeneration: string }
 const tables: Record<string, string> = { discussion_origin: 'id', discussion_spaces: 'id', discussion_categories: 'id', discussion_topics: 'id', discussion_replies: 'id', discussion_answers: 'topic', discussion_history: 'kind,target,version', discussion_tags: 'id', discussion_topic_tags: 'topic,tag', discussion_subscriptions: 'space,topic,actor', discussion_notifications: 'recipient,id' };
+const reportTables = { discussion_reports: 'id', discussion_report_events: 'report,version' };
+const tableOrder = (db: DatabaseSync) => db.prepare('SELECT version FROM discussion_origin WHERE id=1').get()?.version === 5 ? { ...tables, ...reportTables } : tables;
 const invalid = () => new Error('Invalid or changed retention input/artifact; source is never modified.');
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value, null, 2) + '\n');
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -39,14 +41,16 @@ function open(file: string, readOnly = true) { const db = new DatabaseSync(file,
 function validate(db: DatabaseSync, p: RetentionPolicy) {
   const objects = db.prepare("SELECT type,name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all();
   const names = objects.filter(o => o.type === 'table').map(o => String(o.name));
-  if (objects.some(o => !['table', 'index'].includes(String(o.type))) || names.length !== Object.keys(tables).length || names.some(n => !Object.hasOwn(tables, n))) throw invalid();
+  if (!names.includes('discussion_origin')) throw invalid();
+  const expected = tableOrder(db);
+  if (objects.some(o => !['table', 'index'].includes(String(o.type))) || names.length !== Object.keys(expected).length || names.some(n => !Object.hasOwn(expected, n))) throw invalid();
   const origin = db.prepare('SELECT origin,version FROM discussion_origin WHERE id=1').get();
-  if (origin?.origin !== p.origin || origin.version !== 4 || Object.values(db.prepare('PRAGMA quick_check(1)').get()!)[0] !== 'ok' || db.prepare('PRAGMA foreign_key_check').get()) throw invalid();
+  if (origin?.origin !== p.origin || ![4, 5].includes(Number(origin.version)) || Object.values(db.prepare('PRAGMA quick_check(1)').get()!)[0] !== 'ok' || db.prepare('PRAGMA foreign_key_check').get()) throw invalid();
 }
 function generation(db: DatabaseSync, retention?: { space: string; revision: number; selected: Record<string, unknown>[] }) {
   const h = createHash('sha256'); h.update(JSON.stringify(db.prepare('SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name').all()));
   const selected = new Set(retention?.selected.map(n => JSON.stringify([n.recipient, n.id])));
-  for (const [table, order] of Object.entries(tables)) {
+  for (const [table, order] of Object.entries(tableOrder(db))) {
     h.update('\n' + table + '\n');
     for (const row of db.prepare('SELECT * FROM ' + table + ' ORDER BY ' + order).iterate()) {
       if (retention && table === 'discussion_notifications' && row.space === retention.space && selected.has(JSON.stringify([row.recipient, row.id]))) continue;
