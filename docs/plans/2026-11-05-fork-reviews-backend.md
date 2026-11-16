@@ -60,4 +60,4 @@
 - Task3：26项新测试及全量213项通过。首次构建发现测试flags联合类型含undefined，改为NodeJS.ProcessEnv后类型检查/构建通过。原生审核POST没有实现，两个flag都true仍422；只读开关默认false。
 - Task4：最终源码全量213项服务测试/构建、22组完整隔离联调通过，保留原有1006文件完整性夹具；新增8项原生与8项真实OAuth；独立浏览器套件未重跑。
 - 自检发现OAuth夹具把目标只读用户的旧merge拒绝误写为422；实际原有目标write检查先403，正确断言为只读403、目标所有者422。仅修正新增验收脚本，不改产品权限；停止首轮（尚未运行该OAuth用例）并保留日志，使用全新实例完整重跑，不续用中断的夹具或重试不确定写入。
-- Task5：最终夹具 `.runtime/phase2-isolated-1793874672084`；13份源码指纹一致、8张历史截图未变、4180/4480/4580均无遗留监听。完成[交付](../backend-fork-reviews.md)、[证据](../evidence/backend-fork-reviews-20261105.json)及8份合成样例；读取默认关闭，写入NO_GO，A/C独立评审与生产批准PENDING。未提交/推送/部署。
+- Task5：最终夹具 `.runtime/phase2-isolated-1793874672084`；13份源码指纹一致、8张历史截图未变、4180/4480/4580均无遗留监听。完成[交付](../backend-fork-reviews.md)、[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-fork-reviews-20261105.json)及8份合成样例；读取默认关闭，写入NO_GO，A/C独立评审与生产批准PENDING。未提交/推送/部署。

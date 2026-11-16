@@ -62,7 +62,7 @@ POST请求上限64KiB。name去首尾空白后1–256 UTF-8字节；body保留�
 - 记录179份源码/配置指纹；Release与所有运行时源码最终未变，1份共享`tests/browser/coding-agent.spec.ts`仍有并行编辑，差异如实保留，不称179份全部冻结。完整28组的原生后端与当前相同；后续共享Agent行级Diff UI另做重构建/68项mock浏览器回归，未重跑其新UI真实OAuth，不混作新的Agent产品验收。没有覆盖、回滚其他任务改动。
 - 22份既有evidence JSON、7份既有contract JSON和196张历史PNG指纹全部不变。失败夹具与日志不覆盖。模型/OSV/Verifier仍显式mock，无真实Runner/项目执行、实际.env修改、生产启用、提交或推送。
 
-可复验证据：[本批报告](evidence/backend-release-capabilities-20261106.json)；完整外部资料`E:/WHU-hub/review-20261106-b-releases-25e89a01`。最终原生及门户报告在上述新夹具的`release-capabilities.json`、`portal-releases-report.json`及`report.json`。
+可复验证据：[本批报告](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-capabilities-20261106.json)；完整外部资料`E:/WHU-hub/review-20261106-b-releases-25e89a01`。最终原生及门户报告在上述新夹具的`release-capabilities.json`、`portal-releases-report.json`及`report.json`。
 
 ## 后续契约收紧批次（2026-11-06）
 
@@ -74,6 +74,6 @@ POST请求上限64KiB。name去首尾空白后1–256 UTF-8字节；body保留�
 
 联调启动时179份源文件按哈希完整保存在外部快照，当前5份Agent相关源码/类型/测试有并行变化，不将28组或早一轮68项冒称当前最新全工作区冻结验收。Release实现/路由/专项/验证器及其运行时授权适配器未变。23份旧证据JSON、8份旧示例JSON与196张PNG保留；旧批报告不覆盖。
 
-新证据：[契约收紧与共享回归状态](evidence/backend-release-hardening-20261106.json)。外部资料：`E:/WHU-hub/review-20261106-b-release-hardening-fea3cda3`。B剩余职责见[连续路线](backend-b-remaining-roadmap.md)；[通知只读确认稿](superpowers/specs/2026-11-06-notification-inbox-read-design.md)待用户批准，现有scope读取通知403，本轮未扩大授权。A/C签收、UI及生产状态仍未完成，B全量未完成。
+新证据：[契约收紧与共享回归状态](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-hardening-20261106.json)。外部资料：`E:/WHU-hub/review-20261106-b-release-hardening-fea3cda3`。B剩余职责见[连续路线](backend-b-remaining-roadmap.md)；[通知只读确认稿](superpowers/specs/2026-11-06-notification-inbox-read-design.md)待用户批准，现有scope读取通知403，本轮未扩大授权。A/C签收、UI及生产状态仍未完成，B全量未完成。
 
 当前A没有新增Release UI；AB09/BC09详见[集中对接清单](backend-ac-handoff.md)，A/C非作者复核、Release UI/产品验收与生产批准PENDING。后续发布等业务仍由B另行设计，不是只剩等待A/C。

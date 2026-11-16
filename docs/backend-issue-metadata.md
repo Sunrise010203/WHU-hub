@@ -73,7 +73,7 @@ WEB_ISSUE_MILESTONES_ENABLED=false
 
 开关必须严格true/false；关闭时503，显式开启后的demo仍422。三个开关不影响旧协作、Fork同步或审核开关。只在全新隔离测试配置开启，不修改实际`.env`，不部署。
 
-没有新增UI；没有标签编辑/资源删除、里程碑期限/标题编辑、Issue模板/子任务/重复/关联、批量操作、Projects或通知。本批验证计数与限定环境结果见[证据](evidence/backend-issue-metadata-20261106.json)。A/C独立评审与生产批准保持PENDING。
+没有新增UI；没有标签编辑/资源删除、里程碑期限/标题编辑、Issue模板/子任务/重复/关联、批量操作、Projects或通知。本批验证计数与限定环境结果见[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-issue-metadata-20261106.json)。A/C独立评审与生产批准保持PENDING。
 
 ## 已完成验证与交接
 

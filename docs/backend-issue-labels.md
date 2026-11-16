@@ -2,7 +2,7 @@
 
 日期：2026-11-06。**原生探测执行完成；已批准的分页设计 NO_GO。未实现/启用门户标签接口，B 整体任务未完成。**
 
-依据：[设计](superpowers/specs/2026-11-06-issue-labels-design.md)、[实施计划](plans/2026-11-06-issue-labels-backend.md)、[脱敏证据](evidence/backend-issue-labels-20261106.json)。
+依据：[设计](superpowers/specs/2026-11-06-issue-labels-design.md)、[实施计划](plans/2026-11-06-issue-labels-backend.md)、[脱敏证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-issue-labels-20261106.json)。
 
 ## 1. 实际修改
 

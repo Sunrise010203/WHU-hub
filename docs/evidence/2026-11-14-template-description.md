@@ -14,16 +14,16 @@
 |---|---|
 | 初始测试 | [tests-red.log](template-description-20261114/tests-red.log)：12项，2安全守卫已过/10失败；其中form fixture字段误写成templates，1项是测试自身TypeError，不能当产品复现 |
 | 初始类型诊断 | [types-red.log](template-description-20261114/types-red.log)：TS2339准确指出该fixture字段错误，修正测试，不忽略诊断 |
-| 校正后先红 | [tests-red-corrected.log](template-description-20261114/tests-red-corrected.log)：12项，10个行为失败/2原有安全守卫通过；此时产品实现仍未改 |
-| 原生先探 | [native-first.json](template-description-20261114/native-first.json)：5组，真实原生支持多行描述，源字节和元数据独立核对，不用mock推断原生行为 |
+| 校正后先红 | [tests-red-corrected.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/tests-red-corrected.log)：12项，10个行为失败/2原有安全守卫通过；此时产品实现仍未改 |
+| 原生先探 | [native-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/native-first.json)：5组，真实原生支持多行描述，源字节和元数据独立核对，不用mock推断原生行为 |
 | 真实OAuth先红 | [oauth-red.log](template-description-20261114/oauth-red.log)、[oauth-red.json](template-description-20261114/oauth-red.json)：合法多行目录实际502、预期200，真实四scope/零产品写；报告completed=false/0通过组，没有伪造成功harness |
 | 首绿 | [tests-first.log](template-description-20261114/tests-first.log)：57通过；[specialized-first.log](template-description-20261114/specialized-first.log)123通过，含12新增 |
 | 追加元数据兼容 | [specialized-second.log](template-description-20261114/specialized-second.log)：124通过，另加1个两格式显式元数据应用回归；该新增是在修复后加入，不称13项全部先红 |
 | 冻结专项 | [specialized-frozen.log](template-description-20261114/specialized-frozen.log)：149＝136既有＋13新增，通过，含两组固定/独立刷新身份守卫 |
-| 冻结全量 | [services-frozen.log](template-description-20261114/services-frozen.log)：1447＝1434＋13通过；[types-frozen.log](template-description-20261114/types-frozen.log)空且命令成功、[build-frozen.log](template-description-20261114/build-frozen.log)通过；首次修复后类型/构建也通过 |
-| 冻结原生 | [native-frozen.json](template-description-20261114/native-frozen.json)：5组通过；fixture原生创建/重复/权限行为不等于新增产品能力 |
-| 修复后OAuth | [oauth-first.json](template-description-20261114/oauth-first.json)、[oauth-frozen.json](template-description-20261114/oauth-frozen.json)：均8组，原四scope，真实owner/read成员，未mock响应或直写业务行 |
-| 旧链回归 | [forms5](template-description-20261114/legacy-forms.json)、[metadata7](template-description-20261114/legacy-metadata.json)、[config6](template-description-20261114/legacy-config.json)通过；普通表单/显式元数据/有效配置仍各自保留开关和权限边界 |
+| 冻结全量 | [services-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/services-frozen.log)：1447＝1434＋13通过；[types-frozen.log](template-description-20261114/types-frozen.log)空且命令成功、[build-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/build-frozen.log)通过；首次修复后类型/构建也通过 |
+| 冻结原生 | [native-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/native-frozen.json)：5组通过；fixture原生创建/重复/权限行为不等于新增产品能力 |
+| 修复后OAuth | [oauth-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/oauth-first.json)、[oauth-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/oauth-frozen.json)：均8组，原四scope，真实owner/read成员，未mock响应或直写业务行 |
+| 旧链回归 | [forms5](template-description-20261114/legacy-forms.json)、[metadata7](template-description-20261114/legacy-metadata.json)、[config6](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/legacy-config.json)通过；普通表单/显式元数据/有效配置仍各自保留开关和权限边界 |
 | 工作台 | [browser-frozen.log](template-description-20261114/browser-frozen.log)：4通过，不是新模板UI或非作者签收 |
 
 新增13项包括：9目录描述/字节/控制符/单行字段/两轮变化/最终撤权；2 Markdown原文fallback及revision；1 form描述/预览；1两格式显式metadata应用。所有C0（除CR/LF/tab）、DEL及C1逐codepoint测试，不以类型诊断或早期502误判最终业务守卫。
@@ -40,7 +40,7 @@
 
 ## 完整性与交接
 
-[source-manifest.json](template-description-20261114/source-manifest.json)记录651个源码文件及冻结提交，最终SHA复核不变。[history-before.json](template-description-20261114/history-before.json)2197历史证据在浏览器产物另存后[恢复逐字核验](template-description-20261114/history-restored.json)。失败日志/真实红报告与成功报告分别保留，旧档案不改写成新成功。
+[source-manifest.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/source-manifest.json)记录651个源码文件及冻结提交，最终SHA复核不变。[history-before.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/template-description-20261114/history-before.json)2197历史证据在浏览器产物另存后[恢复逐字核验](template-description-20261114/history-restored.json)。失败日志/真实红报告与成功报告分别保留，旧档案不改写成新成功。
 
 本批48个原始archive文件加本回执，新增49个证据文件；下一轮历史基线为2246。新archive使用`-text`与[SHA256SUMS](template-description-20261114/SHA256SUMS)，显式force暂存忽略日志并检查Git index原字节；[文字凭据模式扫描](template-description-20261114/credential-scan.json)无命中（不是普遍无秘密保证）。[清理记录](template-description-20261114/cleanup.json)核验本批八个隔离Gitea子进程及4580/4480/4288监听均关闭，没有停止旧服务、操作真实业务库或启用生产。
 

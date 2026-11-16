@@ -393,7 +393,7 @@ AB01→AB02及AB05→AB06可先串行交付；AB03→AB04随后推进。A只接�
 
 ### 新增对接：用户已批准Release基础切片，A/C非作者评审仍待完成
 
-用户已在[Release读取与草稿创建设计](superpowers/specs/2026-11-06-releases-foundation-design.md)后回复“是”，批准连续执行3接口批次，不包括编辑/发布/删除/附件。B已实现列表/详情/已有tag草稿创建及37项专项测试；最终原生8子组、真实OAuth7子组及完整28顶层组、服务411/411、本次浏览器68/68通过，默认关闭。共享Agent浏览器测试文件仍并行编辑，不把本次68通过当作最新全工作区冻结验收。详见[当前契约](backend-releases.md)及[实际证据](evidence/backend-release-capabilities-20261106.json)；前文SCHEMA_REVIEW_ONLY是历史批次，不作为本批最新状态，也不追溯修改其证据。
+用户已在[Release读取与草稿创建设计](superpowers/specs/2026-11-06-releases-foundation-design.md)后回复“是”，批准连续执行3接口批次，不包括编辑/发布/删除/附件。B已实现列表/详情/已有tag草稿创建及37项专项测试；最终原生8子组、真实OAuth7子组及完整28顶层组、服务411/411、本次浏览器68/68通过，默认关闭。共享Agent浏览器测试文件仍并行编辑，不把本次68通过当作最新全工作区冻结验收。详见[当前契约](backend-releases.md)及[实际证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-capabilities-20261106.json)；前文SCHEMA_REVIEW_ONLY是历史批次，不作为本批最新状态，也不追溯修改其证据。
 
 | 新编号 | 主责与具体对接 | 完成条件 | 状态 |
 |---|---|---|---|
@@ -413,7 +413,7 @@ B已完成本批真实联调、失败修复和文档，继续维护；AB09/BC09�
 | AB10 | A接入[本人通知只读接口](backend-notifications.md)：unread/all、旧授权重新登录、无总数/标已读控件、整页失败与私有缓存清理 | 用户已批准设计/scope；B的原生6组与实际门户OAuth8组通过，含同一client关闭/重开精确四/五scope；只有单列表接口；按[合成示例](contracts/notifications.examples.json)实现控件后做真实页面/手机/键盘验收 | USER_APPROVED / BACKEND_DELIVERED / UI_NOT_IMPLEMENTED / A_REVIEW_PENDING |
 | BC10 | C复核新增read:notification的最小授权、精确grant校验和开关/旧会话兼容；本人线程隔离、撤权、原生URL不透传 | 五scope及同client关闭后精确四scope/重开五scope真实OAuth已验证；撤权原生保留线程并可返回repository:null，门户先404；归档PR按固定当前Issue入口及明确PR metadata核验，不从拒绝回退；复核逐项多次请求放大、整页deadline/每用户并发和原生限流预算（本批未做容量验收）；不申请write:notification/all/admin | USER_APPROVED / LIMITED_NATIVE_AND_PORTAL_GO / C_REVIEW_PENDING / NO_PRODUCTION_ENABLEMENT |
 
-上述设计等待批准的历史批次没有新增通知scope/开关/类型/产品路由。2026-11-07用户明确批准后，新增默认关闭的单列表、经核验grant和只读scope可选登录；当前交付见[通知契约](backend-notifications.md)和[新批证据](evidence/backend-notifications-20261107.json)。没有已读写入或邮件投递，403/故障不改空列表；只读切片通过仍不代表F10全部完成，A/C签收不由作者代替。
+上述设计等待批准的历史批次没有新增通知scope/开关/类型/产品路由。2026-11-07用户明确批准后，新增默认关闭的单列表、经核验grant和只读scope可选登录；当前交付见[通知契约](backend-notifications.md)和[新批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-notifications-20261107.json)。没有已读写入或邮件投递，403/故障不改空列表；只读切片通过仍不代表F10全部完成，A/C签收不由作者代替。
 
 ### 共享Agent修订的当前回归红项（需对应专题作者跟进）
 
@@ -423,11 +423,11 @@ B已完成本批真实联调、失败修复和文档，继续维护；AB09/BC09�
 - C/该Agent专题作者：服务一次431项运行曾有1项修订验证失败，随后模块24/24及全套431/431通过；原因未独立归因，失败日志保留，需评估稳定性，不能仅凭重跑声称根因已修复。
 - 对应日志、JSON与失败截图：`E:/WHU-hub/review-20261106-b-release-hardening-fea3cda3`下`services-shared-update.log`、`agent-concurrent-focused.log`、`services-recheck.log`、`browser-tests-current-shared.json`及`playwright-output-current-shared/`。本轮真实OAuth没有验收新增Agent修订入口。
 
-后续通知批次的共享界面浏览器先两次75/75，最后追加76/76：原Agent红项及后续新增用例由其它任务推进，B未修改src或浏览器断言；不追溯改写前批3项失败证据，也不把其它任务新增UI记作B的通知交付。最后全服务469/469；新增Agent路径仍只有本次mock回归，没有在最新代码上重跑其真实OAuth。最新完整状态以[通知批次证据](evidence/backend-notifications-20261107.json)为准。
+后续通知批次的共享界面浏览器先两次75/75，最后追加76/76：原Agent红项及后续新增用例由其它任务推进，B未修改src或浏览器断言；不追溯改写前批3项失败证据，也不把其它任务新增UI记作B的通知交付。最后全服务469/469；新增Agent路径仍只有本次mock回归，没有在最新代码上重跑其真实OAuth。最新完整状态以[通知批次证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-notifications-20261107.json)为准。
 
 ### 本人组织/团队只读切片：已批准并交付后端，A/C待签收
 
-用户于2026-11-07明确回复“批准”[本人组织/团队只读设计](superpowers/specs/2026-11-07-organization-read-design.md)，包括仅全新虚构夹具的独立write:organization provisioner。两条默认关闭的本人清单已实现；原生6组及真实门户OAuth9组通过，产品OAuth不加组织写权限。最终回归与指纹见[本批证据](evidence/backend-organizations-20261107.json)，详细边界见[交付契约](backend-organizations.md)；前批DRAFT/未批准事实保留于旧证据，不追溯修改。
+用户于2026-11-07明确回复“批准”[本人组织/团队只读设计](superpowers/specs/2026-11-07-organization-read-design.md)，包括仅全新虚构夹具的独立write:organization provisioner。两条默认关闭的本人清单已实现；原生6组及真实门户OAuth9组通过，产品OAuth不加组织写权限。最终回归与指纹见[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-organizations-20261107.json)，详细边界见[交付契约](backend-organizations.md)；前批DRAFT/未批准事实保留于旧证据，不追溯修改。
 
 | 编号 | 主责与具体对接 | 完成条件 | 状态 |
 |---|---|---|---|
@@ -445,9 +445,9 @@ B已完成本批真实联调、失败修复和文档，继续维护；AB09/BC09�
 | 日期 / 编号 | 实际主责与非作者验收人 | 版本/未提交源码指纹 | 环境与scope | 证据路径 | 结论及限制 |
 |---|---|---|---|---|---|
 | 2026-11-06 / 本清单建立及真实回归 | B整理；A/C未签收 | 本地含A的4d2eec7，141个受测源码/配置文件指纹最终未变，B/C工作未提交 | Gitea28.2.0全新实例、原有OAuth scope；模型/OSV/验证器mock，无Runner | [本批证据](evidence/backend-real-oauth-handoff-20261106.json)，外部日志`E:/WHU-hub/review-20261106-b-real-handoff-334e21e5`，新夹具`.runtime/phase2-isolated-1793969778911` | 完整26组及浏览器64项通过；A/C所有签收仍PENDING，不当新控件或生产验收 |
-| 2026-11-06 / AB09、BC09 Release基础后端 | B实现及作者验证；A/C未签收 | 同HEAD及未提交共享改动，记录179份源码/配置，运行时与Release未变；1份并行Agent测试文件有变化 | Gitea28.2.0全新实例、原有scope；模型/OSV/验证器mock，无Runner | [Release证据](evidence/backend-release-capabilities-20261106.json)，外部`E:/WHU-hub/review-20261106-b-releases-25e89a01`，最终夹具`.runtime/phase2-isolated-1793974077342` | 三接口真实OAuth7子组/原生8子组，完整28顶层组、服务411/411、辅助28/28、本次浏览器68/68通过；非最新全工作区冻结/Agent新UI真实验收，Release UI/非作者/生产仍PENDING，无发布/附件等功能 |
-| 2026-11-07 / AB10、BC10 本人通知只读 | B实现及作者验证；A/C未签收 | 175份完整28组源码快照保留；后续B仅追加通知验证器，另11份共享Agent相关文件变化，保存新指纹/副本，不宣称整个工作区冻结 | 普通全套原4scope；独立通知精确5scope，同client关闭/重开精确4/5scope；无通知写权限/真实模型/Runner | [通知证据](evidence/backend-notifications-20261107.json)，外部`E:/WHU-hub/review-20261106-b-notifications-1159a19b`，全套夹具1793982281056、通知夹具1793983453999 | 完整28组另行通过；通知原生6/门户8子组；当前服务469/469、专项28/28、辅助33/33、类型/独立构建及mock浏览器76/76；默认关闭，无通知UI/生产签收，容量/限流待C复核，F10/B未全量完成 |
-| 2026-11-07 / AB11、BC11 本人组织/团队只读 | B实现及作者验证；A/C未签收 | 完整回归169份选定源/配置未变；最终补充测试前扩展181份含浏览器/root构建配置，最终未变，不当全checkout冻结 | 产品仍原4scope/通知开启5scope；只有独立新虚构provisioner使用获批组织write，不进入产品会话；无真实执行 | [组织证据](evidence/backend-organizations-20261107.json)，外部`E:/WHU-hub/review-20261107-b-organizations-55b3c11a`；组织夹具1794006924325，全套1794007009019，通知1794008066108 | 组织原生6/真实门户9子组；普通完整28组、通知独立6/8另行通过；服务497/497、专项25/25、辅助33/33、类型/构建及两轮mock浏览器各77/77；34旧JSON/298PNG保全，默认关闭，UI/非作者/容量/生产签收仍待完成，F14/B未全量完成 |
+| 2026-11-06 / AB09、BC09 Release基础后端 | B实现及作者验证；A/C未签收 | 同HEAD及未提交共享改动，记录179份源码/配置，运行时与Release未变；1份并行Agent测试文件有变化 | Gitea28.2.0全新实例、原有scope；模型/OSV/验证器mock，无Runner | [Release证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-capabilities-20261106.json)，外部`E:/WHU-hub/review-20261106-b-releases-25e89a01`，最终夹具`.runtime/phase2-isolated-1793974077342` | 三接口真实OAuth7子组/原生8子组，完整28顶层组、服务411/411、辅助28/28、本次浏览器68/68通过；非最新全工作区冻结/Agent新UI真实验收，Release UI/非作者/生产仍PENDING，无发布/附件等功能 |
+| 2026-11-07 / AB10、BC10 本人通知只读 | B实现及作者验证；A/C未签收 | 175份完整28组源码快照保留；后续B仅追加通知验证器，另11份共享Agent相关文件变化，保存新指纹/副本，不宣称整个工作区冻结 | 普通全套原4scope；独立通知精确5scope，同client关闭/重开精确4/5scope；无通知写权限/真实模型/Runner | [通知证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-notifications-20261107.json)，外部`E:/WHU-hub/review-20261106-b-notifications-1159a19b`，全套夹具1793982281056、通知夹具1793983453999 | 完整28组另行通过；通知原生6/门户8子组；当前服务469/469、专项28/28、辅助33/33、类型/独立构建及mock浏览器76/76；默认关闭，无通知UI/生产签收，容量/限流待C复核，F10/B未全量完成 |
+| 2026-11-07 / AB11、BC11 本人组织/团队只读 | B实现及作者验证；A/C未签收 | 完整回归169份选定源/配置未变；最终补充测试前扩展181份含浏览器/root构建配置，最终未变，不当全checkout冻结 | 产品仍原4scope/通知开启5scope；只有独立新虚构provisioner使用获批组织write，不进入产品会话；无真实执行 | [组织证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-organizations-20261107.json)，外部`E:/WHU-hub/review-20261107-b-organizations-55b3c11a`；组织夹具1794006924325，全套1794007009019，通知1794008066108 | 组织原生6/真实门户9子组；普通完整28组、通知独立6/8另行通过；服务497/497、专项25/25、辅助33/33、类型/构建及两轮mock浏览器各77/77；34旧JSON/298PNG保全，默认关闭，UI/非作者/容量/生产签收仍待完成，F14/B未全量完成 |
 
 ## 6. 进入启用/上线前的检查
 

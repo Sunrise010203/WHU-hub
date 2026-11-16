@@ -3,7 +3,7 @@
 **范围：** F09稳定多选字段及真实集合值、选项生命周期、实时集合筛选/排序与保存查询。累计71→72一个限定能力，不按运算符/API/测试重复计数，不是72完整包、完整Projects或全B。学校SSO排除；只本地提交、不push/合main/部署/启用，新UI/非作者/生产仍待签收。
 
 - 基线`f1899fa`、计划`34e8f0a`；**冻结测试源码`a5d19df1c31b0c9f9e1752ab762d4eee18630e26`**，分支`codex/b-project-multi-select-20261115`。
-- [契约](../backend-project-multi-select.md)、[计划](../plans/2026-11-15-project-multi-select.md)、[原始汇总](project-multi-select-20261115/summary.json)、[SHA256SUMS](project-multi-select-20261115/SHA256SUMS)、[源码指纹](project-multi-select-20261115/source-manifest.json)。708源码冻结后逐字不变，2662历史证据SHA快照/恢复一致；新档案-text及raw Git index校验。
+- [契约](../backend-project-multi-select.md)、[计划](../plans/2026-11-15-project-multi-select.md)、[原始汇总](project-multi-select-20261115/summary.json)、[SHA256SUMS](project-multi-select-20261115/SHA256SUMS)、[源码指纹](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-multi-select-20261115/source-manifest.json)。708源码冻结后逐字不变，2662历史证据SHA快照/恢复一致；新档案-text及raw Git index校验。
 
 ## 交付业务
 

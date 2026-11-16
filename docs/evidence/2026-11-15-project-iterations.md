@@ -3,7 +3,7 @@
 **范围：** F09手动迭代/冲刺日程、真实卡片归属、日期窗口筛选/时间排序及实时保存查询。累计72→73一个限定业务能力，不按日程/赋值/操作符或测试拆计，不是73完整包、完整敏捷规划/F09或全B。学校SSO排除；仅本地提交、不push/合main/部署/启用，新UI/非作者/容量/生产仍待签收。
 
 - 基线`d215258`、计划`702daef`；**冻结测试源码`ac86690b345ddfe06eb782a0bf632cab584dae2a`**，分支`codex/b-project-iterations-20261115`。
-- [契约](../backend-project-iterations.md)、[计划](../plans/2026-11-15-project-iterations.md)、[汇总](project-iterations-20261115/summary.json)、[SHA256SUMS](project-iterations-20261115/SHA256SUMS)、[源码指纹](project-iterations-20261115/source-manifest.json)。710源码冻结后逐字不变，2714历史证据快照/恢复一致；新档案-text及原始Git index核验。
+- [契约](../backend-project-iterations.md)、[计划](../plans/2026-11-15-project-iterations.md)、[汇总](project-iterations-20261115/summary.json)、[SHA256SUMS](project-iterations-20261115/SHA256SUMS)、[源码指纹](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-iterations-20261115/source-manifest.json)。710源码冻结后逐字不变，2714历史证据快照/恢复一致；新档案-text及原始Git index核验。
 
 ## 业务闭环
 

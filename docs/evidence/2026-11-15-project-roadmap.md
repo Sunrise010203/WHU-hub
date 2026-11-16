@@ -3,7 +3,7 @@
 **范围：** 完整原生Project成员的真实日期/迭代路线图：时间窗口、日周月刻度、可见条带/裁剪、未排期与窗口外分类，以及实时字段/原生关系、筛选排序和返回前授权。新增1限定业务能力，73→74；不是74完整包、完整F09或全B。仅本地提交，不push/合main/部署/启用，学校SSO排除，新UI/非作者/容量/生产PENDING。
 
 - 基线4917ee9、计划5e0ffe1，冻结源码`acb5ce1fac92efac1a34acf1b69a69e9066b536a`；分支codex/b-project-roadmap-20261115。
-- [契约](../backend-project-roadmap.md)、[计划](../plans/2026-11-15-project-roadmap.md)、[汇总](project-roadmap-20261115/summary.json)、[源码指纹](project-roadmap-20261115/source-manifest.json)、[SHA256SUMS](project-roadmap-20261115/SHA256SUMS)。715选定源码冻结后逐字不变，2771历史证据原始字节保全；新档案-text及raw Git index核验。
+- [契约](../backend-project-roadmap.md)、[计划](../plans/2026-11-15-project-roadmap.md)、[汇总](project-roadmap-20261115/summary.json)、[源码指纹](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-roadmap-20261115/source-manifest.json)、[SHA256SUMS](project-roadmap-20261115/SHA256SUMS)。715选定源码冻结后逐字不变，2771历史证据原始字节保全；新档案-text及raw Git index核验。
 
 ## 业务与验证
 

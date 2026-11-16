@@ -59,7 +59,7 @@ GET /api/portal/v1/repos/:id/pulls/:number/fork-diff
 - 安全复查新增缺失/非布尔private字段的红灯：原生适配器会将缺失private当作公开，双端同时缺失时可错误通过可见性一致检查。已在原生仓库mapper入口要求private为明确布尔值，拒绝502；随后新增测试及既有回归187项通过。该一行修正对应本批元数据完整性要求，不从不完整上游猜可见性。
 - 原有独立浏览器套件未重跑，不将历史43项计为新增；最终联调包含实际浏览器OAuth登录。原生门禁的19组历史加载进程只用于原生行为及旧回归，不能证明之后新增的门户代码。
 
-最终验收：187/187服务测试、类型检查与构建通过，完整隔离联调 **20组**（原有18组回归、新增6项原生能力门禁及6项真实双OAuth检查各成一组）。最终夹具 `.runtime/phase2-isolated-1793870016092`，日志 `gitea-integration-final.log`。13份受测源码SHA256一致，8张历史截图未变化，4180/4480/4580清理后均无监听；源码/检查明细见 [本批证据](evidence/backend-fork-diff-20261105.json)。
+最终验收：187/187服务测试、类型检查与构建通过，完整隔离联调 **20组**（原有18组回归、新增6项原生能力门禁及6项真实双OAuth检查各成一组）。最终夹具 `.runtime/phase2-isolated-1793870016092`，日志 `gitea-integration-final.log`。13份受测源码SHA256一致，8张历史截图未变化，4180/4480/4580清理后均无监听；源码/检查明细见 [本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-fork-diff-20261105.json)。
 
 脱敏日志目录：`E:/WHU-hub/review-20261105-b-fork-diff-backend/`。修正private字段前已加载进程的20组/6项OAuth结果另保留为interim，不用其证明修正后源码；最终完整重跑才是本批验收依据。只复制9份脱敏JSON报告，未复制配置、凭据或数据库。
 

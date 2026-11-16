@@ -42,4 +42,4 @@
 
 ## 最终结果
 
-六接口实现并经最终新夹具`.runtime/phase2-isolated-1793962540044`验证：服务277/277（新33）、辅助28/28、构建通过；完整隔离26组通过，包含新增原生4组与真实OAuth6组。10份受测源码指纹匹配，19份旧JSON证据与186张历史截图未覆盖。见[交付](../../backend-subscriptions-v2.md)及[证据](../../evidence/backend-subscriptions-v2-20261106.json)。
+六接口实现并经最终新夹具`.runtime/phase2-isolated-1793962540044`验证：服务277/277（新33）、辅助28/28、构建通过；完整隔离26组通过，包含新增原生4组与真实OAuth6组。10份受测源码指纹匹配，19份旧JSON证据与186张历史截图未覆盖。见[交付](../../backend-subscriptions-v2.md)及[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-v2-20261106.json)。

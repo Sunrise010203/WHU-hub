@@ -58,5 +58,5 @@ Files: 通知门户验证器、`docs/backend-notifications.md`、`docs/API.md`�
 - 独立共享界面初次与最终浏览器各75/75通过，均为demo/mock，不代表通知UI存在；其它任务的Agent新增UI和测试不计为B实现，历史3项失败证据不改写。
 - 保留32份既有contract/evidence JSON和额外记录的271张历史PNG；175份选定源文件/配置及完整对应副本用于最后回归。外部资料：`E:/WHU-hub/review-20261106-b-notifications-1159a19b`。
 - 原四scope普通完整28顶层组已在`.runtime/phase2-isolated-1793982281056`通过，未缩减1006文件Diff；通知独立6/8子组不叠加进28。完整28组快照后12份源文件变化：B只追加通知兼容验证器，其余11份为共享Agent相关文件；不能宣称全工作区冻结或新增Agent路径已真实联调。补跑当前全服务469/469及独立类型/构建通过，专项28/28；追加9项服务用例来自共享任务，不记作B新增。
-- 最终成功/失败日志、源指纹、保全核对及界面结果见[本批证据](../evidence/backend-notifications-20261107.json)。产品仍默认关闭；A/C非作者、UI/生产签收PENDING，逐项复核的请求放大/整页预算需C另行验收。剩余F10/B职责不缩减。
+- 最终成功/失败日志、源指纹、保全核对及界面结果见[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-notifications-20261107.json)。产品仍默认关闭；A/C非作者、UI/生产签收PENDING，逐项复核的请求放大/整页预算需C另行验收。剩余F10/B职责不缩减。
 - 最后一次共享界面demo/mock追加回归76/76通过，新增1项属于其它任务；不作为通知UI或最新Agent真实OAuth验收，也不覆盖早期75项报告。

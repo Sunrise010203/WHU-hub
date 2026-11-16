@@ -2,7 +2,7 @@
 
 日期：2026-11-05。对应 F05/F06/P3，承接 [第六批交付](backend-forks.md)。
 
-**状态：IMPLEMENTED_OPT_IN_BACKEND。用户以“是”确认本契约后已实现并通过原生/服务/真实OAuth验收，默认关闭。** 本批仅含只读 Diff；此确认不包括审核写入、合并、生产启用或 A/C 独立评审通过。执行步骤见 [实施计划](plans/2026-11-05-fork-diff-backend.md)，最终20组/187项等证据见 [本批交付](backend-fork-diff.md) 及 [验收证据](evidence/backend-fork-diff-20261105.json)。
+**状态：IMPLEMENTED_OPT_IN_BACKEND。用户以“是”确认本契约后已实现并通过原生/服务/真实OAuth验收，默认关闭。** 本批仅含只读 Diff；此确认不包括审核写入、合并、生产启用或 A/C 独立评审通过。执行步骤见 [实施计划](plans/2026-11-05-fork-diff-backend.md)，最终20组/187项等证据见 [本批交付](backend-fork-diff.md) 及 [验收证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-fork-diff-20261105.json)。
 
 ## 1. 本批目标与非目标
 

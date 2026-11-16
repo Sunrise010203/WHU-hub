@@ -1,5 +1,8 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-16 执行调整：以[完整业务闭环重排计划](plans/2026-11-16-b-delivery-reset.md)为后续顺序；[大型生成证据已授权外置](evidence/2026-11-16-large-evidence-cleanup.md)。本地开发、main 与生产分别记录，清理不新增业务完成数；下方历史台账及限制保留。
+
+
 > 2026-11-15最新：[Projects真实日期/迭代路线图](backend-project-roadmap.md)新增1限定业务能力，累计74子项（非74完整包/完整F09/全B）。默认关闭依赖fields及membership，完整成员、两日期字段或迭代归属、明确UTC左闭右开窗口、日周月刻度及裁剪条带，未排期/窗口外明确分类；完整未筛日期/组合JSON预算先验，继承筛选排序、原生授权及字段revision终检，无缓存/原生写/新库/scope/UI。37新专项、2043服务/639 Projects与列专项、类型构建、冻结真实OAuth7及旧iteration9/membership7/fields9/mixed7/saved7/multi9和旧工作台4通过，[回执](evidence/2026-11-15-project-roadmap.md)保留超时及PR/Issue ID oracle失败。715源码/2771历史证据逐字保全；完整22成员仍118固定GET另授权，无整体deadline/原子读取/生产容量签收。跨Project统一路线图/依赖关键路径/路线图配置保存、自动循环/燃尽/自动化、必填/默认/公式、真实无列状态验收/管理写及其它F域仍缺。仅本地提交，不push/合main/部署/启用；学校SSO排除，非作者/生产PENDING，全B保持active，下方保留历史时点。
 
 > 2026-11-15最新：[Projects迭代日程和真实卡片归属](backend-project-iterations.md)新增1限定能力，累计73子项（不是73完整包、完整F09或全B）。独立默认关闭、沿字段SQLite/原四scope；稳定UUID日程、UTC左闭右开日期、活动期不重叠、归档历史保留，归属/日期窗口/时间排序与保存查询实时联通。44新专项、2006服务/602 Projects与列专项、类型构建、冻结真实OAuth9及旧multi9/membership7/fields9/mixed7/saved7和工作台4通过，[回执](evidence/2026-11-15-project-iterations.md)保留初始失败和fixture修正。710源码/2714历史证据逐字保全，无新库/scope/UI或产品原生写；关闭flag定义可读，活动迭代使view/cell/apply503。完整22成员仍118固定GET另授权，无整体deadline/生产容量签收；SQL CAS不是原生/权限/审计分布式事务，写后409未知不重试。自动循环/批量生成/自动归属/燃尽/路线图/自动化、必填/默认/公式、真实无列状态与放置写、删除/排序NO_GO/批量/跨仓和其它F域仍缺。学校SSO排除，仅本地提交、不push/合main/部署/启用；A/C非作者与生产未签收，下方保留历史时点。
@@ -119,7 +122,7 @@
 | 顺序 / B 工作包 | B 的交付与退出检查 | A/C 依赖（不转移 B 主责） | 当前状态 |
 |---|---|---|---|
 | R01 Release 契约收紧 | C1 控制字符、异常仓库 Unicode、私有草稿隐藏、重复冲突后最终授权；失败测试→修复→完整原生/OAuth/浏览器回归 | A 按 AB09 接入；C 按 BC09 独立复核 | 代码和服务测试通过；完整验证结果记录在本批证据 |
-| R02 本人通知收件箱 | 已批准read:notification；原生6组及真实门户OAuth8组通过，含同client切换精确grant，单列表与默认关闭已交付；原四scope完整28组另行通过；[契约](backend-notifications.md) | A 接UI和产品验收，C 非作者及请求放大/限流预算复核；写通知/偏好/投递仍需B独立后续设计 | USER_APPROVED / BACKEND_DELIVERED；[本批证据](evidence/backend-notifications-20261107.json)，不代表F10全部完成 |
+| R02 本人通知收件箱 | 已批准read:notification；原生6组及真实门户OAuth8组通过，含同client切换精确grant，单列表与默认关闭已交付；原四scope完整28组另行通过；[契约](backend-notifications.md) | A 接UI和产品验收，C 非作者及请求放大/限流预算复核；写通知/偏好/投递仍需B独立后续设计 | USER_APPROVED / BACKEND_DELIVERED；[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-notifications-20261107.json)，不代表F10全部完成 |
 | R03 组织/团队基础 | 用户已批准的[本人两条只读清单](backend-organizations.md)已实现，原生6组/门户OAuth9组通过；角色/继承/邀请/退出/撤权管理仍独立设计 | C 核对本人集合/隐藏团队/owner语义和fixture身份分离；A只读清单UI；组织产品写入未批准 | USER_APPROVED / BACKEND_DELIVERED；默认false，产品保持read:organization，独立fixture-only write:organization已获批但不进入产品 |
 | R04 仓库生命周期 | [可逆归档/取消归档两接口](backend-repository-archive.md)已实现，默认关闭；显示身份/旧状态确认、admin授权和单PATCH未知结果；导入、模板、转移、删除/数据恢复仍未交付 | C全部原生写通道/后台作业、版本/无CAS/备份复核；A确认/冲突体验 | ARCHIVE_BACKEND_DELIVERED / A_C_REVIEW_PENDING；不是R04全量完成，不在旧数据库试删或管理员代办 |
 | R05 基础 Projects/发现 | 核验原生模型，明确看板、绑定、筛选与私有活动过滤；保持原数据唯一来源 | A 用户任务；C 仅在需额外持久层时提供资源 | 只读目录/真实列卡片及Project可逆元数据管理已交付；删除、列/卡片及绑定写入、筛选/自动化仍TODO，不是R05全量完成 |
@@ -170,7 +173,7 @@
 
 用户已确认[通知只读切片](superpowers/specs/2026-11-06-notification-inbox-read-design.md)，无需重复索取同一批准；默认关闭的接口及明确五scope登录见[实际交付](backend-notifications.md)。没有write:notification、已读写入、未读总数、邮件或三态Watch。
 
-R03本人清单及独立fixture provisioner已获用户明确批准，两条只读接口原生/真实门户验证通过，完整回归与最终指纹见[新批证据](evidence/backend-organizations-20261107.json)，不重复索取同一批准。下一包按R04先设计有界仓库生命周期切片；组织管理、身份治理、导入/转移/删除和恢复等仍须分别核对权限、并发和不可逆边界，不能借只读或fixture批准自动实施。各包已批准缺陷和回归继续维护，不将B剩余差距都写成等待A/C。
+R03本人清单及独立fixture provisioner已获用户明确批准，两条只读接口原生/真实门户验证通过，完整回归与最终指纹见[新批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-organizations-20261107.json)，不重复索取同一批准。下一包按R04先设计有界仓库生命周期切片；组织管理、身份治理、导入/转移/删除和恢复等仍须分别核对权限、并发和不可逆边界，不能借只读或fixture批准自动实施。各包已批准缺陷和回归继续维护，不将B剩余差距都写成等待A/C。
 
 ### R04 当前可逆归档切片（2026-11-07）
 

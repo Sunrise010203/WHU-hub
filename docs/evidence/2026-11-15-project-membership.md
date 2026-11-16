@@ -3,7 +3,7 @@
 **范围：** F09完整有界Project成员读取、无列成员查询投影、字段值与保存查询按真实成员联通。累计70→71一个限定能力，不是71完整包、完整未分配管理或全B。学校SSO排除；只本地提交，未push/合main/部署/启用。新UI、A/C非作者、容量/生产未签收。
 
 - 基线`ec3d948`、计划`fab1386`；**冻结测试源码`47e7fd4535d41f4265cc0231ccbc0fa6ccd7604a`**，分支`codex/b-project-membership-20261115`。
-- [契约](../backend-project-membership.md)、[计划](../plans/2026-11-15-project-membership.md)、[汇总](project-membership-20261115/summary.json)、[SHA256SUMS](project-membership-20261115/SHA256SUMS)、[源码指纹](project-membership-20261115/source-manifest.json)。706源码逐字不变、2608历史证据快照/恢复一致；新档案-text及原始Git index校验。
+- [契约](../backend-project-membership.md)、[计划](../plans/2026-11-15-project-membership.md)、[汇总](project-membership-20261115/summary.json)、[SHA256SUMS](project-membership-20261115/SHA256SUMS)、[源码指纹](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-membership-20261115/source-manifest.json)。706源码逐字不变、2608历史证据快照/恢复一致；新档案-text及原始Git index校验。
 
 ## 交付
 

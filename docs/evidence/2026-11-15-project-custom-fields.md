@@ -3,7 +3,7 @@
 **范围：** F09四类型字段、同仓placed Issue/PR真实自定义值、实时筛选排序与保存查询联通后端；不是完整Projects/F09/新表格UI/全B。累计68→69一个限定能力，不按类型/API/测试分别计数。学校SSO排除；仅本地提交，未push/合main/部署/生产启用，A/C非作者、容量及生产签收待完成。
 
 - 基线`ff6e8b0`、计划`4acdb76`；**冻结测试源码`08adc1350e1bdb2aa244f5afee44a2fd2cbfcf1e`**，分支`codex/b-project-custom-fields-20261115`。
-- [契约](../backend-project-custom-fields.md)、[计划](../plans/2026-11-15-project-custom-fields.md)、[原始汇总](project-custom-fields-20261115/summary.json)、[SHA256SUMS](project-custom-fields-20261115/SHA256SUMS)、[源码指纹](project-custom-fields-20261115/source-manifest.json)。696源码冻结逐字不变，2507历史证据SHA恢复一致；新档案`-text`且原始Git index字节核对。
+- [契约](../backend-project-custom-fields.md)、[计划](../plans/2026-11-15-project-custom-fields.md)、[原始汇总](project-custom-fields-20261115/summary.json)、[SHA256SUMS](project-custom-fields-20261115/SHA256SUMS)、[源码指纹](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-custom-fields-20261115/source-manifest.json)。696源码冻结逐字不变，2507历史证据SHA恢复一致；新档案`-text`且原始Git index字节核对。
 
 ## 已实现与权威边界
 

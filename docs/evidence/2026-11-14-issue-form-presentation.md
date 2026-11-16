@@ -13,17 +13,17 @@
 
 | 检查 | 原始证据 |
 |---|---|
-| 先红 | [red.log](issue-form-presentation-20261114/red.log)：14项中12失败、2旧边界已过（无新属性兼容/关开关拒绝），不伪称14全红 |
+| 先红 | [red.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/red.log)：14项中12失败、2旧边界已过（无新属性兼容/关开关拒绝），不伪称14全红 |
 | 首绿 | [green-first.log](issue-form-presentation-20261114/green-first.log)：14通过 |
 | 专项 | [specialized-first.log](issue-form-presentation-20261114/specialized-first.log)、[冻结专项](issue-form-presentation-20261114/specialized-frozen.log)：104＝14新＋90旧模板/表单/两种提交/Markdown/身份守卫，通过 |
-| 完整服务 | [services-frozen.log](issue-form-presentation-20261114/services-frozen.log)：1363＝1349＋14，通过 |
+| 完整服务 | [services-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/services-frozen.log)：1363＝1349＋14，通过 |
 | 类型初轮失败 | [types-first.log](issue-form-presentation-20261114/types-first.log)：native UI locator元素类型与两处implicit any；修正声明，未忽略诊断 |
 | 类型通过 | [types-2.log](issue-form-presentation-20261114/types-2.log)、[types-3.log](issue-form-presentation-20261114/types-3.log)、[冻结类型](issue-form-presentation-20261114/types-frozen.log)为空且命令成功 |
-| 构建 | [build-first.log](issue-form-presentation-20261114/build-first.log)、[build-frozen.log](issue-form-presentation-20261114/build-frozen.log)通过，无依赖更新 |
-| 原生初探 | [native-first.json](issue-form-presentation-20261114/native-first.json)，实例1794649794415，3组执行完；当时短template路径实际打开普通空表单，**没有证明默认选择UI**，不改写该报告 |
-| 修正UI探测 | [native-ui.json](issue-form-presentation-20261114/native-ui.json)，实例1794649910865，3组；按原生chooser给出的完整编码链接进入后真实字段和默认值可见 |
+| 构建 | [build-first.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/build-first.log)、[build-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/build-frozen.log)通过，无依赖更新 |
+| 原生初探 | [native-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/native-first.json)，实例1794649794415，3组执行完；当时短template路径实际打开普通空表单，**没有证明默认选择UI**，不改写该报告 |
+| 修正UI探测 | [native-ui.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/native-ui.json)，实例1794649910865，3组；按原生chooser给出的完整编码链接进入后真实字段和默认值可见 |
 | OAuth首轮 | [oauth-first.json](issue-form-presentation-20261114/oauth-first.json)，实例1794650365881，7组通过 |
-| 冻结原生 | [native-frozen.json](issue-form-presentation-20261114/native-frozen.json)，实例1794650532733，3组通过，已含实际表单字段/默认值断言 |
+| 冻结原生 | [native-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/native-frozen.json)，实例1794650532733，3组通过，已含实际表单字段/默认值断言 |
 | 冻结OAuth | [oauth-frozen.json](issue-form-presentation-20261114/oauth-frozen.json)，实例1794650585293，7组通过，无mock返回/直写业务行 |
 | 旧OAuth兼容 | [forms5](issue-form-presentation-20261114/legacy-forms.json)、[submit5](issue-form-presentation-20261114/legacy-submit.json)、[metadata7](issue-form-presentation-20261114/legacy-metadata.json)，分别实例1794650646985/1794650690590/1794650739985，均通过；新开关未启用 |
 | 旧工作台 | [browser-frozen.log](issue-form-presentation-20261114/browser-frozen.log)，4通过；新OAuth内375px截图是加载中旧壳层，仅入口可达，不证明新仓库已加载或新表单UI验收 |
@@ -42,7 +42,7 @@ CPU全服务验证完成后才跑冻结原生建仓；构建先于浏览器。na
 
 ## 字节保全与交接
 
-[source-manifest.json](issue-form-presentation-20261114/source-manifest.json)639源码冻结后SHA相同。[history-before.json](issue-form-presentation-20261114/history-before.json)记录运行前2014历史证据；工作台覆盖输出另存后[2014文件逐字恢复](issue-form-presentation-20261114/history-restored.json)。49个本轮归档文件加本回执，原生初探/UI修正/类型失败和所有成功日志/报告/截图都保留，不覆写旧失败。
+[source-manifest.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/source-manifest.json)639源码冻结后SHA相同。[history-before.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-form-presentation-20261114/history-before.json)记录运行前2014历史证据；工作台覆盖输出另存后[2014文件逐字恢复](issue-form-presentation-20261114/history-restored.json)。49个本轮归档文件加本回执，原生初探/UI修正/类型失败和所有成功日志/报告/截图都保留，不覆写旧失败。
 
 [SHA256SUMS](issue-form-presentation-20261114/SHA256SUMS)、-text属性和Git index原始字节比对保全归档；[凭据模式扫描](issue-form-presentation-20261114/credential-scan.json)文字无命中，PNG不在自动扫描范围，不是通用无秘密保证。[清理](issue-form-presentation-20261114/cleanup.json)确认八个本批Gitea进程及4580/4480/4288监听关闭，未停止现有服务、改真实.env/业务库或启用生产。
 

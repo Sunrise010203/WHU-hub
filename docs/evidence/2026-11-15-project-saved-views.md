@@ -3,7 +3,7 @@
 **范围：** F09个人及仓库共享查询定义后端，不是完整保存视图UI/F09/全B。累计67→68限定能力；不按7个操作、测试或配置字段拆计。学校统一登录排除，A/C非作者、容量与生产签收待完成；未push、合main、部署或启用。
 
 - 基线`1ed44f4`，计划`703e343`；**冻结测试源码`086ab81ff1ea296e31554733aaa31f4cb0e36517`**，分支`codex/b-project-saved-views-20261115`。
-- [契约](../backend-project-saved-views.md)、[计划](../plans/2026-11-15-project-saved-views.md)、[原始汇总](project-saved-views-20261115/summary.json)、[SHA256SUMS](project-saved-views-20261115/SHA256SUMS)、[源码指纹](project-saved-views-20261115/source-manifest.json)。683源码文件冻结后逐字未变，2453历史证据快照/恢复SHA一致；新证据设`-text`并核对原始Git index。
+- [契约](../backend-project-saved-views.md)、[计划](../plans/2026-11-15-project-saved-views.md)、[原始汇总](project-saved-views-20261115/summary.json)、[SHA256SUMS](project-saved-views-20261115/SHA256SUMS)、[源码指纹](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-saved-views-20261115/source-manifest.json)。683源码文件冻结后逐字未变，2453历史证据快照/恢复SHA一致；新证据设`-text`并核对原始Git index。
 
 ## 已实现
 

@@ -54,4 +54,4 @@ Files: `scripts/verify-organizations.ts`、新交付MD/合成JSON/证据，局�
 - 当前全服务497/497（469＋本批25＋共享任务新增3，后者不记B实现），辅助33/33、类型/独立构建通过。完整28组启动前保存169份选定源/配置及对应副本；共享界面mock和最终真实回归结果待证据记录。
 - 完整原四scope28顶层组在全新实例`.runtime/phase2-isolated-1794007009019`通过，保留1006文件Diff，不生成组织provisioner。随后独立通知实例`.runtime/phase2-isolated-1794008066108`原生6/真实门户8组通过；通知和组织子组均不叠加进28。
 - 初次/最终共享demo/mock浏览器各77/77，最终服务497/497、类型/独立构建通过。完整169份选定源码及扩展181份含浏览器/构建配置的补充集合均未变化；扩展集合在最终服务/构建/浏览器前记录，不追溯声称覆盖最初浏览器版本。34份旧JSON、298张历史PNG保全。
-- 已生成[本批证据](../evidence/backend-organizations-20261107.json)和[交付契约](../backend-organizations.md)，AB11/BC11待A/C非作者与UI签收。默认关闭，无生产/实际.env变更、提交/推送或真实执行；F14/B全量仍未完成。
+- 已生成[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-organizations-20261107.json)和[交付契约](../backend-organizations.md)，AB11/BC11待A/C非作者与UI签收。默认关闭，无生产/实际.env变更、提交/推送或真实执行；F14/B全量仍未完成。

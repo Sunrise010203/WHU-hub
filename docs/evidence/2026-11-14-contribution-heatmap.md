@@ -6,11 +6,11 @@
 
 | 验证 | 原始结果 |
 |---|---|
-| 原生初探 | [native-first.json](contribution-heatmap-20261114/native-first.json)，实例1794649026065，4组；仅分阶段观察，尚未添加Issue单元/最终计数矩阵断言，不事后改写成冻结版本 |
-| 原生断言版 | [native-asserted.json](contribution-heatmap-20261114/native-asserted.json)，实例1794649148540，5组通过 |
-| 冻结原生 | [native-frozen.json](contribution-heatmap-20261114/native-frozen.json)，实例1794649249462，5组通过，含真实关闭单元/撤权/隐私/隐藏设置和具体计数反例 |
-| 原完整服务 | [services-frozen.log](contribution-heatmap-20261114/services-frozen.log)，1349通过，无新增服务测试；不是声称新贡献产品先红后绿 |
-| 类型/构建 | [types-first.log](contribution-heatmap-20261114/types-first.log)、[types-2.log](contribution-heatmap-20261114/types-2.log)、[冻结类型](contribution-heatmap-20261114/types-frozen.log)为空且命令成功；[构建日志](contribution-heatmap-20261114/build-frozen.log)成功，无依赖更新 |
+| 原生初探 | [native-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/contribution-heatmap-20261114/native-first.json)，实例1794649026065，4组；仅分阶段观察，尚未添加Issue单元/最终计数矩阵断言，不事后改写成冻结版本 |
+| 原生断言版 | [native-asserted.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/contribution-heatmap-20261114/native-asserted.json)，实例1794649148540，5组通过 |
+| 冻结原生 | [native-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/contribution-heatmap-20261114/native-frozen.json)，实例1794649249462，5组通过，含真实关闭单元/撤权/隐私/隐藏设置和具体计数反例 |
+| 原完整服务 | [services-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/contribution-heatmap-20261114/services-frozen.log)，1349通过，无新增服务测试；不是声称新贡献产品先红后绿 |
+| 类型/构建 | [types-first.log](contribution-heatmap-20261114/types-first.log)、[types-2.log](contribution-heatmap-20261114/types-2.log)、[冻结类型](contribution-heatmap-20261114/types-frozen.log)为空且命令成功；[构建日志](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/contribution-heatmap-20261114/build-frozen.log)成功，无依赖更新 |
 | 旧公开活动兼容 | [legacy-activity.json](contribution-heatmap-20261114/legacy-activity.json)，实例1794649308034，真实四scope OAuth6组通过；无mock响应/直写业务行、产品原生写0。只是旧功能回归，不是新贡献入口验收 |
 | 旧工作台 | [browser-frozen.log](contribution-heatmap-20261114/browser-frozen.log)，4通过；无新贡献UI |
 
@@ -29,6 +29,6 @@ native模式准确标记 `CONTRIBUTION_HEATMAP_NATIVE_ONLY`；没有访问生产
 
 ## 字节保全与清理
 
-[source-manifest.json](contribution-heatmap-20261114/source-manifest.json)记录636源码文件，冻结后SHA全部相同；与基线相比server/shared/src/ops/tests/.env.example/package未改，本次产品开关及行为不变。[history-before.json](contribution-heatmap-20261114/history-before.json)备份1984历史证据，浏览器覆盖输出另存后[1984文件字节恢复相同](contribution-heatmap-20261114/history-restored.json)。
+[source-manifest.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/contribution-heatmap-20261114/source-manifest.json)记录636源码文件，冻结后SHA全部相同；与基线相比server/shared/src/ops/tests/.env.example/package未改，本次产品开关及行为不变。[history-before.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/contribution-heatmap-20261114/history-before.json)备份1984历史证据，浏览器覆盖输出另存后[1984文件字节恢复相同](contribution-heatmap-20261114/history-restored.json)。
 
 本轮29个归档文件（含全部原始日志、三轮native、旧OAuth、harness和browser报告、脚本及manifest）加本回执，不覆写旧证据。[SHA256SUMS](contribution-heatmap-20261114/SHA256SUMS)逐项核验、Git属性-text及Git index原始字节比对；[凭据模式扫描](contribution-heatmap-20261114/credential-scan.json)无命中，不是通用无秘密保证。[清理](contribution-heatmap-20261114/cleanup.json)确认4580/4480/4288监听及四个本批Gitea进程全部关闭，没有停止现有服务或启用生产。

@@ -14,17 +14,17 @@
 
 | 检查 | 实际证据 |
 |---|---|
-| 先红 | [red.log](project-metadata-filters-20261114/red.log)：13项中12失败、1通过；已被旧接口拒绝的非法query一项原本就通过，不伪称13全红 |
+| 先红 | [red.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/red.log)：13项中12失败、1通过；已被旧接口拒绝的非法query一项原本就通过，不伪称13全红 |
 | 首绿 | [green-first.log](project-metadata-filters-20261114/green-first.log)：40=13新+基础filter16+旧read11，通过 |
 | 专项初轮 | [specialized-first.log](project-metadata-filters-20261114/specialized-first.log)：122=13新+109旧，通过 |
 | 冻结专项 | [specialized-frozen.log](project-metadata-filters-20261114/specialized-frozen.log)：122全过 |
-| 完整服务 | [services-frozen.log](project-metadata-filters-20261114/services-frozen.log)：1349全过，基线1336+13 |
-| 类型/构建 | [types-first.log](project-metadata-filters-20261114/types-first.log)、[types-2.log](project-metadata-filters-20261114/types-2.log)、[冻结类型](project-metadata-filters-20261114/types-frozen.log)为空且命令成功；[构建](project-metadata-filters-20261114/build-frozen.log)成功，无依赖更新 |
-| 原生初轮 | [native-first.json](project-metadata-filters-20261114/native-first.json)：3组通过；在产品实现之前核验原生metadata与复数分派 |
-| OAuth初轮 | [oauth-first.json](project-metadata-filters-20261114/oauth-first.json)：6组通过 |
-| 冻结原生 | [native-frozen.json](project-metadata-filters-20261114/native-frozen.json)：3组通过 |
-| 冻结OAuth | [oauth-frozen.json](project-metadata-filters-20261114/oauth-frozen.json)：6组通过 |
-| 旧兼容 | [基础filter OAuth5](project-metadata-filters-20261114/legacy-filter.json)、[看板读取OAuth4](project-metadata-filters-20261114/legacy-read.json)、[放置OAuth4](project-metadata-filters-20261114/legacy-placement.json)，均通过 |
+| 完整服务 | [services-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/services-frozen.log)：1349全过，基线1336+13 |
+| 类型/构建 | [types-first.log](project-metadata-filters-20261114/types-first.log)、[types-2.log](project-metadata-filters-20261114/types-2.log)、[冻结类型](project-metadata-filters-20261114/types-frozen.log)为空且命令成功；[构建](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/build-frozen.log)成功，无依赖更新 |
+| 原生初轮 | [native-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/native-first.json)：3组通过；在产品实现之前核验原生metadata与复数分派 |
+| OAuth初轮 | [oauth-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/oauth-first.json)：6组通过 |
+| 冻结原生 | [native-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/native-frozen.json)：3组通过 |
+| 冻结OAuth | [oauth-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/oauth-frozen.json)：6组通过 |
+| 旧兼容 | [基础filter OAuth5](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/legacy-filter.json)、[看板读取OAuth4](project-metadata-filters-20261114/legacy-read.json)、[放置OAuth4](project-metadata-filters-20261114/legacy-placement.json)，均通过 |
 | 旧工作台 | [browser-frozen.log](project-metadata-filters-20261114/browser-frozen.log)：4通过，不是新元数据筛选UI验收 |
 
 ## 实际发现与诚实边界
@@ -38,7 +38,7 @@
 
 ## 保全、清理及未完成范围
 
-[source-manifest.json](project-metadata-filters-20261114/source-manifest.json)635源文件冻结后不变；[history-before.json](project-metadata-filters-20261114/history-before.json)1936历史证据在浏览器前备份，覆盖后的本轮browser报告另存，旧文件恢复后[1936项SHA相同](project-metadata-filters-20261114/history-restored.json)。原始红/绿/原生/OAuth/类型/构建日志、报告、截图逐字归档，不覆盖历史失败；[SHA256SUMS](project-metadata-filters-20261114/SHA256SUMS)及Git index字节核验。
+[source-manifest.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/source-manifest.json)635源文件冻结后不变；[history-before.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-metadata-filters-20261114/history-before.json)1936历史证据在浏览器前备份，覆盖后的本轮browser报告另存，旧文件恢复后[1936项SHA相同](project-metadata-filters-20261114/history-restored.json)。原始红/绿/原生/OAuth/类型/构建日志、报告、截图逐字归档，不覆盖历史失败；[SHA256SUMS](project-metadata-filters-20261114/SHA256SUMS)及Git index字节核验。
 
 [凭据模式扫描](project-metadata-filters-20261114/credential-scan.json)文字无命中，PNG不在自动模式扫描范围，不是通用无秘密保证。[cleanup](project-metadata-filters-20261114/cleanup.json)确认本批实例/4580/4581/4480/4481/4288监听已关闭，旧服务/真实.env/业务库未改，未push/合main/部署。新开关关闭只停新条件，旧基础filter可用。
 

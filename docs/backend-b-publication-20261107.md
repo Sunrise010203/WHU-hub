@@ -35,6 +35,6 @@
 
 ## 可追溯性与保全
 
-[本次独立证据](evidence/backend-b-publication-20261107.json)记录受测 tree、夹具路径、检查列表及日志哈希；完整本地输出位于 `E:/WHU-hub/review-20261107-b-publish-2814141a`。运行时、数据库、临时凭据、node_modules、截图和构建产物不提交。
+[本次独立证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-b-publication-20261107.json)记录受测 tree、夹具路径、检查列表及日志哈希；完整本地输出位于 `E:/WHU-hub/review-20261107-b-publish-2814141a`。运行时、数据库、临时凭据、node_modules、截图和构建产物不提交。
 
 秘密扫描唯一高置信命中为基线已存在的私钥脱敏测试字符串，不含有效密钥字节；未解决秘密项为零。原始 whitespace 检查仅指出三人总计划第 3–6 行四处有意的 Markdown 双空格换行，保持原文；其余提交内容单独检查。发布前后核对原文件指纹，禁止用 `git add .` 混入他人工作，不覆盖历史 JSON 或截图。

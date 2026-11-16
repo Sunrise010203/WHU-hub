@@ -63,7 +63,7 @@ GET /api/portal/v1/repos/:id/pulls/:number/fork-reviews
 
 最终夹具 `.runtime/phase2-isolated-1793874672084`，日志 `E:/WHU-hub/review-20261105-b-fork-reviews-backend/gitea-integration-final.log`。13份受测源码指纹与启动前一致；8张历史截图SHA256不变，4180/4480/4580均无遗留监听。日志目录只复制脱敏原生/OAuth/汇总报告与schema摘要，不复制配置、凭据、数据库。
 
-详细[验收证据](evidence/backend-fork-reviews-20261105.json)及[8份合成API样例](contracts/fork-reviews.examples.json)分别标明真实验证与虚构响应，不能混作生产数据。
+详细[验收证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-fork-reviews-20261105.json)及[8份合成API样例](contracts/fork-reviews.examples.json)分别标明真实验证与虚构响应，不能混作生产数据。
 
 ## 6. A/C交接与后续
 

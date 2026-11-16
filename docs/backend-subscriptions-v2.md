@@ -43,7 +43,7 @@
 
 `WEB_SUBSCRIPTIONS_ENABLED=false`独立控制六接口，只在全新隔离夹具显式true；不访问实际`.env`或旧实例/凭据，不改变旧模块开关，不扩大产品OAuth scope。没有前端或生产部署，A/C非作者评审及生产批准仍PENDING。
 
-本批服务测试277/277（原244＋新33），辅助28/28，构建/类型检查通过。包括针对Fastify不解析GET正文的实际失败回归：即使`request.body`为空，也会检查非空Content-Length/Transfer-Encoding并拒绝正文。完整隔离原生/OAuth联调最终结果及受测源码指纹见[证据](evidence/backend-subscriptions-v2-20261106.json)；未完成的检查不以旧报告替代。
+本批服务测试277/277（原244＋新33），辅助28/28，构建/类型检查通过。包括针对Fastify不解析GET正文的实际失败回归：即使`request.body`为空，也会检查非空Content-Length/Transfer-Encoding并拒绝正文。完整隔离原生/OAuth联调最终结果及受测源码指纹见[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-v2-20261106.json)；未完成的检查不以旧报告替代。
 
 最终夹具`.runtime/phase2-isolated-1793962540044`完整26组通过，保留原24组及1006文件Diff样本。新增原生4组与真实OAuth6组覆盖全部6接口：只读成员、本人/所有者隔离、真实PR别名、归档、撤权、CSRF、他人字段和GET正文拒绝均验证；这些是26组内的子分组，不另外累加。10份受测源码指纹匹配，19份旧JSON证据和186张历史截图未变。
 

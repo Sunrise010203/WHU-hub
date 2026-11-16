@@ -53,4 +53,4 @@
 - Task1–5完成本批限定后端切片；独立读取默认关闭，A/C评审与生产批准仍PENDING。
 - 最终187/187服务测试、类型检查/构建、20组完整隔离联调通过；新增6项原生能力与6项真实双OAuth检查。
 - 最终源码对应 `.runtime/phase2-isolated-1793870016092`，日志 `E:/WHU-hub/review-20261105-b-fork-diff-backend/gitea-integration-final.log`。修正private前的20组进程只作interim，不代替最终源码验收。
-- 13份源码指纹一致、8张历史截图未变化、本轮4180/4480/4580无遗留监听。详见 [交付](../backend-fork-diff.md) 和 [证据](../evidence/backend-fork-diff-20261105.json)。
+- 13份源码指纹一致、8张历史截图未变化、本轮4180/4480/4580无遗留监听。详见 [交付](../backend-fork-diff.md) 和 [证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-fork-diff-20261105.json)。
