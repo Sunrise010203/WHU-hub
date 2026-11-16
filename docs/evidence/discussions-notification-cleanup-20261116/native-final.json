@@ -1,0 +1,111 @@
+{
+  "completed": true,
+  "checks": [
+    "installed binary version and complete advertised schema have no independent discussion category topic or answer contract",
+    "existing owner-authorized repository has no tested independent discussion routes or repository discussion unit field; ordinary Issue routes are not a substitute",
+    "real read-only collaborator still has repository authorization and creation binding with both Issue and PR units disabled",
+    "real repository membership revocation removes the authorization authority used by independent local Discussions"
+  ],
+  "evidence": {
+    "version": {
+      "version": "28.2.0"
+    },
+    "discussionPaths": [],
+    "discussionDefinitions": [],
+    "repoDiscussionFields": [],
+    "routes": [
+      {
+        "suffix": "/discussions",
+        "status": 404
+      },
+      {
+        "suffix": "/discussions/categories",
+        "status": 404
+      },
+      {
+        "suffix": "/discussions/1",
+        "status": 404
+      },
+      {
+        "suffix": "/discussion_categories",
+        "status": 404
+      }
+    ],
+    "repositoryKeys": [
+      "allow_fast_forward_only_merge",
+      "allow_manual_merge",
+      "allow_merge_commits",
+      "allow_merge_update",
+      "allow_rebase",
+      "allow_rebase_explicit",
+      "allow_rebase_update",
+      "allow_squash_merge",
+      "archived",
+      "archived_at",
+      "autodetect_manual_merge",
+      "avatar_url",
+      "branch_count",
+      "clone_url",
+      "created_at",
+      "default_allow_maintainer_edit",
+      "default_branch",
+      "default_delete_branch_after_merge",
+      "default_merge_style",
+      "default_update_style",
+      "description",
+      "empty",
+      "fork",
+      "forks_count",
+      "full_name",
+      "has_actions",
+      "has_code",
+      "has_issues",
+      "has_packages",
+      "has_projects",
+      "has_pull_requests",
+      "has_releases",
+      "has_wiki",
+      "html_url",
+      "id",
+      "ignore_whitespace_conflicts",
+      "internal",
+      "internal_tracker",
+      "language",
+      "languages_url",
+      "licenses",
+      "link",
+      "mirror",
+      "mirror_interval",
+      "mirror_last_sync_at",
+      "mirror_updated",
+      "name",
+      "object_format_name",
+      "open_issues_count",
+      "open_pr_counter",
+      "original_url",
+      "owner",
+      "permissions",
+      "private",
+      "projects_mode",
+      "release_counter",
+      "size",
+      "ssh_url",
+      "stars_count",
+      "template",
+      "topics",
+      "updated_at",
+      "url",
+      "watchers_count",
+      "website"
+    ],
+    "binding": {
+      "id": 1,
+      "createdAt": "2026-11-16T17:35:47+08:00",
+      "ownerId": 1
+    },
+    "revokedStatus": 404
+  },
+  "scope": "INSTALLED_BINARY_NATIVE_EXPLORATION",
+  "productAcceptance": false,
+  "realOAuth": false
+}

@@ -1,0 +1,56 @@
+✔ selected own read and unread notification copies delete atomically without content subscription or peer changes (10.1727ms)
+✔ notification cleanup HTTP route returns only selected IDs and one revision with ID-only audit (240.5372ms)
+✔ cleanup strictly rejects empty duplicate malformed excessive or ambiguous input without changing any rows (23.3831ms)
+✔ mixed missing and cross-space selection prevalidates every row before DELETE even for admin (4.9869ms)
+✔ cleanup rejects complete selection when current topic is hidden even for recipient admin (4.3631ms)
+✔ cleanup rejects complete selection when current root is hidden even for recipient admin (3.9181ms)
+✔ cleanup rejects complete selection when current child is hidden even for recipient admin (5.2829ms)
+✔ selected cleanup works on visible locked closed archived-category topics without changing topic state (3.6957ms)
+✔ exactly100 selected notifications across actual pages delete once and later fanout still delivers (34.1378ms)
+✔ explicit selected cleanup frees exact100000 retained recipient capacity without dropping unread or other copies (247.3418ms)
+✔ cleanup DELETE FROM discussion_notifications failure rolls back every selected row and revision (3.7621ms)
+✔ cleanup UPDATE discussion_spaces SET revision=revision+1 failure rolls back every selected row and revision (2.7958ms)
+✔ cleanup COMMIT ACK loss reports unknown and retains the actual deletion and other recipient copies (3.1698ms)
+✔ cleanup precommit token change performs no deletion (13.318ms)
+✔ cleanup precommit grant change performs no deletion (15.5451ms)
+✔ cleanup precommit actor change performs no deletion (9.3711ms)
+✔ cleanup precommit identity object change performs no deletion (9.292ms)
+✔ cleanup precommit repo binding change performs no deletion (10.2375ms)
+✔ cleanup postcommit token change reports unknown without restoring or retrying deleted rows (11.9316ms)
+✔ cleanup postcommit grant change reports unknown without restoring or retrying deleted rows (8.3226ms)
+✔ cleanup postcommit actor change reports unknown without restoring or retrying deleted rows (7.595ms)
+✔ cleanup postcommit identity object change reports unknown without restoring or retrying deleted rows (8.3327ms)
+✔ cleanup postcommit repo binding change reports unknown without restoring or retrying deleted rows (9.4952ms)
+✔ cleanup postcommit audit failure change reports unknown without restoring or retrying deleted rows (7.116ms)
+✔ cleanup rechecks identity after native await 2 (6.5508ms)
+✔ cleanup rechecks identity after native await 3 (7.1547ms)
+✔ cleanup stale revision concurrent hide and admin impersonation do not remove any notification (11.6175ms)
+✖ cleanup inherits feature flag authentication CSRF Origin maintenance archive and private response policy (86.3099ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 27
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1796.3884
+
+✖ failing tests:
+
+test at server\discussions-notification-cleanup.test.ts:148:1
+✖ cleanup inherits feature flag authentication CSRF Origin maintenance archive and private response policy (86.3099ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-notification-cleanup.test.ts:157:91)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

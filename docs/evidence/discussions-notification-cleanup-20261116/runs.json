@@ -1,0 +1,86 @@
+[
+  {
+    "name": "native-final",
+    "instance": "1794821739895",
+    "report": "independent-discussions-native",
+    "groups": 4,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794821755108",
+    "report": "discussions-notification-cleanup-portal",
+    "groups": 13,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-notifications",
+    "instance": "1794821802466",
+    "report": "discussions-notifications-portal",
+    "groups": 9,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-tags",
+    "instance": "1794821848761",
+    "report": "discussions-tags-portal",
+    "groups": 9,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-restore",
+    "instance": "1794821894065",
+    "report": "discussions-history-restore-portal",
+    "groups": 8,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-search",
+    "instance": "1794821923801",
+    "report": "discussions-search-portal",
+    "groups": 8,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-organization",
+    "instance": "1794821953328",
+    "report": "discussions-organization-portal",
+    "groups": 9,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-governance",
+    "instance": "1794821991862",
+    "report": "discussions-governance-portal",
+    "groups": 10,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-discussions",
+    "instance": "1794822099390",
+    "report": "independent-discussions-portal",
+    "groups": 8,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-batch-plan",
+    "instance": "1794822135460",
+    "report": "issue-batch-plan-portal",
+    "groups": 9,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-custom-fields",
+    "instance": "1794822180111",
+    "report": "project-custom-fields-portal",
+    "groups": 9,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  },
+  {
+    "name": "legacy-wiki",
+    "instance": "1794822257471",
+    "report": "wiki-unicode-write-portal",
+    "groups": 7,
+    "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+  }
+]

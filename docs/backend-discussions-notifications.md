@@ -1,5 +1,7 @@
 # 独立 Discussions 本人订阅与持久站内通知
 
+> 2026-11-16后续：[本人显式通知清理扩展](backend-discussions-notification-cleanup.md)新增独立POST，明确选择1–100条本人当前可见通知后事务删除，admin不能代删；无自动保留/运维全量恢复。下文“四入口/无删除”是本页原始90子项验收范围，当前扩展以新契约和[回执](evidence/2026-11-16-discussions-notification-cleanup.md)为准，生产容量门禁仍保留。
+
 F13后端增量，沿[独立讨论](backend-independent-discussions.md)及[治理](backend-discussions-governance.md)。只涉及讨论自己的订阅和仓库级站内收件箱，不是原生Issue/PR通知、全站收件箱、邮件/提及/忽略偏好或完整可靠跨通道投递。学校SSO排除；没有新依赖/scope/UI/外部worker/产品原生写。只在隔离环境验证，不改真实配置/库、不部署或启用。
 
 ## 开关、schema4与回退约束

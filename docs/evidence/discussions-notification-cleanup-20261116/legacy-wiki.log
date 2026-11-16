@@ -1,0 +1,8 @@
+PASS Wiki Unicode write OAuth: exact four-scope read member sees mixed logical catalog but cannot create edit or delete Unicode pages
+PASS Wiki Unicode write OAuth: ordinary nonadmin writer creates two Unicode pages and edits exact UTF8 body plus unchanged existing spaced title
+PASS Wiki Unicode write OAuth: Unicode delete removes current page yet native Git retains exact edited bytes and ASCII lifecycle works inside mixed catalog
+PASS Wiki Unicode write OAuth: stale or cross-actor confirmations unsupported names forged rename query and actual unrelated page changes never dispatch
+PASS Wiki Unicode write OAuth: real archive disabled Wiki and write downgrade refuse Unicode operations without hiding readable archived content
+PASS Wiki Unicode write OAuth: native201200204 followed by real fixture revocation yields single-write uncertain503 and preserves each applied state without compensation
+PASS Wiki Unicode write OAuth: actual private revocation logout and independent actor access preserve unrelated original pages and ordinary refs
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794822257471\report.json

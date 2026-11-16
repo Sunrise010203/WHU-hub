@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 Discussions 本人显式通知清理（待非作者签收）
+
+- **A：** [契约](backend-discussions-notification-cleanup.md)新增POST `notifications/delete`，仅 `{revision,notificationIds}`，1–100个明确不同UUID。本人read可选已读/未读，全部当前可见才删除；任一隐藏树/他人/别仓/不存在整批404，admin不能代删。不自动淘汰，删除副本不可撤销，不删正文/history/订阅/其他收件人副本。需要用户明确选择确认、成功后刷新分页/计数；409重新读，503未知先由本人重新获权核对，不自动重试/补偿。无新UI或非作者签收结论。
+- **C：** schema4/原notifications默认false flag复用，无新迁移/表/依赖/scope。已有1/2/3升级仍须全停机一致备份和显式升级；关API flag不停止已有订阅事件投递，却会关清理API。本人清理N行释放N保留行，100000满额仍对需新增消息的整笔业务413拒绝。只支持本人可见记录，hidden/失权/离校收件人、导出/自动保留/全量配额恢复及managed-backup自动覆盖仍缺，**不解除生产启用容量门禁**。恢复清理前旧备份可重现旧通知，不是去重保证。无原生授权/SQL/审计跨库原子、持久HTTP幂等/全局限流/deadline。
+- **证据：** [回执](evidence/2026-11-16-discussions-notification-cleanup.md)：29新专项/920相关/2930全服务、类型构建/工作台4与十二条冻结native/OAuth链通过；新真实OAuth13组（原通知9+清理4），1496次产品原生全GET、64条ID-only审计、七次真实撤权（清理新增两次）、新路径恢复和关flag保留删除。exact100/100000容量、SQL失败/COMMIT ACK/双连接由service fixture验证，非OAuth/生产负载。799冻结源码/3937旧证据保全，90→91一个限定子项；非完整F13/全B/非作者或生产签收。未push/main/部署/启用或操作真实库。
+
 ## 2026-11-16 Discussions 本人订阅/持久站内通知（待非作者签收）
 
 - **A：** [契约](backend-discussions-notifications.md)四入口：本人topic订阅GET/POST、本人repo通知GET和单条read布尔POST。无代用户参数/订阅者清单/admin覆盖、自动作者订阅/回填或全局收件箱；20/页真实total和可见unreadTotal。事件仅ID/action/时间，当前内容另走已授权详情，不拿事件冒充历史快照。隐藏topic/reply/父树连admin也过滤事件/计数/标记资格；取消保留既往事件，重订阅只接后续，自操作不通知自己。共享revision/no-op422/未知503，不自动重试或补偿，退出/换身份/失败清私有内容；本人偏好/已读只能本人重新获权核对。新UI/非作者签收PENDING。

@@ -1,0 +1,37 @@
+✔ selected own read and unread notification copies delete atomically without content subscription or peer changes (10.266ms)
+✔ notification cleanup HTTP route returns only selected IDs and one revision with ID-only audit (246.8188ms)
+✔ cleanup strictly rejects empty duplicate malformed excessive or ambiguous input without changing any rows (14.8988ms)
+✔ mixed missing and cross-space selection prevalidates every row before DELETE even for admin (2.9467ms)
+✔ cleanup rejects complete selection when current topic is hidden even for recipient admin (2.9949ms)
+✔ cleanup rejects complete selection when current root is hidden even for recipient admin (2.6625ms)
+✔ cleanup rejects complete selection when current child is hidden even for recipient admin (2.134ms)
+✔ selected cleanup works on visible locked closed archived-category topics without changing topic state (2.8913ms)
+✔ exactly100 selected notifications across actual pages delete once and later fanout still delivers (23.352ms)
+✔ explicit selected cleanup frees exact100000 retained recipient capacity without dropping unread or other copies (238.4738ms)
+✔ cleanup DELETE FROM discussion_notifications failure rolls back every selected row and revision (3.5583ms)
+✔ cleanup UPDATE discussion_spaces SET revision=revision+1 failure rolls back every selected row and revision (2.2444ms)
+✔ cleanup COMMIT ACK loss reports unknown and retains the actual deletion and other recipient copies (2.7355ms)
+✔ cleanup precommit token change performs no deletion (17.9439ms)
+✔ cleanup precommit grant change performs no deletion (9.3031ms)
+✔ cleanup precommit actor change performs no deletion (9.3531ms)
+✔ cleanup precommit identity object change performs no deletion (8.8362ms)
+✔ cleanup precommit repo binding change performs no deletion (11.0031ms)
+✔ cleanup postcommit token change reports unknown without restoring or retrying deleted rows (10.7572ms)
+✔ cleanup postcommit grant change reports unknown without restoring or retrying deleted rows (6.8138ms)
+✔ cleanup postcommit actor change reports unknown without restoring or retrying deleted rows (7.5055ms)
+✔ cleanup postcommit identity object change reports unknown without restoring or retrying deleted rows (7.0739ms)
+✔ cleanup postcommit repo binding change reports unknown without restoring or retrying deleted rows (10.7734ms)
+✔ cleanup postcommit audit failure change reports unknown without restoring or retrying deleted rows (7.7573ms)
+✔ cleanup rechecks identity after native await 2 (6.2899ms)
+✔ cleanup rechecks identity after native await 3 (7.7142ms)
+✔ cleanup stale revision concurrent hide and admin impersonation do not remove any notification (14.0086ms)
+✔ cleanup inherits feature flag authentication CSRF Origin maintenance archive and private response policy (107.2148ms)
+✔ cleanup shares CAS across real SQLite connections and survives offline backup restore and flag-off operation (83.9711ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1980.7498
