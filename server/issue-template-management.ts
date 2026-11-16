@@ -73,7 +73,7 @@ export async function submitTemplateManagement(c: MetadataContext, raw: unknown,
   let applied = false, sha = p.proof.commitSha;
   try {
     const written = await writer(c.adapter, c.identity, p.ctx.repo, { branch: p.proof.defaultBranch, baseSha: p.proof.commitSha, treeSha: p.proof.treeSha, change: v.change, ...(p.next.old ? { oldSha: p.next.old.sha } : {}) }, async candidateSha => {
-      const last = await plan(c, v); if (last.preview.revision !== p.preview.revision) throw templateWriteChanged(); await p.ctx.fresh(); c.recordWrite('issue.template.manage.started', detail(candidateSha));
+      const last = await plan(c, v); if (last.preview.revision !== p.preview.revision) throw templateWriteChanged(); await p.ctx.fresh(); sha = candidateSha; c.recordWrite('issue.template.manage.started', detail(candidateSha));
     }, config);
     applied = true; sha = written.commitSha;
     await p.ctx.fresh();

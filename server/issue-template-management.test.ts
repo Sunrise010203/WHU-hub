@@ -89,6 +89,16 @@ test('pre-dispatch audit failure and positive native rejection are not claimed s
   const f = await fixture(t); f.native.auditFailure = 'started'; await assert.rejects(f.submit()); assert.ok(!f.files.has('.gitea/ISSUE_TEMPLATE/new.md'));
   const g = await fixture(t); await assert.rejects(g.submit(undefined, async () => { throw new PortalError(409, 'TEMPLATE_GIT_REJECTED', 'Synthetic rejection'); }), (e: any) => e.status === 409); assert.ok(!g.files.has('.gitea/ISSUE_TEMPLATE/new.md'));
 });
+
+test('unknown Git delivery audits the actual attempted child SHA rather than the old base head', async t => {
+  const f = await fixture(t), attempted = 'd'.repeat(40), before = f.native.head;
+  await assert.rejects(f.submit(undefined, async (_adapter, _identity, _repo, _plan, beforePush) => {
+    await beforePush(attempted);
+    throw new PortalError(503, 'TEMPLATE_MANAGEMENT_UNCERTAIN', 'Synthetic lost push acknowledgement');
+  }), (e: any) => e.code === 'TEMPLATE_MANAGEMENT_UNCERTAIN');
+  assert.deepEqual(f.native.events.map(row => row.event), ['issue.template.manage.started', 'issue.template.manage.uncertain']);
+  for (const row of f.native.events) { assert.equal(row.detail.baseSha, before); assert.equal(row.detail.commitSha, attempted); }
+});
 test('HTTP preview checks current write, strict query/body and CSRF without generic write enablement', async t => {
   const f = await fixture(t), raw = { ...await f.payload(), baseRevision: (await f.send('GET', '/issue-template-sources')).json().revision }; const r = await f.send('POST', base + '/preview', raw); assert.equal(r.statusCode, 200, r.body); assert.equal(r.headers['cache-control'], 'no-store, private');
   assert.equal((await f.send('POST', base + '/preview?ref=main', raw)).statusCode, 400); assert.equal((await f.send('POST', base + '/preview', { ...raw, extra: true })).statusCode, 400);
