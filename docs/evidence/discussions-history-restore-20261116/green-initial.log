@@ -1,0 +1,10 @@
+✔ topic restore makes a new version preserving exact old and replaced content with accepted tree intact (317.9948ms)
+✔ reply restore makes a new version preserving exact old and replaced content with accepted tree intact (37.7694ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1427.4383

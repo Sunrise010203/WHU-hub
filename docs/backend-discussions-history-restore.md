@@ -36,3 +36,6 @@
 ## 交接和剩余范围
 
 [计划](plans/2026-11-16-discussions-history-restore.md)。作者验证不替代A/C非作者/UI/运维/生产签收。恢复后当前正文直接供旧详情及独立搜索读取，搜索仍不查私有history；默认关闭的API不等于已上线产品。managed-backup自动覆盖、跨仓索引、标签/订阅/可靠通知/举报、高级组织、Wiki历史/安全更名及其它F域仍保留。
+
+
+作者验证见[回执](evidence/2026-11-16-discussions-history-restore.md)：62专项/726相关/2736服务及九条native/OAuth链通过，不代替非作者/生产签收。

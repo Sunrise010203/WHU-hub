@@ -1,0 +1,7 @@
+{
+  "reason": "Initial harness flag patch failed; unrecognized flag fell through to unrelated default isolated chain. This run is not feature acceptance.",
+  "ownTestFixtureProcessId": 19520,
+  "instanceId": "1794803482018",
+  "commandLine": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\native-gitea\\gitea-28.2.0-windows-amd64.exe web --work-path C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794803482018 --config C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794803482018\\app.ini",
+  "existingServicesStopped": false
+}

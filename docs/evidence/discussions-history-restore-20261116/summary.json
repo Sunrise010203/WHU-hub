@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-16",
+  "baseline": "48ed595",
+  "planCommit": "bd541bb",
+  "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa",
+  "sourceFiles": 788,
+  "historyFiles": 3728,
+  "rawBytesUnchanged": true,
+  "newTests": 62,
+  "relatedTests": 726,
+  "services": 2736,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794803846401",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794803863931",
+      "report": "discussions-history-restore-portal",
+      "groups": 8,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "legacy-search",
+      "instance": "1794803894069",
+      "report": "discussions-search-portal",
+      "groups": 8,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "legacy-organization",
+      "instance": "1794803925392",
+      "report": "discussions-organization-portal",
+      "groups": 9,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "legacy-governance",
+      "instance": "1794803955609",
+      "report": "discussions-governance-portal",
+      "groups": 10,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "legacy-discussions",
+      "instance": "1794804057100",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794804085143",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794804118761",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794804228935",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "a0d70426402d8b9fbba72403f1f69fadd3e547aa"
+    }
+  ],
+  "capabilityCount": 88,
+  "newCapabilities": 1,
+  "newUi": false,
+  "newScope": false,
+  "newDependencies": false,
+  "newSchema": false,
+  "schema": 2,
+  "authorOnlyTopicAndReplyHistoryRestore": true,
+  "restoreCreatesNewContentVersion": true,
+  "priorHistoryUntouched": true,
+  "replacedCurrentSavedAtomically": true,
+  "adminMayNotImpersonateAuthor": true,
+  "governanceAndRelationshipsPreserved": true,
+  "historyLimitPerTarget": 50,
+  "historyBytesPerSpace": 33554432,
+  "nativeAuthorizationAtomicWithSql": false,
+  "nativeCas": false,
+  "globalRateLimitOrDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "managedBackupIntegration": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeApiRequests": 716,
+  "newOAuthNativeProductWrites": 0,
+  "realRevocations": 2,
+  "offlineRestore": true,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 2,
+    "topics": 2,
+    "replies": 3,
+    "answers": 1,
+    "history": 18
+  },
+  "idOnlyAuditEvents": 39,
+  "restoreAuditEvents": 13,
+  "remainingF13": [
+    "tags/subscriptions/reliable notifications/report workflow",
+    "cross-repository search/full-site index/advanced organization",
+    "UI/operations/non-author/production",
+    "remaining Wiki capabilities"
+  ],
+  "failuresPreserved": [
+    "Initial two missing-route404 RED tests; downstream assertions not executed",
+    "Pre-freeze harness patch command failed; PowerShell continued into unrecognized-flag default isolated verification. Only its verified own Gitea fixture was stopped. This is not feature acceptance and original log is retained."
+  ],
+  "ownFixtureStop": {
+    "reason": "Initial harness flag patch failed; unrecognized flag fell through to unrelated default isolated chain. This run is not feature acceptance.",
+    "ownTestFixtureProcessId": 19520,
+    "instanceId": "1794803482018",
+    "commandLine": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\native-gitea\\gitea-28.2.0-windows-amd64.exe web --work-path C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794803482018 --config C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794803482018\\app.ini",
+    "existingServicesStopped": false
+  },
+  "preFreezeExploration": "Corrected harness ran oauth-initial eight groups before freeze; all nine final chains rerun on frozen source, not reused as final acceptance"
+}

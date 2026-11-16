@@ -1,0 +1,50 @@
+✖ topic restore makes a new version preserving exact old and replaced content with accepted tree intact (314.2583ms)
+✖ reply restore makes a new version preserving exact old and replaced content with accepted tree intact (29.2809ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1368.8364
+
+✖ failing tests:
+
+test at server\discussions-history-restore.test.ts:19:49
+✖ topic restore makes a new version preserving exact old and replaced content with accepted tree intact (314.2583ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/topics/d5850fd6-395f-4bbb-b16d-95856426b232/history/restore not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.ok (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-history-restore.test.ts:10:121)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-history-restore.test.ts:22:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussions-history-restore.test.ts:19:49
+✖ reply restore makes a new version preserving exact old and replaced content with accepted tree intact (29.2809ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/topics/6d8a2434-3082-4893-9c56-f142f3d706ba/replies/272d6df1-7f94-4b77-8b45-a3259f805698/history/restore not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.ok (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-history-restore.test.ts:10:121)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-history-restore.test.ts:22:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

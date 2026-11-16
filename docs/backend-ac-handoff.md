@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 独立Discussions作者历史恢复（待非作者签收）
+
+- **A：** [新契约](backend-discussions-history-restore.md)两POST仅明确`revision/version`，不能客户端拼回旧正文或传作者；成功按新revision重读当前内容及历史。只有目标作者恢复，admin读他人历史不等于能代恢复；topic作者不能改他人reply。展示完整旧版本后用户显式选择；恢复会产生新contentVersion且保存恢复前正文，不回拨/覆盖旧历史。隐藏父树/锁闭/归档仍拒绝；公告主题作者需当前write/admin。422相同内容不要伪报成功，413不要自动删历史重试，503未知先只读核对且不得自动续跑/补偿。采纳关系保留，但之前隐藏清掉的采纳不自动重建；UI/非作者验收PENDING。
+- **C：** 独立默认false恢复flag依赖governance，不依赖organization/search；schema2复用，无新表/迁移/scope/依赖。关恢复flag保留当前/history，不等于回退数据或schema；真实升级全停机一致备份要求不变。历史50/目标和32MiB/space是数据容量而非生产负载证明，managed-backup自动覆盖/ACL/多进程/全局限流/生产容量仍PENDING。本地内容/history/revision事务不与原生授权/审计原子，提交后撤权未知必须独立核对。
+- **证据：** [回执](evidence/2026-11-16-discussions-history-restore.md)，62专项/726相关/2736服务、类型构建/工作台4、原生4/新真实OAuth8及七条旧OAuth回归（search8/组织9/治理10/基础8/batch-plan9/fields9/Wiki7）全部通过；最终共九条native/OAuth链。788源码/3728历史证据原字节保全；初次harness误派无关默认隔离链的失败与一个自有fixture停止说明保留，不用于功能验收。累计88限定子项，非完整F13/全B；未push/main/部署/真实库操作。
+
+
 ## 2026-11-16 独立Discussions搜索/筛选/排序（待非作者签收）
 
 - **A：** [新契约](backend-discussions-search.md)使用独立GET search与明确admin moderation/search，query都是严格字符串，固定20/页、真实total与revision；返回topic摘要而非正文/snippet/reply命中ID。q字面连续子串（Unicode toLowerCase），不当SQL/正则/分词；answered=no仅未采纳question，不包含普通讨论/公告。搜索不强制pin抢序，most-replies只按当前可见回复数。正常admin也不查隐藏，不能自动切moderation；history即使作者/admin也不入搜索。413提示缩小分类/作者等候选筛选，不显示部分命中；409丢弃旧snapshot并重读，不把一页当全量。UI/非作者验收PENDING。

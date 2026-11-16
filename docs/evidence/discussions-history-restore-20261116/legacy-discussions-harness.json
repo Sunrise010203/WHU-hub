@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Independent Discussions real OAuth: 8 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "INDEPENDENT_DISCUSSIONS_REAL_OAUTH_API_ONLY"
+}

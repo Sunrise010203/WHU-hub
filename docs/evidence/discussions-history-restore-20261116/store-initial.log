@@ -1,0 +1,22 @@
+✔ admin reads others history but cannot restore or probe version existence; reply author not topic author controls restoration (10.1868ms)
+✔ restoration is bound to exact repository topic kind and reply rather than a coincident version number (3.0941ms)
+✔ current announcement write permission is required for topic restoration even when old version predates a move (1.9983ms)
+✔ restoration keeps pin accepted answer child tree and topic metadata; hidden answer restoration never reaccepts automatically (4.2789ms)
+✔ topic restoration accepts 50th saved history but rejects 51st without deleting or overwriting older versions (8.1218ms)
+✔ reply restoration accepts 50th saved history but rejects 51st without deleting or overwriting older versions (11.2423ms)
+✔ complete history budget exact 32MiB accepts when restoring (68.0696ms)
+✔ complete history budget +1 rejects atomically when restoring (61.7043ms)
+✔ INSERT INTO discussion_history failure rolls back both restored current and saved prior history (2.4715ms)
+✔ UPDATE discussion_topics SET title= failure rolls back both restored current and saved prior history (1.8064ms)
+✔ UPDATE discussion_spaces SET revision=revision+1 failure rolls back both restored current and saved prior history (1.7014ms)
+✔ actual restoration COMMIT with lost acknowledgement stays unknown and preserves one exact prior version (1.6495ms)
+✔ two SQLite connections reject stale restore revision without losing an intervening edit or duplicating history (31.6224ms)
+✔ schema1 refuses restoration without implicit migration or history writes (0.9987ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 443.1146
