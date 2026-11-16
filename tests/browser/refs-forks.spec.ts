@@ -1,3 +1,4 @@
+import { chooseOption } from './ui-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { appearance } from './ui-helpers';
 const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40);
@@ -28,7 +29,7 @@ test('refs paginate, lookup exact names, and readonly/archived viewers do not ge
 test('version picker resolves same-name branch and tag separately and pins navigation to their distinct commits', async ({ page }) => {
   await login(page); const main = await (await page.request.get('/api/portal/v1/repos/1/tree?ref=main&path=')).json(), dev = await (await page.request.get('/api/portal/v1/repos/1/tree?ref=develop&path=')).json(); const kinds: string[] = [];
   await page.route('**/api/portal/v1/repos/1/refs?*', route => { const kind = new URL(route.request().url()).searchParams.get('kind'); return route.fulfill({ json: { items: [{ kind, name: 'same-name', commitSha: kind === 'tag' ? dev.commitSha : main.commitSha, objectSha: kind === 'tag' ? c : main.commitSha }], page: 1, hasMore: false } }); }); await page.route('**/api/portal/v1/repos/1/refs/resolve?*', route => { const kind = new URL(route.request().url()).searchParams.get('kind')!; kinds.push(kind); return route.fulfill({ json: { kind, name: 'same-name', commitSha: kind === 'tag' ? dev.commitSha : main.commitSha, objectSha: kind === 'tag' ? c : main.commitSha } }); });
-  await page.goto('/repo/1'); await page.getByRole('combobox', { name: '选择分支', exact: true }).selectOption('same-name'); await expect(page).toHaveURL(new RegExp(`ref=${main.commitSha}.*kind=branch`)); await page.getByRole('combobox', { name: '版本类型', exact: true }).selectOption('tag'); await page.getByRole('combobox', { name: '选择标签', exact: true }).selectOption('same-name'); await expect(page).toHaveURL(new RegExp(`ref=${dev.commitSha}.*kind=tag`)); await expect(page.getByLabel('README.md 文件内容')).toContainText('开发分支'); expect(kinds).toEqual(['branch', 'tag']);
+  await page.goto('/repo/1'); await chooseOption(page, '选择分支', 'same-name'); await expect(page).toHaveURL(new RegExp(`ref=${main.commitSha}.*kind=branch`)); await chooseOption(page, '版本类型', 'tag'); await chooseOption(page, '选择标签', 'same-name'); await expect(page).toHaveURL(new RegExp(`ref=${dev.commitSha}.*kind=tag`)); await expect(page.getByLabel('README.md 文件内容')).toContainText('开发分支'); expect(kinds).toEqual(['branch', 'tag']);
 });
 
 async function mockFork(page: Page) {

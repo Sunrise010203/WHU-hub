@@ -16,6 +16,8 @@ import RepositoryReleases from './RepositoryReleases';
 import RepositoryArchive, { ArchivedNotice } from './RepositoryArchive';
 import RepositoryLifecycle from './RepositoryLifecycle';
 import RepositoryMilestones from './RepositoryMilestones';
+import RepositoryProjects from './RepositoryProjects';
+import ProjectWorkspace from './ProjectWorkspace';
 import { useDisplayMode } from './DisplayMode';
 import { IssueSubscriptionControl, RepositoryWatch } from './Subscriptions';
 import { useNextStep } from './NextStep';
@@ -83,6 +85,9 @@ export function CollaborationPage({ me }: { me: MeResponse }) {
   return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
 }
 function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; repo: Repository; section: string; rest: string }) {
+  const projectWorkspace = section === 'projects' && /^([1-9]\d*)\/workspace$/.exec(rest);
+  if (projectWorkspace && Number.isSafeInteger(Number(projectWorkspace[1]))) return <ProjectWorkspace key={`${me.user!.id}:${me.user!.login}:${me.csrfToken}:${me.mode}:${repo.id}:${projectWorkspace[1]}`} me={me} repo={repo} projectId={Number(projectWorkspace[1])} />;
+  if (section === 'projects') return <RepositoryProjects key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
   if (section === 'lifecycle') return <RepositoryLifecycle key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'milestones') return <RepositoryMilestones key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'releases') return <RepositoryReleases key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
