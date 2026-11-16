@@ -1,0 +1,157 @@
+[
+  {
+    "label": "native-lease-initial",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794830317619",
+    "finalFrozenAcceptance": false,
+    "scope": "GIT_LEASE_NATIVE_GATE_ONLY",
+    "passed": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "portal review NO_GO + native fixture review read + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "readiness accepts public Gitea health with required sign-in, not an anonymous version probe",
+      "B Git OAuth lease: 6 real checks; decision=GO",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ]
+  },
+  {
+    "label": "pre-audit-lease-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794831878105",
+    "finalFrozenAcceptance": false,
+    "scope": "GIT_LEASE_NATIVE_GATE_ONLY",
+    "passed": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "portal review NO_GO + native fixture review read + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "readiness accepts public Gitea health with required sign-in, not an anonymous version probe",
+      "B Git OAuth lease: 6 real checks; decision=GO",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ]
+  },
+  {
+    "label": "lease-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794832161787",
+    "finalFrozenAcceptance": true,
+    "scope": "GIT_LEASE_NATIVE_GATE_ONLY",
+    "passed": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "portal review NO_GO + native fixture review read + stale merge rejection",
+      "real merge + commits + pinned file + access revocation",
+      "real squash merge",
+      "real rebase merge",
+      "readiness accepts public Gitea health with required sign-in, not an anonymous version probe",
+      "B Git OAuth lease: 6 real checks; decision=GO",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ]
+  },
+  {
+    "label": "management-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794832294939",
+    "finalFrozenAcceptance": true,
+    "scope": "ISSUE_TEMPLATE_MANAGEMENT_REAL_OAUTH_GIT",
+    "passed": [
+      "Issue template management real OAuth: 10 groups"
+    ]
+  },
+  {
+    "label": "native-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794833090890",
+    "finalFrozenAcceptance": true,
+    "scope": "ISSUE_TEMPLATE_SOURCES_NATIVE_ONLY",
+    "passed": [
+      "Issue template sources native: 5 groups"
+    ]
+  },
+  {
+    "label": "oauth-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794833225286",
+    "finalFrozenAcceptance": true,
+    "scope": "ISSUE_TEMPLATE_SOURCES_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Issue template sources real OAuth: 5 groups"
+    ]
+  },
+  {
+    "label": "legacy-templates",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794833374338",
+    "finalFrozenAcceptance": true,
+    "scope": "ISSUE_TEMPLATES_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Issue templates real OAuth: 4 groups"
+    ]
+  },
+  {
+    "label": "legacy-config",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794833417127",
+    "finalFrozenAcceptance": true,
+    "scope": "ISSUE_TEMPLATE_CONFIG_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Issue template config real OAuth: 6 groups"
+    ]
+  },
+  {
+    "label": "legacy-crlf",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794833487784",
+    "finalFrozenAcceptance": true,
+    "scope": "TEMPLATE_CRLF_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Template metadata real OAuth: 11 groups"
+    ]
+  },
+  {
+    "label": "legacy-append",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794833688942",
+    "finalFrozenAcceptance": true,
+    "scope": "AUTO_PR_APPEND_PORTAL_ONLY",
+    "passed": [
+      "create + settings + branch list",
+      "private authorization + members + role mapping",
+      "Issue list/detail/comment/close/reopen",
+      "PR list/detail + Issue separation + diff + comments",
+      "portal review NO_GO + native fixture review read + stale merge rejection",
+      "readiness accepts public Gitea health with required sign-in, not an anonymous version probe",
+      "B auto PR append: 8 real OAuth/Git portal checks",
+      "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+    ]
+  },
+  {
+    "label": "oauth-initial",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794830860503",
+    "finalFrozenAcceptance": false,
+    "completed": false,
+    "phase": "nonadmin writer creates edits CRLF and deletes Markdown and all-five-type form via native default-ref child commits",
+    "checks": [
+      "current write member previews without mutation; read member cannot preview or submit and cross-actor source revision is rejected"
+    ],
+    "harnessReportExists": false
+  },
+  {
+    "label": "oauth-corrected",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794831043095",
+    "finalFrozenAcceptance": false,
+    "completed": false,
+    "phase": "strict query CSRF logout and invariants; source writes retain Git history and do not become auto-PR or generic file writes",
+    "checks": [
+      "current write member previews without mutation; read member cannot preview or submit and cross-actor source revision is rejected",
+      "nonadmin writer creates edits CRLF and deletes Markdown and all-five-type form via native default-ref child commits",
+      "config create edit shadowed edit delete fallback and default restoration match native effective config",
+      "native default-branch protection rejects confirmed write without moving ref; unsupported source fails before mutation",
+      "two different-target submissions on one old head have exactly one native child and one409; stale replay does not duplicate",
+      "actual final pre-push downgrade after native catalog200 prevents dispatch; archive and Issue disablement refuse preview",
+      "actual successful Git push followed by actual revocation reports503 unknown; owner independently confirms one applied commit"
+    ],
+    "harnessReportExists": false
+  }
+]

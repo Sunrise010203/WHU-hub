@@ -1,0 +1,76 @@
+[
+  {
+    "type": "markdown",
+    "id": "intro",
+    "attributes": {
+      "value": "Synthetic instructions"
+    },
+    "validations": null,
+    "visible": [
+      "form"
+    ]
+  },
+  {
+    "type": "input",
+    "id": "title",
+    "attributes": {
+      "label": "Summary"
+    },
+    "validations": {
+      "required": true
+    },
+    "visible": [
+      "form",
+      "content"
+    ]
+  },
+  {
+    "type": "textarea",
+    "id": "code",
+    "attributes": {
+      "render": "typescript",
+      "value": "let x = 1;",
+      "label": "Code"
+    },
+    "validations": null,
+    "visible": [
+      "form",
+      "content"
+    ]
+  },
+  {
+    "type": "dropdown",
+    "id": "version",
+    "attributes": {
+      "label": "Version",
+      "options": [
+        "one",
+        "two"
+      ],
+      "default": 1
+    },
+    "validations": null,
+    "visible": [
+      "form",
+      "content"
+    ]
+  },
+  {
+    "type": "checkboxes",
+    "id": "agree",
+    "attributes": {
+      "label": "Checks",
+      "options": [
+        {
+          "label": "Confirmed",
+          "required": true
+        }
+      ]
+    },
+    "validations": null,
+    "visible": [
+      "form",
+      "content"
+    ]
+  }
+]

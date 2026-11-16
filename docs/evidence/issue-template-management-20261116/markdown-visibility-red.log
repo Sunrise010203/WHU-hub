@@ -1,0 +1,38 @@
+✔ candidate paths cover exact native directories but cannot become arbitrary file or workflow writes (0.7595ms)
+✔ Markdown LF and CRLF metadata and body are projected without changing input bytes (5.957ms)
+✔ supported form rules project using actual existing field semantics (0.8858ms)
+✖ native markdown form fields default to form-only visibility rather than Issue content (0.89ms)
+✔ malformed unknown duplicate anchored aliased tagged multi-document and unsupported form constructs reject before writing (3.3981ms)
+✔ config requires complete explicit known fields and safe authored URLs with native-required descriptions (1.3484ms)
+✔ control bytes source budget header and explicit required metadata fail closed (0.5242ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 355.7421
+
+✖ failing tests:
+
+test at server\issue-template-candidate.test.ts:17:1
+✖ native markdown form fields default to form-only visibility rather than Issue content (0.89ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-candidate.test.ts:19:134)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

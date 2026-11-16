@@ -1,0 +1,65 @@
+✔ candidate paths cover exact native directories but cannot become arbitrary file or workflow writes (0.9142ms)
+✔ Markdown LF and CRLF metadata and body are projected without changing input bytes (5.4062ms)
+✔ supported form rules project using actual existing field semantics (1.3374ms)
+✔ native markdown form fields default to form-only visibility rather than Issue content (0.5353ms)
+✔ malformed unknown duplicate anchored aliased tagged multi-document and unsupported form constructs reject before writing (5.1386ms)
+✔ config requires complete explicit known fields and safe authored URLs with native-required descriptions (2.1683ms)
+✔ control bytes source budget header and explicit required metadata fail closed (0.4936ms)
+✔ management routes default off strict flags independent dependencies and absolute Git path (369.0478ms)
+✔ preview binds exact change and source version, exposes real derived semantics but launches no writer (41.781ms)
+✖ one source create update or history-preserving delete has exact bytes and ID/hash-only audit (48.6531ms)
+✔ config delete preview shows effective fallback or defaults and blocks revealing invalid fallback (64.1214ms)
+✔ operation shape no-op existence unknown paths and cross-intent confirmation reject without a writer (60.5187ms)
+✔ late head movement or authority/session/grant change before dispatch refuses mutation (213.2595ms)
+✔ post-dispatch failures authority uncertainty and audit failure never retry or roll back (134.2439ms)
+✔ pre-dispatch audit failure and positive native rejection are not claimed successful or applied (46.3671ms)
+✔ HTTP preview checks current write, strict query/body and CSRF without generic write enablement (57.1523ms)
+✔ source proof is independently default off and strict with templates dependency (374.597ms)
+✔ complete fixed source proof preserves malformed ignored nested and CRLF bytes without fetching unrelated blobs (44.6236ms)
+✔ empty proven tree and native null mean empty candidates, not private404 fallback (27.5139ms)
+✔ candidate paths are exact and all case-sensitive native directories are retained (24.5456ms)
+✔ unproven duplicate nested or foreign native catalog file names reject whole proof (134.5551ms)
+✔ tree must be complete structurally valid and exactly rehash to every directory including root (208.6931ms)
+✔ candidate symlink or submodule and symlink ancestors are not followed (65.7995ms)
+✔ source bytes sha base64 size UTF8 controls and upstream status are fail closed (188.7346ms)
+✔ file count individual and total source budgets reject without partial output (45.8904ms)
+✔ actual head changes or stable head with native listing change between rounds discard source (35.0856ms)
+✔ late authority changes discard private bytes, archived read is allowed and Issue disabled is denied (126.2966ms)
+✔ HEAD strict HTTP unknown query body and logout do not add write routes (27.0043ms)
+✔ strict HEAD body identifiers and Demo environment never simulate native source proof (28.7951ms)
+✔ source initial fixed/refreshed token mismatch denies before native source reads (18.9574ms)
+✔ source initial fixed/refreshed grant mismatch denies before native source reads (14.292ms)
+✔ source initial fixed/refreshed actor mismatch denies before native source reads (12.3277ms)
+✔ source initial fixed/refreshed unsupported mismatch denies before native source reads (20.1356ms)
+✔ final source observation discards bytes after fixed-token mutation (19.2231ms)
+✔ final source observation discards bytes after fresh-token mutation (20.0251ms)
+✔ final source observation discards bytes after fixed-grant mutation (13.3322ms)
+✔ final source observation discards bytes after fresh-grant mutation (19.1222ms)
+✔ final source observation discards bytes after actor mutation (15.0322ms)
+✔ final source observation discards bytes after unsupported mutation (15.6194ms)
+✔ scope reordering is equivalent; actor token exact grant and source metadata bind revision (28.8076ms)
+✔ capacity boundary accepts full 32KiB source but rejects complete repository at1000 entries (31.9005ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 40
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2945.006
+
+✖ failing tests:
+
+test at server\issue-template-management.test.ts:63:1
+✖ one source create update or history-preserving delete has exact bytes and ID/hash-only audit (48.6531ms)
+  Error: 模板提交结果待核对，请检查当前分支，不要重试、回滚或更换目标重复提交。
+      at templateWriteUncertain (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-git.ts:11:45)
+      at submitTemplateManagement (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-management.ts:104:238)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-management.test.ts:64:309)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    status: 503,
+    code: 'TEMPLATE_MANAGEMENT_UNCERTAIN',
+    upstreamStatus: undefined
+  }

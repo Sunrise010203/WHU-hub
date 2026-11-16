@@ -1,5 +1,15 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-16最新：[有限Issue模板与选择器配置生命周期](backend-issue-template-management.md)新增1集成限定能力，93→94子项，非94完整包/完整F08/全B。独立默认关闭、原四scope；本人当前write，完整源快照＋候选语义/管理意图revision，专用隔离Git生成单文件正常child，以精确旧head lease一次更新当前默认ref，不放宽auto-PR、不用REST文件SHA冒充分支CAS。Markdown/五类型form/config创建编辑删除、影子配置/fallback、八目录共存与100755保留、保护/并发/实际降权/推送后真实撤权未知均已验。21新专项/369相关/3026服务、类型构建/旧工作台4及八条最终冻结native/OAuth链通过，[回执](evidence/2026-11-16-issue-template-management.md)。817源码/4265旧证据逐字保全；12独立隔离目录、13次web启动含一次失败夹具只读诊断重启，均已关闭。新OAuth10组、31顺序成功＋1并发赢家＋1实际应用后未知，32成功/1未知审计，17536产品原生请求全GET，实际发布仅当前writer Git；失败与审计SHA修复RED保留。ref CAS非权限/Issue/默认分支状态原子事务，派发后不明503不重试回滚，删除留历史非擦除；受限格式/单源/小仓，无新UI/通用Git写/legacy全覆盖，仍需非作者/容量/生产签收。学校SSO排除，仅本地提交，不push/main/部署/真实配置业务库或生产feature批准，长期全B目标active；下方保留历史时点。
+
+## 2026-11-16 有限模板/配置管理（待非作者签收）
+
+- **A：**源原文只作为数据；完整source revision→preview→确认的同一change提交。配置展示selectedPath/editedSourceSelected/fallback；明确nonAtomic/historyRetained与删除留历史。409只读重核并重新预览，503未知不自动重试/回滚/换目标。无新管理UI；旧工作台回归不冒称新UI验收。
+- **B：**[契约](backend-issue-template-management.md)与[冻结回执](evidence/2026-11-16-issue-template-management.md)交付单源有界生命周期，不是完整F08；旧auto-PR策略、原四scope和生产批准列表不扩张。service writer seam仅单测，真实发布用nonadmin OAuth Git。
+- **C：**新flag默认false依赖sources/templates，可选绝对Git路径；在真实资源复核filter/GitHTTP/保护、临时目录ACL、预算与未知核对流程。32KiB/源、50源/256KiB、完整树小于1000项和底层Git60秒/输出预算非整体HTTP deadline或生产容量签收。17536次GET是整个多轮验收总量，不是单接口预算；本轮不启用/部署/操作真实库。
+
+
+
 > 2026-11-16最新：[Issue模板候选源快照](backend-issue-template-sources.md)完成管理前置，**不新增业务完成计数，仍93**，不是模板/配置CRUD。独立默认关闭；固定默认分支commit、完整有界tree/blob重算、双轮观察和逐请求当前身份/token/精确grant/权限复核，返回8候选目录下原文（含损坏/忽略/嵌套源）与原生路径认定，不声称legacy单文件或完整语义覆盖。25专项/310相关/3005服务、类型构建/旧工作台4及五条冻结native/OAuth链通过，[回执](evidence/2026-11-16-issue-template-sources.md)；810源码/4204旧证据保全、七隔离实例已关闭。新OAuth2358次产品原生GET、零写，真实末轮编辑/关闭单元/切默认分支/撤权均拒绝源输出。原生文件SHA非branch CAS，过期last_commit_id+错误If-Match仍200已实测；创建/编辑/删除与安全发布仍缺，不能拿源码编辑或本前置冒充完成。学校SSO排除，仅本地提交，未push/main/部署/生产批准，全B active；下方保留历史时点。
 
 

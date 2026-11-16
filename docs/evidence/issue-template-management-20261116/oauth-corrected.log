@@ -1,0 +1,29 @@
+PASS template management OAuth: current write member previews without mutation; read member cannot preview or submit and cross-actor source revision is rejected
+PASS template management OAuth: nonadmin writer creates edits CRLF and deletes Markdown and all-five-type form via native default-ref child commits
+PASS template management OAuth: config create edit shadowed edit delete fallback and default restoration match native effective config
+PASS template management OAuth: native default-branch protection rejects confirmed write without moving ref; unsupported source fails before mutation
+PASS template management OAuth: two different-target submissions on one old head have exactly one native child and one409; stale replay does not duplicate
+PASS template management OAuth: actual final pre-push downgrade after native catalog200 prevents dispatch; archive and Issue disablement refuse preview
+PASS template management OAuth: actual successful Git push followed by actual revocation reports503 unknown; owner independently confirms one applied commit
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"error":{"code":"CSRF_REJECTED","message":"页面状态已更新，请刷新页面后重试。"}}
+
+403 !== 401
+
+    at post (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-template-management-portal.ts:37:209)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-template-management-portal.ts:81:532)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-template-management-portal.ts:42:82)
+    at async verifyIssueTemplateManagementPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-issue-template-management-portal.ts:80:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:253:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 403,
+  expected: 401,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

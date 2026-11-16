@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-11-16T12:31:29.491Z",
+  "isolated": true,
+  "realOAuth": true,
+  "realGitHTTP": true,
+  "decision": "GO",
+  "filterAdvertised": true,
+  "checks": [
+    "real current-user OAuth bearer token authorizes Git HTTP read/fetch without passwords or admin tokens",
+    "two concurrent different-file commits sharing one expected head have exactly one native receive-pack winner",
+    "explicit old-head lease rejects stale upload even when the changed file was not concurrently edited",
+    "fast-forward exact-parent lease appends on the same branch and same native PR; main unchanged",
+    "native branch protection rejects the ordinary OAuth writer without moving the protected ref",
+    "read-only cannot push to an unprotected ref; revoked OAuth identity cannot read the private Git remote"
+  ],
+  "scope": "NATIVE_CAPABILITY_ONLY_NOT_APPEND_ENABLEMENT"
+}

@@ -1,0 +1,7 @@
+# Issue template/config lifecycle evidence
+
+Frozen source 7269bbea45a1ecdab9bf1889af57aae134e23ead. 21 new tests,369 related,3026 services; types/build/workbench4; eight final isolated native/OAuth chains. Ten real template-management OAuth groups:31 sequential accepted,one race winner,one applied-but-unknown;32 completed/one uncertain audit. Only one limited capability93->94; not complete F08 or all B.
+
+Pre-audit snapshots/runs are development-only. The original 3385d90 unknown-delivery audit could record the old head; attempted-sha-red/green prove its fix before the final freeze. The first real lifecycle attempt applied a form but correctly returned503 due to the wrong candidate Markdown-field visibility expectation. The second passed core lifecycle/security but failed a stale-CSRF logout assertion. Both partial reports are retained, no compensating writes. The first failed fixture was restarted once for read-only diagnosis with a separate fixture-only owner PAT, not product OAuth evidence. Total12 separate work directories/13 native starts; all closed.
+
+Original build warning and wrapper/fingerprint stops are retained. Logs may be raw UTF16LE from Windows PowerShell and are not recoded. No SQLite/env/ini/tokens copied. Limited decoded-text secret scan is not general assurance. Raw SHA256SUMS and Git -text preserve bytes. Source817 and old evidence4265 unchanged. No push/main/deployment/production enablement.

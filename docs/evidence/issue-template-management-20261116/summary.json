@@ -1,0 +1,26 @@
+{
+  "frozenCommit": "7269bbea45a1ecdab9bf1889af57aae134e23ead",
+  "tests": {
+    "unit-frozen": 21,
+    "related-final": 369,
+    "full-services": 3026
+  },
+  "sourceFiles": 817,
+  "oldEvidence": 4265,
+  "finalIsolatedChains": 8,
+  "managementGroups": 10,
+  "sequentialAccepted": 31,
+  "additionalConcurrentAccepted": 1,
+  "additionalAppliedUnknown": 1,
+  "productNativeRestRequests": 17536,
+  "productNativeRestWrites": 0,
+  "auditCounts": {
+    "issue.template.manage.completed": 32,
+    "issue.template.manage.started": 35,
+    "issue.template.manage.uncertain": 1
+  },
+  "completedBusinessCount": 94,
+  "entireBComplete": false,
+  "pushed": false,
+  "productionEnabled": false
+}

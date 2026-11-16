@@ -1,0 +1,14 @@
+✔ candidate paths cover exact native directories but cannot become arbitrary file or workflow writes (0.9216ms)
+✔ Markdown LF and CRLF metadata and body are projected without changing input bytes (5.6956ms)
+✔ supported form rules project using actual existing field semantics (1.167ms)
+✔ malformed unknown duplicate anchored aliased tagged multi-document and unsupported form constructs reject before writing (3.9207ms)
+✔ config requires complete explicit known fields and safe authored URLs with native-required descriptions (2.1243ms)
+✔ control bytes source budget header and explicit required metadata fail closed (0.3887ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 429.174

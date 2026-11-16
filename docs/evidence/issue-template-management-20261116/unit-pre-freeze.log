@@ -1,0 +1,28 @@
+✔ candidate paths cover exact native directories but cannot become arbitrary file or workflow writes (0.8872ms)
+✔ Markdown LF and CRLF metadata and body are projected without changing input bytes (4.5435ms)
+✔ supported form rules project using actual existing field semantics (0.8163ms)
+✔ native markdown form fields default to form-only visibility rather than Issue content (0.3268ms)
+✔ malformed unknown duplicate anchored aliased tagged multi-document and unsupported form constructs reject before writing (3.4278ms)
+✔ config requires complete explicit known fields and safe authored URLs with native-required descriptions (1.7758ms)
+✔ control bytes source budget header and explicit required metadata fail closed (0.4604ms)
+✔ field uniqueness unsupported attributes and exact array limits are validated before publication (5.6035ms)
+✔ decoded YAML scalars cannot hide controls or unsafe contact schemes from source validation (1.5887ms)
+✔ management routes default off strict flags independent dependencies and absolute Git path (312.1032ms)
+✔ preview binds exact change and source version, exposes real derived semantics but launches no writer (39.4675ms)
+✔ one source create update or history-preserving delete has exact bytes and ID/hash-only audit (108.6582ms)
+✔ config delete preview shows effective fallback or defaults and blocks revealing invalid fallback (41.4378ms)
+✔ operation shape no-op existence unknown paths and cross-intent confirmation reject without a writer (46.6676ms)
+✔ late head movement or authority/session/grant change before dispatch refuses mutation (188.3422ms)
+✔ post-dispatch failures authority uncertainty and audit failure never retry or roll back (114.6715ms)
+✔ pre-dispatch audit failure and positive native rejection are not claimed successful or applied (53.1593ms)
+✔ HTTP preview checks current write, strict query/body and CSRF without generic write enablement (33.7364ms)
+✔ native changed-target projection drift is uncertain and never rolled back; unrelated malformed metadata remains untouched (54.1309ms)
+✔ dedicated worker cannot be called as an arbitrary branch file or scope writer (15.1492ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2131.3155

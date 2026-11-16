@@ -1,0 +1,36 @@
+✖ management routes default off strict flags independent dependencies and absolute Git path (293.8512ms)
+✔ preview binds exact change and source version, exposes real derived semantics but launches no writer (45.7723ms)
+✔ one source create update or history-preserving delete has exact bytes and ID/hash-only audit (113.5222ms)
+✔ config delete preview shows effective fallback or defaults and blocks revealing invalid fallback (45.6848ms)
+✔ operation shape no-op existence unknown paths and cross-intent confirmation reject without a writer (56.1771ms)
+✔ late head movement or authority/session/grant change before dispatch refuses mutation (197.7692ms)
+✔ post-dispatch failures authority uncertainty and audit failure never retry or roll back (132.3175ms)
+✔ pre-dispatch audit failure and positive native rejection are not claimed successful or applied (42.1528ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2035.9544
+
+✖ failing tests:
+
+test at server\issue-template-management.test.ts:55:1
+✖ management routes default off strict flags independent dependencies and absolute Git path (293.8512ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-management.test.ts:56:42)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

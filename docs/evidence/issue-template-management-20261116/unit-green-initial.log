@@ -1,0 +1,43 @@
+✔ candidate paths cover exact native directories but cannot become arbitrary file or workflow writes (0.8267ms)
+✔ Markdown LF and CRLF metadata and body are projected without changing input bytes (5.9338ms)
+✔ supported form rules project using actual existing field semantics (0.9371ms)
+✔ malformed unknown duplicate anchored aliased tagged multi-document and unsupported form constructs reject before writing (3.3723ms)
+✔ config requires complete explicit known fields and safe authored URLs with native-required descriptions (1.5594ms)
+✔ control bytes source budget header and explicit required metadata fail closed (0.4548ms)
+✔ management routes default off strict flags independent dependencies and absolute Git path (336.6163ms)
+✔ preview binds exact change and source version, exposes real derived semantics but launches no writer (44.6593ms)
+✔ one source create update or history-preserving delete has exact bytes and ID/hash-only audit (113.2205ms)
+✔ config delete preview shows effective fallback or defaults and blocks revealing invalid fallback (42.1744ms)
+✔ operation shape no-op existence unknown paths and cross-intent confirmation reject without a writer (53.7384ms)
+✔ late head movement or authority/session/grant change before dispatch refuses mutation (186.101ms)
+✔ post-dispatch failures authority uncertainty and audit failure never retry or roll back (131.0768ms)
+✔ pre-dispatch audit failure and positive native rejection are not claimed successful or applied (43.3569ms)
+✖ HTTP preview checks current write, strict query/body and CSRF without generic write enablement (32.2151ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 14
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2165.753
+
+✖ failing tests:
+
+test at server\issue-template-management.test.ts:92:1
+✖ HTTP preview checks current write, strict query/body and CSRF without generic write enablement (32.2151ms)
+  AssertionError [ERR_ASSERTION]: {"error":{"code":"TEMPLATE_MANAGEMENT_CHANGED","message":"模板、分支或候选计划已变化，请重新读取和预览。"}}
+  
+  409 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-management.test.ts:93:119)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

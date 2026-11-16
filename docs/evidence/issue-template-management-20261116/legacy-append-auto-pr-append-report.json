@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-11-16T12:57:06.277Z",
+  "isolated": true,
+  "realOAuth": true,
+  "realGitHTTP": true,
+  "appendEnabledOnlyInFixture": true,
+  "baseline": "fd79a0f5ff6945b30a276e13b332a9bea221646f",
+  "branch": "auto-pr/sandbox-alice",
+  "pullNumber": 1,
+  "checks": [
+    "real OAuth advertises verified capability; create/update/delete append preserves executable mode, UTF-8 BOM, Chinese paths and exact parent on same branch/PR; protected main unchanged",
+    "no-op refused; stale base/draft refused; concurrent different-file uploads sharing draft SHA have one 201 and one 409, never two commits or duplicate PR",
+    "external native API advancement is detected even for an unrelated edited path",
+    "pre-push audit failure leaves head unchanged; post-push audit failure reports uncertainty, preserves the applied commit and stale retry cannot duplicate it",
+    "real receive-pack response loss after native application returns WRITE_OUTCOME_UNKNOWN; exactly one push, applied head preserved, no retry/rollback",
+    "PR closed immediately before push prevents writes; closure after push is explicitly uncertain with branch preserved; closed history cannot create replacement PR",
+    "ordinary non-admin OAuth collaborator appends to their own same PR; native branch protection refuses Git update with no ref movement",
+    "permission downgrade immediately before push blocks ref update; readonly capability false and writes 403; revoked private access 404"
+  ]
+}

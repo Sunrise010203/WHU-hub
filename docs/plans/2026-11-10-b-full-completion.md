@@ -1,5 +1,8 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-16最新：[有限Issue模板与选择器配置生命周期](../backend-issue-template-management.md)新增1集成限定能力，93→94子项，非94完整包/完整F08/全B。独立默认关闭、原四scope；本人当前write，完整源快照＋候选语义/管理意图revision，专用隔离Git生成单文件正常child，以精确旧head lease一次更新当前默认ref，不放宽auto-PR、不用REST文件SHA冒充分支CAS。Markdown/五类型form/config创建编辑删除、影子配置/fallback、八目录共存与100755保留、保护/并发/实际降权/推送后真实撤权未知均已验。21新专项/369相关/3026服务、类型构建/旧工作台4及八条最终冻结native/OAuth链通过，[回执](../evidence/2026-11-16-issue-template-management.md)。817源码/4265旧证据逐字保全；12独立隔离目录、13次web启动含一次失败夹具只读诊断重启，均已关闭。新OAuth10组、31顺序成功＋1并发赢家＋1实际应用后未知，32成功/1未知审计，17536产品原生请求全GET，实际发布仅当前writer Git；失败与审计SHA修复RED保留。ref CAS非权限/Issue/默认分支状态原子事务，派发后不明503不重试回滚，删除留历史非擦除；受限格式/单源/小仓，无新UI/通用Git写/legacy全覆盖，仍需非作者/容量/生产签收。学校SSO排除，仅本地提交，不push/main/部署/真实配置业务库或生产feature批准，长期全B目标active；下方保留历史时点。
+
+
 > 2026-11-16最新：[Issue模板候选源快照](../backend-issue-template-sources.md)完成管理前置，**不新增业务完成计数，仍93**，不是模板/配置CRUD。独立默认关闭；固定默认分支commit、完整有界tree/blob重算、双轮观察和逐请求当前身份/token/精确grant/权限复核，返回8候选目录下原文（含损坏/忽略/嵌套源）与原生路径认定，不声称legacy单文件或完整语义覆盖。25专项/310相关/3005服务、类型构建/旧工作台4及五条冻结native/OAuth链通过，[回执](../evidence/2026-11-16-issue-template-sources.md)；810源码/4204旧证据保全、七隔离实例已关闭。新OAuth2358次产品原生GET、零写，真实末轮编辑/关闭单元/切默认分支/撤权均拒绝源输出。原生文件SHA非branch CAS，过期last_commit_id+错误If-Match仍200已实测；创建/编辑/删除与安全发布仍缺，不能拿源码编辑或本前置冒充完成。学校SSO排除，仅本地提交，未push/main/部署/生产批准，全B active；下方保留历史时点。
 
 
