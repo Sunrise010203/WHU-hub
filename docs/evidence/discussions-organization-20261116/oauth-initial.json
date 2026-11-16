@@ -1,0 +1,3806 @@
+{
+  "completed": true,
+  "phase": "organization-off and offline schema2 restore retain renamed categories moves history hidden state and all native Issue PR and refs",
+  "checks": [
+    "real OAuth read author creates schema2 content history and accepted tree with native Issue and PR units disabled",
+    "admin rename trims Unicode and retains category identity kind archive order topic content and history while read author is denied",
+    "same-kind move from archived source preserves complete reply tree accepted answer history content version and author",
+    "cross-kind move demands exact destructive confirmation and keeps former answer reply and all history without automatic reacceptance",
+    "moving a pinned hidden locked closed topic preserves moderation and announcement uses current category author permissions",
+    "archived destination same-category and stale revision reject; concurrent rename has one success and one conflict",
+    "actual collaborator admin promotion authorizes move then real postcommit revoke returns unknown and owner independently reads exactly committed state",
+    "archive CSRF Origin read HEAD and logout keep their existing security semantics",
+    "organization-off and offline schema2 restore retain renamed categories moves history hidden state and all native Issue PR and refs"
+  ],
+  "evidence": {
+    "realReadAuthorAndTree": true,
+    "renameRetainsIdentity": true,
+    "sameKindPreservesAll": true,
+    "explicitAnswerClear": true,
+    "moderationAndKindRulesPreserved": true,
+    "renameCAS": true,
+    "actualRevocations": 2,
+    "realPostcommitUncertain": true,
+    "sqlCounts": {
+      "spaces": 1,
+      "categories": 4,
+      "topics": 2,
+      "replies": 2,
+      "answers": 0,
+      "history": 3
+    },
+    "offlineRestore": true,
+    "allNativeFixturesPreserved": true,
+    "idOnlyAudit": [
+      {
+        "event": "discussions.settings",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":1,\"enabled\":true,\"action\":\"settings\"}"
+      },
+      {
+        "event": "discussions.category",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":2,\"categoryId\":\"04985099-9486-4fa6-8852-93e8a85e4aba\",\"action\":\"category\"}"
+      },
+      {
+        "event": "discussions.category",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":3,\"categoryId\":\"2121b2a1-459f-42ba-9f2c-3d0b25e35b06\",\"action\":\"category\"}"
+      },
+      {
+        "event": "discussions.category",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":4,\"categoryId\":\"00800c15-b41f-445c-9fc5-99ac4f7d39d3\",\"action\":\"category\"}"
+      },
+      {
+        "event": "discussions.category",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":5,\"categoryId\":\"456c3f50-a63e-47a9-b439-9a3c892a7a83\",\"action\":\"category\"}"
+      },
+      {
+        "event": "discussions.topic",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":6,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"topic\"}"
+      },
+      {
+        "event": "discussions.reply",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":7,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"replyId\":\"00b5f337-e8f8-4ee6-bc72-1a09733f0a18\",\"action\":\"reply\"}"
+      },
+      {
+        "event": "discussions.reply",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":8,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"replyId\":\"1ac309c2-8dbf-4205-aa27-48cd1a084e1e\",\"action\":\"reply\"}"
+      },
+      {
+        "event": "discussions.answer",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":9,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"answer\"}"
+      },
+      {
+        "event": "discussions.edit-topic",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":10,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"edit-topic\"}"
+      },
+      {
+        "event": "discussions.rename-category",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":11,\"categoryId\":\"04985099-9486-4fa6-8852-93e8a85e4aba\",\"action\":\"rename-category\"}"
+      },
+      {
+        "event": "discussions.archive",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":12,\"categoryId\":\"04985099-9486-4fa6-8852-93e8a85e4aba\",\"action\":\"archive\"}"
+      },
+      {
+        "event": "discussions.rename-category",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":13,\"categoryId\":\"04985099-9486-4fa6-8852-93e8a85e4aba\",\"action\":\"rename-category\"}"
+      },
+      {
+        "event": "discussions.move-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":14,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"categoryId\":\"2121b2a1-459f-42ba-9f2c-3d0b25e35b06\",\"action\":\"move-topic\",\"clearAnswer\":false}"
+      },
+      {
+        "event": "discussions.move-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":15,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"categoryId\":\"00800c15-b41f-445c-9fc5-99ac4f7d39d3\",\"action\":\"move-topic\",\"clearAnswer\":true}"
+      },
+      {
+        "event": "discussions.move-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":16,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"categoryId\":\"2121b2a1-459f-42ba-9f2c-3d0b25e35b06\",\"action\":\"move-topic\",\"clearAnswer\":false}"
+      },
+      {
+        "event": "discussions.answer",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":17,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"answer\"}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":18,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"moderate-topic\",\"field\":\"pinned\",\"value\":true}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":19,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"moderate-topic\",\"field\":\"locked\",\"value\":true}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":20,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"moderate-topic\",\"field\":\"closed\",\"value\":true}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":21,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"moderate-topic\",\"field\":\"hidden\",\"value\":true}"
+      },
+      {
+        "event": "discussions.move-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":22,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"categoryId\":\"456c3f50-a63e-47a9-b439-9a3c892a7a83\",\"action\":\"move-topic\",\"clearAnswer\":true}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":23,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"moderate-topic\",\"field\":\"hidden\",\"value\":false}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":24,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"moderate-topic\",\"field\":\"locked\",\"value\":false}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":25,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"moderate-topic\",\"field\":\"closed\",\"value\":false}"
+      },
+      {
+        "event": "discussions.edit-reply",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":26,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"replyId\":\"1ac309c2-8dbf-4205-aa27-48cd1a084e1e\",\"action\":\"edit-reply\"}"
+      },
+      {
+        "event": "discussions.move-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":27,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"categoryId\":\"2121b2a1-459f-42ba-9f2c-3d0b25e35b06\",\"action\":\"move-topic\",\"clearAnswer\":false}"
+      },
+      {
+        "event": "discussions.edit-topic",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":28,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"action\":\"edit-topic\"}"
+      },
+      {
+        "event": "discussions.rename-category",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":29,\"categoryId\":\"2121b2a1-459f-42ba-9f2c-3d0b25e35b06\",\"action\":\"rename-category\"}"
+      },
+      {
+        "event": "discussions.move-topic",
+        "repo": 1,
+        "actor": "2",
+        "detail": "{\"revision\":30,\"topicId\":\"a30425b2-4e31-49d2-9d0e-3e5f536e3909\",\"categoryId\":\"00800c15-b41f-445c-9fc5-99ac4f7d39d3\",\"action\":\"move-topic\",\"clearAnswer\":false}"
+      },
+      {
+        "event": "discussions.topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":31,\"topicId\":\"b94c0841-ae5c-4985-9b22-a9423315a307\",\"action\":\"topic\"}"
+      },
+      {
+        "event": "discussions.moderate-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":32,\"topicId\":\"b94c0841-ae5c-4985-9b22-a9423315a307\",\"action\":\"moderate-topic\",\"field\":\"hidden\",\"value\":true}"
+      },
+      {
+        "event": "discussions.move-topic",
+        "repo": 1,
+        "actor": "1",
+        "detail": "{\"revision\":33,\"topicId\":\"b94c0841-ae5c-4985-9b22-a9423315a307\",\"categoryId\":\"00800c15-b41f-445c-9fc5-99ac4f7d39d3\",\"action\":\"move-topic\",\"clearAnswer\":false}"
+      }
+    ]
+  },
+  "errors": [],
+  "nativeApiRequests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/topics",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/commits",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/collaborators",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/topics",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/commits",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/topics",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/topics",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/commits",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/collaborators",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/pulls",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/commits",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/pulls",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    }
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "fixtureNativeRevocation": true,
+  "seededBusinessRows": false,
+  "realDatabaseMigrated": false,
+  "newUi": false,
+  "productionEnabled": false
+}

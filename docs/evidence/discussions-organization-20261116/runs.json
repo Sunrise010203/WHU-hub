@@ -1,0 +1,51 @@
+[
+  {
+    "name": "native-final",
+    "instance": "1794800722646",
+    "report": "independent-discussions-native",
+    "groups": 4,
+    "testedSourceCommit": "b068799a4df6786f6eaf1b81165781a8032117fe"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794800737946",
+    "report": "discussions-organization-portal",
+    "groups": 9,
+    "testedSourceCommit": "b068799a4df6786f6eaf1b81165781a8032117fe"
+  },
+  {
+    "name": "legacy-governance",
+    "instance": "1794800767129",
+    "report": "discussions-governance-portal",
+    "groups": 10,
+    "testedSourceCommit": "b068799a4df6786f6eaf1b81165781a8032117fe"
+  },
+  {
+    "name": "legacy-discussions",
+    "instance": "1794800868570",
+    "report": "independent-discussions-portal",
+    "groups": 8,
+    "testedSourceCommit": "b068799a4df6786f6eaf1b81165781a8032117fe"
+  },
+  {
+    "name": "legacy-batch-plan",
+    "instance": "1794800895741",
+    "report": "issue-batch-plan-portal",
+    "groups": 9,
+    "testedSourceCommit": "b068799a4df6786f6eaf1b81165781a8032117fe"
+  },
+  {
+    "name": "legacy-custom-fields",
+    "instance": "1794800927405",
+    "report": "project-custom-fields-portal",
+    "groups": 9,
+    "testedSourceCommit": "b068799a4df6786f6eaf1b81165781a8032117fe"
+  },
+  {
+    "name": "legacy-wiki",
+    "instance": "1794800990175",
+    "report": "wiki-unicode-write-portal",
+    "groups": 7,
+    "testedSourceCommit": "b068799a4df6786f6eaf1b81165781a8032117fe"
+  }
+]

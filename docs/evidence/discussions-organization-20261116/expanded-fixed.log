@@ -1,0 +1,85 @@
+✔ rename precommit token mismatch rejects before metadata history or audit mutation (240.0439ms)
+✔ rename precommit grant mismatch rejects before metadata history or audit mutation (6.5324ms)
+✔ rename precommit actor mismatch rejects before metadata history or audit mutation (6.2145ms)
+✔ rename precommit replacement identity mismatch rejects before metadata history or audit mutation (6.0778ms)
+✔ rename precommit admin downgrade mismatch rejects before metadata history or audit mutation (6.6543ms)
+✔ rename precommit repo binding mismatch rejects before metadata history or audit mutation (5.6487ms)
+✔ move precommit token mismatch rejects before metadata history or audit mutation (5.2519ms)
+✔ move precommit grant mismatch rejects before metadata history or audit mutation (5.6663ms)
+✔ move precommit actor mismatch rejects before metadata history or audit mutation (5.0428ms)
+✔ move precommit replacement identity mismatch rejects before metadata history or audit mutation (4.077ms)
+✔ move precommit admin downgrade mismatch rejects before metadata history or audit mutation (4.5176ms)
+✔ move precommit repo binding mismatch rejects before metadata history or audit mutation (5.6123ms)
+✔ rename postcommit token returns unknown without compensation or metadata leakage (7.9836ms)
+✔ rename postcommit grant returns unknown without compensation or metadata leakage (4.8242ms)
+✔ rename postcommit actor returns unknown without compensation or metadata leakage (5.2258ms)
+✔ rename postcommit replacement identity returns unknown without compensation or metadata leakage (5.3695ms)
+✔ rename postcommit admin downgrade returns unknown without compensation or metadata leakage (5.1923ms)
+✔ rename postcommit repo binding returns unknown without compensation or metadata leakage (5.7746ms)
+✔ rename postcommit audit failure returns unknown without compensation or metadata leakage (5.5136ms)
+✔ move postcommit token returns unknown without compensation or metadata leakage (5.0331ms)
+✔ move postcommit grant returns unknown without compensation or metadata leakage (6.1062ms)
+✔ move postcommit actor returns unknown without compensation or metadata leakage (4.3448ms)
+✔ move postcommit replacement identity returns unknown without compensation or metadata leakage (4.3266ms)
+✔ move postcommit admin downgrade returns unknown without compensation or metadata leakage (4.3877ms)
+✔ move postcommit repo binding returns unknown without compensation or metadata leakage (5.5686ms)
+✔ move postcommit audit failure returns unknown without compensation or metadata leakage (6.211ms)
+✔ organization audits only IDs revision action and explicit answer-clearing choice (9.917ms)
+✔ rename preserves category id kind archived ordering topic content versions and exact history (9.9358ms)
+✔ rename uniqueness includes archived categories, permits own case-only change and rejects exact no-op (2.3072ms)
+✔ moves question to question without converting content or losing independent references (2.7377ms)
+✔ moves question to conversation without converting content or losing independent references (2.5671ms)
+✔ moves question to announcement without converting content or losing independent references (3.1907ms)
+✔ moves conversation to question without converting content or losing independent references (2.7416ms)
+✔ moves conversation to conversation without converting content or losing independent references (3.6728ms)
+✔ moves conversation to announcement without converting content or losing independent references (2.3752ms)
+✔ moves announcement to question without converting content or losing independent references (3.4037ms)
+✔ moves announcement to conversation without converting content or losing independent references (2.6943ms)
+✔ moves announcement to announcement without converting content or losing independent references (2.961ms)
+✔ clearAnswer is exact state confirmation, not permission to discard unrelated relationships (2.4022ms)
+✔ admin moves hidden locked closed topic out of archived source without exposing or unlocking it; archived target rejects (2.6088ms)
+✔ moving into announcement applies current category author permissions and moving back restores read-author edit (2.155ms)
+✔ reader including original author cannot rename or move; stale revision and same-category have no effects (4.0128ms)
+✔ cross-space category/topic IDs and recycled repo identity cannot move or rename original objects (2.7478ms)
+✔ new organization commands cannot operate on schema1 connection (0.6464ms)
+✔ strict rename and move parsing rejects unknown keys types unsafe text IDs and oversized names (1.6025ms)
+✔ two schema2 connections enforce space CAS across rename and move without adding history (40.9789ms)
+✔ failure after changing category but before clearing answer rolls back both and revision (2.7823ms)
+✔ failed revision update rolls back both category name and uniqueness key (1.7799ms)
+✔ actual move COMMIT with lost acknowledgement is uncertain but category and answer transaction persists once (1.8335ms)
+✔ admin renames category without replacing topic identity kind order or prior content history (274.2695ms)
+✔ cross-kind move requires explicit accepted-answer clearing and retains replies history author and content version (38.493ms)
+✔ current read author cannot rename or move; archived repo blocks admin organization writes (29.7881ms)
+✔ organization flag independently defaults closed with strict governance dependency and leaves old reads enabled (47.3684ms)
+✖ strict HTTP field query UUID CSRF Origin anonymous and method controls cannot dispatch organization changes (22.866ms)
+✔ postcommit rename revocation returns error-only unknown, independent read finds the committed metadata (26.2414ms)
+✔ postcommit move revocation returns error-only unknown, independent read finds the committed metadata (21.1074ms)
+✔ maintenance blocks rename and move before business dispatch (18.1871ms)
+ℹ tests 57
+ℹ suites 0
+ℹ pass 56
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1552.4264
+
+✖ failing tests:
+
+test at server\discussions-organization.test.ts:49:1
+✖ strict HTTP field query UUID CSRF Origin anonymous and method controls cannot dispatch organization changes (22.866ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-organization.test.ts:56:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

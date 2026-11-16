@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-16最新：[Discussions分类更名与帖子移动](../backend-discussions-organization.md)新增1限定闭环，85→86子项，非86完整包/完整F13/全B。当前admin原行更名/同仓跨kind移动，UUID/作者/原文/正文版本/历史/回复树与治理状态保留；离开问答且有采纳须明确clearAnswer=true，关系清除与移动同SQL事务，其它情况须false，不默默丢采纳。同space revision CAS；可从归档来源移出、拒绝归档目标，隐藏锁闭不会因移动解除，公告当前作者权限立即生效。57新专项、619相关/2629服务、类型构建/工作台4、原生4/新真实OAuth9及旧治理10/基础8/batch-plan9/fields9/Wiki7全部通过，[回执](../evidence/2026-11-16-discussions-organization.md)。779源码/3612旧证据逐字保全；独立默认关闭依赖治理，复用schema2无新迁移/库/依赖/scope/UI/产品原生写，关organization保留重分类结果。真实admin晋升后移动、提交后撤权503未知且owner独立回读、离线备份新路径恢复均已验证；SQL不与原生撤权/审计跨库原子。搜索/标签/订阅/可靠通知/举报/历史恢复、跨仓/批量移动/分类kind原地变更、UI/备份整合、Wiki及其它F域仍缺，非作者/生产PENDING。真实schema2停机升级要求不变，学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
+
 > 2026-11-16最新：[Discussions作者编辑/历史与可逆治理](../backend-discussions-governance.md)新增1限定闭环，84→85子项，非85完整包/完整F13/全B。作者精确编辑及历史、admin置顶/锁定/隐藏与作者/admin关闭重开，旧回复/采纳入口同步受锁闭约束；隐藏树压制与采纳清除单库事务，admin也仅明确治理读取可见隐藏内容。schema2已有v1必须停全部旧进程→一致离线备份→显式升级，不能旧二进制滚动混跑；v2关闭治理所有讨论业务503，COMMIT确认丢失需离线检查不冒称回滚。42新专项、562相关/2572服务、类型构建/工作台4、原生4/新真实OAuth10及旧基础8/batch-plan9/fields9/Wiki7全部通过，[回执](../evidence/2026-11-16-discussions-governance.md)。774源码/3555旧证据逐字保全；原四scope、无新依赖/UI/产品原生写，仅隔离fixture迁移和离线v2恢复。历史50/目标和32MiB/space、可见置顶5有界整拒；本地SQL不与原生授权/审计跨库原子，真实提交后撤权503未知不重试补偿。分类更名/帖子移动/搜索/订阅/可靠通知/举报/历史恢复/UI/备份整合、Wiki及其它F域仍缺，非作者/生产PENDING。学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
 
 > 2026-11-16最新：[独立Discussions分类/帖子/回复/问答基础](../backend-independent-discussions.md)新增1限定业务闭环，83→84子项，非84完整包/完整F13/全B。专用schema1 SQLite六表，不以Issue/PR冒充论坛；全局默认关闭＋repo admin显式开启，当前read可普通发帖/两层回复，announcement发帖需write，question作者/admin采纳或取消顶层答案，分类归档/恢复。关闭原生Issue/PR单元仍可使用；严格repo ID/created_at、actor/token/grant、SQL共享revision CAS与终授权，提交后撤权503未知不补偿。47新专项、520相关/2530服务、类型构建/工作台4、原生4/新真实OAuth8及旧batch-plan9/fields9/Wiki7全部通过，[回执](../evidence/2026-11-16-independent-discussions.md)保留offset真实失败及修正。769源码/3494历史证据逐字保全、离线备份恢复已实测；原四scope、无新依赖/UI/产品原生写，有新专用库且自动managed-backup集成待C签收。作者编辑/历史、置顶/锁定/关闭/隐藏/移动/搜索/可靠通知、其它F域与非作者/生产仍缺；本地SQL不与原生授权/审计形成跨库原子，同源重装同id/创建时间仍有识别限制。学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
@@ -88,7 +90,7 @@
 | F10 | 两态 Watch/订阅、收件箱、单条已读 | 未读统计、提及/忽略/偏好、可靠事件及投递业务 | BASELINE_PARTIAL；C 邮件/队列 |
 | F11 | 项目发现、Star排行；本人Star/取消、关注/取消、普通个人最小资料与本人following/followers窗口API；发现既有starred筛选 | 完整个人主页/贡献、他人关系图/计数、活动及私有活动过滤、新UI/产品交接 | IN_PROGRESS；新三项默认关闭、非CAS、API-only |
 | F12 | 项目/路径/语言筛选、当前文件查找、跨仓普通Issue关键词只读搜索；Blame原生NO_GO，独立worker组件已单测但未真实隔离验收 | 跨仓代码/评论/PR搜索、完整Blame产品接入、定义引用、结果最终授权 | IN_PROGRESS / RESOURCE_DEPENDENCY；Blame未交付，C隔离运行资源/索引 |
-| F13 | 受限原生Wiki；独立分类/帖子/两层回复/问答基础及[作者历史/可逆治理](../backend-discussions-governance.md) | Wiki历史正文/恢复/安全更名；Discussions分类更名/帖子移动/搜索/可靠通知/举报/历史恢复、UI/备份整合 | IN_PROGRESS：schema2须停机显式升级，默认关闭；SQL不与原生授权CAS原子；非作者/生产PENDING |
+| F13 | 受限Wiki；独立讨论基础/作者历史/可逆治理及[分类更名/同仓跨kind移动](../backend-discussions-organization.md) | Wiki历史正文/恢复/安全更名；Discussions搜索/可靠通知/举报/历史恢复、跨仓批量移动、UI/备份整合 | IN_PROGRESS：默认关闭；SQL不与原生授权跨库原子；非作者/生产PENDING |
 | F14 | 私有组织/基本团队、邀请、成员/角色/绑定写入 | 继承、自定义角色、退出、高级组织治理 | BASELINE_PARTIAL |
 | F15 | 非学校 OAuth | 学校 SSO/身份绑定/学校离校停用暂缓；非学校企业身份及治理仍保留 | 学校子项 EXCLUDED；其余 NOT_STARTED |
 | F16/F17 | 状态/日志读取 | Actions 控制面、产物授权、环境/Secrets/变量、审批及部署状态机 | NOT_STARTED；C Runner/OIDC/存储 |

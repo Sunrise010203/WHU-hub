@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 Discussions分类更名与帖子移动（待非作者签收）
+
+- **A：** [新契约](backend-discussions-organization.md)增加POST categories/:id/name和topics/:id/category，只有当前admin；每次携带当前revision，帖子/分类UUID不换。clearAnswer必填，只有离开question且当前有采纳时才可true，否则false；409不能自动改true重试，必须让用户确认“取消采纳，不删除回复”。跨kind后按当前分类重算编辑权限。移动不改正文版本/history，也不解除hidden/locked/closed/pinned，明确admin隐藏读取规则不变。503未知先只读核对，不显示已回滚；UI/非作者验收待完成。
+- **C：** organization flag独立默认false且依赖治理，复用schema2无新迁移/依赖/scope/库。关闭organization保留改名/移动结果和既有读取，非回滚；关闭治理v2仍全503，旧二进制不能滚动混跑。真实schema1升级仍需全停机/一致备份/来源及ACL核验；本批仅隔离schema2停止备份→新路径恢复，原文/历史/隐藏及重分类实测保持。新专用库managed-backup整合、容量/多写者/生产与非作者签收仍PENDING。
+- **范围与证据：** [回执](evidence/2026-11-16-discussions-organization.md)，57新专项/619相关/2629服务、类型构建/工作台4、原生4/新OAuth9及五条旧OAuth链通过。85→86一个限定闭环，不按动作/路由计；原生撤权与独立审计不和本地SQL跨库原子。搜索/可靠通知/举报/历史恢复/UI与其它F域仍缺，非完整F13/全B；仅本地提交不push/main/部署/启用，没有给其它聊天发送消息。
+
 ## 2026-11-16 Discussions作者历史与可逆治理（待非作者签收）
 
 - **A：** [新增契约](backend-discussions-governance.md)在独立UUID领域增加content/history/moderation路由；v1 JSON不变，v2 topic有contentVersion和moderation、reply有hidden/parentHidden。作者只能改自己正文，admin不能冒充；history仅目标作者/admin。普通读取连admin也不含隐藏，须明确moderation路径；隐藏父reply压制子树，隐藏采纳reply清空答案，恢复不自动重新采纳。锁闭两个独立状态都阻止回复/编辑/采纳（含admin），先明确解锁/重开。历史20/页且total真实；无历史恢复、UI或可靠通知。503未知可能已提交，只读核对，不自动重试。

@@ -34,3 +34,14 @@
 
 - 新契约/回执、原始日志/manifest SHA/秘密模式扫描/Git索引原字节核验；核验本批Gitea和4480/4580/4180关闭，不强停旧服务。
 - 更新四处台账、F13矩阵和A/C清单，只有最终验证归档闭环后85→86一个限定业务能力，不按动作/路由拆计。全B goal保持active，非作者/生产与managed-backup仍PENDING。
+
+
+## 执行结果
+
+Task1–3作者验证及本地归档闭环完成：最终冻结 **b068799a4df6786f6eaf1b81165781a8032117fe**，57新专项/619相关/2629全服务、tsc/build/工作台4通过，原生4/新真实OAuth9/旧治理10/基础8/batch-plan9/fields9/Wiki7串行全部completed=true；779源码/3612旧证据逐字保全，根browser原报告恢复。[回执](../evidence/2026-11-16-discussions-organization.md)与[契约](../backend-discussions-organization.md)。
+
+保留两个初始缺路由404 RED、扩展测试56/57的未知HEAD注入非空404 body错误预期，以及修正后56/57的匿名无Origin/CSRF POST先403而非401错误预期；只修测试精确匹配既有守卫，未改产品或放宽业务断言。预提交检查发现新测试尾部多空行已清理，最终冻结前后完整重跑。初次OAuth9只作pre-freeze探索，最终不复用。
+
+九种kind组合、名称/唯一键/版本中途回滚、移动+采纳清除中途故障回滚、实际COMMIT后ACK丢失、双连接CAS、跨space/回收ID、所有角色/token/grant/repo前后变化与审计失败均有测试。真实admin晋升→移动提交后撤权503且owner独立回读、终读取撤权404、离线恢复/关organization保留结果已验证。仅隔离schema2，没有新迁移或真实库/env操作。
+
+85→86一个限定业务闭环；完整F13/全B仍未完成，搜索/可靠通知/举报/历史恢复/UI、Wiki及其它F域、managed-backup整合和非作者/生产PENDING。仅本地提交不push/main/部署/启用，学校SSO排除，长期全B目标active。
