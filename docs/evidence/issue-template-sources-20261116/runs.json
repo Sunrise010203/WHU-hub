@@ -1,0 +1,58 @@
+[
+  {
+    "label": "native-initial",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794828313548",
+    "scope": "ISSUE_TEMPLATE_SOURCES_NATIVE_ONLY",
+    "passed": [
+      "Issue template sources native: 5 groups"
+    ]
+  },
+  {
+    "label": "oauth-initial",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794828739822",
+    "scope": "ISSUE_TEMPLATE_SOURCES_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Issue template sources real OAuth: 5 groups"
+    ]
+  },
+  {
+    "label": "native-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794829178470",
+    "scope": "ISSUE_TEMPLATE_SOURCES_NATIVE_ONLY",
+    "passed": [
+      "Issue template sources native: 5 groups"
+    ]
+  },
+  {
+    "label": "oauth-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794829323274",
+    "scope": "ISSUE_TEMPLATE_SOURCES_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Issue template sources real OAuth: 5 groups"
+    ]
+  },
+  {
+    "label": "legacy-templates",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794829457172",
+    "scope": "ISSUE_TEMPLATES_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Issue templates real OAuth: 4 groups"
+    ]
+  },
+  {
+    "label": "legacy-config",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794829504647",
+    "scope": "ISSUE_TEMPLATE_CONFIG_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Issue template config real OAuth: 6 groups"
+    ]
+  },
+  {
+    "label": "legacy-crlf",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794829577623",
+    "scope": "TEMPLATE_CRLF_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Template metadata real OAuth: 11 groups"
+    ]
+  }
+]

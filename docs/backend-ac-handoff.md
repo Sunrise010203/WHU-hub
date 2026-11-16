@@ -1,5 +1,8 @@
 # B → A / C 对接任务与验收清单
 
+> 2026-11-16最新：[Issue模板候选源快照](backend-issue-template-sources.md)完成管理前置，**不新增业务完成计数，仍93**，不是模板/配置CRUD。独立默认关闭；固定默认分支commit、完整有界tree/blob重算、双轮观察和逐请求当前身份/token/精确grant/权限复核，返回8候选目录下原文（含损坏/忽略/嵌套源）与原生路径认定，不声称legacy单文件或完整语义覆盖。25专项/310相关/3005服务、类型构建/旧工作台4及五条冻结native/OAuth链通过，[回执](evidence/2026-11-16-issue-template-sources.md)；810源码/4204旧证据保全、七隔离实例已关闭。新OAuth2358次产品原生GET、零写，真实末轮编辑/关闭单元/切默认分支/撤权均拒绝源输出。原生文件SHA非branch CAS，过期last_commit_id+错误If-Match仍200已实测；创建/编辑/删除与安全发布仍缺，不能拿源码编辑或本前置冒充完成。学校SSO排除，仅本地提交，未push/main/部署/生产批准，全B active；下方保留历史时点。
+
+
 ## 2026-11-16 Release 单附件显式删除 / 组织自退出 API 门禁
 
 - **A：** [删除契约](backend-release-asset-delete.md)；新独立默认关闭，GET/HEAD明确目标/manage返回asset/revision/nonAtomic/irreversible；POST仅expectedRevision及三个true确认。不能挪用更名/上传或另一个附件的预览，不自动重发/重新上传/删除同名项。503表示可能已删除；仍获授权时只读人工核对，撤权/退出后停止私有读取。无新UI，非作者签收PENDING，不承诺undelete或冻结先前观察字节。

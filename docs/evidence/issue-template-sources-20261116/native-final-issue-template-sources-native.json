@@ -1,0 +1,452 @@
+{
+  "completed": true,
+  "checks": [
+    "all eight directories contribute; broken YAML unknown extension and nested source are absent from native catalog",
+    "eight config priority candidates and deletion fallback verified; invalid first config does not select valid second source",
+    "fixed commit recursive tree includes ignored and nested sources; exact source bytes readable by current read member",
+    "file SHA is not branch CAS: stale last_commit_id and wrong If-Match accept update after unrelated branch advance",
+    "read-only observations preserve refs and actual private membership revocation denies source blob"
+  ],
+  "observations": {
+    "version": {
+      "version": "28.2.0"
+    },
+    "writeSchema": {
+      "ChangeFilesOptions": {
+        "description": "ChangeFilesOptions options for creating, updating or deleting multiple files\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "properties": {
+          "author": {
+            "$ref": "#/definitions/Identity"
+          },
+          "branch": {
+            "description": "branch (optional) is the base branch for the changes. If not supplied, the default branch is used",
+            "type": "string",
+            "x-go-name": "BranchName"
+          },
+          "committer": {
+            "$ref": "#/definitions/Identity"
+          },
+          "dates": {
+            "$ref": "#/definitions/CommitDateOptions"
+          },
+          "files": {
+            "description": "list of file operations",
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ChangeFileOperation"
+            },
+            "x-go-name": "Files"
+          },
+          "force_push": {
+            "description": "force_push (optional) will do a force-push if the new branch already exists",
+            "type": "boolean",
+            "x-go-name": "ForcePush"
+          },
+          "message": {
+            "description": "message (optional) is the commit message of the changes. If not supplied, a default message will be used",
+            "type": "string",
+            "x-go-name": "Message"
+          },
+          "new_branch": {
+            "description": "new_branch (optional) will make a new branch from base branch for the changes. If not supplied, the changes will be committed to the base branch",
+            "type": "string",
+            "x-go-name": "NewBranchName"
+          },
+          "signoff": {
+            "description": "Add a Signed-off-by trailer by the committer at the end of the commit log message.",
+            "type": "boolean",
+            "x-go-name": "Signoff"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "CreateFileOptions": {
+        "description": "CreateFileOptions options for creating a file\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "author": {
+            "$ref": "#/definitions/Identity"
+          },
+          "branch": {
+            "description": "branch (optional) is the base branch for the changes. If not supplied, the default branch is used",
+            "type": "string",
+            "x-go-name": "BranchName"
+          },
+          "committer": {
+            "$ref": "#/definitions/Identity"
+          },
+          "content": {
+            "description": "content must be base64 encoded",
+            "type": "string",
+            "x-go-name": "ContentBase64"
+          },
+          "dates": {
+            "$ref": "#/definitions/CommitDateOptions"
+          },
+          "force_push": {
+            "description": "force_push (optional) will do a force-push if the new branch already exists",
+            "type": "boolean",
+            "x-go-name": "ForcePush"
+          },
+          "message": {
+            "description": "message (optional) is the commit message of the changes. If not supplied, a default message will be used",
+            "type": "string",
+            "x-go-name": "Message"
+          },
+          "new_branch": {
+            "description": "new_branch (optional) will make a new branch from base branch for the changes. If not supplied, the changes will be committed to the base branch",
+            "type": "string",
+            "x-go-name": "NewBranchName"
+          },
+          "signoff": {
+            "description": "Add a Signed-off-by trailer by the committer at the end of the commit log message.",
+            "type": "boolean",
+            "x-go-name": "Signoff"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "DeleteFileOptions": {
+        "description": "DeleteFileOptions options for deleting a file\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
+        "type": "object",
+        "required": [
+          "sha"
+        ],
+        "properties": {
+          "author": {
+            "$ref": "#/definitions/Identity"
+          },
+          "branch": {
+            "description": "branch (optional) is the base branch for the changes. If not supplied, the default branch is used",
+            "type": "string",
+            "x-go-name": "BranchName"
+          },
+          "committer": {
+            "$ref": "#/definitions/Identity"
+          },
+          "dates": {
+            "$ref": "#/definitions/CommitDateOptions"
+          },
+          "force_push": {
+            "description": "force_push (optional) will do a force-push if the new branch already exists",
+            "type": "boolean",
+            "x-go-name": "ForcePush"
+          },
+          "message": {
+            "description": "message (optional) is the commit message of the changes. If not supplied, a default message will be used",
+            "type": "string",
+            "x-go-name": "Message"
+          },
+          "new_branch": {
+            "description": "new_branch (optional) will make a new branch from base branch for the changes. If not supplied, the changes will be committed to the base branch",
+            "type": "string",
+            "x-go-name": "NewBranchName"
+          },
+          "sha": {
+            "description": "the blob ID (SHA) for the file to delete",
+            "type": "string",
+            "x-go-name": "SHA"
+          },
+          "signoff": {
+            "description": "Add a Signed-off-by trailer by the committer at the end of the commit log message.",
+            "type": "boolean",
+            "x-go-name": "Signoff"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      },
+      "UpdateFileOptions": {
+        "description": "UpdateFileOptions options for updating or creating a file\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "author": {
+            "$ref": "#/definitions/Identity"
+          },
+          "branch": {
+            "description": "branch (optional) is the base branch for the changes. If not supplied, the default branch is used",
+            "type": "string",
+            "x-go-name": "BranchName"
+          },
+          "committer": {
+            "$ref": "#/definitions/Identity"
+          },
+          "content": {
+            "description": "content must be base64 encoded",
+            "type": "string",
+            "x-go-name": "ContentBase64"
+          },
+          "dates": {
+            "$ref": "#/definitions/CommitDateOptions"
+          },
+          "force_push": {
+            "description": "force_push (optional) will do a force-push if the new branch already exists",
+            "type": "boolean",
+            "x-go-name": "ForcePush"
+          },
+          "from_path": {
+            "description": "from_path (optional) is the path of the original file which will be moved/renamed to the path in the URL",
+            "type": "string",
+            "x-go-name": "FromPath"
+          },
+          "message": {
+            "description": "message (optional) is the commit message of the changes. If not supplied, a default message will be used",
+            "type": "string",
+            "x-go-name": "Message"
+          },
+          "new_branch": {
+            "description": "new_branch (optional) will make a new branch from base branch for the changes. If not supplied, the changes will be committed to the base branch",
+            "type": "string",
+            "x-go-name": "NewBranchName"
+          },
+          "sha": {
+            "description": "the blob ID (SHA) for the file that already exists to update, or leave it empty to create a new file",
+            "type": "string",
+            "x-go-name": "SHA"
+          },
+          "signoff": {
+            "description": "Add a Signed-off-by trailer by the committer at the end of the commit log message.",
+            "type": "boolean",
+            "x-go-name": "Signoff"
+          }
+        },
+        "x-go-package": "gitea.dev/modules/structs"
+      }
+    },
+    "catalog": [
+      {
+        "name": "Source 0",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 0.\n",
+        "body": null,
+        "file_name": "ISSUE_TEMPLATE/report.md"
+      },
+      {
+        "name": "Source 1",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 1.\n",
+        "body": null,
+        "file_name": "issue_template/report.md"
+      },
+      {
+        "name": "Source 2",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 2.\n",
+        "body": null,
+        "file_name": ".gitea/ISSUE_TEMPLATE/report.md"
+      },
+      {
+        "name": "Source 3",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 3.\n",
+        "body": null,
+        "file_name": ".gitea/issue_template/report.md"
+      },
+      {
+        "name": "Source 4",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 4.\n",
+        "body": null,
+        "file_name": ".github/ISSUE_TEMPLATE/report.md"
+      },
+      {
+        "name": "Source 5",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 5.\n",
+        "body": null,
+        "file_name": ".github/issue_template/report.md"
+      },
+      {
+        "name": "Source 6",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 6.\n",
+        "body": null,
+        "file_name": ".gitlab/ISSUE_TEMPLATE/report.md"
+      },
+      {
+        "name": "Source 7",
+        "title": "",
+        "about": "Synthetic template source",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "Synthetic body 7.\n",
+        "body": null,
+        "file_name": ".gitlab/issue_template/report.md"
+      }
+    ],
+    "configPrecedence": [
+      {
+        "file": ".gitea/ISSUE_TEMPLATE/config.yaml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 0",
+              "url": "https://example.invalid/0",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      },
+      {
+        "file": ".gitea/ISSUE_TEMPLATE/config.yml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 1",
+              "url": "https://example.invalid/1",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      },
+      {
+        "file": ".gitea/issue_template/config.yaml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 2",
+              "url": "https://example.invalid/2",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      },
+      {
+        "file": ".gitea/issue_template/config.yml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 3",
+              "url": "https://example.invalid/3",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      },
+      {
+        "file": ".github/ISSUE_TEMPLATE/config.yaml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 4",
+              "url": "https://example.invalid/4",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      },
+      {
+        "file": ".github/ISSUE_TEMPLATE/config.yml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 5",
+              "url": "https://example.invalid/5",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      },
+      {
+        "file": ".github/issue_template/config.yaml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 6",
+              "url": "https://example.invalid/6",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      },
+      {
+        "file": ".github/issue_template/config.yml",
+        "config": {
+          "blank_issues_enabled": false,
+          "contact_links": [
+            {
+              "name": "Candidate 7",
+              "url": "https://example.invalid/7",
+              "about": "Synthetic config precedence"
+            }
+          ]
+        }
+      }
+    ],
+    "invalidFirst": {
+      "config": {
+        "blank_issues_enabled": true,
+        "contact_links": []
+      },
+      "validation": {
+        "valid": false,
+        "message": "go-yaml load error in parser (while parsing a flow node) at L2.C1: did not find expected node content"
+      }
+    },
+    "fixedTree": {
+      "commitSha": "9d8132189df70318ab1f2ccf6a0d447c007d6380",
+      "treeSha": "1d08a01c2fb59bd64368f785735722028b3bd45f",
+      "truncated": false,
+      "total_count": 26,
+      "count": 26
+    },
+    "staleBranchPrecondition": {
+      "status": 200,
+      "baseSha": "9d8132189df70318ab1f2ccf6a0d447c007d6380",
+      "interveningSha": "e5335d818cd0c381ab193f2e01e08e719b6e16ec",
+      "resultSha": "22bcf793d7c7bdfea2e31541f9676b1ad50aebb8",
+      "parentSha": "e5335d818cd0c381ab193f2e01e08e719b6e16ec",
+      "unrelatedPreserved": true
+    },
+    "actualRevocationDenied": true
+  },
+  "scope": "NATIVE_GATE_ONLY_NOT_MANAGEMENT",
+  "realOAuth": false,
+  "productWrites": [],
+  "productionEnabled": false
+}
