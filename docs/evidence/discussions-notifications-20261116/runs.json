@@ -1,0 +1,79 @@
+[
+  {
+    "name": "native-final",
+    "instance": "1794816195159",
+    "report": "independent-discussions-native",
+    "groups": 4,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794816213375",
+    "report": "discussions-notifications-portal",
+    "groups": 9,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-tags",
+    "instance": "1794816266950",
+    "report": "discussions-tags-portal",
+    "groups": 9,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-restore",
+    "instance": "1794816385831",
+    "report": "discussions-history-restore-portal",
+    "groups": 8,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-search",
+    "instance": "1794816498710",
+    "report": "discussions-search-portal",
+    "groups": 8,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-organization",
+    "instance": "1794816606668",
+    "report": "discussions-organization-portal",
+    "groups": 9,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-governance",
+    "instance": "1794816717263",
+    "report": "discussions-governance-portal",
+    "groups": 10,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-discussions",
+    "instance": "1794816831089",
+    "report": "independent-discussions-portal",
+    "groups": 8,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-batch-plan",
+    "instance": "1794816861700",
+    "report": "issue-batch-plan-portal",
+    "groups": 9,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-custom-fields",
+    "instance": "1794816905318",
+    "report": "project-custom-fields-portal",
+    "groups": 9,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  },
+  {
+    "name": "legacy-wiki",
+    "instance": "1794816995561",
+    "report": "wiki-unicode-write-portal",
+    "groups": 7,
+    "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+  }
+]

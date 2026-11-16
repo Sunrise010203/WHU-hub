@@ -1,0 +1,23 @@
+✔ durable fanout excludes self, preserves exact topic history and preference changes do not notify (9.7497ms)
+✔ no implicit watcher, no backfill and unsubscribe retains prior rows while later resubscribe starts from current activity (3.9377ms)
+✔ every supported topic activity records one event per other subscriber; catalog and private moderation never fan out (6.0575ms)
+✔ true 21-event pagination descending revision, unread filtering and counts use exactly the same current visible set even for admin (8.8871ms)
+✔ recipient isolation, cross-space IDs, no-op and stale CAS do not mutate another inbox or content history (2.9365ms)
+✔ subscription preferences work on visible locked closed archived-category topics without unlocking or modifying them (2.0239ms)
+✔ INSERT INTO discussion_notifications failure rolls back new reply and all recipients plus revision (2.5344ms)
+✔ UPDATE discussion_spaces SET revision=revision+1 failure rolls back new reply and all recipients plus revision (1.8738ms)
+✔ fanout failure rolls back replaced original history and topic edit, never a committed edit without its notifications (2.2262ms)
+✔ actual COMMIT followed by lost ACK retains exactly one business mutation and each recipient row with unknown outcome (2.6026ms)
+✔ 100 active subscribers includes exact boundary and unsubscribing frees capacity without evicting prior subscriber (9.2589ms)
+✔ 100000 retained recipient rows is exact: overflow rolls back event business and history, no silent truncation of read rows (206.5194ms)
+✔ explicit schema1->4 upgrade preserves all old values, stale connections fail closed, flag-off keeps durable delivery and offline restore (63.3656ms)
+✔ explicit schema2->4 upgrade preserves all old values, stale connections fail closed, flag-off keeps durable delivery and offline restore (63.8395ms)
+✔ explicit schema3->4 upgrade preserves all old values, stale connections fail closed, flag-off keeps durable delivery and offline restore (55.6812ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 672.4212

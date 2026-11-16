@@ -50,3 +50,6 @@ revision为共享space非负安全整数且小于MAX_SAFE_INTEGER，与全部讨
 ## 验证及交接
 
 [实施计划](plans/2026-11-16-discussions-notifications.md)。专项的SQL容量/故障注入与真实双身份OAuth分开记录，不把极限fixture冒充生产负载或实际HTTP创建。A接入四接口和当前内容展示/失败清私有态，C负责真实停机备份升级、ACL、managed-backup自动覆盖、容量/保留恢复和生产签收；UI及非作者验收仍待办。举报、跨仓讨论索引、全站/跨通道可靠通知、Wiki历史正文/安全更名及其它F域缺口不因本功能消失；全B目标保持active。
+
+
+作者验证：[回执](evidence/2026-11-16-discussions-notifications.md)，65专项/891相关/2901服务、类型构建/工作台4及十一条native/OAuth链全部通过；不替代非作者/运维/生产签收。

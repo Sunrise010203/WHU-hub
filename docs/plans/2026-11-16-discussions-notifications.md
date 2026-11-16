@@ -34,3 +34,8 @@ Freeze committed source, then run new tests/related/all services/types/build/wor
 ## Task3 evidence and accurate handoff
 
 Archive RED/failures/final logs and reports, source/old-evidence hashes, secret-pattern scan, index bytes, links and isolated-process cleanup. Update contract, four ledgers, F13 matrix and A/C handoff only after complete verification; count one integrated capability89->90, not routes/tests as packages. Full F01-F27 scope and goal remain active; production quotas/managed backups/UI/non-author acceptance, mail/global notifications/reports/Wiki and all other missing business remain incomplete.
+
+
+## Execution result
+
+Tasks1–3 author-local verified: frozen `ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183`,65 new/891 related/2901 service tests,types/build/workbench4 and all eleven native/OAuth chains passed;798 source/3869 historical evidence raw bytes retained. [Receipt](../evidence/2026-11-16-discussions-notifications.md) and [contract](../backend-discussions-notifications.md). Actual3->4 offline migration/old-row preservation,21-event pagination,own recipient/admin hidden isolation,concurrent event conflict,five actual revocations,offline restore and flag-off continued recording verified separately from SQL capacity/DDL/ACK fixtures. Original RED and incorrect replyCount fixture failure retained; dispatch anchor assert stopped before any launch, no misdispatch. Count89->90 ONE integrated capability, not full F13/B. Retention/export/quota recovery/global/cross-channel notifications/UI/managed-backup/non-author/production and every other F-domain gap remain. School SSO excluded; no push/main/deployment/real configuration or database modifications; long-running goal remains active.

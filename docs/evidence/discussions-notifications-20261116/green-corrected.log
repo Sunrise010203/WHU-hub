@@ -1,0 +1,10 @@
+✔ read member manages only own subscription without altering topic and receives no notification for self actions (292.8724ms)
+✔ notification APIs default off without implicitly enabling governance or changing existing schema2 DTO (30.1761ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1293.0104

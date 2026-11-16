@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 Discussions 本人订阅/持久站内通知（待非作者签收）
+
+- **A：** [契约](backend-discussions-notifications.md)四入口：本人topic订阅GET/POST、本人repo通知GET和单条read布尔POST。无代用户参数/订阅者清单/admin覆盖、自动作者订阅/回填或全局收件箱；20/页真实total和可见unreadTotal。事件仅ID/action/时间，当前内容另走已授权详情，不拿事件冒充历史快照。隐藏topic/reply/父树连admin也过滤事件/计数/标记资格；取消保留既往事件，重订阅只接后续，自操作不通知自己。共享revision/no-op422/未知503，不自动重试或补偿，退出/换身份/失败清私有内容；本人偏好/已读只能本人重新获权核对。新UI/非作者签收PENDING。
+- **C：** 新flag默认false且依赖governance；schema4两新表，既有1/2/3停止全部写者、一致离线备份、显式升级后核验；不滚动混跑旧二进制、不在线降级。关API flag仍按既有订阅同事务产生旧业务事件，不能当停通知或降级。100订阅/topic、10000/space、100000保留recipient行（已读也计）；满额会413整笔拒绝需新增通知的原业务，不能静默丢消息。保留/导出/配额恢复管理尚缺，运维方案/managed-backup自动覆盖/ACL/多进程/负载/生产签收前不可据此启用；本地SQL不与原生授权/审计跨库原子，无全局限流/deadline。
+- **证据：** [回执](evidence/2026-11-16-discussions-notifications.md)，65专项/891相关/2901服务、类型构建/工作台4及十一条native/OAuth链通过；真实v3 HTTP业务停机备份显式升级4旧行保全、21条实际通知分页、本人/他人隔离与真实admin隐藏计数、终检前新事件409、五次真实撤权及新路径恢复/flag关闭仍持久事件均实测。798源码/3869旧证据逐字保全；89→90一个集成限定子项，非全F13/全B。未push/main/部署/启用或操作真实库，邮件/全站与跨通道投递和其它F域仍缺。
+
+
 ## 2026-11-16 独立Discussions schema3标签与组合筛选（待非作者签收）
 
 - **A：** [契约](backend-discussions-tags.md)四POST显式revision及完整字段；admin管理标签生命周期，作者/admin整集合tagIds分配，不能把非作者write当代作者分类。0..10个唯一UUID；同集合乱序仍422无变化，归档tag可保留旧绑定但不能新绑定。schema3目录及topic摘要/详情tags完整返回，包含归档状态、无隐藏用量；标签名是仓库级read可见元数据，不可放敏感举报或历史原文。不改变正文/history/采纳/治理，隐藏锁闭归档仍拒分类。search `tags=id,id`最多10且AND，可与旧查询组合；不能数组/重复query/悄悄忽略过滤。503未知先独立只读核对不自动重试或补偿，413不显示部分集合。UI/非作者验收PENDING。
