@@ -37,6 +37,12 @@ export function discussionCommand(action: DiscussionCommand['action'], raw: unkn
     if (action === 'rename-category') return { action, revision: r, categoryId: discussionId(target), name: text(b.name, 320) };
     if (typeof b.clearAnswer !== 'boolean') throw discussionInvalid(); return { action, revision: r, topicId: discussionId(target), categoryId: discussionId(b.categoryId), clearAnswer: b.clearAnswer };
   }
+  if (action === 'restore-topic' || action === 'restore-reply') {
+    const b = discussionObject(raw, ['revision', 'version']);
+    if (typeof b.version !== 'number' || !Number.isSafeInteger(b.version) || b.version < 1) throw discussionInvalid();
+    const common = { revision: revision(b.revision), topicId: discussionId(target), version: b.version };
+    return action === 'restore-topic' ? { action, ...common } : { action, ...common, replyId: discussionId(replyId) };
+  }
   if (isGovernanceAction(action)) {
     const b = discussionObject(raw, ['revision', ...(action === 'edit-topic' ? ['title', 'body'] : action === 'edit-reply' ? ['body'] : action === 'moderate-topic' ? ['field', 'value'] : ['hidden'])]), r = revision(b.revision), topicId = discussionId(target);
     if (action === 'edit-topic') { if (!Object.hasOwn(b, 'title') && !Object.hasOwn(b, 'body')) throw discussionInvalid(); return { action, revision: r, topicId, ...(Object.hasOwn(b, 'title') ? { title: text(b.title, 800) } : {}), ...(Object.hasOwn(b, 'body') ? { body: text(b.body, 32768, true) } : {}) }; }
@@ -173,7 +179,7 @@ export class IndependentDiscussions {
         result.topicId = randomUUID(); this.db.prepare('INSERT INTO discussion_topics(id,space,category,title,body,author,login,created) VALUES(?,?,?,?,?,?,?,?)').run(result.topicId, space, input.categoryId, input.title, input.body, actor.id, actor.login, now);
       } else if (input.action === 'rename-category' || input.action === 'move-topic') {
         Object.assign(result, applyDiscussionOrganization(this.db, space, actor, input));
-      } else if (input.action === 'edit-topic' || input.action === 'edit-reply' || input.action === 'moderate-topic' || input.action === 'moderate-reply') {
+      } else if (input.action === 'edit-topic' || input.action === 'edit-reply' || input.action === 'moderate-topic' || input.action === 'moderate-reply' || input.action === 'restore-topic' || input.action === 'restore-reply') {
         const t = this.findTopic(space, input.topicId, true), c = this.findCategory(space, t.category);
         applyDiscussionGovernance(this.db, space, actor, t, c, input, input.revision + 1, now); result.topicId = input.topicId;
         if ('replyId' in input) result.replyId = input.replyId;

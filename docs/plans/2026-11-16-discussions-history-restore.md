@@ -18,7 +18,7 @@
 ## Task1 RED和最小实现
 
 1. 新`server/discussions-history-restore.test.ts`先证明两条缺路由404。
-2. 新`server/discussions-history-restore.ts`将精确历史转换为现有edit命令；改`server/independent-discussions.ts`严格解析/事务分派，改`server/independent-discussion-routes.ts`flag/两POST/ID-only审计，改`.env.example`默认false。
+2. 在既有`server/discussions-governance.ts`编辑路径选取精确历史原文，共享现有作者/容量/历史保存规则，不另增转发模块；改`server/independent-discussions.ts`严格解析/事务分派，改`server/independent-discussion-routes.ts`flag/两POST/ID-only审计，改`.env.example`默认false。
 3. 扩展HTTP/store/auth：作者/他人/admin/公告/所有只读隐藏状态、严格输入/CSRF/Origin/maintenance、双连接CAS/失败回滚/丢失COMMIT ACK、50历史和32MiB边界、前后身份绑定与审计、搜索立即体现恢复但不搜索history。
 
 ## Task2 真实验证与冻结回归

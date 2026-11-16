@@ -3,11 +3,13 @@ import { missing, PortalError } from './domain';
 import type { DiscussionActor } from './independent-discussions';
 
 export type GovernanceCommand =
+  { action: 'restore-topic'; topicId: string; version: number } |
+  { action: 'restore-reply'; topicId: string; replyId: string; version: number } |
   { action: 'edit-topic'; topicId: string; title?: string; body?: string } |
   { action: 'edit-reply'; topicId: string; replyId: string; body: string } |
   { action: 'moderate-topic'; topicId: string; field: 'pinned' | 'locked' | 'closed' | 'hidden'; value: boolean } |
   { action: 'moderate-reply'; topicId: string; replyId: string; hidden: boolean };
-export const isGovernanceAction = (action: string): action is GovernanceCommand['action'] => ['edit-topic', 'edit-reply', 'moderate-topic', 'moderate-reply'].includes(action);
+export const isGovernanceAction = (action: string): action is GovernanceCommand['action'] => ['edit-topic', 'edit-reply', 'moderate-topic', 'moderate-reply', 'restore-topic', 'restore-reply'].includes(action);
 export const governanceDisabled = () => new PortalError(503, 'DISCUSSIONS_GOVERNANCE_DISABLED', '独立讨论治理未开放；已升级数据不会忽略治理状态或回退读取。');
 const denied = () => new PortalError(403, 'DISCUSSIONS_PERMISSION', '当前身份没有此讨论操作的权限。');
 const limit = () => new PortalError(413, 'DISCUSSIONS_LIMIT', '讨论治理或历史超过明确容量上限。');
@@ -49,16 +51,21 @@ export function applyDiscussionGovernance(db: DatabaseSync, space: string, actor
     if (command.hidden) db.prepare('DELETE FROM discussion_answers WHERE topic=? AND reply=?').run(topic.id, r.id); return;
   }
   mutableDiscussion(topic, category);
-  const row = command.action === 'edit-topic' ? topic : governanceReply(db, topic.id, command.replyId, false);
-  if (row.author !== actor.id || command.action === 'edit-topic' && category.kind === 'announcement' && !actor.write && !actor.admin) throw denied();
-  const title = command.action === 'edit-topic' ? command.title ?? row.title : null, body = command.body ?? row.body;
-  if (body === row.body && (command.action !== 'edit-topic' || title === row.title)) throw noop();
-  const kind = command.action === 'edit-topic' ? 'topic' : 'reply';
+  const isTopic = command.action === 'edit-topic' || command.action === 'restore-topic', kind = isTopic ? 'topic' : 'reply';
+  const row = isTopic ? topic : governanceReply(db, topic.id, command.replyId, false);
+  if (row.author !== actor.id || isTopic && category.kind === 'announcement' && !actor.write && !actor.admin) throw denied();
+  let title = command.action === 'edit-topic' ? command.title ?? row.title : isTopic ? row.title : null, body = 'body' in command ? command.body ?? row.body : row.body;
+  if (command.action === 'restore-topic' || command.action === 'restore-reply') {
+    // Check current visibility, mutability and authorship before historical existence.
+    const past = db.prepare('SELECT title,body FROM discussion_history WHERE space=? AND topic=? AND kind=? AND target=? AND version=?').get(space, topic.id, kind, row.id, command.version);
+    if (!past) throw missing(); title = past.title; body = past.body;
+  }
+  if (body === row.body && (!isTopic || title === row.title)) throw noop();
   if (Number(db.prepare('SELECT count(*) n FROM discussion_history WHERE kind=? AND target=?').get(kind, row.id)!.n) >= 50) throw limit();
   const bytes = Number(db.prepare('SELECT COALESCE(sum(length(CAST(body AS BLOB))+COALESCE(length(CAST(title AS BLOB)),0)),0) n FROM discussion_history WHERE space=?').get(space)!.n);
   if (bytes + Buffer.byteLength(row.body) + (kind === 'topic' ? Buffer.byteLength(row.title) : 0) > 32 * 1024 * 1024) throw limit();
   db.prepare('INSERT INTO discussion_history VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(kind, row.id, row.content_version, space, topic.id, kind === 'reply' ? row.id : null, kind === 'topic' ? row.title : null, row.body, actor.id, actor.login, now, revision);
-  if (command.action === 'edit-topic') db.prepare('UPDATE discussion_topics SET title=?,body=?,content_version=content_version+1 WHERE space=? AND id=?').run(title, body, space, topic.id);
+  if (isTopic) db.prepare('UPDATE discussion_topics SET title=?,body=?,content_version=content_version+1 WHERE space=? AND id=?').run(title, body, space, topic.id);
   else db.prepare('UPDATE discussion_replies SET body=?,content_version=content_version+1 WHERE topic=? AND id=?').run(body, topic.id, row.id);
 }
 function checkPin(db: DatabaseSync, space: string, id: string) { if (Number(db.prepare('SELECT count(*) n FROM discussion_topics WHERE space=? AND pinned=1 AND hidden=0 AND id<>?').get(space, id)!.n) >= 5) throw limit(); }

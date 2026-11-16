@@ -41,6 +41,8 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
   if (organization && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_ORGANIZATION_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
   const search = metadataFlag(options.env, 'WEB_INDEPENDENT_DISCUSSIONS_SEARCH_ENABLED');
   if (search && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_SEARCH_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
+  const historyRestore = metadataFlag(options.env, 'WEB_INDEPENDENT_DISCUSSIONS_HISTORY_RESTORE_ENABLED');
+  if (historyRestore && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_HISTORY_RESTORE_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
   if (enabled && adapter instanceof GiteaAdapter) {
     const file = options.env.DISCUSSIONS_DB_PATH || (options.env.NODE_ENV === 'test' ? ':memory:' : '');
     if (options.env.NODE_ENV !== 'test' && (!file || !path.isAbsolute(file))) throw Error('Independent Discussions require an absolute persistent DISCUSSIONS_DB_PATH');
@@ -52,7 +54,7 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
     }
     store = new IndependentDiscussions(file, adapter.config.giteaUrl, governance, upgrade); app.addHook('onClose', async () => store?.close());
   }
-  const routes: Array<{ method: 'GET' | 'POST'; suffix: string; action?: DiscussionCommand['action']; detail?: boolean; governance?: boolean; organization?: boolean; search?: boolean; includeHidden?: boolean; history?: 'topic' | 'reply' }> = [
+  const routes: Array<{ method: 'GET' | 'POST'; suffix: string; action?: DiscussionCommand['action']; detail?: boolean; governance?: boolean; organization?: boolean; search?: boolean; historyRestore?: boolean; includeHidden?: boolean; history?: 'topic' | 'reply' }> = [
     { method: 'GET', suffix: '' }, { method: 'GET', suffix: '/topics/:topicId', detail: true },
     { method: 'POST', suffix: '/settings', action: 'settings' }, { method: 'POST', suffix: '/categories', action: 'category' },
     { method: 'POST', suffix: '/categories/:categoryId/archive', action: 'archive' }, { method: 'POST', suffix: '/categories/:categoryId/restore', action: 'restore' },
@@ -63,6 +65,7 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
     { method: 'GET', suffix: '/topics/:topicId/history', history: 'topic', governance: true }, { method: 'GET', suffix: '/topics/:topicId/replies/:replyId/history', history: 'reply', governance: true },
     { method: 'GET', suffix: '/moderation/topics/:topicId/history', history: 'topic', includeHidden: true, governance: true }, { method: 'GET', suffix: '/moderation/topics/:topicId/replies/:replyId/history', history: 'reply', includeHidden: true, governance: true },
     { method: 'POST', suffix: '/categories/:categoryId/name', action: 'rename-category', organization: true }, { method: 'POST', suffix: '/topics/:topicId/category', action: 'move-topic', organization: true },
+    { method: 'POST', suffix: '/topics/:topicId/history/restore', action: 'restore-topic', historyRestore: true }, { method: 'POST', suffix: '/topics/:topicId/replies/:replyId/history/restore', action: 'restore-reply', historyRestore: true },
     { method: 'GET', suffix: '/search', search: true }, { method: 'GET', suffix: '/moderation/search', search: true, includeHidden: true },
   ];
   for (const route of routes) app.route({ method: route.method, url: '/api/portal/v1/repos/:id/discussions' + route.suffix, bodyLimit: 64 * 1024, handler: async request => {
@@ -72,6 +75,7 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
     if (route.governance && !governance) throw governanceDisabled();
     if (route.organization && !organization) throw organizationDisabled();
     if (route.search && !search) throw searchDisabled();
+    if (route.historyRestore && !historyRestore) throw new PortalError(503, 'DISCUSSIONS_HISTORY_RESTORE_DISABLED', '独立讨论历史恢复未开放。');
     const binding = actorKey(initialIdentity);
     const p = request.params as Record<string, string>, id = metadataId(p.id), write = route.action !== undefined;
     const filters = route.search ? discussionSearch(request.query) : undefined;
@@ -94,7 +98,7 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
       const actor = { id: initial.identity.user.id, login: initial.identity.user.login, write: initial.repo.permissions.write, admin: initial.repo.permissions.admin };
       const result = input ? store.change(currentScope, actor, input) : filters ? store.search(currentScope, filters, route.includeHidden) : route.history ? store.history(currentScope, actor, topicId!, replyId, page, route.includeHidden) : topicId ? store.detail(currentScope, topicId, page, route.includeHidden) : store.catalog(currentScope, page, route.includeHidden);
       committed = write;
-      if (write) options.audit('discussions.' + route.action, id, initial.identity.user.id, JSON.stringify({ ...result, action: route.action, categoryId: p.categoryId ?? ('categoryId' in result ? result.categoryId : undefined), topicId: p.topicId ?? ('topicId' in result ? result.topicId : undefined), ...(input?.action === 'moderate-topic' ? { field: input.field, value: input.value } : input?.action === 'moderate-reply' ? { hidden: input.hidden } : input?.action === 'move-topic' ? { clearAnswer: input.clearAnswer } : {}) }));
+      if (write) options.audit('discussions.' + route.action, id, initial.identity.user.id, JSON.stringify({ ...result, action: route.action, categoryId: p.categoryId ?? ('categoryId' in result ? result.categoryId : undefined), topicId: p.topicId ?? ('topicId' in result ? result.topicId : undefined), ...(input?.action === 'moderate-topic' ? { field: input.field, value: input.value } : input?.action === 'moderate-reply' ? { hidden: input.hidden } : input?.action === 'move-topic' ? { clearAnswer: input.clearAnswer } : input?.action === 'restore-topic' || input?.action === 'restore-reply' ? { version: input.version } : {}) }));
       await check(); if (store.revision(currentScope) !== result.revision) throw discussionChanged();
       if (Buffer.byteLength(JSON.stringify(result)) > 2 * 1024 * 1024) throw new PortalError(413, 'DISCUSSIONS_LIMIT', '讨论响应超过完整读取上限。');
       return result;
