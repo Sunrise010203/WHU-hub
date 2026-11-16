@@ -32,3 +32,14 @@
 
 - 契约/回执、日志/manifest/SHA/秘密模式扫描/索引原字节/文档链接及自有进程监听清理核验，本地提交。
 - 完成验证归档后86→87一个限定业务闭环，不按过滤字段/路由计。四台账/F13矩阵/A-C清单更新；标签/订阅/可靠通知/举报/历史恢复/UI/运维及Wiki和其它F域仍缺，全B active，非作者/生产PENDING。
+
+
+## 执行结果
+
+Task1–3作者验证及本地归档闭环完成：最终冻结 **3614880218f730431552d4b4d3d3eb3ea1e08c22**；45新专项/664相关/2674全服务、tsc/build/工作台4通过，原生4/新真实OAuth8/旧organization9/governance10/基础8/batch-plan9/fields9/Wiki7串行全部completed=true，784源码/3669历史证据逐字保全，根browser原报告恢复。[回执](../evidence/2026-11-16-discussions-search.md)与[契约](../backend-discussions-search.md)。
+
+初始2条缺路由404 RED原日志保留，初次真实OAuth8只作pre-freeze探索；最终全部重新跑，不复用初次绿灯。完整文本32MiB精确边界/加1整拒、元数据缩小/隐藏预算、Unicode字面、所有组合/稳定分页、多SQL连接WAL一致快照、无表/revision/audit增长，以及固定/替换身份/token/grant/repo前后变化均验。
+
+真实普通read与明确admin隐藏搜索、私有历史零命中、21条实际HTTP分页、终检前真实HTTP隐藏后409丢弃已加载结果、普通/晋升admin明确隐藏搜索终读撤权各一次404，owner独立回读、离线恢复与关flag保留旧读取均通过。仅隔离schema2，无新迁移/索引表、真实库/env操作。
+
+86→87一个限定业务闭环，非完整F13/全B；标签/订阅/可靠通知/举报/历史恢复/UI、跨仓索引、Wiki及其它F域、managed-backup整合/非作者/生产仍PENDING。32MiB门禁不是整体deadline/全局限流或生产容量签收；本地快照不与原生授权跨库原子。仅本地提交不push/main/部署/启用，学校SSO排除，全B目标active。

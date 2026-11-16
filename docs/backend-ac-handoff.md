@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 独立Discussions搜索/筛选/排序（待非作者签收）
+
+- **A：** [新契约](backend-discussions-search.md)使用独立GET search与明确admin moderation/search，query都是严格字符串，固定20/页、真实total与revision；返回topic摘要而非正文/snippet/reply命中ID。q字面连续子串（Unicode toLowerCase），不当SQL/正则/分词；answered=no仅未采纳question，不包含普通讨论/公告。搜索不强制pin抢序，most-replies只按当前可见回复数。正常admin也不查隐藏，不能自动切moderation；history即使作者/admin也不入搜索。413提示缩小分类/作者等候选筛选，不显示部分命中；409丢弃旧snapshot并重读，不把一页当全量。UI/非作者验收PENDING。
+- **C：** search flag独立默认false依赖治理，不依赖organization；复用schema2无新迁移/索引表/依赖/scope/库。候选可见文本32MiB整拒是同步扫描预算，不是整体deadline/全局限流/生产容量证明；部署方需签收读负载和URL查询日志隐私。本批不写搜索审计或持久查询。关闭search不删数据/旧读取，关闭治理v2仍全部503；真实schema升级全停机一致备份要求不变。仅隔离停止备份→新路径恢复，managed-backup整合/ACL/多写者/生产容量与非作者签收仍PENDING。
+- **范围与证据：** [回执](evidence/2026-11-16-discussions-search.md)，45新专项/664相关/2674服务、类型构建/工作台4、原生4/新OAuth8及六条旧OAuth链通过。86→87一个限定业务闭环，不按过滤字段/排序/路由计；本地快照不和原生撤权跨库原子。标签/订阅/可靠通知/举报/历史恢复/UI与其它F域仍缺，非完整F13/全B；仅本地提交不push/main/部署/启用，未向其它聊天发送消息。
+
 ## 2026-11-16 Discussions分类更名与帖子移动（待非作者签收）
 
 - **A：** [新契约](backend-discussions-organization.md)增加POST categories/:id/name和topics/:id/category，只有当前admin；每次携带当前revision，帖子/分类UUID不换。clearAnswer必填，只有离开question且当前有采纳时才可true，否则false；409不能自动改true重试，必须让用户确认“取消采纳，不删除回复”。跨kind后按当前分类重算编辑权限。移动不改正文版本/history，也不解除hidden/locked/closed/pinned，明确admin隐藏读取规则不变。503未知先只读核对，不显示已回滚；UI/非作者验收待完成。

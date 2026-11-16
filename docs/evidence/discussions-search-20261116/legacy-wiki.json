@@ -1,0 +1,182 @@
+{
+  "completed": true,
+  "phase": "actual private revocation logout and independent actor access preserve unrelated original pages and ordinary refs",
+  "checks": [
+    "exact four-scope read member sees mixed logical catalog but cannot create edit or delete Unicode pages",
+    "ordinary nonadmin writer creates two Unicode pages and edits exact UTF8 body plus unchanged existing spaced title",
+    "Unicode delete removes current page yet native Git retains exact edited bytes and ASCII lifecycle works inside mixed catalog",
+    "stale or cross-actor confirmations unsupported names forged rename query and actual unrelated page changes never dispatch",
+    "real archive disabled Wiki and write downgrade refuse Unicode operations without hiding readable archived content",
+    "native201200204 followed by real fixture revocation yields single-write uncertain503 and preserves each applied state without compensation",
+    "actual private revocation logout and independent actor access preserve unrelated original pages and ordinary refs"
+  ],
+  "evidence": {
+    "ordinaryWriterLifecycle": true,
+    "deletedHistoryBytesRetained": true,
+    "actualPageChangeInvalidatesProof": true,
+    "uncertainApplied": [
+      {
+        "operation": "create",
+        "nativeStatus": 201,
+        "persistedState": "exact-body"
+      },
+      {
+        "operation": "edit",
+        "nativeStatus": 200,
+        "persistedState": "exact-body"
+      },
+      {
+        "operation": "delete",
+        "nativeStatus": 204,
+        "persistedState": "absent-current-page"
+      }
+    ],
+    "preservedPagesAndRefs": true,
+    "digestOnlyAudit": [
+      {
+        "event": "wiki.created",
+        "detail": "05fd3177e9316678d85042c0de5a5aac80c972282713e95471f1bd3467ca5b1f:6beecfbbcb2164ca45c52b87c2c24eaeb402a514:non-atomic"
+      },
+      {
+        "event": "wiki.created",
+        "detail": "c509dca286560955418fe1f7077cb474369f95d050fdaaba3cc73294370d3769:3a04692187c56b204a0bd84073ed9ae7f9cb32b7:non-atomic"
+      },
+      {
+        "event": "wiki.edited",
+        "detail": "05fd3177e9316678d85042c0de5a5aac80c972282713e95471f1bd3467ca5b1f:cf74249f1369eebd2cb919801bf37f786c4d70c1:non-atomic"
+      },
+      {
+        "event": "wiki.edited",
+        "detail": "030c42ae5c609dc9bec32e7d2d8059b979c53ee1569d975033c649bd2e33509b:f5c8c7c2378f1862fb095fe95e6f16b321ca6955:non-atomic"
+      },
+      {
+        "event": "wiki.deleted",
+        "detail": "05fd3177e9316678d85042c0de5a5aac80c972282713e95471f1bd3467ca5b1f:cf74249f1369eebd2cb919801bf37f786c4d70c1:non-atomic"
+      },
+      {
+        "event": "wiki.created",
+        "detail": "592d0092c3397f3d7e21d27cdc454424c95da279c50dd4d28b507732ed500788:0bf8b8bf4e895678bc2645c4f98af7f1bfa37c24:non-atomic"
+      },
+      {
+        "event": "wiki.edited",
+        "detail": "592d0092c3397f3d7e21d27cdc454424c95da279c50dd4d28b507732ed500788:90d40df5e2d8b9a7dda5bace121aaf07c2d404f3:non-atomic"
+      },
+      {
+        "event": "wiki.deleted",
+        "detail": "592d0092c3397f3d7e21d27cdc454424c95da279c50dd4d28b507732ed500788:90d40df5e2d8b9a7dda5bace121aaf07c2d404f3:non-atomic"
+      }
+    ]
+  },
+  "errors": [],
+  "productNativeWrites": [
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/new",
+      "status": 201,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/new",
+      "status": 201,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/page/%E6%96%B0%E5%A2%9E%E6%8C%87%E5%8D%97",
+      "status": 200,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/page/%E6%97%A5%E6%9C%AC%E8%AA%9E-%E3%82%AC%E3%82%A4%E3%83%89",
+      "status": 200,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/page/%E6%96%B0%E5%A2%9E%E6%8C%87%E5%8D%97",
+      "status": 204,
+      "keys": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/new",
+      "status": 201,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/page/AsciiNew",
+      "status": 200,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/page/AsciiNew",
+      "status": 204,
+      "keys": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/new",
+      "status": 201,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/page/%E0%A4%95%E0%A4%BF%E0%A4%A4%E0%A4%BE%E0%A4%AC",
+      "status": 200,
+      "keys": [
+        "content_base64",
+        "message",
+        "title"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/repos/sandbox-alice/wiki-unicode-native/wiki/page/%E0%A4%95%E0%A4%BF%E0%A4%A4%E0%A4%BE%E0%A4%AC",
+      "status": 204,
+      "keys": []
+    }
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

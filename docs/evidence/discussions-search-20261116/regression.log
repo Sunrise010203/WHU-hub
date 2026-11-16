@@ -1,0 +1,38 @@
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting native-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802195543\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting oauth-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802208814\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting legacy-organization
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802237967\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting legacy-governance
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802264621\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting legacy-discussions
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802365998\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting legacy-batch-plan
+PASS Issue batch plan OAuth: logout denies old session and unselected ordinary Issue PR identities content branches and all refs remain intact
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802390166\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting legacy-custom-fields
+PASS Project fields OAuth: strict CSRF HEAD logout persistence and feature-off saved query fail closed without opening native writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802423897\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Starting legacy-wiki
+PASS Wiki Unicode write OAuth: actual private revocation logout and independent actor access preserve unrelated original pages and ordinary refs
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794802497537\report.json
+source-manifest.json: 784 unchanged
+history.json: 3669 unchanged
+Frozen regression complete

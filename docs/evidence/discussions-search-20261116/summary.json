@@ -1,0 +1,122 @@
+{
+  "date": "2026-11-16",
+  "baseline": "43c0cd2",
+  "planCommit": "2e5e814",
+  "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22",
+  "sourceFiles": 784,
+  "historyFiles": 3669,
+  "rawBytesUnchanged": true,
+  "newTests": 45,
+  "relatedTests": 664,
+  "services": 2674,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794802195543",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794802208814",
+      "report": "discussions-search-portal",
+      "groups": 8,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    },
+    {
+      "name": "legacy-organization",
+      "instance": "1794802237967",
+      "report": "discussions-organization-portal",
+      "groups": 9,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    },
+    {
+      "name": "legacy-governance",
+      "instance": "1794802264621",
+      "report": "discussions-governance-portal",
+      "groups": 10,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    },
+    {
+      "name": "legacy-discussions",
+      "instance": "1794802365998",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794802390166",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794802423897",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794802497537",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "3614880218f730431552d4b4d3d3eb3ea1e08c22"
+    }
+  ],
+  "capabilityCount": 87,
+  "newCapabilities": 1,
+  "newUi": false,
+  "newScope": false,
+  "newDependencies": false,
+  "newSchema": false,
+  "schema": 2,
+  "searchReadOnly": true,
+  "visibleCurrentTitleBodyAndReplies": true,
+  "privateHistoryNotSearchableEvenByAdmin": true,
+  "normalAndExplicitModeratorVisibility": true,
+  "completeMetadataCandidateTextBudgetBytes": 33554432,
+  "partialSearchResults": false,
+  "localReadSnapshot": true,
+  "nativeAuthorizationAtomicWithSql": false,
+  "nativeCas": false,
+  "globalRateLimitOrDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "managedBackupIntegration": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeApiRequests": 1032,
+  "newOAuthNativeProductWrites": 0,
+  "realRevocations": 2,
+  "realConcurrentHideBeforeFinalRevision": true,
+  "offlineRestore": true,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 3,
+    "topics": 26,
+    "replies": 3,
+    "answers": 0,
+    "history": 2
+  },
+  "idOnlyAuditEvents": 53,
+  "searchAuditEvents": 0,
+  "remainingF13": [
+    "tags/subscriptions/reliable notifications",
+    "report workflow/history restoration",
+    "cross-repository search/full-site index",
+    "UI/operations/non-author/production",
+    "remaining Wiki capabilities"
+  ],
+  "failuresPreserved": [
+    "Initial two missing-route404 RED tests; downstream assertions were not executed"
+  ],
+  "preFreezeExploration": "oauth-initial passed eight groups before source freeze; rerun after freeze, not used as final acceptance"
+}

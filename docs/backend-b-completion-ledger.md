@@ -1,5 +1,7 @@
 # B 任务完成台账
 
+> 2026-11-16最新：[独立Discussions搜索/筛选/排序](backend-discussions-search.md)新增1限定闭环，86→87子项，非87完整包/完整F13/全B。当前可见标题/正文/根及二层回复Unicode小写字面匹配，category/kind/topic作者/问答状态/归档/治理组合AND筛选；newest/oldest/可见回复数稳定排序、20/页真实total。正常入口连admin也排除隐藏topic/父回复树，匹配/计数/排序/容量同一可见集，明确admin moderation/search可查隐藏当前内容；两个入口都不搜私有历史。完整元数据候选文本32MiB预算，超限413整拒不伪报部分结果；单读快照与终授权/revision，实际并发HTTP隐藏后409丢弃已加载结果、真实终读撤权404不泄漏。45新专项、664相关/2674服务、类型构建/工作台4、原生4/新真实OAuth8及旧组织9/治理10/基础8/batch-plan9/fields9/Wiki7全部通过，[回执](evidence/2026-11-16-discussions-search.md)。784源码/3669旧证据逐字保全；独立默认关闭依赖治理但不依赖organization，复用schema2无新索引表/迁移/依赖/scope/UI/产品原生写。离线备份恢复、关flag保留旧读取已实测；无全局限流/整体deadline/生产容量保证，SQL不与原生授权跨库原子。标签/订阅/可靠通知/举报/历史恢复、跨仓全文索引/UI/备份整合、Wiki及其它F域仍缺，非作者/生产PENDING。学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
+
 > 2026-11-16最新：[Discussions分类更名与帖子移动](backend-discussions-organization.md)新增1限定闭环，85→86子项，非86完整包/完整F13/全B。当前admin原行更名/同仓跨kind移动，UUID/作者/原文/正文版本/历史/回复树与治理状态保留；离开问答且有采纳须明确clearAnswer=true，关系清除与移动同SQL事务，其它情况须false，不默默丢采纳。同space revision CAS；可从归档来源移出、拒绝归档目标，隐藏锁闭不会因移动解除，公告当前作者权限立即生效。57新专项、619相关/2629服务、类型构建/工作台4、原生4/新真实OAuth9及旧治理10/基础8/batch-plan9/fields9/Wiki7全部通过，[回执](evidence/2026-11-16-discussions-organization.md)。779源码/3612旧证据逐字保全；独立默认关闭依赖治理，复用schema2无新迁移/库/依赖/scope/UI/产品原生写，关organization保留重分类结果。真实admin晋升后移动、提交后撤权503未知且owner独立回读、离线备份新路径恢复均已验证；SQL不与原生撤权/审计跨库原子。搜索/标签/订阅/可靠通知/举报/历史恢复、跨仓/批量移动/分类kind原地变更、UI/备份整合、Wiki及其它F域仍缺，非作者/生产PENDING。真实schema2停机升级要求不变，学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
 
 > 2026-11-16最新：[Discussions作者编辑/历史与可逆治理](backend-discussions-governance.md)新增1限定闭环，84→85子项，非85完整包/完整F13/全B。作者精确编辑及历史、admin置顶/锁定/隐藏与作者/admin关闭重开，旧回复/采纳入口同步受锁闭约束；隐藏树压制与采纳清除单库事务，admin也仅明确治理读取可见隐藏内容。schema2已有v1必须停全部旧进程→一致离线备份→显式升级，不能旧二进制滚动混跑；v2关闭治理所有讨论业务503，COMMIT确认丢失需离线检查不冒称回滚。42新专项、562相关/2572服务、类型构建/工作台4、原生4/新真实OAuth10及旧基础8/batch-plan9/fields9/Wiki7全部通过，[回执](evidence/2026-11-16-discussions-governance.md)。774源码/3555旧证据逐字保全；原四scope、无新依赖/UI/产品原生写，仅隔离fixture迁移和离线v2恢复。历史50/目标和32MiB/space、可见置顶5有界整拒；本地SQL不与原生授权/审计跨库原子，真实提交后撤权503未知不重试补偿。分类更名/帖子移动/搜索/订阅/可靠通知/举报/历史恢复/UI/备份整合、Wiki及其它F域仍缺，非作者/生产PENDING。学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
@@ -433,7 +435,7 @@ F06/F08仍缺安全审核隔离、跨Fork/已合并PR内容支持、Issue模板/
 | F10 通知 | 三态Watch NO_GO保留；两态Watch＋Issue本人订阅6接口已实现；用户批准的本人通知只读列表已实现，原生/真实OAuth见最新批次，默认关闭 | A/C评审、UI与产品验收；已读写入、未读总数、提及语义、忽略/自定义偏好及可靠通知投递仍未完成，邮件服务由C提供；不把只读未读标记当完整通知生命周期 |
 | F11 社交与发现 | 有限定展示 | 个人主页/贡献、Star/关注、活动流完整后端闭环与私有活动过滤 |
 | F12 搜索导航 | 基础仓库/文件查找 | 跨仓搜索、筛选、Blame/导航；索引依赖C，返回前授权不能省略 |
-| F13 Wiki/Discussions | 受限Wiki；独立讨论基础、作者历史/治理及[分类更名/同仓跨kind移动](backend-discussions-organization.md) | 搜索/可靠通知/举报/历史恢复、跨仓批量移动/UI与Wiki适配仍缺，非作者/生产PENDING，不等于完整F13 |
+| F13 Wiki/Discussions | 受限Wiki；独立讨论基础/历史治理/组织及[可见讨论搜索筛选排序](backend-discussions-search.md) | 标签/可靠通知/举报/历史恢复、跨仓索引/批量移动/UI与Wiki适配仍缺，非作者/生产PENDING，不等于完整F13 |
 | F14 组织/团队 | 直接成员权限；本人组织/团队两条只读清单已在用户批准后实现，原生6组/门户OAuth9组通过，默认关闭 | A/C非作者与UI签收；组织/团队管理、邀请/退出、角色继承/成员撤权和仓库绑定；fixture-only组织写权限不是产品管理授权，产品scope未扩大 |
 | F16/F17 Actions/部署 | 限定状态/日志读取与基础守卫 | 运行控制API、产物授权、环境/审批业务；队列/Runner/Secrets/OIDC依赖C |
 | F18 Release | 已有Git标签；用户已批准的列表/详情/已有tag草稿3接口已实现，原生门禁有限GO，最终OAuth验收见最新批次 | A/C非作者复核与UI验收；编辑/发布/删除/附件下载及完整版本策略仍未交付；原生发布会公开并发未审正文/附件，存储/签名依赖C |
