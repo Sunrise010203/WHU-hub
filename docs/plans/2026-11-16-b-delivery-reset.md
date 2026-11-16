@@ -1,6 +1,6 @@
 # B 全量交付重排计划（2026-11-16）
 
-> 2026-11-17 已按用户继续指令恢复 R00；45项状态、依赖和 main 同步评审点统一见[交付状态表](../backend-b-delivery-status.md)，不沿旧的海量证据复制流程执行。
+> 2026-11-17 R00三个目标已本地验证，当前页Wiki恢复累计历史限定子项96；45项状态、依赖和 main 同步评审点统一见[交付状态表](../backend-b-delivery-status.md)，不沿旧的海量证据复制流程执行。
 
 > 执行方式：按 writing-plans / executing-plans 的目标、验证、交付顺序推进；本文件是总路线图，不是授权立即执行每个远期功能。单人串行，不使用子代理。各包开工前只补该包的接口级实施清单，不重新讨论整套方案。
 
@@ -28,9 +28,9 @@
 
 **文件：** `server/wiki-history-body.ts`、`server/wiki-history-git.ts`、两份对应测试；`scripts/verify-wiki-*-restore-*.ts`；现有 B 状态/台账/对接文档。
 
-- [ ] R00.1 在证据清理后建立新的保全清单，保留清理前清单与迁移索引，不覆盖或伪造旧基线；对照 main 与开发分支列出真实产品差异。
-- [ ] R00.2 完成 Wiki 原生门禁、完整真实 OAuth 链和相关 Git/旧 Wiki 兼容回归；修复真实失败，超时不算通过，仅全部签收后 95→96。
-- [ ] R00.3 形成 45 项状态表与依赖表；每个当前功能只认一份最终验收摘要。未合入产品功能的同步另设明确评审点，不随本次文档清理推送。
+- [x] R00.1 在证据清理后建立新的保全清单，保留清理前清单与迁移索引，不覆盖或伪造旧基线；对照 main 与开发分支列出真实产品差异。
+- [x] R00.2 完成 Wiki 原生门禁、完整真实 OAuth 链和相关 Git/旧 Wiki 兼容回归；修复真实失败，超时不算通过，仅全部签收后 95→96。
+- [x] R00.3 形成 45 项状态表与依赖表；每个当前功能只认一份最终验收摘要。未合入产品功能的同步另设明确评审点，不随本次文档清理推送。
 
 **验证：** `npx tsx --test server/wiki-history-body.test.ts server/wiki-history-restore.test.ts`；`npx tsx scripts/verify-collaboration.ts --wiki-git-restore-gate`；`npx tsx scripts/verify-collaboration.ts --wiki-history-restore-portal`。实际输出放 `.runtime/`，不重新塞入证据目录。
 
