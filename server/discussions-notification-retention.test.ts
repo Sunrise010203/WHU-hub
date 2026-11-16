@@ -124,9 +124,9 @@ test('protected paths reject relative static hardlinked and junction ancestors w
 for (const point of ['DELETE', 'revision', 'commit-ack'] as const) test('retention ' + point + ' failure never changes original and incomplete candidate cannot verify', async t => {
   const f = fixture(t), preview = await planDiscussionRetention(f.file, f.output, policy, true), source = sha(f.file), prepare = DatabaseSync.prototype.prepare, exec = DatabaseSync.prototype.exec; let deletes = 0;
   DatabaseSync.prototype.prepare = function(query: string) { const s = prepare.call(this, query); if (point !== 'commit-ack' && (query.startsWith('DELETE FROM discussion_notifications') || query.startsWith('UPDATE discussion_spaces SET revision'))) { const run = s.run.bind(s); s.run = ((...args: any[]) => { if (point === 'revision' && query.startsWith('UPDATE') || point === 'DELETE' && query.startsWith('DELETE') && ++deletes === 2) throw Error('injected output SQL failure'); return run(...args); }) as any; } return s; };
-  DatabaseSync.prototype.exec = function(query: string) { exec.call(this, query); if (point === 'commit-ack' && query === 'COMMIT' && this.isTransaction === false && existsSync(path.join(f.output, 'after.sqlite'))) throw Error('injected ACK loss'); };
+  DatabaseSync.prototype.exec = function(query: string) { exec.call(this, query); if (point === 'commit-ack' && query === 'COMMIT' && existsSync(path.join(f.output, 'after.sqlite'))) throw Error('injected ACK loss'); };
   try { await assert.rejects(applyDiscussionRetention(f.output, preview.confirmation, true)); } finally { DatabaseSync.prototype.prepare = prepare; DatabaseSync.prototype.exec = exec; }
-  assert.equal(sha(f.file), source); assert.equal(existsSync(path.join(f.output, 'receipt.json')), false); await assert.rejects(verifyDiscussionRetention(f.file, f.output, preview.confirmation, true));
+  assert.equal(sha(f.file), source); assert.equal(existsSync(path.join(f.output, 'receipt.json')), false); assert.equal(dump(path.join(f.output, 'after.sqlite')).discussion_notifications.length, point === 'commit-ack' ? 3 : 6); await assert.rejects(verifyDiscussionRetention(f.file, f.output, preview.confirmation, true));
 });
 
 test('full100000 offline retained rows recover capacity and adopted candidate keeps subscriptions and permits new delivery', async t => {
@@ -183,5 +183,5 @@ test('SQLite consistent snapshot excludes uncommitted WAL changes; stopped flag 
     sql.exec("BEGIN IMMEDIATE; UPDATE discussion_topics SET body='UNCOMMITTED-PRIVATE'");
     const preview = await planDiscussionRetention(f.file, f.output, policy, true), snapshot = dump(path.join(f.output, 'before.sqlite')); assert.equal(snapshot.discussion_topics[0].body, 'PRIVATE');
     sql.exec('ROLLBACK'); await applyDiscussionRetention(f.output, preview.confirmation, true); await verifyDiscussionRetention(f.file, f.output, preview.confirmation, true);
-  } finally { if (sql.isTransaction) sql.exec('ROLLBACK'); writer.close(); }
+  } finally { try { sql.exec('ROLLBACK'); } catch { /* Already rolled back by the test body. */ } writer.close(); }
 });
