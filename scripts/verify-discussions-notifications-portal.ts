@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { IndependentDiscussions } from '../server/independent-discussions';
+import { copyFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { chromium } from '@playwright/test';
+import { createApp } from '../server/app';
+import { OAUTH_SCOPES, type GiteaAdapter } from '../server/gitea';
+import type { GiteaCollaboration } from '../server/collaboration';
+import type { Identity } from '../server/domain';
+import { prepareIssueBatchFixture } from './verify-issue-batch-gate';
+
+export async function verifyDiscussionsNotificationsPortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity, passwords: Map<string, string>, work: string) {
+  const f = await prepareIssueBatchFixture(adapter, service, owner, member), origin = adapter.config.portalOrigin, api = origin + '/api/portal/v1', route = '/repos/' + f.repo.id + '/discussions';
+  const checks: string[] = [], errors: string[] = [], nativeApiRequests: any[] = [], evidence: Record<string, any> = {}; let completed = false, phase = 'startup', repoReads = 0, revokeAt = 0, mutateAt = 0; let mutation: undefined | (() => Promise<void>);
+  const { data: oauth } = await adapter.request<any>('/api/v1/user/applications/oauth2', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Discussions notifications acceptance', confidential_client: true, redirect_uris: [origin + '/auth/callback'] }) });
+  const file = path.join(work, 'discussions-notifications.sqlite'), auditFile = path.join(work, 'discussions-notifications-security.sqlite');
+  const env = { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: adapter.config.giteaUrl, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, WEB_INDEPENDENT_DISCUSSIONS_ENABLED: 'true', WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED: 'true', DISCUSSIONS_DB_PATH: file, AGENT_ENABLED: 'false', SECURITY_DB_PATH: auditFile, CAMPUS_DB_PATH: path.join(work, 'campus.sqlite') };
+  const fetcher: typeof fetch = async (url, init) => {
+    const u = new URL(String(url)), method = init?.method || 'GET'; assert.equal(u.origin, new URL(adapter.config.giteaUrl).origin);
+    if (u.pathname === '/api/v1/repositories/' + f.repo.id && ++repoReads === revokeAt) { revokeAt = 0; await service.setMember(owner, f.repo, member.user.login, null); evidence.actualRevocations = (evidence.actualRevocations ?? 0) + 1; }
+    if (u.pathname === '/api/v1/repositories/' + f.repo.id && repoReads === mutateAt && mutation) { const run = mutation; mutation = undefined; mutateAt = 0; await run(); evidence.actualConcurrentRename = true; }
+    const r = await fetch(url, init); if (u.pathname.startsWith('/api/')) { assert.equal(method, 'GET'); nativeApiRequests.push({ method, path: u.pathname, status: r.status }); } return r;
+  };
+  const open = (notifications = true, target = file, upgrade = false) => createApp({ env: { ...env, DISCUSSIONS_DB_PATH: target, WEB_INDEPENDENT_DISCUSSIONS_TAGS_ENABLED: 'true', WEB_INDEPENDENT_DISCUSSIONS_NOTIFICATIONS_ENABLED: String(notifications), DISCUSSIONS_SCHEMA_UPGRADE_ENABLED: String(upgrade), WEB_INDEPENDENT_DISCUSSIONS_HISTORY_RESTORE_ENABLED: 'true', WEB_INDEPENDENT_DISCUSSIONS_ORGANIZATION_ENABLED: 'true', WEB_INDEPENDENT_DISCUSSIONS_SEARCH_ENABLED: 'true' }, fetch: fetcher });
+  let app = await open(false); const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, headless: true });
+  const stopPortal = async () => {
+    for (const context of browser.contexts()) await context.close();
+    assert.equal(browser.contexts().length, 0); await app.close(); evidence.quiescedPortalStops = (evidence.quiescedPortalStops ?? 0) + 1;
+  };
+  const login = async (actor: Identity) => {
+    const context = await browser.newContext(), page = await context.newPage(); page.setDefaultTimeout(20000); page.on('pageerror', e => errors.push(e.message));
+    const r = await page.request.get(origin + '/auth/login', { maxRedirects: 0 }), target = new URL(r.headers().location); assert.equal(r.status(), 302); assert.deepEqual(target.searchParams.get('scope')!.split(' '), [...OAUTH_SCOPES]);
+    const callback = page.waitForResponse(r => r.url().startsWith(origin + '/auth/callback?')); await page.goto(target.href); await page.getByRole('textbox', { name: /用户名或邮箱|Username or Email/ }).fill(actor.user.login); await page.getByLabel(/^(密码|Password)$/).fill(passwords.get(actor.user.login)!); await page.getByRole('button', { name: /^(登录|Sign In)$/ }).click();
+    const consent = page.getByRole('button', { name: /授权|Authorize/ }); if (await Promise.race([callback.then(() => 'callback'), consent.waitFor({ state: 'visible' }).then(() => 'consent')]) === 'consent') await consent.click(); assert.equal((await callback).status(), 302); await page.waitForURL(origin + '/');
+    const me = await (await page.request.get(api + '/me')).json(); assert.equal(me.user.id, actor.user.id); await page.waitForLoadState('networkidle'); return { page, headers: { Origin: origin, 'X-CSRF-Token': me.csrfToken } };
+  };
+  type Session = Awaited<ReturnType<typeof login>>;
+  const call = async (s: Session, method: 'GET' | 'POST', suffix = '', body?: any, status = 200) => {
+    const r = method === 'GET' ? await s.page.request.get(api + route + suffix) : await s.page.request.post(api + route + suffix, { headers: s.headers, data: body }); assert.equal(r.status(), status, await r.text()); assert.equal(r.headers()['cache-control'], 'no-store, private'); return r.json();
+  };
+  const step = async (label: string, run: () => Promise<void>) => { phase = label; await run(); checks.push(label); console.log('PASS Discussions notifications OAuth: ' + label); };
+  const listen = () => app.listen({ host: '127.0.0.1', port: Number(new URL(origin).port) });
+  const stableIssue = (r: any) => ({ id: r.id, number: r.number, title: r.title, body: r.body, state: r.state, labels: r.labels, assignees: r.assignees.map((u: any) => u.id), milestone: r.milestone, ref: r.ref, is_locked: r.is_locked, projects: r.projects, assets: r.assets }), stablePull = (r: any) => ({ id: r.id, number: r.number, title: r.title, body: r.body, state: r.state, head: [r.head.repo.id, r.head.ref, r.head.sha], base: [r.base.repo.id, r.base.ref, r.base.sha], merged: r.merged });
+  const refs = await f.send('/git/refs'), issues = await Promise.all(f.issues.map(i => f.send('/issues/' + i.number).then(stableIssue))), pull = stablePull(await f.send('/pulls/' + f.pull.number));
+  let revision = 0, categoryId = '', topicId = '', rootId = '', childId = '', eventId = '';
+  const rows = (target: string) => { const db = new DatabaseSync(target, { readOnly: true }); try { return Object.fromEntries(['spaces', 'categories', 'topics', 'replies', 'answers', 'history', 'tags', 'topic_tags'].map(t => [t, db.prepare('SELECT * FROM discussion_' + t + ' ORDER BY rowid').all()])); } finally { db.close(); } };
+  try {
+    await f.send('', 'PATCH', { has_issues: false, has_pull_requests: false }); await service.setMember(owner, f.repo, member.user.login, 'read'); await listen(); let a = await login(owner), b = await login(member);
+    const save = async (s: Session, suffix: string, body: any) => { const r = await call(s, 'POST', suffix, { revision, ...body }); revision = r.revision; return r; }, base = () => '/topics/' + topicId;
+    await step('actual schema3 HTTP business history tags accepted tree before full portal stop backup and explicit schema4 migration preserve every old row', async () => {
+      await save(a, '/settings', { enabled: true }); categoryId = (await save(a, '/categories', { name: 'Questions', kind: 'question' })).categoryId;
+      topicId = (await save(b, '/topics', { categoryId, title: 'Stable title', body: 'ORIGINAL\r\n正文\r\n' })).topicId;
+      const root = (await save(a, base() + '/replies', { body: 'ORIGINAL-ANSWER', parentId: null })).replyId; await save(b, base() + '/replies', { body: 'ORIGINAL-CHILD', parentId: root }); await save(b, base() + '/answer', { replyId: root }); await save(b, base() + '/content', { body: 'EDITED\r\n正文\r\n' });
+      const tag = (await save(a, '/tags', { name: '课程标签', color: '123456' })).tagId; await save(b, base() + '/tags', { tagIds: [tag] });
+      const before = await call(b, 'GET', base()), history = await call(b, 'GET', base() + '/history'); await stopPortal(); const prior = rows(file), backup = path.join(work, 'before-notifications-v3-offline.sqlite'); copyFileSync(file, backup); assert.deepEqual(rows(backup), prior);
+      assert.throws(() => new IndependentDiscussions(file, adapter.config.giteaUrl, true, false, true, true), /offline backup/); assert.deepEqual(rows(file), prior);
+      app = await open(true, file, true); await listen(); a = await login(owner); b = await login(member); assert.deepEqual(rows(file), prior); assert.deepEqual(await call(b, 'GET', base()), before); assert.deepEqual(await call(b, 'GET', base() + '/history'), history);
+      evidence.v3OldRowsSha256 = { before: createHash('sha256').update(JSON.stringify(prior)).digest('hex'), after: createHash('sha256').update(JSON.stringify(rows(file))).digest('hex') }; assert.equal(evidence.v3OldRowsSha256.before, evidence.v3OldRowsSha256.after); evidence.offlineExplicitMigration = true;
+    });
+    await step('current read member explicit own subscription no backfill no auto watcher and original author title body history tree and tags unchanged', async () => {
+      assert.equal((await adapter.repo(member, f.repo.id)).permissions.write, false); const before = await call(b, 'GET', base()), h = await call(b, 'GET', base() + '/history');
+      assert.deepEqual(await call(b, 'GET', base() + '/subscription'), { revision, topicId, subscribed: false }); assert.equal((await call(b, 'GET', '/notifications')).notifications.total, 0);
+      await save(b, base() + '/subscription', { subscribed: true }); assert.equal((await call(a, 'GET', base() + '/subscription')).subscribed, false); await call(b, 'POST', base() + '/subscription', { revision, subscribed: true }, 422);
+      assert.deepEqual((await call(b, 'GET', base())).topic, before.topic); assert.deepEqual((await call(b, 'GET', base())).replies, before.replies); assert.deepEqual((await call(b, 'GET', base() + '/history')).versions, h.versions);
+      assert.equal((await call(b, 'GET', '/notifications')).notifications.total, 0); evidence.noAutoSubscribeOrBackfill = true;
+    });
+    await step('21 actual HTTP reply events create durable own metadata only inbox with true pagination and reversible read state while other actor admin cannot mark it', async () => {
+      rootId = (await save(a, base() + '/replies', { body: 'NEW-ROOT', parentId: null })).replyId; childId = (await save(a, base() + '/replies', { body: 'NEW-CHILD', parentId: rootId })).replyId;
+      for (let i = 0; i < 19; i++) await save(a, base() + '/replies', { body: 'NOTIFY-PAGE-' + i, parentId: null });
+      const first = await call(b, 'GET', '/notifications'), second = await call(b, 'GET', '/notifications?page=2'); assert.equal(first.notifications.total, 21); assert.equal(first.unreadTotal, 21); assert.equal(first.notifications.items.length, 20); assert.equal(second.notifications.items.length, 1); assert.equal((await call(b, 'GET', '/notifications?page=3')).notifications.items.length, 0);
+      const events = [...first.notifications.items, ...second.notifications.items]; assert.equal(new Set(events.map((e: any) => e.id)).size, 21); assert.ok(events.every((e: any, i: number) => i === 0 || events[i - 1].eventRevision > e.eventRevision)); assert.doesNotMatch(JSON.stringify(first), /NOTIFY|NEW-ROOT|NEW-CHILD|ORIGINAL|EDITED|Stable title|"body"|"title"|"login"/);
+      eventId = events[0].id; assert.equal((await call(a, 'GET', '/notifications')).notifications.total, 0); await call(a, 'POST', '/notifications/' + eventId + '/read', { revision, read: true }, 404);
+      await save(b, '/notifications/' + eventId + '/read', { read: true }); await call(b, 'POST', '/notifications/' + eventId + '/read', { revision, read: true }, 422); assert.equal((await call(b, 'GET', '/notifications?state=unread')).notifications.total, 20); assert.equal((await call(b, 'GET', '/notifications')).unreadTotal, 20); await save(b, '/notifications/' + eventId + '/read', { read: false }); evidence.realPaginationReadStateAndRecipientIsolation = true;
+    });
+    await step('actual hidden reply parent and topic remove both events and unread counts even after real admin promotion without revealing private moderation history', async () => {
+      await save(a, base() + '/replies/' + rootId + '/moderation', { hidden: true }); const hidden = await call(b, 'GET', '/notifications'); assert.equal(hidden.notifications.total, 19); assert.equal(hidden.unreadTotal, 19); assert.ok(!hidden.notifications.items.some((e: any) => e.replyId === rootId || e.replyId === childId));
+      await service.setMember(owner, f.repo, member.user.login, 'admin'); assert.equal((await adapter.repo(member, f.repo.id)).permissions.admin, true); await save(a, base() + '/moderation', { field: 'hidden', value: true }); const allHidden = await call(b, 'GET', '/notifications'); assert.equal(allHidden.notifications.total, 0); assert.equal(allHidden.unreadTotal, 0); await call(b, 'GET', base() + '/subscription', undefined, 404); await call(b, 'POST', '/notifications/' + eventId + '/read', { revision, read: true }, 404);
+      await save(a, base() + '/moderation', { field: 'hidden', value: false }); await save(a, base() + '/replies/' + rootId + '/moderation', { hidden: false }); await service.setMember(owner, f.repo, member.user.login, 'read'); assert.equal((await call(b, 'GET', '/notifications')).notifications.total, 21); evidence.currentHiddenVisibilityAndActualAdmin = true;
+    });
+    await step('unsubscribe preserves prior inbox resubscribe never backfills self activity excludes itself and visible locked closed category preferences do not unlock content', async () => {
+      await save(b, base() + '/subscription', { subscribed: false }); await save(a, base() + '/replies', { body: 'UNSUBSCRIBED', parentId: null }); assert.equal((await call(b, 'GET', '/notifications')).notifications.total, 21); await save(b, base() + '/subscription', { subscribed: true }); assert.equal((await call(b, 'GET', '/notifications')).notifications.total, 21);
+      await save(a, base() + '/subscription', { subscribed: true }); await save(b, base() + '/content', { body: 'AUTHOR-SELF-EDIT' }); assert.equal((await call(b, 'GET', '/notifications')).notifications.total, 21); assert.equal((await call(a, 'GET', '/notifications')).notifications.total, 1); await save(b, base() + '/history/restore', { version: 2 }); assert.equal((await call(a, 'GET', '/notifications')).notifications.total, 2);
+      await save(a, base() + '/moderation', { field: 'locked', value: true }); await save(a, base() + '/moderation', { field: 'closed', value: true }); await save(a, '/categories/' + categoryId + '/archive', {}); const before = await call(b, 'GET', base()); await save(b, base() + '/subscription', { subscribed: false }); await save(b, base() + '/subscription', { subscribed: true }); assert.deepEqual((await call(b, 'GET', base())).topic, before.topic);
+      await save(a, '/categories/' + categoryId + '/restore', {}); await save(a, base() + '/moderation', { field: 'locked', value: false }); await save(a, base() + '/moderation', { field: 'closed', value: false }); evidence.unsubResubSelfAndPreferences = true;
+    });
+    await step('actual HTTP event arriving during final native read yields conflict and discards already loaded inbox metadata and counts', async () => {
+      repoReads = 0; mutateAt = 3; mutation = async () => { await save(a, base() + '/replies', { body: 'CONCURRENT-PRIVATE-EVENT', parentId: null }); };
+      const r = await call(b, 'GET', '/notifications', undefined, 409); assert.equal(mutateAt, 0); assert.deepEqual(Object.keys(r), ['error']); assert.doesNotMatch(JSON.stringify(r), /PRIVATE|notifications|unreadTotal|topicId|revision/); evidence.actualConcurrentEvent = true;
+    });
+    await step('real native pre and postcommit subscription revoke postcommit reply and read-state revoke final inbox revoke all preserve committed truth without retries', async () => {
+      repoReads = 0; revokeAt = 2; const pre = await call(b, 'POST', base() + '/subscription', { revision, subscribed: false }, 404); assert.equal(revokeAt, 0); assert.deepEqual(Object.keys(pre), ['error']); await service.setMember(owner, f.repo, member.user.login, 'read'); assert.equal((await call(b, 'GET', base() + '/subscription')).subscribed, true);
+      repoReads = 0; revokeAt = 3; const post = await call(b, 'POST', base() + '/subscription', { revision, subscribed: false }, 503); assert.equal(revokeAt, 0); assert.equal(post.error.code, 'DISCUSSIONS_WRITE_UNCERTAIN'); revision++; await service.setMember(owner, f.repo, member.user.login, 'read'); assert.equal((await call(b, 'GET', base() + '/subscription')).subscribed, false); await save(b, base() + '/subscription', { subscribed: true });
+      const before = await call(a, 'GET', '/notifications'), content = await call(a, 'GET', base()); repoReads = 0; revokeAt = 3; const reply = await call(b, 'POST', base() + '/replies', { revision, body: 'POST-COMMIT-PRIVATE-REPLY', parentId: null }, 503); assert.equal(revokeAt, 0); assert.equal(reply.error.code, 'DISCUSSIONS_WRITE_UNCERTAIN'); revision++;
+      const independent = await call(a, 'GET', '/notifications'); assert.equal(independent.notifications.total, before.notifications.total + 1); const committed = await call(a, 'GET', base()); assert.equal(committed.replies.total, content.replies.total + 1); assert.equal(committed.replies.items.length, 20); assert.equal(independent.notifications.items[0].action, 'reply'); evidence.ownerIndependentlyVerifiedBusinessAndDelivery = true;
+      await service.setMember(owner, f.repo, member.user.login, 'read'); repoReads = 0; revokeAt = 3; const marked = await call(b, 'POST', '/notifications/' + eventId + '/read', { revision, read: true }, 503); assert.equal(revokeAt, 0); assert.equal(marked.error.code, 'DISCUSSIONS_WRITE_UNCERTAIN'); revision++; await service.setMember(owner, f.repo, member.user.login, 'read'); assert.equal((await call(b, 'GET', '/notifications')).notifications.items.find((e: any) => e.id === eventId).read, true);
+      repoReads = 0; revokeAt = 3; const read = await call(b, 'GET', '/notifications', undefined, 404); assert.equal(revokeAt, 0); for (const r of [pre, post, reply, marked, read]) { assert.deepEqual(Object.keys(r), ['error']); assert.doesNotMatch(JSON.stringify(r), /PRIVATE|notifications|notificationId|topicId|revision|unreadTotal/); } await service.setMember(owner, f.repo, member.user.login, 'read'); evidence.realPrePostAndReadRevocations = true;
+    });
+    await step('offline schema4 backup new-path restore flag-off API rejection still atomically records old business events and reenable preserves exact inbox history and tags', async () => {
+      const before = await call(b, 'GET', '/notifications'), sub = await call(b, 'GET', base() + '/subscription'), detail = await call(b, 'GET', base()), history = await call(b, 'GET', base() + '/history'); await stopPortal(); const backup = path.join(work, 'notifications-v4-offline.sqlite'), restored = path.join(work, 'notifications-v4-restored.sqlite'); copyFileSync(file, backup); copyFileSync(backup, restored);
+      app = await open(false, restored); await listen(); a = await login(owner); b = await login(member); assert.deepEqual(await call(b, 'GET', base()), detail); assert.deepEqual(await call(b, 'GET', base() + '/history'), history);
+      for (const suffix of ['/notifications', base() + '/subscription']) { const r = await call(b, 'GET', suffix, undefined, 503); assert.equal(r.error.code, 'DISCUSSIONS_NOTIFICATIONS_DISABLED'); }
+      for (const [suffix, body] of [[base() + '/subscription', { subscribed: false }], ['/notifications/' + eventId + '/read', { read: false }]] as const) await call(b, 'POST', suffix, { revision, ...body }, 503);
+      const off = await save(a, base() + '/replies', { body: 'FLAG-OFF-DURABLE', parentId: null }); await stopPortal(); app = await open(true, restored); await listen(); a = await login(owner); b = await login(member);
+      const after = await call(b, 'GET', '/notifications'); assert.equal(after.notifications.total, before.notifications.total + 1); assert.equal(after.unreadTotal, before.unreadTotal + 1); assert.equal(after.notifications.items[0].replyId, off.replyId); assert.equal((await call(b, 'GET', base() + '/subscription')).subscribed, sub.subscribed); assert.deepEqual((await call(b, 'GET', base())).topic.tags, detail.topic.tags); assert.deepEqual((await call(b, 'GET', base() + '/history')).versions, history.versions); evidence.offlineRestoreAndFlagOffDelivery = true;
+    });
+    await step('CSRF Origin strict request HEAD logout original native Issue PR refs all preserved ID-only audit and no page errors or native product writes', async () => {
+      for (const headers of [{ ...a.headers, 'X-CSRF-Token': 'bad' }, { ...a.headers, Origin: 'http://foreign.invalid' }]) assert.equal((await a.page.request.post(api + route + base() + '/subscription', { headers, data: { revision, subscribed: false } })).status(), 403);
+      await call(b, 'GET', '/notifications?state=unread&state=all', undefined, 400); await call(b, 'POST', base() + '/subscription', { revision, subscribed: false, actorId: owner.user.id }, 400); const head = await b.page.request.head(api + route + '/notifications'); assert.equal(head.status(), 200); assert.equal(await head.text(), ''); await b.page.request.post(origin + '/auth/logout', { headers: b.headers }); await call(b, 'GET', '/notifications', undefined, 401);
+      await f.send('', 'PATCH', { has_issues: true, has_pull_requests: true }); assert.deepEqual(await Promise.all(f.issues.map(i => f.send('/issues/' + i.number).then(stableIssue))), issues); assert.deepEqual(stablePull(await f.send('/pulls/' + f.pull.number)), pull); assert.deepEqual(await f.send('/git/refs'), refs); assert.ok(nativeApiRequests.every(r => r.method === 'GET')); assert.deepEqual(errors, []);
+      const db = new DatabaseSync(path.join(work, 'notifications-v4-restored.sqlite'), { readOnly: true }); try { assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []); assert.equal(db.prepare('SELECT version FROM discussion_origin').get()!.version, 4); evidence.sqlCounts = Object.fromEntries(['spaces', 'categories', 'topics', 'replies', 'answers', 'history', 'tags', 'topic_tags', 'subscriptions', 'notifications'].map(t => [t, db.prepare('SELECT count(*) n FROM discussion_' + t).get()!.n])); } finally { db.close(); } evidence.allNativeFixturesPreserved = true;
+    }); completed = true;
+  } finally {
+    await stopPortal(); await browser.close();
+    if (completed) { const db = new DatabaseSync(auditFile, { readOnly: true }); try { const audit = db.prepare("SELECT event,repo,actor,detail FROM security_audit WHERE event LIKE 'discussions.%' ORDER BY id").all(); assert.ok(audit.length); for (const row of audit) { assert.equal(row.repo, f.repo.id); assert.doesNotMatch(String(row.detail), /PRIVATE|ORIGINAL|EDITED|课程|FLAG-OFF|AUTHOR-SELF|accessToken|oauthScopes|"body"|"title"|"login"/); } evidence.idOnlyAudit = audit; } finally { db.close(); } }
+    writeFileSync(path.join(work, 'discussions-notifications-portal.json'), JSON.stringify({ completed, phase, checks, evidence, errors, nativeApiRequests, realOAuth: true, exactScopes: OAUTH_SCOPES, mockedResponses: false, fixtureNativeRevocation: true, seededBusinessRows: false, realDatabaseMigrated: false, isolatedSchema3To4Migration: true, newUi: false, productionEnabled: false }, null, 2));
+  }
+  return `Discussions notifications real OAuth: ${checks.length} groups`;
+}
