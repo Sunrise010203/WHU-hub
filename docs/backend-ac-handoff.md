@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 独立Discussions schema3标签与组合筛选（待非作者签收）
+
+- **A：** [契约](backend-discussions-tags.md)四POST显式revision及完整字段；admin管理标签生命周期，作者/admin整集合tagIds分配，不能把非作者write当代作者分类。0..10个唯一UUID；同集合乱序仍422无变化，归档tag可保留旧绑定但不能新绑定。schema3目录及topic摘要/详情tags完整返回，包含归档状态、无隐藏用量；标签名是仓库级read可见元数据，不可放敏感举报或历史原文。不改变正文/history/采纳/治理，隐藏锁闭归档仍拒分类。search `tags=id,id`最多10且AND，可与旧查询组合；不能数组/重复query/悄悄忽略过滤。503未知先独立只读核对不自动重试或补偿，413不显示部分集合。UI/非作者验收PENDING。
+- **C：** 新默认false tags flag依赖governance；**schema3两新表**，既有v1/v2全停机一致备份后单进程显式升级，不得在线自动升级或滚动混跑旧二进制。迁移COMMIT ACK丢失须离线核对，不能当回滚。新二进制关tags后旧读写仍理解3并保留标签投影，禁止四POST/带tags筛选；不是回退schema或清绑定。关governance仍全部fail closed。标签100/每帖10、候选正文32MiB是数据容量非生产SLA；managed-backup自动覆盖/ACL/负载/多进程/运维生产仍PENDING。原生授权/审计与本地SQL非跨库原子。
+- **证据：** [回执](evidence/2026-11-16-discussions-tags.md)，100专项/826相关/2836服务、类型构建/工作台4和十条native/OAuth链通过。实际v2 HTTP业务停止备份→显式升级3，旧数据逐项SHA相同；21条真实标签分页、明确hidden搜索、最后原生检查前HTTP更名409、四次真实撤权/提交后未知、新路径恢复/关闭flag后旧编辑恢复移动均验证；793源码/3790旧证据逐字保全。累计89限定子项非完整F13/全B，未push/main/部署/启用或操作真实库。
+
+
 ## 2026-11-16 独立Discussions作者历史恢复（待非作者签收）
 
 - **A：** [新契约](backend-discussions-history-restore.md)两POST仅明确`revision/version`，不能客户端拼回旧正文或传作者；成功按新revision重读当前内容及历史。只有目标作者恢复，admin读他人历史不等于能代恢复；topic作者不能改他人reply。展示完整旧版本后用户显式选择；恢复会产生新contentVersion且保存恢复前正文，不回拨/覆盖旧历史。隐藏父树/锁闭/归档仍拒绝；公告主题作者需当前write/admin。422相同内容不要伪报成功，413不要自动删历史重试，503未知先只读核对且不得自动续跑/补偿。采纳关系保留，但之前隐藏清掉的采纳不自动重建；UI/非作者验收PENDING。

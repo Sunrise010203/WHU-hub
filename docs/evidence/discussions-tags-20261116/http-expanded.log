@@ -1,0 +1,24 @@
+✔ admin creates edits archives and restores independent tags while read author classifies without changing content or history (320.7658ms)
+✔ archived tags remain bound and searchable but cannot be newly attached after removal until explicitly restored (35.563ms)
+✔ tag schema defaults off and configuration is strict with governance dependency while v2 DTO stays unchanged (44.7545ms)
+✔ strict tag names colors versions IDs exact-set arrays and query fields reject before mutation (34.5992ms)
+✔ multi-tag search is exact AND with literal text other filters stable total page and normal/admin hidden separation (39.3011ms)
+✔ locked disallows author and admin tag replacement without undoing governance (21.3005ms)
+✔ closed disallows author and admin tag replacement without undoing governance (23.9892ms)
+✔ hidden disallows author and admin tag replacement without undoing governance (21.0623ms)
+✔ category-archived disallows author and admin tag replacement without undoing governance (25.0877ms)
+✔ repo-archived disallows author and admin tag replacement without undoing governance (19.6257ms)
+✔ CSRF Origin anonymous HEAD method and maintenance controls prevent taxonomy and assignment writes (35.379ms)
+✔ create pre and postcommit actual adapter revoke differentiates no mutation from committed unknown (26.0217ms)
+✔ edit pre and postcommit actual adapter revoke differentiates no mutation from committed unknown (32.548ms)
+✔ state pre and postcommit actual adapter revoke differentiates no mutation from committed unknown (21.3708ms)
+✔ assign pre and postcommit actual adapter revoke differentiates no mutation from committed unknown (24.9509ms)
+✔ empty replacement of an already empty topic tag set is a recognized no-op rather than a missing endpoint (17.1969ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1706.1149

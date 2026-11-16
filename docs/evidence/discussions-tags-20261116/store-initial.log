@@ -1,0 +1,65 @@
+✔ 100 tags includes archived capacity and preserves every prior row when 101st rejects (15.7911ms)
+✔ 50 UTF16 name boundary Unicode literal case-only rename and color edits retain tag identity archive bindings and strict uniqueness (3.2396ms)
+✔ ten-tag complete replacement accepts boundary rejects duplicate overflow stale and no-op permutations without history loss (3.9305ms)
+✔ taxonomy is admin only; assignment requires target author or admin, not another writer, and current announcement author permission (3.1393ms)
+✔ unknown and cross-space tags reject full replacement atomically and search treats them as empty without existence distinction (3.7551ms)
+✔ tag operations preserve accepted tree pin and history and remain across category move author restore and governance changes (3.6417ms)
+✔ DELETE FROM discussion_topic_tags failure rolls back complete prior bindings and shared revision (2.5499ms)
+✔ INSERT INTO discussion_topic_tags failure rolls back complete prior bindings and shared revision (2.0158ms)
+✔ UPDATE discussion_spaces SET revision=revision+1 failure rolls back complete prior bindings and shared revision (1.8788ms)
+✔ actual tag COMMIT with lost acknowledgement returns unknown but stores exactly one binding and one revision (1.8279ms)
+✔ explicit schema1 to3 upgrade preserves every old row and closes stale connections without implicit upgrade (47.0209ms)
+✔ explicit schema2 to3 upgrade preserves every old row and closes stale connections without implicit upgrade (47.0443ms)
+✔ migration DDL failure rolls back schema tables metadata and all existing v2 business rows (40.2708ms)
+✖ migration actual COMMIT followed by lost ACK never claims rollback and requires schema inspection before reopen (151.9086ms)
+✖ new v3 binary with tag flag off preserves metadata and old writes including moves and historical restore without allowing tag commands or queries (147.5341ms)
+✔ two connections serialize concurrent taxonomy revisions and WAL snapshot keeps tag metadata and topic projection coherent (40.4662ms)
+✔ tag metadata filter narrows before complete text budget and does not add label name to text search (105.0448ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 15
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 909.5643
+
+✖ failing tests:
+
+test at server\discussions-tags-store.test.ts:99:1
+✖ migration actual COMMIT followed by lost ACK never claims rollback and requires schema inspection before reopen (151.9086ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\discussion-tags-test-9hGjYK'
+      at rmSync (node:fs:1589:18)
+      at TestContext.cleanup (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-tags-store.test.ts:19:320)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at async after (node:internal/test_runner/test:1342:9)
+      at async Test.run (node:internal/test_runner/test:1428:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\discussion-tags-test-9hGjYK',
+    syscall: 'rm'
+  }
+
+test at server\discussions-tags-store.test.ts:107:1
+✖ new v3 binary with tag flag off preserves metadata and old writes including moves and historical restore without allowing tag commands or queries (147.5341ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\discussion-tags-test-JHBFhE'
+      at rmSync (node:fs:1589:18)
+      at TestContext.cleanup (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-tags-store.test.ts:19:320)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at async after (node:internal/test_runner/test:1342:9)
+      at async Test.run (node:internal/test_runner/test:1428:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\discussion-tags-test-JHBFhE',
+    syscall: 'rm'
+  }

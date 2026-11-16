@@ -1,0 +1,23 @@
+{
+  "currentBatchGiteaClosed": true,
+  "testListenersClosed": true,
+  "existingServicesStopped": false,
+  "forceStoppedProcesses": [],
+  "instanceIds": [
+    "1794805474725",
+    "1794805922941",
+    "1794805936545",
+    "1794806339675",
+    "1794806356614",
+    "1794806402843",
+    "1794806430027",
+    "1794806457916",
+    "1794806487891",
+    "1794806589580",
+    "1794806615297",
+    "1794806649913",
+    "1794806721348"
+  ],
+  "liveBatchProcesses": [],
+  "listeners": []
+}

@@ -50,3 +50,6 @@ schema3沿旧目录增加`tags:DiscussionTag[]`完整仓库级目录；旧详情
 审计仅ID/revision/action、明确tagIds或archived，不含标签name/color、title/body、token/email。提交前撤权/身份变化不写；实际COMMIT ACK丢失、提交后撤权/身份/revision变化/审计失败503 `DISCUSSIONS_WRITE_UNCERTAIN`，只error且不补偿/重试。需另一个仍有权会话只读核对。SQLite原子不等于原生授权和审计跨库原子，原生ABA/最终观察后窗口/同源重装相同ID和created_at识别限制保留；没有全局限流/deadline或生产容量签收。
 
 [计划](plans/2026-11-16-discussions-tags.md)。A负责UI和非作者体验验收，C负责实际停机迁移/ACL/备份自动覆盖/负载与生产签收；手工离线备份恢复不冒充managed-backup整合。订阅/可靠通知/举报/跨仓索引/高级组织、Wiki历史/安全更名和其它F域仍缺，全B目标保持active。
+
+
+作者验证：[回执](evidence/2026-11-16-discussions-tags.md)，100专项/826相关/2836服务、类型构建/工作台4及十条native/OAuth链全部通过；不替代非作者/生产签收。
