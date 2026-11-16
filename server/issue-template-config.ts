@@ -17,7 +17,7 @@ function text(v: unknown, max: number, multiline = false) {
   if (typeof v !== 'string') throw bad(); if (Buffer.byteLength(v) > max) throw limit();
   if (Buffer.from(v).toString('utf8') !== v || (multiline ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/ : /[\x00-\x1f\x7f-\x9f]/).test(v)) throw bad(); return v;
 }
-function config(raw: any) {
+export function projectIssueTemplateConfig(raw: any): Pick<IssueTemplateConfig, 'blankIssuesEnabled' | 'contactLinks'> {
   object(raw, ['blank_issues_enabled', 'contact_links']);
   if (typeof raw.blank_issues_enabled !== 'boolean' || !Array.isArray(raw.contact_links)) throw bad();
   if (raw.contact_links.length > 20) throw limit();
@@ -61,7 +61,7 @@ export async function issueTemplateConfig(c: MetadataContext): Promise<IssueTemp
     if (!v.valid) throw new PortalError(422, 'ISSUE_TEMPLATE_CONFIG_INVALID', '原生Issue模板配置验证未通过，请修复配置后重新读取。');
     if (v.message !== '') throw bad();
   };
-  const observe = async () => { await validate(); const value = config(await read('')); await validate(); return value; };
+  const observe = async () => { await validate(); const value = projectIssueTemplateConfig(await read('')); await validate(); return value; };
   const a = await observe(), b = await observe(); await access();
   if (digest(a) !== digest(b)) throw changed();
   const repo = initial.repo;

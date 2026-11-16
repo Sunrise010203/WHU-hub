@@ -1,5 +1,7 @@
 import { issueTemplateConfig } from './issue-template-config';
 import { issueTemplateSources } from './issue-template-sources';
+import { previewTemplateManagement, submitTemplateManagement } from './issue-template-management';
+import { templateGitConfig } from './issue-template-git';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
@@ -15,6 +17,8 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
   const enabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATES_ENABLED');
   const sourcesEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_SOURCES_ENABLED');
   if (sourcesEnabled && !enabled) throw new Error('WEB_ISSUE_TEMPLATE_SOURCES_ENABLED requires WEB_ISSUE_TEMPLATES_ENABLED=true');
+  const managementEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_MANAGEMENT_ENABLED'), managementGit = templateGitConfig(options.env);
+  if (managementEnabled && !sourcesEnabled) throw new Error('WEB_ISSUE_TEMPLATE_MANAGEMENT_ENABLED requires WEB_ISSUE_TEMPLATE_SOURCES_ENABLED=true');
   const configEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_CONFIG_ENABLED');
   if (configEnabled && !enabled) throw new Error('WEB_ISSUE_TEMPLATE_CONFIG_ENABLED requires WEB_ISSUE_TEMPLATES_ENABLED=true');
   const formsEnabled = metadataFlag(options.env, 'WEB_ISSUE_FORMS_ENABLED');
@@ -34,6 +38,14 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     metadataInput(r.query, []);
     if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw metadataInvalid();
     const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false); return issueTemplates(c);
+  });
+  for (const action of ['preview', 'submit'] as const) app.post('/api/portal/v1/repos/:id/issue-template-management/' + action, { bodyLimit: 131072 }, async r => {
+    await options.current(r);
+    if (!managementEnabled) throw new PortalError(503, 'ISSUE_TEMPLATE_MANAGEMENT_DISABLED', '当前环境未开放Issue模板管理。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_TEMPLATE_MANAGEMENT', '演示环境不模拟真实模板管理。');
+    metadataInput(r.query, []);
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), options.audit, true);
+    return action === 'preview' ? previewTemplateManagement(c, r.body) : submitTemplateManagement(c, r.body, managementGit);
   });
   app.get('/api/portal/v1/repos/:id/issue-template-sources', async r => {
     await options.current(r);

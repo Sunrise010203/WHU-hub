@@ -47,7 +47,7 @@ function treeEntries(raw: any, root: string): Entry[] {
 }
 
 // Raw authored source, not a YAML evaluator, renderer or proof of native semantics.
-export async function issueTemplateSources(c: MetadataContext): Promise<IssueTemplateSources> {
+export async function issueTemplateSources(c: MetadataContext, verifyCatalog?: (proof: { rows: any[]; files: IssueTemplateSources['files'] }) => void): Promise<IssueTemplateSources> {
   const initial = await c.refresh(), key = actor(initial.identity), branch = initial.repo.defaultBranch;
   try { validRef(branch); } catch { throw bad(); }
   const access = async () => {
@@ -95,6 +95,7 @@ export async function issueTemplateSources(c: MetadataContext): Promise<IssueTem
       names.add(path); file.nativeListed = true;
     }
     if (await head() !== commitSha) throw changed();
+    verifyCatalog?.({ rows: listed, files });
     return { treeSha, files, configCandidates: configPaths.filter(path => files.some(f => f.path === path)) };
   };
   const a = await observe(), b = await observe(); await access();

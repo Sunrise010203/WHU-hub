@@ -17,7 +17,7 @@ function text(v: unknown, max: number, multiline = false, invalid = bad) {
 }
 function bool(v: unknown) { if (v === undefined) return false; if (typeof v !== 'boolean') throw bad(); return v; }
 function label(v: unknown) { const s = text(v, 256); if (!s.trim()) throw bad(); return s; }
-function field(raw: unknown, presentation: boolean): IssueFormField {
+export function projectIssueFormField(raw: unknown, presentation: boolean): IssueFormField {
   const f = object(raw, ['type', 'id', 'attributes', 'validations', 'visible']), id = text(f.id, 64);
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id) || ['constructor', 'prototype', '__proto__'].includes(id)) throw bad();
   if (!Array.isArray(f.visible) || f.visible.some((v: unknown) => typeof v !== 'string')) throw bad();
@@ -45,7 +45,7 @@ export async function issueForms(c: MetadataContext, presentation = false): Prom
   const forms: IssueForm[] = catalog.templates.flatMap((t, i) => {
     if (t.format === 'markdown') return [];
     const body = proof.rows[i].body; if (body.length > 30) throw limit(); if (!body.length) throw bad();
-    const fields = body.map((raw: unknown) => field(raw, presentation)); if (new Set(fields.map((f: IssueFormField) => f.id)).size !== fields.length) throw bad();
+    const fields = body.map((raw: unknown) => projectIssueFormField(raw, presentation)); if (new Set(fields.map((f: IssueFormField) => f.id)).size !== fields.length) throw bad();
     const { format: _format, content: _content, ...metadata } = t; return [{ ...metadata, fields }];
   });
   const result: IssueForms = { forms, revision: proof.revision, complete: true, nonAtomic: true };
