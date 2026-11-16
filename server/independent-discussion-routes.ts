@@ -76,6 +76,7 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
     { method: 'POST', suffix: '/tags/:tagId/state', action: 'tag-state', tags: true }, { method: 'POST', suffix: '/topics/:topicId/tags', action: 'topic-tags', tags: true },
     { method: 'GET', suffix: '/topics/:topicId/subscription', subscription: true, notifications: true }, { method: 'POST', suffix: '/topics/:topicId/subscription', action: 'subscription', notifications: true },
     { method: 'GET', suffix: '/notifications', inbox: true, notifications: true }, { method: 'POST', suffix: '/notifications/:notificationId/read', action: 'notification-read', notifications: true },
+    { method: 'POST', suffix: '/notifications/delete', action: 'notification-delete', notifications: true },
     { method: 'GET', suffix: '/search', search: true }, { method: 'GET', suffix: '/moderation/search', search: true, includeHidden: true },
   ];
   for (const route of routes) app.route({ method: route.method, url: '/api/portal/v1/repos/:id/discussions' + route.suffix, bodyLimit: 64 * 1024, handler: async request => {

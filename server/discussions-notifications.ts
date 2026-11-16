@@ -5,8 +5,8 @@ import type { DiscussionActor, DiscussionCommand } from './independent-discussio
 import { missing, PortalError } from './domain';
 import { visibleReply } from './discussions-governance';
 
-export type NotificationCommand = { action: 'subscription'; topicId: string; subscribed: boolean } | { action: 'notification-read'; notificationId: string; read: boolean };
-export const isNotificationAction = (action: string): action is NotificationCommand['action'] => action === 'subscription' || action === 'notification-read';
+export type NotificationCommand = { action: 'subscription'; topicId: string; subscribed: boolean } | { action: 'notification-read'; notificationId: string; read: boolean } | { action: 'notification-delete'; notificationIds: string[] };
+export const isNotificationAction = (action: string): action is NotificationCommand['action'] => action === 'subscription' || action === 'notification-read' || action === 'notification-delete';
 export const notificationsDisabled = () => new PortalError(503, 'DISCUSSIONS_NOTIFICATIONS_DISABLED', '独立讨论订阅与站内通知入口未开放；已存在的订阅和通知仍持久保留。');
 const noop = () => new PortalError(422, 'DISCUSSIONS_NO_CHANGE', '请求未改变本人的订阅或通知已读状态。');
 const limit = () => new PortalError(413, 'DISCUSSIONS_LIMIT', '讨论订阅或通知达到容量上限，整项操作未写入，不会丢弃通知。');
@@ -35,6 +35,13 @@ export function readDiscussionInbox(db: DatabaseSync, space: string, actor: Disc
 }
 // Caller holds BEGIN IMMEDIATE, validates current actor and updates shared space revision.
 export function applyDiscussionNotification(db: DatabaseSync, space: string, actor: DiscussionActor, input: NotificationCommand) {
+  if (input.action === 'notification-delete') {
+    const visible = db.prepare('SELECT n.id' + inboxWhere + ' AND n.id=?');
+    for (const id of input.notificationIds) if (!visible.get(space, actor.id, id)) throw missing();
+    const remove = db.prepare('DELETE FROM discussion_notifications WHERE space=? AND recipient=? AND id=?');
+    for (const id of input.notificationIds) remove.run(space, actor.id, id);
+    return { deletedNotificationIds: input.notificationIds };
+  }
   if (input.action === 'subscription') {
     const current = readDiscussionSubscription(db, space, actor, input.topicId, 0);
     if (current.subscribed === input.subscribed) throw noop();

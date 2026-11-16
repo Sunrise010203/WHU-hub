@@ -12,7 +12,7 @@ export interface IndependentReply { id: string; parentId: string | null; body: s
 export interface DiscussionPage<T> { items: T[]; total: number; page: number; pageSize: 20 }
 export interface IndependentDiscussionCatalog { revision: number; enabled: boolean; categories: DiscussionCategory[]; tags?: DiscussionTag[]; topics: DiscussionPage<IndependentTopicSummary> }
 export interface IndependentDiscussionDetail { revision: number; topic: IndependentTopic; category: DiscussionCategory; replies: DiscussionPage<IndependentReply>; acceptedAnswer: IndependentReply | null }
-export interface DiscussionWriteResult { revision: number; tagId?: string; categoryId?: string; topicId?: string; replyId?: string; enabled?: boolean; notificationId?: string; subscribed?: boolean; read?: boolean }
+export interface DiscussionWriteResult { revision: number; tagId?: string; categoryId?: string; topicId?: string; replyId?: string; enabled?: boolean; notificationId?: string; subscribed?: boolean; read?: boolean; deletedNotificationIds?: string[] }
 export interface DiscussionPastVersion { version: number; title: string | null; body: string; replacedAt: string; replacedBy: DiscussionAuthor; supersededAtRevision: number }
 export interface DiscussionHistory { revision: number; topicId: string; replyId: string | null; currentVersion: number; versions: DiscussionPage<DiscussionPastVersion> }
 export interface IndependentDiscussionSearch { revision: number; topics: DiscussionPage<IndependentTopicSummary> }

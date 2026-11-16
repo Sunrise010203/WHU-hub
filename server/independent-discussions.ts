@@ -38,6 +38,13 @@ export function discussionTagIds(raw: unknown): string[] {
 }
 export function discussionCommand(action: DiscussionCommand['action'], raw: unknown, target?: string, replyId?: string): DiscussionCommand {
   if (isNotificationAction(action)) {
+    if (action === 'notification-delete') {
+      const b = discussionObject(raw, ['revision', 'notificationIds']);
+      if (!Array.isArray(b.notificationIds) || b.notificationIds.length < 1 || b.notificationIds.length > 100) throw discussionInvalid();
+      const notificationIds = b.notificationIds.map(discussionId);
+      if (new Set(notificationIds).size !== notificationIds.length) throw discussionInvalid();
+      return { action, revision: revision(b.revision), notificationIds };
+    }
     const field = action === 'subscription' ? 'subscribed' : 'read', b = discussionObject(raw, ['revision', field]);
     if (typeof b[field] !== 'boolean') throw discussionInvalid();
     return action === 'subscription' ? { action, revision: revision(b.revision), topicId: discussionId(target), subscribed: b.subscribed as boolean } : { action, revision: revision(b.revision), notificationId: discussionId(target), read: b.read as boolean };
@@ -211,7 +218,7 @@ export class IndependentDiscussions {
         const c = this.findCategory(space, input.categoryId); this.active(c); if (c.kind === 'announcement' && !actor.write && !actor.admin) throw denied();
         if (Number(this.db.prepare('SELECT count(*) n FROM discussion_topics WHERE space=?').get(space)!.n) >= 1000) throw limit();
         result.topicId = randomUUID(); this.db.prepare('INSERT INTO discussion_topics(id,space,category,title,body,author,login,created) VALUES(?,?,?,?,?,?,?,?)').run(result.topicId, space, input.categoryId, input.title, input.body, actor.id, actor.login, now);
-      } else if (input.action === 'subscription' || input.action === 'notification-read') {
+      } else if (input.action === 'subscription' || input.action === 'notification-read' || input.action === 'notification-delete') {
         Object.assign(result, applyDiscussionNotification(this.db, space, actor, input));
       } else if (input.action === 'tag-create' || input.action === 'tag-edit' || input.action === 'tag-state' || input.action === 'topic-tags') {
         Object.assign(result, applyDiscussionTags(this.db, space, actor, input));
