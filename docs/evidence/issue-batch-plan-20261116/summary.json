@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-16",
+  "baseline": "57a2961",
+  "planCommit": "cafc64b",
+  "coreCommit": "86a834c",
+  "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd",
+  "sourceFiles": 761,
+  "sourceUnchanged": true,
+  "historyFiles": 3424,
+  "historyRawBytesUnchanged": true,
+  "newTests": 34,
+  "batchTests": 73,
+  "relatedTests": 367,
+  "services": 2483,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794794350024",
+      "report": "issue-batch-plan-native",
+      "groups": 4,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794794374988",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    },
+    {
+      "name": "legacy-batch",
+      "instance": "1794794422525",
+      "report": "issue-batch-portal",
+      "groups": 9,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    },
+    {
+      "name": "legacy-content",
+      "instance": "1794794468310",
+      "report": "issue-content-portal",
+      "groups": 7,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    },
+    {
+      "name": "legacy-governance",
+      "instance": "1794794513137",
+      "report": "issue-governance-portal",
+      "groups": 6,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    },
+    {
+      "name": "legacy-form-submit",
+      "instance": "1794794538588",
+      "report": "issue-form-submit-portal",
+      "groups": 5,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    },
+    {
+      "name": "legacy-markdown",
+      "instance": "1794794576983",
+      "report": "markdown-issue-apply-portal",
+      "groups": 8,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    },
+    {
+      "name": "legacy-crlf",
+      "instance": "1794794646166",
+      "report": "template-metadata-portal",
+      "groups": 11,
+      "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+    }
+  ],
+  "capabilityCount": 83,
+  "newCapabilities": 1,
+  "newUi": false,
+  "newScope": false,
+  "newDependencies": false,
+  "newDatabaseOrTable": false,
+  "nonAtomic": true,
+  "maxSelectedIssues": 20,
+  "maxStepsPerIssue": 8,
+  "maxTotalSteps": 40,
+  "requestBodyBytes": 131072,
+  "maxIssueBodyBytes": 65536,
+  "maxWholeProjectionBytes": 262144,
+  "maxFixedResourceGets": 5040,
+  "maxNativeWrites": 40,
+  "budgetExcludesAuthorization": true,
+  "wholeLifecycleDeadline": false,
+  "nativeGlobalAtomicity": false,
+  "nativeCas": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeRequests": 2089,
+  "newOAuthProductWriteAttempts": 18,
+  "earlierRuns": "native initial failure, native second pass and OAuth initial pass are pre-freeze explorations; final acceptance uses eight pinned runs",
+  "failuresPreserved": [
+    "Six initial product tests fail because the plan routes do not exist; not a claim that their downstream assertions ran",
+    "Initial native gate compares full PR embedded repository open_issues_count; closing a selected Issue legitimately reduces it 3 to 2; normalize only that field and assert both expected counts, preserve other PR fields",
+    "First core runtime tests45 pass but TypeScript rejects unknown input arrays; unify validated selection narrowing, then recheck types",
+    "Identity expansion70/71: audit assertion used callback repo index as detail; assert repo10 actor2 and actual detail at index3; no product guard changed"
+  ]
+}

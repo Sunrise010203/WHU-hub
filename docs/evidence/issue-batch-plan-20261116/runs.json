@@ -1,0 +1,58 @@
+[
+  {
+    "name": "native-final",
+    "instance": "1794794350024",
+    "report": "issue-batch-plan-native",
+    "groups": 4,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794794374988",
+    "report": "issue-batch-plan-portal",
+    "groups": 9,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  },
+  {
+    "name": "legacy-batch",
+    "instance": "1794794422525",
+    "report": "issue-batch-portal",
+    "groups": 9,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  },
+  {
+    "name": "legacy-content",
+    "instance": "1794794468310",
+    "report": "issue-content-portal",
+    "groups": 7,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  },
+  {
+    "name": "legacy-governance",
+    "instance": "1794794513137",
+    "report": "issue-governance-portal",
+    "groups": 6,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  },
+  {
+    "name": "legacy-form-submit",
+    "instance": "1794794538588",
+    "report": "issue-form-submit-portal",
+    "groups": 5,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  },
+  {
+    "name": "legacy-markdown",
+    "instance": "1794794576983",
+    "report": "markdown-issue-apply-portal",
+    "groups": 8,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  },
+  {
+    "name": "legacy-crlf",
+    "instance": "1794794646166",
+    "report": "template-metadata-portal",
+    "groups": 11,
+    "testedSourceCommit": "1c36f600d0dfd99b62b05df12675caefc170e6fd"
+  }
+]

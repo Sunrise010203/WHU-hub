@@ -1,0 +1,72 @@
+{
+  "completed": true,
+  "checks": [
+    "actual ordinary writer PATCH preserves distinct explicit titles and exact Unicode CRLF or empty bodies while retaining unrelated Issue fields",
+    "different minimal native mutations compose on one Issue without replacing preserved labels assignees or explicit content",
+    "unselected ordinary Issue PR and refs remain unchanged after the selected ordered mutations",
+    "wrong If-Match is not native CAS and actual membership revocation denies the later step without undoing the applied prefix"
+  ],
+  "observations": {
+    "content": [
+      {
+        "number": 2,
+        "status": 201,
+        "title": "Different second 测试",
+        "body": ""
+      },
+      {
+        "number": 1,
+        "status": 201,
+        "title": "Different first 测试",
+        "body": "## Explicit replacement\r\nUnicode 正文\r\n---\r\n"
+      }
+    ],
+    "sequence": [
+      {
+        "method": "PATCH",
+        "suffix": "",
+        "body": {
+          "state": "closed"
+        },
+        "status": 201,
+        "actualStatus": 201
+      },
+      {
+        "method": "POST",
+        "suffix": "/labels",
+        "body": {
+          "labels": [
+            2
+          ]
+        },
+        "status": 200,
+        "actualStatus": 200
+      },
+      {
+        "method": "POST",
+        "suffix": "/assignees",
+        "body": {
+          "assignees": [
+            "sandbox-bob"
+          ]
+        },
+        "status": 201,
+        "actualStatus": 201
+      },
+      {
+        "method": "PATCH",
+        "suffix": "",
+        "body": {
+          "milestone": 1
+        },
+        "status": 201,
+        "actualStatus": 201
+      }
+    ],
+    "wrongIfMatch": 201,
+    "actualRevocation": 404
+  },
+  "scope": "NATIVE_ONLY",
+  "productAcceptance": false,
+  "exactOAuthScopesProven": false
+}

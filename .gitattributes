@@ -240,3 +240,8 @@
 /docs/evidence/template-crlf-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/template-crlf-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
 /docs/evidence/template-crlf-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-batch-plan-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/issue-batch-plan-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-batch-plan-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/issue-batch-plan-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol

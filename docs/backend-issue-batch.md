@@ -1,5 +1,7 @@
 # 显式普通 Issue 批量编辑后端契约
 
+> 2026-11-16后续：[逐项多变更计划](backend-issue-batch-plan.md)另设独立默认关闭的preview/apply，明确各普通Issue标题/正文及多种元数据；累计83子项，[回执](evidence/2026-11-16-issue-batch-plan.md)。本旧路由仍只接受单change且形状不变；共享观察内部证明已调整，切换前旧revision不保证有效，必须重新预览确认，不静默升级旧确认。下方单change/未支持多change等描述保留旧切片历史事实；CRLF最新行为另见[源证明语义修复](backend-template-crlf.md)。
+
 2026-11-14；[计划](plans/2026-11-14-issue-batch.md)、[验收回执](evidence/2026-11-14-issue-batch.md)。新增 **1 个限定能力，63→64**，不是八个能力、完整 F08 或全 B 完成。无新 UI；仅本地提交，不推送、合并、部署或启用生产。
 
 ## 开关、权限和范围

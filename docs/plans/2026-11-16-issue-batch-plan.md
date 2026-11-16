@@ -19,7 +19,7 @@
 - 整体preview双轮全选择/候选；跨行元数据一致、所有目标来源、正文/作者/ref/lock/assets/projects与未选绑定均核验。预览逐项展示按计划推导的变化与安全目标，content项展示当前正文与明确新值；非content项不额外暴露正文。revision绑定完整计划、全部原生行/候选、actor/token/精确grant及仓库上下文。
 - 派发前完整预演容量/绑定限额及最终包装预算，避免合法输入在前缀写完后才发现静态计划输出超限。每步派发前/后完整观察比较，末尾两轮及授权终检；只允许该步选定字段和原生updatedAt变化。标签/负责人仍增量写，不替换集合；content PATCH只发明确title/body，不把其它字段捎带写回。
 - 全无变化422/零写；单步无变化跳过，成功逐项逐步结果。apply额外要求expectedRevision/confirm:true/nonAtomic:true。失败尚未派发沿旧400/403/404/409/413/422/502；进入首个派发阶段后所有异常503未知，只返回error，可能零/部分/全部已生效。审计只IDs/number/kind/步骤序号与non-atomic，不记录标题正文。
-- 每轮N个Issue和C个去重候选GET（C≤40；assignee-add共用一次完整catalog），preview2*(N+C)；每实际操作前后加末尾两轮，apply≤(4+2M)*(N+C)+M固定资源操作，M≤40，最坏5040GET+40写，另授权。无整体deadline/并发容量/全局原子、ABA或原生CAS保证。生产请求预算需C签收，默认关闭不能当作已生产可用。
+- 每轮N个Issue和C个去重候选GET（C≤40；assignee-add共用一次完整catalog），preview2*(N+C)；S为全部明确步骤、M为实际变化数，含无变化项派发前观察及末尾两轮，apply≤(4+S+M)*(N+C)+M固定资源操作，M≤S≤40，最坏5040GET+40写，另授权。无整体deadline/并发容量/全局原子、ABA或原生CAS保证。生产请求预算需C签收，默认关闭不能当作已生产可用。
 - 不用本批替代跨仓/更大批量、子任务/重复/可靠依赖/完整F08、其它F域及非作者/生产验收。
 
 ## Task1 原生门禁与先失败测试
@@ -43,3 +43,9 @@
 ## Task4 证据与交付
 
 `docs/backend-issue-batch-plan.md`、真实回执/报告/日志/源码SHA和旧证据保全、SHA256及凭据扫描、Git索引原字节校验。更新F08当前矩阵和四处台账及A/C清单，能力只能按一个计划闭环计、不按操作数或API计。只本地提交、不push/main/部署/启用；全B目标保持active。
+
+## 执行结果
+
+原生初跑在未选PR内嵌仓库open_issues_count比较失败：关闭已选Issue合法使3→2，改为独立断言计数和仅剔除该字段的其余完整PR保留检查，不删PR内容/refs检查。新6测试先因缺路由全部红；核心45运行绿后tsc发现输入unknown窄化问题，修正统一已校验selection；扩展身份70/71仅审计fixture误把repo参数当detail，改为明确repo10/actor2/detail[3]后通过。日志均保留。
+
+最终冻结1c36f60：34新增、73 batch、367相关/2483全服务、tsc/build、工作台4、原生4、新OAuth9；六旧链batch9/content7/governance6/form-submit5/Markdown8/CRLF11全部通过，761源码/3424历史证据逐字保全。Task1–4本次计划闭环已作者验证并归档，累计83而非完整F08/全B；[回执](../evidence/2026-11-16-issue-batch-plan.md)。无新库/依赖/scope/UI；非作者/生产PENDING、学校SSO排除、仅本地提交，全B目标active。

@@ -1,0 +1,2 @@
+server/issue-batch.ts(53,79): error TS18046: 'v.edits' is of type 'unknown'.
+server/issue-batch.ts(57,8): error TS18046: 'v.numbers' is of type 'unknown'.

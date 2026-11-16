@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue/milestone real OAuth: 7 groups; new editing API-only plus existing read UI"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_CONTENT_REAL_OAUTH_API_AND_EXISTING_READ_UI"
+}

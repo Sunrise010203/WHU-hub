@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-11-16T10:07:50.8132632+08:00",
+  "currentBatchInstances": [
+    "1794793315742",
+    "1794793415268",
+    "1794794096698",
+    "1794794350024",
+    "1794794374988",
+    "1794794422525",
+    "1794794468310",
+    "1794794513137",
+    "1794794538588",
+    "1794794576983",
+    "1794794646166"
+  ],
+  "currentBatchGiteaClosed": true,
+  "testListenersClosed": true,
+  "testPorts": [
+    4580,
+    4480,
+    4180
+  ],
+  "existingServicesStopped": false,
+  "forcedStops": [],
+  "method": "Each harness finally stopped its own child; exact 11 current-batch instance paths verified absent; no process was force stopped"
+}
