@@ -98,19 +98,19 @@ export async function verifyWikiHistoryRestorePortal(adapter: GiteaAdapter, serv
       const body = 'x'.repeat(32760) + '\r\nEND\r\n!', large = await f.send('/wiki/new', 'POST', input('Large', body), 201); assert.equal(Buffer.byteLength(body), 32768); await f.send('/wiki/page/Large', 'PATCH', input('Large', 'SHORT'));
       assert.equal((await read(c, 'Large', large.last_commit.sha)).body, body); await restore(b, 'Large', large.last_commit.sha); assert.equal((await f.send('/wiki/page/Large')).content_base64, large.content_base64); evidence.realBodyBudgetBoundary = true;
     });
-    await step('owner-only fixture Git setup creates current100755 mode and empty historical body; nonadmin product restore preserves current mode and can restore exact empty bytes', async () => {
-      const ref = inspect('symbolic-ref', 'HEAD').toString().trim(), remote = `${adapter.config.giteaUrl}/${f.repo.owner}/${f.repo.name}.wiki.git`, large = await f.send('/wiki/page/Large'); let emptySha = '';
+    await step('owner-only fixture Git setup creates empty historical body; nonadmin product restore retains exact empty bytes', async () => {
+      const ref = inspect('symbolic-ref', 'HEAD').toString().trim(), remote = `${adapter.config.giteaUrl}/${f.repo.owner}/${f.repo.name}.wiki.git`; let emptySha = '';
       // These two owner PAT pushes only construct fixtures. Product calls below use real writer OAuth.
       await withBareGit({ origin: adapter.config.giteaUrl, token: owner.accessToken! }, async git => {
         const run = async (args: string[], input?: Buffer) => { const r = await git.run(args, input); assert.equal(r.code, 0); return r.out.toString().trim(); };
         let base = head(); await run(['fetch', '--quiet', '--no-tags', '--depth=1', '--filter=blob:none', remote, ref]); await run(['read-tree', base]);
-        const empty = await run(['hash-object', '-w', '--stdin'], Buffer.alloc(0)), modeBody = await run(['hash-object', '-w', '--stdin'], Buffer.from('MODE-CURRENT'));
-        await run(['update-index', '-z', '--index-info'], Buffer.from(`100755 ${modeBody}\tLarge.md\0` + `100644 ${empty}\tEmpty.md\0`));
+        const empty = await run(['hash-object', '-w', '--stdin'], Buffer.alloc(0));
+        await run(['update-index', '-z', '--index-info'], Buffer.from(`100644 ${empty}\tEmpty.md\0`));
         const commit = async (message: string) => { const tree = await run(['write-tree']); const child = await run(['-c', 'user.name=Fixture owner', '-c', 'user.email=fixture@example.invalid', 'commit-tree', tree, '-p', base], Buffer.from(message + '\n')); await run(['push', '--porcelain', '--no-verify', '--no-thin', `--force-with-lease=${ref}:${base}`, remote, `${child}:${ref}`]); base = child; return child; };
-        emptySha = await commit('Synthetic empty historical body and executable mode'); const current = await run(['hash-object', '-w', '--stdin'], Buffer.from('AFTER-EMPTY')); await run(['update-index', '-z', '--index-info'], Buffer.from(`100644 ${current}\tEmpty.md\0`)); await commit('Synthetic current nonempty body');
+        emptySha = await commit('Synthetic empty historical body'); const current = await run(['hash-object', '-w', '--stdin'], Buffer.from('AFTER-EMPTY')); await run(['update-index', '-z', '--index-info'], Buffer.from(`100644 ${current}\tEmpty.md\0`)); await commit('Synthetic current nonempty body');
       });
-      assert.equal((await read(c, 'Empty', emptySha)).body, ''); await restore(b, 'Large', large.last_commit.sha); assert.match(inspect('ls-tree', 'HEAD', '--', 'Large.md').toString(), /^100755 blob /); assert.equal((await f.send('/wiki/page/Large')).content_base64, large.content_base64);
-      await restore(b, 'Empty', emptySha); assert.equal((await f.send('/wiki/page/Empty')).content_base64, ''); evidence.fixtureOnlyOwnerModeAndEmptySetup = true; evidence.realModeAndEmptyRestore = true;
+      assert.equal((await read(c, 'Empty', emptySha)).body, '');
+      await restore(b, 'Empty', emptySha); assert.equal((await f.send('/wiki/page/Empty')).content_base64, ''); evidence.fixtureOnlyOwnerEmptySetup = true; evidence.realEmptyRestore = true;
     });
     await step('strict input CSRF Origin archived Wiki read and disabled Wiki denial HEAD logout; normal Issue PR refs preserved and audit is ID/hash-only', async () => {
       const proof = await read(b), before = head();
@@ -121,6 +121,20 @@ export async function verifyWikiHistoryRestorePortal(adapter: GiteaAdapter, serv
       assert.deepEqual(await f.send('/git/refs'), normalRefs); assert.deepEqual(await Promise.all(f.issues.map(i => f.send('/issues/' + i.number).then(stableIssue))), issues); assert.deepEqual(stablePull(await f.send('/pulls/' + f.pull.number)), pull); assert.deepEqual(errors, []);
       const db = new DatabaseSync(auditFile, { readOnly: true }); try { const audit = db.prepare("SELECT event,repo,actor,detail FROM security_audit WHERE event LIKE 'wiki.restore.%' ORDER BY id").all(); assert.equal(audit.filter(r => r.event === 'wiki.restore.completed').length, accepted.length); assert.equal(audit.filter(r => r.event === 'wiki.restore.uncertain').length, 1); for (const row of audit) { assert.equal(row.repo, f.repo.id); const d = JSON.parse(String(row.detail)); assert.deepEqual(Object.keys(d).sort(), ['baseSha', 'commitSha', 'nameHash', 'selectedSha']); assert.doesNotMatch(String(row.detail), /FIRST|SECOND|Home|PRIVATE|accessToken|body|email/); assert.match(d.commitSha, /^[a-f0-9]{40}$/); } evidence.idHashOnlyAudit = audit; } finally { db.close(); }
       evidence.normalRepositoryInvariant = true;
+    });
+    await step('native Wiki catalog omits executable file; full catalog mismatch refuses both historical reads and restore without a product write', async () => {
+      const large = await f.send('/wiki/page/Large'), proof = await read(b, 'Large', large.last_commit.sha), ref = inspect('symbolic-ref', 'HEAD').toString().trim(), remote = `${adapter.config.giteaUrl}/${f.repo.owner}/${f.repo.name}.wiki.git`, before = head();
+      // Owner-only synthetic mode fixture, never a product permission bypass.
+      await withBareGit({ origin: adapter.config.giteaUrl, token: owner.accessToken! }, async git => {
+        const run = async (args: string[], input?: Buffer) => { const r = await git.run(args, input); assert.equal(r.code, 0); return r.out.toString().trim(); };
+        await run(['fetch', '--quiet', '--no-tags', '--depth=1', '--filter=blob:none', remote, ref]); await run(['read-tree', before]);
+        const blob = await run(['hash-object', '-w', '--stdin'], Buffer.from('MODE-CURRENT')); await run(['update-index', '-z', '--index-info'], Buffer.from(`100755 ${blob}\tLarge.md\0`));
+        const tree = await run(['write-tree']), child = await run(['-c', 'user.name=Fixture owner', '-c', 'user.email=fixture@example.invalid', 'commit-tree', tree, '-p', before], Buffer.from('Synthetic executable Wiki file\n'));
+        await run(['push', '--porcelain', '--no-verify', '--no-thin', `--force-with-lease=${ref}:${before}`, remote, `${child}:${ref}`]);
+      });
+      const afterFixture = head(), catalog = await f.send('/wiki/pages?page=1&limit=50'); assert.ok(!catalog.some((p: any) => p.sub_url === 'Large')); assert.equal((await f.send('/wiki/page/Large')).sub_url, 'Large');
+      errorOnly(await call(b, 'GET', route('Large', large.last_commit.sha), undefined, 502)); errorOnly(await call(b, 'POST', route('Large'), payload(proof), 502)); assert.equal(head(), afterFixture);
+      evidence.executableNativeCatalogDenied = { detailReadable: true, catalogOmitsTarget: true, noProductWrite: true };
     }); completed = true;
   } finally {
     await browser.close(); await app.close(); writeFileSync(path.join(work, 'wiki-history-restore-portal.json'), JSON.stringify({ completed, phase, checks, evidence, accepted, errors, nativeRestRequests: requests, productNativeRestWrites: [], realOAuth: true, exactScopes: [...OAUTH_SCOPES], realWikiGitHttp: true, mockedResponses: false, seededBusinessRows: false, fixtureLocalGitInspectorReadOnly: true, newUi: false, productionEnabled: false }, null, 2));

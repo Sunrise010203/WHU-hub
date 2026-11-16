@@ -36,7 +36,7 @@ async function fixture(t: { after(f: () => Promise<void>): void }) {
   const read = (id = old) => wikiHistoricalBody(c, 'Home', id, false, { executable: 'git' }, reader);
   const payload = async (id = old) => ({ commitSha: id, expectedRevision: (await read(id)).revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true });
   const restore = async (raw?: any, use = writer) => restoreWikiHistoricalBody(c, 'Home', raw ?? await payload(), false, { executable: 'git' }, reader, use);
-  return { ...f, c, identity, refreshed, state, read, payload, restore, reader, writer };
+  return { ...f, nativeState: f.state, c, identity, refreshed, state, read, payload, restore, reader, writer };
 }
 
 test('historical body returns exact fixed old bytes and bound current proof, not native current bytes or Git transport/private authors', async t => {
@@ -93,4 +93,11 @@ test('known lease conflict is409 and never reported as applied or automatically 
 test('loaded old body is discarded when real native page/history changes during the injected Git read await', async t => {
   const f = await fixture(t); f.state.beforeRead = () => { f.state.body = 'PRIVATE-CONCURRENT'; f.state.bodies.set(current, f.state.body); };
   await assert.rejects(f.read(), (e: any) => e.status === 409); assert.equal(f.state.writes, 0);
+});
+test('native catalog omitting a Git file while retaining its count rejects read and restore before the Git driver', async t => {
+  const f = await fixture(t), raw = await f.payload(), previous = f.nativeState.hook, reads = f.state.reads;
+  f.nativeState.hook = (p, method, search) => p.endsWith('/wiki/pages') ? Response.json([], { headers: { 'x-total-count': '1' } }) : previous?.(p, method, search);
+  await assert.rejects(f.read(), (e: any) => e.code === 'INVALID_WIKI_RESPONSE');
+  await assert.rejects(f.restore(raw), (e: any) => e.code === 'INVALID_WIKI_RESPONSE');
+  assert.equal(f.state.reads, reads); assert.equal(f.state.writes, 0); assert.equal(f.state.audits.length, 0);
 });

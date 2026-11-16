@@ -12,6 +12,10 @@
 - 可选 `WEB_WIKI_GIT_PATH` 为绝对可执行路径，默认 `git`；运行环境须支持 Wiki GitHTTP 和实际 advertised filtered fetch。普通仓库支持不代表 Wiki remote 支持。
 - 原四个精确 scope；读取当前 read，恢复当前 write 且非归档。Wiki必须启用、内部且单元信息明确，当前项目 ID/owner/创建时间/可见性/权限与凭据绑定。生产开关批准清单不扩张。
 
+### 原生目录限制（2026-11-17）
+
+Gitea28.2.0 的 Wiki 详情可读取 `100755` 文件，但目录会遗漏它。若目录与总数或当前目标无法完整对应，历史正文与恢复均失败关闭，不能仅因 Git 能读取就绕过目录资格。Git 驱动保留当前普通文件 mode 的校验不等于本环境已交付可执行 Wiki 文件恢复。空正文用独立 `100644` 夹具验证；可执行文件夹具只验证拒绝，不冒称成功。删除页、附件和安全更名仍属 R03.4。
+
 ## API
 
 前缀 `/api/portal/v1/repos/:id/wiki/pages`，无 query；GET/HEAD拒绝正文/传输正文标记，响应 `no-store, private`，POST沿用 session/Origin/CSRF/维护守卫、64KiB请求体上限。
