@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ReleaseAsset, ReleaseAssetDirectory, ReleaseAssetRenameManagement, ReleaseAssetUploadManagement, ReleaseAssetUploadResult } from '../shared/release-assets';
+import type { ReleaseAsset, ReleaseAssetDirectory, ReleaseAssetRenameManagement, ReleaseAssetUploadManagement, ReleaseAssetUploadResult, ReleaseAssetDeleteManagement, ReleaseAssetDeleteResult } from '../shared/release-assets';
 import type { GiteaAdapter } from './gitea';
 import { missing, PortalError, type Identity } from './domain';
 import { MetadataContext, type MetadataAccess, type MetadataAudit } from './issue-metadata';
@@ -57,6 +57,19 @@ export async function renameReleaseAsset(adapter:GiteaAdapter,id:number,releaseI
 
 export async function releaseAssetUploadManagement(adapter:GiteaAdapter,id:number,releaseId:number,access:MetadataAccess):Promise<ReleaseAssetUploadManagement>{
   const c=await context(adapter,id,releaseId,access,true),before=await c.snapshot(),after=await c.snapshot();if(hash(before)!==hash(after))throw changed();await c.finish();return{items:after.assets.map(publicAsset),complete:true,revision:hash([c.identityKey,after]),maxBytes:1048576,nonAtomic:true};
+}
+
+export async function releaseAssetDeleteManagement(adapter:GiteaAdapter,id:number,releaseId:number,assetId:number,access:MetadataAccess):Promise<ReleaseAssetDeleteManagement>{
+  const c=await context(adapter,id,releaseId,access,true),before=await c.snapshot(),after=await c.snapshot();if(hash(before)!==hash(after))throw changed();const a=after.assets.find(a=>a.id===assetId);if(!a)throw missing();await c.finish();return{asset:publicAsset(a),revision:hash([c.identityKey,'delete',id,releaseId,assetId,after]),nonAtomic:true,irreversible:true};
+}
+export async function deleteReleaseAsset(adapter:GiteaAdapter,id:number,releaseId:number,assetId:number,access:MetadataAccess,audit:MetadataAudit,raw:unknown):Promise<ReleaseAssetDeleteResult>{
+  const v=releaseInput(raw,['expectedRevision','confirm','nonAtomic','irreversible']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||v.irreversible!==true)throw releaseInvalid();
+  const c=await context(adapter,id,releaseId,access,true),before=await c.snapshot();if(hash([c.identityKey,'delete',id,releaseId,assetId,before])!==v.expectedRevision)throw changed();if(!before.assets.some(a=>a.id===assetId))throw missing();
+  const middle=await c.snapshot();if(hash(before)!==hash(middle))throw changed();await c.finish();
+  try{
+    const r=await adapter.request<unknown>(c.root+'/assets/'+assetId,c.identity,{method:'DELETE'});if(r.status!==204||r.data!==null)throw bad();
+    const after=await c.snapshot();if(hash(after)!==hash({...before,assets:before.assets.filter(a=>a.id!==assetId)}))throw bad();await c.finish();audit('release_assets.deleted',id,c.actorId,`${releaseId}:${assetId}:non-atomic`);return{deleted:true,releaseId,assetId,nonAtomic:true,irreversible:true};
+  }catch{throw new PortalError(503,'RELEASE_ASSET_DELETE_UNCERTAIN','附件可能已删除，请在仍获授权时只读人工核对；不要自动重发、重新上传或补偿。');}
 }
 export async function uploadReleaseAsset(adapter:GiteaAdapter,id:number,releaseId:number,access:MetadataAccess,audit:MetadataAudit,raw:unknown):Promise<ReleaseAssetUploadResult>{
   const v=releaseInput(raw,['expectedRevision','confirm','nonAtomic','name','contentBase64']);if(typeof v.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(v.expectedRevision)||v.confirm!==true||v.nonAtomic!==true||typeof v.name!=='string'||!v.name||v.name!==v.name.trim()||Buffer.byteLength(v.name)>255||Buffer.from(v.name).toString('utf8')!==v.name||/[\\/\x00-\x1f\x7f-\x9f]/.test(v.name)||['.','..'].includes(v.name)||typeof v.contentBase64!=='string')throw releaseInvalid();
