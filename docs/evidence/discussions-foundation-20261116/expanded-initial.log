@@ -1,0 +1,79 @@
+✖ normalized local relationships persist across reopen and independent connection CAS prevents lost updates (159.5166ms)
+✔ question author or current admin can accept top-level answer; unrelated reader cannot (1.6111ms)
+✔ reply parent and accepted answer must belong to same topic and answer cannot be nested (1.4169ms)
+✔ category topic reply and answer cannot cross repository or recycled creation identity (1.1451ms)
+✔ only questions accept answers and duplicate category names fail without revision growth (0.8945ms)
+✔ paginated catalog has metadata only and accepted answer remains explicit when outside reply page (3.7564ms)
+✔ category and per-topic reply capacities reject whole operation while retaining complete data (9.4576ms)
+✔ thousand-topic repository cap is enforced before insert without truncating catalog total (61.9173ms)
+✔ malformed input is not coerced and exact UTF8 multiline boundary is preserved (1.4555ms)
+✔ dedicated database refuses foreign tables without changing old data or adding its own schema (10.0336ms)
+✖ existing database origin and schema version cannot be silently reinterpreted or migrated (154.571ms)
+✔ database error after actual COMMIT is uncertain, never reported as safe to retry (1.2872ms)
+✔ independent read-member category topic reply and Q&A cycle works with Issues and PR disabled and never writes native business data (258.5783ms)
+✔ independent feature defaults closed and requires login instead of silently returning Issue data (17.7835ms)
+✔ only current repository admin can enable space or create categories (19.2585ms)
+✔ announcement creation requires writer but read members may reply; category admin is still separate (22.2944ms)
+✔ category archive blocks all new business writes but preserves reads and supports restore (27.6762ms)
+✔ space disable hides catalog and details without erasing content and admin can reopen (19.3974ms)
+✔ archived repository is read-only even for admin and cannot change feature settings (22.2847ms)
+✔ stale revision cannot duplicate topic or reply and never returns content with conflict (16.7466ms)
+✔ late real-adapter permission revoke returns only uncertain after SQL commit and subsequent owner read finds one reply (20.5248ms)
+✔ final native read revoke never returns previously loaded private body (17.702ms)
+✔ precommit admin demotion change rejects before creating category (19.2526ms)
+✔ precommit visibility change rejects before creating category (14.4941ms)
+✔ precommit created identity change rejects before creating category (18.1533ms)
+✔ precommit owner change rejects before creating category (14.0552ms)
+✔ precommit archive change rejects before creating category (17.7546ms)
+✔ missing or invalid repository creation binding fails closed instead of falling back to numeric ID (13.9858ms)
+✔ new repo with recycled numeric ID and different creation time cannot read or mutate old topic (18.996ms)
+✔ strict input query CSRF Origin response headers and method safety remain active (17.2893ms)
+✔ strict feature flag and persistent path requirements reject startup misconfiguration (38.8588ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 29
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1533.3303
+
+✖ failing tests:
+
+test at server\independent-discussions-store.test.ts:23:1
+✖ normalized local relationships persist across reopen and independent connection CAS prevents lost updates (159.5166ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\discussions-store-test-UgyZgZ'
+      at rmSync (node:fs:1589:18)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions-store.test.ts:20:101)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at after (node:internal/test_runner/test:1342:20)
+      at Test.run (node:internal/test_runner/test:1428:13)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\discussions-store-test-UgyZgZ',
+    syscall: 'rm'
+  }
+
+test at server\independent-discussions-store.test.ts:105:1
+✖ existing database origin and schema version cannot be silently reinterpreted or migrated (154.571ms)
+  Error: EPERM, Permission denied: 'C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\discussions-store-test-PBZCAy'
+      at rmSync (node:fs:1589:18)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions-store.test.ts:20:101)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at after (node:internal/test_runner/test:1342:20)
+      at Test.run (node:internal/test_runner/test:1428:13)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: 1,
+    code: 'EPERM',
+    path: 'C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\discussions-store-test-PBZCAy',
+    syscall: 'rm'
+  }

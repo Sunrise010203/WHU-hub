@@ -1,5 +1,7 @@
 # B 全量任务实施台账（排除学校统一登录）
 
+> 2026-11-16最新：[独立Discussions分类/帖子/回复/问答基础](../backend-independent-discussions.md)新增1限定业务闭环，83→84子项，非84完整包/完整F13/全B。专用schema1 SQLite六表，不以Issue/PR冒充论坛；全局默认关闭＋repo admin显式开启，当前read可普通发帖/两层回复，announcement发帖需write，question作者/admin采纳或取消顶层答案，分类归档/恢复。关闭原生Issue/PR单元仍可使用；严格repo ID/created_at、actor/token/grant、SQL共享revision CAS与终授权，提交后撤权503未知不补偿。47新专项、520相关/2530服务、类型构建/工作台4、原生4/新真实OAuth8及旧batch-plan9/fields9/Wiki7全部通过，[回执](../evidence/2026-11-16-independent-discussions.md)保留offset真实失败及修正。769源码/3494历史证据逐字保全、离线备份恢复已实测；原四scope、无新依赖/UI/产品原生写，有新专用库且自动managed-backup集成待C签收。作者编辑/历史、置顶/锁定/关闭/隐藏/移动/搜索/可靠通知、其它F域与非作者/生产仍缺；本地SQL不与原生授权/审计形成跨库原子，同源重装同id/创建时间仍有识别限制。学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
+
 > 2026-11-16最新：[Issue逐项多变更批量计划](../backend-issue-batch-plan.md)新增1限定业务能力，累计83子项，非83完整包/完整F08/全B。同仓1..20个明确普通Issue，每项1..8步/合计40，按用户顺序指定各自标题/正文与多种元数据；共享完整选择/去重候选观察、整体预演容量、身份绑定revision及前后终检。默认关闭依赖旧batch，旧单change HTTP/形状不变，切换前旧revision须重新预览确认；一次派发不重试，首步或末步成功后撤权均503未知、不返回部分快照/续跑补偿。34新专项、73新旧batch、367相关/2483服务、类型构建/工作台4、原生4/新真实OAuth9及六条旧链全部通过，[回执](../evidence/2026-11-16-issue-batch-plan.md)保留native计数夹具/类型/审计夹具失败。761源码/3424历史证据逐字保全，无新依赖/scope/数据库/UI；最坏5040固定GET＋40写另授权，无CAS/全局原子/整体deadline/生产容量签收。更大/跨仓批量、子任务/重复/可靠依赖/高级Issue、其它F域及非作者/生产仍缺。学校SSO排除，仅本地提交不push/main/部署/启用，全B目标active；下方保留历史时点。
 
 > 2026-11-16最新：[Markdown模板CRLF语义兼容](../backend-template-crlf.md)为兼容修复，累计仍82，不新增能力计数，非完整F08/全B。只有完整源与原生content一致才解析有界安全头，合法LF外层的CRLF示例正文不二次解析；源GET前后授权及source SHA绑定双观察/revision，旧read title/body-only与显式write元数据边界不变。最终冻结93b51fd：187相关/2449服务、类型构建/工作台4，原生3、新真实OAuth11及旧templates4/forms5/Markdown8/metadata7/config6全部通过。[回执](../evidence/2026-11-15-template-crlf.md)保留初版双解析缺陷、旧断言失败与重新冻结记录；757源码/3321历史证据逐字保全。新增yaml@2.9.1及ISC通知，无新API/flag/scope/库/UI或源写；每目录最多额外100源GET另授权，非完整提交预算，无全局原子/CAS/整体deadline/生产容量保证。未支持YAML、完整模板/配置管理、高级表单与其它F域仍缺。仅本地提交，不push/main/部署/启用，学校SSO排除，非作者/生产PENDING，全B目标active；下方保留历史时点。
@@ -84,7 +86,7 @@
 | F10 | 两态 Watch/订阅、收件箱、单条已读 | 未读统计、提及/忽略/偏好、可靠事件及投递业务 | BASELINE_PARTIAL；C 邮件/队列 |
 | F11 | 项目发现、Star排行；本人Star/取消、关注/取消、普通个人最小资料与本人following/followers窗口API；发现既有starred筛选 | 完整个人主页/贡献、他人关系图/计数、活动及私有活动过滤、新UI/产品交接 | IN_PROGRESS；新三项默认关闭、非CAS、API-only |
 | F12 | 项目/路径/语言筛选、当前文件查找、跨仓普通Issue关键词只读搜索；Blame原生NO_GO，独立worker组件已单测但未真实隔离验收 | 跨仓代码/评论/PR搜索、完整Blame产品接入、定义引用、结果最终授权 | IN_PROGRESS / RESOURCE_DEPENDENCY；Blame未交付，C隔离运行资源/索引 |
-| F13 | 普通 Issue 讨论；限定原生Wiki列表/正文及创建编辑删除、当前页完整有界提交历史读取后端 | 历史正文/恢复、附件/重命名/名称覆盖/UI、真正独立的Discussions/问答/分类/置顶/治理 | IN_PROGRESS；Wiki基础及历史独立默认关闭、非CAS |
+| F13 | 既有受限原生Wiki生命周期/当前提交历史；[独立分类/帖子/两层回复/问答基础](../backend-independent-discussions.md) | Wiki历史正文/恢复/安全更名等；Discussions作者编辑/历史、置顶/锁定/关闭/隐藏/移动/搜索/可靠通知、UI/备份整合 | IN_PROGRESS：默认关闭；本地SQL原子不等于原生授权CAS；非作者/生产PENDING |
 | F14 | 私有组织/基本团队、邀请、成员/角色/绑定写入 | 继承、自定义角色、退出、高级组织治理 | BASELINE_PARTIAL |
 | F15 | 非学校 OAuth | 学校 SSO/身份绑定/学校离校停用暂缓；非学校企业身份及治理仍保留 | 学校子项 EXCLUDED；其余 NOT_STARTED |
 | F16/F17 | 状态/日志读取 | Actions 控制面、产物授权、环境/Secrets/变量、审批及部署状态机 | NOT_STARTED；C Runner/OIDC/存储 |

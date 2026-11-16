@@ -1,0 +1,11 @@
+✔ independent read-member category topic reply and Q&A cycle works with Issues and PR disabled and never writes native business data (250.9565ms)
+✔ independent feature defaults closed and requires login instead of silently returning Issue data (16.2383ms)
+✔ only current repository admin can enable space or create categories (19.8587ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1386.8505

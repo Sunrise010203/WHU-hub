@@ -1,0 +1,39 @@
+✔ normalized local relationships persist across reopen and independent connection CAS prevents lost updates (57.9269ms)
+✔ question author or current admin can accept top-level answer; unrelated reader cannot (1.3613ms)
+✔ reply parent and accepted answer must belong to same topic and answer cannot be nested (1.3625ms)
+✔ category topic reply and answer cannot cross repository or recycled creation identity (1.2801ms)
+✔ only questions accept answers and duplicate category names fail without revision growth (0.9046ms)
+✔ paginated catalog has metadata only and accepted answer remains explicit when outside reply page (3.7714ms)
+✔ category and per-topic reply capacities reject whole operation while retaining complete data (9.5467ms)
+✔ thousand-topic repository cap is enforced before insert without truncating catalog total (62.0923ms)
+✔ malformed input is not coerced and exact UTF8 multiline boundary is preserved (1.7297ms)
+✔ dedicated database refuses foreign tables without changing old data or adding its own schema (12.3856ms)
+✔ existing database origin and schema version cannot be silently reinterpreted or migrated (43.9109ms)
+✔ database error after actual COMMIT is uncertain, never reported as safe to retry (1.0109ms)
+✔ independent read-member category topic reply and Q&A cycle works with Issues and PR disabled and never writes native business data (255.0898ms)
+✔ independent feature defaults closed and requires login instead of silently returning Issue data (16.8899ms)
+✔ only current repository admin can enable space or create categories (20.3977ms)
+✔ announcement creation requires writer but read members may reply; category admin is still separate (20.0273ms)
+✔ category archive blocks all new business writes but preserves reads and supports restore (24.9292ms)
+✔ space disable hides catalog and details without erasing content and admin can reopen (19.2301ms)
+✔ archived repository is read-only even for admin and cannot change feature settings (21.958ms)
+✔ stale revision cannot duplicate topic or reply and never returns content with conflict (15.9879ms)
+✔ late real-adapter permission revoke returns only uncertain after SQL commit and subsequent owner read finds one reply (18.8969ms)
+✔ final native read revoke never returns previously loaded private body (17.6256ms)
+✔ precommit admin demotion change rejects before creating category (18.2507ms)
+✔ precommit visibility change rejects before creating category (14.8302ms)
+✔ precommit created identity change rejects before creating category (17.4802ms)
+✔ precommit owner change rejects before creating category (14.0392ms)
+✔ precommit archive change rejects before creating category (16.8604ms)
+✔ missing or invalid repository creation binding fails closed instead of falling back to numeric ID (13.7291ms)
+✔ new repo with recycled numeric ID and different creation time cannot read or mutate old topic (19.8128ms)
+✔ strict input query CSRF Origin response headers and method safety remain active (24.5575ms)
+✔ strict feature flag and persistent path requirements reject startup misconfiguration (29.8948ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1452.4614

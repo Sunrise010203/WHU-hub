@@ -37,3 +37,12 @@
 ## Task 4 证据与交付
 
 编写独立后端契约、回执及可移交归档，验证SHA/凭据扫描/Git索引原字节；更新四处台账与F13矩阵/A/C handoff，只按一个已验证基础业务闭环计数。非作者/生产PENDING，不把计划/探测/API数量当完成项，全B长期goal保持active。
+
+
+## 执行结果
+
+Task1–4作者验证闭环完成：最终冻结eea20d271f84d5b257daf5b8a984e14841983a5f，47新增/520相关/2530全服务、tsc/build/工作台4，原生4、新OAuth8及旧batch-plan9/fields9/Wiki7全部通过；769源码/3494旧证据逐字保全。真实read成员关闭Issue/PR后发帖、两层回复、采纳/取消，SQL已提交后真实撤权503未知并由owner回读，双连接/HTTP并发CAS、关闭重启及离线备份新路径恢复均通过。[最终回执](../evidence/2026-11-16-independent-discussions.md)。
+
+保留初始缺路由RED、archive/restore类型窄化失败、Windows测试清理hook顺序失败、真实OAuth原生offset时间502与RFC3339严格修正、Demo测试错账号；产品/身份守卫未因夹具失败放宽。最初生产路径负测试继承app校园默认路径，观察旧库mtime仍为11-11且没有业务命令，随后显式memory隔离；没有对该旧库声称事前字节指纹证明。
+
+新增1限定基础能力83→84，不按六表/路由/动作拆计；编辑/治理/搜索/通知/UI及新库managed-backup整合仍待后续，非作者/生产PENDING。仅本地提交，不push/main/部署/启用，学校SSO排除，全B目标active。

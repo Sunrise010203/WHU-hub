@@ -1,0 +1,16 @@
+server/independent-discussions.ts(120,47): error TS2339: Property 'topicId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "reply"; topicId: string; body: string; parentId: string | null; }) | (Revision & { ...; })'.
+  Property 'topicId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.
+server/independent-discussions.ts(120,138): error TS2339: Property 'topicId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "reply"; topicId: string; body: string; parentId: string | null; }) | (Revision & { ...; })'.
+  Property 'topicId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.
+server/independent-discussions.ts(127,21): error TS2339: Property 'replyId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "answer"; topicId: string; replyId: string | null; })'.
+  Property 'replyId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.
+server/independent-discussions.ts(127,113): error TS2339: Property 'topicId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "answer"; topicId: string; replyId: string | null; })'.
+  Property 'topicId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.
+server/independent-discussions.ts(128,118): error TS2339: Property 'topicId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "answer"; topicId: string; replyId: string | null; })'.
+  Property 'topicId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.
+server/independent-discussions.ts(128,133): error TS2339: Property 'replyId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "answer"; topicId: string; replyId: string | null; })'.
+  Property 'replyId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.
+server/independent-discussions.ts(128,344): error TS2339: Property 'topicId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "answer"; topicId: string; replyId: string | null; })'.
+  Property 'topicId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.
+server/independent-discussions.ts(128,359): error TS2339: Property 'replyId' does not exist on type '(Revision & { action: "archive" | "restore"; categoryId: string; }) | (Revision & { action: "answer"; topicId: string; replyId: string | null; })'.
+  Property 'replyId' does not exist on type 'Revision & { action: "archive" | "restore"; categoryId: string; }'.

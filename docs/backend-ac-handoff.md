@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 独立Discussions基础（待非作者签收）
+
+- **A：** [新领域契约](backend-independent-discussions.md)使用独立UUID和`shared/independent-discussions.ts`，不是旧Issue/PR的number/Discussion DTO。GET catalog只有主题摘要，detail分页回复并单独给完整acceptedAnswer；每页20/真实total/revision，不把一页当完整论坛。设置/分类需admin；read可普通发帖/两层回复；announcement需write，question作者/admin可采纳或取消顶层回答。原文Markdown不得渲染不受信HTML。所有变更需当前revision，成功+1；503未知可能已提交，不自动重试创建或展示回滚。关闭仓库空间隐藏catalog/detail但不删数据；UI、作者编辑及治理仍未交付。
+- **C：** 全局`WEB_INDEPENDENT_DISCUSSIONS_ENABLED=false`＋专用绝对`DISCUSSIONS_DB_PATH`，不依赖Issue/PR单元，不要复用Project/安全/校园库或放在静态目录。新增schema1六表，原生备份不包含这些帖子；需要把新库和WAL一致性备份纳入运维，现有managed-backup未自动覆盖。已隔离实测停止后备份→新路径恢复→OAuth回读；生产ACL/多实例写者/备份整合/容量与签收仍PENDING。同URL重装同ID及创建时间不可自动识别，来源需人工核验。无新依赖/scope/产品原生写/worker，全局限流、整体deadline及可靠通知仍缺。
+- **范围与证据：** 83→84仅一个独立基础闭环，不按表/API/动作数计；[回执](evidence/2026-11-16-independent-discussions.md)。本地SQL原子不与原生撤权或跨库审计构成原子；终授权窗口/ABA仍在。仅本地提交，不push/main/部署/启用，没有向其它聊天发消息。
+
 ## 2026-11-16 Issue逐项多变更批量计划（待非作者签收）
 
 - **A：** [契约](backend-issue-batch-plan.md)，1..20个明确普通Issue、各自顺序changes、总40步。content可明确替换/清空正文，省略字段保留；预览按步骤显示用户实际确认的新值，元数据-only项不新增正文。index是Issue内0起序号；同类型同目标重复/矛盾指令整拒，不自动归并。503未知可能零/部分/全部已生效，不能展示全部回滚或自动续跑/重试；仍授权时只读核对。旧batch仍单change，切换前旧revision必须重做确认。新UI/非作者PENDING。
