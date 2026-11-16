@@ -1,3 +1,4 @@
+import { independentDiscussionRoutes } from './independent-discussion-routes';
 import { projectCustomFieldRoutes } from './project-custom-field-routes';
 import { projectRoadmapRoutes } from './project-roadmap-routes';
 import { projectPortfolioRoutes } from './project-portfolio-routes';
@@ -341,6 +342,8 @@ export async function createApp(options: AppOptions = {}) {
   forkMergeRoutes(app, adapter, { enabled: writeCapabilities.forkMerge, current: currentUser, access: securityAccess, guard: security.guard,
     audit: (repo, actor, detail) => security.store.audit(repo, 'fork.merged', String(actor), '', null, detail) });
   issueMetadataRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  independentDiscussionRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   discussionContentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

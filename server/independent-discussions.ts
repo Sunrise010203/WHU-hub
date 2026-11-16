@@ -1,0 +1,136 @@
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import type { DiscussionCategory, DiscussionCategoryKind, DiscussionWriteResult, IndependentDiscussionCatalog, IndependentDiscussionDetail, IndependentReply, IndependentTopic } from '../shared/independent-discussions';
+import { missing, PortalError } from './domain';
+
+export const discussionInvalid = () => new PortalError(400, 'INVALID_DISCUSSIONS_INPUT', '独立讨论请求格式或字段无效。');
+export const discussionChanged = () => new PortalError(409, 'DISCUSSIONS_CHANGED', '讨论版本或上下文已变化，请重新读取。');
+export const discussionUncertain = () => new PortalError(503, 'DISCUSSIONS_WRITE_UNCERTAIN', '讨论操作可能已提交，请先只读核对，不要盲目重试。');
+const denied = () => new PortalError(403, 'DISCUSSIONS_PERMISSION', '当前身份没有此讨论操作的权限。');
+const limit = () => new PortalError(413, 'DISCUSSIONS_LIMIT', '讨论超过明确容量上限，不会截断或部分写入。');
+export interface DiscussionScope { repoId: number; createdAt: string }
+export interface DiscussionActor { id: number; login: string; write: boolean; admin: boolean }
+type Revision = { revision: number };
+export type DiscussionCommand = Revision & (
+  { action: 'settings'; enabled: boolean } |
+  { action: 'category'; name: string; kind: DiscussionCategoryKind } |
+  { action: 'archive'; categoryId: string } | { action: 'restore'; categoryId: string } |
+  { action: 'topic'; categoryId: string; title: string; body: string } |
+  { action: 'reply'; topicId: string; body: string; parentId: string | null } |
+  { action: 'answer'; topicId: string; replyId: string | null }
+);
+export function discussionObject(raw: unknown, keys: string[]): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !keys.includes(k))) throw discussionInvalid(); return raw as Record<string, unknown>;
+}
+export function discussionId(raw: unknown): string { if (typeof raw !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(raw)) throw discussionInvalid(); return raw; }
+function revision(raw: unknown): number { if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw >= Number.MAX_SAFE_INTEGER) throw discussionInvalid(); return raw; }
+function text(raw: unknown, max: number, multiline = false): string {
+  if (typeof raw !== 'string' || !raw.trim() || Buffer.from(raw).toString('utf8') !== raw || (multiline ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/ : /[\x00-\x1f\x7f-\x9f]/).test(raw)) throw discussionInvalid();
+  const value = multiline ? raw : raw.trim(); if (Buffer.byteLength(value) > max || !multiline && value.length > max / 4) throw limit(); return value;
+}
+export function discussionCommand(action: DiscussionCommand['action'], raw: unknown, target?: string): DiscussionCommand {
+  const keys = action === 'settings' ? ['enabled'] : action === 'category' ? ['name', 'kind'] : action === 'topic' ? ['categoryId', 'title', 'body'] : action === 'reply' ? ['body', 'parentId'] : action === 'answer' ? ['replyId'] : [];
+  const b = discussionObject(raw, ['revision', ...keys]), r = revision(b.revision);
+  if (action === 'settings') { if (typeof b.enabled !== 'boolean') throw discussionInvalid(); return { action, revision: r, enabled: b.enabled }; }
+  if (action === 'category') { if (!['conversation', 'question', 'announcement'].includes(b.kind as string)) throw discussionInvalid(); return { action, revision: r, name: text(b.name, 320), kind: b.kind as DiscussionCategoryKind }; }
+  if (action === 'archive' || action === 'restore') return { action, revision: r, categoryId: discussionId(target) };
+  if (action === 'topic') return { action, revision: r, categoryId: discussionId(b.categoryId), title: text(b.title, 800), body: text(b.body, 32768, true) };
+  if (action === 'reply') return { action, revision: r, topicId: discussionId(target), body: text(b.body, 32768, true), parentId: b.parentId === null ? null : discussionId(b.parentId) };
+  return { action, revision: r, topicId: discussionId(target), replyId: b.replyId === null ? null : discussionId(b.replyId) };
+}
+export function discussionPage(raw: unknown) { const b = discussionObject(raw, ['page']); if (b.page === undefined) return 1; if (typeof b.page !== 'string' || !/^[1-9]\d*$/.test(b.page) || Number(b.page) > 10000) throw discussionInvalid(); return Number(b.page); }
+const key = (scope: DiscussionScope) => JSON.stringify([scope.repoId, scope.createdAt]);
+type Row = Record<string, any>;
+const category = (r: Row): DiscussionCategory => ({ id: r.id, name: r.name, kind: r.kind, archived: r.archived === 1 });
+const reply = (r: Row): IndependentReply => ({ id: r.id, parentId: r.parent, body: r.body, author: { id: r.author, login: r.login }, createdAt: r.created });
+const topic = (r: Row): IndependentTopic => ({ id: r.id, categoryId: r.category, title: r.title, body: r.body, author: { id: r.author, login: r.login }, createdAt: r.created, replyCount: r.reply_count, answerId: r.answer_id });
+const topicSelect = `SELECT t.*, (SELECT count(*) FROM discussion_replies r WHERE r.topic=t.id) reply_count, (SELECT a.reply FROM discussion_answers a WHERE a.topic=t.id) answer_id FROM discussion_topics t`;
+
+export class IndependentDiscussions {
+  private db: DatabaseSync;
+  constructor(file: string, origin: string) {
+    this.db = new DatabaseSync(file); let transaction = false;
+    try {
+      this.db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE'); transaction = true;
+      const tables = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => String(r.name));
+      const expected = ['discussion_origin', 'discussion_spaces', 'discussion_categories', 'discussion_topics', 'discussion_replies', 'discussion_answers'];
+      if (tables.length && (tables.length !== expected.length || expected.some(t => !tables.includes(t)))) throw Error('Discussions require a dedicated database, not an existing foreign database');
+      if (tables.length) { const row = this.db.prepare('SELECT origin,version FROM discussion_origin WHERE id=1').get(); if (!row || row.origin !== origin || row.version !== 1) throw Error('Discussions database origin or schema version mismatch'); }
+      else {
+        this.db.exec(`
+          CREATE TABLE discussion_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL);
+          CREATE TABLE discussion_spaces(id TEXT PRIMARY KEY,repo INTEGER NOT NULL,created TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>=0),enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),UNIQUE(repo,created));
+          CREATE TABLE discussion_categories(id TEXT PRIMARY KEY,space TEXT NOT NULL REFERENCES discussion_spaces(id),name TEXT NOT NULL,name_key TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('conversation','question','announcement')),archived INTEGER NOT NULL CHECK(archived IN(0,1)),UNIQUE(space,id),UNIQUE(space,name_key));
+          CREATE TABLE discussion_topics(id TEXT PRIMARY KEY,space TEXT NOT NULL,category TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,author INTEGER NOT NULL,login TEXT NOT NULL,created TEXT NOT NULL,UNIQUE(space,id),FOREIGN KEY(space,category) REFERENCES discussion_categories(space,id));
+          CREATE TABLE discussion_replies(id TEXT PRIMARY KEY,space TEXT NOT NULL,topic TEXT NOT NULL,parent TEXT,body TEXT NOT NULL,author INTEGER NOT NULL,login TEXT NOT NULL,created TEXT NOT NULL,UNIQUE(topic,id),FOREIGN KEY(space,topic) REFERENCES discussion_topics(space,id),FOREIGN KEY(topic,parent) REFERENCES discussion_replies(topic,id));
+          CREATE TABLE discussion_answers(topic TEXT PRIMARY KEY,reply TEXT NOT NULL,FOREIGN KEY(topic,reply) REFERENCES discussion_replies(topic,id));
+          CREATE INDEX discussion_topics_space ON discussion_topics(space);
+          CREATE INDEX discussion_replies_topic ON discussion_replies(topic);
+        `);
+        this.db.prepare('INSERT INTO discussion_origin VALUES(1,?,1)').run(origin);
+      }
+      this.db.exec('COMMIT'); transaction = false; this.db.exec('PRAGMA journal_mode=WAL');
+    } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
+  }
+  close() { this.db.close(); }
+  revision(scope: DiscussionScope): number { return Number(this.db.prepare('SELECT revision FROM discussion_spaces WHERE id=?').get(key(scope))?.revision ?? 0); }
+  private space(scope: DiscussionScope): Row { return this.db.prepare('SELECT * FROM discussion_spaces WHERE id=?').get(key(scope)) ?? { enabled: 0, revision: 0 }; }
+  private snapshot<T>(read: () => T): T { this.db.exec('BEGIN'); try { const value = read(); this.db.exec('COMMIT'); return value; } catch (e) { this.db.exec('ROLLBACK'); throw e; } }
+  private findCategory(space: string, id: string): Row { const row = this.db.prepare('SELECT * FROM discussion_categories WHERE space=? AND id=?').get(space, id); if (!row) throw missing(); return row; }
+  private findTopic(space: string, id: string): Row { const row = this.db.prepare(topicSelect + ' WHERE t.space=? AND t.id=?').get(space, id); if (!row) throw missing(); return row; }
+  private active(row: Row) { if (row.archived === 1) throw new PortalError(409, 'DISCUSSION_CATEGORY_ARCHIVED', '归档分类仅可读取。'); }
+  private requireEnabled(state: Row) { if (state.enabled !== 1) throw new PortalError(409, 'REPOSITORY_DISCUSSIONS_DISABLED', '仓库管理员尚未开启独立讨论。'); }
+  catalog(scope: DiscussionScope, page: number): IndependentDiscussionCatalog {
+    return this.snapshot(() => {
+      const state = this.space(scope), space = key(scope), enabled = state.enabled === 1;
+      const categories = enabled ? this.db.prepare('SELECT * FROM discussion_categories WHERE space=? ORDER BY rowid').all(space).map(category) : [];
+      const total = enabled ? Number(this.db.prepare('SELECT count(*) total FROM discussion_topics WHERE space=?').get(space)!.total) : 0;
+      const items = enabled ? this.db.prepare(topicSelect + ' WHERE t.space=? ORDER BY t.rowid LIMIT 20 OFFSET ?').all(space, (page - 1) * 20).map(row => { const { body: _body, ...summary } = topic(row); return summary; }) : [];
+      return { revision: state.revision, enabled, categories, topics: { items, total, page, pageSize: 20 } };
+    });
+  }
+  detail(scope: DiscussionScope, id: string, page: number): IndependentDiscussionDetail {
+    return this.snapshot(() => {
+      const state = this.space(scope); this.requireEnabled(state); const space = key(scope), row = this.findTopic(space, id);
+      const items = this.db.prepare('SELECT * FROM discussion_replies WHERE space=? AND topic=? ORDER BY rowid LIMIT 20 OFFSET ?').all(space, id, (page - 1) * 20).map(reply);
+      const accepted = row.answer_id === null ? null : this.db.prepare('SELECT * FROM discussion_replies WHERE topic=? AND id=?').get(id, row.answer_id);
+      if (row.answer_id !== null && !accepted) throw Error('Invalid accepted answer relationship');
+      return { revision: state.revision, topic: topic(row), category: category(this.findCategory(space, row.category)), replies: { items, total: row.reply_count, page, pageSize: 20 }, acceptedAnswer: accepted ? reply(accepted) : null };
+    });
+  }
+  change(scope: DiscussionScope, actor: DiscussionActor, input: DiscussionCommand): DiscussionWriteResult {
+    this.db.exec('BEGIN IMMEDIATE'); let commitAttempted = false;
+    try {
+      const space = key(scope), state = this.space(scope); if (state.revision !== input.revision) throw discussionChanged();
+      if (input.action === 'settings' || input.action === 'category' || input.action === 'archive' || input.action === 'restore') { if (!actor.admin) throw denied(); }
+      if (input.action !== 'settings') this.requireEnabled(state);
+      this.db.prepare('INSERT OR IGNORE INTO discussion_spaces VALUES(?,?,?,?,0)').run(space, scope.repoId, scope.createdAt, 0);
+      const result: DiscussionWriteResult = { revision: input.revision + 1 }, now = new Date().toISOString();
+      if (input.action === 'settings') { this.db.prepare('UPDATE discussion_spaces SET enabled=? WHERE id=?').run(Number(input.enabled), space); result.enabled = input.enabled; }
+      else if (input.action === 'category') {
+        if (Number(this.db.prepare('SELECT count(*) n FROM discussion_categories WHERE space=?').get(space)!.n) >= 20) throw limit();
+        if (this.db.prepare('SELECT id FROM discussion_categories WHERE space=? AND name_key=?').get(space, input.name.toLowerCase())) throw discussionChanged();
+        result.categoryId = randomUUID(); this.db.prepare('INSERT INTO discussion_categories VALUES(?,?,?,?,?,0)').run(result.categoryId, space, input.name, input.name.toLowerCase(), input.kind);
+      } else if (input.action === 'archive' || input.action === 'restore') {
+        this.findCategory(space, input.categoryId); this.db.prepare('UPDATE discussion_categories SET archived=? WHERE space=? AND id=?').run(Number(input.action === 'archive'), space, input.categoryId); result.categoryId = input.categoryId;
+      } else if (input.action === 'topic') {
+        const c = this.findCategory(space, input.categoryId); this.active(c); if (c.kind === 'announcement' && !actor.write && !actor.admin) throw denied();
+        if (Number(this.db.prepare('SELECT count(*) n FROM discussion_topics WHERE space=?').get(space)!.n) >= 1000) throw limit();
+        result.topicId = randomUUID(); this.db.prepare('INSERT INTO discussion_topics VALUES(?,?,?,?,?,?,?,?)').run(result.topicId, space, input.categoryId, input.title, input.body, actor.id, actor.login, now);
+      } else {
+        const t = this.findTopic(space, input.topicId), c = this.findCategory(space, t.category); this.active(c); result.topicId = input.topicId;
+        if (input.action === 'reply') {
+          if (t.reply_count >= 100) throw limit();
+          if (input.parentId !== null) { const p = this.db.prepare('SELECT parent FROM discussion_replies WHERE topic=? AND id=?').get(input.topicId, input.parentId); if (!p) throw missing(); if (p.parent !== null) throw discussionInvalid(); }
+          result.replyId = randomUUID(); this.db.prepare('INSERT INTO discussion_replies VALUES(?,?,?,?,?,?,?,?)').run(result.replyId, space, input.topicId, input.parentId, input.body, actor.id, actor.login, now);
+        } else {
+          if (c.kind !== 'question') throw discussionInvalid(); if (!actor.admin && t.author !== actor.id) throw denied();
+          if (input.replyId === null) this.db.prepare('DELETE FROM discussion_answers WHERE topic=?').run(input.topicId);
+          else { const r = this.db.prepare('SELECT parent FROM discussion_replies WHERE topic=? AND id=?').get(input.topicId, input.replyId); if (!r) throw missing(); if (r.parent !== null) throw discussionInvalid(); this.db.prepare('INSERT INTO discussion_answers VALUES(?,?) ON CONFLICT(topic) DO UPDATE SET reply=excluded.reply').run(input.topicId, input.replyId); }
+        }
+      }
+      if (!this.db.prepare('UPDATE discussion_spaces SET revision=revision+1 WHERE id=? AND revision=?').run(space, input.revision).changes) throw discussionChanged();
+      commitAttempted = true; this.db.exec('COMMIT'); return result;
+    } catch (error) { try { this.db.exec('ROLLBACK'); } catch { /* COMMIT may already have completed. */ } if (commitAttempted) throw discussionUncertain(); throw error; }
+  }
+}

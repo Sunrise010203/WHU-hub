@@ -1,0 +1,80 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { Repository } from '../shared/contracts';
+import type { DemoAdapter } from './demo';
+import { missing, PortalError, type Identity } from './domain';
+import { GiteaAdapter } from './gitea';
+import { metadataFlag, metadataId, type MetadataAccess, type MetadataAudit } from './issue-metadata';
+import { requireManagementGrant } from './management-auth';
+import { IndependentDiscussions, discussionChanged, discussionCommand, discussionId, discussionInvalid, discussionObject, discussionPage, discussionUncertain, type DiscussionCommand } from './independent-discussions';
+
+function actorKey(identity: Identity) {
+  requireManagementGrant(identity, 'write:user');
+  if (!identity.accessToken || !Number.isSafeInteger(identity.user.id) || identity.user.id <= 0 || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(identity.user.login)) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份无效，请重新登录。');
+  return createHash('sha256').update(JSON.stringify([identity.user.id, identity.user.login, identity.accessToken, [...identity.oauthScopes!].sort()])).digest('hex');
+}
+function scope(repo: Repository, id: number) {
+  if (repo.id !== id || repo.permissions.read !== true) throw missing();
+  if (!Number.isSafeInteger(repo.ownerId) || repo.ownerId! <= 0 || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(repo.owner) || typeof repo.name !== 'string' || !repo.name || Buffer.from(repo.name).toString('utf8') !== repo.name || Buffer.byteLength(repo.name) > 255 || /[\\/\x00-\x1f\x7f?#]/.test(repo.name) || !['private', 'campus'].includes(repo.visibility) || typeof repo.archived !== 'boolean') throw new PortalError(502, 'INVALID_DISCUSSIONS_REPOSITORY', '代码服务未返回完整仓库绑定。');
+  const raw = repo.createdAt, match = typeof raw === 'string' ? raw.match(/^((?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/) : null;
+  const local = match ? match[1] + '.' + (match[2] ?? '').padEnd(3, '0') + 'Z' : '';
+  if (!match || !Number.isFinite(Date.parse(local)) || new Date(local).toISOString() !== local || !Number.isFinite(Date.parse(raw!)) || !/^(?!0000)\d{4}-/.test(new Date(raw!).toISOString())) throw new PortalError(502, 'INVALID_DISCUSSIONS_REPOSITORY', '代码服务未返回有效仓库创建时间。');
+  return { repoId: id, createdAt: new Date(raw!).toISOString() };
+}
+function repoKey(repo: Repository) { return JSON.stringify([repo.id, repo.ownerId, repo.owner, repo.name, repo.visibility, repo.createdAt, repo.archived, repo.permissions]); }
+function resolved(file: string): string {
+  const absolute = path.resolve(file); let parent = absolute;
+  while (!existsSync(parent)) { const next = path.dirname(parent); if (next === parent) throw Error('Cannot resolve Discussions database path'); parent = next; }
+  return path.resolve(realpathSync(parent), path.relative(parent, absolute));
+}
+export function independentDiscussionRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; staticRoots?: string[]; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
+  const enabled = metadataFlag(options.env, 'WEB_INDEPENDENT_DISCUSSIONS_ENABLED'); let store: IndependentDiscussions | undefined;
+  if (enabled && adapter instanceof GiteaAdapter) {
+    const file = options.env.DISCUSSIONS_DB_PATH || (options.env.NODE_ENV === 'test' ? ':memory:' : '');
+    if (options.env.NODE_ENV !== 'test' && (!file || !path.isAbsolute(file))) throw Error('Independent Discussions require an absolute persistent DISCUSSIONS_DB_PATH');
+    if (file !== ':memory:') {
+      const target = resolved(file);
+      for (const root of ['dist', 'public', ...(options.staticRoots ?? [])]) { const rel = path.relative(resolved(root), target); if (!rel || !rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel)) throw Error('Discussions database must not be inside a static directory'); }
+      for (const [name, value] of Object.entries(options.env)) if (name !== 'DISCUSSIONS_DB_PATH' && name.endsWith('_DB_PATH') && value && value !== ':memory:' && path.relative(resolved(value), target) === '') throw Error('Discussions require a dedicated database path, not another configured database');
+      mkdirSync(path.dirname(file), { recursive: true });
+    }
+    store = new IndependentDiscussions(file, adapter.config.giteaUrl); app.addHook('onClose', async () => store?.close());
+  }
+  const routes: Array<{ method: 'GET' | 'POST'; suffix: string; action?: DiscussionCommand['action']; detail?: boolean }> = [
+    { method: 'GET', suffix: '' }, { method: 'GET', suffix: '/topics/:topicId', detail: true },
+    { method: 'POST', suffix: '/settings', action: 'settings' }, { method: 'POST', suffix: '/categories', action: 'category' },
+    { method: 'POST', suffix: '/categories/:categoryId/archive', action: 'archive' }, { method: 'POST', suffix: '/categories/:categoryId/restore', action: 'restore' },
+    { method: 'POST', suffix: '/topics', action: 'topic' }, { method: 'POST', suffix: '/topics/:topicId/replies', action: 'reply' }, { method: 'POST', suffix: '/topics/:topicId/answer', action: 'answer' },
+  ];
+  for (const route of routes) app.route({ method: route.method, url: '/api/portal/v1/repos/:id/discussions' + route.suffix, bodyLimit: 64 * 1024, handler: async request => {
+    const initialIdentity = await options.current(request);
+    if (!enabled) throw new PortalError(503, 'INDEPENDENT_DISCUSSIONS_DISABLED', '当前环境未开放独立讨论。');
+    if (!(adapter instanceof GiteaAdapter) || !store) throw new PortalError(422, 'UNSUPPORTED_INDEPENDENT_DISCUSSIONS', '演示环境不模拟独立讨论。');
+    const binding = actorKey(initialIdentity);
+    const p = request.params as Record<string, string>, id = metadataId(p.id), write = route.action !== undefined;
+    const page = write ? (discussionObject(request.query, []), 1) : discussionPage(request.query);
+    if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw discussionInvalid();
+    const input = route.action ? discussionCommand(route.action, request.body, p.categoryId ?? p.topicId) : undefined;
+    const topicId = route.detail ? discussionId(p.topicId) : undefined;
+    const initial = await options.access(request, id), currentScope = scope(initial.repo, id), repository = repoKey(initial.repo);
+    if (actorKey(initial.identity) !== binding || initial.identity !== initialIdentity) throw discussionChanged();
+    const check = async () => {
+      const value = await options.access(request, id); scope(value.repo, id);
+      if (actorKey(value.identity) !== binding || value.identity !== initialIdentity || repoKey(value.repo) !== repository) throw discussionChanged();
+      // Repository reads await native I/O. Recheck identity after that window too.
+      if (actorKey(await options.current(request)) !== binding) throw discussionChanged();
+    };
+    if (write && initial.repo.archived) throw new PortalError(409, 'REPO_ARCHIVED', '归档仓库的独立讨论仅可读取。');
+    await check(); let committed = false;
+    try {
+      const result = input ? store.change(currentScope, { id: initial.identity.user.id, login: initial.identity.user.login, write: initial.repo.permissions.write, admin: initial.repo.permissions.admin }, input) : topicId ? store.detail(currentScope, topicId, page) : store.catalog(currentScope, page);
+      committed = write;
+      if (write) options.audit('discussions.' + route.action, id, initial.identity.user.id, JSON.stringify({ ...result, action: route.action, categoryId: p.categoryId ?? ('categoryId' in result ? result.categoryId : undefined), topicId: p.topicId ?? ('topicId' in result ? result.topicId : undefined) }));
+      await check(); if (store.revision(currentScope) !== result.revision) throw discussionChanged();
+      if (Buffer.byteLength(JSON.stringify(result)) > 2 * 1024 * 1024) throw new PortalError(413, 'DISCUSSIONS_LIMIT', '讨论响应超过完整读取上限。');
+      return result;
+    } catch (error) { if (committed) throw discussionUncertain(); throw error; }
+  } });
+}

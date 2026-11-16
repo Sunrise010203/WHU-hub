@@ -16,8 +16,8 @@
 - space绑定原生repo id + 规范化created_at；当前请求额外绑定owner id/name、repo name、visibility、archive、read/write/admin，结束必须相同。转移/更名后新请求仍访问同space；同数字id不同创建时间不可读旧数据。**同URL重装且id/创建时间恰好相同不能自动辨认**；恢复或换实例需C核验绑定并显式管理数据库，不声称原生instance UUID保证。
 - 所有操作精确现有grant/actor id/login/token绑定；开始和结束原生会话/仓库检查。不得依赖Issue/PR单元。当前read可以读/普通发帖/回复；announcement新帖需write；settings/categories需admin；问题作者或admin可采纳/取消任意本问题顶层回复。归档仓库只读；分类archive禁止新帖/回复/采纳，保留旧内容并可restore。
 - 本批只做不可编辑内容的基础闭环，Markdown作为原文不渲染HTML。后续另做作者编辑/历史及置顶/锁定/关闭/可逆隐藏、移动与更完整治理、搜索/订阅/可靠通知/UI；不偷称完整F13。
-- catalog分页20（page1..10000），主题摘要无正文；topic详情同样20条回复每页、稳定创建序+UUID，附完整acceptedAnswer以免采纳指针成为页外悬空展示。每个响应是一个本地同步SQL读取快照，终授权后验证revision没变。多页不是跨请求快照，无截断完整集合假象，返回total/page/pageSize，不标全库complete。
-- 分类最多20、同仓主题1000、每主题回复100；标题200字符/800UTF8 bytes、分类80字符/320bytes；正文32768UTF8 bytes，空/空白正文拒绝，CRLF/tab保留，非法UTF8及控制字符拒绝。HTTP请求64KiB、完整响应1MiB；容量在提交前验证，无部分业务提交。每操作revision必须是安全非负整数且严格匹配，成功+1；双连接旧revision只能一个成功。
+- catalog分页20（page1..10000），主题摘要无正文；topic详情同样20条回复每页、稳定本地插入序，附完整acceptedAnswer以免采纳指针成为页外悬空展示。每个响应是一个本地同步SQL读取快照，终授权后验证revision没变。多页不是跨请求快照，无截断完整集合假象，返回total/page/pageSize，不标全库complete。
+- 分类最多20、同仓主题1000、每主题回复100；标题200字符/800UTF8 bytes、分类80字符/320bytes；正文32768UTF8 bytes，空/空白正文拒绝，CRLF/tab保留，非法UTF8及控制字符拒绝。HTTP请求64KiB、完整响应2MiB；容量在提交前验证，无部分业务提交。每操作revision必须是安全非负整数且严格匹配，成功+1；双连接旧revision只能一个成功。
 - 回复仅顶层或回复顶层（两层）；parent与answer强制同仓同topic，采纳仅question且顶层回复。数据库外键+事务内业务检查，不存token/email或原生副本内容。不伪造幂等创建，成功后丢响应需只读核对再决策。
 - 全局WEB_INDEPENDENT_DISCUSSIONS_ENABLED=false；开关关闭不开库，不回退普通Issue。Demo明确不支持；repo关闭仅返回空catalog/settings状态，已存主题详情不外泄；admin可重新开启。默认安全头/CSRF/Origin/维护门禁沿用app，审计只有IDs/action/revision，不记录正文标题。
 - 本地SQL原子不等于原生CAS；终检后撤权/ABA窗口存在，审计库不是跨库事务、无可靠事件交付/整体deadline/生产容量保证。写提交之后审计或授权/响应冲突统一503 DISCUSSIONS_WRITE_UNCERTAIN，只error。
