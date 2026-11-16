@@ -15,7 +15,7 @@
 3. C对真实库升级必须先停止**全部旧/新门户连接**并做一致离线备份再显式启升级flag；本轮只对fixture如此操作。新版本关闭治理但打开v2时所有讨论业务503，不回退无治理读取。已打开的本版本v1基础连接每次操作及返回前均重查schema版本，升级后fail closed；**旧115e055二进制的已开连接没有这些守卫，不能滚动混跑**。关闭flag不是数据降级；回旧二进制要停机与核验备份，不能声称无损回滚升级后内容。
 4. v2 GET正常catalog/detail剔除隐藏主题和回复；隐藏顶层回复同时压制其全部二层子回复，计数/分页/采纳均按当前可见集合。不向普通作者豁免隐藏内容。admin只有明确`GET /moderation/topics[/:topicId]`才可看隐藏内容/状态；正常入口即使admin也不意外包含隐藏内容。治理关闭v2整体拒绝而非忽略隐藏标记。
 5. 当前作者可编辑自己的topic title/body或reply body，admin不能冒充他人改正文。announcement的topic作者编辑仍需write/admin，普通read可改自己的回复。省略topic字段保留，显式空正文仍拒绝，至少一个字段。只修改目标内容/版本，不改author/createdAt/parent/category/其它绑定；更新为相同内容422且零revision/历史增长。
-6. 每目标contentVersion从1开始（含v1原文），每次实际编辑+1；history保存被替代的版本原字节、替代者ID/login/时刻及本次space revision。当前版本在detail；history只给目标作者或admin，正常入口隐藏不可读取，admin明确moderation history可核对。历史每目标最多50条，不自动裁剪；第51次编辑413整拒。GET分页20/真实total，不把版本号当全库revision。无历史恢复写或自动删除。
+6. 每目标contentVersion从1开始（含v1原文），每次实际编辑+1；history保存被替代的版本原字节、替代者ID/login/时刻及本次space revision。当前版本在detail；history只给目标作者或admin，正常入口隐藏不可读取，admin明确moderation history可核对。历史每目标最多50条、同space历史title/body合计最多32MiB，不自动裁剪；第51次编辑413整拒。GET分页20/真实total，不把版本号当全库revision。无历史恢复写或自动删除。
 7. admin可pin/unpin、lock/unlock、hide/unhide；topic作者或admin可close/reopen。locked/closed禁止所有新增回复、正文编辑、采纳/取消（admin也不能通过旧基础入口绕过），仍可读；明确解锁/重开后才可写。闭帖不是锁帖，两个状态独立。pin只改变正常catalog排序（置顶在前，其余插入序），不改正文/引用。最多5个可见置顶主题，取消隐藏可能造成上限时整拒，隐藏不隐式取消pin。
 8. topic隐藏保留完整树/采纳关系，恢复后按原状态读；reply隐藏若正被采纳，必须在同事务清空采纳，不悬空展示；恢复reply不自动重新采纳。隐藏父reply导致子回复不可写/不可采纳。隐藏的目标只有admin明确治理操作可恢复，不给作者自我解禁通道。归档分类内容只读；admin仍可对归档分类内容做上述治理，但作者close/reopen须分类未归档。repo归档仍禁止全部写，包括治理。
 9. 本批不加分类更名/帖子移动、搜索/订阅/通知、举报队列、UI、历史恢复或完整F13/全B计数。SQL原子仍不与Gitea撤权/跨库审计原子；提交后未知统一503/error-only，不重试/补偿。审计只ID/动作/目标状态/revision，不记正文/历史。

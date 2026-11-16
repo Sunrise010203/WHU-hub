@@ -4,10 +4,13 @@ export interface DiscussionCategory { id: string; name: string; kind: Discussion
 export interface DiscussionAuthor { id: number; login: string }
 export interface IndependentTopicSummary {
   id: string; categoryId: string; title: string; author: DiscussionAuthor; createdAt: string; replyCount: number; answerId: string | null;
+  contentVersion?: number; moderation?: { pinned: boolean; locked: boolean; closed: boolean; hidden: boolean };
 }
 export interface IndependentTopic extends IndependentTopicSummary { body: string }
-export interface IndependentReply { id: string; parentId: string | null; body: string; author: DiscussionAuthor; createdAt: string }
+export interface IndependentReply { id: string; parentId: string | null; body: string; author: DiscussionAuthor; createdAt: string; contentVersion?: number; hidden?: boolean; parentHidden?: boolean }
 export interface DiscussionPage<T> { items: T[]; total: number; page: number; pageSize: 20 }
 export interface IndependentDiscussionCatalog { revision: number; enabled: boolean; categories: DiscussionCategory[]; topics: DiscussionPage<IndependentTopicSummary> }
 export interface IndependentDiscussionDetail { revision: number; topic: IndependentTopic; category: DiscussionCategory; replies: DiscussionPage<IndependentReply>; acceptedAnswer: IndependentReply | null }
 export interface DiscussionWriteResult { revision: number; categoryId?: string; topicId?: string; replyId?: string; enabled?: boolean }
+export interface DiscussionPastVersion { version: number; title: string | null; body: string; replacedAt: string; replacedBy: DiscussionAuthor; supersededAtRevision: number }
+export interface DiscussionHistory { revision: number; topicId: string; replyId: string | null; currentVersion: number; versions: DiscussionPage<DiscussionPastVersion> }
