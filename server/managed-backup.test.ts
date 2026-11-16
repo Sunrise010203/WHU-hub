@@ -12,7 +12,7 @@ async function fixture(t: { after: (fn: () => Promise<void>) => void }) {
   t.after(async () => { assert.ok(resolve(root).startsWith(resolve(tmpdir()) + '\\') || resolve(root).startsWith(resolve(tmpdir()) + '/')); assert.ok(root.includes('whu-c-managed-')); await rm(root, { recursive: true, force: true }); });
   const sources = { portal: join(root, 'portal'), gitea: join(root, 'gitea'), config: join(root, 'config'), keys: join(root, 'keys') };
   for (const dir of Object.values(sources)) await mkdir(dir);
-  const names = ['security.sqlite', 'campus.sqlite', 'lifecycle.sqlite', 'organization.sqlite', 'agent.sqlite'];
+  const names = ['security.sqlite', 'campus.sqlite', 'lifecycle.sqlite', 'organization.sqlite', 'agent.sqlite', 'discussions.sqlite'];
   for (const [i, file] of names.entries()) {
     const db = new DatabaseSync(join(sources.portal, file));
     db.exec('PRAGMA journal_mode=WAL; CREATE TABLE proof(id INTEGER PRIMARY KEY, body TEXT)');
@@ -26,11 +26,11 @@ async function fixture(t: { after: (fn: () => Promise<void>) => void }) {
   return { root, plan, names };
 }
 
-test('managed backup includes all five configured stores and independent keys; restored SQLite is queryable', async t => {
+test('managed backup includes all six configured stores and independent keys; restored SQLite is queryable', async t => {
   const { root, plan, names } = await fixture(t);
   await assert.rejects(createManagedBackup(plan, join(root, 'not-stopped'), false));
   const result = await createManagedBackup(plan, join(root, 'backup'), true);
-  assert.equal(result.databases.length, 5);
+  assert.equal(result.databases.length, 6);
   const restored = await restoreManagedBackup(join(root, 'backup'), join(root, 'restore'));
   assert.equal(restored.sqliteQuickCheck, 'PASS');
   assert.equal(await readFile(join(root, 'restore/keys/independent-key.txt'), 'utf8'), 'unit-only-key');

@@ -69,7 +69,7 @@ export function validateFeaturePolicy(env: NodeJS.ProcessEnv) {
 
 export const DATABASE_KEYS = [
   'SECURITY_DB_PATH', 'CAMPUS_DB_PATH', 'REPOSITORY_LIFECYCLE_DB_PATH',
-  'ORGANIZATION_DB_PATH', 'AGENT_DB_PATH',
+  'ORGANIZATION_DB_PATH', 'AGENT_DB_PATH', 'DISCUSSIONS_DB_PATH',
 ] as const;
 export type DatabaseKey = typeof DATABASE_KEYS[number];
 
@@ -86,6 +86,7 @@ export function databaseInventory(env: NodeJS.ProcessEnv) {
   if (env.WEB_REPOSITORY_LIFECYCLE_ENABLED === 'true') required.add('REPOSITORY_LIFECYCLE_DB_PATH');
   if (env.WEB_ORGANIZATION_WRITE_ENABLED === 'true') required.add('ORGANIZATION_DB_PATH');
   if (env.AGENT_ENABLED === 'true') required.add('AGENT_DB_PATH');
+  if (env.WEB_INDEPENDENT_DISCUSSIONS_ENABLED === 'true') required.add('DISCUSSIONS_DB_PATH');
   const entries = DATABASE_KEYS.filter(key => required.has(key) || !!env[key]).map(key => {
     const file = persistentFile(env[key]);
     if (!file) throw Error('Missing or non-persistent database');
