@@ -1,0 +1,58 @@
+PASS Discussions notifications OAuth: actual schema3 HTTP business history tags accepted tree before full portal stop backup and explicit schema4 migration preserve every old row
+PASS Discussions notifications OAuth: current read member explicit own subscription no backfill no auto watcher and original author title body history tree and tags unchanged
+PASS Discussions notifications OAuth: 21 actual HTTP reply events create durable own metadata only inbox with true pagination and reversible read state while other actor admin cannot mark it
+PASS Discussions notifications OAuth: actual hidden reply parent and topic remove both events and unread counts even after real admin promotion without revealing private moderation history
+PASS Discussions notifications OAuth: unsubscribe preserves prior inbox resubscribe never backfills self activity excludes itself and visible locked closed category preferences do not unlock content
+PASS Discussions notifications OAuth: actual HTTP event arriving during final native read yields conflict and discards already loaded inbox metadata and counts
+PASS Discussions notifications OAuth: real native pre and postcommit subscription revoke postcommit reply and read-state revoke final inbox revoke all preserve committed truth without retries
+PASS Discussions notifications OAuth: cleanup actual read member selected read and unread rows changes one revision preserves other inbox content history subscriptions and strict invalid selections
+PASS Discussions notifications OAuth: cleanup real admin cannot delete hidden topic reply parent tree or mixed visible and hidden selection
+PASS Discussions notifications OAuth: cleanup real precommit revoke leaves rows and real postcommit revoke reports unknown with own reauthorized verification not admin impersonation
+PASS Discussions notifications OAuth: cleanup concurrent actual HTTP event before SQL causes conflict with no selected deletion and refreshed revision is explicit
+PASS Discussions notifications OAuth: offline schema4 backup new-path restore flag-off API rejection still atomically records old business events and reenable preserves exact inbox history and tags
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   [Object: null prototype] {
+-   {
+      created: '2026-11-16T10:07:40.000Z',
+      enabled: 1,
+      id: '[1,"2026-11-16T10:07:40.000Z"]',
+      repo: 1,
+      revision: 66
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-notifications-portal.ts:151:129)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-notifications-portal.ts:45:84)
+    at async verifyDiscussionsNotificationsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-notifications-portal.ts:143:7)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:246:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    [Object: null prototype] {
+      id: '[1,"2026-11-16T10:07:40.000Z"]',
+      repo: 1,
+      created: '2026-11-16T10:07:40.000Z',
+      revision: 66,
+      enabled: 1
+    }
+  ],
+  expected: [
+    {
+      id: '[1,"2026-11-16T10:07:40.000Z"]',
+      repo: 1,
+      created: '2026-11-16T10:07:40.000Z',
+      revision: 66,
+      enabled: 1
+    }
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

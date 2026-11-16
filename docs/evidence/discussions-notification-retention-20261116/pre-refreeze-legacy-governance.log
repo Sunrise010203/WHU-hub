@@ -1,0 +1,28 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
++ ]
+- []
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-governance-portal.ts:110:390)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-governance-portal.ts:36:84)
+    at async verifyDiscussionsGovernancePortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-governance-portal.ts:106:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:260:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

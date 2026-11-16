@@ -1,0 +1,40 @@
+✔ protected retention exports selected metadata and creates candidate without changing source or other copies (124.6537ms)
+✔ managed database inventory requires and retains the dedicated discussion file even when its API flags are off (0.396ms)
+✔ cutoff is strict and read policy preserves unread while explicit all includes hidden recipients with disabled space (134.716ms)
+✔ retention rejects invalid policy origin before creating output (21.5368ms)
+✔ retention rejects invalid policy repoId before creating output (20.1816ms)
+✔ retention rejects invalid policy createdAt before creating output (22.3109ms)
+✔ retention rejects invalid policy before before creating output (21.3549ms)
+✔ retention rejects invalid policy state before creating output (19.8098ms)
+✔ retention rejects invalid policy extra before creating output (20.5798ms)
+✔ stopped attestation exact incarnation and source origin are mandatory; no new folder for rejected plans (62.7984ms)
+✔ zero selection is export preview only and existing artifact or candidate is never overwritten (123.2631ms)
+✔ retention rejects altered plan.json and wrong confirmation before any candidate (60.6282ms)
+✔ retention rejects altered notifications.json and wrong confirmation before any candidate (62.9008ms)
+✔ retention rejects altered before.sqlite and wrong confirmation before any candidate (58.5468ms)
+✔ candidate verification binds original source path and any source-table change including unrelated space prevents adoption (118.0446ms)
+✔ candidate tamper with recomputed receipt hashes cannot broaden the confirmed deletion or change body (99.9238ms)
+✔ invalid foreign-table database fails closed without export (33.2707ms)
+✔ invalid trigger database fails closed without export (34.1776ms)
+✔ invalid schema database fails closed without export (36.3352ms)
+✔ invalid origin database fails closed without export (35.7812ms)
+✔ invalid foreign-key database fails closed without export (34.0539ms)
+✔ protected paths reject relative static hardlinked and junction ancestors without touching source (41.3648ms)
+✔ retention DELETE failure never changes original and incomplete candidate cannot verify (181.7309ms)
+✔ retention revision failure never changes original and incomplete candidate cannot verify (80.7239ms)
+✔ retention commit-ack failure never changes original and incomplete candidate cannot verify (82.8913ms)
+✔ full100000 offline retained rows recover capacity and adopted candidate keeps subscriptions and permits new delivery (5764.9303ms)
+✔ managed backup restores real schema4 retained candidate with flags off and explicit new-path adoption (240.9184ms)
+✔ real CLI subprocess requires explicit policy and stopped flags, prints counts not private metadata, and verifies candidate (718.7999ms)
+✔ retention never removes other-space notifications or advances another-space revision (84.3626ms)
+✔ revision overflow boundary is rejected before any snapshot directory (34.6931ms)
+✔ receipt file output conflict after real commit leaves source and intervening file intact and candidate unadoptable (102.0209ms)
+✔ SQLite consistent snapshot excludes uncommitted WAL changes; stopped flag is expressly not process detection (104.746ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8842.8124

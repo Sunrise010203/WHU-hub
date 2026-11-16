@@ -1,0 +1,67 @@
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting native-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824062942\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting oauth-final
+PASS Discussions notifications OAuth: CSRF Origin strict request HEAD logout original native Issue PR refs all preserved ID-only audit and no page errors or native product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824077745\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting legacy-cleanup
+PASS Discussions notifications OAuth: CSRF Origin strict request HEAD logout original native Issue PR refs all preserved ID-only audit and no page errors or native product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824135423\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting legacy-notifications
+PASS Discussions notifications OAuth: CSRF Origin strict request HEAD logout original native Issue PR refs all preserved ID-only audit and no page errors or native product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824179953\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting legacy-tags
+PASS Discussions tags OAuth: CSRF Origin strict IDs logout private HEAD and full original native Issue PR refs and SQLite relationships remain intact
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824223805\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting legacy-restore
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824269438\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting legacy-search
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824299570\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting legacy-organization
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794824329324\report.json
+source-manifest.json: 801 unchanged
+history.json: 4012 unchanged
+Starting legacy-governance
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
++ ]
+- []
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-governance-portal.ts:110:390)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-governance-portal.ts:36:84)
+    at async verifyDiscussionsGovernancePortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-governance-portal.ts:106:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:260:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

@@ -1,5 +1,7 @@
 # 独立 Discussions：本人显式通知清理
 
+> 2026-11-16后续：[受保护离线保留/导出/恢复候选](backend-discussions-notification-retention.md)及DISCUSSIONS_DB_PATH的managed-backup覆盖已新增代码，包含隐藏/失权记录的本地运维流程，但不开放在线admin收件箱或自动替换源库。下文“运维导出/恢复/备份整合尚缺”是本页原始验收时点；当前边界以新契约和[回执](evidence/2026-11-16-discussions-notification-retention.md)为准，真实停写采用/ACL/生产和非作者签收仍未完成。
+
 F13 的限定后端扩展，建立在[持久站内通知](backend-discussions-notifications.md)之上。只删除明确选定的本人通知副本，不删除讨论内容、订阅、历史或其他收件人的副本。不新增依赖、scope、数据库表、迁移、开关或 UI；学校统一登录仍排除。
 
 ## API 与确认

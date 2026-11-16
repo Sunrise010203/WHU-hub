@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 Discussions 受保护离线保留/导出/恢复候选（待非作者签收）
+
+- **A：** [契约](backend-discussions-notification-retention.md)是受保护本地运维命令，不是新用户API/管理员收件箱；本人在线清理边界不变。保留策略可能显式删除未读、隐藏/失权记录；原文/历史/订阅保持。采用候选后revision变化须重新加载，旧事件不回填。无新UI、全站/邮件通知或非作者签收结论。
+- **C：** `ops:discussions:retention plan/apply/verify`：完整私密before快照、选中ID-only导出、完整SHA确认、独立after.sqlite与receipt；verify核对原路径全表代际和精确推导结果，不自动覆盖/改名/切配置。stopped是声明不是检测，须保持全部讨论库写者停机至明确采用或放弃，核验受保护ACL/非静态/非Git目录、磁盘/负载与回退点。配置的DISCUSSIONS_DB_PATH即使flag关闭也进入managed-backup，基础启用则要求持久路径；schema4真实备份恢复单测已过，但不等于整站原生灾备或其它新域库全覆盖。生产feature批准清单未扩张，原预检仍fail closed；实际采用/生产签收PENDING。完整快照有私密正文，禁止随Git/公共渠道归档；恢复旧快照会恢复旧事件。
+- **证据：** [回执](evidence/2026-11-16-discussions-notification-retention.md)，32新/959相关/2962全服务、类型构建/工作台4与十三链通过；新真实OAuth16组，8次真实撤权、28条隐藏/撤权收件通知的离线候选与新路径继续投递、1704次产品原生全GET/69条ID-only HTTP审计（离线另有receipt）。100000容量、SQL/ACK/receipt/WAL/伪造receipt/链接路径/真实CLI和schema4 managed恢复由service fixture验证。801冻结源码/4012旧证据原字节保全，91→92一个限定子项；不push/main/部署/生产启用/真实库操作，不等于完整F13/B。
+
 ## 2026-11-16 Discussions 本人显式通知清理（待非作者签收）
 
 - **A：** [契约](backend-discussions-notification-cleanup.md)新增POST `notifications/delete`，仅 `{revision,notificationIds}`，1–100个明确不同UUID。本人read可选已读/未读，全部当前可见才删除；任一隐藏树/他人/别仓/不存在整批404，admin不能代删。不自动淘汰，删除副本不可撤销，不删正文/history/订阅/其他收件人副本。需要用户明确选择确认、成功后刷新分页/计数；409重新读，503未知先由本人重新获权核对，不自动重试/补偿。无新UI或非作者签收结论。
