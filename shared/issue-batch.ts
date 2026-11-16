@@ -9,3 +9,11 @@ export interface IssueBatchPreview {
   revision: string; complete: true; nonAtomic: true;
 }
 export interface IssueBatchResult { results: { number: number; status: 'changed' | 'unchanged' }[]; snapshot: IssueBatchPreview }
+
+export type IssueBatchPlanChange = IssueBatchChange | { kind: 'content'; title?: string; body?: string };
+export interface IssueBatchPlanEdit { number: number; changes: IssueBatchPlanChange[] }
+export interface IssueBatchPlanPreview {
+  items: (IssueBatchItem & { body?: string; changes: { change: IssueBatchPlanChange; target: { id: number; display: string } | null; willChange: boolean }[] })[];
+  revision: string; complete: true; nonAtomic: true;
+}
+export interface IssueBatchPlanResult { results: { number: number; index: number; status: 'changed' | 'unchanged' }[]; snapshot: IssueBatchPlanPreview }

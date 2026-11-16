@@ -15,6 +15,16 @@ export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter 
   access(request: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit;
 }) {
   const batchEnabled = metadataFlag(options.env, 'WEB_ISSUE_BATCH_ENABLED');
+  const batchPlanEnabled = metadataFlag(options.env, 'WEB_ISSUE_BATCH_PLAN_ENABLED');
+  if (batchPlanEnabled && !batchEnabled) throw new Error('WEB_ISSUE_BATCH_PLAN_ENABLED requires WEB_ISSUE_BATCH_ENABLED');
+  for (const action of ['preview', 'apply'] as const) app.post('/api/portal/v1/repos/:id/issues/batch-plan/' + action, { bodyLimit: 128 * 1024 }, async request => {
+    await options.requireUser(request);
+    if (!batchPlanEnabled) throw new PortalError(503, 'ISSUE_BATCH_PLAN_DISABLED', '当前环境未开放Issue多变更批量计划。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_BATCH', '演示环境不模拟真实批量编辑。');
+    metadataInput(request.query, []);
+    const c = await MetadataContext.open(adapter, metadataId((request.params as Record<string, string>).id), id => options.access(request, id), options.audit, true);
+    const batch = new IssueBatch(c); return action === 'preview' ? batch.previewPlan(request.body) : batch.applyPlan(request.body);
+  });
   for (const action of ['preview', 'apply'] as const) app.post('/api/portal/v1/repos/:id/issues/batch/' + action, { bodyLimit: 16 * 1024 }, async request => {
     await options.requireUser(request);
     if (!batchEnabled) throw new PortalError(503, 'ISSUE_BATCH_DISABLED', '当前环境未开放Issue批量编辑。');

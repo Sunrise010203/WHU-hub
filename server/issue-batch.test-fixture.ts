@@ -27,7 +27,7 @@ export async function issueBatchFixture(t: { after(fn: () => Promise<void>): voi
     if (suffix === '/labels') { if (!row.labels.some((l: any) => l.id === 8)) row.labels.push(state.label); status = 200; output = row.labels; }
     else if (suffix === '/labels/8') { row.labels = row.labels.filter((l: any) => l.id !== 8); status = 204; }
     else if (suffix === '/assignees') { if (m === 'POST') { if (!row.assignees.some((u: any) => u.id === 2)) row.assignees.push(batchUser()); } else { row.assignees = row.assignees.filter((u: any) => u.id !== 2); status = 200; } output = row; }
-    else { if (body.state) row.state = body.state; if (Object.hasOwn(body, 'milestone')) row.milestone = body.milestone === 0 ? null : state.milestone; output = row; }
+    else { if (Object.hasOwn(body, 'title')) row.title = body.title; if (Object.hasOwn(body, 'body')) row.body = body.body; if (body.state) row.state = body.state; if (Object.hasOwn(body, 'milestone')) row.milestone = body.milestone === 0 ? null : state.milestone; output = row; }
     row.updated_at = new Date(Date.UTC(2026, 10, 14, 0, 0, ++state.edits)).toISOString(); const result = output === undefined ? undefined : structuredClone(output); await state.after?.();
     return status === 204 ? new Response(null, { status }) : Response.json(result, { status });
   };
