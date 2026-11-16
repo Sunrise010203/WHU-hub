@@ -196,7 +196,7 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 - 撤权不等于删除个人私有Fork或收回旧内容；全部传输/同步渠道与私有副本保留仍须C独立评审。无组织/多层Fork、强制同步、删除或自动合并。
 - 相同actor/双仓库/双分支的PR创建在当前门户adapter/进程内防重入，并发直接409，不排队/重试。这不是跨实例或外部写入的全局锁；多实例去重必须另行评审。
 
-详见 [Fork契约](backend-forks-contract.md)、[B第六批交付](backend-forks.md) 及 [本批证据](evidence/backend-forks-20261105.json)。
+详见 [Fork契约](backend-forks-contract.md)、[B第六批交付](backend-forks.md) 及 [本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-forks-20261105.json)。
 
 ## B 增量：跨 Fork 固定版本 Diff（独立读取，默认关闭）
 

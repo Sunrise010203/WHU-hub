@@ -12,7 +12,7 @@
 2. 100000满额service fixture：包含没有当前身份会话的recipient4，完整候选清理后显式新路径启动，既有订阅继续给两收件人投递。严格cutoff/read/all、跨仓保全、错源路径、原库其它表/别仓变化、篡改候选并重算receipt摘要、零选择、重放、未知schema/FK/trigger、链接与硬链接、SQL/ACK/receipt失败全部验证。失败候选不得采用，不擅删现场；源库保持原状。
 3. 真实CLI子进程的plan/apply/verify、参数失败与退出码；实际schema4数据通过managed-backup/restore到新路径后正文、订阅及清理状态保持。DISCUSSIONS_DB_PATH进入公共数据库清单：配置就覆盖，flag关闭也保留；基础启用则要求持久库，沿用路径/sidecar碰撞与SHA/quick_check。**没有批准此前未审查的生产flags；不是完整原生Gitea灾备验收。**
 4. 新真实OAuth16组，原四scope、没有SQL业务种子：实际HTTP业务先隐藏主题、实际原生撤销收件人权限，关闭全部portal/context，再对28条实际通知导出/候选/verify；源库SHA不变、正文历史等旧行保全。显式候选新路径启动、重新授权本人读取、恢复可见性后继续双向真实投递；再停机备份新路径恢复，flag关闭期间旧业务仍投递，重开无旧事件复活。最终通知3条/回复31条、订阅2条；8次真实撤权、1704次产品原生API全GET、69条ID-only HTTP审计，页面错误为空、原生Issue/PR/refs保全。
-5. 离线操作有独立[plan](discussions-notification-retention-20261116/retention-plan.json) / [选中元数据](discussions-notification-retention-20261116/retention-notifications.json) / [receipt](discussions-notification-retention-20261116/retention-receipt.json)，均仅来自隔离fixture；不冒称原生/HTTP审计。进程/端口与无强停旧服务见[清理回执](discussions-notification-retention-20261116/cleanup.json)。
+5. 离线操作有独立[plan](discussions-notification-retention-20261116/retention-plan.json) / [选中元数据（已归档，见索引）](large-artifacts-20261116.csv) / [receipt](discussions-notification-retention-20261116/retention-receipt.json)，均仅来自隔离fixture；不冒称原生/HTTP审计。进程/端口与无强停旧服务见[清理回执](discussions-notification-retention-20261116/cleanup.json)。
 
 ## 原始失败与安全边界
 

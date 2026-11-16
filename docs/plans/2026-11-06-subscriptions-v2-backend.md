@@ -39,4 +39,4 @@
 - 最终冻结源码夹具`.runtime/phase2-isolated-1793962540044`完整26组通过，其中新原生4组、新OAuth6组覆盖6接口，后两者是26组内部计数，不能额外累加。
 - 服务277/277（原244＋新33）、辅助28/28、构建/类型检查通过。10份受测源码匹配，19份旧证据/186张历史截图保持不变。
 - 第一次新原生门禁误以为空与撤权404正文不同；实际同为not found，修正探测并从新实例验证独立当前授权，未绕过权限。首轮完整联调26组也通过，但随后补上GET未解析正文拒绝和真实OAuth负向用例，因此保留首轮并重跑最终冻结源码全量，不使用旧结果替代。
-- 独立43项浏览器套件NOT_RUN，避免覆盖旧固定输出；完整harness已有OAuth/UI流程。模型/OSV/验证器仍为mock，无真实Runner/项目执行。默认开关false，无部署。详见[证据](../evidence/backend-subscriptions-v2-20261106.json)。
+- 独立43项浏览器套件NOT_RUN，避免覆盖旧固定输出；完整harness已有OAuth/UI流程。模型/OSV/验证器仍为mock，无真实Runner/项目执行。默认开关false，无部署。详见[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-v2-20261106.json)。

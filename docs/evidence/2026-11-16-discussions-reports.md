@@ -9,14 +9,14 @@
 | 检查 | 原始结果 |
 |---|---|
 | 新专项 | [unit-frozen.log](discussions-reports-20261116/unit-frozen.log)：66通过 |
-| 相关回归 | [related-final.log](discussions-reports-20261116/related-final.log)：565通过，含全Discussions、retention/managed备份、app和runtime |
-| 全服务 | [full-services.log](discussions-reports-20261116/full-services.log)：3092通过 |
-| 类型/构建 | [types-final.log](discussions-reports-20261116/types-final.log)、[build-final.log](discussions-reports-20261116/build-final.log)：通过，保留原警告 |
+| 相关回归 | [related-final.log（已归档，见索引）](large-artifacts-20261116.csv)：565通过，含全Discussions、retention/managed备份、app和runtime |
+| 全服务 | [full-services.log（已归档，见索引）](large-artifacts-20261116.csv)：3092通过 |
+| 类型/构建 | [types-final.log](discussions-reports-20261116/types-final.log)、[build-final.log（已归档，见索引）](large-artifacts-20261116.csv)：通过，保留原警告 |
 | 旧工作台 | [workbench.log](discussions-reports-20261116/workbench.log)：4通过，不是新举报UI验收 |
-| 新真实OAuth | [reports-final](discussions-reports-20261116/reports-final-discussions-reports-portal.json)：11组，三角色均精确原四scope，无mock响应/预填业务行 |
-| 旧通知保留/通知 | [retention-final](discussions-reports-20261116/retention-final-discussions-notification-retention-portal.json)、[notifications-final](discussions-reports-20261116/notifications-final-discussions-notifications-portal.json) |
-| 旧标签/恢复/搜索 | [tags-final](discussions-reports-20261116/tags-final-discussions-tags-portal.json)、[history-final](discussions-reports-20261116/history-final-discussions-history-restore-portal.json)、[search-final](discussions-reports-20261116/search-final-discussions-search-portal.json) |
-| 旧组织/治理/基础 | [organization-final](discussions-reports-20261116/organization-final-discussions-organization-portal.json)、[governance-final](discussions-reports-20261116/governance-final-discussions-governance-portal.json)、[base-final](discussions-reports-20261116/base-final-independent-discussions-portal.json) |
+| 新真实OAuth | [reports-final（已归档，见索引）](large-artifacts-20261116.csv)：11组，三角色均精确原四scope，无mock响应/预填业务行 |
+| 旧通知保留/通知 | [retention-final（已归档，见索引）](large-artifacts-20261116.csv)、[notifications-final（已归档，见索引）](large-artifacts-20261116.csv) |
+| 旧标签/恢复/搜索 | [tags-final（已归档，见索引）](large-artifacts-20261116.csv)、[history-final（已归档，见索引）](large-artifacts-20261116.csv)、[search-final（已归档，见索引）](large-artifacts-20261116.csv) |
+| 旧组织/治理/基础 | [organization-final（已归档，见索引）](large-artifacts-20261116.csv)、[governance-final（已归档，见索引）](large-artifacts-20261116.csv)、[base-final（已归档，见索引）](large-artifacts-20261116.csv) |
 
 九条最终真实链串行，逐链重新检查冻结字节；见[regression.log](discussions-reports-20261116/regression.log)、[runs](discussions-reports-20261116/runs.json)与[summary](discussions-reports-20261116/summary.json)。开发成功结果不代替最终冻结验收。
 
@@ -44,15 +44,15 @@
 
 ## 开发失败保全
 
-- [store-red](discussions-reports-20261116/store-red.log)、[http-red](discussions-reports-20261116/http-red.log)：旧代码缺少举报能力，后续green和扩展测试日志全部保留。
-- [OAuth首轮失败](discussions-reports-20261116/oauth-development-1.log)、[部分报告](discussions-reports-20261116/oauth-development-1-discussions-reports-portal.json)：安全/并发/实际撤权已过，但harness错误期待显式隐藏/恢复后采纳自动复原。既有治理正确清除采纳；fixture补明确重新采纳，再验证举报单独不改业务。未放宽产品规则。
-- [第二轮失败](discussions-reports-20261116/oauth-development-2.log)、[部分报告](discussions-reports-20261116/oauth-development-2-discussions-reports-portal.json)：举报单独保全检查已过，retention fixture使用未来cutoff被原policy正确拒绝。改为当前时间，不放宽policy。
+- [store-red（已归档，见索引）](large-artifacts-20261116.csv)、[http-red](discussions-reports-20261116/http-red.log)：旧代码缺少举报能力，后续green和扩展测试日志全部保留。
+- [OAuth首轮失败](discussions-reports-20261116/oauth-development-1.log)、[部分报告（已归档，见索引）](large-artifacts-20261116.csv)：安全/并发/实际撤权已过，但harness错误期待显式隐藏/恢复后采纳自动复原。既有治理正确清除采纳；fixture补明确重新采纳，再验证举报单独不改业务。未放宽产品规则。
+- [第二轮失败](discussions-reports-20261116/oauth-development-2.log)、[部分报告（已归档，见索引）](large-artifacts-20261116.csv)：举报单独保全检查已过，retention fixture使用未来cutoff被原policy正确拒绝。改为当前时间，不放宽policy。
 - [第三轮开发通过](discussions-reports-20261116/oauth-development-3.log)，再提交冻结，重新运行全部最终链。失败不自动重试业务、不写补偿；每轮新建隔离原生实例，原始失败日志不覆盖。
 - [首次索引检查](discussions-reports-20261116/index-initial.log)捕获普通git add遗漏了被ignore的原始日志；只对本批允许的证据目录显式加入后，重新核对全部摘要和索引原字节通过，没有用缺日志的索引交付。
 
 ## 保全、清理与剩余边界
 
-[源码清单](discussions-reports-20261116/source-manifest.json)824文件与[旧证据清单](discussions-reports-20261116/history.json)4367文件逐字不变，旧浏览器报告跑后恢复，新报告另存。12独立隔离原生启动全部结束，未停止他人服务；见[cleanup](discussions-reports-20261116/cleanup.json)。
+[源码清单（已归档，见索引）](large-artifacts-20261116.csv)824文件与[旧证据清单（已归档，见索引）](large-artifacts-20261116.csv)4367文件逐字不变，旧浏览器报告跑后恢复，新报告另存。12独立隔离原生启动全部结束，未停止他人服务；见[cleanup](discussions-reports-20261116/cleanup.json)。
 
 [integrity](discussions-reports-20261116/integrity.json)、[SHA256SUMS](discussions-reports-20261116/SHA256SUMS)、Git `-text`及索引原字节核对保护档案。PowerShell日志可能UTF16LE，保留原字节，secret模式扫描先解码；零模式命中不是普遍无秘密证明。只允许JSON/log/本批脚本，不复制数据库、env、ini、session或真实业务资料。
 

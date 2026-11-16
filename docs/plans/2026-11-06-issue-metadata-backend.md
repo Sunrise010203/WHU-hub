@@ -54,4 +54,4 @@ Files: `docs/backend-issue-metadata.md`、`docs/contracts/issue-metadata.example
 - 最终冻结源码的全新夹具`.runtime/phase2-isolated-1793955039053`完整联调24组通过，保留原22组及1006文件Diff样本；新增原生4组、真实OAuth8组覆盖14接口。后两者是24组内的分组，不额外累加。
 - 原生允许只读作者修改自己Issue的里程碑（201），门户明确要求write并验证403；不把原生权限观察误写为原生拒绝。适配器隐藏的403/404仅记为映射404。
 - 独立43项浏览器套件本批未运行，避免其固定输出覆盖旧证据；完整联调内已有真实OAuth/UI检查。模型、OSV、验证器仍为夹具mock，无真实Runner或项目执行。
-- [证据](../evidence/backend-issue-metadata-20261106.json)记录受测源码指纹、日志与限制；三个开关仍默认false。A/C非作者评审和生产验收PENDING，B全量任务未完成。
+- [证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-issue-metadata-20261106.json)记录受测源码指纹、日志与限制；三个开关仍默认false。A/C非作者评审和生产验收PENDING，B全量任务未完成。

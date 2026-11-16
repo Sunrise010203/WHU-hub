@@ -14,15 +14,15 @@
 
 | 阶段 | 证据与结果 |
 |---|---|
-| 初始先红 | [tests-red.log](issue-batch-20261114/tests-red.log)：22/22 失败，尚无路由返回 404 |
+| 初始先红 | [tests-red.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/tests-red.log)：22/22 失败，尚无路由返回 404 |
 | 首绿 | [tests-first.log](issue-batch-20261114/tests-first.log)：22/22；随后 [25项](issue-batch-20261114/tests-second.log)、[38项](issue-batch-20261114/tests-third.log)通过，加入别名/容量/20条/独立身份和审计回调守卫 |
 | 首轮专项 | [specialized-first.log](issue-batch-20261114/specialized-first.log)：126＝38新＋88旧，通过 |
-| 首次全量失败 | [services-frozen.log](issue-batch-20261114/services-frozen.log)：1470项、1469通过、1失败；失败为 `server/issue-form-submit.test.ts` 子文件，无足够详细诊断，**根因未证实**。该子文件16项未正常计入，不能称全量通过或断言为资源问题；该 shell 后续类型/构建未执行 |
+| 首次全量失败 | [services-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/services-frozen.log)：1470项、1469通过、1失败；失败为 `server/issue-form-submit.test.ts` 子文件，无足够详细诊断，**根因未证实**。该子文件16项未正常计入，不能称全量通过或断言为资源问题；该 shell 后续类型/构建未执行 |
 | 独立确认缺陷复现 | [tests-context-red.log](issue-batch-20261114/tests-context-red.log)：仓库可见性变化后旧确认实际200、应409。补充仓库安全上下文 hash 进 revision，再覆盖 owner ID 改变。此为产品修复，不把它隐去或另算业务能力 |
 | 聚焦复验 | [tests-fourth.log](issue-batch-20261114/tests-fourth.log)：55＝39新＋16旧表单提交，通过，证明先前失败子文件在本次聚焦运行通过，不证明首次失败根因 |
 | 最终专项 | [specialized-second.log](issue-batch-20261114/specialized-second.log)：127＝39新＋88旧，通过 |
-| 最终冻结全量 | [services-final.log](issue-batch-20261114/services-final.log)：1486＝1447既有＋39新增，通过；[types-final.log](issue-batch-20261114/types-final.log)为空且命令成功、[build-final.log](issue-batch-20261114/build-final.log)通过。均在 c0446d9；之前类型各次和首次构建原始日志也保留 |
-| 工作台 | [browser-final.log](issue-batch-20261114/browser-final.log)：4通过，[报告](issue-batch-20261114/browser-tests.json)另存；不是新批量 UI 或非作者签收 |
+| 最终冻结全量 | [services-final.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/services-final.log)：1486＝1447既有＋39新增，通过；[types-final.log](issue-batch-20261114/types-final.log)为空且命令成功、[build-final.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/build-final.log)通过。均在 c0446d9；之前类型各次和首次构建原始日志也保留 |
+| 工作台 | [browser-final.log](issue-batch-20261114/browser-final.log)：4通过，[报告](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/browser-tests.json)另存；不是新批量 UI 或非作者签收 |
 
 39项不是全部最初先红：22项最初红，16项修复后补充绿，另1项安全上下文先红再修。首轮服务失败及初始 source manifest 均保留，不用最终结果改写历史。
 
@@ -30,11 +30,11 @@
 
 | 运行 | 结果 |
 |---|---|
-| [native-first](issue-batch-20261114/native-first.json) | 3组，八种操作各两个 Issue，16条操作记录；当时尚无 PR 夹具 |
-| [oauth-first](issue-batch-20261114/oauth-first.json)、[失败日志](issue-batch-20261114/oauth-first.log) | completed=false/仅1组通过。八操作矩阵开始后比较未选 Issue 原始内嵌账号资料失败：OAuth 登录改变 language/last_login/active，并非未选 Issue 内容被批量改。改测试比较器仅把 user/assignee/assignees 内嵌账号规范成 ID/login，其它 Issue 原字段仍比较；不伪造成功 harness 或全量验收 |
-| [oauth-second](issue-batch-20261114/oauth-second.json) | 8组完整通过；尚不包含后来 PR/可见性确认两项新增证明 |
-| [native-second](issue-batch-20261114/native-second.json)、[native-final](issue-batch-20261114/native-final.json) | 各3组，加入真实同仓 PR number4（fixture 分支和 BATCH.txt），`/issues/:number` 实际有 pull_request 标识；最终版本重新实跑 |
-| [oauth-final](issue-batch-20261114/oauth-final.json) | 最终冻结版本9组完整通过；真实 owner/member、原四 scope，无 mock 响应或直写业务行；额外证明混入 PR 404/零写、preview 后实际可见性改变则旧确认409/零写 |
+| [native-first](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/native-first.json) | 3组，八种操作各两个 Issue，16条操作记录；当时尚无 PR 夹具 |
+| [oauth-first](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/oauth-first.json)、[失败日志](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/oauth-first.log) | completed=false/仅1组通过。八操作矩阵开始后比较未选 Issue 原始内嵌账号资料失败：OAuth 登录改变 language/last_login/active，并非未选 Issue 内容被批量改。改测试比较器仅把 user/assignee/assignees 内嵌账号规范成 ID/login，其它 Issue 原字段仍比较；不伪造成功 harness 或全量验收 |
+| [oauth-second](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/oauth-second.json) | 8组完整通过；尚不包含后来 PR/可见性确认两项新增证明 |
+| [native-second](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/native-second.json)、[native-final](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/native-final.json) | 各3组，加入真实同仓 PR number4（fixture 分支和 BATCH.txt），`/issues/:number` 实际有 pull_request 标识；最终版本重新实跑 |
+| [oauth-final](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/oauth-final.json) | 最终冻结版本9组完整通过；真实 owner/member、原四 scope，无 mock 响应或直写业务行；额外证明混入 PR 404/零写、preview 后实际可见性改变则旧确认409/零写 |
 | [旧content](issue-batch-20261114/legacy-content.json) | 7组通过，含里程碑/旧编辑和既有桌面/移动只读 UI；[桌面](issue-batch-20261114/legacy-content-edited-issue-desktop.png)、[移动](issue-batch-20261114/legacy-content-edited-pr-mobile.png)是旧链产物，不是新批量界面 |
 | [旧metadata](issue-batch-20261114/legacy-metadata.json) | 7组通过，原模板显式创建和撤权处理保留；两条旧链均不打开新批量开关 |
 
@@ -54,7 +54,7 @@ preview 最坏42固定GET；apply 最坏924固定GET＋20写＝944资源操作�
 
 ## 完整性与清理
 
-[最终source-manifest](issue-batch-20261114/source-manifest.json)658个源码文件最终复核不变；[初始manifest](issue-batch-20261114/source-manifest-initial.json)单独保存，不覆盖成最终源。[2246历史证据manifest](issue-batch-20261114/history-before.json)经工作台产物另存后[逐字恢复核验](issue-batch-20261114/history-restored.json)，不改历史档案。
+[最终source-manifest](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/source-manifest.json)658个源码文件最终复核不变；[初始manifest](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/source-manifest-initial.json)单独保存，不覆盖成最终源。[2246历史证据manifest](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-batch-20261114/history-before.json)经工作台产物另存后[逐字恢复核验](issue-batch-20261114/history-restored.json)，不改历史档案。
 
 本批59个archive文件＋本回执＝60个新增证据文件，下一轮历史基线2306。archive `-text`、[SHA256SUMS](issue-batch-20261114/SHA256SUMS)、[文字凭据模式扫描](issue-batch-20261114/credential-scan.json)及 Git index 原始字节核对；扫描不是普遍无秘密保证。[归档校验脚本](issue-batch-20261114/archive.py)最初误断言原生mutations有8条，实际八种×两Issue共16条，修正校验器而未修改任何报告。
 

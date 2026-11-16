@@ -3,7 +3,7 @@
 **范围：** 不可变UTC固定日数规则的自动周期推演、真实卡片索引归属、当前/有界窗口日程及与筛选排序/保存查询/路线图联通。新增1限定业务能力，74→75；不是75完整包、完整F09或全B。仅本地提交，不push/合main/部署/启用，学校SSO排除；新UI/非作者/容量/生产PENDING。
 
 - 基线467a57f、计划3ed83aa，冻结源码`5ff5bda3f73f0598af43411f336a5481dda80336`，分支codex/b-project-recurring-20261115。
-- [契约](../backend-project-recurring.md)、[计划](../plans/2026-11-15-project-recurring.md)、[汇总](project-recurring-20261115/summary.json)、[源码指纹](project-recurring-20261115/source-manifest.json)、[SHA256SUMS](project-recurring-20261115/SHA256SUMS)。718选定源码冻结后逐字不变、2831历史证据原字节不变；新档案-text与raw Git index一致。
+- [契约](../backend-project-recurring.md)、[计划](../plans/2026-11-15-project-recurring.md)、[汇总](project-recurring-20261115/summary.json)、[源码指纹（已归档，见索引）](large-artifacts-20261116.csv)、[SHA256SUMS](project-recurring-20261115/SHA256SUMS)。718选定源码冻结后逐字不变、2831历史证据原字节不变；新档案-text与raw Git index一致。
 
 ## 业务与验证
 
@@ -29,7 +29,7 @@
 
 ## 保留失败与修正
 
-[初始失败](project-recurring-20261115/red.log)：30项中14绿16红，14绿仅旧代码拒绝未知新类型的非法创建，不冒称全部30红。最小实现[29/30](project-recurring-20261115/green-initial.log)，保存查询apply在循环flag关闭时先走旧日期语法gate，错误码变成PROJECT_ITERATIONS_DISABLED。将活动字段类型guard放到通用日期语法预检之前，保留PROJECT_RECURRING_DISABLED且不忽略历史查询；没有放宽规则/预算或修改断言规避。随后[30/30](project-recurring-20261115/green.log)，补7项边界/CAS/未知后[37/37](project-recurring-20261115/green-expanded.log)。
+[初始失败（已归档，见索引）](large-artifacts-20261116.csv)：30项中14绿16红，14绿仅旧代码拒绝未知新类型的非法创建，不冒称全部30红。最小实现[29/30](project-recurring-20261115/green-initial.log)，保存查询apply在循环flag关闭时先走旧日期语法gate，错误码变成PROJECT_ITERATIONS_DISABLED。将活动字段类型guard放到通用日期语法预检之前，保留PROJECT_RECURRING_DISABLED且不忽略历史查询；没有放宽规则/预算或修改断言规避。随后[30/30](project-recurring-20261115/green.log)，补7项边界/CAS/未知后[37/37](project-recurring-20261115/green-expanded.log)。
 
 冻结5ff5bda3f73f0598af43411f336a5481dda80336后串行完整服务/Projects/构建/工作台，再新OAuth及旧七链。未并行CPU重测与OAuth，OAuth期间未重建dist，未提高HTTP超时或盲重试未知写。浏览器覆盖的历史根报告已原字节恢复；本轮真实OAuth没有失败轮。
 

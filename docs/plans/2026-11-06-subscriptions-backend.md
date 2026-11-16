@@ -54,4 +54,4 @@ Files: `docs/backend-subscriptions.md`、`docs/evidence/backend-subscriptions-20
 
 服务244/244、辅助28/28（新7项探测断言）、构建/类型检查通过。最终原生夹具`.runtime/phase2-isolated-1793960445828`完整执行4组，Issue/普通归档偏好/撤权3组GO，三态Watch NO_GO；新产品接口0个。
 
-首次原生夹具`.runtime/phase2-isolated-1793960330355`的过严状态码预期已纠正并保留，未修改旧报告。当前原生Watch200忽略请求仍回读为watching是真实阻断。详见[门禁说明](../backend-subscriptions.md)及[证据](../evidence/backend-subscriptions-20261106.json)。未擅自删除ignored、增加第二套状态存储或扩大OAuth权限，等待范围变更确认。
+首次原生夹具`.runtime/phase2-isolated-1793960330355`的过严状态码预期已纠正并保留，未修改旧报告。当前原生Watch200忽略请求仍回读为watching是真实阻断。详见[门禁说明](../backend-subscriptions.md)及[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-20261106.json)。未擅自删除ignored、增加第二套状态存储或扩大OAuth权限，等待范围变更确认。

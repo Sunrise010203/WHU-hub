@@ -43,7 +43,7 @@ Issue check的`subscribed:false, ignored:true`与`subscribed:true, ignored:false
 - 辅助测试28/28：原21项＋新7项订阅探测断言测试。新测试明确拒绝“200但未保存忽略”、缺字段/错误类型/错误状态码，不能以断言测试通过当作功能通过。
 - `npm run build`（含全部脚本的类型检查）通过。
 - 完整24组集成本批NOT_RUN，真实门户订阅OAuth验收NOT_RUN，独立43项浏览器套件NOT_RUN。旧24组仍是上一批的验证，不冒充本批重跑；本批只新增快速原生分支，反向移除本批新增内容后原harness字节SHA256完全匹配。
-- 18份历史JSON证据及186张历史截图保持不变；日志与报告保存到`E:/WHU-hub/review-20261106-b-subscriptions`。[本批证据](evidence/backend-subscriptions-20261106.json)记录计数、源码指纹与限制。
+- 18份历史JSON证据及186张历史截图保持不变；日志与报告保存到`E:/WHU-hub/review-20261106-b-subscriptions`。[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-20261106.json)记录计数、源码指纹与限制。
 
 ## 产品状态与后续选择
 

@@ -12,7 +12,7 @@
 | `GET /api/portal/v1/repos/:id/forks/:forkId` | 即时双仓库授权及本人所有/直接关系检查；读取默认分支和完整 commit | 200 pending 或 ready；仅明确 empty 时 pending |
 | `POST /api/portal/v1/repos/:id/fork-pulls` | 目标至少可读、源为本人可写直接 Fork，双分支/双仓库/双 SHA 校验 | 201，包含双仓库身份的 PR |
 
-精确输入、状态机、限制和合成响应见 [接口契约](backend-forks-contract.md)、[JSON示例](contracts/forks.examples.json)。实施过程见 [执行计划](plans/2026-11-05-forks-backend.md)，本批最终结果见 [证据](evidence/backend-forks-20261105.json)。第五批原生报告作为历史证据保留，不覆盖。
+精确输入、状态机、限制和合成响应见 [接口契约](backend-forks-contract.md)、[JSON示例](contracts/forks.examples.json)。实施过程见 [执行计划](plans/2026-11-05-forks-backend.md)，本批最终结果见 [证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-forks-20261105.json)。第五批原生报告作为历史证据保留，不覆盖。
 
 ## 2. 开关与安全边界
 
@@ -53,7 +53,7 @@ A需要提供副本保留告知、明确的源/目标仓库与版本展示、acc
 
 随后发现Alice虽拥有上游，但没有Bob私有Fork的读取权限，原先直接预期Alice读取PR返回200的夹具不成立。保留404安全断言；新夹具只在一次明确的Fork只读授权后预期200，不取消双仓库校验，也不在产品代码隐式授权。
 
-最终测试数、完整隔离联调、真实双OAuth结果、失败诊断与受测源码指纹，以 [本批证据](evidence/backend-forks-20261105.json) 为准；没有UI改动，不把以前的独立浏览器结果充当本批新测试。脱敏日志目录：`E:/WHU-hub/review-20261105-b-forks-backend/`。
+最终测试数、完整隔离联调、真实双OAuth结果、失败诊断与受测源码指纹，以 [本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-forks-20261105.json) 为准；没有UI改动，不把以前的独立浏览器结果充当本批新测试。脱敏日志目录：`E:/WHU-hub/review-20261105-b-forks-backend/`。
 
 最终验收：服务测试 **162/162**（原有134，新增27个Fork测试及1个AI边界测试），类型检查与构建通过；完整隔离联调 **18组**，其中新增 **11项真实双OAuth Fork检查**。最终Fork并发状态409/202，PR并发409/201，原生列表确认一个对应PR。夹具为 `.runtime/phase2-isolated-1793864322215`，完整日志为上述目录下 `gitea-integration-acceptance.log`。16份受测源码SHA256保持一致，8张历史截图未变化，4180/4480/4580在本轮清理后均无监听。失败日志与部分报告保留，不以重跑成功覆盖调试历史。
 

@@ -12,24 +12,24 @@
 
 | 记录 | 实际结果/说明 |
 | --- | --- |
-| [初始红](project-defaults-20261115/red.log) | 35全红，缺路由 |
-| [首次尝试](project-defaults-20261115/first.log) | 仍35全红；编辑脚本Python本机locale解码失败，改用明确UTF8执行，不冒称产品实现已生效 |
+| [初始红（已归档，见索引）](large-artifacts-20261116.csv) | 35全红，缺路由 |
+| [首次尝试（已归档，见索引）](large-artifacts-20261116.csv) | 仍35全红；编辑脚本Python本机locale解码失败，改用明确UTF8执行，不冒称产品实现已生效 |
 | [首版](project-defaults-20261115/green.log) | 26/35；8处fixture误把cell结果当schema取fields，另1公式常量fixture错误期待没有派生值；修测试oracle，不放宽产品 |
 | [纠正fixture](project-defaults-20261115/green-corrected.log) | 35/35 |
 | [扩展](project-defaults-20261115/expanded.log)、[容量调试](project-defaults-20261115/budget-debug.log) | 36/37及0/1，合法最大title仍247961字节，未超预算；加第二个合法共享label真正接近容量，不放宽256KiB |
 | [最终专项](project-defaults-20261115/green-final.log) | 37/37，默认配置和初始化超限均不增长SQL revision；另含两个入口提交后revoke/unit/logout各3种未知回执 |
-| [全服务](project-defaults-20261115/service.log) | 2151/2151 |
-| [Projects与列](project-defaults-20261115/projects.log) | 747/747 |
-| [类型](project-defaults-20261115/types-final.log)、[构建](project-defaults-20261115/build.log) | PASS |
+| [全服务（已归档，见索引）](large-artifacts-20261116.csv) | 2151/2151 |
+| [Projects与列（已归档，见索引）](large-artifacts-20261116.csv) | 747/747 |
+| [类型](project-defaults-20261115/types-final.log)、[构建（已归档，见索引）](large-artifacts-20261116.csv) | PASS |
 | [旧工作台](project-defaults-20261115/browser.log) | 4/4，不是新UI验收；root旧报告原字节恢复 |
 
-一次Projects命令误与service短暂重叠，发现后中断；[部分日志](project-defaults-20261115/projects-interrupted.log)及[重叠但通过的service](project-defaults-20261115/service-overlap.log)保留、不计最终验收。随后Projects/类型/构建、最终service/工作台串行完成，OAuth期间未重建dist。
+一次Projects命令误与service短暂重叠，发现后中断；[部分日志（已归档，见索引）](large-artifacts-20261116.csv)及[重叠但通过的service（已归档，见索引）](large-artifacts-20261116.csv)保留、不计最终验收。随后Projects/类型/构建、最终service/工作台串行完成，OAuth期间未重建dist。
 
 ## 全新真实OAuth
 
-[新7组](project-defaults-20261115/oauth.json)：原四scope、read不能配置/初始化，七有类型默认值实际落SQL；Issue与PR alias、保留0/文本/集合、read/view/saved apply不改SQL、公式不存结果；配置非追溯/清空不补、选项引用归档拒绝、CAS/真实读中配置变化及最后撤权；观察SQL revision实际增长后才在后续原生GET撤writer，两个新POST均未知409，恢复read只读证实已提交、不重试；移出404/移回休眠保留、关闭/重启保留、HEAD/CSRF/退出。无mock/业务SQL种值、新UI或产品原生写。整链记录34209次原生请求，含登录及权限复核，不是单请求预算。
+[新7组（已归档，见索引）](large-artifacts-20261116.csv)：原四scope、read不能配置/初始化，七有类型默认值实际落SQL；Issue与PR alias、保留0/文本/集合、read/view/saved apply不改SQL、公式不存结果；配置非追溯/清空不补、选项引用归档拒绝、CAS/真实读中配置变化及最后撤权；观察SQL revision实际增长后才在后续原生GET撤writer，两个新POST均未知409，恢复read只读证实已提交、不重试；移出404/移回休眠保留、关闭/重启保留、HEAD/CSRF/退出。无mock/业务SQL种值、新UI或产品原生写。整链记录34209次原生请求，含登录及权限复核，不是单请求预算。
 
-旧链：[formulas6](project-defaults-20261115/legacy-formulas.json)、[fields9](project-defaults-20261115/legacy-fields.json)、[multi9](project-defaults-20261115/legacy-multi.json)、[iterations9](project-defaults-20261115/legacy-iterations.json)、[recurring6](project-defaults-20261115/legacy-recurring.json)、[membership7](project-defaults-20261115/legacy-membership.json)、[saved7](project-defaults-20261115/legacy-saved.json)均为独立新实例、冻结同源码。真实原生无列状态未构造，不冒称已验收；该分支仍仅fixture。
+旧链：[formulas6（已归档，见索引）](large-artifacts-20261116.csv)、[fields9（已归档，见索引）](large-artifacts-20261116.csv)、[multi9（已归档，见索引）](large-artifacts-20261116.csv)、[iterations9（已归档，见索引）](large-artifacts-20261116.csv)、[recurring6（已归档，见索引）](large-artifacts-20261116.csv)、[membership7（已归档，见索引）](large-artifacts-20261116.csv)、[saved7（已归档，见索引）](large-artifacts-20261116.csv)均为独立新实例、冻结同源码。真实原生无列状态未构造，不冒称已验收；该分支仍仅fixture。
 
 首次最终链接检查发现全量计划在docs/plans内误用根文档相对链接，已仅修新段为../，见[失败记录](project-defaults-20261115/integrity-first-failure.log)；产品源码不变，随后重新完整核验。
 

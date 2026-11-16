@@ -3,7 +3,7 @@
 **范围：** 有界数值AST定义、活动稳定字段引用/完整无环依赖图、当前卡片实时只读结果及筛选/排序/保存查询联通。新增1限定业务能力，75→76，不是76完整包、完整公式语言/F09或全B。学校SSO排除，仅本地提交，不push/合main/部署/启用；新UI/非作者/容量/生产PENDING。
 
 - 基线5f779cb、计划8272e47，冻结源码`75c714ef2efac6e9965c4d973e40e6db0b150de3`，分支codex/b-project-formulas-20261115。
-- [契约](../backend-project-formulas.md)、[计划](../plans/2026-11-15-project-formulas.md)、[汇总](project-formulas-20261115/summary.json)、[源码指纹](project-formulas-20261115/source-manifest.json)、[SHA256SUMS](project-formulas-20261115/SHA256SUMS)。721选定源码冻结后逐字不变，2877历史证据原字节保全；新档案-text及raw Git index一致。
+- [契约](../backend-project-formulas.md)、[计划](../plans/2026-11-15-project-formulas.md)、[汇总](project-formulas-20261115/summary.json)、[源码指纹（已归档，见索引）](large-artifacts-20261116.csv)、[SHA256SUMS](project-formulas-20261115/SHA256SUMS)。721选定源码冻结后逐字不变，2877历史证据原字节保全；新档案-text及raw Git index一致。
 
 ## 业务与验证
 

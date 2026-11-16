@@ -9,7 +9,7 @@
 
 1. 独立默认关闭，沿原四scope，目标repo/Release/asset及删除意图、actor/token/grant/完整快照绑定revision；confirm/nonAtomic/irreversible都必须true。两轮预验→一次DELETE→204→完整剩余快照/终授权/ID-only审计。保持其它附件、Release/tag，不读字节，不自动重发/上传/补偿；100完整目录与101整拒、坏metadata/HTTP/授权/会话/故障边界由专项验证。
 2. 新真实OAuth6组、没有SQL业务种子或伪造业务响应：非admin writer对正式和草稿附件2次成功删除并分别审计，跨actor/目标确认409；实际归档/单元/降级/撤权拒绝。HTTP接口预检末轮实际撤权无DELETE；原生DELETE返回204后立刻实际撤权，门户503未知，owner独立读取确认已经删除，再授权后旧revision不重放。共3次真实撤权、3次产品DELETE（2成功审计+1未知），2934次产品原生请求，产品无附件字节读取。
-3. 剩余完整19附件metadata、Release及固定tag、无关Issue原始字段、PR内容/稳定ID/两端仓库-ref-SHA与全部refs保持。额外原生门禁/夹具另验选中UUID读取404、剩余非UTF8字节保持，不冒称产品删除会下载所有文件。审计只成功2条ID事件，未知删除没有伪装成功回执。详见[OAuth](release-asset-delete-20261116/oauth-final.json)与[原生](release-asset-delete-20261116/native-delete.json)。
+3. 剩余完整19附件metadata、Release及固定tag、无关Issue原始字段、PR内容/稳定ID/两端仓库-ref-SHA与全部refs保持。额外原生门禁/夹具另验选中UUID读取404、剩余非UTF8字节保持，不冒称产品删除会下载所有文件。审计只成功2条ID事件，未知删除没有伪装成功回执。详见[OAuth（已归档，见索引）](large-artifacts-20261116.csv)与[原生](release-asset-delete-20261116/native-delete.json)。
 
 ## 独立缺口与失败保留
 

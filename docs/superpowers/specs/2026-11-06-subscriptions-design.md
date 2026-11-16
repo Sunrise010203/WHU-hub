@@ -84,4 +84,4 @@
 
 新实例实测，仓库Watch PUT忽略请求中的ignored字段；请求`subscribed:false,ignored:true`后写响应与回读仍为`subscribed:true,ignored:false`。因此当前原生API不能满足第2节的三态契约，整体NO_GO；没有开始产品路由或开关实现。Issue本人增删、普通归档个人偏好及撤权检查原生GO，不等同于门户交付。
 
-首次探测还误判了原生空Watch404和Issue取消201，已保留日志、修正探测预期并从新夹具重跑；最终真实阻断为ignored无法保存。见[门禁说明与后续选项](../../backend-subscriptions.md)、[证据](../../evidence/backend-subscriptions-20261106.json)。若改为两态Watch或仅Issue订阅，需要另行确认范围，不以本次批准冒充契约变更授权。
+首次探测还误判了原生空Watch404和Issue取消201，已保留日志、修正探测预期并从新夹具重跑；最终真实阻断为ignored无法保存。见[门禁说明与后续选项](../../backend-subscriptions.md)、[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-20261106.json)。若改为两态Watch或仅Issue订阅，需要另行确认范围，不以本次批准冒充契约变更授权。

@@ -135,10 +135,10 @@ tag只表示响应期间核对的观察值，不是原生Release永久锁定的�
 
 原生既有草稿经其它调用修改正文/上传合成附件后，PATCH draft:false会一起发布这些未审内容，本批继续无产品发布入口。实际源码沿用原有OAUTH_SCOPES（含write:user），本批未改或增加scope。
 
-产品测试已先失败再实现三接口；最终全新实例`.runtime/phase2-isolated-1793974077342`完整28组通过，含原26组及新增原生/Release门户两组（内部各8/7子组，不叠加计数）。服务411/411、Release专项37/37、辅助28/28、本次共享UI浏览器68/68和构建/类型检查通过；共享Agent测试文件继续并行编辑，不称最新工作区全套冻结验收。详见[交付说明](../../backend-releases.md)及[本批证据](../../evidence/backend-release-capabilities-20261106.json)，不能将原生门禁或作者测试当作A/C签收、Release UI交付或生产验收。
+产品测试已先失败再实现三接口；最终全新实例`.runtime/phase2-isolated-1793974077342`完整28组通过，含原26组及新增原生/Release门户两组（内部各8/7子组，不叠加计数）。服务411/411、Release专项37/37、辅助28/28、本次共享UI浏览器68/68和构建/类型检查通过；共享Agent测试文件继续并行编辑，不称最新工作区全套冻结验收。详见[交付说明](../../backend-releases.md)及[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-capabilities-20261106.json)，不能将原生门禁或作者测试当作A/C签收、Release UI交付或生产验收。
 
 ### 后续执行修复（范围不变）
 
 契约控制字符含C1 U+0080–009F，正文仅保留Tab/LF/CR；原生draft:true先做read-only隐藏再解析私有字段/ID；确定的重复409仍需最终当前授权复核，否则为写入不确定。异常仓库/owner Unicode在路径编码前拒绝为502，不把编码异常作为内部500。
 
-本批新增12项失败先行测试后49/49通过；新实例`.runtime/phase2-isolated-1793976978416`完整28组（Release8/7子组）通过，实际HTTP覆盖C1拒绝。最新共享浏览器71项中Agent新增3项UI失败已单列，不以早一轮68通过冒称最新全绿。详见[新批证据](../../evidence/backend-release-hardening-20261106.json)。无新增功能或scope，仍无发布/附件，A/C非作者验收不变。
+本批新增12项失败先行测试后49/49通过；新实例`.runtime/phase2-isolated-1793976978416`完整28组（Release8/7子组）通过，实际HTTP覆盖C1拒绝。最新共享浏览器71项中Agent新增3项UI失败已单列，不以早一轮68通过冒称最新全绿。详见[新批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-hardening-20261106.json)。无新增功能或scope，仍无发布/附件，A/C非作者验收不变。

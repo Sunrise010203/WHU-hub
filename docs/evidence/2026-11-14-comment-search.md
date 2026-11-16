@@ -12,20 +12,20 @@
 
 | 检查 | 原始证据 |
 |---|---|
-| 初始先红 | [tests-red.log](comment-search-20261114/tests-red.log)：21项全失败，未有路由；不是39项全红 |
-| 首轮失败 | [tests-first.log](comment-search-20261114/tests-first.log)：15失败/6通过，网页URL误拼成/repos网页根，不能把这些早期502断言通过当最终守卫证明 |
+| 初始先红 | [tests-red.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/tests-red.log)：21项全失败，未有路由；不是39项全红 |
+| 首轮失败 | [tests-first.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/tests-first.log)：15失败/6通过，网页URL误拼成/repos网页根，不能把这些早期502断言通过当最终守卫证明 |
 | 第二轮失败 | [tests-second.log](comment-search-20261114/tests-second.log)：19通过/2失败，测试hook可选回调未触发计数自增，修正测试，不删断言 |
 | 首绿/追加 | [tests-third.log](comment-search-20261114/tests-third.log)：追加3容量/上游错误/迟变与15身份分离测试，总39通过 |
 | 归属再红 | [tests-alias-red.log](comment-search-20261114/tests-alias-red.log)：既有alias测试添加混kind样例实际200/预期502失败；修正缓存key复用核验，另测跨key native讨论ID重复；[最终新专项39](comment-search-20261114/tests-green.log)通过，不另计新能力/测试 |
 | 综合专项 | [specialized-first.log](comment-search-20261114/specialized-first.log)、[specialized-frozen.log](comment-search-20261114/specialized-frozen.log)：76＝39新＋37旧Issue/PR/filters，通过 |
-| 全服务 | [services-frozen.log](comment-search-20261114/services-frozen.log)：1434＝1395＋39，通过 |
+| 全服务 | [services-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/services-frozen.log)：1434＝1395＋39，通过 |
 | 类型 | first/second/third/fourth及[types-frozen.log](comment-search-20261114/types-frozen.log)均为空且命令成功，无忽略类型诊断 |
-| 构建 | [build-first.log](comment-search-20261114/build-first.log)、[build-frozen.log](comment-search-20261114/build-frozen.log)通过；构建先于浏览器，CPU全服务完成后再跑冻结原生建仓 |
-| 原生初探 | [native-first.json](comment-search-20261114/native-first.json)：3组，关键词仅在评论，Issue native q命中、早期PR样本0；不由这一瞬间推断原生PR索引NO_GO |
-| 补充原生 | [native-inline.json](comment-search-20261114/native-inline.json)：3组，后续PR q已命中；新建PR显式review summary+line、独立line路径确认存在，而会话目录仍2/1/0三行 |
-| 冻结原生 | [native-frozen.json](comment-search-20261114/native-frozen.json)：3组，普通/closed/PR会话、raw分页与q忽略、归属、关闭事件/line排除、当前编辑、单元及真实撤权 |
-| 新OAuth | [oauth-first.json](comment-search-20261114/oauth-first.json)、[oauth-frozen.json](comment-search-20261114/oauth-frozen.json)：每次7组，真实owner/read原四scope，无mock响应或直写业务行 |
-| 旧OAuth | [Issue4](comment-search-20261114/legacy-issues.json)、[PR4](comment-search-20261114/legacy-pulls.json)、[filters5](comment-search-20261114/legacy-filters.json)全部通过，新开关未启用；原路径和输出不变 |
+| 构建 | [build-first.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/build-first.log)、[build-frozen.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/build-frozen.log)通过；构建先于浏览器，CPU全服务完成后再跑冻结原生建仓 |
+| 原生初探 | [native-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/native-first.json)：3组，关键词仅在评论，Issue native q命中、早期PR样本0；不由这一瞬间推断原生PR索引NO_GO |
+| 补充原生 | [native-inline.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/native-inline.json)：3组，后续PR q已命中；新建PR显式review summary+line、独立line路径确认存在，而会话目录仍2/1/0三行 |
+| 冻结原生 | [native-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/native-frozen.json)：3组，普通/closed/PR会话、raw分页与q忽略、归属、关闭事件/line排除、当前编辑、单元及真实撤权 |
+| 新OAuth | [oauth-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/oauth-first.json)、[oauth-frozen.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/oauth-frozen.json)：每次7组，真实owner/read原四scope，无mock响应或直写业务行 |
+| 旧OAuth | [Issue4](comment-search-20261114/legacy-issues.json)、[PR4](comment-search-20261114/legacy-pulls.json)、[filters5](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/legacy-filters.json)全部通过，新开关未启用；原路径和输出不变 |
 | 工作台 | [browser-frozen.log](comment-search-20261114/browser-frozen.log)：4通过，旧Issue脚本另有已加载375px工作台截图；都不是新评论搜索UI签收 |
 
 ## 实际行为、范围及原生写入核算
@@ -41,7 +41,7 @@
 
 ## 完整性与交接
 
-[source-manifest.json](comment-search-20261114/source-manifest.json)651源码冻结后SHA不变；[history-before.json](comment-search-20261114/history-before.json)2143历史证据覆盖输出另存后[逐字恢复](comment-search-20261114/history-restored.json)。本轮53个原始归档文件加本回执，所有失败、八次隔离报告/标签及旧工作台截图保留。
+[source-manifest.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/source-manifest.json)651源码冻结后SHA不变；[history-before.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/comment-search-20261114/history-before.json)2143历史证据覆盖输出另存后[逐字恢复](comment-search-20261114/history-restored.json)。本轮53个原始归档文件加本回执，所有失败、八次隔离报告/标签及旧工作台截图保留。
 
 [SHA256SUMS](comment-search-20261114/SHA256SUMS)、`-text`、显式force暂存本批被忽略log与Git index原始字节核验保全归档；[文字凭据扫描](comment-search-20261114/credential-scan.json)无命中，PNG不在自动模式扫描范围，不是普遍无秘密保证。[清理](comment-search-20261114/cleanup.json)确认八个本批Gitea子进程及4580/4480/4288监听关闭，未停止已有服务、改真实业务库或启用生产。
 

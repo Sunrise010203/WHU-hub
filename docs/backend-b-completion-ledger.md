@@ -485,7 +485,7 @@ F06/F08仍缺安全审核隔离、跨Fork/已合并PR内容支持、Issue模板/
 
 用户回复“开始”批准的[Issue元数据批量设计](superpowers/specs/2026-11-06-issue-metadata-design.md)已实现并完成隔离验证，关键变化是以有界完整列表替代原生不支持的Issue标签分页。原有标签设计/NO_GO证据保留，不追溯修改。
 
-本批服务测试244/244、辅助21/21、构建通过；完整隔离联调24组通过，其中新增原生4组与真实OAuth8组覆盖14接口。详情见[交付说明](backend-issue-metadata.md)和[证据](evidence/backend-issue-metadata-20261106.json)。三个开关默认false，无前端交付或生产启用，A/C非作者评审PENDING，**B全量未完成**。
+本批服务测试244/244、辅助21/21、构建通过；完整隔离联调24组通过，其中新增原生4组与真实OAuth8组覆盖14接口。详情见[交付说明](backend-issue-metadata.md)和[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-issue-metadata-20261106.json)。三个开关默认false，无前端交付或生产启用，A/C非作者评审PENDING，**B全量未完成**。
 
 后续按上述顺序推进通知/订阅与Release等独立切片；尚未冻结的新设计不视为已批准，涉及扩大权限、不可逆操作或新增外部依赖须先确认。
 
@@ -495,13 +495,13 @@ F06/F08仍缺安全审核隔离、跨Fork/已合并PR内容支持、Issue模板/
 
 本批服务回归244/244、辅助28/28（原21＋新7项探测断言）、构建通过；完整24组、订阅门户OAuth及独立浏览器套件本批NOT_RUN。先前Issue元数据批次的24组通过事实不变，但不作为这批重跑结果。18份历史证据和186张截图未覆盖。
 
-详见[探测说明与后续选择](backend-subscriptions.md)、[本批证据](evidence/backend-subscriptions-20261106.json)。推荐另行确认两态Watch＋Issue订阅契约，再连续实现；不能偷偷去掉ignored并标记原批完成。**F10/B全量仍未完成。**
+详见[探测说明与后续选择](backend-subscriptions.md)、[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-20261106.json)。推荐另行确认两态Watch＋Issue订阅契约，再连续实现；不能偷偷去掉ignored并标记原批完成。**F10/B全量仍未完成。**
 
 ### 当前两态订阅批次
 
 用户回复“可以 按这个方案进行”，批准[两态契约](superpowers/specs/2026-11-06-subscriptions-v2-design.md)，六接口已实现。只读成员可调整本人偏好，归档允许；专用原生Watch404候选必须通过前后当前授权，真实403仍拒绝。旧三态证据不覆盖、不改成GO。
 
-服务277/277（原244＋新33）、辅助28/28、构建/类型检查通过。最终冻结源码的全新实例完整26组通过，保留原24组；新增原生4组与真实OAuth6组覆盖六接口，含真实PR别名、归档、撤权、本人隔离和GET正文拒绝。详见[新批证据](evidence/backend-subscriptions-v2-20261106.json)和[交付契约](backend-subscriptions-v2.md)。19份旧证据及186张截图未覆盖。开关默认false，无UI或生产启用，A/C非作者评审PENDING，**F10/B全量未完成**。
+服务277/277（原244＋新33）、辅助28/28、构建/类型检查通过。最终冻结源码的全新实例完整26组通过，保留原24组；新增原生4组与真实OAuth6组覆盖六接口，含真实PR别名、归档、撤权、本人隔离和GET正文拒绝。详见[新批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-subscriptions-v2-20261106.json)和[交付契约](backend-subscriptions-v2.md)。19份旧证据及186张截图未覆盖。开关默认false，无UI或生产启用，A/C非作者评审PENDING，**F10/B全量未完成**。
 
 ### A工作区合并后的B兼容与纠错批次
 
@@ -533,7 +533,7 @@ A提交`4d2eec7`已在本地合并；本批沿用已批准的元数据/订阅范
 
 原生门禁确认：tag消失仍可能保存无tag草稿而不造ref，必须写后核验并返回不确定；关闭原生Release单元仍可能原生创建，门户必须显式阻止。原生发布会公开并发未审正文/附件，因此继续排除，不能靠进程锁/写后核对或原生跳转接口绕过。首次完整OAuth因构造缺tag夹具被原生409拒绝而失败，已保留证据并修正验证器、完整重跑通过，未放宽产品规则。
 
-详见[交付与恢复契约](backend-releases.md)、[本批证据](evidence/backend-release-capabilities-20261106.json)及[AB09/BC09对接清单](backend-ac-handoff.md)。A/C非作者评审、Release UI/产品验收和生产批准仍PENDING；没有实际.env修改、生产部署、提交或推送。后续发布/通知收件箱/组织等B业务差距仍在，**本切片完成不等于F18/B全量完成，也不是只剩等待A/C。**
+详见[交付与恢复契约](backend-releases.md)、[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-capabilities-20261106.json)及[AB09/BC09对接清单](backend-ac-handoff.md)。A/C非作者评审、Release UI/产品验收和生产批准仍PENDING；没有实际.env修改、生产部署、提交或推送。后续发布/通知收件箱/组织等B业务差距仍在，**本切片完成不等于F18/B全量完成，也不是只剩等待A/C。**
 
 ### 最新：Release四类缺口修复、剩余路线及通知授权待决策
 
@@ -541,7 +541,7 @@ A提交`4d2eec7`已在本地合并；本批沿用已批准的元数据/订阅范
 
 早一轮浏览器68/68通过；随后新增3项Agent修订UI用例，最新71项68通过/3失败（没有修订表单控件）。一次共享Agent服务回归曾430通过/1失败，后续专项24/24和全套431/431；日志保留，原因未独立归因。B未代改该专题源码或删测试，**不声明当前工作区完整全绿**，待办已写入[对接清单](backend-ac-handoff.md)。当前5份共享Agent源码/类型/测试与联调启动时不同，完整179份受测源码快照保留，不把旧接口OAuth当新增修订入口验收。
 
-本批旧23份证据JSON＋8份示例JSON、196张PNG不覆盖；[新报告](evidence/backend-release-hardening-20261106.json)记录所有成功/失败与边界。无扩scope、实际.env修改、部署、提交/推送或真实模型/Runner执行。
+本批旧23份证据JSON＋8份示例JSON、196张PNG不覆盖；[新报告](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-release-hardening-20261106.json)记录所有成功/失败与边界。无扩scope、实际.env修改、部署、提交/推送或真实模型/Runner执行。
 
 [B连续执行路线](backend-b-remaining-roadmap.md)保留F01–F27全部职责。[本人通知只读确认稿](superpowers/specs/2026-11-06-notification-inbox-read-design.md)比较三个方案：推荐先新增默认关闭的只读收件箱，仅需用户另行批准`read:notification`，不申请写通知权限。当前四scope下两条原生读取均实测403；官方文档说明scope定义，但新grant的本机行为尚未验证。AB10/BC10已登记，尚无通知产品接口/类型/开关。**下一步为具体授权/设计决策，而非继续重复已有通过测试或称B全部完成。**
 
@@ -555,7 +555,7 @@ A提交`4d2eec7`已在本地合并；本批沿用已批准的元数据/订阅范
 
 完整28组的175份选定源码快照保留，后续12份变化为B补充通知验证器及11份共享Agent相关文件；共享类型只新增replace_text事件，不改通知类型。保存新指纹/副本，不能宣称整个共享工作区冻结或最新Agent源码已全部真实联调。32份旧contract/evidence JSON与271张历史PNG保全，不覆盖旧报告。
 
-详见[通知交付](backend-notifications.md)、[本批证据](evidence/backend-notifications-20261107.json)、[AB10/BC10待签收](backend-ac-handoff.md)。逐项复核存在请求放大，C须独立确认整页/并发/限流预算；作者本机通过不替代容量、安全或生产验收。没有实际.env修改、部署、提交/推送，开关仍默认false，A/C非作者与UI签收PENDING。
+详见[通知交付](backend-notifications.md)、[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-notifications-20261107.json)、[AB10/BC10待签收](backend-ac-handoff.md)。逐项复核存在请求放大，C须独立确认整页/并发/限流预算；作者本机通过不替代容量、安全或生产验收。没有实际.env修改、部署、提交/推送，开关仍默认false，A/C非作者与UI签收PENDING。
 
 **B全量仍未完成，不是只等A/C。** 下一R03已提交[本人组织/团队两条只读清单确认稿](superpowers/specs/2026-11-07-organization-read-design.md)，尚未批准或实现。产品OAuth不加组织写权限；仅新虚构夹具的独立write:organization provisioner需要另行明确批准，未生成此token。其余F01–F27差距继续保留。
 
@@ -569,6 +569,6 @@ A提交`4d2eec7`已在本地合并；本批沿用已批准的元数据/订阅范
 
 基线服务469/469，专项新增25/25；最终全服务497/497（另3项来自共享Agent任务，不记B），辅助33/33、类型/独立构建、初次及最终demo/mock浏览器各77/77。初始RED是缺新模块，不声称25项全红；没有原生门禁失败或放宽断言。完整28组的169份选定源/配置保持一致；最终补充服务/构建/浏览器前扩展为181份（含浏览器和root构建配置），最终也未变化，不声称整个checkout或未选文件冻结。34份旧contract/evidence JSON及298张历史PNG保全。
 
-详见[交付契约](backend-organizations.md)、[本批证据](evidence/backend-organizations-20261107.json)及[AB11/BC11清单](backend-ac-handoff.md)。A/C非作者与UI签收PENDING；固定多次读取的整体延迟、取消/并发/限流和容量须C独立核对。没有实际.env修改、生产启用、提交/推送、真实模型/Runner或项目执行。
+详见[交付契约](backend-organizations.md)、[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-organizations-20261107.json)及[AB11/BC11清单](backend-ac-handoff.md)。A/C非作者与UI签收PENDING；固定多次读取的整体延迟、取消/并发/限流和容量须C独立核对。没有实际.env修改、生产启用、提交/推送、真实模型/Runner或项目执行。
 
 **F14/B全量仍未完成，不是只等A/C。** 组织/团队管理、邀请/退出、成员/角色继承变更、仓库绑定，以及R04仓库生命周期等其余业务仍由B负责后续设计与实现；测试provisioner不是产品管理授权，不能借此继续扩大scope或实施未批准的不可逆操作。

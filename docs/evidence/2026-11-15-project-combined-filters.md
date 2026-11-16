@@ -3,7 +3,7 @@
 **范围：** F09内建及自定义字段混合任意AND/OR/NOT、实时view及保存查询联通；不是完整Projects/新UI/全B。累计69→70一个限定能力，不按语法/API/测试计数。学校SSO排除；只本地提交，未push/合main/部署/启用，A/C非作者/容量/生产仍待签收。
 
 - 基线`d4db595`、计划`734656c`；**冻结测试源码`84797329e5b389b7037f17be82d82d787036b048`**，分支`codex/b-project-combined-filters-20261115`。
-- [契约](../backend-project-combined-filters.md)、[计划](../plans/2026-11-15-project-combined-filters.md)、[原始汇总](project-combined-filters-20261115/summary.json)、[SHA256SUMS](project-combined-filters-20261115/SHA256SUMS)、[源码指纹](project-combined-filters-20261115/source-manifest.json)。701源码冻结后逐字不变，2562历史证据SHA快照/恢复一致；新档案设-text并验证原始Git index。
+- [契约](../backend-project-combined-filters.md)、[计划](../plans/2026-11-15-project-combined-filters.md)、[原始汇总](project-combined-filters-20261115/summary.json)、[SHA256SUMS](project-combined-filters-20261115/SHA256SUMS)、[源码指纹](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/project-combined-filters-20261115/source-manifest.json)。701源码冻结后逐字不变，2562历史证据SHA快照/恢复一致；新档案设-text并验证原始Git index。
 
 ## 完成的业务
 

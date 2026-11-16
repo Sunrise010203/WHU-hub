@@ -65,4 +65,4 @@
 - 同时观察到限定语法GET后外来对象404变200；按已确认设计中的“原生GET副作用需记录并由C复核”扩展撤去源授权后的导入副本读取探测。修正夹具字段读取并使用全新实例重跑，不重用初轮数据库、凭据或不确定写入。
 - 第二轮 `.runtime/phase2-isolated-1793945116059` 完成8项观察并得出NO_GO。候选语法部分200，但外来对象由404变200，撤去源权限404后仍经上游读取提交/文件200；不能当作无副作用只读能力。
 - 修正harness快速模式的完成提示，避免把“观察断言通过”误读为“产品能力GO”，并对最终源码再次全新隔离运行。容量/合并图/重写历史及新OAuth/完整联调NOT_RUN；未修改原有22组默认流程或产品模块。
-- 最终夹具 `.runtime/phase2-isolated-1793945246255`：8项观察完成、NO_GO；辅助测试6/6、服务213/213、构建通过。4份受测探测源码、12份原产品源码、8份历史证据及8张截图核对一致；4180/4480/4580无遗留监听。详见[交付](../backend-fork-sync-capabilities.md)与[本批证据](../evidence/backend-fork-sync-capabilities-20261106.json)。
+- 最终夹具 `.runtime/phase2-isolated-1793945246255`：8项观察完成、NO_GO；辅助测试6/6、服务213/213、构建通过。4份受测探测源码、12份原产品源码、8份历史证据及8张截图核对一致；4180/4480/4580无遗留监听。详见[交付](../backend-fork-sync-capabilities.md)与[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-fork-sync-capabilities-20261106.json)。

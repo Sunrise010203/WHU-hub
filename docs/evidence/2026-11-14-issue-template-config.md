@@ -13,16 +13,16 @@
 
 | 检查 | 原始证据 |
 |---|---|
-| 初始先红 | [tests-red.log](issue-template-config-20261114/tests-red.log)：19项全失败，路由尚不存在 |
+| 初始先红 | [tests-red.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/tests-red.log)：19项全失败，路由尚不存在 |
 | 中间失败/首绿 | [first](issue-template-config-20261114/tests-first.log)、[second](issue-template-config-20261114/tests-second.log)、[green](issue-template-config-20261114/tests-green.log)：首次夹具可选回调使read计数不增、Demo缺完整CSRF登录；修复测试，追加13独立身份测试后32全过 |
 | 类型 | [首次失败](issue-template-config-20261114/types-first.log)为测试readonly.reverse/headers类型，未忽略；second/third/fourth/frozen及[最终类型](issue-template-config-20261114/types-final.log)为空且命令成功 |
 | 诊断补红 | [tests-diagnostic-red.log](issue-template-config-20261114/tests-diagnostic-red.log)：既有测试加入多行诊断后1失败，实际502/预期422；允许诊断CR/LF/tab但不回显，修正后同32项及全套通过，不另计新能力/测试 |
 | 最终专项 | [specialized-second.log](issue-template-config-20261114/specialized-second.log)：136＝32新＋104旧，最终源码同字节；早期85及136日志也保留 |
-| 全服务 | [services-final.log](issue-template-config-20261114/services-final.log)：1395＝1363＋32；首冻结1395日志保留 |
-| 构建 | first/frozen及[build-final.log](issue-template-config-20261114/build-final.log)均通过，最终构建早于最后浏览器 |
-| 原生初探/修正 | [native-first.json](issue-template-config-20261114/native-first.json)初探3组，chooser筛选器遗漏外链，不能据此称原生未显示联系入口；[native-chooser.json](issue-template-config-20261114/native-chooser.json)补精确href筛选及断言，3组通过，没有跟随链接 |
-| 最终原生 | [native-final.json](issue-template-config-20261114/native-final.json)：3组，配置默认/坏源/危险URL/未知字段/两扩展名/chooser及普通API写/归档/单元/撤权；原生CLI不是产品OAuth验收 |
-| 新接口最终OAuth | [oauth-final.json](issue-template-config-20261114/oauth-final.json)：真实owner/read、原四scope、6组，无mock响应/直写业务行；首轮及首冻结6组也保留 |
+| 全服务 | [services-final.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/services-final.log)：1395＝1363＋32；首冻结1395日志保留 |
+| 构建 | first/frozen及[build-final.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/build-final.log)均通过，最终构建早于最后浏览器 |
+| 原生初探/修正 | [native-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/native-first.json)初探3组，chooser筛选器遗漏外链，不能据此称原生未显示联系入口；[native-chooser.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/native-chooser.json)补精确href筛选及断言，3组通过，没有跟随链接 |
+| 最终原生 | [native-final.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/native-final.json)：3组，配置默认/坏源/危险URL/未知字段/两扩展名/chooser及普通API写/归档/单元/撤权；原生CLI不是产品OAuth验收 |
+| 新接口最终OAuth | [oauth-final.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/oauth-final.json)：真实owner/read、原四scope、6组，无mock响应/直写业务行；首轮及首冻结6组也保留 |
 | 旧OAuth最终兼容 | [templates4](issue-template-config-20261114/legacy-templates-final.json)、[forms5](issue-template-config-20261114/legacy-forms-final.json)、[presentation7](issue-template-config-20261114/legacy-presentation-final.json)，新config开关未开启；此前同三条成功记录也保留 |
 | 旧工作台 | [browser-final.log](issue-template-config-20261114/browser-final.log)：4通过；早期4通过日志保留，没有新增config UI验收 |
 
@@ -40,7 +40,7 @@
 
 ## 完整性及交接
 
-[source-manifest.json](issue-template-config-20261114/source-manifest.json)记录最终645源码SHA不变；首源码manifest-v1一并保留，两次source commit的诊断修正明确区分。[history-before.json](issue-template-config-20261114/history-before.json)2064历史证据在覆盖输出另存后[逐字恢复](issue-template-config-20261114/history-restored.json)。本轮78个原始归档文件加本回执，保留先红、所有中间失败、13次报告与旧截图。
+[source-manifest.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/source-manifest.json)记录最终645源码SHA不变；首源码manifest-v1一并保留，两次source commit的诊断修正明确区分。[history-before.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/issue-template-config-20261114/history-before.json)2064历史证据在覆盖输出另存后[逐字恢复](issue-template-config-20261114/history-restored.json)。本轮78个原始归档文件加本回执，保留先红、所有中间失败、13次报告与旧截图。
 
 [SHA256SUMS](issue-template-config-20261114/SHA256SUMS)、`-text`属性与Git index原始字节核验保全归档；[索引初检复现](issue-template-config-20261114/index-red.log)保留忽略规则使新log未暂存的问题，显式force暂存本批归档后逐字通过，不改旧忽略规则；[文字凭据扫描](issue-template-config-20261114/credential-scan.json)无命中，PNG不在自动模式扫描范围，不是普遍无秘密证明。[清理](issue-template-config-20261114/cleanup.json)确认13个本批Gitea子进程及4580/4480/4288监听均已关闭，未停止现有服务、改真实业务库或启用生产。
 

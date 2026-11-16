@@ -12,26 +12,26 @@
 
 | 记录 | 实际结果 |
 | --- | --- |
-| [初始红](project-required-20261115/red.log) | 30/30失败，缺required路由 |
+| [初始红（已归档，见索引）](large-artifacts-20261116.csv) | 30/30失败，缺required路由 |
 | [首版](project-required-20261115/first.log) | 30/30通过 |
 | [扩展](project-required-20261115/expanded.log) | 36/37；容量unit fixture猜错独立store的Gitea origin，被现有origin绑定正确拒绝。改为只读获取该新fixture实际origin，无产品放宽/限额变更 |
 | [最终专项](project-required-20261115/green-final.log) | 37/37，合法近256KiB view因required投影增量使候选413，SQL revision/实际值不变；各类型/归档历史、影子body、完整未分配/PR成员门禁、混合patch及初始化回滚、覆盖统计/逐卡修复、CAS/关闭重启/权限、3入口×撤权/单元/退出、提交后新成员未知均覆盖 |
-| [全服务](project-required-20261115/service.log) | 2188/2188 |
-| [Projects与列](project-required-20261115/projects.log) | 784/784 |
-| [类型](project-required-20261115/types-final.log)、[构建](project-required-20261115/build.log) | PASS |
+| [全服务（已归档，见索引）](large-artifacts-20261116.csv) | 2188/2188 |
+| [Projects与列（已归档，见索引）](large-artifacts-20261116.csv) | 784/784 |
+| [类型](project-required-20261115/types-final.log)、[构建（已归档，见索引）](large-artifacts-20261116.csv) | PASS |
 | [工作台](project-required-20261115/browser.log) | 4/4，不是新UI验收，root历史报告原字节恢复 |
 
 CPU重测试、类型/构建/工作台及真实OAuth串行，OAuth时未重建dist。没有拿旧报告当当前源码验收。
 
 ## 真实四scope OAuth
 
-[新7组](project-required-20261115/oauth.json)：全新空字段SQL、真实read/writer、七类型实际默认初始化与必填激活；初始只保留真实Issue/PR两成员，原生其余Issue仍真实存在，用于后续加入/移出/恢复。不是业务SQL种值或mock。验证默认不是实际数据、完整启用检查、0/循环0、PR Issue alias、writer边界、拒必填清空及整笔回滚；真实成员新增缺失/零命中统计、逐卡修复/保存查询、只读SQL前后相等/不存状态或公式；真实CAS/读中规则变化/末段撤权。
+[新7组（已归档，见索引）](large-artifacts-20261116.csv)：全新空字段SQL、真实read/writer、七类型实际默认初始化与必填激活；初始只保留真实Issue/PR两成员，原生其余Issue仍真实存在，用于后续加入/移出/恢复。不是业务SQL种值或mock。验证默认不是实际数据、完整启用检查、0/循环0、PR Issue alias、writer边界、拒必填清空及整笔回滚；真实成员新增缺失/零命中统计、逐卡修复/保存查询、只读SQL前后相等/不存状态或公式；真实CAS/读中规则变化/末段撤权。
 
 观察SQL revision**实际增长**后才在后续原生GET撤writer：规则、普通patch、默认初始化三个入口均未知409，恢复read后只读证明各实际提交，不重试。另在已提交required启用后实际原生加入缺失成员，返回未知409，规则保留、view显式缺失；这正证明不是全局原生事务。归档必填恢复失败后显式解除/恢复/填写/重新启用链通过，关闭flag不绕过规则，重启/HEAD/CSRF/退出通过，原refs不变、产品原生零写。
 
 新链记录20155次原生请求含登录/大量权限复核，不是单请求预算。fixture独立真实成员/权限写不算产品零写；不称整个批次没有原生变更。真实无列原生状态仍未构造，该分支仍只有unit fixture，不冒称真实签收。
 
-旧八链：[defaults7](project-required-20261115/legacy-defaults.json)、[formulas6](project-required-20261115/legacy-formulas.json)、[fields9](project-required-20261115/legacy-fields.json)、[multi9](project-required-20261115/legacy-multi.json)、[iterations9](project-required-20261115/legacy-iterations.json)、[recurring6](project-required-20261115/legacy-recurring.json)、[membership7](project-required-20261115/legacy-membership.json)、[saved7](project-required-20261115/legacy-saved.json)各在独立新实例、同一冻结源码通过，保留旧22成员覆盖，不将新两成员链冒称容量测试。
+旧八链：[defaults7（已归档，见索引）](large-artifacts-20261116.csv)、[formulas6（已归档，见索引）](large-artifacts-20261116.csv)、[fields9（已归档，见索引）](large-artifacts-20261116.csv)、[multi9（已归档，见索引）](large-artifacts-20261116.csv)、[iterations9（已归档，见索引）](large-artifacts-20261116.csv)、[recurring6（已归档，见索引）](large-artifacts-20261116.csv)、[membership7（已归档，见索引）](large-artifacts-20261116.csv)、[saved7（已归档，见索引）](large-artifacts-20261116.csv)各在独立新实例、同一冻结源码通过，保留旧22成员覆盖，不将新两成员链冒称容量测试。
 
 ## 保全、清理与待签收
 

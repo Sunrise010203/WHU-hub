@@ -47,7 +47,7 @@
 
 ## 7. 批准后的实际观察与实现
 
-原生6组及真实门户OAuth9组已通过，两条默认关闭读取接口和25项专项测试已实现；此前schema-only/未探测段落是设计时依据，不代表当前仍无门禁。当前契约见[交付说明](../../backend-organizations.md)，最终兼容回归及源指纹见[本批证据](../../evidence/backend-organizations-20261107.json)。
+原生6组及真实门户OAuth9组已通过，两条默认关闭读取接口和25项专项测试已实现；此前schema-only/未探测段落是设计时依据，不代表当前仍无门禁。当前契约见[交付说明](../../backend-organizations.md)，最终兼容回归及源指纹见[本批证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-organizations-20261107.json)。
 
 21个私有组织/21个本人私有团队分页20/1/0；非成员不见私有资格，隐藏团队非成员详情403；owner本人团队只有加入的Owners，不代表全部可管理团队。移除唯一团队本夹具也移除组织资格，不能假定保留。普通四scope、通知五scope及同client关闭恢复四scope均精确核验，原仓库读取正常。产品身份组织写入原生403，独立provisioner未成为产品身份。
 

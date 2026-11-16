@@ -14,20 +14,20 @@ scannedFiles/Bytes含普通binary和空文件；binary定义及链接/子模块�
 
 | 阶段 | 原始证据 |
 |---|---|
-| 原生先探 | [native-first.json](code-search-20261114/native-first.json)：3组，真实两仓固定commit/tree/blob、UTF8/BOM/CRLF/空/binary、分支前进、外来SHA/归档/撤权和refs不变 |
-| 最初先红 | [tests-red.log](code-search-20261114/tests-red.log)：44项、41失败、3通过。三个通过只是缺路由404恰好满足拒绝断言，**不是已有产品权限守卫被真实执行**，不把它们算完整安全验收 |
+| 原生先探 | [native-first.json](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/native-first.json)：3组，真实两仓固定commit/tree/blob、UTF8/BOM/CRLF/空/binary、分支前进、外来SHA/归档/撤权和refs不变 |
+| 最初先红 | [tests-red.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/tests-red.log)：44项、41失败、3通过。三个通过只是缺路由404恰好满足拒绝断言，**不是已有产品权限守卫被真实执行**，不把它们算完整安全验收 |
 | 初次实现测试 | [tests-first.log](code-search-20261114/tests-first.log)：44项、43过/1失败。revoke-first fixture把原生 `/user` 也误当仓10撤权而导致ACCOUNT_DISABLED401，修正fixture只拒仓库/对象路径，产品不改成401冒充仓库404 |
 | 初次类型诊断 | [types-first.log](code-search-20261114/types-first.log)：TS7034/TS7005，原生脚本repos数组缺显式类型；补Repository[]，不压制诊断 |
 | 独立身份回归 | [tests-second.log](code-search-20261114/tests-second.log)：59/59；新增15项固定/刷新/初始分离对象、token/grant/actor及最终观察验证；支持grant顺序变化但不支持凭据变化隐藏在独立副本后 |
 | 复查先红 | [tests-review-red.log](code-search-20261114/tests-review-red.log)：2项均失败。原生type=`__proto__`曾内部500而非502；最后文本命中后binaryFiles 9→10可能把最终JSON增加1字节越过256KiB，曾200而非413 |
 | 修复和追加 | 严格type分支替代原型属性查表，最终返回前再次核整个JSON；另加入固定SHA相同但第二次完整目录mode变化拒409。三个新review测试包含两个先红和一个后加绿，不声称62项全都最初先红 |
 | 专项 | [specialized-first.log](code-search-20261114/specialized-first.log)、[specialized-final.log](code-search-20261114/specialized-final.log)：112＝62新＋50旧（评论搜索39/固定树11）通过 |
-| 冻结全量 | [services-final.log](code-search-20261114/services-final.log)：1548＝1486旧＋62新通过；[types-final.log](code-search-20261114/types-final.log)空且命令成功、[build-final.log](code-search-20261114/build-final.log)通过。均在9a2dfda，前几次通过的类型空日志亦保留 |
-| 工作台 | [browser-final.log](code-search-20261114/browser-final.log)：4通过，[新报告](code-search-20261114/browser-tests.json)另存；不是新检索UI或非作者验收 |
+| 冻结全量 | [services-final.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/services-final.log)：1548＝1486旧＋62新通过；[types-final.log](code-search-20261114/types-final.log)空且命令成功、[build-final.log](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/build-final.log)通过。均在9a2dfda，前几次通过的类型空日志亦保留 |
+| 工作台 | [browser-final.log](code-search-20261114/browser-final.log)：4通过，[新报告](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/browser-tests.json)另存；不是新检索UI或非作者验收 |
 
 ## 真实原生和 OAuth 联调
 
-[最终native](code-search-20261114/native-final.json)重新3组通过；[首轮OAuth](code-search-20261114/oauth-first.json)、[最终冻结OAuth](code-search-20261114/oauth-final.json)均8组，真实owner/普通read成员、原四scope，零mock响应/直写业务行。最终OAuth在源码冻结后实跑，首轮结果不替代最终验证。
+[最终native](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/native-final.json)重新3组通过；[首轮OAuth](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/oauth-first.json)、[最终冻结OAuth](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/oauth-final.json)均8组，真实owner/普通read成员、原四scope，零mock响应/直写业务行。最终OAuth在源码冻结后实跑，首轮结果不替代最终验证。
 
 1. 两个private仓库的正文匹配，第一文件行1/3、第二仓Unicode路径行2；路径带needle但正文无needle不会返回，binary中ASCII关键词也不会返回。真实夹具另有两个原生README，scannedFiles=7/textFiles=6/binaryFiles=1。目录完整/sha/base64/size及Git blob SHA1真实核对。
 2. fixture在登录前真实推进第一仓分支。旧固定commit仍返回原行，新commit不再命中该文件；不回退到main当前正文。case/Unicode/零命中/HEAD和非法query均实跑。
@@ -38,7 +38,7 @@ scannedFiles/Bytes含普通binary和空文件；binary定义及链接/子模块�
 
 链接/子模块不跟随、固定SHA下mode变化、畸形目录/回包/错误/容量和分离身份由专项合成协议测试覆盖；真实native夹具没有链接/子模块，不伪称这两类原生夹具已联调。二进制按完整已核验blob分类，不把坏UTF8修复后搜索。
 
-旧链：[会话评论搜索7组](code-search-20261114/legacy-comments.json)、[固定树6组](code-search-20261114/legacy-fixed-tree.json)通过，均不打开新开关。固定树旧链的500/truncated/count及时序暂停明确是注入故障，实际撤权/rename/logout是真实fixture写；不混称全部原生自然失败，也不把旧只读回归当作新能力。
+旧链：[会话评论搜索7组](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/legacy-comments.json)、[固定树6组](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/legacy-fixed-tree.json)通过，均不打开新开关。固定树旧链的500/truncated/count及时序暂停明确是注入故障，实际撤权/rename/logout是真实fixture写；不混称全部原生自然失败，也不把旧只读回归当作新能力。
 
 ## 限制和交接
 
@@ -50,7 +50,7 @@ R仓/F文件最多4R+F固定资源GET，最坏120，另有频繁授权/仓库复
 
 ## 完整性
 
-[665源码manifest](code-search-20261114/source-manifest.json)绑定最终提交，交付前SHA复核不变。[2306历史证据](code-search-20261114/history-before.json)在工作台产物另存后[逐字恢复](code-search-20261114/history-restored.json)。失败日志不抹除，不把3个最初404通过改写成守卫成功。
+[665源码manifest](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/source-manifest.json)绑定最终提交，交付前SHA复核不变。[2306历史证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/code-search-20261114/history-before.json)在工作台产物另存后[逐字恢复](code-search-20261114/history-restored.json)。失败日志不抹除，不把3个最初404通过改写成守卫成功。
 
 新archive使用-text、[SHA256SUMS](code-search-20261114/SHA256SUMS)、[文字凭据模式扫描](code-search-20261114/credential-scan.json)及Git index原字节核验；模式扫描不是普遍无秘密保证。[清理记录](code-search-20261114/cleanup.json)核验本批6个Gitea子进程和4580/4480/4288监听均关闭，未停止旧服务。当前F12实际矩阵/状态/路线/台账/原计划指针及A/C交接同步，不自签完整B或生产。
 

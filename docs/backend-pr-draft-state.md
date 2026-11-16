@@ -4,7 +4,7 @@
 
 ## 实测而非字段猜测
 
-全新Gitea 28.2.0虚构仓库、普通write作者，原四scope。原始结果见[本批回执](evidence/2026-11-14-draft-milestones.md)与[冻结原生报告](evidence/draft-milestones-20261114/native-frozen.json)。
+全新Gitea 28.2.0虚构仓库、普通write作者，原四scope。原始结果见[本批回执](evidence/2026-11-14-draft-milestones.md)与[冻结原生报告](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/draft-milestones-20261114/native-frozen.json)。
 
 - POST创建PR携带`draft:true`、普通标题，原生成功但实际`draft:false`。
 - 对同一PR PATCH `{draft:true}`后仍false，不能因为HTTP成功就宣称已转草稿。

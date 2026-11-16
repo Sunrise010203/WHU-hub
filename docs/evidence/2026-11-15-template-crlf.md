@@ -3,7 +3,7 @@
 2026-11-15执行，2026-11-16恢复后核对并归档。**兼容修复，累计仍82，不新增能力计数；不代表F08或全B完成。**
 
 - 基线aa68aae，计划8e58765，初版1fe2a6f（已被反例推翻），产品修正aebaa42，最终冻结 **93b51fd9e2f2547951f03c70feba64c497cb4d3d**。
-- [契约](../backend-template-crlf.md) / [计划及自审修订](../plans/2026-11-15-template-crlf.md) / [摘要](template-crlf-20261115/summary.json) / [真实运行映射](template-crlf-20261115/runs.json) / [SHA256](template-crlf-20261115/SHA256SUMS)。
+- [契约](../backend-template-crlf.md) / [计划及自审修订](../plans/2026-11-15-template-crlf.md) / [摘要（已归档，见索引）](large-artifacts-20261116.csv) / [真实运行映射](template-crlf-20261115/runs.json) / [SHA256](template-crlf-20261115/SHA256SUMS)。
 - 相对基线新增38服务测试；最终187/187相关、2449/2449全服务、tsc/build、工作台4/4通过。757源码SHA、3321历史证据逐字保全，工作台生成报告后根browser旧报告已恢复。
 - 全部最终真实链在同一冻结源码下串行运行：原生3组、新CRLF四scope OAuth11组、旧templates4/forms5/Markdown8/metadata7/config6。JSON均completed=true，原始报告、日志和实例映射归档；不是把初版绿灯当最终结果。OAuth期间没有重新构建dist。
 

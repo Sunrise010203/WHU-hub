@@ -2,7 +2,7 @@
 
 日期：2026-11-06。**三组独立原生调查执行完成；标签产品接口仍未实现，分页 NO_GO 不变。B 整体未完成。**
 
-依据：[本批计划](plans/2026-11-06-issue-label-boundaries.md)、[已批准调查范围](superpowers/specs/2026-11-06-issue-labels-design.md)、[第十批分页负向记录](backend-issue-labels.md)、[本批脱敏证据](evidence/backend-issue-label-boundaries-20261106.json)。
+依据：[本批计划](plans/2026-11-06-issue-label-boundaries.md)、[已批准调查范围](superpowers/specs/2026-11-06-issue-labels-design.md)、[第十批分页负向记录](backend-issue-labels.md)、[本批脱敏证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-issue-label-boundaries-20261106.json)。
 
 用户要求一次完成多个任务后统一报告。本批顺序完成三个工作组，共6个原生观察检查；不把观察完成冒充产品能力GO。第十批“NOT_RUN”是当时的历史状态，原报告未覆写，本文件记录后来补做的调查。
 

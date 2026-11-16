@@ -4,7 +4,7 @@
 
 **状态：IMPLEMENTED_OPT_IN_BACKEND；用户确认后已实现下述三个端点及共享类型，写入默认关闭。** 未开发UI、未部署或修改真实环境；A/C独立评审与生产启用均为PENDING。第六批交接和最终验收见 [后端交付](backend-forks.md)，第五批原生观察保留为历史记录。
 
-入口：[验证计划](plans/2026-11-05-fork-capability-verification.md)、[证据](evidence/backend-fork-capabilities-20261105.json)、[合成示例](contracts/forks.examples.json)、[三人计划](plans/2026-11-05-github-parity-three-person-plan.md)。上一批交付见 [refs 后端](backend-refs.md)。
+入口：[验证计划](plans/2026-11-05-fork-capability-verification.md)、[证据](https://github.com/Sunrise010203/WHU-hub/blob/b1262b57c45cc518f685f649d392ae86552fe1af/docs/evidence/backend-fork-capabilities-20261105.json)、[合成示例](contracts/forks.examples.json)、[三人计划](plans/2026-11-05-github-parity-three-person-plan.md)。上一批交付见 [refs 后端](backend-refs.md)。
 
 ## 1. 方案与取舍
 
