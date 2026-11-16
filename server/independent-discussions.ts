@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { DiscussionCategory, DiscussionCategoryKind, DiscussionHistory, DiscussionWriteResult, IndependentDiscussionCatalog, IndependentDiscussionDetail, IndependentReply, IndependentTopic } from '../shared/independent-discussions';
 import { missing, PortalError } from './domain';
 import { applyDiscussionGovernance, governanceDisabled, governanceReply, isGovernanceAction, mutableDiscussion, upgradeDiscussions, visibleReply, type GovernanceCommand } from './discussions-governance';
+import { applyDiscussionOrganization, isOrganizationAction, type OrganizationCommand } from './discussions-organization';
 
 export const discussionInvalid = () => new PortalError(400, 'INVALID_DISCUSSIONS_INPUT', '独立讨论请求格式或字段无效。');
 export const discussionChanged = () => new PortalError(409, 'DISCUSSIONS_CHANGED', '讨论版本或上下文已变化，请重新读取。');
@@ -18,7 +19,7 @@ export type DiscussionCommand = Revision & (
   { action: 'archive'; categoryId: string } | { action: 'restore'; categoryId: string } |
   { action: 'topic'; categoryId: string; title: string; body: string } |
   { action: 'reply'; topicId: string; body: string; parentId: string | null } |
-  { action: 'answer'; topicId: string; replyId: string | null } | GovernanceCommand
+  { action: 'answer'; topicId: string; replyId: string | null } | GovernanceCommand | OrganizationCommand
 );
 export function discussionObject(raw: unknown, keys: string[]): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !keys.includes(k))) throw discussionInvalid(); return raw as Record<string, unknown>;
@@ -30,6 +31,11 @@ function text(raw: unknown, max: number, multiline = false): string {
   const value = multiline ? raw : raw.trim(); if (Buffer.byteLength(value) > max || !multiline && value.length > max / 4) throw limit(); return value;
 }
 export function discussionCommand(action: DiscussionCommand['action'], raw: unknown, target?: string, replyId?: string): DiscussionCommand {
+  if (isOrganizationAction(action)) {
+    const b = discussionObject(raw, action === 'rename-category' ? ['revision', 'name'] : ['revision', 'categoryId', 'clearAnswer']), r = revision(b.revision);
+    if (action === 'rename-category') return { action, revision: r, categoryId: discussionId(target), name: text(b.name, 320) };
+    if (typeof b.clearAnswer !== 'boolean') throw discussionInvalid(); return { action, revision: r, topicId: discussionId(target), categoryId: discussionId(b.categoryId), clearAnswer: b.clearAnswer };
+  }
   if (isGovernanceAction(action)) {
     const b = discussionObject(raw, ['revision', ...(action === 'edit-topic' ? ['title', 'body'] : action === 'edit-reply' ? ['body'] : action === 'moderate-topic' ? ['field', 'value'] : ['hidden'])]), r = revision(b.revision), topicId = discussionId(target);
     if (action === 'edit-topic') { if (!Object.hasOwn(b, 'title') && !Object.hasOwn(b, 'body')) throw discussionInvalid(); return { action, revision: r, topicId, ...(Object.hasOwn(b, 'title') ? { title: text(b.title, 800) } : {}), ...(Object.hasOwn(b, 'body') ? { body: text(b.body, 32768, true) } : {}) }; }
@@ -125,7 +131,7 @@ export class IndependentDiscussions {
     });
   }
   change(scope: DiscussionScope, actor: DiscussionActor, input: DiscussionCommand): DiscussionWriteResult {
-    if (isGovernanceAction(input.action) && !this.governance) throw governanceDisabled();
+    if ((isGovernanceAction(input.action) || isOrganizationAction(input.action)) && !this.governance) throw governanceDisabled();
     this.db.exec('BEGIN IMMEDIATE'); let commitAttempted = false;
     try {
       const space = key(scope), state = this.space(scope); if (state.revision !== input.revision) throw discussionChanged();
@@ -144,6 +150,8 @@ export class IndependentDiscussions {
         const c = this.findCategory(space, input.categoryId); this.active(c); if (c.kind === 'announcement' && !actor.write && !actor.admin) throw denied();
         if (Number(this.db.prepare('SELECT count(*) n FROM discussion_topics WHERE space=?').get(space)!.n) >= 1000) throw limit();
         result.topicId = randomUUID(); this.db.prepare('INSERT INTO discussion_topics(id,space,category,title,body,author,login,created) VALUES(?,?,?,?,?,?,?,?)').run(result.topicId, space, input.categoryId, input.title, input.body, actor.id, actor.login, now);
+      } else if (input.action === 'rename-category' || input.action === 'move-topic') {
+        Object.assign(result, applyDiscussionOrganization(this.db, space, actor, input));
       } else if (input.action === 'edit-topic' || input.action === 'edit-reply' || input.action === 'moderate-topic' || input.action === 'moderate-reply') {
         const t = this.findTopic(space, input.topicId, true), c = this.findCategory(space, t.category);
         applyDiscussionGovernance(this.db, space, actor, t, c, input, input.revision + 1, now); result.topicId = input.topicId;
