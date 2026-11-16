@@ -1,0 +1,2119 @@
+{
+  "completed": true,
+  "phase": "strict HEAD queries bodies logout session no-store; no product writes or extra resources",
+  "checks": [
+    "missing config has validated native default; real read member and actor-bound stable revision",
+    "actual Git config preserves authored contacts without fetching and leaves old template summaries and forms compatible",
+    "native fallback on broken source and native-valid unsafe URL are rejected whole without disclosing YAML diagnostics",
+    "real native config200 followed by source edit gives409; fresh request sees changed effective config",
+    "archive read allowed; real final native200 then disabled Issue unit or membership revocation discards private config",
+    "strict HEAD queries bodies logout session no-store; no product writes or extra resources"
+  ],
+  "evidence": {
+    "defaultConfig": {
+      "blankIssuesEnabled": true,
+      "contactLinks": [],
+      "revision": "ee57bc52cafcc38062dae45c54d5d0c6c9a77de8e2032c84ea0f83abac7aa7ae",
+      "complete": true,
+      "nonAtomic": true
+    },
+    "configured": {
+      "blankIssuesEnabled": false,
+      "contactLinks": [
+        {
+          "name": "Synthetic support",
+          "url": "https://example.invalid/help?source=fixture#contact",
+          "about": "Synthetic external link, never fetched"
+        }
+      ],
+      "revision": "d1994483938d3e202ea403ef2d2bd63cd45f567dc2cc99520c6f59d3660f26b0",
+      "complete": true,
+      "nonAtomic": true
+    },
+    "oldReadsCompatible": true,
+    "badSourceAndLinkRejected": true,
+    "realSourceChangeRejected": true,
+    "actualLateAuthorityChanges": true,
+    "productReadOnly": true,
+    "refsAndIssueSetPreservedExceptFixtureEdits": true
+  },
+  "errors": [],
+  "nativeApiRequests": [
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/search",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/topics",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/commits",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/search",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/topics",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/commits",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/collaborators",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/pulls",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/pulls",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_templates",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_templates",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_templates",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_templates",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issue_config/validate",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/user",
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/repositories/1",
+      "method": "GET"
+    }
+  ],
+  "productWrites": [],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

@@ -1,0 +1,24 @@
+✔ CRLF metadata scalar hints and literal description become LF-native semantics without changing body or source (4.714ms)
+✔ CRLF sequence hints quotes commas Unicode and unknown header keys are data not actions (1.5381ms)
+✔ LF native templates forms and ordinary Markdown without a leading CRLF opener are untouched (0.0915ms)
+✔ malformed or unsupported CRLF header duplicate never becomes guessed metadata (0.4709ms)
+✔ malformed or unsupported CRLF header alias never becomes guessed metadata (0.8426ms)
+✔ malformed or unsupported CRLF header tag never becomes guessed metadata (0.3547ms)
+✔ malformed or unsupported CRLF header multiple never becomes guessed metadata (0.2674ms)
+✔ malformed or unsupported CRLF header sequence never becomes guessed metadata (0.3684ms)
+✔ malformed or unsupported CRLF header numeric never becomes guessed metadata (0.2209ms)
+✔ malformed or unsupported CRLF header null never becomes guessed metadata (0.2253ms)
+✔ malformed or unsupported CRLF header object never becomes guessed metadata (0.2091ms)
+✔ malformed or unsupported CRLF header numericLabel never becomes guessed metadata (0.3962ms)
+✔ malformed or unsupported CRLF header syntax never becomes guessed metadata (0.176ms)
+✔ unclosed CRLF header fails instead of silently applying empty hints or stripping the body (0.2337ms)
+✔ whole original source is bounded before parsing even when header and body separately fit (0.068ms)
+✔ original source cannot hide invalid UTF8 or forbidden controls in ignored header fields (0.0964ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 355.8731

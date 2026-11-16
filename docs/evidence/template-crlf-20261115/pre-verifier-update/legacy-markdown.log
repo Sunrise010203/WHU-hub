@@ -1,0 +1,50 @@
+PASS Markdown Issue OAuth: native multiline Markdown and form descriptions preserve plain text across old catalog and form preview with no product writes or resource fetches
+PASS Markdown Issue OAuth: four-scope read member previews explicit edited Markdown and creates title/body only without applying real hints
+PASS Markdown Issue OAuth: actual description Git edit between two successful native catalogs returns conflict without partial content or product writes
+PASS Markdown Issue OAuth: simple Markdown template requires explicit title and supports deliberately empty body rather than hidden defaults
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ '## Reproduction\r\nDescribe 测试.\r\n'
+- '---\r\n' +
+-   'name: Bug report\r\n' +
+-   'about: |-\r\n' +
+-   '  Fictional Markdown report\r\n' +
+-   '  Second line\t<em>plain text</em> https://example.invalid/not-fetched\r\n' +
+-   'title: "[Bug] "\r\n' +
+-   'labels: bug, triage\r\n' +
+-   'assignees: sandbox-alice\r\n' +
+-   'ref: main\r\n' +
+-   '---\r\n' +
+-   '## Reproduction\r\n' +
+-   'Describe 测试.\r\n'
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-portal.ts:65:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-portal.ts:35:81)
+    at async verifyMarkdownIssueApplyPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-markdown-issue-apply-portal.ts:61:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:352:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '## Reproduction\r\nDescribe 测试.\r\n',
+  expected: '---\r\n' +
+    'name: Bug report\r\n' +
+    'about: |-\r\n' +
+    '  Fictional Markdown report\r\n' +
+    '  Second line\t<em>plain text</em> https://example.invalid/not-fetched\r\n' +
+    'title: "[Bug] "\r\n' +
+    'labels: bug, triage\r\n' +
+    'assignees: sandbox-alice\r\n' +
+    'ref: main\r\n' +
+    '---\r\n' +
+    '## Reproduction\r\n' +
+    'Describe 测试.\r\n',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

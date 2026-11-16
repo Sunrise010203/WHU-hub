@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Template metadata real OAuth: 10 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "TEMPLATE_CRLF_REAL_OAUTH_API_ONLY"
+}

@@ -1,5 +1,7 @@
 # Markdown Issue 模板显式应用
 
+> 2026-11-16后续：[CRLF模板头语义兼容修复](backend-template-crlf.md)在完整源证明下派生提示与去头正文，LF外层CRLF示例正文不二次解析。新增有界源GET及yaml@2.9.1依赖，旧显式title/body-only不自动应用元数据，显式元数据仍需write；没有源文件写或新UI。兼容修复累计仍82，[最终验证回执](evidence/2026-11-15-template-crlf.md)；完整模板/配置管理及高级表单未完成，非作者/生产PENDING。下方“未解析CRLF/无解析器或依赖/无额外GET”等描述保留各自历史切片事实，不代表本次修复后当前行为。
+
 > 2026-11-14：另有[模板标签/负责人/分支显式应用](backend-template-metadata.md)，独立默认关闭、两格式需当前write，显式预览/确认后仅一次创建POST；不是对下述旧title/body-only或只读接口隐式应用元数据。累计53限定子项，完整模板/F08/全B仍未完成。
 
 > 2026-11-13后续[模板固定/刷新身份一致性修复](evidence/2026-11-13-template-identity-guards.md)：共享读取helper在初始及每次准入同时校验固定请求身份与刷新身份的actor/token/精确grant；即使刷新返回独立新对象也不能漏检固定凭据变化。旧HTTP/投影/规则及写入未知边界不变，不新增能力或scope，累计仍52；不声称真实OAuth已注入身份对象分离或原子撤权。

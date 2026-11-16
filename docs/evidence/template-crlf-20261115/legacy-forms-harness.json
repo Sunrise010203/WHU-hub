@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Issue forms real OAuth: 5 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ISSUE_FORMS_REAL_OAUTH_API_ONLY"
+}

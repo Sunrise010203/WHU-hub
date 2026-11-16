@@ -1,0 +1,114 @@
+{
+  "completed": true,
+  "phase": "actual private revocation logout and independent actor remain enforced with no hidden metadata patch writes",
+  "checks": [
+    "real four-scope read member is denied metadata while legacy title-body-only creation still ignores native hints",
+    "ordinary writer explicitly previews and creates both Markdown and form metadata in a single native POST each",
+    "forged metadata changed edited body query invalid format and missing confirmation never dispatch creation",
+    "actual label candidate and form file changes invalidate confirmations until fresh explicit preview",
+    "actual archive unit disable and write downgrade block metadata without bypassing legacy readable templates",
+    "real native201 then fixture revocation returns uncertain503 and preserves one applied metadata Issue without retry or compensation",
+    "actual private revocation logout and independent actor remain enforced with no hidden metadata patch writes"
+  ],
+  "evidence": {
+    "legacyTitleBodyOnly": true,
+    "bothFormatsApplied": true,
+    "strictInput": true,
+    "actualCandidateAndTemplateChanges": true,
+    "actualLifecycle": true,
+    "realRevocationAfter201": true,
+    "persistedUncertainIssue": {
+      "id": 6,
+      "number": 6
+    },
+    "actualRevocationAndLogout": true,
+    "preservedIssueAndRefs": true,
+    "metadataIdOnlyAudit": [
+      {
+        "event": "issue_template_metadata.submitted",
+        "detail": "3:3:non-atomic"
+      },
+      {
+        "event": "issue_template_metadata.submitted",
+        "detail": "4:4:non-atomic"
+      },
+      {
+        "event": "issue_template_metadata.submitted",
+        "detail": "5:5:non-atomic"
+      }
+    ]
+  },
+  "errors": [],
+  "productNativeWrites": [
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issues",
+      "keys": [
+        "body",
+        "title"
+      ],
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issues",
+      "keys": [
+        "assignees",
+        "body",
+        "labels",
+        "ref",
+        "title"
+      ],
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issues",
+      "keys": [
+        "assignees",
+        "body",
+        "labels",
+        "ref",
+        "title"
+      ],
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issues",
+      "keys": [
+        "assignees",
+        "body",
+        "labels",
+        "ref",
+        "title"
+      ],
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/sandbox-alice/issue-templates-native/issues",
+      "keys": [
+        "assignees",
+        "body",
+        "labels",
+        "ref",
+        "title"
+      ],
+      "status": 201
+    }
+  ],
+  "candidateSourceReads": 0,
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "crlf": false,
+  "mockedResponses": false,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

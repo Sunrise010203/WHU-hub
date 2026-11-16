@@ -1,0 +1,9 @@
+PASS Markdown Issue OAuth: native multiline Markdown and form descriptions preserve plain text across old catalog and form preview with no product writes or resource fetches
+PASS Markdown Issue OAuth: four-scope read member previews explicit edited Markdown and creates title/body only without applying real hints
+PASS Markdown Issue OAuth: actual description Git edit between two successful native catalogs returns conflict without partial content or product writes
+PASS Markdown Issue OAuth: simple Markdown template requires explicit title and supports deliberately empty body rather than hidden defaults
+PASS Markdown Issue OAuth: strict metadata and stale revisions deny before dispatch; actual template Git edit requires fresh catalog and explicit reconfirmation
+PASS Markdown Issue OAuth: archive and disabled Issue unit deny creation; archive preview stays readable and actual membership revocation hides catalog
+PASS Markdown Issue OAuth: real201 followed by fixture revocation returns uncertain503 with exactly one persisted Issue and no retry or deletion
+PASS Markdown Issue OAuth: query HEAD CSRF logout legacy template shape and disabled form submission remain unchanged without extra writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794748489797\report.json

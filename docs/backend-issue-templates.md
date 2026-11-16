@@ -1,5 +1,7 @@
 # Issue 模板目录与 Markdown 正文只读后端
 
+> 2026-11-16后续：[CRLF模板头语义兼容修复](backend-template-crlf.md)在完整源证明下派生提示与去头正文，LF外层CRLF示例正文不二次解析。新增有界源GET及yaml@2.9.1依赖，旧显式title/body-only不自动应用元数据，显式元数据仍需write；没有源文件写或新UI。兼容修复累计仍82，[最终验证回执](evidence/2026-11-15-template-crlf.md)；完整模板/配置管理及高级表单未完成，非作者/生产PENDING。下方“未解析CRLF/无解析器或依赖/无额外GET”等描述保留各自历史切片事实，不代表本次修复后当前行为。
+
 > 2026-11-14后续：[多行描述兼容修复](backend-template-description.md)允许有界about原样含CR/LF/tab，仍禁止其它控制字符；合法多行描述不再导致整目录失败。全CRLF Markdown仅保留原生未解析的frontmatter正文，不推断元数据，不代表完整CRLF语义或模板管理完成；无新API/权限/写能力，累计仍63。
 
 > 2026-11-14：另有[模板标签/负责人/分支显式应用](backend-template-metadata.md)，独立默认关闭、两格式需当前write，显式预览/确认后仅一次创建POST；不是对下述旧title/body-only或只读接口隐式应用元数据。累计53限定子项，完整模板/F08/全B仍未完成。

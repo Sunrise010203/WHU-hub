@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 CRLF模板语义兼容修复（待非作者签收）
+
+- **A：** [契约](backend-template-crlf.md)。既有模板开关下提供正确CRLF提示/正文，但旧title/body-only仅使用用户明确内容，不自动附加元数据。显式应用仍需当前write、预览与确认；私有目录整拒不显示部分缓存。about及其它模板内容按不可信安全文本显示，不自动请求URL。创建后503未知不能显示已回滚或自动重试/补写/删除；仍授权时只读核对。新UI/非作者PENDING。
+- **C：** 固定生产依赖yaml@2.9.1及ISC通知，无新库/迁移/flag/scope。先用独立依赖运行目录验证，未向旧node_modules目标安装；后续发布必须按lock安装，不能只复制源码。每轮每候选额外一次同库默认分支contents GET、前后授权；单目录最多100源GET另授权，preview/submit会反复读目录，新OAuth整链221次候选GET不是单接口预算。候选JSON128KiB、CRLF完整源32KiB、总投影256KiB；特殊LF候选也受证明容量门禁。source SHA/revision非CAS、非全局原子，无整体deadline/生产容量签收；创建后未知不重试。依赖及请求放大需非作者与生产验证，不擅自启用既有默认关闭功能。
+- **范围：** 兼容修复，累计仍82，不新增能力计数。未支持YAML、完整模板/配置管理、高级表单和其它F域仍缺。[回执](evidence/2026-11-15-template-crlf.md)保留双解析反例、初版停止记录和最终全量重跑。学校SSO排除，仅本地提交不push/main/部署/启用，未发送跨任务消息。
+
 ## 2026-11-15 同Project多卡片字段批量事务（待非作者签收）
 
 - **A：** [契约](backend-project-field-batch.md)。用户明确1..20个讨论number/各自patch与confirm；同一schema revision。响应按请求顺序，仅所选当前值。atomic仅local-field-document，nonAtomic仍true，不可包装为跨原生平台事务。写后409未知不能显示全失败后逐卡重试；仍授权时只读核对全部卡片，退出/失权清理旧值。新UI/非作者PENDING。
