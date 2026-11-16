@@ -1,0 +1,105 @@
+{
+  "date": "2026-11-16",
+  "baseline": "115e055",
+  "planCommit": "18ff591",
+  "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2",
+  "sourceFiles": 774,
+  "historyFiles": 3555,
+  "rawBytesUnchanged": true,
+  "newTests": 42,
+  "relatedTests": 562,
+  "services": 2572,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794799389616",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794799403258",
+      "report": "discussions-governance-portal",
+      "groups": 10,
+      "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+    },
+    {
+      "name": "legacy-discussions",
+      "instance": "1794799504535",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794799532785",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794799566475",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794799634284",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+    }
+  ],
+  "capabilityCount": 85,
+  "newCapabilities": 1,
+  "newUi": false,
+  "newScope": false,
+  "newDependencies": false,
+  "schema": 2,
+  "explicitOfflineUpgradeOnly": true,
+  "oldBinaryRollingUpgradeSafe": false,
+  "governanceOffV2FailClosed": true,
+  "schemaCommitAckLossRequiresOfflineInspection": true,
+  "localSqlAtomicity": true,
+  "nativeAuthorizationAtomicWithSql": false,
+  "nativeCas": false,
+  "reliableAuditDelivery": false,
+  "globalRateLimitOrDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "managedBackupIntegration": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeApiRequests": 699,
+  "newOAuthNativeProductWrites": 0,
+  "realRevocations": 2,
+  "offlineV2Restore": true,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 1,
+    "topics": 2,
+    "replies": 3,
+    "answers": 1,
+    "history": 5
+  },
+  "idOnlyAuditEvents": 24,
+  "remainingF13": [
+    "category rename/topic move",
+    "search/tags/subscriptions/reliable notifications",
+    "report workflow/history restoration",
+    "UI/operations/non-author/production",
+    "remaining Wiki capabilities"
+  ],
+  "failuresPreserved": [
+    "Initial three missing-route404 RED tests; downstream assertions were not executed"
+  ],
+  "preFreezeExploration": "oauth-initial passed ten groups before final constructor schema COMMIT acknowledgement-loss correction; not final acceptance",
+  "migrationAckLossTest": "Actual migration COMMIT followed by thrown acknowledgement; schema2 and original content persist; no rollback claim"
+}

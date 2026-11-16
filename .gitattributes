@@ -250,3 +250,8 @@
 /docs/evidence/discussions-foundation-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/discussions-foundation-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
 /docs/evidence/discussions-foundation-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-governance-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-governance-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-governance-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-governance-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol

@@ -1,5 +1,11 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 Discussions作者历史与可逆治理（待非作者签收）
+
+- **A：** [新增契约](backend-discussions-governance.md)在独立UUID领域增加content/history/moderation路由；v1 JSON不变，v2 topic有contentVersion和moderation、reply有hidden/parentHidden。作者只能改自己正文，admin不能冒充；history仅目标作者/admin。普通读取连admin也不含隐藏，须明确moderation路径；隐藏父reply压制子树，隐藏采纳reply清空答案，恢复不自动重新采纳。锁闭两个独立状态都阻止回复/编辑/采纳（含admin），先明确解锁/重开。历史20/页且total真实；无历史恢复、UI或可靠通知。503未知可能已提交，只读核对，不自动重试。
+- **C：** 新治理flag默认false且依赖基础，已有v1必须额外显式`DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true`。**先停全部旧/新门户连接，再一致离线备份并核验origin/ACL，最后升级；旧115e055二进制不能滚动混跑。** 本版本v1旧连接升级后fail closed，不能据此声称旧二进制安全。v2关治理所有讨论业务503，不是降级；迁移COMMIT确认丢失可能已升级，应离线核验实际version与备份。升级只在隔离fixture验证，不触碰真实库/env；v2停止→离线备份→新路径恢复和隐藏/历史保全已实测。managed-backup尚未自动整合，新库容量/生产停机/备份与非作者签收PENDING。
+- **范围与证据：** [回执](evidence/2026-11-16-discussions-governance.md)，42新专项/562相关/2572全服务、类型构建/工作台4、原生4/新OAuth10及四条旧OAuth链通过。84→85只计一个限定业务闭环，不按编辑/治理动作/路由数计；SQL事务不与原生撤权/审计形成跨库原子。默认关闭，仅本地提交不push/main/部署/启用，没有向其它聊天发送消息；完整F13/全B未完成。
+
 ## 2026-11-16 独立Discussions基础（待非作者签收）
 
 - **A：** [新领域契约](backend-independent-discussions.md)使用独立UUID和`shared/independent-discussions.ts`，不是旧Issue/PR的number/Discussion DTO。GET catalog只有主题摘要，detail分页回复并单独给完整acceptedAnswer；每页20/真实total/revision，不把一页当完整论坛。设置/分类需admin；read可普通发帖/两层回复；announcement需write，question作者/admin可采纳或取消顶层回答。原文Markdown不得渲染不受信HTML。所有变更需当前revision，成功+1；503未知可能已提交，不自动重试创建或展示回滚。关闭仓库空间隐藏catalog/detail但不删数据；UI、作者编辑及治理仍未交付。

@@ -39,3 +39,12 @@
 ## Task4 移交与本地提交
 
 新后端契约/回执/日志和manifest SHA及Git索引原字节、秘密模式扫描；更新四处台账、F13矩阵和A/C清单，仅实质闭环新增一个限定能力，不按动作/字段/路由计。必须明确schema2及真实库停机升级/备份运维待签收，新库尚未自动纳入managed-backup。非作者/生产PENDING，只本地提交，全B目标active。
+
+
+## 执行结果
+
+Task1–4作者验证与本地归档闭环完成：最终冻结 **a759ab2e59ae162c37fbff85f86cd030b136f8f2**；42新专项、562相关、2572全服务、tsc/build/工作台4通过，串行原生4/新真实OAuth10/旧基础8/batch-plan9/fields9/Wiki7均completed=true。774源码/3555旧证据逐字保全，根browser报告恢复；[回执](../evidence/2026-11-16-discussions-governance.md)与[契约](../backend-discussions-governance.md)。
+
+原始3条缺路由404 RED保留。初次真实OAuth10是最终constructor COMMIT确认丢失修正之前的pre-freeze探索，最终冻结后重新跑全链；不复用初次绿灯。显式v1升级中途ALTER失败完整回滚、实际COMMIT后ACK丢失不冒称回滚、本版本旧v1连接升级后fail closed、双连接/HTTP内容CAS、历史50/32MiB和置顶5边界、内容/history与隐藏/采纳原子及真实撤权两次均验。
+
+84→85只新增一个限定业务能力，不按路由/动作计。真实库未升级；旧二进制不能滚动混跑，v2关治理503，managed-backup整合和非作者/生产仍PENDING；分类更名/移动/搜索/通知/举报/历史恢复/UI、Wiki与其它F域仍缺。仅本地提交，无push/main/部署/启用，学校SSO排除，长期全B目标active。
