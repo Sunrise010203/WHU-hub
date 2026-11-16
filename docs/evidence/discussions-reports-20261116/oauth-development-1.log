@@ -1,0 +1,41 @@
+PASS Discussions reports OAuth: real schema4 HTTP tree history answer tags subscription and event; stopped writers offline backup explicit schema5 upgrade preserves every old row
+PASS Discussions reports OAuth: actual read members report topic root child; own projection and explicit private moderation queue have no admin own bypass or target snapshots
+PASS Discussions reports OAuth: durable triage resolve reopen dismiss, private notes, immutable submissions and real current admin promotion downgrade
+PASS Discussions reports OAuth: actual HTTP report list and private event history paginate beyond20 with stable order and exact filters; duplicate-active reopening rejects atomically
+PASS Discussions reports OAuth: same revision actual HTTP reports to different targets have one commit one409 and stale loaded own and moderation reads are discarded
+PASS Discussions reports OAuth: hidden parent child topic cannot be newly reported even by admin; own submitted data remains available without hidden content; visible locked closed archived-category targets remain reportable
+PASS Discussions reports OAuth: real native precommit revoke writes nothing; postcommit revoke503 leaves exactly one report independently verified with no retry
+PASS Discussions reports OAuth: real admin final native downgrade triage503 preserves one private event; loaded moderator read downgraded during await reveals only error
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   [Object: null prototype] {
+-     reply: '106c29bd-5cb6-44c0-88dd-47dcea551065',
+-     topic: 'dbcbd2cc-5774-4eec-baa4-46b5a7d151e2'
+-   }
+- ]
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-reports-portal.ts:152:116)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-reports-portal.ts:45:84)
+    at async verifyDiscussionsReportsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-reports-portal.ts:149:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:254:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [],
+  expected: [
+    [Object: null prototype] {
+      topic: 'dbcbd2cc-5774-4eec-baa4-46b5a7d151e2',
+      reply: '106c29bd-5cb6-44c0-88dd-47dcea551065'
+    }
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

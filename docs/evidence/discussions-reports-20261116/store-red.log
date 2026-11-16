@@ -1,0 +1,309 @@
+✖ visible topic root and second-level reply reporting is private and changes neither content history answer nor subscriptions (11.0989ms)
+✖ administrator triage resolve dismiss and reopen retain an ordered private history while own status has no reviewer notes (3.9917ms)
+✖ normal submission cannot reveal hidden topic reply or parent tree even as admin; original reporter retains only own submitted data (2.528ms)
+✖ closed locked and category-archived visible content can still be reported without unmoderating or changing its version (2.9132ms)
+✖ one active report per reporter target rejects duplicates atomically and permits a new complaint only after conclusion (2.5315ms)
+✖ nonadmin writer cannot triage and unknown cross-topic cross-space targets or reports disclose nothing (2.8793ms)
+✖ real twenty-row pagination status filter and event pagination use the same authorised set and stable order (3.4864ms)
+✖ submission INSERT INTO discussion_reports failure rolls back the complete report event and revision (3.5799ms)
+✖ submission INSERT INTO discussion_report_events failure rolls back the complete report event and revision (2.4122ms)
+✖ submission UPDATE discussion_spaces SET revision=revision+1 failure rolls back the complete report event and revision (3.0329ms)
+✖ transition event or shared CAS failure cannot leave changed status or partial history (3.4462ms)
+✖ COMMIT acknowledgement loss reports unknown while one report and its initial event persist, without retry (3.4191ms)
+✖ existing schema4 needs explicit offline upgrade, preserved rows and flag-off schema5 continue old notification transactions (53.3693ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 0
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 513.8366
+
+✖ failing tests:
+
+test at server\discussions-reports-store.test.ts:24:1
+✖ visible topic root and second-level reply reporting is private and changes neither content history answer nor subscriptions (11.0989ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:25:57)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:35:1
+✖ administrator triage resolve dismiss and reopen retain an ordered private history while own status has no reviewer notes (3.9917ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:36:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:45:1
+✖ normal submission cannot reveal hidden topic reply or parent tree even as admin; original reporter retains only own submitted data (2.528ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:46:39)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:56:1
+✖ closed locked and category-archived visible content can still be reported without unmoderating or changing its version (2.9132ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:58:36)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:61:1
+✖ one active report per reporter target rejects duplicates atomically and permits a new complaint only after conclusion (2.5315ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:62:29)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:67:1
+✖ nonadmin writer cannot triage and unknown cross-topic cross-space targets or reports disclose nothing (2.8793ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:68:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:75:1
+✖ real twenty-row pagination status filter and event pagination use the same authorised set and stable order (3.4864ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:76:66)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:83:149
+✖ submission INSERT INTO discussion_reports failure rolls back the complete report event and revision (3.5799ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /injected report failure/. Input:
+  
+  'Error: 独立讨论请求格式或字段无效。'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 独立讨论请求格式或字段无效。
+        at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+        at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+        at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+        at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+        at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+        at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:31)
+        at getActual (node:assert:580:5)
+        at strict.throws (node:assert:728:24)
+        at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:16)
+        at Test.runInAsyncScope (node:async_hooks:226:14),
+    expected: /injected report failure/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at server\discussions-reports-store.test.ts:83:149
+✖ submission INSERT INTO discussion_report_events failure rolls back the complete report event and revision (2.4122ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /injected report failure/. Input:
+  
+  'Error: 独立讨论请求格式或字段无效。'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 独立讨论请求格式或字段无效。
+        at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+        at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+        at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+        at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+        at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+        at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:31)
+        at getActual (node:assert:580:5)
+        at strict.throws (node:assert:728:24)
+        at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:16)
+        at Test.runInAsyncScope (node:async_hooks:226:14),
+    expected: /injected report failure/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at server\discussions-reports-store.test.ts:83:149
+✖ submission UPDATE discussion_spaces SET revision=revision+1 failure rolls back the complete report event and revision (3.0329ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /injected report failure/. Input:
+  
+  'Error: 独立讨论请求格式或字段无效。'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 独立讨论请求格式或字段无效。
+        at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+        at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+        at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+        at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+        at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+        at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:31)
+        at getActual (node:assert:580:5)
+        at strict.throws (node:assert:728:24)
+        at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:86:16)
+        at Test.runInAsyncScope (node:async_hooks:226:14),
+    expected: /injected report failure/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at server\discussions-reports-store.test.ts:90:1
+✖ transition event or shared CAS failure cannot leave changed status or partial history (3.4462ms)
+  Error: 独立讨论请求格式或字段无效。
+      at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+      at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+      at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+      at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+      at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:91:30)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19) {
+    status: 400,
+    code: 'INVALID_DISCUSSIONS_INPUT',
+    upstreamStatus: undefined
+  }
+
+test at server\discussions-reports-store.test.ts:99:1
+✖ COMMIT acknowledgement loss reports unknown while one report and its initial event persist, without retry (3.4191ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: 独立讨论请求格式或字段无效。
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:102:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: 独立讨论请求格式或字段无效。
+        at discussionInvalid (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:11:40)
+        at discussionObject (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:28:117)
+        at discussionCommand (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\independent-discussions.ts:78:13)
+        at send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:14:191)
+        at Object.report (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:18:56)
+        at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:102:31)
+        at getActual (node:assert:580:5)
+        at strict.throws (node:assert:728:24)
+        at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:102:16)
+        at Test.runInAsyncScope (node:async_hooks:226:14),
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at server\discussions-reports-store.test.ts:106:1
+✖ existing schema4 needs explicit offline upgrade, preserved rows and flag-off schema5 continue old notification transactions (53.3693ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports-store.test.ts:108:68)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /offline backup/,
+    operator: 'throws',
+    diff: 'simple'
+  }

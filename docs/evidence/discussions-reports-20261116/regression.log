@@ -1,0 +1,43 @@
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting reports-final
+PASS Discussions reports OAuth: strict query CSRF Origin archived repository HEAD logout native Issue PR refs unchanged; HTTP audit has IDs statuses only
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835413852\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting retention-final
+PASS Discussions notifications OAuth: CSRF Origin strict request HEAD logout original native Issue PR refs all preserved ID-only audit and no page errors or native product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835473500\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting notifications-final
+PASS Discussions notifications OAuth: CSRF Origin strict request HEAD logout original native Issue PR refs all preserved ID-only audit and no page errors or native product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835536195\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting tags-final
+PASS Discussions tags OAuth: CSRF Origin strict IDs logout private HEAD and full original native Issue PR refs and SQLite relationships remain intact
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835581016\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting history-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835624784\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting search-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835654094\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting organization-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835683945\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting governance-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835712391\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Starting base-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794835755290\report.json
+source-manifest.json: 824 unchanged
+history.json: 4367 unchanged
+Frozen regression complete

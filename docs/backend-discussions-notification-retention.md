@@ -1,5 +1,8 @@
 # Discussions 通知：受保护离线导出、保留与恢复候选
 
+> 2026-11-16 schema5兼容更新：[私有举报工作流](backend-discussions-reports.md)新增两表后，本工具接受精确schema4十一表或schema5十三表；完整generation覆盖report/detail和私有事件/note，通知候选不得改变两表，export不含举报。讨论库managed全库备份/新路径恢复覆盖5且不主动迁移。新66专项含篡改/伪造receipt与v5备份恢复，真实OAuth停写retention/重启见[回执](evidence/2026-11-16-discussions-reports.md)。下文十一表/schema1–4为原始交付时点，不是当前排除v5；生产/ACL/非作者仍待。
+
+
 本批补齐[持久通知](backend-discussions-notifications.md)和[本人可见通知清理](backend-discussions-notification-cleanup.md)以外的**文件系统运维者**流程：可处理隐藏内容、已失权/离校收件人及停用讨论空间中的通知，不提供在线管理员代看/代删接口。不新增 scope、依赖、schema/迁移、API、开关或 UI，学校 SSO 排除。
 
 ## 权限边界与停写前置

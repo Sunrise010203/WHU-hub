@@ -1,0 +1,11 @@
+{
+  "frozenCommit": "9e33594e086cd10f43cd4bb9caf4eca7f8750308",
+  "sourceFilesUnchanged": 824,
+  "oldEvidenceUnchanged": 4367,
+  "credentialPatternHits": [],
+  "credentialScanIsNotUniversalProof": true,
+  "scanDecodesOriginalUTF16Logs": true,
+  "completedBusinessCount": 95,
+  "reportsDeliveredWithinDocumentedBounds": true,
+  "entireBComplete": false
+}
