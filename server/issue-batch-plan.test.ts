@@ -74,6 +74,11 @@ test('static projected binding capacity rejects even an earlier otherwise valid 
   const f = await issueBatchFixture(t, flags); f.batch.rows[0].labels = Array.from({ length: 200 }, (_, i) => batchLabel(i + 100));
   const selected = [{ number: 1, changes: [{ kind: 'content', body: '' }, commands[2]] }], r = await f.send('POST', route + '/preview', { edits: selected }); assert.equal(r.statusCode, 413, r.body); assert.equal(f.writes().length, 0); assert.equal(f.batch.rows[0].body, 'PRIVATE-BODY-1');
 });
+test('complete predicted response budget is checked before a valid small-input plan can commit its first step', async t => {
+  const f = await issueBatchFixture(t, flags); for (const row of f.batch.rows.slice(0, 2)) row.labels = Array.from({ length: 20 }, (_, i) => ({ ...batchLabel(i + 100), name: 'x'.repeat(1000) }));
+  const selected = [1, 2].map(number => ({ number, changes: [{ kind: 'content', body: 'x'.repeat(60000) }] })); assert.ok(Buffer.byteLength(JSON.stringify({ edits: selected })) < 131072);
+  const r = await f.send('POST', route + '/preview', { edits: selected }); assert.equal(r.statusCode, 413, r.body); assert.equal(f.writes().length, 0); assert.equal(f.batch.rows[0].body, 'PRIVATE-BODY-1');
+});
 test('twenty distinct targets and forty actual operations are supported without a hidden twenty-first target', async t => {
   const f = await issueBatchFixture(t, flags); f.batch.rows = Array.from({ length: 21 }, (_, i) => ({ ...structuredClone(f.batch.rows[0]), id: i + 100, number: i + 1 }));
   const selected = Array.from({ length: 20 }, (_, i) => ({ number: i + 1, changes: [{ kind: 'content', body: '' }, commands[0]] })), r = await f.send('POST', route + '/apply', await confirmed(f, selected));
@@ -94,6 +99,15 @@ test('changed content instruction order or source invalidates a previously confi
 test('a later step cannot conceal concurrent changes to earlier selected content', async t => {
   const f = await issueBatchFixture(t, flags), v = await confirmed(f); f.batch.after = () => { if (f.batch.edits === 2) f.batch.rows[1].body = 'PRIVATE-CONCURRENT'; };
   const r = await f.send('POST', route + '/apply', v); assert.equal(r.statusCode, 503, r.body); assert.equal(f.writes().length, 2); assert.equal(f.batch.rows[0].body, 'PRIVATE-BODY-1'); assert.deepEqual(Object.keys(r.json()), ['error']); assert.doesNotMatch(r.body, /PRIVATE|Second/);
+});
+test('content dispatch failures or mismatched echoes are unknown once only and do not retry or execute later steps', async t => {
+  for (const kind of ['status', 'json', 'echo', 'network']) { const f = await issueBatchFixture(t, flags), v = await confirmed(f); f.batch.hook = (p, m) => {
+    if (p.endsWith('/issues/2') && m === 'PATCH') { if (kind === 'network') throw Error('PRIVATE'); return kind === 'status' ? new Response(null, { status: 429 }) : kind === 'json' ? new Response('{bad', { status: 201 }) : Response.json({ ...f.batch.rows[1], title: 'Second 测试', body: 'Wrong echo' }, { status: 201 }); }
+  }; const r = await f.send('POST', route + '/apply', v); assert.equal(r.statusCode, 503, r.body); assert.equal(f.writes().length, 1); assert.equal(f.batch.rows[1].state, 'open'); assert.equal(f.batch.rows[0].body, 'PRIVATE-BODY-1'); assert.deepEqual(Object.keys(r.json()), ['error']); }
+});
+test('all operations including candidates are approved before the first content dispatch', async t => {
+  const f = await issueBatchFixture(t, flags), selected = [{ number: 1, changes: [{ kind: 'content', body: '' }] }, { number: 2, changes: [{ kind: 'label', action: 'add', id: 8 }] }], v = await confirmed(f, selected); f.batch.label.is_archived = true;
+  const r = await f.send('POST', route + '/apply', v); assert.equal(r.statusCode, 422, r.body); assert.equal(f.writes().length, 0); assert.equal(f.batch.rows[0].body, 'PRIVATE-BODY-1');
 });
 test('strict confirmation CSRF Origin query methods and payload bytes deny before dispatch', async t => {
   const f = await issueBatchFixture(t, flags), v = await confirmed(f); for (const extra of [{ confirm: false }, { nonAtomic: false }, { expectedRevision: 'bad' }, { labels: [] }]) assert.equal((await f.send('POST', route + '/apply', { ...v, ...extra })).statusCode, 400);
