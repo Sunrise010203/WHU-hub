@@ -14,3 +14,4 @@ export interface IndependentDiscussionDetail { revision: number; topic: Independ
 export interface DiscussionWriteResult { revision: number; categoryId?: string; topicId?: string; replyId?: string; enabled?: boolean }
 export interface DiscussionPastVersion { version: number; title: string | null; body: string; replacedAt: string; replacedBy: DiscussionAuthor; supersededAtRevision: number }
 export interface DiscussionHistory { revision: number; topicId: string; replyId: string | null; currentVersion: number; versions: DiscussionPage<DiscussionPastVersion> }
+export interface IndependentDiscussionSearch { revision: number; topics: DiscussionPage<IndependentTopicSummary> }

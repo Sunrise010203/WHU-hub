@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import type { DiscussionCategory, DiscussionCategoryKind, DiscussionHistory, DiscussionWriteResult, IndependentDiscussionCatalog, IndependentDiscussionDetail, IndependentReply, IndependentTopic } from '../shared/independent-discussions';
+import type { DiscussionCategory, DiscussionCategoryKind, DiscussionHistory, DiscussionWriteResult, IndependentDiscussionCatalog, IndependentDiscussionDetail, IndependentDiscussionSearch, IndependentReply, IndependentTopic } from '../shared/independent-discussions';
 import { missing, PortalError } from './domain';
 import { applyDiscussionGovernance, governanceDisabled, governanceReply, isGovernanceAction, mutableDiscussion, upgradeDiscussions, visibleReply, type GovernanceCommand } from './discussions-governance';
 import { applyDiscussionOrganization, isOrganizationAction, type OrganizationCommand } from './discussions-organization';
+import { searchDiscussionRows, type DiscussionSearchQuery } from './discussions-search';
 
 export const discussionInvalid = () => new PortalError(400, 'INVALID_DISCUSSIONS_INPUT', '独立讨论请求格式或字段无效。');
 export const discussionChanged = () => new PortalError(409, 'DISCUSSIONS_CHANGED', '讨论版本或上下文已变化，请重新读取。');
@@ -53,6 +54,18 @@ export function discussionCommand(action: DiscussionCommand['action'], raw: unkn
   return { action, revision: r, topicId: discussionId(target), replyId: b.replyId === null ? null : discussionId(b.replyId) };
 }
 export function discussionPage(raw: unknown) { const b = discussionObject(raw, ['page']); if (b.page === undefined) return 1; if (typeof b.page !== 'string' || !/^[1-9]\d*$/.test(b.page) || Number(b.page) > 10000) throw discussionInvalid(); return Number(b.page); }
+export function discussionSearch(raw: unknown): DiscussionSearchQuery {
+  const b = discussionObject(raw, ['page', 'sort', 'q', 'categoryId', 'kind', 'author', 'answered', 'locked', 'closed', 'pinned', 'archived']);
+  if (b.sort !== undefined && !['newest', 'oldest', 'most-replies'].includes(b.sort as string) || b.kind !== undefined && !['conversation', 'question', 'announcement'].includes(b.kind as string) || b.answered !== undefined && !['yes', 'no'].includes(b.answered as string)) throw discussionInvalid();
+  const query: DiscussionSearchQuery = { page: discussionPage({ page: b.page }), sort: (b.sort ?? 'newest') as DiscussionSearchQuery['sort'] };
+  if (b.q !== undefined) query.q = text(b.q, 512);
+  if (b.categoryId !== undefined) query.categoryId = discussionId(b.categoryId);
+  if (b.kind !== undefined) query.kind = b.kind as DiscussionCategoryKind;
+  if (b.answered !== undefined) query.answered = b.answered as 'yes' | 'no';
+  if (b.author !== undefined) { if (typeof b.author !== 'string' || !/^[1-9]\d*$/.test(b.author) || !Number.isSafeInteger(Number(b.author))) throw discussionInvalid(); query.author = Number(b.author); }
+  for (const name of ['locked', 'closed', 'pinned', 'archived'] as const) if (b[name] !== undefined) { if (b[name] !== 'true' && b[name] !== 'false') throw discussionInvalid(); query[name] = b[name] === 'true'; }
+  return query;
+}
 const key = (scope: DiscussionScope) => JSON.stringify([scope.repoId, scope.createdAt]);
 type Row = Record<string, any>;
 const category = (r: Row): DiscussionCategory => ({ id: r.id, name: r.name, kind: r.kind, archived: r.archived === 1 });
@@ -116,6 +129,14 @@ export class IndependentDiscussions {
       const accepted = row.answer_id === null ? null : this.db.prepare('SELECT * FROM discussion_replies WHERE topic=? AND id=?').get(id, row.answer_id);
       if (row.answer_id !== null && !accepted) throw Error('Invalid accepted answer relationship');
       return { revision: state.revision, topic: topic(row), category: category(this.findCategory(space, row.category)), replies: { items, total: row.reply_count, page, pageSize: 20 }, acceptedAnswer: accepted ? reply(accepted) : null };
+    });
+  }
+  search(scope: DiscussionScope, query: DiscussionSearchQuery, includeHidden = false): IndependentDiscussionSearch {
+    return this.snapshot(() => {
+      const state = this.space(scope); if (!this.governance) throw governanceDisabled(); this.requireEnabled(state);
+      const result = searchDiscussionRows(this.db, key(scope), query, this.topicSelect(includeHidden), includeHidden);
+      const items = result.rows.map(row => { const { body: _body, ...summary } = topic(row); return summary; });
+      return { revision: state.revision, topics: { items, total: result.total, page: query.page, pageSize: 20 } };
     });
   }
   history(scope: DiscussionScope, actor: DiscussionActor, topicId: string, replyId: string | null, page: number, includeHidden = false): DiscussionHistory {
