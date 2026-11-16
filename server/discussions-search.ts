@@ -5,7 +5,7 @@ import { visibleReply } from './discussions-governance';
 
 export interface DiscussionSearchQuery {
   page: number; sort: 'newest' | 'oldest' | 'most-replies'; q?: string; categoryId?: string; kind?: DiscussionCategoryKind; author?: number;
-  answered?: 'yes' | 'no'; locked?: boolean; closed?: boolean; pinned?: boolean; archived?: boolean;
+  tags?: string[]; answered?: 'yes' | 'no'; locked?: boolean; closed?: boolean; pinned?: boolean; archived?: boolean;
 }
 export const searchDisabled = () => new PortalError(503, 'DISCUSSIONS_SEARCH_DISABLED', '独立讨论搜索未开放。');
 
@@ -16,6 +16,7 @@ export function searchDiscussionRows(db: DatabaseSync, space: string, query: Dis
   for (const [key, column] of [['categoryId', 't.category'], ['kind', 'c.kind'], ['author', 't.author'], ['locked', 't.locked'], ['closed', 't.closed'], ['pinned', 't.pinned'], ['archived', 'c.archived']] as const) {
     const value = query[key]; if (value !== undefined) { conditions.push(column + '=?'); params.push(typeof value === 'boolean' ? Number(value) : value); }
   }
+  for (const tag of query.tags ?? []) { conditions.push('EXISTS(SELECT 1 FROM discussion_topic_tags b WHERE b.space=t.space AND b.topic=t.id AND b.tag=?)'); params.push(tag); }
   if (query.answered) conditions.push(`c.kind='question' AND ${query.answered === 'no' ? 'NOT ' : ''}EXISTS(SELECT 1 FROM discussion_answers a JOIN discussion_replies r ON r.topic=a.topic AND r.id=a.reply WHERE a.topic=t.id${includeHidden ? '' : ' AND ' + visibleReply('r')})`);
   const join = ' JOIN discussion_categories c ON c.space=t.space AND c.id=t.category WHERE ';
   if (query.q !== undefined) {

@@ -12,6 +12,7 @@ import { IndependentDiscussions, discussionChanged, discussionCommand, discussio
 import { governanceDisabled } from './discussions-governance';
 import { organizationDisabled } from './discussions-organization';
 import { searchDisabled } from './discussions-search';
+import { tagsDisabled } from './discussions-tags';
 
 function actorKey(identity: Identity) {
   requireManagementGrant(identity, 'write:user');
@@ -43,6 +44,8 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
   if (search && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_SEARCH_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
   const historyRestore = metadataFlag(options.env, 'WEB_INDEPENDENT_DISCUSSIONS_HISTORY_RESTORE_ENABLED');
   if (historyRestore && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_HISTORY_RESTORE_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
+  const tags = metadataFlag(options.env, 'WEB_INDEPENDENT_DISCUSSIONS_TAGS_ENABLED');
+  if (tags && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_TAGS_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
   if (enabled && adapter instanceof GiteaAdapter) {
     const file = options.env.DISCUSSIONS_DB_PATH || (options.env.NODE_ENV === 'test' ? ':memory:' : '');
     if (options.env.NODE_ENV !== 'test' && (!file || !path.isAbsolute(file))) throw Error('Independent Discussions require an absolute persistent DISCUSSIONS_DB_PATH');
@@ -52,9 +55,9 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
       for (const [name, value] of Object.entries(options.env)) if (name !== 'DISCUSSIONS_DB_PATH' && name.endsWith('_DB_PATH') && value && value !== ':memory:' && path.relative(resolved(value), target) === '') throw Error('Discussions require a dedicated database path, not another configured database');
       mkdirSync(path.dirname(file), { recursive: true });
     }
-    store = new IndependentDiscussions(file, adapter.config.giteaUrl, governance, upgrade); app.addHook('onClose', async () => store?.close());
+    store = new IndependentDiscussions(file, adapter.config.giteaUrl, governance, upgrade, tags); app.addHook('onClose', async () => store?.close());
   }
-  const routes: Array<{ method: 'GET' | 'POST'; suffix: string; action?: DiscussionCommand['action']; detail?: boolean; governance?: boolean; organization?: boolean; search?: boolean; historyRestore?: boolean; includeHidden?: boolean; history?: 'topic' | 'reply' }> = [
+  const routes: Array<{ method: 'GET' | 'POST'; suffix: string; action?: DiscussionCommand['action']; detail?: boolean; governance?: boolean; organization?: boolean; search?: boolean; historyRestore?: boolean; tags?: boolean; includeHidden?: boolean; history?: 'topic' | 'reply' }> = [
     { method: 'GET', suffix: '' }, { method: 'GET', suffix: '/topics/:topicId', detail: true },
     { method: 'POST', suffix: '/settings', action: 'settings' }, { method: 'POST', suffix: '/categories', action: 'category' },
     { method: 'POST', suffix: '/categories/:categoryId/archive', action: 'archive' }, { method: 'POST', suffix: '/categories/:categoryId/restore', action: 'restore' },
@@ -66,6 +69,8 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
     { method: 'GET', suffix: '/moderation/topics/:topicId/history', history: 'topic', includeHidden: true, governance: true }, { method: 'GET', suffix: '/moderation/topics/:topicId/replies/:replyId/history', history: 'reply', includeHidden: true, governance: true },
     { method: 'POST', suffix: '/categories/:categoryId/name', action: 'rename-category', organization: true }, { method: 'POST', suffix: '/topics/:topicId/category', action: 'move-topic', organization: true },
     { method: 'POST', suffix: '/topics/:topicId/history/restore', action: 'restore-topic', historyRestore: true }, { method: 'POST', suffix: '/topics/:topicId/replies/:replyId/history/restore', action: 'restore-reply', historyRestore: true },
+    { method: 'POST', suffix: '/tags', action: 'tag-create', tags: true }, { method: 'POST', suffix: '/tags/:tagId/content', action: 'tag-edit', tags: true },
+    { method: 'POST', suffix: '/tags/:tagId/state', action: 'tag-state', tags: true }, { method: 'POST', suffix: '/topics/:topicId/tags', action: 'topic-tags', tags: true },
     { method: 'GET', suffix: '/search', search: true }, { method: 'GET', suffix: '/moderation/search', search: true, includeHidden: true },
   ];
   for (const route of routes) app.route({ method: route.method, url: '/api/portal/v1/repos/:id/discussions' + route.suffix, bodyLimit: 64 * 1024, handler: async request => {
@@ -76,12 +81,14 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
     if (route.organization && !organization) throw organizationDisabled();
     if (route.search && !search) throw searchDisabled();
     if (route.historyRestore && !historyRestore) throw new PortalError(503, 'DISCUSSIONS_HISTORY_RESTORE_DISABLED', '独立讨论历史恢复未开放。');
+    if (route.tags && !tags) throw tagsDisabled();
     const binding = actorKey(initialIdentity);
     const p = request.params as Record<string, string>, id = metadataId(p.id), write = route.action !== undefined;
     const filters = route.search ? discussionSearch(request.query) : undefined;
+    if (filters?.tags && !tags) throw tagsDisabled();
     const page = filters ? filters.page : write ? (discussionObject(request.query, []), 1) : discussionPage(request.query);
     if (!write && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw discussionInvalid();
-    const input = route.action ? discussionCommand(route.action, request.body, p.categoryId ?? p.topicId, p.replyId) : undefined;
+    const input = route.action ? discussionCommand(route.action, request.body, p.tagId ?? p.categoryId ?? p.topicId, p.replyId) : undefined;
     const topicId = route.detail || route.history ? discussionId(p.topicId) : undefined, replyId = route.history === 'reply' ? discussionId(p.replyId) : null;
     const initial = await options.access(request, id), currentScope = scope(initial.repo, id), repository = repoKey(initial.repo);
     if (actorKey(initial.identity) !== binding || initial.identity !== initialIdentity) throw discussionChanged();
@@ -98,7 +105,7 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
       const actor = { id: initial.identity.user.id, login: initial.identity.user.login, write: initial.repo.permissions.write, admin: initial.repo.permissions.admin };
       const result = input ? store.change(currentScope, actor, input) : filters ? store.search(currentScope, filters, route.includeHidden) : route.history ? store.history(currentScope, actor, topicId!, replyId, page, route.includeHidden) : topicId ? store.detail(currentScope, topicId, page, route.includeHidden) : store.catalog(currentScope, page, route.includeHidden);
       committed = write;
-      if (write) options.audit('discussions.' + route.action, id, initial.identity.user.id, JSON.stringify({ ...result, action: route.action, categoryId: p.categoryId ?? ('categoryId' in result ? result.categoryId : undefined), topicId: p.topicId ?? ('topicId' in result ? result.topicId : undefined), ...(input?.action === 'moderate-topic' ? { field: input.field, value: input.value } : input?.action === 'moderate-reply' ? { hidden: input.hidden } : input?.action === 'move-topic' ? { clearAnswer: input.clearAnswer } : input?.action === 'restore-topic' || input?.action === 'restore-reply' ? { version: input.version } : {}) }));
+      if (write) options.audit('discussions.' + route.action, id, initial.identity.user.id, JSON.stringify({ ...result, action: route.action, categoryId: p.categoryId ?? ('categoryId' in result ? result.categoryId : undefined), topicId: p.topicId ?? ('topicId' in result ? result.topicId : undefined), ...(input?.action === 'moderate-topic' ? { field: input.field, value: input.value } : input?.action === 'moderate-reply' ? { hidden: input.hidden } : input?.action === 'move-topic' ? { clearAnswer: input.clearAnswer } : input?.action === 'restore-topic' || input?.action === 'restore-reply' ? { version: input.version } : input?.action === 'topic-tags' ? { tagIds: input.tagIds } : input?.action === 'tag-state' ? { archived: input.archived } : {}) }));
       await check(); if (store.revision(currentScope) !== result.revision) throw discussionChanged();
       if (Buffer.byteLength(JSON.stringify(result)) > 2 * 1024 * 1024) throw new PortalError(413, 'DISCUSSIONS_LIMIT', '讨论响应超过完整读取上限。');
       return result;

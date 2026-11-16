@@ -4,6 +4,7 @@ import type { DiscussionCategory, DiscussionCategoryKind, DiscussionHistory, Dis
 import { missing, PortalError } from './domain';
 import { applyDiscussionGovernance, governanceDisabled, governanceReply, isGovernanceAction, mutableDiscussion, upgradeDiscussions, visibleReply, type GovernanceCommand } from './discussions-governance';
 import { applyDiscussionOrganization, isOrganizationAction, type OrganizationCommand } from './discussions-organization';
+import { applyDiscussionTags, isTagAction, readDiscussionTags, tagsDisabled, upgradeDiscussionTags, type TagCommand } from './discussions-tags';
 import { searchDiscussionRows, type DiscussionSearchQuery } from './discussions-search';
 
 export const discussionInvalid = () => new PortalError(400, 'INVALID_DISCUSSIONS_INPUT', '独立讨论请求格式或字段无效。');
@@ -20,7 +21,7 @@ export type DiscussionCommand = Revision & (
   { action: 'archive'; categoryId: string } | { action: 'restore'; categoryId: string } |
   { action: 'topic'; categoryId: string; title: string; body: string } |
   { action: 'reply'; topicId: string; body: string; parentId: string | null } |
-  { action: 'answer'; topicId: string; replyId: string | null } | GovernanceCommand | OrganizationCommand
+  { action: 'answer'; topicId: string; replyId: string | null } | GovernanceCommand | OrganizationCommand | TagCommand
 );
 export function discussionObject(raw: unknown, keys: string[]): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !keys.includes(k))) throw discussionInvalid(); return raw as Record<string, unknown>;
@@ -31,7 +32,17 @@ function text(raw: unknown, max: number, multiline = false): string {
   if (typeof raw !== 'string' || !raw.trim() || Buffer.from(raw).toString('utf8') !== raw || (multiline ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/ : /[\x00-\x1f\x7f-\x9f]/).test(raw)) throw discussionInvalid();
   const value = multiline ? raw : raw.trim(); if (Buffer.byteLength(value) > max || !multiline && value.length > max / 4) throw limit(); return value;
 }
+export function discussionTagIds(raw: unknown): string[] {
+  if (!Array.isArray(raw) || raw.length > 10) throw discussionInvalid(); const ids = raw.map(discussionId); if (new Set(ids).size !== ids.length) throw discussionInvalid(); return ids;
+}
 export function discussionCommand(action: DiscussionCommand['action'], raw: unknown, target?: string, replyId?: string): DiscussionCommand {
+  if (isTagAction(action)) {
+    const b = discussionObject(raw, action === 'topic-tags' ? ['revision', 'tagIds'] : action === 'tag-state' ? ['revision', 'archived'] : ['revision', 'name', 'color']), r = revision(b.revision);
+    if (action === 'topic-tags') return { action, revision: r, topicId: discussionId(target), tagIds: discussionTagIds(b.tagIds) };
+    if (action === 'tag-state') { if (typeof b.archived !== 'boolean') throw discussionInvalid(); return { action, revision: r, tagId: discussionId(target), archived: b.archived }; }
+    if (typeof b.color !== 'string' || !/^[0-9a-f]{6}$/.test(b.color)) throw discussionInvalid(); const name = text(b.name, 200);
+    return action === 'tag-create' ? { action, revision: r, name, color: b.color } : { action, revision: r, tagId: discussionId(target), name, color: b.color };
+  }
   if (isOrganizationAction(action)) {
     const b = discussionObject(raw, action === 'rename-category' ? ['revision', 'name'] : ['revision', 'categoryId', 'clearAnswer']), r = revision(b.revision);
     if (action === 'rename-category') return { action, revision: r, categoryId: discussionId(target), name: text(b.name, 320) };
@@ -61,9 +72,10 @@ export function discussionCommand(action: DiscussionCommand['action'], raw: unkn
 }
 export function discussionPage(raw: unknown) { const b = discussionObject(raw, ['page']); if (b.page === undefined) return 1; if (typeof b.page !== 'string' || !/^[1-9]\d*$/.test(b.page) || Number(b.page) > 10000) throw discussionInvalid(); return Number(b.page); }
 export function discussionSearch(raw: unknown): DiscussionSearchQuery {
-  const b = discussionObject(raw, ['page', 'sort', 'q', 'categoryId', 'kind', 'author', 'answered', 'locked', 'closed', 'pinned', 'archived']);
+  const b = discussionObject(raw, ['page', 'sort', 'q', 'categoryId', 'kind', 'author', 'answered', 'locked', 'closed', 'pinned', 'archived', 'tags']);
   if (b.sort !== undefined && !['newest', 'oldest', 'most-replies'].includes(b.sort as string) || b.kind !== undefined && !['conversation', 'question', 'announcement'].includes(b.kind as string) || b.answered !== undefined && !['yes', 'no'].includes(b.answered as string)) throw discussionInvalid();
   const query: DiscussionSearchQuery = { page: discussionPage({ page: b.page }), sort: (b.sort ?? 'newest') as DiscussionSearchQuery['sort'] };
+  if (b.tags !== undefined) { if (typeof b.tags !== 'string' || !b.tags) throw discussionInvalid(); query.tags = discussionTagIds(b.tags.split(',')); }
   if (b.q !== undefined) query.q = text(b.q, 512);
   if (b.categoryId !== undefined) query.categoryId = discussionId(b.categoryId);
   if (b.kind !== undefined) query.kind = b.kind as DiscussionCategoryKind;
@@ -80,15 +92,17 @@ const topic = (r: Row): IndependentTopic => ({ id: r.id, categoryId: r.category,
 
 export class IndependentDiscussions {
   private db: DatabaseSync;
-  constructor(file: string, origin: string, private governance = false, upgrade = false) {
+  private version = 1;
+  constructor(file: string, origin: string, private governance = false, upgrade = false, private tagsEnabled = false) {
+    if (tagsEnabled && !governance) throw Error('Discussions tags require governance');
     this.db = new DatabaseSync(file); let transaction = false, commitAttempted = false;
     try {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE'); transaction = true;
       const tables = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => String(r.name));
       const stored = tables.includes('discussion_origin') ? this.db.prepare('SELECT origin,version FROM discussion_origin WHERE id=1').get() : undefined;
-      const expected = ['discussion_origin', 'discussion_spaces', 'discussion_categories', 'discussion_topics', 'discussion_replies', 'discussion_answers', ...(stored?.version === 2 ? ['discussion_history'] : [])];
+      const expected = ['discussion_origin', 'discussion_spaces', 'discussion_categories', 'discussion_topics', 'discussion_replies', 'discussion_answers', ...([2, 3].includes(Number(stored?.version)) ? ['discussion_history'] : []), ...(stored?.version === 3 ? ['discussion_tags', 'discussion_topic_tags'] : [])];
       if (tables.length && (tables.length !== expected.length || expected.some(t => !tables.includes(t)))) throw Error('Discussions require a dedicated database, not an existing foreign database');
-      if (tables.length) { if (!stored || stored.origin !== origin || ![1, 2].includes(Number(stored.version))) throw Error('Discussions database origin or schema version mismatch'); }
+      if (tables.length) { if (!stored || stored.origin !== origin || ![1, 2, 3].includes(Number(stored.version))) throw Error('Discussions database origin or schema version mismatch'); }
       else {
         this.db.exec(`
           CREATE TABLE discussion_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL);
@@ -102,17 +116,20 @@ export class IndependentDiscussions {
         `);
         this.db.prepare('INSERT INTO discussion_origin VALUES(1,?,1)').run(origin);
       }
-      if (governance && stored?.version !== 2) { if (tables.length && !upgrade) throw Error('Existing v1 Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true'); upgradeDiscussions(this.db); }
+      if (governance && Number(stored?.version ?? 1) < 2) { if (tables.length && !upgrade) throw Error('Existing v1 Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true'); upgradeDiscussions(this.db); }
+      if (tagsEnabled && stored?.version !== 3) { if (tables.length && !upgrade) throw Error('Existing Discussions require offline backup and explicit DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true for tags'); upgradeDiscussionTags(this.db); }
+      this.version = Number(this.db.prepare('SELECT version FROM discussion_origin WHERE id=1').get()!.version);
       commitAttempted = true; this.db.exec('COMMIT'); transaction = false; this.db.exec('PRAGMA journal_mode=WAL');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } catch { /* Initialization may already have committed. */ } finally { this.db.close(); } if (commitAttempted) throw new Error('Discussions schema result unconfirmed; inspect origin/version and offline backup before retry', { cause: error }); throw error; }
   }
   close() { this.db.close(); }
-  private schemaGuard() { const version = this.db.prepare('SELECT version FROM discussion_origin WHERE id=1').get()?.version; if (version !== (this.governance ? 2 : 1)) throw governanceDisabled(); }
+  private schemaGuard() { const version = this.db.prepare('SELECT version FROM discussion_origin WHERE id=1').get()?.version; if (version !== (this.governance ? this.version : 1)) { if (this.governance) throw new PortalError(503, 'DISCUSSIONS_SCHEMA_CHANGED', '讨论库版本已变化，请停止旧进程并按离线升级流程重新启动。'); throw governanceDisabled(); } }
   revision(scope: DiscussionScope): number { this.schemaGuard(); return Number(this.db.prepare('SELECT revision FROM discussion_spaces WHERE id=?').get(key(scope))?.revision ?? 0); }
   private space(scope: DiscussionScope): Row { this.schemaGuard(); return this.db.prepare('SELECT * FROM discussion_spaces WHERE id=?').get(key(scope)) ?? { enabled: 0, revision: 0 }; }
   private snapshot<T>(read: () => T): T { this.db.exec('BEGIN'); try { const value = read(); this.db.exec('COMMIT'); return value; } catch (e) { this.db.exec('ROLLBACK'); throw e; } }
   private findCategory(space: string, id: string): Row { const row = this.db.prepare('SELECT * FROM discussion_categories WHERE space=? AND id=?').get(space, id); if (!row) throw missing(); return row; }
   private topicSelect(includeHidden = false) { const filter = this.governance && !includeHidden ? ' AND ' + visibleReply('r') : ''; return `SELECT t.*, (SELECT count(*) FROM discussion_replies r WHERE r.topic=t.id${filter}) reply_count, (SELECT a.reply FROM discussion_answers a JOIN discussion_replies r ON r.topic=a.topic AND r.id=a.reply WHERE a.topic=t.id${filter}) answer_id FROM discussion_topics t`; }
+  private projectTopic(row: Row): IndependentTopic { return { ...topic(row), ...(this.version === 3 ? { tags: readDiscussionTags(this.db, row.space, row.id) } : {}) }; }
   private topicFilter(includeHidden: boolean) { return this.governance && !includeHidden ? ' AND t.hidden=0' : ''; }
   private findTopic(space: string, id: string, includeHidden = false): Row { const row = this.db.prepare(this.topicSelect(includeHidden) + ' WHERE t.space=? AND t.id=?' + this.topicFilter(includeHidden)).get(space, id); if (!row) throw missing(); return row; }
   private active(row: Row) { if (row.archived === 1) throw new PortalError(409, 'DISCUSSION_CATEGORY_ARCHIVED', '归档分类仅可读取。'); }
@@ -123,8 +140,8 @@ export class IndependentDiscussions {
       const categories = enabled ? this.db.prepare('SELECT * FROM discussion_categories WHERE space=? ORDER BY rowid').all(space).map(category) : [];
       const filter = this.topicFilter(includeHidden);
       const total = enabled ? Number(this.db.prepare('SELECT count(*) total FROM discussion_topics t WHERE t.space=?' + filter).get(space)!.total) : 0;
-      const items = enabled ? this.db.prepare(this.topicSelect(includeHidden) + ' WHERE t.space=?' + filter + ' ORDER BY ' + (this.governance ? 't.pinned DESC,' : '') + 't.rowid LIMIT 20 OFFSET ?').all(space, (page - 1) * 20).map(row => { const { body: _body, ...summary } = topic(row); return summary; }) : [];
-      return { revision: state.revision, enabled, categories, topics: { items, total, page, pageSize: 20 } };
+      const items = enabled ? this.db.prepare(this.topicSelect(includeHidden) + ' WHERE t.space=?' + filter + ' ORDER BY ' + (this.governance ? 't.pinned DESC,' : '') + 't.rowid LIMIT 20 OFFSET ?').all(space, (page - 1) * 20).map(row => { const { body: _body, ...summary } = this.projectTopic(row); return summary; }) : [];
+      return { revision: state.revision, enabled, categories, ...(this.version === 3 ? { tags: enabled ? readDiscussionTags(this.db, space) : [] } : {}), topics: { items, total, page, pageSize: 20 } };
     });
   }
   detail(scope: DiscussionScope, id: string, page: number, includeHidden = false): IndependentDiscussionDetail {
@@ -134,14 +151,15 @@ export class IndependentDiscussions {
       const items = this.db.prepare(query).all(space, id, (page - 1) * 20).map(reply);
       const accepted = row.answer_id === null ? null : this.db.prepare('SELECT * FROM discussion_replies WHERE topic=? AND id=?').get(id, row.answer_id);
       if (row.answer_id !== null && !accepted) throw Error('Invalid accepted answer relationship');
-      return { revision: state.revision, topic: topic(row), category: category(this.findCategory(space, row.category)), replies: { items, total: row.reply_count, page, pageSize: 20 }, acceptedAnswer: accepted ? reply(accepted) : null };
+      return { revision: state.revision, topic: this.projectTopic(row), category: category(this.findCategory(space, row.category)), replies: { items, total: row.reply_count, page, pageSize: 20 }, acceptedAnswer: accepted ? reply(accepted) : null };
     });
   }
   search(scope: DiscussionScope, query: DiscussionSearchQuery, includeHidden = false): IndependentDiscussionSearch {
     return this.snapshot(() => {
       const state = this.space(scope); if (!this.governance) throw governanceDisabled(); this.requireEnabled(state);
+      if (query.tags && !this.tagsEnabled) throw tagsDisabled();
       const result = searchDiscussionRows(this.db, key(scope), query, this.topicSelect(includeHidden), includeHidden);
-      const items = result.rows.map(row => { const { body: _body, ...summary } = topic(row); return summary; });
+      const items = result.rows.map(row => { const { body: _body, ...summary } = this.projectTopic(row); return summary; });
       return { revision: state.revision, topics: { items, total: result.total, page: query.page, pageSize: 20 } };
     });
   }
@@ -159,6 +177,7 @@ export class IndependentDiscussions {
   }
   change(scope: DiscussionScope, actor: DiscussionActor, input: DiscussionCommand): DiscussionWriteResult {
     if ((isGovernanceAction(input.action) || isOrganizationAction(input.action)) && !this.governance) throw governanceDisabled();
+    if (isTagAction(input.action) && !this.tagsEnabled) throw tagsDisabled();
     this.db.exec('BEGIN IMMEDIATE'); let commitAttempted = false;
     try {
       const space = key(scope), state = this.space(scope); if (state.revision !== input.revision) throw discussionChanged();
@@ -177,6 +196,8 @@ export class IndependentDiscussions {
         const c = this.findCategory(space, input.categoryId); this.active(c); if (c.kind === 'announcement' && !actor.write && !actor.admin) throw denied();
         if (Number(this.db.prepare('SELECT count(*) n FROM discussion_topics WHERE space=?').get(space)!.n) >= 1000) throw limit();
         result.topicId = randomUUID(); this.db.prepare('INSERT INTO discussion_topics(id,space,category,title,body,author,login,created) VALUES(?,?,?,?,?,?,?,?)').run(result.topicId, space, input.categoryId, input.title, input.body, actor.id, actor.login, now);
+      } else if (input.action === 'tag-create' || input.action === 'tag-edit' || input.action === 'tag-state' || input.action === 'topic-tags') {
+        Object.assign(result, applyDiscussionTags(this.db, space, actor, input));
       } else if (input.action === 'rename-category' || input.action === 'move-topic') {
         Object.assign(result, applyDiscussionOrganization(this.db, space, actor, input));
       } else if (input.action === 'edit-topic' || input.action === 'edit-reply' || input.action === 'moderate-topic' || input.action === 'moderate-reply' || input.action === 'restore-topic' || input.action === 'restore-reply') {
