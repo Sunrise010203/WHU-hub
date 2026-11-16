@@ -1,0 +1,120 @@
+{
+  "completed": true,
+  "checks": [
+    "read member and foreign repository/Release targets cannot delete attachment",
+    "nonadmin writer deletes exactly published target, wrong If-Match ignored, repeated metadata and UUID lookup return404",
+    "draft deletion and actual archived/disabled Release unit behavior recorded",
+    "actual downgrade/revocation deny DELETE while peers and all refs remain intact"
+  ],
+  "observations": {
+    "schema": {
+      "produces": [
+        "application/json"
+      ],
+      "tags": [
+        "repository"
+      ],
+      "summary": "Delete a release attachment",
+      "operationId": "repoDeleteReleaseAttachment",
+      "parameters": [
+        {
+          "type": "string",
+          "description": "owner of the repo",
+          "name": "owner",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "string",
+          "description": "name of the repo",
+          "name": "repo",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "id of the release",
+          "name": "id",
+          "in": "path",
+          "required": true
+        },
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "id of the attachment to delete",
+          "name": "attachment_id",
+          "in": "path",
+          "required": true
+        }
+      ],
+      "responses": {
+        "204": {
+          "$ref": "#/responses/empty"
+        },
+        "404": {
+          "$ref": "#/responses/notFound"
+        }
+      }
+    },
+    "read": {
+      "status": 403,
+      "responseBytes": 104
+    },
+    "foreignRelease": {
+      "status": 404,
+      "responseBytes": 65
+    },
+    "foreignRepo": {
+      "status": 404,
+      "responseBytes": 65
+    },
+    "deleted": {
+      "status": 204,
+      "responseBytes": 0
+    },
+    "repeated": {
+      "status": 404,
+      "responseBytes": 65
+    },
+    "metadata": {
+      "status": 404,
+      "responseBytes": 65
+    },
+    "directBytes": {
+      "status": 404,
+      "responseBytes": 10
+    },
+    "published": {
+      "selectedId": 1,
+      "peersPreserved": true,
+      "nativeIgnoredIfMatch": true,
+      "rawUuidLookupNoLongerReadable": true
+    },
+    "draft": {
+      "status": 204,
+      "responseBytes": 0
+    },
+    "archived": {
+      "status": 204,
+      "responseBytes": 0
+    },
+    "disabled": {
+      "status": 403,
+      "responseBytes": 132
+    },
+    "downgraded": {
+      "status": 403,
+      "responseBytes": 104
+    },
+    "revoked": {
+      "status": 404,
+      "responseBytes": 65
+    },
+    "refsAndPeersPreserved": true
+  },
+  "scope": "NATIVE_ONLY",
+  "realOAuth": false,
+  "productionEnabled": false,
+  "mockedResponses": false
+}

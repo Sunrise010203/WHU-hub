@@ -1,0 +1,59 @@
+{
+  "completed": false,
+  "decision": "NO_GO",
+  "checks": [
+    "separate approved fixture-only provisioner creates 21 private orgs and private direct-member teams",
+    "real OAuth exact four scopes and notification five scopes read the same personal sets without organization write grants",
+    "personal org and team pagination20/1/0 preserves exact distinct fixture IDs and stable minimal fields",
+    "outsiders see no private memberships; org owner personal team list does not imply membership in hidden teams"
+  ],
+  "observations": {
+    "fixture": {
+      "privateOrganizations": 21,
+      "directMemberPrivateTeams": 21,
+      "hiddenPrivateTeam": true,
+      "provisionerSeparateFromProductActors": true,
+      "productWriteOrganizationScope": false
+    },
+    "scopes": {
+      "exactFour": [
+        "write:user",
+        "write:repository",
+        "write:issue",
+        "read:organization"
+      ],
+      "exactFive": [
+        "write:user",
+        "write:repository",
+        "write:issue",
+        "read:organization",
+        "read:notification"
+      ],
+      "realOAuthActors": 3,
+      "productOrgWriteStatus": 403
+    },
+    "pagination": {
+      "orgs": [
+        20,
+        1,
+        0
+      ],
+      "teams": [
+        20,
+        1,
+        0
+      ],
+      "exactIds": true
+    },
+    "ownerPersonalTeams": [
+      {
+        "name": "Owners",
+        "id": 1
+      }
+    ],
+    "hiddenTeamNonmemberDetailStatus": 403
+  },
+  "productVerified": false,
+  "productionEnabled": false,
+  "credentialsRecorded": false
+}

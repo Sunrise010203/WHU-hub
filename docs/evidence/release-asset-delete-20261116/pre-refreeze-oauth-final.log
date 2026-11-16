@@ -1,0 +1,7 @@
+PASS Release asset delete OAuth: real exact-four-scope nonadmin writer confirms target-bound published and draft deletion without byte reads
+PASS Release asset delete OAuth: complete remaining catalog fixed Release tag refs and unrelated Issue PR survive; selected UUID no longer readable
+PASS Release asset delete OAuth: archive unit foreign binding downgrade and actual native revocation deny preview and mutation
+PASS Release asset delete OAuth: actual native revocation inside final preflight causes zero DELETE requests and no attachment change
+PASS Release asset delete OAuth: actual native DELETE followed immediately by real revocation returns uncertain503 with independent owner readback and no replay
+PASS Release asset delete OAuth: strict confirmations CSRF Origin empty HEAD logout and independent flags remain enforced
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826716964\report.json

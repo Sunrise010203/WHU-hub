@@ -1,0 +1,17 @@
+{
+  "completed": false,
+  "realOAuth": true,
+  "realGitea": true,
+  "checks": [
+    "exact original four-scope product login reads private personal orgs and minimal teams without URLs/email/roles",
+    "both personal lists paginate20/1/0 with complete known IDs, no total or snapshot promise",
+    "independent owner and outsider actual OAuth receive only their personal memberships, never hidden private team"
+  ],
+  "endpointCount": 2,
+  "productionEnabled": false,
+  "frontendImplemented": false,
+  "nativeProductOrganizationWrites": 0,
+  "productOrganizationScope": "read:organization",
+  "fixtureProvisionerSeparate": true,
+  "realModelOrRunnerUsed": false
+}

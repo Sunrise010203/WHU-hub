@@ -1,5 +1,7 @@
 # B 剩余任务与连续执行路线
 
+> 2026-11-16最新：[Release单附件显式删除](backend-release-asset-delete.md)新增1限定能力，92→93子项，非93完整包/完整F18/全B。独立默认关闭、原四scope；删除意图/目标repo-Release-asset/actor-token-grant和完整快照绑定revision，必须confirm/nonAtomic/irreversible均true；两轮预验、一次DELETE、204及完整剩余快照/当前授权/ID-only审计，不删Release/tag，不下载字节，不重试/重新上传补偿。原生错误If-Match仍删除、归档仍允许，门户独立守卫不是CAS/原子授权或安全擦除；派发后错误503未知。18新增/181相关/2980服务、类型构建/工作台4及八条冻结native/OAuth链通过，[回执](evidence/2026-11-16-release-asset-delete.md)。805源码/4113旧证据逐字保全；新真实OAuth6组，2934次产品原生请求，2次明确成功审计+1次真实删除后立即实际撤权的未知503，3次真实撤权，终检前撤权零DELETE/owner独立核对及其它附件/Release/tag/Issue/PR/refs保全已验，产品无字节读取。另对[组织普通成员自退出](backend-organization-self-exit.md)实测原生API403，最后owner500且夹具资格保留、第二owner204；不是交付或计数，不通过owner凭据绕过，等价原生路径/上游替代尚未穷尽。附件替换/大文件/发布隔离/签名扫描、新UI/非作者/生产与其余F域仍待。学校SSO排除；仅本地提交，不push/main/部署/真实配置数据库或生产feature批准，全B目标active；下方保留历史时点。
+
 > 2026-11-16最新：[Discussions受保护离线通知保留/导出/恢复候选](backend-discussions-notification-retention.md)新增1集成限定闭环，91→92子项，非92完整包/完整F13/全B。文件系统运维者显式选择仓库incarnation、严格时间与read/all策略，原库readOnly、一致before.sqlite、ID-only元数据与完整SHA确认，独立候选事务删除/共享revision仅+1；覆盖隐藏/失权/停用空间，不扩张在线admin收件箱权限。verify绑定原路径与十一表完整代际，并从前快照推导精确候选，不能靠伪造receipt摘要批准额外改动；源变化/篡改/SQL或receipt失败拒绝采用，不自动替换源库。DISCUSSIONS_DB_PATH已纳入managed-backup/restore，配置存在则flag关闭也覆盖；未批准新生产feature flags。32新专项、959相关/2962服务、类型构建/工作台4和十三条冻结native/OAuth链通过，[回执](evidence/2026-11-16-discussions-notification-retention.md)。801冻结源码/4012旧证据保全；新真实OAuth16组含8次真实撤权、28条实际HTTP通知在隐藏/撤权后离线保留、原库不变/候选新路径启动/持续投递与离线恢复，1704次产品原生全GET、69条ID-only HTTP审计，运维另有receipt。100000满额/SQL与ACK/receipt故障/CLI/schema4 managed恢复是service fixture，不冒称生产负载或整站原生灾备。stopped仅操作者声明，verify不是原子切换锁，私密完整快照须C核验ACL/磁盘和持续停写采用；真实生产/非作者签收、自动保留/订阅身份生命周期、举报/跨仓检索/全站跨通道通知/UI/Wiki和其它F域仍待。学校SSO排除；仅本地提交，不push/main/部署/启用/真实库操作，全B目标active；下方是历史时点。
 
 > 2026-11-16最新：[Discussions本人显式通知清理](backend-discussions-notification-cleanup.md)新增1限定闭环，90→91子项，非91完整包/完整F13/全B。当前read一次明确选择1–100个本人可见通知ID，整批预验、同SQL事务DELETE与共享revision CAS仅+1；任一隐藏topic/reply/父树、他人、别仓或不存在则整批404，admin不能代删。已读/未读均须明确选择，不自动淘汰、不删正文/history/订阅或共享事件其他收件人副本；不可撤销，重复/并发需重新只读核对，提交后未知503不盲重试。29新专项、920相关/2930服务、类型构建/工作台4及十二条冻结native/OAuth链通过，[回执](evidence/2026-11-16-discussions-notification-cleanup.md)。799冻结源码/3937旧证据保全；exact100选择/100000满额清理后继续投递由service fixture验证，新真实OAuth13组含七次真实撤权（清理新增两次）、实际HTTP并发409及离线新路径恢复/关flag保留删除结果，产品原生1496次全GET、64条ID-only审计、无页面错误。复用schema4/原默认关闭flag，无新迁移/依赖/scope/UI。只是本人可见记录的部分配额恢复；隐藏/失权/离校收件人管理、自动保留/导出/运维全量恢复、跨仓检索/举报/全站跨通道通知/UI/备份整合、Wiki及其它F域与非作者/生产仍缺，容量运维门禁不解除。学校SSO排除，仅本地提交不push/main/部署/启用/真实库操作，全B目标active；下方保留历史时点。
@@ -184,9 +186,9 @@
 | F11 社交发现 | 主页/贡献（[原生热力图直接包装NO_GO](backend-contribution-heatmap.md)，替代路线未穷尽）、完整Star/关注图及类型计数、私有活动/详情/聚合；公开仓库动态窗口已限定交付，不代表完整活动系统 | A 展示与用户验收；B 返回前授权 |
 | F12 搜索导航 | 跨仓筛选、Blame/导航、结果最终授权 | C 索引；不能等待索引删除才撤权 |
 | F13 知识讨论 | Wiki历史正文/恢复/安全更名；独立讨论基础/治理/组织/搜索/作者恢复/标签/订阅持久通知/本人清理及[离线保留导出恢复候选](backend-discussions-notification-retention.md)已有后端，仍需举报/跨仓索引/批量移动/全站与跨通道可靠通知/UI | 讨论库managed-backup槽位已纳入；候选不原子替换源库，持续停写/ACL/磁盘负载/实际采用/非作者生产签收仍待，未批准新生产flag/整站灾备；不等于完整F13 |
-| F14 组织团队 | 本人两份清单已有后端；继承/邀请/退出、角色/成员撤权与仓库绑定管理仍未交付 | A/C清单签收；C scope/学校身份复核；测试provisioner不算管理产品 |
+| F14 组织团队 | 本人清单、组织/团队创建、邀请、成员移除/角色与仓库绑定已有后端；[普通成员自退出本次API路线NO_GO](backend-organization-self-exit.md)，继承/自定义角色/高级治理仍缺 | 不使用后台owner凭据绕过，不把原生PAT探测计作OAuth交付；等价原生/上游路径及非作者生产签收仍待，学校SSO排除 |
 | F16/F17 Actions/部署 | 控制面、产物授权、环境/审批及状态机 | C Runner/队列/Secrets/OIDC；真实执行另行授权 |
-| F18 Release | 编辑/发布/删除、附件/下载及完整版本策略 | 当前三接口不含发布；C 条件更新/存储/签名方案 |
+| F18 Release | 列表/草稿/正式发布、编辑/删除、附件目录/下载/可逆更名/有界上传及[单附件显式删除](backend-release-asset-delete.md)已有后端；仍缺替换/大文件/续传/完整版本签名扫描 | 新删除非CAS/非安全擦除/无自动补偿；A新UI和非作者签收、C并发隔离/负载/备份恢复与生产仍待 |
 | F19/F20 Packages/Pages | 元数据、访问授权、配额、发布与项目绑定 | C Registry/站点隔离/域名/存储 |
 | F21/F22 安全治理 | 告警/修复、配额/导出/删除、治理接口和兼容迁移 | C 扫描与审计基础设施、恢复；明确规则覆盖 |
 | F23 生态迁移 | 应用安装/撤权、版本化 REST/GraphQL、CLI、可靠事件/导入 | C 投递/速率/凭据；外部应用授权 |

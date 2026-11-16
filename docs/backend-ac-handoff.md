@@ -1,5 +1,12 @@
 # B → A / C 对接任务与验收清单
 
+## 2026-11-16 Release 单附件显式删除 / 组织自退出 API 门禁
+
+- **A：** [删除契约](backend-release-asset-delete.md)；新独立默认关闭，GET/HEAD明确目标/manage返回asset/revision/nonAtomic/irreversible；POST仅expectedRevision及三个true确认。不能挪用更名/上传或另一个附件的预览，不自动重发/重新上传/删除同名项。503表示可能已删除；仍获授权时只读人工核对，撤权/退出后停止私有读取。无新UI，非作者签收PENDING，不承诺undelete或冻结先前观察字节。
+- **C：** 原生没有附件CAS，错误If-Match/归档仍可删除；最后预检到DELETE仍有权限/可见性/内容并发窗口。操作不是安全擦除或备份销毁；最大100目录、管理220/删除至多330固定资源GET+1DELETE另授权，无整体deadline/生产容量保证。没有新scope/数据库/依赖，也没有扩张生产feature批准清单或修改真实配置；完整负载/恢复/生产签收仍待。
+- **组织：** [普通成员自退出](backend-organization-self-exit.md)本次原生team/org DELETE均403；最后owner500且夹具资格保留，第二owner可204退出。原生scoped PAT探测不是OAuth产品交付，不计完成，不引入owner后台凭据，不用申请管理员移除替代。等价原生路径/上游改造尚未穷尽，F14继续保留。
+- **证据：** [回执](evidence/2026-11-16-release-asset-delete.md)，冻结`6a00611a802b10b5463177d2d65e3dfa07514401`，18新/181相关/2980服务、类型构建/工作台4及八链通过；新真实OAuth6组，3次实际撤权、2成功审计+1已删除后撤权未知503，owner独立回读，2934次产品原生请求/无字节读取，Issue/PR/refs保全。805源码/4113旧证据逐字不变，92→93 ONE限定能力；未push/main/部署/生产启用或真实数据库操作，全B尚未完成。
+
 ## 2026-11-16 Discussions 受保护离线保留/导出/恢复候选（待非作者签收）
 
 - **A：** [契约](backend-discussions-notification-retention.md)是受保护本地运维命令，不是新用户API/管理员收件箱；本人在线清理边界不变。保留策略可能显式删除未读、隐藏/失权记录；原文/历史/订阅保持。采用候选后revision变化须重新加载，旧事件不回填。无新UI、全站/邮件通知或非作者签收结论。

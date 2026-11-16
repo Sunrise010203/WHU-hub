@@ -1,0 +1,16 @@
+PASS B organization native: separate approved fixture-only provisioner creates 21 private orgs and private direct-member teams
+PASS B organization native: real OAuth exact four scopes and notification five scopes read the same personal sets without organization write grants
+PASS B organization native: personal org and team pagination20/1/0 preserves exact distinct fixture IDs and stable minimal fields
+PASS B organization native: outsiders see no private memberships; org owner personal team list does not imply membership in hidden teams
+PASS B organizations real OAuth: exact original four-scope product login reads private personal orgs and minimal teams without URLs/email/roles
+PASS B organizations real OAuth: both personal lists paginate20/1/0 with complete known IDs, no total or snapshot promise
+PASS B organizations real OAuth: independent owner and outsider actual OAuth receive only their personal memberships, never hidden private team
+PASS B organizations real OAuth: real HTTP query/body guards and HEAD length0; organization write management stays disabled in read-only profile
+PASS B organizations real OAuth: current renamed organization display and team label replace old values without cached fallback
+PASS B organizations real OAuth: team and organization revocation remove current private records; restoration only by separate fixture provisioner
+PASS B organizations real OAuth: logout invalidates both personal list reads; no native product organization writes occurred
+PASS B organizations real OAuth: same client enabled organization lists with exact notification five scopes preserves old repository access
+PASS B organizations real OAuth: same client disabled organization lists with exact original four scopes preserves old repository access
+PASS B organization native: current rename and team revocation change personal lists immediately; no cached membership or effective repository permission inferred
+PASS B organization native: organization revocation and fixture deletion remove private personal records and deny stale detail reads
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827711050\report.json

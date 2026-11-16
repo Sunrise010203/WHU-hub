@@ -1,0 +1,7 @@
+PASS organization self-exit native: fresh private organization and two direct-member teams created through native API
+PASS organization self-exit native: read organization grant cannot remove self membership
+PASS organization self-exit native: ordinary member team self-removal permission and remaining membership measured
+PASS organization self-exit native: ordinary member organization self-removal permission and complete team effects measured
+PASS organization self-exit native: last owner self-removal rejected without deleting ownership
+PASS organization self-exit native: self-removal after explicit native owner promotion measured separately
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826702602\report.json

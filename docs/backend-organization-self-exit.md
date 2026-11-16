@@ -1,5 +1,7 @@
 # Organization/team self-exit: native API path not available to ordinary members
 
+> 2026-11-16最终冻结6组原生门禁复验，普通成员team/org自退出仍403，未交付/未计数。[原始证据与失败记录](evidence/2026-11-16-release-asset-delete.md)。不扩张本页结论为所有原生/上游替代均不可能。
+
 2026-11-16 investigation, **not a delivered self-exit feature and not a capability-count increment**. [Plan](plans/2026-11-16-organization-self-exit.md). No new product routes/UI/scopes or privileged background account.
 
 Fresh isolated native fixture, two private teams, one ordinary direct member in both; previously-approved exact organization-write profile (scoped PAT, **not real OAuth product acceptance**):

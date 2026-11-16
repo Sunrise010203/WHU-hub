@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Management native 13 checks and real portal OAuth"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "MANAGEMENT_NATIVE_AND_REAL_PORTAL_OAUTH"
+}

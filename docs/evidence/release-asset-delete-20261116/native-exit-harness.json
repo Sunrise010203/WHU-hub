@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Organization self-exit native permissions measured; not product acceptance"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ORGANIZATION_SELF_EXIT_NATIVE_ONLY"
+}

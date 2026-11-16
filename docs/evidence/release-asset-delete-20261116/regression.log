@@ -1,0 +1,43 @@
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting native-delete
+PASS Release asset delete native: actual downgrade/revocation deny DELETE while peers and all refs remain intact
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827323475\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting native-exit
+PASS organization self-exit native: self-removal after explicit native owner promotion measured separately
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827349116\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting oauth-final
+PASS Release asset delete OAuth: strict confirmations CSRF Origin empty HEAD logout and independent flags remain enforced
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827368106\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-rename
+PASS Release asset rename OAuth: strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no rename UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827445608\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-upload
+PASS Release asset upload OAuth: strict HTTP base64 size CSRF empty HEAD logout and375px existing workspace retain no upload UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827527103\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-assets
+PASS Release assets OAuth: strict query body range and logout reject requests with no new UI and no product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827582561\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-management
+PASS management portal: 375px management layout and logout revoke portal write access
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827625306\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-organizations
+PASS B organization native: organization revocation and fixture deletion remove private personal records and deny stale detail reads
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827711050\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Frozen regression complete

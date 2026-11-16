@@ -1,0 +1,23 @@
+{
+  "completed": true,
+  "realOAuth": true,
+  "realGitea": true,
+  "checks": [
+    "exact original four-scope product login reads private personal orgs and minimal teams without URLs/email/roles",
+    "both personal lists paginate20/1/0 with complete known IDs, no total or snapshot promise",
+    "independent owner and outsider actual OAuth receive only their personal memberships, never hidden private team",
+    "real HTTP query/body guards and HEAD length0; organization write management stays disabled in read-only profile",
+    "current renamed organization display and team label replace old values without cached fallback",
+    "team and organization revocation remove current private records; restoration only by separate fixture provisioner",
+    "logout invalidates both personal list reads; no native product organization writes occurred",
+    "same client enabled organization lists with exact notification five scopes preserves old repository access",
+    "same client disabled organization lists with exact original four scopes preserves old repository access"
+  ],
+  "endpointCount": 2,
+  "productionEnabled": false,
+  "frontendImplemented": false,
+  "nativeProductOrganizationWrites": 0,
+  "productOrganizationScope": "read:organization",
+  "fixtureProvisionerSeparate": true,
+  "realModelOrRunnerUsed": false
+}

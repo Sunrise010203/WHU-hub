@@ -1,0 +1,11 @@
+✔ delete exports and explicit preview exist with a target-bound irreversible confirmation (318.2269ms)
+✔ one explicit nonadmin draft or published deletion preserves peers and never reads bytes or changes Release (70.1746ms)
+✔ deletion never starts without all explicit destructive confirmations (31.148ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1499.1311

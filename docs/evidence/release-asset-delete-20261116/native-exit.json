@@ -1,0 +1,71 @@
+{
+  "completed": true,
+  "checks": [
+    "fresh private organization and two direct-member teams created through native API",
+    "read organization grant cannot remove self membership",
+    "ordinary member team self-removal permission and remaining membership measured",
+    "ordinary member organization self-removal permission and complete team effects measured",
+    "last owner self-removal rejected without deleting ownership",
+    "self-removal after explicit native owner promotion measured separately"
+  ],
+  "evidence": {
+    "initial": {
+      "orgId": 4,
+      "teamIds": [
+        2,
+        3
+      ],
+      "membership": {
+        "org": true,
+        "teams": [
+          2,
+          3
+        ]
+      }
+    },
+    "readScope": {
+      "team": 403,
+      "org": 403
+    },
+    "teamSelf": {
+      "status": 403,
+      "after": {
+        "org": true,
+        "teams": [
+          2,
+          3
+        ]
+      }
+    },
+    "orgSelf": {
+      "status": 403,
+      "after": {
+        "org": true,
+        "teams": [
+          2,
+          3
+        ]
+      }
+    },
+    "lastOwner": {
+      "team": 500,
+      "org": 500
+    },
+    "additionalOwner": {
+      "org": 204,
+      "after": {
+        "org": false,
+        "teams": []
+      }
+    },
+    "decision": {
+      "memberTeam": "NO_GO",
+      "memberOrganization": "NO_GO"
+    }
+  },
+  "nativeOnly": true,
+  "realOAuth": false,
+  "productionEnabled": false,
+  "mockedResponses": false,
+  "credentialsRecorded": false
+}

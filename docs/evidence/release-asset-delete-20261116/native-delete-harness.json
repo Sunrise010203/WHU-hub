@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Release asset deletion native 4 groups; not product acceptance"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "RELEASE_ASSET_DELETE_NATIVE_ONLY"
+}

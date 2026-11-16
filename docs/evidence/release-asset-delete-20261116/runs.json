@@ -1,0 +1,58 @@
+[
+  {
+    "name": "native-delete",
+    "instance": "1794827323475",
+    "report": "release-asset-delete-native",
+    "groups": 4,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  },
+  {
+    "name": "native-exit",
+    "instance": "1794827349116",
+    "report": "organization-self-exit-native",
+    "groups": 6,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794827368106",
+    "report": "release-asset-delete-portal",
+    "groups": 6,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  },
+  {
+    "name": "legacy-rename",
+    "instance": "1794827445608",
+    "report": "release-asset-rename-portal",
+    "groups": 4,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  },
+  {
+    "name": "legacy-upload",
+    "instance": "1794827527103",
+    "report": "release-asset-upload-portal",
+    "groups": 4,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  },
+  {
+    "name": "legacy-assets",
+    "instance": "1794827582561",
+    "report": "release-assets-portal",
+    "groups": 4,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  },
+  {
+    "name": "legacy-management",
+    "instance": "1794827625306",
+    "report": "management-portal-report",
+    "groups": 7,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  },
+  {
+    "name": "legacy-organizations",
+    "instance": "1794827711050",
+    "report": "portal-organizations-report",
+    "groups": 9,
+    "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+  }
+]

@@ -1,0 +1,14 @@
+PASS management: private organization creation, owner-only lists and simple team creation/edit
+PASS management: recipient-bound invitation acceptance does not join; owner explicitly applies, never replays
+PASS management: member/owner role changes preserve current owner; organization and team removal
+PASS management: existing-tag draft is explicitly published and read back; stale snapshots and read-only writers rejected
+PASS management: current recipient read state writes only the selected thread; other recipients denied
+PASS management: direct private Fork merge binds both repositories and native atomic head/protection enforcement
+PASS management portal: real OAuth exact write scopes, CSRF and owner separation
+PASS management portal: portal UI private organization/team creation and invitation
+PASS management portal: recipient accepts without membership, issuer explicitly confirms joining
+PASS management portal: real OAuth Release publication UI and no stale republish
+PASS management portal: personal notification UI writes only the explicitly selected thread
+PASS management portal: cross-Fork dedicated merge UI, native approval and double current grants
+PASS management portal: 375px management layout and logout revoke portal write access
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827625306\report.json
