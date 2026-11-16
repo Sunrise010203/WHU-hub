@@ -1,0 +1,133 @@
+/* Thin, neutral surfaces. Selection is expressed by shape, not green text. */
+html:root {
+  --glass-solid: #f5f7f9;
+  --glass-selection: linear-gradient(130deg, rgb(255 255 255 / .98), rgb(239 243 247 / .94));
+  --glass-edge: #dce3e9;
+  --glass-rim: rgb(255 255 255 / .8);
+  --glass-glint: rgb(255 255 255 / .18);
+  --glass-shade: rgb(22 36 53 / .035);
+  --glass-panel: #fcfdfe;
+  --glass-panel-tint: rgb(252 253 254 / .98);
+  --glass-panel-edge: #dce3e9;
+  --glass-shadow: rgb(22 36 53 / .09);
+  --control-ink: #263446;
+  --control-muted: #697788;
+  --control-hover: #f0f3f6;
+  --control-selected: #e9eef3;
+  --control-focus: #8496aa;
+}
+html:root[data-theme="dark"] {
+  --glass-solid: #2a3543;
+  --glass-selection: linear-gradient(130deg, rgb(57 70 86 / .97), rgb(40 52 66 / .97));
+  --glass-edge: #49596c;
+  --glass-rim: rgb(225 237 250 / .09);
+  --glass-glint: rgb(225 237 250 / .04);
+  --glass-shade: rgb(0 0 0 / .12);
+  --glass-panel: #1b2532;
+  --glass-panel-tint: rgb(27 37 50 / .985);
+  --glass-panel-edge: #405065;
+  --glass-shadow: rgb(0 0 0 / .22);
+  --control-ink: #e0e8f3;
+  --control-muted: #a6b4c5;
+  --control-hover: #263344;
+  --control-selected: #303f52;
+  --control-focus: #9aaec8;
+}
+
+html:root .app-layout .sliding-selection.workspace-glass { border-color: var(--glass-edge); box-shadow: 0 1px 2px var(--glass-shade); }
+html:root .sliding-selection.workspace-glass::after { box-shadow: inset 0 1px 0 var(--glass-rim); }
+html:root .app-layout .display-mode-switch { padding: 4px; border-color: var(--ui-edge); border-radius: 11px; background: var(--ui-soft); }
+html:root .app-layout .display-mode-switch > button { color: var(--control-muted); min-height: 32px; font-weight: 550; border-radius: 7px; }
+html:root .app-layout .display-mode-switch > button[aria-checked="true"] { color: var(--control-ink); font-weight: 550; }
+html:root .display-mode-switch .sliding-selection.workspace-glass { border-radius: 7px; }
+html:root .app-layout .sidebar-navigation .nav-item.active,
+html:root .app-layout .sidebar-navigation .nav-item.active svg,
+html:root .app-layout .repository-nav .selected,
+html:root .app-layout .help-picker-panel [aria-checked="true"],
+html:root .app-layout .help-catalog [aria-current="page"] { color: var(--control-ink); }
+html:root .app-layout .help-picker-panel [aria-checked="true"] { background: var(--control-selected); }
+html:root .app-layout .workspace-glass[data-glass-surface="popover"] { color: var(--control-ink); box-shadow: 0 9px 24px var(--glass-shadow), 0 1px 3px var(--glass-shade); border-radius: 11px; }
+html:root :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--control-focus); outline-offset: 2px; }
+html:root .display-mode-switch button:focus-visible { outline-offset: -2px; }
+html:root .resize-handle:focus-visible { outline: none; }
+html:root :is(.search-field,.help-search) input:focus-visible { outline: 0; }
+html:root .help-center .help-search:focus-within { border-color:var(--control-focus); box-shadow:0 0 0 2px color-mix(in srgb,var(--control-focus) 12%,transparent); }
+html:root .help-center .help-picker-trigger[aria-expanded="true"] { border-color:var(--control-focus); box-shadow:0 0 0 2px color-mix(in srgb,var(--control-focus) 9%,transparent); }
+html:root .help-center [aria-current="page"] { color:var(--control-ink); }
+html:root .sidebar .brand-mark { width: 37px; height: 37px; flex: 0 0 37px; }
+html:root .brand-mark .luojia-mark { display: block; width: 100%; height: 100%; }
+
+/* Toolbar selects use the same accessible listbox and retained exit animation. */
+.compact-select { display: inline-flex; position: relative; min-width: 0; max-width: 100%; }
+html:root .compact-select-trigger { display: inline-flex; align-items: center; gap: 8px; justify-content: space-between; min-width: 0; width: 100%; min-height: 36px; padding: 7px 11px; border: 1px solid var(--ui-edge); border-radius: 8px; background: var(--ui-panel); color: var(--control-ink); font: inherit; font-size: 12px; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease; }
+.compact-select-trigger > svg { flex: 0 0 auto; color: var(--control-muted); }
+.compact-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; flex: 1; }
+.compact-select-trigger .select-chevron { width: 13px; transition: transform 180ms ease; }
+.compact-select-trigger[aria-expanded="true"] .select-chevron { transform: rotate(180deg); }
+html:root .compact-select-trigger:hover:not(:disabled) { background: var(--control-hover); border-color: var(--control-focus); }
+html:root .compact-select-trigger[aria-expanded="true"] { border-color: var(--control-focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--control-focus) 9%, transparent); }
+.compact-select-trigger:disabled { opacity: .55; cursor: default; }
+.compact-select-panel { position: fixed; z-index: 180; overflow: auto; overscroll-behavior: contain; padding: 5px; border: 1px solid var(--glass-panel-edge); border-radius: 10px; background: var(--glass-panel); color: var(--control-ink); box-shadow: 0 10px 28px var(--glass-shadow), 0 2px 5px var(--glass-shade); scrollbar-width: thin; transform-origin: left top; }
+.compact-select-panel[data-side="top"] { transform-origin: left bottom; }
+.compact-select-option { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 7px 10px; border-radius: 6px; font: 12px/1.5 var(--sans, system-ui, sans-serif); cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
+.compact-select-option > span { overflow-wrap: anywhere; min-width: 0; }
+.compact-select-option > svg { flex: 0 0 auto; }
+.compact-select-option[aria-selected="true"] { background: var(--control-selected); color: var(--control-ink); }
+.compact-select-option[data-active="true"] { background: var(--control-hover); box-shadow: inset 0 0 0 1px var(--ui-edge); }
+.compact-select-option[aria-disabled="true"] { opacity: .48; cursor: default; }
+.ref-type-control { width: 90px; flex-shrink: 0; }
+.ref-value-control { min-width: 130px; max-width: 280px; }
+.ref-value-control .compact-select-value { font-family: var(--repo-mono, monospace); }
+.appearance-picker .compact-select { width: 114px; }
+html:root .appearance-picker .compact-select-trigger { min-height: 32px; padding-block: 5px; }
+
+/* Shared state transitions: no transition:all or animation of drag geometry. */
+html:root :is(.nav-item,.repository-nav a,.repo-nav-button,.help-catalog a,.help-picker-panel button,.clone-protocols button,.discovery-menu button,.demo-accounts button) { transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+html:root :is(input,textarea,select) { transition: background-color 180ms ease, color 180ms ease, border-color 150ms ease, box-shadow 150ms ease; }
+html:root :is(.sidebar,.topbar,.main-shell,.page-content,.repository-card,.settings-panel,.git-terms-content,.code-main,.file-tree,.trial-page) { transition: background-color 200ms ease, color 200ms ease, border-color 180ms ease; }
+.repository-card { transition: background-color 200ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 180ms ease; }
+html:root .repository-download-menu { background: var(--glass-panel); color: var(--control-ink); border-color: var(--glass-panel-edge); box-shadow: 0 9px 24px var(--glass-shadow); border-radius: 10px; }
+html:root .clone-protocols button[aria-pressed="true"] { color: var(--control-ink); background: var(--control-selected); border-color: var(--ui-edge); }
+html:root :is(.repository-search-menu,.repository-watch > section,.repo-nav-more > div) { background:var(--glass-panel); color:var(--control-ink); border-color:var(--glass-panel-edge); border-radius:10px; box-shadow:0 9px 24px var(--glass-shadow); }
+html:root .repository-search-menu button[aria-checked="true"] { background:var(--control-selected); color:var(--control-ink); }
+/* Opacity temporarily creates a stacking context on ::details-content. Keep
+   the entire floating control above cards throughout its entrance and exit. */
+html:root details:is(.repository-search-options,.repository-watch,.repo-nav-more,.notification-read-action) { position:relative; z-index:45; }
+@keyframes surface-appear { from { opacity:.65; } to { opacity:1; } }
+:is(.state-card,.workflow-success,.collab-notice,.repository-card,[role="alert"]) { animation:surface-appear 180ms ease-out; }
+
+/* Native inline disclosure content can transition without keeping hidden links
+   focusable. Unsupported engines retain normal, functional disclosures. */
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  html:root details:not(.workspace-options,.git-terms,.repository-download,.repository-watch,.repository-search-options,.repo-nav-more,.notification-read-action)::details-content { interpolate-size: allow-keywords; block-size: 0; overflow: clip; opacity: 0; transition: block-size 200ms ease, opacity 160ms ease, content-visibility 200ms allow-discrete; }
+  html:root details:not(.workspace-options,.git-terms,.repository-download,.repository-watch,.repository-search-options,.repo-nav-more,.notification-read-action)[open]::details-content { block-size: auto; opacity: 1; }
+  html:root details:is(.repository-watch,.repository-search-options,.repo-nav-more,.notification-read-action)::details-content { opacity: 0; transition: opacity 160ms ease, content-visibility 160ms allow-discrete; }
+  html:root details:is(.repository-watch,.repository-search-options,.repo-nav-more,.notification-read-action)[open]::details-content { opacity: 1; }
+  html:root details:not([open])::details-content { pointer-events: none; }
+}
+@media (max-width: 740px) { .ref-value-control { flex: 1; max-width: 100%; }.ref-picker-controls { gap: 8px; }.compact-select-panel { max-width: calc(100vw - 24px); } }
+/* Resizing and motion preferences take priority over every added transition. */
+body.workspace-resizing :is(.sidebar,.main-shell,.file-tree,.sliding-selection,.compact-select-trigger,.compact-select-panel),
+html[data-motion="reduce"] :is(.compact-select-trigger,.compact-select-option,.select-chevron,.sidebar,.topbar,.main-shell,.page-content,.repository-card,input,textarea,select,.nav-item,.repository-nav a,.help-catalog a) { transition: none !important; }
+html[data-motion="reduce"] details::details-content { transition: none !important; }
+html[data-motion="reduce"] :is(.state-card,.workflow-success,.collab-notice,.repository-card,[role="alert"]) { animation:none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:root :is(.compact-select-trigger,.compact-select-option,.select-chevron,.sidebar,.topbar,.main-shell,.page-content,.repository-card,input,textarea,select,.nav-item,.repository-nav a,.help-catalog a), html:root details::details-content { transition: none !important; }
+  :is(.state-card,.workflow-success,.collab-notice,.repository-card,[role="alert"]) { animation:none !important; }
+}
+
+@media (forced-colors: active) {
+  html:root .app-layout .workspace-glass[data-glass-surface="popover"],html:root .compact-select-panel { color:CanvasText; background:Canvas; border-color:CanvasText; box-shadow:none; backdrop-filter:none; }
+  html:root .app-layout .sliding-selection.workspace-glass { border-color:Highlight; box-shadow:none; }
+  html:root .app-layout .sliding-selection.workspace-glass::after { display:none; }
+  .compact-select-option[aria-selected="true"],.compact-select-option[data-active="true"] { outline:1px solid Highlight; outline-offset:-2px; }
+}
+
+html:root .tree-item.selected { color:var(--control-ink); background:var(--control-selected); }
+
+@media (min-width:741px) {
+  html:root .app-layout > .sidebar { opacity:1; transform:translateX(0); transition:transform 220ms ease,opacity 180ms ease,display 220ms allow-discrete,background-color 200ms ease,color 200ms ease,border-color 180ms ease; }
+  html:root .app-layout[data-sidebar-collapsed="true"] > .sidebar { display:none; opacity:0; transform:translateX(-100%); }
+  html:root .app-layout > .main-shell { transition:margin-left 220ms ease,background-color 200ms ease,color 200ms ease; }
+  @starting-style { html:root .app-layout:not([data-sidebar-collapsed="true"]) > .sidebar { opacity:0; transform:translateX(-100%); } }
+}

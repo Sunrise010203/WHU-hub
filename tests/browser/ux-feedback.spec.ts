@@ -79,7 +79,19 @@ test('empty Issue state explains the filter; mobile directory and dark selection
   await page.getByRole('button', { name: '查看已关闭的问题', exact: true }).click(); await expect(page).toHaveURL(/state=closed/);
   await expect(page.getByText('暂无已关闭的问题。', { exact: true })).toBeVisible();
   await page.goto('/repo/1'); await appearance(page, 'dark');
-  expect(await page.locator('.tree-item.selected').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(27, 51, 44)');
+  // Selection follows the neutral control palette; check readability rather
+  // than freezing the superseded green background into the regression suite.
+  await expect.poll(() => page.locator('.tree-item.selected').first().evaluate(e => {
+    const style = getComputedStyle(e), rgb = (s: string) => s.match(/[\d.]+/g)!.map(Number);
+    const foreground = rgb(style.color), background = rgb(style.backgroundColor);
+    const luminance = (c: number[]) => c.slice(0, 3).map(v => {
+      v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+    }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    const a = luminance(foreground), b = luminance(background);
+    return foreground[2] >= foreground[1] && (background[3] ?? 1) === 1 &&
+      style.backgroundColor !== getComputedStyle(e.parentElement!).backgroundColor &&
+      (Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5;
+  })).toBe(true);
   const handle = page.getByRole('separator', { name: '调整代码目录宽度', exact: true });
   await handle.focus(); await expect(handle.locator('.resize-hint')).toBeVisible();
   await page.screenshot({ path: info.outputPath('ux-dark-desktop.png'), animations: 'disabled' });

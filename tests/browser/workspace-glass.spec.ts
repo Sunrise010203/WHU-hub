@@ -88,7 +88,7 @@ test('reduced effects keep solid readable surfaces and remove selection motion',
   await page.locator('.workspace-options summary').click();
   const settings = page.locator('.workspace-options > .workspace-glass');
   expect(await settings.evaluate(el => getComputedStyle(el).backdropFilter)).toBe('none');
-  expect(await settings.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(248, 252, 250)');
+  expect(await settings.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(252, 253, 254)');
   await page.emulateMedia({ forcedColors: 'active' });
   expect(await settings.evaluate(el => getComputedStyle(el).boxShadow)).toBe('none');
   await page.keyboard.press('Escape');

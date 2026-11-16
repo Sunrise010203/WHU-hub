@@ -73,7 +73,18 @@ test('failed creation keeps fields and sends the selected real scope without a f
 
 test('project cards use three readable columns at 1280 and keep touch actions visible', async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 812 }); await login(page); await page.goto('/projects');
+  // Other cases create real demo projects. Use a bounded real fixture rather
+  // than treating whichever projects happen to fill page one as fixed content.
+  const origin=new URL(page.url()).origin, me=await(await page.request.get('/api/portal/v1/me')).json();
+  const prefix='ui-layout-'+Date.now().toString(36).slice(-5);
+  for(let i=0;i<3;i++){
+    const created=await page.request.post('/api/portal/v1/repos',{headers:{Origin:origin,'X-CSRF-Token':me.csrfToken},data:{name:`${prefix}-${i}`,description:'Layout acceptance fixture',visibility:'private'}});
+    expect(created.ok()).toBe(true);
+  }
+  await page.reload();await page.getByRole('radio',{name:'轻量模式',exact:true}).click();
+  await page.getByRole('searchbox',{name:'搜索项目名称',exact:true}).fill(prefix);
   const cards = page.locator('.repository-card'); await expect(cards).not.toHaveCount(0);
+  await expect(cards).toHaveCount(3);
   const first = (await cards.nth(0).boundingBox())!, third = (await cards.nth(2).boundingBox())!;
   expect(Math.abs(first.y - third.y)).toBeLessThan(2); expect(first.height).toBeLessThan(235);
   expect(await cards.first().locator('p').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13);
@@ -85,7 +96,7 @@ test('project cards use three readable columns at 1280 and keep touch actions vi
   const selected = page.locator('.sidebar-navigation .sliding-selection');
   // The shared glass marker paints its dark material in the decorative layer.
   const material = await selected.evaluate(e => getComputedStyle(e, '::before').backgroundImage);
-  expect(material).toContain('linear-gradient'); expect(material).toContain('45, 80, 65');
+  expect(material).toContain('linear-gradient'); expect(material).toContain('57, 70, 86');
   await expect(page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '我的项目', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 

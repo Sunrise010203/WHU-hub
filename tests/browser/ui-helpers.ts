@@ -32,9 +32,20 @@ export async function expectSelectionRefraction(page: Page) {
   }
 }
 export async function appearance(page: Page, value: string) {
-  const picker = page.getByLabel('外观', { exact: true });
+  const picker = page.getByRole('combobox', { name: '外观', exact: true });
   if (!await picker.isVisible()) await page.locator('.workspace-options summary').click();
-  await picker.selectOption(value); await page.keyboard.press('Escape');
+  await chooseOption(page, '外观', value); await page.keyboard.press('Escape');
+}
+export async function chooseOption(page: Page, label: string, value: string) {
+  const picker = page.getByRole('combobox', { name: label, exact: true });
+  if (await picker.evaluate(el => el.tagName === 'SELECT')) { await picker.selectOption(value); return; }
+  await picker.click();
+  const list = page.getByRole('listbox', { name: label, exact: true });
+  await expect(list).toBeVisible();
+  for (const option of await list.getByRole('option').all()) {
+    if (await option.getAttribute('data-value') === value) { await option.click(); return; }
+  }
+  throw Error('Requested choice is absent: ' + value);
 }
 export async function resetLayout(page: Page) {
   await page.locator('.workspace-options summary').click();

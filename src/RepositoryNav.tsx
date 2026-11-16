@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Code2, Upload, MessageSquare, GitPullRequest, GitCommitHorizontal, GitBranch, GitFork, Package, Users, ShieldCheck } from 'lucide-react';
+import { Code2, Upload, MessageSquare, GitPullRequest, GitCommitHorizontal, GitBranch, GitFork, Package, Users, ShieldCheck, Kanban } from 'lucide-react';
 import type { Repository } from '../shared/contracts';
 import { useDisplayMode } from './DisplayMode';
 import './collaboration.css';
@@ -10,6 +10,7 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
     ...(repo.permissions.write && !repo.archived ? [{ to: `${root}/upload`, label: '上传代码', icon: Upload }] : []),
     { to: `${root}/issues`, label: '问题讨论', icon: MessageSquare },
     { to: `${root}/pulls`, label: '修改审核', icon: GitPullRequest },
+    { to: `${root}/projects`, label: '任务看板', icon: Kanban },
     { to: `${root}/commits`, label: '提交历史', icon: GitCommitHorizontal },
     { to: `${root}/refs`, label: '分支与标签', icon: GitBranch },
     { to: `${root}/forks`, label: 'Fork 协作', icon: GitFork },

@@ -1,3 +1,5 @@
+import { LuojiaMark } from './LuojiaMark';
+import { usePageMotion } from './usePageMotion';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -44,7 +46,7 @@ const localGitea = (me: MeResponse) => me.mode === 'gitea' && /^https?:\/\/(127\
 function useMe() { return useQuery({ queryKey: ['me'], queryFn: ({ signal }) => request<MeResponse>(`${API}/me`, signal) }); }
 const sizeLabel = (size: number) => size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 
-function Brand({ small = false }: { small?: boolean }) { return <Link to="/" className={`brand ${small ? 'small' : ''}`} aria-label="珞珈代码首页"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none"><path d="m8 17 13-9 13 9M6 20h30M10 23v10m7-10v10m8-10v10m7-10v10M6 35h30M15 15v-3m12 3v-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M16 26 13 29l3 3m10-6 3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg></span><span><strong>珞珈代码<span className="brand-dot">.</span></strong><small>LUOJIA CODE</small></span></Link>; }
+function Brand({ small = false }: { small?: boolean }) { return <Link to="/" className={`brand ${small ? 'small' : ''}`} aria-label="珞珈代码首页"><span className="brand-mark" aria-hidden="true"><LuojiaMark /></span><span><strong>珞珈代码<span className="brand-dot">.</span></strong><small>LUOJIA CODE</small></span></Link>; }
 function Tag({ visibility }: { visibility: Repository['visibility'] }) { return <Visibility value={visibility} />; }
 function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) { const message = error instanceof Error ? error.message : '暂时无法读取内容。'; return <div className="state-card" role="alert"><ShieldCheck size={30} /><h3>{error instanceof ApiFailure && error.status === 404 ? '项目或内容不可访问' : '暂时无法加载'}</h3><p>{message}</p>{retry && <button className="button secondary" onClick={retry}>重新尝试</button>}<Link className="text-link" to="/projects">返回项目列表 <ArrowRight size={14} /></Link></div>; }
 function Loading({ text = '正在读取内容…' }: { text?: string }) { return <div className="loading" role="status"><LoaderCircle className="spin" size={20} />{text}</div>; }
@@ -71,7 +73,9 @@ function Login({ me }: { me: MeResponse }) {
 function Shell({ me }: { me: MeResponse }) {
   const { mode } = useDisplayMode();
   const [menuOpen, setMenuOpen] = useState(false);
+  const pageSurface = useRef<HTMLElement>(null);
   const location = useLocation();
+  usePageMotion(pageSurface, `${location.pathname}:${mode}`);
   const client = useQueryClient();
   const navigate = useNavigate();
   const navigation = useRef<HTMLDivElement>(null);
@@ -160,7 +164,7 @@ function Shell({ me }: { me: MeResponse }) {
             {!TRIAL_SITE && (me.mode === 'demo' || localGitea(me)) && <span className="environment-badge" data-short={me.mode === 'demo' ? '示例环境' : '本机测试'}><span />{me.mode === 'demo' ? '示例环境 · 非正式服务' : '本机协作测试 · 非正式服务'}</span>}
           </div>
         </header>
-        <main id="main-content" className={location.pathname.startsWith('/repo') ? 'page-content repo-page-content' : 'page-content'}>
+        <main ref={pageSurface} id="main-content" className={location.pathname.startsWith('/repo') ? 'page-content repo-page-content' : 'page-content'}>
           <Suspense key={location.pathname} fallback={<PagePending />}><Routes><Route path="/projects/new" element={<CreateRepository me={me} />} /><Route path="/repo/:id/:section/*" element={<CollaborationPage me={me} />} />
             <Route path="/" element={<><Workbench me={me} overview />{!TRIAL_SITE && <HomeAssistant key={me.user!.id} me={me} />}</>} />
             <Route path="/projects" element={<Workbench me={me} />} />

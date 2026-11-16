@@ -1,3 +1,4 @@
+import { CompactSelect } from './CompactSelect';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 type Preference = 'system' | 'light' | 'dark';
@@ -26,7 +27,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 export function useAppearance() { const value = useContext(Context); if (!value) throw Error('AppearanceProvider is required'); return value; }
 export function AppearancePicker() {
   const { preference, change } = useAppearance();
-  return <label className="appearance-picker"><span className="visually-hidden">外观</span><select aria-label="外观" value={preference} onChange={event => change(event.target.value as Preference)}><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>;
+  return <div className="appearance-picker"><CompactSelect label="外观" value={preference} onChange={value => change(value as Preference)} options={[{value:'system',label:'跟随系统'},{value:'light',label:'浅色'},{value:'dark',label:'深色'}]} /></div>;
 }
 export function MotionPreference() {
   const { reduceMotion, setReduceMotion } = useAppearance();

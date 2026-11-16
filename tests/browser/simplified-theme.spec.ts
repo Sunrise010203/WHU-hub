@@ -7,7 +7,8 @@ test('new users get light workflow; advanced navigation stays available in More 
   await expect(page.getByRole('radio', { name: '轻量模式' })).toHaveAttribute('aria-checked', 'true');
   await page.goto('/repo/1');
   const nav = page.getByRole('navigation', { name: '项目导航' });
-  await expect(nav.locator('a')).toHaveCount(15);
+  await expect(nav.locator('a')).toHaveCount(16);
+  await expect(nav.getByRole('link', { name: '任务看板', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: '版本发布', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'Fork 协作', exact: true })).toBeHidden();
@@ -17,6 +18,7 @@ test('new users get light workflow; advanced navigation stays available in More 
   await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Fork 协作', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: '任务看板', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeHidden();
   await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
@@ -52,7 +54,9 @@ test('appearance follows OS, explicit choice persists, switching preserves an un
   await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
   await expect(page.getByLabel('项目名称', { exact: true })).toHaveValue('theme-unsaved');
   await page.reload();
-  await expect(page.getByLabel('外观', { exact: true })).toHaveValue('dark');
+  await page.locator('.workspace-options summary').click();
+  await expect(page.getByRole('combobox', { name: '外观', exact: true })).toHaveText(/深色/);
+  await page.keyboard.press('Escape');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await appearance(page, 'system');

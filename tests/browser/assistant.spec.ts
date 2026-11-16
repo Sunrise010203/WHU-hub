@@ -1,3 +1,4 @@
+import { chooseOption } from './ui-helpers';
 import { resetLayout } from './ui-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import type { AiAnswer } from '../../shared/contracts';
@@ -115,7 +116,7 @@ test('switching files preserves project conversation; changing version clears it
   await expect(page.locator('.ai-answer')).toHaveText('项目模拟回答');
   await expect(consent(page)).toBeChecked();
   await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toHaveValue('');
-  await page.getByLabel('选择分支').selectOption('develop');
+  await chooseOption(page, '选择分支', 'develop');
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
   await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
   await expect(consent(page)).not.toBeChecked();
