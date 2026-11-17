@@ -170,6 +170,15 @@ test('post-push session identity mutation remains unknown and cannot reattribute
   await assert.rejects(t.write(old), fail('FORK_SYNC_UNCERTAIN')); assert.equal(t.events.at(-1)?.actor, 2); assert.equal(t.events.at(-1)?.event, 'fork.sync.uncertain');
 });
 
+test('sync final authorization is rechecked after quarantine cleanup, including a completed push', async () => {
+  const t = fixture(), original = t.runtime.withGit;
+  t.runtime.withGit = async (options, run) => { const result = await original(options, run); t.repos.get(10)!.permissions.read = false; return result; };
+  await assert.rejects(t.plan(), fail('NOT_FOUND'));
+  const x = fixture(), plan = await x.plan(), withGit = x.runtime.withGit;
+  x.runtime.withGit = async (options, run) => { const result = await withGit(options, run); x.repos.get(10)!.permissions.read = false; return result; };
+  await assert.rejects(x.write(plan.revision), fail('FORK_SYNC_UNCERTAIN')); assert.equal(x.events.at(-1)?.event, 'fork.sync.uncertain'); assert.equal(x.commands.filter(c => c[0] === 'push').length, 1);
+});
+
 async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled?: string, demo = false, extra: NodeJS.ProcessEnv = {}) {
   const origin = 'http://127.0.0.1:4180', calls: string[] = [];
   const app = await createApp({ env: { MODE: demo ? 'demo' : 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: 'http://127.0.0.1:3980', GITEA_CLIENT_ID: 'synthetic', GITEA_CLIENT_SECRET: 'synthetic', WEB_FORK_SYNC_WRITE_ENABLED: enabled, ...extra }, staticRoot: false, fetch: async url => {

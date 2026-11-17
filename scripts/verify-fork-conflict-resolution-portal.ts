@@ -97,6 +97,17 @@ export async function verifyForkConflictResolutionPortal(adapter: GiteaAdapter, 
       const published = await native(upstream, '/git/commits/' + result.commitSha + '?stat=false&verification=false&files=false', owner); assert.equal(published.sha, result.commitSha); evidence.nativePullPublication = { pullNumber: pull.number, head: pullHead, upstreamCommitReadable: true, upstreamPrimaryRefsUnchanged: true };
       assert.equal((await read(await selection(), 422)).error.code, 'FORK_CONFLICT_NOT_PRESENT'); evidence.applied = result;
     });
+    await step('ordinary sync also requires explicit existing-PR publication consent and preserves upstream heads/tags while updating that PR', async () => {
+      await put(upstream, 'sync-after-resolution.txt', 'SYNTHETIC-SYNC-AFTER-RESOLUTION', owner);
+      const input = await selection(), response = await session.page.request.get(api + endpoint + '/sync-plan?' + new URLSearchParams({ ...input }), { headers: session.headers }); assert.equal(response.status(), 200);
+      const plan = await response.json(); assert.equal(plan.pullPublicationPossible, true);
+      const data = { ...input, expectedRevision: plan.revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true };
+      assert.equal((await session.page.request.post(api + endpoint + '/sync', { headers: session.headers, data })).status(), 400);
+      const primaryRefs = (list: any[]) => list.filter(r => !r.ref.startsWith('refs/pull/')), before = primaryRefs(await native(upstream, '/git/refs', owner));
+      const applied = await session.page.request.post(api + endpoint + '/sync', { headers: session.headers, data: { ...data, confirmPullPublication: true } }); assert.equal(applied.status(), 200, (await applied.text()).slice(0, 300)); const result = await applied.json();
+      assert.equal(result.pullPublicationPossible, true); assert.equal(await head(fork), result.commitSha); assert.deepEqual(primaryRefs(await native(upstream, '/git/refs', owner)), before);
+      assert.equal((await native(upstream, '/pulls/' + pull.number, owner)).head.sha, result.commitSha); assert.equal((await native(upstream, '/git/commits/' + result.commitSha + '?stat=false&verification=false&files=false', owner)).sha, result.commitSha); evidence.ordinarySyncExistingPull = result;
+    });
     await put(upstream, textPath, 'SECOND-UPSTREAM\r\n', owner, true); await put(fork, textPath, 'SECOND-FORK\r\n', actor, true);
     await step('native source protection rejects one exact-lease resolution push without bypass or head changes', async () => {
       const input = await selection(), choices = decisions(await read(input)), candidate = await plan(input, choices);
@@ -124,7 +135,7 @@ export async function verifyForkConflictResolutionPortal(adapter: GiteaAdapter, 
       const events = audits(); assert.equal(events.filter(r => r.event.endsWith('.started')).length, 5); assert.equal(events.filter(r => r.event.endsWith('.completed')).length, 1); assert.equal(events.filter(r => r.event.endsWith('.uncertain')).length, 2);
       for (const e of events) { assert.ok(!e.detail.includes(textPath)); assert.ok(!e.detail.includes('PRIVATE')); assert.ok(!e.detail.includes(Buffer.from('EXPLICIT-RESOLVED-中文\r\n').toString('base64'))); assert.match(JSON.parse(e.detail).resolutionHash, /^[a-f0-9]{64}$/); }
       assert.ok(requests.every(r => r.method === 'GET')); assert.ok(requests.every(r => !r.path.includes('/compare/'))); assert.deepEqual(errors, []);
-      const logout = await session.page.request.post(origin + '/auth/logout', { headers: session.headers }); assert.equal(logout.status(), 200); await read(await selection(), 401); evidence.auditCounts = { started: 5, completed: 1, uncertain: 2 }; evidence.productNativeRequests = requests.length;
+      const logout = await session.page.request.post(origin + '/auth/logout', { headers: session.headers }); assert.equal(logout.status(), 200); await read(evidence.initial, 401); evidence.auditCounts = { started: 5, completed: 1, uncertain: 2 }; evidence.productNativeRequests = requests.length;
     });
     completed = true; return `Fork conflict resolution real original-four-scope OAuth: ${checks.length} groups; explicit source merge/lease/real revocation/unknown, NOT full R01`;
   } finally {

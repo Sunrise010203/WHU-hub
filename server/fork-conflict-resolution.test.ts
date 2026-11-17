@@ -111,6 +111,11 @@ test('read-after-inspect revocation cannot return already decoded conflict bytes
   const t = fixture(), original = t.engine.inspect; t.engine.inspect = async (...args) => { const result = await original(...args); t.repos.get(10)!.permissions.read = false; return result; };
   await assert.rejects(t.read(), fail('NOT_FOUND')); assert.equal(t.events.length, 0);
 });
+test('conflict byte reads must discard content if authority is revoked during quarantine cleanup', async () => {
+  const t = fixture(), original = t.engine.withGit;
+  t.engine.withGit = async (options, run) => { const result = await original(options, run); t.repos.get(10)!.permissions.read = false; return result; };
+  await assert.rejects(t.read(), fail('NOT_FOUND'));
+});
 test('quarantine cleanup failure after resolution publish remains unknown, while pre-publish cleanup failure cannot push', async () => {
   const t = fixture(), plan = await t.plan(), original = t.engine.withGit; let count = 0;
   t.engine.withGit = async (options, run) => { const result = await original(options, run); if (++count === 2) throw Error('synthetic cleanup failure after publish'); return result; };

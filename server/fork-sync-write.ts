@@ -99,12 +99,14 @@ async function compute<T>(adapter: GiteaAdapter, id: number, forkId: number, inp
   });
 }
 export async function readForkSyncPlan(adapter: GiteaAdapter, id: number, forkId: number, raw: unknown, access: Access, config: Config, engine: ForkSyncRuntime = runtime): Promise<ForkSyncWritePlan> {
-  return compute(adapter, id, forkId, validateForkSyncSelection(raw), access, config, engine, async ({ plan }) => plan);
+  let finalCheck!: () => Promise<void>;
+  const plan = await compute(adapter, id, forkId, validateForkSyncSelection(raw), access, config, engine, async ({ plan, ctx }) => { finalCheck = () => ctx.heads(); return plan; });
+  await finalCheck(); return plan;
 }
 export async function writeForkSync(adapter: GiteaAdapter, id: number, forkId: number, raw: unknown, access: Access, config: Config, audit: ForkAudit, engine: ForkSyncRuntime = runtime): Promise<ForkSyncWriteResult> {
   const input = validateForkSyncWrite(raw), selected = selection(input as unknown as Record<string, unknown>);
-  let dispatched = false, definiteRefusal = false, recordUncertain: (() => void) | undefined;
-  try { return await compute(adapter, id, forkId, selected, access, config, engine, async ({ plan, ctx, git, treeSha }) => {
+  let dispatched = false, definiteRefusal = false, recordUncertain: (() => void) | undefined, finalCheck!: () => Promise<void>;
+  try { const result = await compute<ForkSyncWriteResult>(adapter, id, forkId, selected, access, config, engine, async ({ plan, ctx, git, treeSha }) => {
     if (plan.revision !== input.expectedRevision) throw changed();
     if (plan.state === 'conflict') throw new PortalError(409, 'FORK_SYNC_CONFLICT', '所选版本存在合并冲突，未派发写入，请显式解决冲突。');
     if (plan.state !== 'merge' && plan.state !== 'fast-forward') throw new PortalError(422, 'FORK_SYNC_NO_CHANGE', 'Fork已包含所选上游版本，未派发写入。');
@@ -130,10 +132,10 @@ export async function writeForkSync(adapter: GiteaAdapter, id: number, forkId: n
     await ctx.heads(commitSha);
     const { data: actual, status } = await adapter.request<{ sha: string; commit: { tree: { sha: string } }; parents: Array<{ sha: string }> }>(root(ctx.fork) + '/git/commits/' + commitSha + '?stat=false&verification=false&files=false', ctx.identity);
     if (status !== 200 || actual?.sha !== commitSha || actual.commit?.tree?.sha !== treeSha || plan.state === 'merge' && (actual.parents?.length !== 2 || actual.parents[0].sha !== input.fork || actual.parents[1].sha !== input.upstream)) throw uncertain();
-    await ctx.heads(commitSha); record('fork.sync.completed');
+    await ctx.heads(commitSha); record('fork.sync.completed'); finalCheck = () => ctx.heads(commitSha);
     return { upstreamRepoId: id, forkRepoId: forkId, upstreamSha: input.upstream, previousForkSha: input.fork, commitSha, treeSha, method: plan.state, nonAtomic: true, historyRetained: true, pullPublicationPossible: true };
-  }); } catch (error) {
-    // Also covers quarantine cleanup failure after a confirmed push/result.
+  }); await finalCheck(); return result; } catch (error) {
+    // Cleanup and the final authorization check both precede releasing a result.
     if (dispatched && !definiteRefusal) { try { recordUncertain?.(); } catch { /* No replay, rollback or compensating write. */ } throw uncertain(); }
     throw error;
   }
