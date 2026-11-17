@@ -24,9 +24,12 @@ export async function forkReadAuthority(adapter: GiteaAdapter, id: number, acces
     return hash([r.id, r.ownerId, r.ownerType, r.owner, r.name, r.createdAt, r.visibility, r.fork, r.parentId ?? null, r.archived, r.empty, r.permissions, r.defaultBranch, r.pullsEnabled]);
   };
   const initial = { identity, repo: structuredClone(first.repo) }; known.set(id, repoKey(initial.repo, id));
-  const read = async (repoId: number) => {
+  const check = () => {
     if (actorKey(identity) !== actor) throw errors.identity?.() ?? errors.stale();
     if (adapter.config.giteaUrl !== origin) throw errors.stale();
+  };
+  const read = async (repoId: number) => {
+    check();
     const current = await access(repoId);
     if (current.identity.user.id !== actorId || current.identity.user.login !== login) throw errors.identity?.() ?? missing();
     if (actorKey(identity) !== actor || actorKey(current.identity) !== actor) throw errors.identity?.() ?? errors.stale();
@@ -41,5 +44,5 @@ export async function forkReadAuthority(adapter: GiteaAdapter, id: number, acces
     await fresh();
   };
   const binding = () => hash([actor, origin, [...known].sort((a, b) => a[0] - b[0])]);
-  return { initial, identity, read, fresh, lineage, binding };
+  return { initial, identity, read, fresh, lineage, binding, check };
 }
