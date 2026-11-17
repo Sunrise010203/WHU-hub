@@ -33,22 +33,22 @@ function candidate(base: ForkSyncWritePlan, input: ForkConflictPlanRequest): For
 }
 export async function readForkConflict(adapter: GiteaAdapter, id: number, forkId: number, raw: unknown, access: Access, config: { executable: string }, engine: ForkConflictRuntime = runtime): Promise<ForkConflictRead> {
   const selected = validateForkSyncSelection(raw); let conflicts: ForkConflict[] = [];
-  const plan = await readForkSyncPlan(adapter, id, forkId, selected, access, config, { withGit: engine.withGit, prepare: async (git, upstream, fork) => { conflicts = (await engine.inspect(git, upstream, fork)).conflicts; return { state: 'conflict' }; } });
+  const plan = await readForkSyncPlan(adapter, id, forkId, selected, access, { ...config, allowSameRepository: true }, { withGit: engine.withGit, prepare: async (git, upstream, fork) => { conflicts = (await engine.inspect(git, upstream, fork)).conflicts; return { state: 'conflict' }; } });
   return { ...plan, conflicts };
 }
 export async function planForkConflict(adapter: GiteaAdapter, id: number, forkId: number, raw: unknown, access: Access, config: { executable: string }, engine: ForkConflictRuntime = runtime): Promise<ForkConflictPlan> {
   const { selected, input } = request(raw, false);
-  return candidate(await readForkSyncPlan(adapter, id, forkId, selected, access, config, engineFor(engine, input)), input);
+  return candidate(await readForkSyncPlan(adapter, id, forkId, selected, access, { ...config, allowSameRepository: true }, engineFor(engine, input)), input);
 }
 export async function writeForkConflict(adapter: GiteaAdapter, id: number, forkId: number, raw: unknown, access: Access, config: { executable: string }, audit: ForkAudit, engine: ForkConflictRuntime = runtime): Promise<ForkConflictResult> {
   const { selected, input, expectedRevision } = request(raw, true), sync = engineFor(engine, input);
   try {
     // A separate read-only recomputation binds exact user intent. The reused publisher
     // recomputes again and compares its own full authorization/tree revision at dispatch.
-    const base = await readForkSyncPlan(adapter, id, forkId, selected, access, config, sync), plan = candidate(base, input);
+    const base = await readForkSyncPlan(adapter, id, forkId, selected, access, { ...config, allowSameRepository: true }, sync), plan = candidate(base, input);
     if (plan.revision !== expectedRevision) throw changed();
     const conflictAudit: ForkAudit = (event, repo, actor, sha, detail) => audit(event.replace(/^fork\.sync\./, 'fork.conflict.'), repo, actor, sha, JSON.stringify({ ...JSON.parse(detail), method: 'conflict-resolution', resolutionHash: plan.resolutionHash, conflictRevision: plan.revision }));
-    const result = await writeForkSync(adapter, id, forkId, { ...selected, expectedRevision: base.revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true }, access, config, conflictAudit, sync);
+    const result = await writeForkSync(adapter, id, forkId, { ...selected, expectedRevision: base.revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true }, access, { ...config, allowSameRepository: true }, conflictAudit, sync);
     return { ...result, method: 'conflict-resolution', resolutionHash: plan.resolutionHash };
   } catch (error) {
     if (error instanceof PortalError && ['FORK_SYNC_CHANGED', 'FORK_SYNC_REJECTED', 'FORK_SYNC_UNCERTAIN'].includes(error.code)) throw new PortalError(error.status, error.code.replace('FORK_SYNC_', 'FORK_CONFLICT_'), error.message);

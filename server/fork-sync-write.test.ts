@@ -17,6 +17,9 @@ const fail = (code: string) => (e: unknown) => e instanceof PortalError && e.cod
 test('sync must explicitly confirm existing native PR publication, not just Fork history retention', () => {
   assert.throws(() => validateForkSyncWrite({ ...input, expectedRevision: revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true }), fail('INVALID_FORK_SYNC_WRITE'));
 });
+test('ordinary sync retains its direct-Fork restriction when source and upstream repository IDs match', async () => {
+  const t = fixture(); await assert.rejects(readForkSyncPlan(t.adapter, 10, 10, input, t.access, config, t.runtime), fail('INVALID_FORK_SYNC_WRITE')); assert.equal(t.commands.length, 0);
+});
 function fixture() {
   const identity: Identity = { user: { id: 2, login: 'contributor', name: 'Contributor' }, accessToken: 'synthetic-oauth', oauthScopes: ['write:user', 'write:repository', 'write:issue', 'read:organization'] };
   const repo = (id: number): Repository => ({ id, owner: id === 10 ? 'owner' : 'contributor', ownerId: id === 10 ? 1 : 2, ownerType: 'individual', name: id === 10 ? 'upstream' : 'fork', description: '', visibility: 'private', language: '', updatedAt: '', createdAt: '2026-11-17T00:00:00Z', stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], fork: id === 20, parentId: id === 20 ? 10 : undefined, archived: false, empty: false, permissions: { read: true, write: id === 20, admin: false } });

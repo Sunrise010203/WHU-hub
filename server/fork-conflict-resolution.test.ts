@@ -10,10 +10,12 @@ const u = 'a'.repeat(40), f = 'b'.repeat(40), child = 'c'.repeat(40), tree = 'd'
 const selection = { upstreamBranch: 'main', upstream: u, forkBranch: 'topic/设计', fork: f };
 const choices = [{ path: 'a.txt', action: 'content', mode: '100644', contentBase64: Buffer.from('SYNTHETIC-EXPLICIT-PRIVATE-TEXT').toString('base64') }];
 const fail = (code: string) => (e: unknown) => e instanceof PortalError && e.code === code;
-function fixture() {
+function fixture(sameRepository = false) {
   const identity: Identity = { user: { id: 2, login: 'contributor', name: 'Contributor' }, accessToken: 'synthetic-oauth', oauthScopes: ['write:user', 'write:repository', 'write:issue', 'read:organization'] };
   const repo = (id: number): Repository => ({ id, owner: id === 10 ? 'owner' : 'contributor', ownerId: id === 10 ? 1 : 2, ownerType: 'individual', name: id === 10 ? 'upstream' : 'fork', description: '', visibility: 'private', language: '', updatedAt: '', createdAt: '2026-11-17T00:00:00Z', stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], fork: id === 20, parentId: id === 20 ? 10 : undefined, archived: false, empty: false, permissions: { read: true, write: id === 20, admin: false } });
   const repos = new Map([[10, repo(10)], [20, repo(20)]]), heads = new Map([[10, u], [20, f]]), commands: string[][] = [], requests: string[] = [], events: Array<{ event: string; actor: number; detail: string }> = [];
+  if (sameRepository) repos.get(10)!.permissions.write = true;
+  const sourceId = sameRepository ? 10 : 20;
   const state = { tree, push: 'accepted', resolveCount: 0, afterResolve: undefined as (() => void) | undefined, afterPush: undefined as (() => void) | undefined, auditFailure: '', commitMismatch: false };
   const packet = (s: string) => (Buffer.byteLength(s) + 4).toString(16).padStart(4, '0') + s;
   const adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3980', portalOrigin: 'http://127.0.0.1:4180', clientId: 'synthetic', clientSecret: 'synthetic' }, async (url, init) => {
@@ -21,7 +23,7 @@ function fixture() {
     if (p.endsWith('/info/refs')) return new Response(packet('version 2\n') + packet('fetch=shallow filter\n') + '0000');
     if (p === '/api/v1/user') return Response.json({ ...identity.user, email: 'synthetic@example.invalid' });
     const r = [...repos.values()].find(r => p.startsWith(`/api/v1/repos/${r.owner}/${r.name}/`)); assert.ok(r, p);
-    if (p.includes('/branches/')) return Response.json({ name: r.id === 10 ? selection.upstreamBranch : selection.forkBranch, commit: { id: heads.get(r.id) } });
+    if (p.includes('/branches/')) { const name = decodeURIComponent(p.split('/branches/')[1]); return Response.json({ name, commit: { id: heads.get(name === selection.upstreamBranch ? 10 : 20) } }); }
     if (p.includes('/git/commits/')) return Response.json({ sha: state.commitMismatch ? f : child, commit: { tree: { sha: state.tree } }, parents: [{ sha: f }, { sha: u }] });
     throw Error('Unexpected native path: ' + p);
   });
@@ -30,7 +32,7 @@ function fixture() {
   const engine: ForkConflictRuntime = {
     withGit: async (_options, run) => run({ directory: 'unused-fixture', run: async args => {
       commands.push(args); let out = '';
-      if (args[0] === 'fetch') fetched = args.some(a => a.includes('/owner/')) ? u : f;
+      if (args[0] === 'fetch') fetched = args.at(-1) === 'refs/heads/' + selection.upstreamBranch ? u : f;
       else if (args[0] === 'rev-parse') out = args[1] === 'FETCH_HEAD' ? fetched : state.tree;
       else if (args.includes('commit-tree')) out = child;
       else if (args[0] === 'rev-list') out = `${child} ${f} ${u}`;
@@ -46,9 +48,9 @@ function fixture() {
     resolve: async () => { state.resolveCount++; state.afterResolve?.(); return { treeSha: state.tree }; }
   };
   const config = { executable: 'git' }, audit = (event: string, _id: number, actor: number, _sha: string, detail: string) => { if (state.auditFailure === event) throw Error('synthetic audit failure'); events.push({ event, actor, detail }); };
-  const plan = (extra = {}) => planForkConflict(adapter, 10, 20, { ...selection, resolutions: choices, ...extra }, access, config, engine);
-  const read = () => readForkConflict(adapter, 10, 20, selection, access, config, engine);
-  const write = (expectedRevision: string, extra = {}) => writeForkConflict(adapter, 10, 20, { ...selection, resolutions: choices, expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true, ...extra }, access, config, audit, engine);
+  const plan = (extra = {}) => planForkConflict(adapter, 10, sourceId, { ...selection, resolutions: choices, ...extra }, access, config, engine);
+  const read = () => readForkConflict(adapter, 10, sourceId, selection, access, config, engine);
+  const write = (expectedRevision: string, extra = {}) => writeForkConflict(adapter, 10, sourceId, { ...selection, resolutions: choices, expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true, ...extra }, access, config, audit, engine);
   return { identity, repos, heads, state, commands, requests, events, adapter, access, engine, plan, read, write };
 }
 
@@ -77,6 +79,13 @@ test('conflict publish uses one old-head lease, normal ordered parents and conte
   const pushes = t.commands.filter(c => c[0] === 'push'); assert.equal(pushes.length, 1); assert.ok(pushes[0].includes(`--force-with-lease=refs/heads/${selection.forkBranch}:${f}`));
   assert.deepEqual(t.events.map(e => e.event), ['fork.conflict.started', 'fork.conflict.completed']);
   for (const event of t.events) { const detail = JSON.parse(event.detail); assert.equal(detail.method, 'conflict-resolution'); assert.match(detail.resolutionHash, /^[a-f0-9]{64}$/); assert.ok(!event.detail.includes('SYNTHETIC-EXPLICIT-PRIVATE-TEXT')); assert.ok(!event.detail.includes(choices[0].contentBase64)); assert.ok(!event.detail.includes('topic/设计')); }
+});
+test('a same-repository non-owner writer can resolve only a distinct source branch without changing the selected base', async () => {
+  const t = fixture(true), candidate = await t.plan(), result = await t.write(candidate.revision);
+  assert.equal(result.upstreamRepoId, 10); assert.equal(result.forkRepoId, 10); assert.notEqual(t.identity.user.id, t.repos.get(10)!.ownerId); assert.equal(t.heads.get(10), u); assert.equal(t.heads.get(20), child);
+  const pushed = t.commands.filter(c => c[0] === 'push'); assert.equal(pushed.length, 1); assert.equal(pushed[0].at(-1), `${child}:refs/heads/${selection.forkBranch}`);
+  for (const branch of [selection.upstreamBranch, selection.upstreamBranch.toUpperCase()]) { const x = fixture(true); await assert.rejects(x.plan({ forkBranch: branch }), e => e instanceof PortalError && e.status === 400); assert.equal(x.commands.length, 0); }
+  const denied = fixture(true); denied.repos.get(10)!.permissions.write = false; await assert.rejects(denied.read(), fail('INSUFFICIENT_PERMISSION')); assert.equal(denied.commands.length, 0);
 });
 test('candidate changes in token, exact grant, repo incarnation or generated tree invalidate old intent without pushing', async () => {
   for (const change of ['token', 'grant', 'incarnation', 'tree']) {

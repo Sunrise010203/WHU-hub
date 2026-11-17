@@ -108,6 +108,24 @@ export async function verifyForkConflictResolutionPortal(adapter: GiteaAdapter, 
       assert.equal(result.pullPublicationPossible, true); assert.equal(await head(fork), result.commitSha); assert.deepEqual(primaryRefs(await native(upstream, '/git/refs', owner)), before);
       assert.equal((await native(upstream, '/pulls/' + pull.number, owner)).head.sha, result.commitSha); assert.equal((await native(upstream, '/git/commits/' + result.commitSha + '?stat=false&verification=false&files=false', owner)).sha, result.commitSha); evidence.ordinarySyncExistingPull = result;
     });
+    await step('a current non-owner writer resolves a real same-repository PR source while its selected base branch stays fixed', async () => {
+      await service.setMember(owner, upstream, actor.user.login, 'write'); assert.notEqual(actor.user.id, upstream.ownerId); assert.equal((await adapter.repo(actor, upstream.id)).permissions.write, true);
+      const branch = 'same/协作'; await native(upstream, '/branches', actor, 'POST', { new_branch_name: branch, old_branch_name: 'main' });
+      await put(upstream, textPath, 'SAME-BASE-ADVANCED\r\n', owner, true);
+      const sourceFile = await native(upstream, file(textPath) + '?ref=' + encodeURIComponent(branch), actor);
+      await native(upstream, file(textPath), actor, 'PUT', { branch, sha: sourceFile.sha, message: 'Synthetic same-repository conflict', content: Buffer.from('SAME-SOURCE-ADVANCED\r\n').toString('base64') });
+      const samePull = await native(upstream, '/pulls', actor, 'POST', { title: 'Synthetic same repository source PR', base: 'main', head: branch });
+      const input = { upstreamBranch: 'main', upstream: await head(upstream), forkBranch: branch, fork: (await native(upstream, '/branches/' + encodeURIComponent(branch), actor)).commit.id as string }, sameEndpoint = `/repos/${upstream.id}/forks/${upstream.id}`;
+      const r = await session.page.request.get(api + sameEndpoint + '/conflicts?' + new URLSearchParams(input), { headers: session.headers }); assert.equal(r.status(), 200, (await r.text()).slice(0, 300)); const readOnly = await r.json(); assert.equal(readOnly.conflicts.length, 1);
+      const resolutions = [{ path: textPath, action: 'content', mode: '100644', contentBase64: Buffer.from('SAME-EXPLICIT-RESOLUTION\r\n').toString('base64') }];
+      const planned = await session.page.request.post(api + sameEndpoint + '/conflict-plan', { headers: session.headers, data: { ...input, resolutions } }); assert.equal(planned.status(), 200, (await planned.text()).slice(0, 300)); const candidate = await planned.json();
+      const published = await session.page.request.post(api + sameEndpoint + '/conflict-resolution', { headers: session.headers, data: { ...input, resolutions, expectedRevision: candidate.revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true } }); assert.equal(published.status(), 200, (await published.text()).slice(0, 300)); const result = await published.json();
+      assert.equal(result.upstreamRepoId, upstream.id); assert.equal(result.forkRepoId, upstream.id); assert.equal(await head(upstream), input.upstream);
+      assert.deepEqual((await native(upstream, '/git/commits/' + result.commitSha + '?stat=false&verification=false&files=false', actor)).parents.map((p: any) => p.sha), [input.fork, input.upstream]);
+      assert.equal((await native(upstream, '/branches/' + encodeURIComponent(branch), actor)).commit.id, result.commitSha); assert.equal((await native(upstream, '/pulls/' + samePull.number, actor)).head.sha, result.commitSha); assert.equal((await native(upstream, file(textPath) + '?ref=' + result.commitSha, actor)).content, resolutions[0].contentBase64);
+      const unchangedLegacy = await session.page.request.get(api + sameEndpoint + '/sync-plan?' + new URLSearchParams(input), { headers: session.headers }); assert.equal(unchangedLegacy.status(), 400);
+      await service.setMember(owner, upstream, actor.user.login, 'read'); evidence.sameRepositorySource = { ...result, pullNumber: samePull.number, nonOwnerWriter: true, baseUnchanged: true };
+    });
     await put(upstream, textPath, 'SECOND-UPSTREAM\r\n', owner, true); await put(fork, textPath, 'SECOND-FORK\r\n', actor, true);
     await step('native source protection rejects one exact-lease resolution push without bypass or head changes', async () => {
       const input = await selection(), choices = decisions(await read(input)), candidate = await plan(input, choices);

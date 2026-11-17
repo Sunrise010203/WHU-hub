@@ -12,7 +12,7 @@ import { prepareForkSyncGit } from './fork-sync-git';
 import { requireGitFilter, classifyLeasePush } from './git-append';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
-interface Config { executable: string }
+interface Config { executable: string; allowSameRepository?: true }
 export interface ForkSyncRuntime { withGit: typeof withBareGit; prepare: typeof prepareForkSyncGit }
 const runtime: ForkSyncRuntime = { withGit: withBareGit, prepare: prepareForkSyncGit };
 const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -54,14 +54,15 @@ function repoKey(r: Repository, id: number) {
   if (r.archived || r.empty) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', '当前只支持非空非归档上游与本人个人直接Fork。');
   return hash([r.id, r.ownerId, r.ownerType, r.owner, r.name, r.createdAt, r.visibility, r.fork, r.parentId ?? null, r.archived, r.empty, r.permissions]);
 }
-async function authority(adapter: GiteaAdapter, id: number, forkId: number, input: ForkSyncSelection, access: Access) {
-  if (![id, forkId].every(x => Number.isSafeInteger(x) && x > 0) || id === forkId) throw invalid();
+async function authority(adapter: GiteaAdapter, id: number, forkId: number, input: ForkSyncSelection, access: Access, allowSameRepository?: true) {
+  const sameRepository = id === forkId;
+  if (![id, forkId].every(x => Number.isSafeInteger(x) && x > 0) || sameRepository && (allowSameRepository !== true || input.upstreamBranch.toUpperCase() === input.forkBranch.toUpperCase())) throw invalid();
   const a = await access(id), identity = a.identity, actor = actorKey(identity), actorId = identity.user.id, origin = adapter.config.giteaUrl;
   const b = await access(forkId); if (actorKey(b.identity) !== actor || actorKey(identity) !== actor) throw changed();
   const upstream = structuredClone(a.repo), fork = structuredClone(b.repo), upstreamKey = repoKey(upstream, id), forkKey = repoKey(fork, forkId);
   const relation = (u: Repository, f: Repository) => {
-    if (u.fork !== false || f.fork !== true || f.parentId !== id || f.ownerType !== 'individual' || f.ownerId !== identity.user.id || f.owner !== identity.user.login || f.visibility !== u.visibility) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', '当前只支持原始上游与本人个人直接Fork。');
-    if (!f.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '同步需要本人Fork当前写入权限。');
+    if (!sameRepository && (u.fork !== false || f.fork !== true || f.parentId !== id || f.ownerType !== 'individual' || f.ownerId !== identity.user.id || f.owner !== identity.user.login || f.visibility !== u.visibility)) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', '跨仓库当前只支持原始上游与本人个人直接Fork。');
+    if (!f.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '操作需要来源分支仓库当前写入权限。');
   };
   relation(upstream, fork);
   const fresh = async () => {
@@ -79,10 +80,10 @@ async function authority(adapter: GiteaAdapter, id: number, forkId: number, inpu
     await fresh();
   };
   await heads();
-  return { identity, actorId, upstream, fork, fresh, heads, origin, binding: hash([origin, actor, upstreamKey, forkKey, input, 'upstream-to-personal-fork-history-transfer']) };
+  return { identity, actorId, upstream, fork, fresh, heads, origin, binding: hash([origin, actor, upstreamKey, forkKey, input, sameRepository ? 'same-repository-conflict-source-merge' : 'upstream-to-personal-fork-history-transfer']) };
 }
 async function compute<T>(adapter: GiteaAdapter, id: number, forkId: number, input: ForkSyncSelection, access: Access, config: Config, engine: ForkSyncRuntime, done: (p: { plan: ForkSyncWritePlan; ctx: Awaited<ReturnType<typeof authority>>; git: BareGit; treeSha?: string }) => Promise<T>) {
-  const ctx = await authority(adapter, id, forkId, input, access), { identity, upstream, fork } = ctx;
+  const ctx = await authority(adapter, id, forkId, input, access, config.allowSameRepository), { identity, upstream, fork } = ctx;
   for (const repo of [upstream, fork]) { await ctx.fresh(); await requireGitFilter(adapter, identity, repo); await ctx.fresh(); }
   return engine.withGit({ origin: ctx.origin, token: identity.accessToken!, executable: config.executable }, async git => {
     const run = async (args: string[]) => { const r = await git.run(args); if (r.code !== 0) throw unavailable(); return r.out.toString().trim(); };
