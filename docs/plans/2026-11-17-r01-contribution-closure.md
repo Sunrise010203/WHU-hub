@@ -8,6 +8,8 @@
 
 **Tech Stack:** 现有 TypeScript、GiteaAdapter、隔离bare GitHTTP、Fastify、Node测试/真实OAuth；完整日志放`.runtime/`，Git仅简短结论与索引。
 
+**执行记录：** Task1快进/lease原生前提已通过，另补安全分叉合并/冲突门禁。Task2产品源码`2a99a41`已实现，具体接口以[同步写入契约](../backend-fork-sync-write.md)为准，以下候选为开工时的规划，不再表示接口尚未实现。冻结`4b377df`新实例10组真实OAuth及旧ancestry/content/Git lease/完整协作链均通过，12受测源码SHA未变；目标转移/实际降权前两轮Windows目录占用失败保留。R01.1本地VERIFIED，历史限定子项97、main仍74；R01.2–.6未完成，不签收完整R01。
+
 ## Task 1：同步写入的原生安全前提（非产品交付）
 
 **文件：**新增`scripts/verify-fork-sync-write-gate.ts`；仅在`scripts/verify-collaboration.ts`添加专用入口/准确scope。

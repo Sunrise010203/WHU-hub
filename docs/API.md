@@ -192,6 +192,13 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 - 两个写入均需真实Gitea、登录、Origin/CSRF、非维护模式及独立 `WEB_FORKS_ENABLED=true`。默认关闭；Demo不模拟持久写入，状态读取422。原有 `/pulls` 的目标write要求及通用validRef不放宽。
 - PR成功201含明确 `baseRepoId/headRepoId`，原有同仓库PR也补充这两个字段；原生ID缺失或不一致不猜测。Fork复制和PR均不保证固定全局快照，PR会继续跟踪源分支。
 - `400 INVALID_FORK_REQUEST`、`404 NOT_FOUND`（含关系隐藏）、`409 FORK_CONFLICT / FORK_PULL_CONFLICT / STALE_FORK_PULL`、`422 UNSUPPORTED_FORK`；默认关闭 `503 FORK_WRITE_DISABLED`，状态变化 `503 FORK_STATE_UNCONFIRMED`。发送写入后无法确认统一 `503 WRITE_OUTCOME_UNKNOWN`，可能已创建，不自动重试/采用/删除。
+
+### Fork 上游同步（R01.1，独立默认关闭）
+
+- `GET /api/portal/v1/repos/:id/forks/:forkId/sync-plan`：固定四字段 `upstreamBranch/upstream/forkBranch/fork`，返回快进/已包含/分叉合并/冲突状态及绑定当前双端授权、精确 grant、身份/创建时间、双 head 的 revision。
+- `POST /api/portal/v1/repos/:id/forks/:forkId/sync`：原四字段加 `expectedRevision/confirm:true/nonAtomic:true/confirmHistoryRetained:true`。仅向本人个人直接 Fork 单次精确旧 head lease；分叉成功为正常双父 child，不 force 丢历史；冲突409不写，显式解决属 R01.5。
+- 独立 `WEB_FORK_SYNC_WRITE_ENABLED` 默认关闭，不解禁旧 compare；相同原四 scope，GitHTTP 使用当前 OAuth。原生保护拒绝/并发409，派发后不明或已应用后失权503 `FORK_SYNC_UNCERTAIN`，不得自动重试或回滚。源撤权不擦除已转移历史副本。
+- 当前小图/对象预算、忽略仓库 merge 属性的明确策略、错误及限制见[完整契约](backend-fork-sync-write.md)，实际验收见[R01摘要](evidence/2026-11-17-r01.md)。不代表完整 R01、长历史/间接 Fork、A 页面或生产启用已完成。
 - 跨Fork PR元数据读取检查两仓库可读及最终会话；旧通用Diff/审核、状态更改、合并与AI PR分析明确422 `UNSUPPORTED_FORK_PULL`，不误用目标仓库读取源head，不启用Agent跨仓发布。新增独立只读入口见下文。
 - 撤权不等于删除个人私有Fork或收回旧内容；全部传输/同步渠道与私有副本保留仍须C独立评审。无组织/多层Fork、强制同步、删除或自动合并。
 - 相同actor/双仓库/双分支的PR创建在当前门户adapter/进程内防重入，并发直接409，不排队/重试。这不是跨实例或外部写入的全局锁；多实例去重必须另行评审。

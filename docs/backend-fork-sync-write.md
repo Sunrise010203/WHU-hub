@@ -1,4 +1,4 @@
-# Fork 上游同步写入契约（R01.1，开发中）
+# Fork 上游同步写入契约（R01.1，本地已验证）
 
 此页描述新隔离 Git 替代，不解禁旧 compare 路线。是否已验收以 R01 唯一摘要为准；代码/原生 fixture 通过不等于真实 OAuth 产品验收。
 
@@ -6,7 +6,7 @@
 
 - 独立 `WEB_FORK_SYNC_WRITE_ENABLED=true` 才提供计划/同步，默认关闭，严格布尔；可选 `WEB_FORK_SYNC_GIT_PATH` 必须是绝对路径。不修改现有 scope、依赖或生产配置。
 - 当前只接受非空非归档原始上游和当前用户本人个人直接 Fork；两端当前 read、Fork 当前 write、相同可见性，核对 owner/parent/创建时间。只读计划也需要相同授权。间接 Fork、长历史完整支持仍属 R01.6。
-- 每次双端固定分支 filtered fetch，完整 SHA 与原生分支响应一致；仅在新隔离 bare 库计算，不 checkout、不运行项目代码、hooks、子模块或自定义 merge driver。未执行旧 compare，不向上游推送/导入 Fork 对象。
+- 每次双端固定分支 filtered fetch，完整 SHA 与原生分支响应一致；仅在新隔离 bare 库计算，不 checkout、不运行项目代码、客户端hooks、子模块或自定义 merge driver。原生服务自己的保护钩子仍执行。未执行旧 compare，不向上游推送/导入 Fork 对象。
 
 ## 接口
 
@@ -33,4 +33,4 @@ revision 绑定当前 actor/token/精确支持 grant、两端仓库身份/创建
 
 计划不承诺双仓原子事务。派发不明、已推送后失权/head变化、对象核对或审计失败，一律503 `FORK_SYNC_UNCERTAIN`；只能只读核对本人Fork与原选择，不能自动重试/回滚。明确原生 stale lease / remote rejected 返回409，仍不自动重试。
 
-同步是显式导入上游历史/内容到本人 Fork 的持久副本。源后续撤权只阻止新读取，不能承诺擦除已导入副本。审计只留 ID/hash，不记录内容、分支原文、令牌、远端错误或 URL。真实 OAuth、撤权、保护拒绝、并发与写后未知签收前，R01.1 保持 IN_PROGRESS。
+同步是显式导入上游历史/内容到本人 Fork 的持久副本。源后续撤权只阻止新读取，不能承诺擦除已导入副本。审计只留 ID/hash，不记录内容、分支原文、令牌、远端错误或 URL。冻结`4b377df`已通过真实OAuth、撤权、保护拒绝、并发与写后未知及旧链兼容，本地R01.1 VERIFIED；见[R01唯一摘要](evidence/2026-11-17-r01.md)。无生产批准/部署，不代表R01.2–.6或完整贡献链完成。
