@@ -8,6 +8,8 @@
 
 **Tech Stack:** 现有 TypeScript、GiteaAdapter、隔离bare GitHTTP、Fastify、Node测试/真实OAuth；完整日志放`.runtime/`，Git仅简短结论与索引。
 
+**当前检查点：** `f9a9612`的R01.1发布确认/清理后终授权加固与R01.5明确冲突解决已本地冻结验收，3191服务、新OAuth10与全部旧链通过，历史97→98、main74；45目标5 VERIFIED/1 IN_PROGRESS/39 TODO。16受测源SHA/字节未变，69制品索引与失败见唯一R01摘要。下一步按本页R01.3步骤核验专用回复隔离和可信锚点；不计探测为交付，不解除R01.2 NO_GO，不push/合main/部署/启用。下段为前一检查点记录。
+
 **执行记录：** Task1快进/lease原生前提已通过，另补安全分叉合并/冲突门禁。Task2产品源码`2a99a41`已实现，具体接口以[同步写入契约](../backend-fork-sync-write.md)为准，以下候选为开工时的规划，不再表示接口尚未实现。冻结`4b377df`新实例10组真实OAuth及旧ancestry/content/Git lease/完整协作链均通过，12受测源码SHA未变；目标转移/实际降权前两轮Windows目录占用失败保留。R01.1本地VERIFIED，历史限定子项97、main仍74；R01.2–.6未完成，不签收完整R01。
 
 ## Task 1：同步写入的原生安全前提（非产品交付）
@@ -58,3 +60,13 @@
 3. 新隔离原生/真实原四scope OAuth，证明实际PR来源分支收到正常双父child、双方非冲突修改与选择字节正确、旧lease/保护拒绝、真实撤权及已应用后未知不重试回滚。跑受影响Git/Fork专项、全服务/类型/构建及相邻同步/内容/完整协作链；通过前R01.5保持IN_PROGRESS，不计完成。
 
 命令：`npx tsx --test server/fork-conflict-git.test.ts server/fork-conflict-resolution.test.ts`、`npx tsc --noEmit`、`npm test`、`npm run build`；新专用门禁入口只在验证脚本中增加，完整原有夹具不缩小。源码/RED/实际失败留`.runtime/b-completion/r01-5-20261117/`，最终只更新R01唯一摘要及独立制品索引；不push/合main/部署/启用。
+
+## R01.3 下一实施步骤：回复隔离与可信锚点前提
+
+**假设与取舍：** 旧平面行评论/单ID解决不能代表完整线程，多行范围不能从position或相同路径猜测。旧审核集合POST仍NO_GO；本次只探索尚未实际验证的专用回复路径，不重复审核隔离探测来增加完成数。suggestion代码块不是已应用状态，也不是可直接执行的补丁。
+
+1. 在R01.5完整冻结链结束后，新建独立原生门禁：虚构私有同库PR、当前write非作者、read成员、已提交根评论与调用者已有隐藏行PENDING。专用reply请求必须记录实际review归属/原草稿前后差异；再验证回复的回复、错PR、read成员权限，不能因201就声称独立线程或草稿安全。
+2. 核对schema及真实集合是否暴露持久root/parent、多行起止/side和历史锚点；精确root解决后观察全部相关review，来源推进后记录实际旧锚点，不把聚合后的平面位置当线程。完整结果放`.runtime/`，唯一R01摘要只记结论/限制/索引。缺少可信关系则保持完整线程未交付，不用门户自建“官方线程”补造原生事实。
+3. 只有锚点与隔离前提可验证后，才实现产品回复/多行与suggestion应用。实际应用必须绑定明确正文/范围、原review/comment及完整来源head，精确旧head lease、当前授权/保护和未知处理，不直接执行Markdown/项目代码，不自动套用过期范围。若需原生扩展，记录具体最小能力和变更批准依赖，不升级现有二进制或写原生数据库。
+
+验证入口拟为`--pr-thread-reply-gate`；原生PAT观察不是产品OAuth验收。验证脚本/观察组数不计新增业务；R01.3最终仍须完整线程/多行/过期/解决/suggestion并发闭环，不能以局部探测结项。

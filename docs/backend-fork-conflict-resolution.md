@@ -1,6 +1,6 @@
-# 明确冲突选择写回来源Fork（R01.5，验收中）
+# 明确冲突选择写回来源Fork（R01.5，本地冻结验收通过）
 
-独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭，原四scope，不改生产配置、依赖、审核或合并限制。复用R01.1当前用户授权、小图/完整对象预算、隔离bare与一次精确旧head lease；跨库为本人个人直接Fork，另支持同仓库的不同base/source分支与当前write非owner。独立开关不要求同时启用普通同步API，不放宽普通同步API的直接Fork限定。实现不等于本地/生产签收，当前结果以[R01唯一摘要](evidence/2026-11-17-r01.md)为准。
+独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭，原四scope，不改生产配置、依赖、审核或合并限制。复用R01.1当前用户授权、小图/完整对象预算、隔离bare与一次精确旧head lease；跨库为本人个人直接Fork，另支持同仓库的不同base/source分支与当前write非owner。独立开关不要求同时启用普通同步API，不放宽普通同步API的直接Fork限定。`f9a9612`新OAuth10、3191服务和完整旧链已通过；本地签收不等于生产签收，失败/限制及69制品索引以[R01唯一摘要](evidence/2026-11-17-r01.md)为准。
 
 ## 接口与确认
 
