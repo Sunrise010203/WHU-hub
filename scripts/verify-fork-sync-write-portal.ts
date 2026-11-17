@@ -14,12 +14,14 @@ import type { ForkSyncSelection } from '../shared/fork-sync-write';
 export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, actor: Identity, recipient: Identity, passwords: Map<string, string>, work: string) {
   const origin = adapter.config.portalOrigin, api = origin + '/api/portal/v1', checks: string[] = [], errors: string[] = [], requests: Array<{ path: string; method: string }> = [], evidence: Record<string, any> = {};
   let completed = false, phase = 'setup', inject: '' | 'stale-lease' | 'after-push-revoke' | 'after-push-target-downgrade' = '', startedBefore = 0;
+  let injectionFailure: unknown;
   const root = (r: Repository) => `/api/v1/repos/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}`;
   const native = async (r: Repository, suffix = '', identity = actor, method = 'GET', data?: unknown) => (await adapter.request<any>(root(r) + suffix, identity, { method, ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) })).data;
   const add = async (r: Repository, filename: string, body: string, identity = actor) => native(r, '/contents/' + filename, identity, 'POST', { branch: 'main', message: 'Synthetic sync fixture', content: Buffer.from(body).toString('base64') });
   const head = async (r: Repository) => (await native(r, '/branches/main')).commit.id as string;
   const upstream = await service.create(owner, { name: 'sync-write-oauth-upstream', description: 'Disposable controlled transfer', visibility: 'private' });
   await service.setMember(owner, upstream, actor.user.login, 'read');
+  await service.setMember(owner, upstream, recipient.user.login, 'read');
   const accepted = await native(upstream, '/forks', actor, 'POST', { name: 'sync-write-oauth-owned' }); let fork = await adapter.repo(actor, accepted.id);
   for (let n = 0; n < 40 && fork.empty; n++) { await new Promise(r => setTimeout(r, 250)); fork = await adapter.repo(actor, accepted.id); }
   assert.equal(fork.ownerId, actor.user.id); assert.equal(fork.parentId, upstream.id); assert.equal((await adapter.repo(actor, upstream.id)).permissions.write, false);
@@ -38,9 +40,14 @@ export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: 
       inject = ''; await service.setMember(owner, upstream, actor.user.login, null); evidence.revokedAfterPush = true;
     }
     if (inject === 'after-push-target-downgrade' && p.startsWith(root(fork) + '/git/commits/') && response.status === 200) {
-      inject = ''; await native(fork, '/transfer', actor, 'POST', { new_owner: recipient.user.login }); await native(fork, '/transfer/accept', recipient, 'POST');
+      inject = ''; try {
+      // Finish the real native response before asking Windows to rename its Git
+      // directory; otherwise this fixture can race the handler's repository close.
+      await response.clone().arrayBuffer(); await new Promise(r => setTimeout(r, 1000));
+      await native(fork, '/transfer', actor, 'POST', { new_owner: recipient.user.login }); await native(fork, '/transfer/accept', recipient, 'POST');
       const transferred = await adapter.repo(recipient, fork.id); assert.equal(transferred.ownerId, recipient.user.id); await service.setMember(recipient, transferred, actor.user.login, 'read');
       const current = await adapter.repo(actor, fork.id); assert.equal(current.permissions.read, true); assert.equal(current.permissions.write, false); evidence.actualTargetDowngrade = { repoId: fork.id, newOwnerId: recipient.user.id, actorRead: true, actorWrite: false };
+      } catch (error) { injectionFailure = error; const e = error as { name?: string; code?: string; status?: number; upstreamStatus?: number }; evidence.targetFixtureFailure = { name: e.name, code: e.code, status: e.status, upstreamStatus: e.upstreamStatus }; throw error; }
     }
     return response;
   } });
@@ -89,7 +96,7 @@ export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: 
     });
     await step('real applied merge followed by source revocation returns503 unknown once, retains Fork history and never retries or rolls back', async () => {
       const plan = await read(await select()); assert.equal(plan.state, 'merge'); startedBefore = started(); inject = 'after-push-revoke';
-      assert.equal((await write(plan, 503)).error.code, 'FORK_SYNC_UNCERTAIN'); assert.equal(inject, ''); assert.equal(started(), startedBefore + 1);
+      assert.equal((await write(plan, 503)).error.code, 'FORK_SYNC_UNCERTAIN'); assert.equal(inject, ''); assert.equal(evidence.revokedAfterPush, true); assert.equal(started(), startedBefore + 1);
       const retained = await head(fork); assert.notEqual(retained, plan.fork); const commit = await native(fork, '/git/commits/' + retained + '?stat=false&verification=false&files=false'); assert.deepEqual(commit.parents.map((p: any) => p.sha), [plan.fork, plan.upstream]); assert.equal((await native(fork, '/contents/UPSTREAM-FIRST.txt?ref=' + retained)).encoding, 'base64');
       assert.equal(audits().at(-1)?.event, 'fork.sync.uncertain'); await service.setMember(owner, upstream, actor.user.login, 'read'); evidence.unknownApplied = { previousFork: plan.fork, retained, parents: [plan.fork, plan.upstream], noReplay: true };
     });
@@ -116,11 +123,12 @@ export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: 
       await add(upstream, 'TARGET-DOWNGRADE.txt', 'PRIVATE-TARGET-DOWNGRADE', owner);
       const upstreamSha = await head(upstream), oldForkSha = (await native(fork, '/branches/' + encodeURIComponent('feature/同步'))).commit.id;
       const plan = await read({ upstreamBranch: 'main', upstream: upstreamSha, forkBranch: 'feature/同步', fork: oldForkSha }); assert.equal(plan.state, 'fast-forward');
-      startedBefore = started(); inject = 'after-push-target-downgrade'; assert.equal((await write(plan, 503)).error.code, 'FORK_SYNC_UNCERTAIN'); assert.equal(inject, ''); assert.equal(started(), startedBefore + 1); assert.equal(audits().at(-1)?.event, 'fork.sync.uncertain');
+      startedBefore = started(); inject = 'after-push-target-downgrade'; assert.equal((await write(plan, 503)).error.code, 'FORK_SYNC_UNCERTAIN'); assert.equal(injectionFailure, undefined, 'target fixture injection must actually complete, not merely fail a fetch'); assert.equal(inject, ''); assert.equal(started(), startedBefore + 1); assert.equal(audits().at(-1)?.event, 'fork.sync.uncertain');
       const transferred = await adapter.repo(actor, fork.id); assert.equal((await native(transferred, '/branches/' + encodeURIComponent('feature/同步'))).commit.id, upstreamSha);
       const n = started(); await read(plan, 422); await write(plan, 422); assert.equal(started(), n); evidence.targetDowngradeRetainedSha = upstreamSha;
       assert.equal((await s.page.request.post(origin + '/auth/logout', { headers: s.headers })).status(), 200); await read(plan, 401); await read(plan, 422, other); assert.deepEqual(errors, []);
     });
+    const rows = audits(); evidence.auditCounts = Object.fromEntries(['started', 'completed', 'uncertain'].map(suffix => [suffix, rows.filter(r => r.event === 'fork.sync.' + suffix).length])); assert.deepEqual(evidence.auditCounts, { started: 7, completed: 3, uncertain: 2 });
     completed = true; return `Fork sync write real OAuth: ${checks.length} groups; bounded direct-personal-Fork sync, not complete R01`;
   } finally { await browser.close(); await app.close(); writeFileSync(path.join(work, 'fork-sync-write-portal.json'), JSON.stringify({ completed, phase, checks, evidence, requests, errors, realOAuth: true, exactScopes: OAUTH_SCOPES, fixtureMutationsAfterRealResponse: true, mockedResponses: false, seededBusinessRows: false, newUi: false, completeR01: false }, null, 2)); }
 }
