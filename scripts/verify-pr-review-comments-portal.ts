@@ -63,7 +63,8 @@ export async function verifyPrReviewCommentsPortal(adapter: GiteaAdapter, servic
     });
     await step('same-repository exact resolution and reopen preserve other comment and private pending draft', async () => {
       const before = await get(), id = before.items[0].id, after = await post(owner, id, body(before.revision)); assert.equal(after.items[0].resolver.id, alice.user.id); assert.equal(after.items[1].resolved, false);
-      await post(owner, id, body(before.revision, 'unresolve'), 409); const reopened = await post(contributor, id, body(after.revision, 'unresolve')); assert.ok(reopened.items.every((c: any) => !c.resolved)); await preserved();
+      await post(owner, id, body(before.revision, 'unresolve'), 409); await post(contributor, id, body(after.revision, 'unresolve'), 409);
+      const own = await get(contributor), reopened = await post(contributor, id, body(own.revision, 'unresolve')); assert.ok(reopened.items.every((c: any) => !c.resolved)); await preserved();
     });
     await step('read-only, CSRF, strict confirmation and wrong comment ID deny writes', async () => {
       const state = await get(), id = state.items[0].id; await post(viewer, id, body(state.revision), 403); await post(owner, 999999, body(state.revision), 404);

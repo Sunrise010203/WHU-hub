@@ -232,3 +232,8 @@ test('native PR identity change after mutation is unknown rather than a success 
   const f = fixture(true); f.state.hook = (_path, init) => { if (init?.method === 'POST') f.pull.id++; return undefined; };
   await assert.rejects(change(f, {}, true), fail('WRITE_OUTCOME_UNKNOWN')); assert.equal(writes(f).length, 1);
 });
+
+test('a different writer must obtain its own feedback revision rather than reuse another actor confirmation', async () => {
+  const f = fixture(), before = await read(f); f.identity.user.id = 3; f.identity.user.login = 'user3';
+  await assert.rejects(changeResolution(f.adapter, 10, 4, 7, 8, body(before.revision), f.access), fail('STALE_REVIEW_COMMENTS')); assert.equal(writes(f).length, 0);
+});
