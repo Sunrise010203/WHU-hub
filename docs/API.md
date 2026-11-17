@@ -196,16 +196,16 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 ### Fork 上游同步（R01.1，独立默认关闭）
 
 - `GET /api/portal/v1/repos/:id/forks/:forkId/sync-plan`：固定四字段 `upstreamBranch/upstream/forkBranch/fork`，返回快进/已包含/分叉合并/冲突状态及绑定当前双端授权、精确 grant、身份/创建时间、双 head 的 revision。
-- `POST /api/portal/v1/repos/:id/forks/:forkId/sync`：原四字段加 `expectedRevision/confirm:true/nonAtomic:true/confirmHistoryRetained:true/confirmPullPublication:true`。仅向本人个人直接 Fork 单次精确旧 head lease；分叉成功为正常双父 child，不 force 丢历史；冲突409不写，显式解决属 R01.5。计划/结果明确`pullPublicationPossible:true`，既有原生PR会更新内部ref并使来源对象可读，不承诺反向对象隔离；缺少新增发布确认400，旧v1 revision不可用。
+- `POST /api/portal/v1/repos/:id/forks/:forkId/sync`：原四字段加 `expectedRevision/confirm:true/nonAtomic:true/confirmHistoryRetained:true/confirmPullPublication:true`。仅向本人个人Fork单次精确旧head lease，选定上游须为其原生父链祖先（可为Fork，至多16个中间仓库，全部当前read及身份/parent终检）；分叉成功为正常双父child，不force丢历史，冲突409不写。完整分支filtered fetch无固定depth，完整联合图≤4096提交/4096对象、单blob64KiB/总8MiB，不是无限规模或传输/磁盘配额保证。计划/结果明确`pullPublicationPossible:true`，既有PR会更新内部ref并使来源对象可读；缺少发布确认400，旧v1/v2 revision不可用于当前v3父链/完整历史语义。`8a6ca28`局部冻结通过，完整R01.6仍待。
 - 独立 `WEB_FORK_SYNC_WRITE_ENABLED` 默认关闭，不解禁旧 compare；相同原四 scope，GitHTTP 使用当前 OAuth。原生保护拒绝/并发409，派发后不明或已应用后失权503 `FORK_SYNC_UNCERTAIN`，不得自动重试或回滚。源撤权不擦除已转移历史副本。
-- 当前小图/对象预算、忽略仓库 merge 属性的明确策略、错误及限制见[完整契约](backend-fork-sync-write.md)，实际验收见[R01摘要](evidence/2026-11-17-r01.md)。不代表完整 R01、长历史/间接 Fork、A 页面或生产启用已完成。
+- 当前完整有界历史/对象预算、忽略仓库merge属性的明确策略、错误及限制见[完整契约](backend-fork-sync-write.md)，实际验收见[R01摘要](evidence/2026-11-17-r01.md)。不代表完整R01.6/全部贡献入口、A页面或生产启用已完成。
 
 ### Fork 明确冲突解决（R01.5，验收中，独立默认关闭）
 
 - `GET /api/portal/v1/repos/:id/forks/:forkId/conflicts`：与同步相同四参数，返回完整冲突路径/三阶段mode/SHA/惰性base64内容，不返回可发布marker tree。
 - `POST .../conflict-plan`：四选择字段加`resolutions`，完整逐路径明确选择base/fork/upstream/delete或普通文件base64新内容，返回绑定完整意图的专用revision/候选树，不写原生仓库。
 - `POST .../conflict-resolution`：重复选择和resolutions，加`expectedRevision/confirm:true/nonAtomic:true/confirmHistoryRetained:true/confirmPullPublication:true`；单次精确旧head lease、正常双父child写回本人来源Fork，明确既有PR可能发布来源对象，审计`fork.conflict.*`仅ID/hash。旧GET冲突/同步preview不能授权此发布；未知503 `FORK_CONFLICT_UNCERTAIN`禁止重试/回滚。
-- 独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭；跨库本人个人直接Fork，另支持`:forkId=:id`的同仓库当前write来源分支（base/source必须不同且非大小写别名，非owner亦可）；只更新来源分支，普通同步仍不接受相同repo ID。完整小图/32冲突/内容预算、非原子/副本保留事实见[冲突契约](backend-fork-conflict-resolution.md)，验收状态见[R01摘要](evidence/2026-11-17-r01.md)。不解禁审核/旧compare或代表完整R01/全B。
+- 独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭；跨库本人个人Fork与完整已证实的祖先父链，另支持`:forkId=:id`的同仓库当前write来源分支（base/source必须不同且非大小写别名，非owner亦可）；只更新来源分支，普通同步仍不接受相同repo ID。完整有界历史/32冲突/内容预算、非原子/副本保留事实见[冲突契约](backend-fork-conflict-resolution.md)，当前局部冻结与剩余目标见[R01摘要](evidence/2026-11-17-r01.md)。不解禁审核/旧compare或代表完整R01/全B。
 - 跨Fork PR元数据读取检查两仓库可读及最终会话；旧通用Diff/审核、状态更改、合并与AI PR分析明确422 `UNSUPPORTED_FORK_PULL`，不误用目标仓库读取源head，不启用Agent跨仓发布。新增独立只读入口见下文。
 - 撤权不等于删除个人私有Fork或收回旧内容；全部传输/同步渠道与私有副本保留仍须C独立评审。无组织/多层Fork、强制同步、删除或自动合并。
 - 相同actor/双仓库/双分支的PR创建在当前门户adapter/进程内防重入，并发直接409，不排队/重试。这不是跨实例或外部写入的全局锁；多实例去重必须另行评审。
