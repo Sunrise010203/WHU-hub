@@ -3,12 +3,13 @@ import { GiteaAdapter } from './gitea';
 import { mapPull } from './collaboration';
 import { missing, PortalError, validCommit, type Identity } from './domain';
 import { newName } from './refs';
+import { forkReadAuthority } from './fork-read-authority';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 const invalid = () => new PortalError(400, 'INVALID_FORK_REVIEW_REQUEST', '请提供准确的仓库、PR、完整双提交编号和页码。');
 const bad = () => new PortalError(502, 'INVALID_FORK_REVIEW_RESPONSE', '代码服务未返回完整、有效的审核记录。');
 const stale = () => new PortalError(409, 'STALE_FORK_REVIEW', 'PR 身份或版本已变化，请刷新后重新查看审核。');
-const unsupported = () => new PortalError(422, 'UNSUPPORTED_FORK_REVIEW', '当前仅支持开放、未合并的直接 Fork PR 已提交个人审核列表。');
+const unsupported = () => new PortalError(422, 'UNSUPPORTED_FORK_REVIEW', '当前仅支持开放、未合并的真实父链内Fork PR 已提交个人审核列表。');
 export function forkReviewId(value: unknown): number {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) throw invalid(); return Number(value);
 }
@@ -48,23 +49,18 @@ function review(raw: unknown, head: string): ForkReview {
 
 export async function forkReviews(adapter: GiteaAdapter, id: number, number: number, input: ReturnType<typeof validateForkReviews>, access: Access): Promise<ForkPullReviews> {
   if (![id, number].every(positive)) throw invalid();
-  const initial = await access(id), identity = initial.identity, actor = { id: identity.user.id, login: identity.user.login };
-  const authorized = async (repoId: number) => {
-    const current = await access(repoId);
-    if (current.identity.user.id !== actor.id || current.identity.user.login !== actor.login || !current.repo.permissions.read) throw missing();
-    if (current.repo.id !== repoId) throw bad(); return current.repo;
-  };
-  const shape = (repo: Repository) => { if (!positive(repo.ownerId) || !repo.owner || !repo.name || typeof repo.fork !== 'boolean') throw bad(); };
-  const send = async <T>(repo: Repository, suffix: string) => (await adapter.request<T>(rootOf(repo) + suffix, identity)).data;
+  const authority = await forkReadAuthority(adapter, id, access, { bad, stale }), { initial, identity, read: authorized } = authority;
+  const send = async <T>(repo: Repository, suffix: string) => { await authority.fresh(); const response = await adapter.request<T>(rootOf(repo) + suffix, identity); await authority.fresh(); return response.data; };
   const load = async () => {
     const target = await authorized(id), pr = mapPull(await send(target, `/pulls/${number}`));
     if (pr.number !== number || pr.baseRepoId !== id) throw bad();
     if (pr.headRepoId === id) throw unsupported();
-    const source = await authorized(pr.headRepoId); shape(target); shape(source);
-    if (source.fork !== true || source.parentId !== id || source.visibility !== target.visibility) throw missing();
+    const source = await authorized(pr.headRepoId);
+    if (source.fork !== true || !Number.isSafeInteger(source.parentId) || source.parentId! <= 0 || source.visibility !== target.visibility) throw missing();
     // This slice covers personal Forks opened by their owner, not organization/shared-source workflows.
-    if (source.ownerId !== pr.author.id || source.owner !== pr.author.login) throw missing();
-    if (target.fork !== false) throw unsupported();
+    if (source.ownerType !== 'individual' || source.ownerId !== pr.author.id || source.owner !== pr.author.login) throw missing();
+    if (target.fork && (!Number.isSafeInteger(target.parentId) || target.parentId! <= 0 || target.parentId === id)) throw unsupported();
+    await authority.lineage(target, source);
     try { newName(pr.base); newName(pr.head); } catch { throw unsupported(); }
     return { pr, target, source };
   };
@@ -86,6 +82,7 @@ export async function forkReviews(adapter: GiteaAdapter, id: number, number: num
     const commit = await send<{ sha: string }>(repo, `/git/commits/${sha}?stat=false&verification=false&files=false`); if (commit?.sha !== sha) throw bad();
   }
   await branches(); await verify();
+  await authority.fresh();
   const response = await adapter.request<unknown>(`${rootOf(target)}/pulls/${number}/reviews?page=${input.page}&limit=20`, identity);
   if (response.status !== 200 || !Array.isArray(response.data) || response.data.length > 20) throw bad();
   const items = response.data.map(x => review(x, input.head));
@@ -94,5 +91,6 @@ export async function forkReviews(adapter: GiteaAdapter, id: number, number: num
   // These accesses also recheck the portal session, including logout while native content was being read.
   const finalTarget = await authorized(id), finalSource = await authorized(source.id);
   if (!sameRepo(target, finalTarget) || !sameRepo(source, finalSource)) throw stale();
+  await authority.fresh();
   return { context: { number, baseRepoId: id, headRepoId: source.id, baseBranch: pr.base, headBranch: pr.head, baseSha: input.base, headSha: input.head }, items, page: input.page, hasMore: items.length === 20 };
 }

@@ -1,23 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { GiteaAdapter, OAUTH_SCOPES, OAUTH_SCOPE_STRING } from './gitea';
 import { createApp } from './app';
 import { PortalError } from './domain';
 import { forkReviews, forkReviewFlags, forkReviewId, validateForkReviews } from './fork-reviews';
 
 const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40), origin = 'http://127.0.0.1:4180';
-const identity = { user: { id: 1, login: 'owner', name: 'Owner' }, accessToken: 'fake-review-oauth' };
+const identity = { user: { id: 1, login: 'owner', name: 'Owner' }, accessToken: 'fake-review-oauth', oauthScopes: [...OAUTH_SCOPES] };
 const config = { giteaUrl: 'http://127.0.0.1:3980', clientId: 'fake', clientSecret: 'fake', portalOrigin: origin };
 const query = (extra = {}) => ({ headRepoId: '20', base: a, head: b, ...extra });
 const row = (extra = {}) => ({ id: 5, body: 'REVIEW-BODY-SENTINEL', user: { id: 2, login: 'contributor', full_name: 'Contributor' }, state: 'APPROVED', commit_id: b, submitted_at: '2026-11-05T10:00:00Z', updated_at: '2026-11-05T10:00:01+00:00', dismissed: false, stale: false, official: false, comments_count: 0, ...extra });
 const fail = (code: string, status?: number) => (e: unknown) => e instanceof PortalError && e.code === code && (status === undefined || e.status === status);
 function fixture() {
-  const repos = new Map<number, any>([10, 20].map(id => [id, { id, owner: { id: id === 10 ? 1 : 2, login: id === 10 ? 'owner' : 'contributor' }, name: id === 10 ? 'target' : 'source', private: true, fork: id === 20, parent: id === 20 ? { id: 10 } : null, empty: false, archived: false, has_pull_requests: true, permissions: { pull: true, push: false, admin: false }, default_branch: 'main' }]));
+  const repos = new Map<number, any>([10, 20].map(id => [id, { id, created_at: '2026-11-17T00:00:00Z', owner: { id: id === 10 ? 1 : 2, login: id === 10 ? 'owner' : 'contributor', type: 'User' }, name: id === 10 ? 'target' : 'source', private: true, fork: id === 20, parent: id === 20 ? { id: 10 } : null, empty: false, archived: false, has_pull_requests: true, permissions: { pull: true, push: false, admin: false }, default_branch: 'main' }]));
   const pr: any = { number: 1, title: 'Contribution', body: '', state: 'open', user: { id: 2, login: 'contributor' }, merged: false, base: { ref: 'main', sha: a, repo: { id: 10 } }, head: { ref: 'main', sha: b, repo: { id: 20 } }, created_at: '', updated_at: '' };
   const heads = new Map([[10, a], [20, b]]), denied = new Set<number>(), calls: Array<{ path: string; search: string; method: string }> = [];
   const state = { rows: [row()] as any, status: 200, hook: undefined as undefined | ((path: string) => Response | undefined | Promise<Response | undefined>) };
+  const origins: string[] = [];
   const fetcher: typeof fetch = async (url, init) => {
-    const u = new URL(String(url)), path = u.pathname; calls.push({ path, search: u.search, method: init?.method || 'GET' });
+    const u = new URL(String(url)), path = u.pathname; origins.push(u.origin); calls.push({ path, search: u.search, method: init?.method || 'GET' });
     const overridden = await state.hook?.(path); if (overridden) return overridden;
     if (path === '/login/oauth/access_token') return Response.json({ access_token: identity.accessToken, expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
     assert.equal(new Headers(init?.headers).get('authorization'), `Bearer ${identity.accessToken}`);
@@ -31,9 +32,9 @@ function fixture() {
     if (path.endsWith('/reviews')) return Response.json(state.rows, { status: state.status });
     throw new Error(`Unexpected review fixture path ${path}`);
   };
-  const adapter = new GiteaAdapter(config, fetcher), access = async (id: number) => ({ identity, repo: await adapter.repo(identity, id) });
+  const adapter = new GiteaAdapter({ ...config }, fetcher), access = async (id: number) => ({ identity, repo: await adapter.repo(identity, id) });
   const run = () => forkReviews(adapter, 10, 1, validateForkReviews(query()), access);
-  return { adapter, fetcher, repos, pr, heads, denied, calls, state, access, run };
+  return { adapter, fetcher, repos, pr, heads, denied, calls, origins, state, access, run };
 }
 const reads = (f: ReturnType<typeof fixture>) => f.calls.filter(x => x.path.endsWith('/reviews'));
 
@@ -169,10 +170,11 @@ test('calendar-invalid or unbounded review dates are rejected rather than normal
   for (const value of ['2026-02-29T00:00:00Z', '2026-04-31T00:00:00Z', '2026-11-05T24:00:00Z', '2026-11-05T10:00:00+24:00', '0'.repeat(100)]) { const f = fixture(); f.state.rows = [row({ updated_at: value })]; await assert.rejects(f.run(), fail('INVALID_FORK_REVIEW_RESPONSE', 502)); }
   const f = fixture(); f.state.rows = [row({ submitted_at: '2024-02-29T23:59:59.123456789Z', user: { id: 2, login: 'contributor' } })]; assert.equal((await f.run()).items[0].author.name, 'contributor');
 });
-test('last access still validates sessions and identity after final PR verification', async () => {
+test('last access still validates sessions and identity after final PR retrieval', async () => {
   for (const mode of ['session', 'actor']) {
-    const f = fixture(); let count = 0;
-    const access: typeof f.access = async id => { const value = await f.access(id); if (++count >= 8) { if (mode === 'session') throw new PortalError(401, 'SESSION_EXPIRED', 'Expired'); return { ...value, identity: { ...identity, user: { ...identity.user, login: 'changed' } } }; } return value; };
+    const f = fixture(); let contentRead = false, finalPullRead = false;
+    f.state.hook = path => { if (path.endsWith('/reviews')) contentRead = true; if (contentRead && path.endsWith('/pulls/1')) finalPullRead = true; return undefined; };
+    const access: typeof f.access = async id => { const value = await f.access(id); if (finalPullRead) { if (mode === 'session') throw new PortalError(401, 'SESSION_EXPIRED', 'Expired'); return { ...value, identity: { ...identity, user: { ...identity.user, login: 'changed' } } }; } return value; };
     await assert.rejects(forkReviews(f.adapter, 10, 1, validateForkReviews(query()), access)); assert.equal(reads(f).length, 1);
   }
 });
@@ -185,4 +187,100 @@ test('upstream redirects, malformed JSON, stream limits and network failures nev
     }; await assert.rejects(f.run(), (e: unknown) => e instanceof PortalError && [413, 502].includes(e.status) && !e.message.includes('PRIVATE-NETWORK'));
     assert.equal(reads(f).length, 1);
   }
+});
+
+function indirect(f: ReturnType<typeof fixture>) {
+  const middle = { ...structuredClone(f.repos.get(10)), id: 40, name: 'middle', owner: { id: 3, login: 'middle-owner', type: 'User' }, fork: true, parent: { id: 10 } };
+  f.repos.set(40, middle); f.heads.set(40, a); f.repos.get(20).parent.id = 40; return middle;
+}
+
+test('indirect read proves the complete actual parent chain to an original or Fork target under read-only permissions', async () => {
+  for (const target of [10, 40]) {
+    const f = fixture(); indirect(f); f.pr.base.repo.id = target;
+    const result = await forkReviews(f.adapter, target, 1, validateForkReviews(query()), f.access);
+    assert.equal(result.items[0].body, row().body); assert.equal(result.items[0].official, false);
+    assert.equal(reads(f).length, 1); assert.ok(f.calls.every(c => c.method === 'GET'));
+  }
+});
+
+test('indirect read rejects missing, cyclic, incompatible and over-budget parents without retrieving content', async () => {
+  for (const mode of ['missing', 'cycle', 'visibility', 'excessive']) {
+    const f = fixture(), middle = indirect(f);
+    if (mode === 'missing') f.repos.delete(40);
+    if (mode === 'cycle') middle.parent.id = 20;
+    if (mode === 'visibility') middle.private = false;
+    if (mode === 'excessive') for (let id = 40; id <= 56; id++) f.repos.set(id, { ...structuredClone(middle), id, name: 'middle' + id, parent: { id: id === 56 ? 10 : id + 1 } });
+    await assert.rejects(f.run()); assert.equal(reads(f).length, 0);
+  }
+});
+
+test('intermediate revocation before retrieval or after content returns suppresses the complete result', async () => {
+  for (const after of [false, true]) {
+    const f = fixture(); indirect(f); f.state.hook = path => { if (after ? path.endsWith('/reviews') : path.includes('/git/commits/')) f.denied.add(40); return undefined; };
+    await assert.rejects(f.run(), fail('NOT_FOUND', 404)); assert.equal(reads(f).length, after ? 1 : 0);
+  }
+});
+
+test('repository incarnation, owner type and permissions changes cannot release content or rebind a saved read', async () => {
+  for (const id of [10, 20, 40]) for (const after of [false, true]) for (const mode of ['created', 'owner-type', 'permission']) {
+    const f = fixture(); if (id === 40) indirect(f);
+    f.state.hook = path => { if (after ? path.endsWith('/reviews') : path.includes('/git/commits/')) { const repo = f.repos.get(id); if (mode === 'created') repo.created_at = '2026-11-17T00:01:00Z'; if (mode === 'owner-type') repo.owner.type = 'Organization'; if (mode === 'permission') repo.permissions.admin = true; } return undefined; };
+    await assert.rejects(f.run()); assert.equal(reads(f).length, after ? 1 : 0);
+  }
+});
+
+test('same user with changed token or unsupported grant cannot continue the fixed read', async () => {
+  for (const mode of ['token', 'grant']) for (const after of [false, true]) {
+    const f = fixture(); let changed = false;
+    f.state.hook = path => { if (after ? path.endsWith('/reviews') : path.includes('/git/commits/')) changed = true; return undefined; };
+    const access: typeof f.access = async id => { const value = await f.access(id); return changed ? { ...value, identity: { ...identity, ...(mode === 'token' ? { accessToken: 'different-token' } : { oauthScopes: [] }) } } : value; };
+    await assert.rejects(forkReviews(f.adapter, 10, 1, validateForkReviews(query()), access)); assert.equal(reads(f).length, after ? 1 : 0);
+  }
+});
+
+test('missing necessary native identity metadata is refused before private content is read', async () => {
+  for (const id of [10, 20]) for (const field of ['created_at', 'owner-type']) {
+    const f = fixture(); if (field === 'created_at') delete f.repos.get(id).created_at; else delete f.repos.get(id).owner.type;
+    await assert.rejects(f.run()); assert.equal(reads(f).length, 0);
+  }
+});
+
+test('indirect source deletion or branch rewrite after retrieval cannot use a retained PR head as authority', async () => {
+  for (const mode of ['deleted', 'rewritten']) {
+    const f = fixture(); indirect(f); let changed = false;
+    f.state.hook = path => { if (path.endsWith('/reviews')) { changed = true; if (mode === 'rewritten') f.heads.set(20, c); } if (changed && mode === 'deleted' && path === '/api/v1/repos/contributor/source/branches/main') return new Response(null, { status: 404 }); return undefined; };
+    await assert.rejects(f.run()); assert.equal(reads(f).length, 1); assert.equal(f.pr.head.sha, b);
+  }
+});
+
+test('fixed reads accept all16 authorized intermediate repositories and never read beyond the selected ancestor', async () => {
+  const f = fixture(), middle = indirect(f);
+  for (let id = 40; id <= 55; id++) f.repos.set(id, { ...structuredClone(middle), id, name: 'middle' + id, parent: { id: id === 55 ? 10 : id + 1 } });
+  await f.run(); assert.equal(reads(f).length, 1);
+  const ids = new Set(f.calls.filter(c => c.path.startsWith('/api/v1/repositories/')).map(c => Number(c.path.split('/').at(-1))));
+  for (let id = 40; id <= 55; id++) assert.ok(ids.has(id)); assert.ok(!ids.has(56));
+});
+
+test('origin changes after retrieval stop before any credential-bearing request to another service', async () => {
+  const f = fixture(); f.state.hook = path => { if (path.endsWith('/reviews')) f.adapter.config.giteaUrl = 'http://127.0.0.1:4999'; return undefined; };
+  await assert.rejects(forkReviews(f.adapter, 10, 1, validateForkReviews(query()), f.access)); assert.equal(reads(f).length, 1);
+  assert.ok(f.origins.length > 0); assert.ok(f.origins.every(value => value === config.giteaUrl));
+});
+
+test('organization source cannot impersonate the personal PR-author workflow', async () => {
+  const f = fixture(); f.repos.get(20).owner.type = 'Organization';
+  await assert.rejects(f.run(), fail('NOT_FOUND', 404)); assert.equal(reads(f).length, 0);
+});
+
+test('HTTP indirect read supports a Fork target and suppresses content after intermediate revocation', async t => {
+  const f = await portal(t); indirect(f); f.pr.base.repo.id = 40;
+  const response = await f.app.inject({ url: url.replace('/10/', '/40/'), headers: f.headers }); assert.equal(response.statusCode, 200, response.body);
+  f.pr.base.repo.id = 10;
+  f.state.hook = path => { if (path.endsWith('/reviews')) f.denied.add(40); return undefined; };
+  const denied = await f.app.inject({ url, headers: f.headers }); assert.equal(denied.statusCode, 404); assert.ok(!denied.body.includes('SENTINEL'));
+});
+
+test('native retained internal PR refs are never accepted as a deleted source branch', async () => {
+  const f = fixture(); indirect(f); f.pr.head.ref = 'refs/pull/1/head';
+  await assert.rejects(f.run(), fail('UNSUPPORTED_FORK_REVIEW', 422)); assert.equal(reads(f).length, 0);
 });
