@@ -205,7 +205,7 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 - `GET /api/portal/v1/repos/:id/forks/:forkId/conflicts`：与同步相同四参数，返回完整冲突路径/三阶段mode/SHA/惰性base64内容，不返回可发布marker tree。
 - `POST .../conflict-plan`：四选择字段加`resolutions`，完整逐路径明确选择base/fork/upstream/delete或普通文件base64新内容，返回绑定完整意图的专用revision/候选树，不写原生仓库。
 - `POST .../conflict-resolution`：重复选择和resolutions，加`expectedRevision/confirm:true/nonAtomic:true/confirmHistoryRetained:true/confirmPullPublication:true`；单次精确旧head lease、正常双父child写回本人来源Fork，明确既有PR可能发布来源对象，审计`fork.conflict.*`仅ID/hash。旧GET冲突/同步preview不能授权此发布；未知503 `FORK_CONFLICT_UNCERTAIN`禁止重试/回滚。
-- 独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭；当前个人直接Fork/完整小图预算及32冲突/内容预算、非原子/副本保留事实见[冲突契约](backend-fork-conflict-resolution.md)，验收状态见[R01摘要](evidence/2026-11-17-r01.md)。不解禁审核/旧compare或代表完整R01/全B。
+- 独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭；跨库本人个人直接Fork，另支持`:forkId=:id`的同仓库当前write来源分支（base/source必须不同且非大小写别名，非owner亦可）；只更新来源分支，普通同步仍不接受相同repo ID。完整小图/32冲突/内容预算、非原子/副本保留事实见[冲突契约](backend-fork-conflict-resolution.md)，验收状态见[R01摘要](evidence/2026-11-17-r01.md)。不解禁审核/旧compare或代表完整R01/全B。
 - 跨Fork PR元数据读取检查两仓库可读及最终会话；旧通用Diff/审核、状态更改、合并与AI PR分析明确422 `UNSUPPORTED_FORK_PULL`，不误用目标仓库读取源head，不启用Agent跨仓发布。新增独立只读入口见下文。
 - 撤权不等于删除个人私有Fork或收回旧内容；全部传输/同步渠道与私有副本保留仍须C独立评审。无组织/多层Fork、强制同步、删除或自动合并。
 - 相同actor/双仓库/双分支的PR创建在当前门户adapter/进程内防重入，并发直接409，不排队/重试。这不是跨实例或外部写入的全局锁；多实例去重必须另行评审。

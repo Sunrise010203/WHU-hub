@@ -1,10 +1,12 @@
 # 明确冲突选择写回来源Fork（R01.5，验收中）
 
-独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭，原四scope，不改生产配置、依赖、审核或合并限制。复用R01.1当前用户双端授权、个人直接Fork、小图/完整对象预算、隔离bare与一次精确旧head lease；独立开关不要求同时启用普通同步API。实现不等于本地/生产签收，当前结果以[R01唯一摘要](evidence/2026-11-17-r01.md)为准。
+独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭，原四scope，不改生产配置、依赖、审核或合并限制。复用R01.1当前用户授权、小图/完整对象预算、隔离bare与一次精确旧head lease；跨库为本人个人直接Fork，另支持同仓库的不同base/source分支与当前write非owner。独立开关不要求同时启用普通同步API，不放宽普通同步API的直接Fork限定。实现不等于本地/生产签收，当前结果以[R01唯一摘要](evidence/2026-11-17-r01.md)为准。
 
 ## 接口与确认
 
 根路径`/api/portal/v1/repos/:id/forks/:forkId`：
+
+保留Fork路径/字段命名；同仓库场景`:forkId=:id`，`upstreamBranch/upstream`是base分支，`forkBranch/fork`是来源分支，不把同仓库伪称真实Fork。必须是不同且非大小写别名的分支；来源仓库当前write、两端当前read，非空非归档；相同分支/大小写别名400，普通同步仍拒绝相同repo ID。
 
 - `GET /conflicts?upstreamBranch=...&upstream=<SHA>&forkBranch=...&fork=<SHA>`：严格四参数，双完整小写非零SHA，拒绝重复/额外参数和正文。仅在确实存在冲突时返回`state:conflict`及完整`conflicts`，**没有可发布marker tree**。无冲突422 `FORK_CONFLICT_NOT_PRESENT`。
 - `POST /conflict-plan`：仅四选择字段与`resolutions`；不写原生仓库，只计算完整明确决策的候选树、`operation:conflict-resolution`、`resolutionHash`和独立`revision`。POST亦受维护模式保护。
@@ -26,10 +28,10 @@
 
 ## 对象、版本与写入
 
-1. 完整授权和固定ref fetch沿用[同步契约](backend-fork-sync-write.md)。Git内置文本合并，禁止rename/renormalize和提交属性的union/custom driver/filter/encoding干预。无checkout、客户端hooks或项目代码执行；原生服务保护钩子仍有效。
+1. 完整授权和固定ref fetch沿用[同步契约](backend-fork-sync-write.md)，同仓库以当前write授权而不限制个人owner。Git内置文本合并，禁止rename/renormalize和提交属性的union/custom driver/filter/encoding干预。无checkout、客户端hooks或项目代码执行；原生服务保护钩子仍有效。
 2. 仅在已证实冲突后读取Git的完整NUL分隔三阶段记录。内部marker tree从不作为候选返回；以全部明确决策替换所有冲突路径，候选树逐条核对完整路径/mode/SHA，非冲突自动合并结果必须保全。
 3. 候选revision绑定R01.1完整当前身份/token/精确grant/双仓身份、创建时间、权限/双分支head/方向/候选树，另外绑定规范排序后的**完整决策**。即使两种决策得同一tree，也不能互换已确认意图。
-4. 发布先重新算专用候选，再由原同步发布器独立重复授权/计算/终检及原revision比较，创建双父正常child（第一父旧Fork、第二父选定上游），仅向本人Fork指定分支一次精确旧head lease。不直接写上游heads/tags，不调用旧compare或代办PR审核/合并。**已有原生PR会正常更新内部ref并导入来源对象，令目标读者可读来源提交/内容**；独立发布确认不可省略。接口不枚举所有既有PR，也不承诺原生对象通道的双仓隔离；它是Fork分支操作，不是PR状态事务。
+4. 发布先重新算专用候选，再由原同步发布器独立重复授权/计算/终检及原revision比较，创建双父正常child（第一父旧来源、第二父选定base），仅向来源分支一次精确旧head lease。不直接更新选定base分支/其它heads/tags，不调用旧compare或代办PR审核/合并。**已有原生PR会正常更新内部ref并导入来源对象，令目标读者可读来源提交/内容**；独立发布确认不可省略。接口不枚举所有既有PR，也不承诺原生对象通道的双仓隔离；它是来源分支操作，不是PR状态事务。临时库清理后再次核对双方授权与head，失权时不释放已解码冲突字节或成功结果。
 5. `fork.conflict.started/completed/uncertain`审计仅ID/SHA/意图摘要/revision；不写路径、正文、base64内容、URL或令牌。继承固定原actor归属、保护拒绝和临时库清理失败语义。
 
 主要错误：无效输入400、会话401、失权404、拒绝/过期409 `FORK_CONFLICT_REJECTED/CHANGED`；超预算413，当前关系不支持/无冲突422；不完整对象/运行时错误沿用同步错误。派发不明、已应用后撤权/目标降权/对象不符、审计或派发后清理失败，503 **`FORK_CONFLICT_UNCERTAIN`**：只能只读核对来源分支，禁止自动重试/回滚/删除补偿。
