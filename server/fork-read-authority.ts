@@ -6,7 +6,7 @@ import { requireManagementGrant } from './management-auth';
 import { readForkLineage } from './fork-lineage';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
-type Errors = { bad(): PortalError; stale(): PortalError };
+type Errors = { bad(): PortalError; stale(): PortalError; identity?(): PortalError };
 const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 // Only current read authority: this does not grant review writes, source ownership or merge permission.
@@ -25,10 +25,12 @@ export async function forkReadAuthority(adapter: GiteaAdapter, id: number, acces
   };
   const initial = { identity, repo: structuredClone(first.repo) }; known.set(id, repoKey(initial.repo, id));
   const read = async (repoId: number) => {
-    if (actorKey(identity) !== actor || adapter.config.giteaUrl !== origin) throw errors.stale();
+    if (actorKey(identity) !== actor) throw errors.identity?.() ?? errors.stale();
+    if (adapter.config.giteaUrl !== origin) throw errors.stale();
     const current = await access(repoId);
-    if (current.identity.user.id !== actorId || current.identity.user.login !== login) throw missing();
-    if (actorKey(identity) !== actor || actorKey(current.identity) !== actor || adapter.config.giteaUrl !== origin) throw errors.stale();
+    if (current.identity.user.id !== actorId || current.identity.user.login !== login) throw errors.identity?.() ?? missing();
+    if (actorKey(identity) !== actor || actorKey(current.identity) !== actor) throw errors.identity?.() ?? errors.stale();
+    if (adapter.config.giteaUrl !== origin) throw errors.stale();
     const repo = structuredClone(current.repo), key = repoKey(repo, repoId), expected = known.get(repoId);
     if (expected !== undefined && key !== expected) throw errors.stale();
     known.set(repoId, key); return repo;
@@ -38,5 +40,6 @@ export async function forkReadAuthority(adapter: GiteaAdapter, id: number, acces
     await readForkLineage(target, source, async parent => { const repo = await read(parent); return { repo, key: known.get(parent)! }; });
     await fresh();
   };
-  return { initial, identity, read, fresh, lineage };
+  const binding = () => hash([actor, origin, [...known].sort((a, b) => a[0] - b[0])]);
+  return { initial, identity, read, fresh, lineage, binding };
 }

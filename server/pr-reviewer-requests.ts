@@ -4,14 +4,15 @@ import type { GiteaAdapter } from './gitea';
 import { mapPull } from './collaboration';
 import { missing, PortalError, validCommit, type Identity } from './domain';
 import { newName } from './refs';
-import { writeFlag, requireManagementGrant } from './management-auth';
+import { writeFlag } from './management-auth';
+import { forkReadAuthority } from './fork-read-authority';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 export type ReviewerAudit = (event: string, repo: number, actor: number, head: string, detail: string) => void;
 const invalid = () => new PortalError(400, 'INVALID_REVIEWER_REQUEST', '请核对PR、完整双SHA、审核人身份、版本及明确确认。');
 const bad = () => new PortalError(502, 'INVALID_REVIEWER_RESPONSE', '代码服务未返回完整有效的审核人请求集合。');
 const stale = () => new PortalError(409, 'STALE_REVIEWER_REQUEST', 'PR、审核人身份或请求集合已变化，请刷新后确认。');
-const unsupported = () => new PortalError(422, 'UNSUPPORTED_REVIEWER_REQUEST', '当前仅支持开放PR的个人审核人请求及个人直接Fork。');
+const unsupported = () => new PortalError(422, 'UNSUPPORTED_REVIEWER_REQUEST', '当前仅支持开放PR的个人审核人请求及真实父链内的个人Fork。');
 const limit = () => new PortalError(413, 'REVIEWER_COLLECTION_LIMIT', '审核人集合超过完整核对预算，不能继续。');
 const positive = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x > 0;
 const root = (r: Repository) => `/api/v1/repos/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}`;
@@ -47,46 +48,47 @@ function people(raw: unknown, max: number): User[] {
   if (new Set(users.map(u => u.id)).size !== users.length || new Set(users.map(u => u.login.toLowerCase())).size !== users.length) throw bad(); return users;
 }
 const membersKey = (items: User[]) => JSON.stringify(items.map(u => [u.id, u.login]).sort((a, b) => Number(a[0]) - Number(b[0])));
-function snapshot(context: ReviewerContext, raw: any): ReviewerRequests {
+function snapshot(context: ReviewerContext, raw: any, authority: string): ReviewerRequests {
   if (!Array.isArray(raw.requested_reviewers_teams)) throw bad();
   if (raw.requested_reviewers_teams.length) throw unsupported();
   const items = people(raw.requested_reviewers, 100);
-  return { context, items, revision: createHash('sha256').update(JSON.stringify(context) + membersKey(items)).digest('hex') };
+  return { context, items, revision: createHash('sha256').update(JSON.stringify([context, authority, raw.id, raw.user?.id, raw.user?.login]) + membersKey(items)).digest('hex') };
 }
 
 async function open(adapter: GiteaAdapter, id: number, number: number, input: { headRepoId: number; base: string; head: string }, access: Access, write = false, strict = false) {
   if (![id, number].every(positive)) throw invalid();
-  const first = await access(id), identity = first.identity, actorId = identity.user.id, login = identity.user.login;
-  const actor = (i: Identity) => { requireManagementGrant(i, 'write:user'); if (!positive(i.user.id) || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(i.user.login)) throw bad(); return JSON.stringify([i.user.id, i.user.login, i.accessToken, [...i.oauthScopes!].sort()]); };
-  const boundActor = strict ? actor(identity) : '';
+  let sourceOwner: { id: number; ownerId: number; owner: string } | undefined;
+  const scopedAccess: Access = async rid => { const value = await access(rid); if (sourceOwner?.id === rid && (value.repo.ownerId !== sourceOwner.ownerId || value.repo.owner !== sourceOwner.owner)) throw missing(); return value; };
+  const authority = await forkReadAuthority(adapter, id, scopedAccess, { bad, stale, ...(strict ? { identity: () => new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。') } : {}) }), first = authority.initial, identity = authority.identity, actorId = identity.user.id;
   const authorized = async (repoId: number) => {
-    const c = await access(repoId);
-    if (strict && (actor(c.identity) !== boundActor || actor(identity) !== boundActor)) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。');
-    if (c.identity.user.id !== actorId || c.identity.user.login !== login || !c.repo.permissions.read) throw missing();
-    const r = c.repo;
-    if (r.id !== repoId || !positive(r.ownerId) || !r.owner || !r.name || typeof r.fork !== 'boolean' || typeof r.archived !== 'boolean') throw bad();
-    if (strict && (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(r.owner) || Buffer.byteLength(r.name) > 255 || Buffer.from(r.name).toString('utf8') !== r.name || /[\\/\x00-\x1f\x7f-\x9f?#]/.test(r.name) || ['.', '..'].includes(r.name) || !['private', 'campus'].includes(r.visibility))) throw bad();
+    const r = await authority.read(repoId);
     if (r.empty !== false || r.archived || repoId === id && r.pullsEnabled !== true) throw unsupported();
     if (repoId === id && write && !r.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '管理审核人请求需要目标仓库写入权限。');
     return r;
   };
   const send = async <T>(suffix: string): Promise<T> => {
-    if (!strict) { const r = await adapter.request<T>(suffix, identity); if (r.status !== 200) throw bad(); return r.data; }
-    const r = await adapter.request<Buffer>(suffix, identity, {}, 'bytes'); if (r.status !== 200) throw bad();
+    await authority.fresh();
+    if (!strict) { const r = await adapter.request<T>(suffix, identity); await authority.fresh(); if (r.status !== 200) throw bad(); return r.data; }
+    const r = await adapter.request<Buffer>(suffix, identity, {}, 'bytes'); await authority.fresh(); if (r.status !== 200) throw bad();
     try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(r.data)) as T; } catch { throw bad(); }
   };
   let stable: string | undefined;
   const load = async () => {
     const target = await authorized(id), raw = await send<any>(root(target) + '/pulls/' + number), pr = mapPull(raw);
-    if (strict && !positive(raw.id)) throw bad();
+    if (!positive(raw.id)) throw bad();
     if (pr.number !== number || pr.baseRepoId !== id) throw bad();
+    if (pr.headRepoId !== id) sourceOwner = { id: pr.headRepoId, ownerId: pr.author.id, owner: pr.author.login };
     const source = pr.headRepoId === id ? target : await authorized(pr.headRepoId);
-    if (pr.headRepoId !== id && (target.fork !== false || source.fork !== true || source.parentId !== id || target.visibility !== source.visibility || source.ownerId !== pr.author.id || source.owner !== pr.author.login)) throw missing();
+    if (source.id !== id) {
+      if (source.ownerType !== 'individual' || source.fork !== true || !Number.isSafeInteger(source.parentId) || source.parentId! <= 0 || target.visibility !== source.visibility || source.ownerId !== pr.author.id || source.owner !== pr.author.login) throw missing();
+      if (target.fork && (!Number.isSafeInteger(target.parentId) || target.parentId! <= 0 || target.parentId === id)) throw unsupported();
+      await authority.lineage(target, source);
+    }
     if (pr.state !== 'open' || pr.merged) throw unsupported();
     if (repoKey(first.repo) !== repoKey(target) || input.headRepoId !== source.id || input.base !== pr.baseSha || input.head !== pr.headSha) throw stale();
     try { newName(pr.base); newName(pr.head); } catch { throw unsupported(); }
     const context: ReviewerContext = { number, baseRepoId: id, headRepoId: source.id, baseBranch: pr.base, headBranch: pr.head, baseSha: pr.baseSha, headSha: pr.headSha };
-    const key = JSON.stringify([repoKey(target), repoKey(source), context, pr.author.id, pr.author.login, ...(strict ? [raw.id, target.ownerType, source.ownerType] : [])]);
+    const key = JSON.stringify([repoKey(target), repoKey(source), context, raw.id, pr.author.id, pr.author.login]);
     if (stable !== undefined && key !== stable) throw stale(); stable = key;
     for (const [repo, branch, sha] of [[target, pr.base, pr.baseSha], [source, pr.head, pr.headSha]] as const) {
       const b = await send<any>(root(repo) + '/branches/' + encodeURIComponent(branch)); if (b?.name !== branch || b.commit?.id !== sha) throw stale();
@@ -94,12 +96,12 @@ async function open(adapter: GiteaAdapter, id: number, number: number, input: { 
     }
     const lastTarget = await authorized(id), lastSource = source.id === id ? lastTarget : await authorized(source.id);
     if (repoKey(lastTarget) !== repoKey(target) || repoKey(lastSource) !== repoKey(source)) throw stale();
-    return { target, pr, raw, context };
+    await authority.fresh(); return { target, pr, raw, context };
   };
   const initial = await load();
-  const state = async () => { const c = await load(); return snapshot(c.context, c.raw); };
+  const state = async () => { const c = await load(); return snapshot(c.context, c.raw, authority.binding()); };
   const candidates = async (page: number) => people(await send<unknown>(root(initial.target) + `/reviewers?page=${page}&limit=50`), 50);
-  return { identity, actorId, initial, state, candidates, send, load };
+  return { identity, actorId, initial, state, candidates, send, load, binding: authority.binding };
 }
 export { open as openReviewerContext };
 
@@ -129,12 +131,13 @@ export async function changeReviewerRequest(adapter: GiteaAdapter, id: number, n
   if ((await ctx.state()).revision !== before.revision) throw stale();
   const note = (event: string) => audit?.(`reviewer.${v.action}.${event}`, id, ctx.actorId, v.head, `${number}:${v.reviewerId}`);
   note('started');
+  if ((await ctx.state()).revision !== before.revision) throw stale();
   try {
     const r = await adapter.request<unknown>(root(ctx.initial.target) + `/pulls/${number}/requested_reviewers`, ctx.identity, { method: v.action === 'add' ? 'POST' : 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reviewers: [v.login] }) });
     if (r.status !== (v.action === 'add' ? 201 : 204)) throw bad();
     const after = await ctx.state(), expected = v.action === 'add' ? [...before.items, account] : before.items.filter(u => !matches(u));
     if (membersKey(after.items) !== membersKey(expected)) throw stale();
-    note('completed'); return after;
+    note('completed'); if ((await ctx.state()).revision !== after.revision) throw stale(); return after;
   } catch {
     try { note('uncertain'); } catch { /* Keep the unknown outcome even if audit is unavailable. */ }
     throw new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '审核人请求可能已改变，请只读核对同一PR；不要自动重发或补偿。');

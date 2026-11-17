@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
-import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { GiteaAdapter, OAUTH_SCOPES, OAUTH_SCOPE_STRING } from './gitea';
 import { PortalError } from './domain';
 import { reviewCommentFlags, validateCommentQuery, validateResolution, readReviewComments, changeResolution } from './pr-review-threads';
 
@@ -11,10 +11,10 @@ const fail = (code: string) => (e: unknown) => e instanceof PortalError && e.cod
 const query = (cross = false) => ({ headRepoId: String(cross ? 20 : 10), base: a, head: b });
 const person = (id = 2) => ({ id, login: 'user' + id, full_name: 'User ' + id, email: 'MUST-NOT-EXPOSE' });
 function fixture(cross = false) {
-  const identity = { user: { id: 1, login: 'user1', name: 'Owner' }, accessToken: 'fake-thread-oauth' };
-  const repo = (id: number) => ({ id, owner: { id: id === 10 ? 1 : 2, login: id === 10 ? 'user1' : 'user2' }, name: 'r' + id, private: true, fork: id === 20, parent: id === 20 ? { id: 10 } : null, empty: false, archived: false, has_pull_requests: id === 10, default_branch: 'main', permissions: { pull: true, push: id === 10, admin: id === 10 } });
+  const identity = { user: { id: 1, login: 'user1', name: 'Owner' }, accessToken: 'fake-thread-oauth', oauthScopes: [...OAUTH_SCOPES] };
+  const repo = (id: number) => ({ id, created_at: '2026-11-17T00:00:00Z', owner: { id: id === 10 ? 1 : 2, login: id === 10 ? 'user1' : 'user2', type: 'User' }, name: 'r' + id, private: true, fork: id === 20, parent: id === 20 ? { id: 10 } : null, empty: false, archived: false, has_pull_requests: id === 10, default_branch: 'main', permissions: { pull: true, push: id === 10, admin: id === 10 } });
   const repos = new Map([[10, repo(10)], [20, repo(20)]]), calls: Array<{ path: string; method: string }> = [];
-  const pull: any = { number: 4, title: '', body: '', state: 'open', user: person(cross ? 2 : 1), merged: false, created_at: '', updated_at: '', base: { ref: 'main', sha: a, repo: { id: 10 } }, head: { ref: 'topic', sha: b, repo: { id: cross ? 20 : 10 } } };
+  const pull: any = { id: 24, number: 4, title: '', body: '', state: 'open', user: person(cross ? 2 : 1), merged: false, created_at: '', updated_at: '', base: { ref: 'main', sha: a, repo: { id: 10 } }, head: { ref: 'topic', sha: b, repo: { id: cross ? 20 : 10 } } };
   const review: any = { id: 7, state: 'COMMENT', comments_count: 2, commit_id: b, dismissed: false, stale: false, user: person(), submitted_at: '2026-11-10T12:00:00Z', updated_at: '2026-11-10T12:00:00Z', body: 'REVIEW-BODY-NOT-EXPOSED' };
   const comments: any[] = [8, 9].map(id => ({ id, body: 'Line ' + id, user: person(), resolver: null, pull_request_review_id: 7, created_at: '2026-11-10T12:00:00Z', updated_at: '2026-11-10T12:00:00Z', path: 'review.txt', commit_id: b, original_commit_id: '', diff_hunk: '@@ -0,0 +1 @@\n+fixture', position: id - 7, original_position: 0, html_url: 'DO-NOT-TRUST' }));
   const state = { sourceRead: true, loseReply: false, hook: undefined as undefined | ((path: string, init?: RequestInit) => Promise<Response | undefined> | Response | undefined) };
@@ -40,7 +40,7 @@ function fixture(cross = false) {
     }
     throw Error('Unexpected native call ' + method + ' ' + path);
   };
-  const adapter = new GiteaAdapter(config, fetcher), access = async (id: number) => ({ identity, repo: await adapter.repo(identity, id) });
+  const adapter = new GiteaAdapter({ ...config }, fetcher), access = async (id: number) => ({ identity, repo: await adapter.repo(identity, id) });
   return { identity, repos, pull, review, comments, state, calls, adapter, fetcher, access };
 }
 const read = (f: ReturnType<typeof fixture>, cross = false) => readReviewComments(f.adapter, 10, 4, 7, query(cross), f.access);
@@ -158,4 +158,77 @@ test('logout in-flight discards private read; after native write returns unknown
   for (const late of [false, true]) { const f = await portal(t); const r = await read(f); let done = false; f.state.hook = async (path, init) => { if (!done && (late ? init?.method === 'POST' : path.endsWith('/comments'))) { done = true; await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers }); } return undefined; };
     const result = await f.app.inject(late ? { method: 'POST', url: endpoint + '/8/resolution', headers: f.headers, payload: body(r.revision) } : { url: endpoint + '?' + new URLSearchParams(query()), headers: f.headers }); assert.equal(result.statusCode, late ? 503 : 401); assert.equal(writes(f).length, late ? 1 : 0);
   }
+});
+
+function indirect(f: ReturnType<typeof fixture>) {
+  const middle = { ...structuredClone(f.repos.get(10)!), id: 40, name: 'middle', owner: { id: 4, login: 'middle-owner', type: 'User' }, fork: true, parent: { id: 10 } };
+  f.repos.set(40, middle); f.repos.get(20)!.parent = { id: 40 }; return middle;
+}
+
+test('indirect personal feedback supports original and intermediate Fork targets without source write', async () => {
+  for (const target of [10, 40]) { const f = fixture(true); indirect(f); f.pull.base.repo.id = target;
+    const result = await readReviewComments(f.adapter, target, 4, 7, query(true), f.access);
+    assert.equal(result.context.baseRepoId, target); assert.equal(result.context.headRepoId, 20);
+  }
+});
+
+test('actual intermediate access and incarnation are bound before reading and after private feedback retrieval', async () => {
+  for (const mode of ['revoked', 'created', 'owner-type', 'permissions']) {
+    const f = fixture(true); indirect(f); f.state.hook = path => { if (path.endsWith('/comments')) { if (mode === 'revoked') f.repos.delete(40); else if (mode === 'created') f.repos.get(40)!.created_at = '2026-11-17T00:01:00Z'; else if (mode === 'owner-type') f.repos.get(40)!.owner.type = 'Organization'; else f.repos.get(40)!.permissions.admin = false; } return undefined; };
+    await assert.rejects(read(f, true)); assert.equal(writes(f).length, 0);
+  }
+});
+
+test('saved feedback revision binds the complete repository incarnation and exact credentials', async () => {
+  for (const mode of ['created', 'token', 'grant', 'permission']) {
+    const f = fixture(true); const before = await read(f, true);
+    if (mode === 'created') f.repos.get(20)!.created_at = '2026-11-17T00:01:00Z';
+    if (mode === 'token') f.identity.accessToken += '-changed';
+    if (mode === 'grant') f.identity.oauthScopes = [];
+    if (mode === 'permission') f.repos.get(20)!.permissions.push = true;
+    await assert.rejects(changeResolution(f.adapter, 10, 4, 7, 8, body(before.revision, true), f.access)); assert.equal(writes(f).length, 0);
+  }
+});
+
+test('started audit intermediate revocation prevents dispatch; completed audit revocation retains one unknown mutation', async () => {
+  for (const phase of ['started', 'completed']) {
+    const f = fixture(true); indirect(f); const before = await read(f, true), events: string[] = [];
+    const note = (event: string) => { events.push(event); if (event.endsWith('.' + phase)) f.repos.delete(40); };
+    await assert.rejects(changeResolution(f.adapter, 10, 4, 7, 8, body(before.revision, true), f.access, note), phase === 'completed' ? fail('WRITE_OUTCOME_UNKNOWN') : fail('NOT_FOUND'));
+    assert.equal(writes(f).length, phase === 'started' ? 0 : 1);
+    if (phase === 'completed') assert.ok(events.at(-1)!.endsWith('.uncertain'));
+  }
+});
+
+test('feedback rejects malformed, cyclic and over-budget lineage and accepts exactly16 intermediate repositories', async () => {
+  for (const mode of ['missing', 'cycle', 'visibility', 'seventeen', 'sixteen']) {
+    const f = fixture(true), middle = indirect(f);
+    if (mode === 'missing') f.repos.delete(40);
+    if (mode === 'cycle') middle.parent = { id: 20 };
+    if (mode === 'visibility') middle.private = false;
+    if (mode === 'seventeen' || mode === 'sixteen') for (let id = 40; id <= (mode === 'seventeen' ? 56 : 55); id++) f.repos.set(id, { ...structuredClone(middle), id, name: 'middle' + id, parent: { id: id === (mode === 'seventeen' ? 56 : 55) ? 10 : id + 1 } });
+    if (mode === 'sixteen') await read(f, true); else await assert.rejects(read(f, true)); assert.equal(writes(f).length, 0);
+  }
+});
+
+test('internal retained ref, missing source branch and rewritten head never authorize feedback', async () => {
+  for (const mode of ['internal', 'deleted', 'rewritten']) {
+    const f = fixture(true); indirect(f);
+    if (mode === 'internal') f.pull.head.ref = 'refs/pull/4/head';
+    else f.state.hook = path => path.includes('/source/branches/') || path.includes('/r20/branches/') ? mode === 'deleted' ? new Response(null, { status: 404 }) : Response.json({ name: 'topic', commit: { id: a } }) : undefined;
+    await assert.rejects(read(f, true)); assert.equal(writes(f).length, 0);
+  }
+});
+
+test('origin change after private feedback retrieval sends no credentials to the new origin', async () => {
+  const f = fixture(true); indirect(f); const origins: string[] = [];
+  const adapter = new GiteaAdapter({ ...config }, async (url, init) => { origins.push(new URL(String(url)).origin); return f.fetcher(url, init); });
+  let reads = 0; f.state.hook = path => { if (path.endsWith('/comments')) adapter.config.giteaUrl = 'http://127.0.0.1:4999'; return undefined; };
+  const access = async (id: number) => ({ identity: f.identity, repo: await adapter.repo(f.identity, id) });
+  await assert.rejects(readReviewComments(adapter, 10, 4, 7, query(true), access)); assert.ok(origins.length > 0); assert.ok(origins.every(value => value === config.giteaUrl));
+});
+
+test('native PR identity change after mutation is unknown rather than a success receipt', async () => {
+  const f = fixture(true); f.state.hook = (_path, init) => { if (init?.method === 'POST') f.pull.id++; return undefined; };
+  await assert.rejects(change(f, {}, true), fail('WRITE_OUTCOME_UNKNOWN')); assert.equal(writes(f).length, 1);
 });

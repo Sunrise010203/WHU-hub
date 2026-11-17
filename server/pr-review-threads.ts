@@ -7,13 +7,14 @@ import { mapPull } from './collaboration';
 import { missing, PortalError, validCommit, validPath, type Identity } from './domain';
 import { newName } from './refs';
 import { writeFlag } from './management-auth';
+import { forkReadAuthority } from './fork-read-authority';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 export type ResolutionAudit = (event: string, repo: number, actor: number, head: string, detail: string) => void;
 const invalid = () => new PortalError(400, 'INVALID_REVIEW_COMMENTS', '请核对PR、审核及评论ID、完整双SHA、版本与明确确认。');
 const bad = () => new PortalError(502, 'INVALID_REVIEW_COMMENT_RESPONSE', '代码服务未返回完整有效的已提交行评论。');
 const stale = () => new PortalError(409, 'STALE_REVIEW_COMMENTS', 'PR或已提交评论已变化，请刷新后确认。');
-const unsupported = () => new PortalError(422, 'UNSUPPORTED_REVIEW_COMMENTS', '仅支持开放PR的已提交行评论及个人直接Fork，不读取草稿或推断线程树。');
+const unsupported = () => new PortalError(422, 'UNSUPPORTED_REVIEW_COMMENTS', '仅支持开放PR的已提交行评论及真实父链内个人Fork，不读取草稿或推断线程树。');
 const limit = () => new PortalError(413, 'REVIEW_COMMENT_LIMIT', '行评论集合超过完整核对预算。');
 const positive = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x > 0;
 const root = (r: Repository) => `/api/v1/repos/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}`;
@@ -66,27 +67,33 @@ const snapshotKey = (r: Omit<ReviewComments, 'revision'>) => JSON.stringify({ co
 
 async function open(adapter: GiteaAdapter, id: number, number: number, reviewId: number, input: { headRepoId: number; base: string; head: string }, access: Access, write = false) {
   if (![id, number, reviewId].every(positive)) throw invalid();
-  const first = await access(id), identity = first.identity, actorId = identity.user.id, login = identity.user.login;
+  let sourceOwner: { id: number; ownerId: number; owner: string } | undefined;
+  const scopedAccess: Access = async rid => { const value = await access(rid); if (sourceOwner?.id === rid && (value.repo.ownerId !== sourceOwner.ownerId || value.repo.owner !== sourceOwner.owner)) throw missing(); return value; };
+  const authority = await forkReadAuthority(adapter, id, scopedAccess, { bad, stale }), first = authority.initial, identity = authority.identity, actorId = identity.user.id, login = identity.user.login;
   const authorized = async (repoId: number) => {
-    const c = await access(repoId), r = c.repo;
-    if (c.identity.user.id !== actorId || c.identity.user.login !== login || !r.permissions.read) throw missing();
-    if (r.id !== repoId || !positive(r.ownerId) || !r.owner || !r.name || typeof r.fork !== 'boolean' || typeof r.archived !== 'boolean') throw bad();
+    const r = await authority.read(repoId);
     if (r.empty !== false || r.archived || repoId === id && r.pullsEnabled !== true) throw unsupported();
     if (repoId === id && write && !r.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '解决行评论需要目标仓库写入权限。');
     return r;
   };
-  const send = async (suffix: string) => { const r = await adapter.request<any>(suffix, identity); if (r.status !== 200) throw bad(); return r.data; };
+  const send = async (suffix: string) => { await authority.fresh(); const r = await adapter.request<any>(suffix, identity); await authority.fresh(); if (r.status !== 200) throw bad(); return r.data; };
   let stable: string | undefined;
   const load = async () => {
-    const target = await authorized(id), pr = mapPull(await send(root(target) + '/pulls/' + number));
+    const target = await authorized(id), rawPull = await send(root(target) + '/pulls/' + number), pr = mapPull(rawPull);
+    if (!positive(rawPull.id)) throw bad();
     if (pr.number !== number || pr.baseRepoId !== id) throw bad();
+    if (pr.headRepoId !== id) sourceOwner = { id: pr.headRepoId, ownerId: pr.author.id, owner: pr.author.login };
     const source = pr.headRepoId === id ? target : await authorized(pr.headRepoId);
-    if (source.id !== id && (target.fork !== false || source.fork !== true || source.parentId !== id || target.visibility !== source.visibility || source.ownerId !== pr.author.id || source.owner !== pr.author.login)) throw missing();
+    if (source.id !== id) {
+      if (source.ownerType !== 'individual' || source.fork !== true || !Number.isSafeInteger(source.parentId) || source.parentId! <= 0 || target.visibility !== source.visibility || source.ownerId !== pr.author.id || source.owner !== pr.author.login) throw missing();
+      if (target.fork && (!Number.isSafeInteger(target.parentId) || target.parentId! <= 0 || target.parentId === id)) throw unsupported();
+      await authority.lineage(target, source);
+    }
     if (pr.state !== 'open' || pr.merged) throw unsupported();
     if (repoKey(first.repo) !== repoKey(target) || input.headRepoId !== source.id || input.base !== pr.baseSha || input.head !== pr.headSha) throw stale();
     try { newName(pr.base); newName(pr.head); } catch { throw unsupported(); }
     const context: ReviewerContext = { number, baseRepoId: id, headRepoId: source.id, baseBranch: pr.base, headBranch: pr.head, baseSha: pr.baseSha, headSha: pr.headSha };
-    const key = JSON.stringify([repoKey(target), repoKey(source), context, pr.author.id, pr.author.login]);
+    const key = JSON.stringify([repoKey(target), repoKey(source), context, rawPull.id, pr.author.id, pr.author.login]);
     if (stable !== undefined && key !== stable) throw stale(); stable = key;
     for (const [repo, branch, sha] of [[target, pr.base, pr.baseSha], [source, pr.head, pr.headSha]] as const) {
       const b = await send(root(repo) + '/branches/' + encodeURIComponent(branch)); if (b?.name !== branch || b.commit?.id !== sha) throw stale();
@@ -94,11 +101,11 @@ async function open(adapter: GiteaAdapter, id: number, number: number, reviewId:
     }
     const lastTarget = await authorized(id), lastSource = source.id === id ? lastTarget : await authorized(source.id);
     if (repoKey(lastTarget) !== repoKey(target) || repoKey(lastSource) !== repoKey(source)) throw stale();
-    return { target, context };
+    await authority.fresh(); return { target, context, pullId: rawPull.id };
   };
   const initial = await load(), reviewPath = root(initial.target) + `/pulls/${number}/reviews/${reviewId}`;
   const state = async (): Promise<ReviewComments> => {
-    const { context } = await load(), before = await send(reviewPath), projected = review(before, reviewId);
+    const { context, pullId } = await load(), before = await send(reviewPath), projected = review(before, reviewId);
     // Native ignores page/limit. Never concatenate fake pages or filter a partial response.
     const raw = await send(reviewPath + '/comments');
     if (!Array.isArray(raw)) throw bad(); if (raw.length > 100 || Buffer.byteLength(JSON.stringify(raw)) > 1024 * 1024) throw limit();
@@ -106,9 +113,9 @@ async function open(adapter: GiteaAdapter, id: number, number: number, reviewId:
     if (items.length !== before.comments_count || new Set(items.map(c => c.id)).size !== items.length) throw bad();
     const after = await send(reviewPath), finalReview = review(after, reviewId);
     if (JSON.stringify(projected) !== JSON.stringify(finalReview) || before.comments_count !== after.comments_count || before.updated_at !== after.updated_at) throw stale();
-    await load();
+    await load(); await authority.fresh();
     const result = { context, review: projected, items: items.sort((a, b) => a.id - b.id) };
-    return { ...result, revision: createHash('sha256').update(snapshotKey(result)).digest('hex') };
+    return { ...result, revision: createHash('sha256').update(JSON.stringify([snapshotKey(result), authority.binding(), pullId])).digest('hex') };
   };
   return { identity, actorId, login, target: initial.target, state };
 }
@@ -124,6 +131,7 @@ export async function changeResolution(adapter: GiteaAdapter, id: number, number
   if ((await ctx.state()).revision !== before.revision) throw stale(); // Preflight only, NOT native CAS.
   const note = (event: string) => audit?.(`review-comment.${v.action}.${event}`, id, ctx.actorId, v.head, `${number}:${reviewId}:${commentId}`);
   note('started');
+  if ((await ctx.state()).revision !== before.revision) throw stale();
   try {
     const r = await adapter.request<unknown>(root(ctx.target) + `/pulls/comments/${commentId}/${v.action}`, ctx.identity, { method: 'POST' });
     if (r.status !== 204) throw bad();
@@ -131,7 +139,7 @@ export async function changeResolution(adapter: GiteaAdapter, id: number, number
     if (!changed || changed.resolved !== (v.action === 'resolve') || v.action === 'resolve' && (changed.resolver?.id !== ctx.actorId || changed.resolver.login !== ctx.login)) throw stale();
     const expected = { ...before, items: before.items.map(c => c.id === commentId ? { ...c, resolver: changed.resolver, resolved: changed.resolved, updatedAt: changed.updatedAt } : c) };
     if (snapshotKey(after) !== snapshotKey(expected)) throw stale();
-    note('completed'); return after;
+    note('completed'); if ((await ctx.state()).revision !== after.revision) throw stale(); return after;
   } catch {
     try { note('uncertain'); } catch { /* Unknown native outcome remains unknown even if audit fails. */ }
     throw new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '行评论可能已改变，请只读核对同一PR；不要自动重发或补偿。');

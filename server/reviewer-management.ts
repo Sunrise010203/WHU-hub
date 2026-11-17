@@ -36,14 +36,14 @@ function teams(raw: any, org: { id: number; login: string }, scoped: boolean) {
 }
 const userKey = (users: User[]) => users.map(u => [u.id, u.login]).sort((a, b) => Number(a[0]) - Number(b[0]));
 async function open(adapter: GiteaAdapter, id: number, number: number, query: ReturnType<typeof validateReviewerQuery>, rawAccess: MetadataAccess, write = false) {
-  const access: MetadataAccess = async rid => { const c = await rawAccess(rid); if (c.repo.ownerType !== (rid === id ? 'organization' : 'individual')) throw unsupported(); return c; };
+  const access: MetadataAccess = async rid => { const c = await rawAccess(rid); if (rid === id && c.repo.ownerType !== 'organization' || rid === query.headRepoId && rid !== id && c.repo.ownerType !== 'individual') throw unsupported(); return c; };
   const c = await openReviewerContext(adapter, id, number, query, access, write, true), org = { id: c.initial.target.ownerId!, login: c.initial.target.owner }, root = `/api/v1/repos/${encodeURIComponent(org.login)}/${encodeURIComponent(c.initial.target.name)}`;
   const actor = hash([c.identity.user.id, c.identity.user.login, c.identity.accessToken, [...c.identity.oauthScopes!].sort()]);
   const observe = async () => {
     const current = await c.load(), catalog = teams(await c.send(root + '/teams'), org, true), users = people(current.raw.requested_reviewers, 100), requested = teams(current.raw.requested_reviewers_teams, org, false);
     const latest = await c.load();
     if (hash(userKey(people(latest.raw.requested_reviewers, 100))) !== hash(userKey(users)) || hash(teams(latest.raw.requested_reviewers_teams, org, false).map(t => t.proof)) !== hash(requested.map(t => t.proof))) throw changed();
-    const snapshot: ReviewerManagementSnapshot = { context: current.context, users, teams: requested.map(t => t.value), revision: hash([actor, current.raw.id, current.context, userKey(users), requested.map(t => t.proof), catalog.map(t => t.proof)]), nonAtomic: true };
+    const snapshot: ReviewerManagementSnapshot = { context: current.context, users, teams: requested.map(t => t.value), revision: hash([actor, c.binding(), current.raw.id, current.context, userKey(users), requested.map(t => t.proof), catalog.map(t => t.proof)]), nonAtomic: true };
     return { snapshot, catalog, requested };
   };
   const stable = async () => { const a = await observe(), b = await observe(); if (a.snapshot.revision !== b.snapshot.revision) throw changed(); return b; };
@@ -72,6 +72,7 @@ export async function changeReviewerManagement(adapter: GiteaAdapter, id: number
   else { if (v.targetId === c.c.initial.pr.author.id) throw unsupported(); if (v.action === 'add' && !(await c.candidates()).some(matches)) throw unsupported(); const account = people([await c.c.send('/api/v1/users/' + encodeURIComponent(v.targetName))], 1)[0]; if (!matches(account)) throw changed(); selected = account; }
   if ((await c.stable()).snapshot.revision !== before.snapshot.revision) throw changed();
   const note = (state: string) => audit(`reviewer_management.${v.kind}.${v.action}.${state}`, id, c.c.actorId, query.head, `${number}:${v.targetId}`); note('started');
+  if ((await c.stable()).snapshot.revision !== before.snapshot.revision) throw changed();
   try {
     const r = await adapter.request<Buffer>(c.root + `/pulls/${number}/requested_reviewers`, c.c.identity, { method: v.action === 'add' ? 'POST' : 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [v.kind === 'team' ? 'team_reviewers' : 'reviewers']: [v.targetName] }) }, 'bytes');
     if (r.status !== (v.action === 'add' ? 201 : 204)) throw bad();
@@ -79,6 +80,6 @@ export async function changeReviewerManagement(adapter: GiteaAdapter, id: number
     else if (r.data.length !== 0) throw bad();
     const after = await c.stable(), expectedUsers = v.kind === 'user' ? v.action === 'add' ? [...before.snapshot.users, selected as User] : before.snapshot.users.filter(t => !matches(t)) : before.snapshot.users, expectedTeams = v.kind === 'team' ? v.action === 'add' ? [...before.snapshot.teams, selected as ReviewerTeam] : before.snapshot.teams.filter(t => !matches(t)) : before.snapshot.teams;
     if (hash(userKey(after.snapshot.users)) !== hash(userKey(expectedUsers)) || hash(after.snapshot.teams) !== hash([...expectedTeams].sort((a, b) => a.id - b.id)) || hash(after.catalog.map(t => t.proof)) !== hash(before.catalog.map(t => t.proof))) throw changed();
-    note('completed'); return envelope(after.snapshot);
+    note('completed'); if ((await c.stable()).snapshot.revision !== after.snapshot.revision) throw changed(); return envelope(after.snapshot);
   } catch { try { note('uncertain'); } catch { /* Preserve the unknown outcome. */ } throw new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '审核人请求可能已经改变，请只读核对；不要自动重发、回滚或补偿。'); }
 }

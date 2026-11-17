@@ -11,7 +11,7 @@ const path = '/pulls/1/reviewer-management', query = '?headRepoId=10&base=' + ba
 const person = (id: number, login: string) => ({ id, login, full_name: login, email: 'PRIVATE-EMAIL' });
 const team = (id = 7, name = 'reviewers', scoped = true): any => ({ id, name, organization: scoped ? null : { id: 50, name: 'org' }, permission: 'none', units: ['repo.code', 'repo.pulls'], units_map: { 'repo.code': 'read', 'repo.pulls': 'read' }, visibility: 'private', includes_all_repositories: false, description: 'PRIVATE-TEAM' });
 async function fixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = flags) {
-  const f = await issueEditingFixture(t, env); Object.assign(f.repo, { owner: { id: 50, login: 'org', type: 'Organization' }, fork: false, empty: false });
+  const f = await issueEditingFixture(t, env); Object.assign(f.repo, { created_at: '2026-11-17T00:00:00Z', default_branch: 'main', owner: { id: 50, login: 'org', type: 'Organization' }, fork: false, empty: false });
   const pull: any = { id: 8, number: 1, title: 'Private PR', body: 'PRIVATE-BODY', state: 'open', user: person(1, 'owner'), merged: false, created_at: '', updated_at: '', base: { ref: 'main', sha: base, repo: { id: 10 } }, head: { ref: 'topic', sha: head, repo: { id: 10 } }, requested_reviewers: [person(3, 'reader')], requested_reviewers_teams: [] };
   const state = { pull, cross: false, sourceRead: true, teams: [team()], candidates: [person(1, 'owner'), person(2, 'member'), person(3, 'reader'), person(4, 'other')], before: undefined as undefined | ((p: string, m: string, q: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>), replies: undefined as undefined | Response };
   const source = { ...structuredClone(f.repo), id: 20, owner: { id: 3, login: 'reader', type: 'User' }, name: 'source', fork: true, parent: { id: 10 }, permissions: { pull: true, push: false, admin: false } };
@@ -141,4 +141,14 @@ test('requested collections at capacity and a response exceeding the byte envelo
     const r = kind === 'envelope' ? await f.read(true) : await f.change(kind === 'users' ? { kind: 'user', targetId: 4, targetName: 'other' } : {});
     assert.equal(r.statusCode, 413, kind); assert.equal(f.writes().length, 0);
   }
+});
+
+test('organization feedback proves organizational intermediate parents without mistaking them for the personal source', async t => {
+  const f = await fixture(t); f.cross(); f.source.parent.id = 40;
+  const middle = { ...structuredClone(f.repo), id: 40, name: 'middle', owner: { id: 60, login: 'middle-org', type: 'Organization' }, fork: true, parent: { id: 10 } };
+  f.management.before = p => p === '/api/v1/repositories/40' ? Response.json(middle) : undefined;
+  const first = await f.read(); assert.equal(first.statusCode, 200, first.body);
+  middle.created_at = '2026-11-17T00:01:00Z';
+  assert.equal((await f.change({}, first.json().revision)).statusCode, 409); assert.equal(f.writes().length, 0);
+  assert.equal((await f.change()).statusCode, 200); assert.equal(f.writes().length, 1);
 });
