@@ -27,7 +27,7 @@ function fixture(sameRepository = false) {
     if (p.includes('/git/commits/')) return Response.json({ sha: state.commitMismatch ? f : child, commit: { tree: { sha: state.tree } }, parents: [{ sha: f }, { sha: u }] });
     throw Error('Unexpected native path: ' + p);
   });
-  const access = async (id: number) => { const r = repos.get(id)!; if (!r.permissions.read) throw new PortalError(404, 'NOT_FOUND', 'missing'); return { identity, repo: r }; };
+  const access = async (id: number) => { const r = repos.get(id); if (!r || !r.permissions.read) throw new PortalError(404, 'NOT_FOUND', 'missing'); return { identity, repo: r }; };
   let fetched = '';
   const engine: ForkConflictRuntime = {
     withGit: async (_options, run) => run({ directory: 'unused-fixture', run: async args => {
@@ -94,10 +94,24 @@ test('candidate changes in token, exact grant, repo incarnation or generated tre
     await assert.rejects(t.write(plan.revision)); assert.ok(!t.commands.some(c => c[0] === 'push')); assert.equal(t.events.length, 0);
   }
 });
-test('revocation after resolve discards stage bytes and candidate; only personally owned direct Fork writes are permitted', async () => {
+test('revocation after resolve discards stage bytes and candidate; non-owned or unproven Fork writes are refused', async () => {
   const t = fixture(); t.state.afterResolve = () => { t.repos.get(10)!.permissions.read = false; };
   await assert.rejects(t.plan(), fail('NOT_FOUND')); assert.ok(!t.commands.some(c => c[0] === 'push'));
   for (const mutation of [(r: Repository) => { r.ownerId = 99; }, (r: Repository) => { r.permissions.write = false; }, (r: Repository) => { r.parentId = 99; }]) { const x = fixture(); mutation(x.repos.get(20)!); await assert.rejects(x.read()); assert.equal(x.commands.length, 0); }
+});
+
+test('indirect conflict resolution binds every ancestor and loses stage bytes or success after ancestor revocation', async () => {
+  const setup = () => {
+    const t = fixture(), middle = { ...structuredClone(t.repos.get(10)!), id: 30, owner: 'middle', ownerId: 3, name: 'intermediate', fork: true, parentId: 10 };
+    t.repos.set(30, middle); t.repos.get(20)!.parentId = 30; return { t, middle };
+  };
+  const { t } = setup(); assert.equal((await t.read()).conflicts.length, 1);
+  const result = await t.write((await t.plan()).revision); assert.equal(result.commitSha, child); assert.equal(t.heads.get(10), u);
+  const { t: x, middle } = setup(), original = x.engine.withGit;
+  x.engine.withGit = async (options, run) => { const value = await original(options, run); middle.permissions.read = false; return value; };
+  await assert.rejects(x.read(), fail('NOT_FOUND'));
+  const { t: y, middle: parent } = setup(), plan = await y.plan(); y.state.afterPush = () => { parent.permissions.read = false; };
+  await assert.rejects(y.write(plan.revision), fail('FORK_CONFLICT_UNCERTAIN')); assert.equal(y.heads.get(20), child); assert.equal(y.events.at(-1)?.event, 'fork.conflict.uncertain');
 });
 test('actual-write recomputation rechecks heads after the separate candidate phase and never overwrites concurrent work', async () => {
   const t = fixture(), plan = await t.plan(); let count = 0; t.state.afterResolve = () => { if (++count === 2) t.heads.set(20, 'e'.repeat(40)); };

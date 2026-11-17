@@ -61,12 +61,27 @@ async function authority(adapter: GiteaAdapter, id: number, forkId: number, inpu
   const b = await access(forkId); if (actorKey(b.identity) !== actor || actorKey(identity) !== actor) throw changed();
   const upstream = structuredClone(a.repo), fork = structuredClone(b.repo), upstreamKey = repoKey(upstream, id), forkKey = repoKey(fork, forkId);
   const relation = (u: Repository, f: Repository) => {
-    if (!sameRepository && (u.fork !== false || f.fork !== true || f.parentId !== id || f.ownerType !== 'individual' || f.ownerId !== identity.user.id || f.owner !== identity.user.login || f.visibility !== u.visibility)) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', '跨仓库当前只支持原始上游与本人个人直接Fork。');
+    if (!sameRepository && (f.fork !== true || f.ownerType !== 'individual' || f.ownerId !== identity.user.id || f.owner !== identity.user.login || f.visibility !== u.visibility)) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', '跨仓库需要本人个人Fork及已证实的上游父链。');
     if (!f.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '操作需要来源分支仓库当前写入权限。');
   };
   relation(upstream, fork);
+  const parents: Array<[number, string]> = [];
+  if (!sameRepository) {
+    const seen = new Set([forkId]); let current = fork;
+    for (;;) {
+      const parent = current.parentId;
+      if (current.fork !== true || !Number.isSafeInteger(parent) || parent! <= 0 || seen.has(parent!)) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', 'Fork父链不完整或存在循环。');
+      if (parent === id) break;
+      if (parents.length >= 16) throw new PortalError(413, 'FORK_SYNC_NETWORK_LIMIT', 'Fork父链超过完整核对预算。');
+      seen.add(parent!); const node = await access(parent!);
+      if (actorKey(node.identity) !== actor || actorKey(identity) !== actor) throw changed();
+      const key = repoKey(node.repo, parent!);
+      if (node.repo.visibility !== upstream.visibility) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', 'Fork父链可见性不一致。');
+      parents.push([parent!, key]); current = structuredClone(node.repo);
+    }
+  }
   const fresh = async () => {
-    for (const [repoId, expected] of [[id, upstreamKey], [forkId, forkKey]] as const) {
+    for (const [repoId, expected] of [[id, upstreamKey], [forkId, forkKey], ...parents] as const) {
       const current = await access(repoId);
       if (actorKey(current.identity) !== actor || actorKey(identity) !== actor || repoKey(current.repo, repoId) !== expected || adapter.config.giteaUrl !== origin) throw changed();
     }
@@ -80,7 +95,7 @@ async function authority(adapter: GiteaAdapter, id: number, forkId: number, inpu
     await fresh();
   };
   await heads();
-  return { identity, actorId, upstream, fork, fresh, heads, origin, binding: hash([origin, actor, upstreamKey, forkKey, input, sameRepository ? 'same-repository-conflict-source-merge' : 'upstream-to-personal-fork-history-transfer']) };
+  return { identity, actorId, upstream, fork, fresh, heads, origin, binding: hash([origin, actor, upstreamKey, forkKey, parents, input, sameRepository ? 'same-repository-conflict-source-merge' : 'ancestor-to-personal-fork-history-transfer']) };
 }
 async function compute<T>(adapter: GiteaAdapter, id: number, forkId: number, input: ForkSyncSelection, access: Access, config: Config, engine: ForkSyncRuntime, done: (p: { plan: ForkSyncWritePlan; ctx: Awaited<ReturnType<typeof authority>>; git: BareGit; treeSha?: string }) => Promise<T>) {
   const ctx = await authority(adapter, id, forkId, input, access, config.allowSameRepository), { identity, upstream, fork } = ctx;
@@ -89,13 +104,13 @@ async function compute<T>(adapter: GiteaAdapter, id: number, forkId: number, inp
     const run = async (args: string[]) => { const r = await git.run(args); if (r.code !== 0) throw unavailable(); return r.out.toString().trim(); };
     for (const [repo, branch, expected] of [[upstream, input.upstreamBranch, input.upstream], [fork, input.forkBranch, input.fork]] as const) {
       await ctx.fresh();
-      await run(['fetch', '--quiet', '--no-tags', '--no-recurse-submodules', '--depth=128', '--filter=blob:limit=65537', `${ctx.origin}/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}.git`, `refs/heads/${branch}`]);
+      await run(['fetch', '--quiet', '--no-tags', '--no-recurse-submodules', '--filter=blob:limit=65537', `${ctx.origin}/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}.git`, `refs/heads/${branch}`]);
       await ctx.fresh(); if (await run(['rev-parse', 'FETCH_HEAD']) !== expected) throw changed();
     }
     const result = await engine.prepare(git, input.upstream, input.fork); await ctx.heads();
     const treeSha = result.state === 'merge' ? result.treeSha : result.state === 'conflict' ? undefined : exactSha(await run(['rev-parse', `${result.headSha}^{tree}`]));
     const data = { ...input, upstreamRepoId: id, forkRepoId: forkId, state: result.state, ...(treeSha ? { treeSha } : {}), nonAtomic: true as const, historyRetained: true as const, pullPublicationPossible: true as const, mergePolicy: 'builtin-text-no-renames-ignore-attributes' as const };
-    const plan: ForkSyncWritePlan = { ...data, revision: hash(['fork-sync-write-v2-pull-publication', ctx.binding, data]) };
+    const plan: ForkSyncWritePlan = { ...data, revision: hash(['fork-sync-write-v3-full-history-lineage', ctx.binding, data]) };
     await ctx.heads(); return done({ plan, ctx, git, treeSha });
   });
 }

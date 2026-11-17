@@ -21,8 +21,8 @@ export async function prepareForkSyncGit(git: BareGit, upstream: string, fork: s
   const ok = async (args: string[], input?: Buffer) => { const r = await run(args, input); if (r.code !== 0) throw unavailable(); return r.out.toString().trim(); };
   for (const head of new Set([upstream, fork])) if (await ok(['cat-file', '-t', head]) !== 'commit') throw bad();
   if (await ok(['rev-parse', '--is-shallow-repository']) !== 'false') throw limit();
-  const commits = (await ok(['rev-list', '--max-count=257', upstream, fork])).split('\n');
-  if (commits.length > 256) throw limit(); commits.forEach(sha);
+  const commits = (await ok(['rev-list', '--max-count=4097', upstream, fork])).split('\n');
+  if (commits.length > 4096) throw limit(); commits.forEach(sha);
   const objects = (await ok(['rev-list', '--objects', '--no-object-names', '--missing=print', upstream, fork])).split('\n');
   if (objects.some(id => id.startsWith('?'))) throw incomplete();
   if (objects.length > 4096) throw limit(); objects.forEach(sha);

@@ -37,7 +37,7 @@ function fixture() {
     if (path.includes('/git/commits/')) return Response.json({ sha: state.commitMismatch ? f : heads.get(20), commit: { tree: { sha: tree } }, parents: [{ sha: f }, { sha: u }] });
     throw Error('Unexpected native call: ' + path);
   });
-  const access = async (id: number) => { const r = repos.get(id)!; if (!r.permissions.read) throw new PortalError(404, 'NOT_FOUND', 'missing'); return { identity, repo: r }; };
+  const access = async (id: number) => { const r = repos.get(id); if (!r || !r.permissions.read) throw new PortalError(404, 'NOT_FOUND', 'missing'); return { identity, repo: r }; };
   let fetched = '';
   const runtime: ForkSyncRuntime = {
     withGit: async (_options, run) => run({ directory: 'unused-fixture', run: async args => {
@@ -87,6 +87,13 @@ test('sync plan is read-only, binds current authority and never uses compare or 
   const previous = result.revision; t.identity.accessToken = 'rotated-synthetic'; assert.notEqual((await t.plan()).revision, previous);
 });
 
+test('sync fetches complete selected parent histories rather than silently imposing depth128', async () => {
+  const t = fixture(); await t.plan();
+  const fetches = t.commands.filter(c => c[0] === 'fetch'); assert.equal(fetches.length, 2);
+  assert.ok(fetches.every(c => !c.some(arg => /^--(?:depth|deepen|shallow)/.test(arg))));
+  assert.ok(fetches.every(c => c.includes('--filter=blob:limit=65537') && c.includes('--no-recurse-submodules')));
+});
+
 for (const method of ['fast-forward', 'merge'] as const) test('sync ' + method + ' pushes only one normal Fork update and validates the resulting native object', async () => {
   const t = fixture(); if (method === 'fast-forward') t.state.plan = { state: 'fast-forward', headSha: u };
   const before = await t.plan(), result = await t.write(before.revision); assert.equal(result.method, method); assert.equal(result.commitSha, method === 'merge' ? m : u); assert.equal(result.previousForkSha, f);
@@ -111,7 +118,7 @@ test('changed token, exact grant, repository incarnation and permissions invalid
   }
 });
 
-test('sync rejects non-owned, indirect, cross-visibility, archived and incomplete repository identities before Git', async () => {
+test('sync rejects non-owned, unproven parents, cross-visibility, archived and incomplete identities before Git', async () => {
   for (const change of ['owner', 'organization', 'parent', 'visibility', 'archive', 'createdAt', 'write', 'grant']) {
     const t = fixture(), r = t.repos.get(20)!;
     if (change === 'owner') r.ownerId = 99;
@@ -124,6 +131,47 @@ test('sync rejects non-owned, indirect, cross-visibility, archived and incomplet
     if (change === 'grant') t.identity.oauthScopes = [...t.identity.oauthScopes!, 'write:admin'];
     await assert.rejects(t.plan()); assert.equal(t.commands.length, 0);
   }
+});
+
+function indirect(t: ReturnType<typeof fixture>) {
+  const middle = { ...structuredClone(t.repos.get(10)!), id: 30, name: 'intermediate', owner: 'middle', ownerId: 3, fork: true, parentId: 10 };
+  t.repos.set(30, middle); t.repos.get(20)!.parentId = 30; return middle;
+}
+
+test('sync proves every parent of a personally owned indirect Fork without fetching intermediate repositories', async () => {
+  const t = fixture(), middle = indirect(t), before = await t.plan();
+  assert.equal(before.state, 'merge'); const result = await t.write(before.revision); assert.equal(result.commitSha, m);
+  assert.equal(t.commands.filter(c => c[0] === 'push').length, 1); assert.equal(t.heads.get(10), u);
+  assert.ok(t.commands.filter(c => c[0] === 'fetch').every(c => !c.some(a => a.includes('/middle/'))));
+  const x = fixture(); indirect(x); x.repos.get(10)!.fork = true; x.repos.get(10)!.parentId = 40;
+  assert.equal((await x.plan()).state, 'merge'); // A selected ancestor may itself be a Fork.
+  middle.createdAt = '2026-11-17T00:01:00Z'; await assert.rejects(t.write(before.revision));
+});
+
+test('indirect sync rejects missing, cyclic, incompatible and excessive parent chains before Git', async () => {
+  for (const change of ['missing', 'cycle', 'visibility', 'malformed', 'excessive']) {
+    const t = fixture(), middle = indirect(t);
+    if (change === 'missing') t.repos.delete(30);
+    if (change === 'cycle') middle.parentId = 20;
+    if (change === 'visibility') middle.visibility = 'campus';
+    if (change === 'malformed') middle.parentId = 0;
+    if (change === 'excessive') {
+      for (let id = 30; id <= 46; id++) t.repos.set(id, { ...structuredClone(middle), id, name: 'middle' + id, parentId: id === 46 ? 10 : id + 1 });
+    }
+    await assert.rejects(t.plan()); assert.equal(t.commands.length, 0);
+  }
+});
+
+test('indirect ancestor authority is bound to saved revision and rechecked through cleanup and after publication', async () => {
+  const t = fixture(), middle = indirect(t), before = await t.plan(); middle.createdAt = '2026-11-17T00:01:00Z';
+  await assert.rejects(t.write(before.revision), fail('FORK_SYNC_CHANGED')); assert.equal(t.commands.filter(c => c[0] === 'push').length, 0);
+  const x = fixture(), intermediate = indirect(x); x.state.afterPrepare = () => { intermediate.permissions.read = false; };
+  await assert.rejects(x.plan(), fail('NOT_FOUND')); assert.equal(x.commands.filter(c => c[0] === 'push').length, 0);
+  const y = fixture(), parent = indirect(y), plan = await y.plan(); y.state.afterPush = () => { parent.permissions.read = false; };
+  await assert.rejects(y.write(plan.revision), fail('FORK_SYNC_UNCERTAIN')); assert.equal(y.heads.get(20), m); assert.equal(y.events.at(-1)?.event, 'fork.sync.uncertain');
+  const z = fixture(), ancestor = indirect(z), original = z.runtime.withGit;
+  z.runtime.withGit = async (options, run) => { const value = await original(options, run); ancestor.permissions.read = false; return value; };
+  await assert.rejects(z.plan(), fail('NOT_FOUND'));
 });
 
 test('actual branch/fetch mismatch and authorization lost during computation prevent any push', async () => {

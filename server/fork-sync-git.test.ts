@@ -128,3 +128,44 @@ test('sync Git rejects missing promised objects without a lazy fetch or publishi
   await assert.rejects(prepareForkSyncGit(git, head, head), code('FORK_SYNC_GIT_INCOMPLETE'));
   assert.equal(await ok(git, ['for-each-ref']), '');
 }));
+
+async function history(git: BareGit, parent: string, count: number, mutate = true) {
+  const chunks: string[] = [], ref = `refs/heads/history-${count}-${mutate ? 'changed' : 'empty'}`;
+  for (let i = 1; i <= count; i++) {
+    const message = `Synthetic history ${i}\n`, body = `history ${i}\n`;
+    chunks.push(`commit ${ref}\ncommitter fixture <fixture@example.invalid> ${1700000000 + i} +0000\ndata ${Buffer.byteLength(message)}\n${message}${i === 1 ? `from ${parent}\n` : ''}${mutate ? `M 100644 inline a.txt\ndata ${Buffer.byteLength(body)}\n${body}` : ''}\n`);
+  }
+  await ok(git, ['fast-import', '--quiet'], Buffer.from(chunks.join('')));
+  return ok(git, ['rev-parse', ref]);
+}
+
+test('sync Git computes a real 1000-commit full history inside the unchanged object and byte budgets', () => local(async git => {
+  const base = await commit(git, { 'a.txt': 'base\n' }), head = await history(git, base, 1000);
+  assert.equal(await ok(git, ['rev-list', '--count', head]), '1001');
+  const refs = await ok(git, ['show-ref']);
+  assert.deepEqual(await prepareForkSyncGit(git, head, base), { state: 'fast-forward', headSha: head });
+  assert.deepEqual(await prepareForkSyncGit(git, base, head), { state: 'fork-ahead', headSha: head });
+  assert.equal(await ok(git, ['show-ref']), refs);
+}));
+
+test('sync Git finds a merge base beyond old depth128/256 without truncating the divergent graph', () => local(async git => {
+  const base = await commit(git, { 'a.txt': 'base\n' }), head = await history(git, base, 1000);
+  const fork = await commit(git, { 'a.txt': 'base\n', 'fork.txt': 'fork\n' }, [base]);
+  const result = await prepareForkSyncGit(git, head, fork); assert.ok('treeSha' in result);
+  assert.equal(await ok(git, ['show', result.treeSha + ':a.txt']), 'history 1000');
+  assert.equal(await ok(git, ['show', result.treeSha + ':fork.txt']), 'fork');
+  assert.equal(existsSync(join(git.directory, 'a.txt')), false);
+}));
+
+test('sync Git detects real conflicts across a 1000-commit parent closure without exposing markers', () => local(async git => {
+  const base = await commit(git, { 'a.txt': 'base\n' }), head = await history(git, base, 1000);
+  const fork = await commit(git, { 'a.txt': 'fork\n' }, [base]);
+  assert.deepEqual(await prepareForkSyncGit(git, head, fork), { state: 'conflict' });
+}));
+
+test('long-history support still rejects the complete object budget and excessive parent closure', () => local(async git => {
+  const base = await commit(git, { 'a.txt': 'base\n' }), head = await history(git, base, 1400);
+  await assert.rejects(prepareForkSyncGit(git, head, base), code('FORK_SYNC_GIT_LIMIT'));
+  const emptyHead = await history(git, base, 4097, false);
+  await assert.rejects(prepareForkSyncGit(git, emptyHead, base), code('FORK_SYNC_GIT_LIMIT'));
+}));
