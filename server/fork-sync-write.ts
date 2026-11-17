@@ -10,6 +10,7 @@ import { requireManagementGrant, writeFlag } from './management-auth';
 import { withBareGit, type BareGit } from './git-process';
 import { prepareForkSyncGit } from './fork-sync-git';
 import { requireGitFilter, classifyLeasePush } from './git-append';
+import { readForkLineage } from './fork-lineage';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 interface Config { executable: string; allowSameRepository?: true }
@@ -65,19 +66,16 @@ async function authority(adapter: GiteaAdapter, id: number, forkId: number, inpu
     if (!f.permissions.write) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '操作需要来源分支仓库当前写入权限。');
   };
   relation(upstream, fork);
-  const parents: Array<[number, string]> = [];
+  let parents: Array<[number, string]> = [];
   if (!sameRepository) {
-    const seen = new Set([forkId]); let current = fork;
-    for (;;) {
-      const parent = current.parentId;
-      if (current.fork !== true || !Number.isSafeInteger(parent) || parent! <= 0 || seen.has(parent!)) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', 'Fork父链不完整或存在循环。');
-      if (parent === id) break;
-      if (parents.length >= 16) throw new PortalError(413, 'FORK_SYNC_NETWORK_LIMIT', 'Fork父链超过完整核对预算。');
-      seen.add(parent!); const node = await access(parent!);
+    try { parents = await readForkLineage(upstream, fork, async parent => {
+      const node = await access(parent);
       if (actorKey(node.identity) !== actor || actorKey(identity) !== actor) throw changed();
-      const key = repoKey(node.repo, parent!);
-      if (node.repo.visibility !== upstream.visibility) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', 'Fork父链可见性不一致。');
-      parents.push([parent!, key]); current = structuredClone(node.repo);
+      return { repo: node.repo, key: repoKey(node.repo, parent) };
+    }); } catch (error) {
+      if (error instanceof PortalError && error.code === 'FORK_NETWORK_LIMIT') throw new PortalError(413, 'FORK_SYNC_NETWORK_LIMIT', 'Fork父链超过完整核对预算。');
+      if (error instanceof PortalError && error.code === 'UNSUPPORTED_FORK_NETWORK') throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', 'Fork父链不完整、存在循环或可见性不一致。');
+      throw error;
     }
   }
   const fresh = async () => {

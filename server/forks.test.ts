@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
-import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { GiteaAdapter, OAUTH_SCOPES, OAUTH_SCOPE_STRING } from './gitea';
 import { GiteaCollaboration, requireSameRepoPull } from './collaboration';
 import { PortalError } from './domain';
 import { createFork, forkStatus, createForkPull, validateFork, validateForkPull, forkWriteEnabled } from './forks';
 
 const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40), origin = 'http://127.0.0.1:4180';
-const identity = { user: { id: 2, login: 'contributor', name: 'Contributor' }, accessToken: 'fake-fork-oauth' };
+const identity = { user: { id: 2, login: 'contributor', name: 'Contributor' }, accessToken: 'fake-fork-oauth', oauthScopes: [...OAUTH_SCOPES] };
 const config = { giteaUrl: 'http://127.0.0.1:3980', clientId: 'fake-client', clientSecret: 'fake-secret', portalOrigin: origin };
 const input = (extra = {}) => ({ title: 'Contribution', body: 'Private proposal text', baseBranch: 'main', baseSha: a, headRepoId: 20, headBranch: 'main', headSha: b, ...extra });
 const fail = (code: string, status?: number) => (error: unknown) => error instanceof PortalError && error.code === code && (status === undefined || error.status === status);
 
 function fixture() {
-  const nativeRepo = (id: number, fork = false) => ({ id, name: fork ? 'source' : 'upstream', owner: { id: fork ? 2 : 1, login: fork ? 'contributor' : 'owner' }, private: true, fork, parent: fork ? { id: 10 } : null, archived: false, has_pull_requests: true, empty: false, default_branch: 'main', permissions: { pull: true, push: fork, admin: fork } });
+  const nativeRepo = (id: number, fork = false) => ({ id, name: fork ? 'source' : 'upstream', created_at: '2026-11-17T00:00:00Z', owner: { id: fork ? 2 : 1, login: fork ? 'contributor' : 'owner', type: 'User' }, private: true, fork, parent: fork ? { id: 10 } : null, archived: false, has_pull_requests: true, empty: false, default_branch: 'main', permissions: { pull: true, push: fork, admin: fork } });
   const repos = new Map<number, any>([[10, nativeRepo(10)], [20, nativeRepo(20, true)]]), heads = new Map([[10, a], [20, b]]);
   const calls: Array<{ path: string; method: string; body: any }> = [], pulls: any[] = [];
   const state = { sourceRead: true, upstreamRead: true, allowDuplicatePull: false, hook: undefined as undefined | ((path: string, init?: RequestInit) => Response | undefined | Promise<Response | undefined>) };
@@ -32,14 +32,14 @@ function fixture() {
     if (!suffix) return Response.json(repo);
     if (suffix === '/forks' && method === 'POST') {
       if ([...repos.values()].some(repo => repo.owner.id === 2 && repo.name === body.name)) return new Response(null, { status: 409 });
-      const fork = { ...nativeRepo(30, true), name: body.name }; repos.set(30, fork); heads.set(30, a); return Response.json(fork, { status: 202 });
+      const fork = { ...nativeRepo(30, true), name: body.name, parent: { id: repo.id } }; repos.set(30, fork); heads.set(30, a); return Response.json(fork, { status: 202 });
     }
     if (suffix.startsWith('/branches/')) return repo.empty ? new Response(null, { status: 404 }) : Response.json({ name: decodeURIComponent(suffix.slice(10)), commit: { id: heads.get(repo.id) } });
     if (suffix.startsWith('/git/commits/')) return Response.json({ sha: suffix.split('/').at(-1) });
     if (suffix === '/pulls' && method === 'POST') {
       if (pulls.length && !state.allowDuplicatePull) return new Response(null, { status: 409 });
       const pull = { number: 1, title: body.title, body: body.body, state: 'open', user: identity.user, created_at: '', updated_at: '', merged: false, mergeable: null,
-        base: { ref: body.base, sha: heads.get(10), repo: { id: 10 } }, head: { ref: body.head.split(':').slice(1).join(':'), sha: heads.get(20), repo: { id: 20 } } };
+        base: { ref: body.base, sha: heads.get(repo.id), repo: { id: repo.id } }, head: { ref: body.head.split(':').slice(1).join(':'), sha: heads.get(20), repo: { id: 20 } } };
       pulls.push(pull); return Response.json(pull, { status: 201 });
     }
     if (suffix === '/pulls') return Response.json(pulls);
@@ -290,4 +290,98 @@ test('local same-PR in-flight guard prevents duplicates even when native concurr
   const f = fixture(); f.state.allowDuplicatePull = true;
   const results = await Promise.allSettled([createForkPull(f.adapter, 10, input(), f.access), createForkPull(f.adapter, 10, input(), f.access)]);
   assert.equal(results.filter(result => result.status === 'fulfilled').length, 1); assert.equal(f.pulls.length, 1); assert.equal(writes(f).length, 1);
+});
+
+function indirect(f: ReturnType<typeof fixture>) {
+  const middle = { ...structuredClone(f.repos.get(10)), id: 40, name: 'middle', owner: { id: 3, login: 'middle-owner', type: 'User' }, fork: true, parent: { id: 10 } };
+  f.repos.set(40, middle); f.heads.set(40, a); f.repos.get(20).parent.id = 40; return middle;
+}
+
+test('personally owned indirect Fork status and PR creation prove the selected original or Fork target', async () => {
+  for (const target of [10, 40]) {
+    const f = fixture(); indirect(f);
+    assert.equal((await forkStatus(f.adapter, target, 20, f.access)).state, 'ready');
+    const result = await createForkPull(f.adapter, target, input(), f.access);
+    assert.equal(result.baseRepoId, target); assert.equal(result.headRepoId, 20); assert.equal(writes(f).length, 1);
+    assert.deepEqual(writes(f)[0].body, { title: 'Contribution', body: 'Private proposal text', base: 'main', head: 'contributor:main', allow_maintainer_edit: false });
+  }
+});
+
+test('creating a personal Fork of a Fork accepts only the exact selected direct parent and target namespace', async () => {
+  const f = fixture(); indirect(f);
+  assert.deepEqual(await createFork(f.adapter, 40, { name: 'new-leaf' }, f.access), { sourceRepoId: 40, forkRepoId: 30, state: 'accepted' });
+  assert.equal(f.repos.get(30).parent.id, 40); assert.equal(writes(f).length, 1);
+  assert.equal((await forkStatus(f.adapter, 10, 30, f.access)).state, 'ready');
+});
+
+test('lifecycle rejects missing, cyclic, visibility-incompatible and excessive parent chains before any POST', async () => {
+  for (const change of ['missing', 'cycle', 'visibility', 'malformed', 'excessive']) {
+    const f = fixture(), middle = indirect(f);
+    if (change === 'missing') f.repos.delete(40);
+    if (change === 'cycle') middle.parent.id = 20;
+    if (change === 'visibility') middle.private = false;
+    if (change === 'malformed') middle.parent.id = 0;
+    if (change === 'excessive') for (let id = 40; id <= 56; id++) f.repos.set(id, { ...structuredClone(middle), id, name: 'middle' + id, parent: { id: id === 56 ? 10 : id + 1 } });
+    await assert.rejects(createForkPull(f.adapter, 10, input(), f.access)); assert.equal(writes(f).length, 0);
+    await assert.rejects(forkStatus(f.adapter, 10, 20, f.access));
+  }
+});
+
+test('original actor credentials, supported grants and repository incarnations remain bound throughout creation', async () => {
+  for (const mode of ['token', 'grant', 'base-created', 'source-created']) {
+    const f = fixture(); let changed = false;
+    f.state.hook = path => { if (path.includes('/git/commits/')) changed = true; return undefined; };
+    const access: typeof f.access = async id => {
+      const value = await f.access(id); if (!changed) return value;
+      if (mode === 'token') return { ...value, identity: { ...identity, accessToken: 'different-token' } };
+      if (mode === 'grant') return { ...value, identity: { ...identity, oauthScopes: [] } };
+      return { ...value, repo: { ...value.repo, ...(id === (mode === 'base-created' ? 10 : 20) ? { createdAt: '2026-11-17T00:01:00Z' } : {}) } };
+    };
+    await assert.rejects(createForkPull(f.adapter, 10, input(), access)); assert.equal(writes(f).length, 0);
+  }
+  for (const field of ['created_at', 'owner-type']) {
+    const f = fixture(); if (field === 'created_at') delete f.repos.get(20).created_at; else delete f.repos.get(20).owner.type;
+    await assert.rejects(createForkPull(f.adapter, 10, input(), f.access)); assert.equal(writes(f).length, 0);
+  }
+});
+
+test('intermediate incarnation changes or read revocation suppress status and prevent PR dispatch', async () => {
+  for (const mode of ['created', 'revoke']) for (const status of [false, true]) {
+    const f = fixture(), middle = indirect(f); let changed = false;
+    f.state.hook = path => { if (path.includes('/git/commits/')) { changed = true; if (mode === 'created') middle.created_at = '2026-11-17T00:01:00Z'; } if (mode === 'revoke' && changed && path === '/api/v1/repositories/40') return new Response(null, { status: 404 }); return undefined; };
+    await assert.rejects(status ? forkStatus(f.adapter, 10, 20, f.access) : createForkPull(f.adapter, 10, input(), f.access)); assert.equal(writes(f).length, 0);
+  }
+});
+
+test('a source removed or rewritten during indirect PR checks is not recovered from a cached pull head', async () => {
+  for (const mode of ['deleted', 'rewritten']) {
+    const f = fixture(); indirect(f); let moved = false;
+    f.state.hook = path => { if (path.includes('/git/commits/')) { moved = true; if (mode === 'rewritten') f.heads.set(20, c); } if (moved && mode === 'deleted' && path === '/api/v1/repos/contributor/source/branches/main') return new Response(null, { status: 404 }); return undefined; };
+    await assert.rejects(createForkPull(f.adapter, 10, input(), f.access)); assert.equal(writes(f).length, 0); assert.equal(f.pulls.length, 0);
+  }
+});
+
+test('post-create intermediate revocation stays unknown with one retained native PR and no replay or rollback', async () => {
+  const f = fixture(); indirect(f); let sent = false;
+  f.state.hook = (path, init) => { if (path.endsWith('/pulls') && init?.method === 'POST') sent = true; if (sent && path === '/api/v1/repositories/40') return new Response(null, { status: 404 }); return undefined; };
+  await assert.rejects(createForkPull(f.adapter, 10, input(), f.access), fail('WRITE_OUTCOME_UNKNOWN', 503));
+  assert.equal(f.pulls.length, 1); assert.equal(writes(f).length, 1); assert.ok(!f.calls.some(c => c.method === 'DELETE'));
+});
+
+test('authorization or head changes caused by a started audit are checked before the native POST', async () => {
+  for (const pr of [false, true]) {
+    const f = fixture(), audit = (event: string) => { if (event.endsWith('.started')) f.state.upstreamRead = false; };
+    await assert.rejects(pr ? createForkPull(f.adapter, 10, input(), f.access, audit) : createFork(f.adapter, 10, { name: 'new' }, f.access, audit));
+    assert.equal(writes(f).length, 0);
+  }
+  const f = fixture(), audit = (event: string) => { if (event.endsWith('.started')) f.heads.set(20, c); };
+  await assert.rejects(createForkPull(f.adapter, 10, input(), f.access, audit), fail('STALE_FORK_PULL', 409)); assert.equal(writes(f).length, 0);
+});
+
+test('completion-audit revocation cannot release accepted Fork or PR success', async () => {
+  for (const pr of [false, true]) {
+    const f = fixture(), audit = (event: string) => { if (event.endsWith('.created')) f.state.upstreamRead = false; };
+    await assert.rejects(pr ? createForkPull(f.adapter, 10, input(), f.access, audit) : createFork(f.adapter, 10, { name: 'new' }, f.access, audit), fail('WRITE_OUTCOME_UNKNOWN', 503)); assert.equal(writes(f).length, 1);
+    assert.ok(pr ? f.pulls.length === 1 : f.repos.has(30)); assert.ok(!f.calls.some(c => c.method === 'DELETE'));
+  }
 });
