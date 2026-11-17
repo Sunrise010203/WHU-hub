@@ -16,7 +16,7 @@ interface Config { executable: string }
 export interface ForkSyncRuntime { withGit: typeof withBareGit; prepare: typeof prepareForkSyncGit }
 const runtime: ForkSyncRuntime = { withGit: withBareGit, prepare: prepareForkSyncGit };
 const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
-const invalid = () => new PortalError(400, 'INVALID_FORK_SYNC_WRITE', '请提供准确的双分支版本并明确确认历史副本保留。');
+const invalid = () => new PortalError(400, 'INVALID_FORK_SYNC_WRITE', '请提供准确双版本，明确确认历史副本保留及现有PR可能发布来源分支。');
 const bad = () => new PortalError(502, 'INVALID_FORK_SYNC_RESPONSE', '同步所需原生身份或对象信息不完整。');
 const changed = () => new PortalError(409, 'FORK_SYNC_CHANGED', '同步版本或当前授权已变化，请重新读取并核对。');
 const uncertain = () => new PortalError(503, 'FORK_SYNC_UNCERTAIN', '同步可能已应用，请只读核对本人Fork，不要自动重试或回滚。');
@@ -39,9 +39,9 @@ function selection(v: Record<string, unknown>): ForkSyncSelection {
 }
 export function validateForkSyncSelection(raw: unknown): ForkSyncSelection { return selection(object(raw, selectionKeys)); }
 export function validateForkSyncWrite(raw: unknown): ForkSyncWriteRequest {
-  const v = object(raw, [...selectionKeys, 'expectedRevision', 'confirm', 'nonAtomic', 'confirmHistoryRetained']);
-  if (typeof v.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(v.expectedRevision) || v.confirm !== true || v.nonAtomic !== true || v.confirmHistoryRetained !== true) throw invalid();
-  return { ...selection(v), expectedRevision: v.expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true };
+  const v = object(raw, [...selectionKeys, 'expectedRevision', 'confirm', 'nonAtomic', 'confirmHistoryRetained', 'confirmPullPublication']);
+  if (typeof v.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(v.expectedRevision) || v.confirm !== true || v.nonAtomic !== true || v.confirmHistoryRetained !== true || v.confirmPullPublication !== true) throw invalid();
+  return { ...selection(v), expectedRevision: v.expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true };
 }
 function actorKey(i: Identity) {
   requireManagementGrant(i, 'write:user');
@@ -93,8 +93,8 @@ async function compute<T>(adapter: GiteaAdapter, id: number, forkId: number, inp
     }
     const result = await engine.prepare(git, input.upstream, input.fork); await ctx.heads();
     const treeSha = result.state === 'merge' ? result.treeSha : result.state === 'conflict' ? undefined : exactSha(await run(['rev-parse', `${result.headSha}^{tree}`]));
-    const data = { ...input, upstreamRepoId: id, forkRepoId: forkId, state: result.state, ...(treeSha ? { treeSha } : {}), nonAtomic: true as const, historyRetained: true as const, mergePolicy: 'builtin-text-no-renames-ignore-attributes' as const };
-    const plan: ForkSyncWritePlan = { ...data, revision: hash(['fork-sync-write-v1', ctx.binding, data]) };
+    const data = { ...input, upstreamRepoId: id, forkRepoId: forkId, state: result.state, ...(treeSha ? { treeSha } : {}), nonAtomic: true as const, historyRetained: true as const, pullPublicationPossible: true as const, mergePolicy: 'builtin-text-no-renames-ignore-attributes' as const };
+    const plan: ForkSyncWritePlan = { ...data, revision: hash(['fork-sync-write-v2-pull-publication', ctx.binding, data]) };
     await ctx.heads(); return done({ plan, ctx, git, treeSha });
   });
 }
@@ -131,7 +131,7 @@ export async function writeForkSync(adapter: GiteaAdapter, id: number, forkId: n
     const { data: actual, status } = await adapter.request<{ sha: string; commit: { tree: { sha: string } }; parents: Array<{ sha: string }> }>(root(ctx.fork) + '/git/commits/' + commitSha + '?stat=false&verification=false&files=false', ctx.identity);
     if (status !== 200 || actual?.sha !== commitSha || actual.commit?.tree?.sha !== treeSha || plan.state === 'merge' && (actual.parents?.length !== 2 || actual.parents[0].sha !== input.fork || actual.parents[1].sha !== input.upstream)) throw uncertain();
     await ctx.heads(commitSha); record('fork.sync.completed');
-    return { upstreamRepoId: id, forkRepoId: forkId, upstreamSha: input.upstream, previousForkSha: input.fork, commitSha, treeSha, method: plan.state, nonAtomic: true, historyRetained: true };
+    return { upstreamRepoId: id, forkRepoId: forkId, upstreamSha: input.upstream, previousForkSha: input.fork, commitSha, treeSha, method: plan.state, nonAtomic: true, historyRetained: true, pullPublicationPossible: true };
   }); } catch (error) {
     // Also covers quarantine cleanup failure after a confirmed push/result.
     if (dispatched && !definiteRefusal) { try { recordUncertain?.(); } catch { /* No replay, rollback or compensating write. */ } throw uncertain(); }

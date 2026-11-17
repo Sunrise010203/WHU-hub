@@ -48,7 +48,7 @@ function fixture() {
   const config = { executable: 'git' }, audit = (event: string, _id: number, actor: number, _sha: string, detail: string) => { if (state.auditFailure === event) throw Error('synthetic audit failure'); events.push({ event, actor, detail }); };
   const plan = (extra = {}) => planForkConflict(adapter, 10, 20, { ...selection, resolutions: choices, ...extra }, access, config, engine);
   const read = () => readForkConflict(adapter, 10, 20, selection, access, config, engine);
-  const write = (expectedRevision: string, extra = {}) => writeForkConflict(adapter, 10, 20, { ...selection, resolutions: choices, expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, ...extra }, access, config, audit, engine);
+  const write = (expectedRevision: string, extra = {}) => writeForkConflict(adapter, 10, 20, { ...selection, resolutions: choices, expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true, ...extra }, access, config, audit, engine);
   return { identity, repos, heads, state, commands, requests, events, adapter, access, engine, plan, read, write };
 }
 
@@ -68,7 +68,7 @@ test('conflict candidate binds complete explicit intent even if a different inte
 });
 test('conflict POST validation rejects missing confirmations, extra keys, invalid choices, SHA and revision before repository reads', async () => {
   const t = fixture();
-  for (const extra of [{ confirm: false }, { nonAtomic: false }, { confirmHistoryRetained: false }, { expectedRevision: 'bad' }, { force: true }, { fork: '--help' }, { resolutions: [] }, { resolutions: [{ ...choices[0], actorId: 99 }] }]) await assert.rejects(t.write('e'.repeat(64), extra), e => e instanceof PortalError && e.status === 400);
+  for (const extra of [{ confirm: false }, { nonAtomic: false }, { confirmHistoryRetained: false }, { confirmPullPublication: false }, { expectedRevision: 'bad' }, { force: true }, { fork: '--help' }, { resolutions: [] }, { resolutions: [{ ...choices[0], actorId: 99 }] }]) await assert.rejects(t.write('e'.repeat(64), extra), e => e instanceof PortalError && e.status === 400);
   assert.equal(t.requests.length, 0); assert.equal(t.commands.length, 0);
 });
 test('conflict publish uses one old-head lease, normal ordered parents and content-free conflict audit', async () => {
@@ -129,7 +129,7 @@ async function portal(t: { after(fn: () => Promise<unknown>): void }, extra: Nod
   const me = await app.inject({ url: '/api/portal/v1/me', headers: { cookie: cookie(logged) } });
   return { app, calls, headers: { cookie: cookie(logged), origin, 'x-csrf-token': me.json().csrfToken } };
 }
-const root = '/api/portal/v1/repos/10/forks/20', query = new URLSearchParams(selection), payload = { ...selection, resolutions: choices, expectedRevision: 'e'.repeat(64), confirm: true, nonAtomic: true, confirmHistoryRetained: true };
+const root = '/api/portal/v1/repos/10/forks/20', query = new URLSearchParams(selection), payload = { ...selection, resolutions: choices, expectedRevision: 'e'.repeat(64), confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true };
 test('conflict routes default-off even if sync is on; all three paths fail without native repository access', async t => {
   const p = await portal(t, { WEB_FORK_SYNC_WRITE_ENABLED: 'true' });
   for (const request of [{ url: root + '/conflicts?' + query }, { url: root + '/conflict-plan', method: 'POST' as const, payload: { ...selection, resolutions: choices } }, { url: root + '/conflict-resolution', method: 'POST' as const, payload }]) { const r = await p.app.inject({ ...request, headers: p.headers }); assert.equal(r.statusCode, 503, r.body); assert.equal(r.json().error.code, 'FORK_CONFLICT_RESOLUTION_DISABLED'); assert.equal(r.headers['cache-control'], 'no-store, private'); }

@@ -1,0 +1,43 @@
+# 明确冲突选择写回来源Fork（R01.5，验收中）
+
+独立`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`默认关闭，原四scope，不改生产配置、依赖、审核或合并限制。复用R01.1当前用户双端授权、个人直接Fork、小图/完整对象预算、隔离bare与一次精确旧head lease；独立开关不要求同时启用普通同步API。实现不等于本地/生产签收，当前结果以[R01唯一摘要](evidence/2026-11-17-r01.md)为准。
+
+## 接口与确认
+
+根路径`/api/portal/v1/repos/:id/forks/:forkId`：
+
+- `GET /conflicts?upstreamBranch=...&upstream=<SHA>&forkBranch=...&fork=<SHA>`：严格四参数，双完整小写非零SHA，拒绝重复/额外参数和正文。仅在确实存在冲突时返回`state:conflict`及完整`conflicts`，**没有可发布marker tree**。无冲突422 `FORK_CONFLICT_NOT_PRESENT`。
+- `POST /conflict-plan`：仅四选择字段与`resolutions`；不写原生仓库，只计算完整明确决策的候选树、`operation:conflict-resolution`、`resolutionHash`和独立`revision`。POST亦受维护模式保护。
+- `POST /conflict-resolution`：重复同五字段，加`expectedRevision`、`confirm:true`、`nonAtomic:true`、`confirmHistoryRetained:true`、`confirmPullPublication:true`。只有专用候选revision可用，GET冲突revision、普通同步preview均不可用于该发布。读取、候选及结果均明确`pullPublicationPossible:true`；返回原双端ID/head、新commit/tree、`method:conflict-resolution`、`resolutionHash`和非原子/历史副本保留事实。
+
+一个冲突`{path,base?,fork?,upstream?}`。存在的阶段对象`{mode,sha,contentBase64?}`；普通/可执行文件及符号链接都是原字节base64，gitlink只给固定对象编号，不获取或运行子模块。base是Git三方计算的阶段1，可能是虚拟合并基，而非某个单独共同提交。缺失阶段不伪造空文件。
+
+`resolutions`必须恰好覆盖每个冲突路径一次，路径不规范化；不允许修改非冲突文件、额外路径/字段/作者/URL/凭据：
+
+```json
+[
+  {"path":"file.txt","action":"content","mode":"100644","contentBase64":"ZXhwbGljaXQK"},
+  {"path":"binary.bin","action":"upstream"},
+  {"path":"obsolete.txt","action":"delete"}
+]
+```
+
+`action`仅base/fork/upstream/delete/content；前四种仅path/action两字段，选择的阶段必须存在。content必须显式100644或100755和规范base64（允许空文件）；不接收新symlink/gitlink目标、任意SHA或自动选边。已有symlink/gitlink可明确选择原阶段，始终是惰性对象。
+
+## 对象、版本与写入
+
+1. 完整授权和固定ref fetch沿用[同步契约](backend-fork-sync-write.md)。Git内置文本合并，禁止rename/renormalize和提交属性的union/custom driver/filter/encoding干预。无checkout、客户端hooks或项目代码执行；原生服务保护钩子仍有效。
+2. 仅在已证实冲突后读取Git的完整NUL分隔三阶段记录。内部marker tree从不作为候选返回；以全部明确决策替换所有冲突路径，候选树逐条核对完整路径/mode/SHA，非冲突自动合并结果必须保全。
+3. 候选revision绑定R01.1完整当前身份/token/精确grant/双仓身份、创建时间、权限/双分支head/方向/候选树，另外绑定规范排序后的**完整决策**。即使两种决策得同一tree，也不能互换已确认意图。
+4. 发布先重新算专用候选，再由原同步发布器独立重复授权/计算/终检及原revision比较，创建双父正常child（第一父旧Fork、第二父选定上游），仅向本人Fork指定分支一次精确旧head lease。不直接写上游heads/tags，不调用旧compare或代办PR审核/合并。**已有原生PR会正常更新内部ref并导入来源对象，令目标读者可读来源提交/内容**；独立发布确认不可省略。接口不枚举所有既有PR，也不承诺原生对象通道的双仓隔离；它是Fork分支操作，不是PR状态事务。
+5. `fork.conflict.started/completed/uncertain`审计仅ID/SHA/意图摘要/revision；不写路径、正文、base64内容、URL或令牌。继承固定原actor归属、保护拒绝和临时库清理失败语义。
+
+主要错误：无效输入400、会话401、失权404、拒绝/过期409 `FORK_CONFLICT_REJECTED/CHANGED`；超预算413，当前关系不支持/无冲突422；不完整对象/运行时错误沿用同步错误。派发不明、已应用后撤权/目标降权/对象不符、审计或派发后清理失败，503 **`FORK_CONFLICT_UNCERTAIN`**：只能只读核对来源分支，禁止自动重试/回滚/删除补偿。
+
+## 明确预算与范围
+
+输入仍每端depth128、完整联合父图最多256提交/4096对象、单blob≤65536、输入对象≤8MiB，不以shallow/缺失对象猜测合并。最多32冲突，全部阶段blob原字节合计≤512KiB；明确新content每个≤65536、总和≤256KiB，请求上限512KiB。完整候选最多4096叶项；不截断后返回部分集。Git60秒生命周期、单命令30秒/2MiB输出限制不是pack/磁盘总额或整个HTTP deadline；候选重算可能有多次隔离生命周期。
+
+目录/文件冲突可能包含Git生成的实际暂存路径；必须对显示的路径明确处理，不猜测原名、不静默删除非冲突目录、不自动更名。路径必须有效UTF-8，拒绝控制字符、穿越、反斜杠及`.git`路径组件；不宣称任意历史路径或所有原生merge策略兼容。
+
+R01.6的间接Fork/长历史/来源删除与重写、R01.2审核隔离、R01.3完整线程/suggestion、R01.4草稿转换仍未完成。无前端实现、A/C非作者/生产签收或部署启用。显式导入/既有PR发布的内容与历史是持久副本，源后续撤权不能擦除；未知结果保留提交，不因新API承诺安全擦除。

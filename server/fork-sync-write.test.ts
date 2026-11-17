@@ -14,6 +14,9 @@ const u = 'a'.repeat(40), f = 'b'.repeat(40), m = 'c'.repeat(40), tree = 'd'.rep
 const input = { upstreamBranch: 'main', upstream: u, forkBranch: 'topic/设计', fork: f };
 const config = { executable: 'git' };
 const fail = (code: string) => (e: unknown) => e instanceof PortalError && e.code === code;
+test('sync must explicitly confirm existing native PR publication, not just Fork history retention', () => {
+  assert.throws(() => validateForkSyncWrite({ ...input, expectedRevision: revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true }), fail('INVALID_FORK_SYNC_WRITE'));
+});
 function fixture() {
   const identity: Identity = { user: { id: 2, login: 'contributor', name: 'Contributor' }, accessToken: 'synthetic-oauth', oauthScopes: ['write:user', 'write:repository', 'write:issue', 'read:organization'] };
   const repo = (id: number): Repository => ({ id, owner: id === 10 ? 'owner' : 'contributor', ownerId: id === 10 ? 1 : 2, ownerType: 'individual', name: id === 10 ? 'upstream' : 'fork', description: '', visibility: 'private', language: '', updatedAt: '', createdAt: '2026-11-17T00:00:00Z', stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], fork: id === 20, parentId: id === 20 ? 10 : undefined, archived: false, empty: false, permissions: { read: true, write: id === 20, admin: false } });
@@ -54,7 +57,7 @@ function fixture() {
   };
   const audit: ForkAudit = (event, _repo, actor, _sha, detail) => { if (event === state.auditFailure) throw new Error('synthetic audit failure'); events.push({ event, actor, detail }); };
   const plan = () => readForkSyncPlan(adapter, 10, 20, input, access, config, runtime);
-  const write = (expectedRevision: string, extra = {}) => writeForkSync(adapter, 10, 20, { ...input, expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, ...extra }, access, config, audit, runtime);
+  const write = (expectedRevision: string, extra = {}) => writeForkSync(adapter, 10, 20, { ...input, expectedRevision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true, ...extra }, access, config, audit, runtime);
   return { identity, repos, heads, state, commands, events, requests, plan, write, adapter, access, runtime };
 }
 
@@ -69,10 +72,10 @@ test('sync config is independently opt-in and rejects malformed flags/runtime pa
 test('sync input requires exact fixed branch/SHA selection and explicit persistent-transfer confirmation', () => {
   assert.deepEqual(validateForkSyncSelection(input), input);
   for (const raw of [null, [], {}, { ...input, upstream: 'HEAD~1' }, { ...input, upstream: u.toUpperCase() }, { ...input, fork: '0'.repeat(40) }, { ...input, forkBranch: 'refs/heads/topic' }, { ...input, url: 'https://evil.invalid' }]) assert.throws(() => validateForkSyncSelection(raw), fail('INVALID_FORK_SYNC_WRITE'));
-  const valid = { ...input, expectedRevision: revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true };
+  const valid = { ...input, expectedRevision: revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true };
   assert.deepEqual(validateForkSyncWrite(valid), valid);
   for (const key of Object.keys(valid)) { const raw = { ...valid } as Record<string, unknown>; delete raw[key]; assert.throws(() => validateForkSyncWrite(raw), fail('INVALID_FORK_SYNC_WRITE')); }
-  for (const extra of [{ confirm: false }, { nonAtomic: false }, { confirmHistoryRetained: false }, { author: 'owner' }, { content: 'secret' }, { expectedRevision: f }]) assert.throws(() => validateForkSyncWrite({ ...valid, ...extra }), fail('INVALID_FORK_SYNC_WRITE'));
+  for (const extra of [{ confirm: false }, { nonAtomic: false }, { confirmHistoryRetained: false }, { confirmPullPublication: false }, { author: 'owner' }, { content: 'secret' }, { expectedRevision: f }]) assert.throws(() => validateForkSyncWrite({ ...valid, ...extra }), fail('INVALID_FORK_SYNC_WRITE'));
 });
 
 test('sync plan is read-only, binds current authority and never uses compare or returns a token', async () => {
@@ -186,7 +189,7 @@ async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled?: 
   return { app, calls, headers: { cookie: cookie(logged), origin, 'x-csrf-token': me.json().csrfToken } };
 }
 const planUrl = '/api/portal/v1/repos/10/forks/20/sync-plan?' + new URLSearchParams(input), writeUrl = '/api/portal/v1/repos/10/forks/20/sync';
-const body = { ...input, expectedRevision: revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true };
+const body = { ...input, expectedRevision: revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true };
 
 test('sync HTTP default-off refuses both endpoints without reading repositories or running Git', async t => {
   const p = await portal(t);

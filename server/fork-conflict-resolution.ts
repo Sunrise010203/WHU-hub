@@ -19,11 +19,11 @@ const changed = () => new PortalError(409, 'FORK_CONFLICT_CHANGED', '冲突选�
 export function forkConflictConfig(env: NodeJS.ProcessEnv) { return { enabled: writeFlag(env, 'WEB_FORK_CONFLICT_RESOLUTION_ENABLED'), executable: forkSyncWriteConfig(env).executable }; }
 const selectionKeys = ['upstreamBranch', 'upstream', 'forkBranch', 'fork'];
 function request(raw: unknown, write: boolean) {
-  const keys = [...selectionKeys, 'resolutions', ...(write ? ['expectedRevision', 'confirm', 'nonAtomic', 'confirmHistoryRetained'] : [])];
+  const keys = [...selectionKeys, 'resolutions', ...(write ? ['expectedRevision', 'confirm', 'nonAtomic', 'confirmHistoryRetained', 'confirmPullPublication'] : [])];
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).length !== keys.length || Object.keys(raw).some(k => !keys.includes(k))) throw invalid();
   const v = raw as Record<string, unknown>, selected = validateForkSyncSelection(Object.fromEntries(selectionKeys.map(k => [k, v[k]])));
   const input: ForkConflictPlanRequest = { ...selected, resolutions: validateForkConflictChoices(v.resolutions) };
-  if (write && (typeof v.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(v.expectedRevision) || v.confirm !== true || v.nonAtomic !== true || v.confirmHistoryRetained !== true)) throw invalid();
+  if (write && (typeof v.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(v.expectedRevision) || v.confirm !== true || v.nonAtomic !== true || v.confirmHistoryRetained !== true || v.confirmPullPublication !== true)) throw invalid();
   return { selected, input, expectedRevision: v.expectedRevision as string | undefined };
 }
 const engineFor = (engine: ForkConflictRuntime, input: ForkConflictPlanRequest): ForkSyncRuntime => ({ withGit: engine.withGit, prepare: async (git, upstream, fork) => ({ state: 'merge', ...(await engine.resolve(git, upstream, fork, input.resolutions)) }) });
@@ -48,7 +48,7 @@ export async function writeForkConflict(adapter: GiteaAdapter, id: number, forkI
     const base = await readForkSyncPlan(adapter, id, forkId, selected, access, config, sync), plan = candidate(base, input);
     if (plan.revision !== expectedRevision) throw changed();
     const conflictAudit: ForkAudit = (event, repo, actor, sha, detail) => audit(event.replace(/^fork\.sync\./, 'fork.conflict.'), repo, actor, sha, JSON.stringify({ ...JSON.parse(detail), method: 'conflict-resolution', resolutionHash: plan.resolutionHash, conflictRevision: plan.revision }));
-    const result = await writeForkSync(adapter, id, forkId, { ...selected, expectedRevision: base.revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true }, access, config, conflictAudit, sync);
+    const result = await writeForkSync(adapter, id, forkId, { ...selected, expectedRevision: base.revision, confirm: true, nonAtomic: true, confirmHistoryRetained: true, confirmPullPublication: true }, access, config, conflictAudit, sync);
     return { ...result, method: 'conflict-resolution', resolutionHash: plan.resolutionHash };
   } catch (error) {
     if (error instanceof PortalError && ['FORK_SYNC_CHANGED', 'FORK_SYNC_REJECTED', 'FORK_SYNC_UNCERTAIN'].includes(error.code)) throw new PortalError(error.status, error.code.replace('FORK_SYNC_', 'FORK_CONFLICT_'), error.message);

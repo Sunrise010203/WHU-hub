@@ -9,7 +9,7 @@ export type ForkConflictChoice =
   | { path: string; action: 'content'; mode: '100644' | '100755'; contentBase64: string };
 export interface ForkConflictPlanRequest extends ForkSyncSelection { resolutions: ForkConflictChoice[] }
 export interface ForkConflictWriteRequest extends ForkConflictPlanRequest {
-  expectedRevision: string; confirm: true; nonAtomic: true; confirmHistoryRetained: true;
+  expectedRevision: string; confirm: true; nonAtomic: true; confirmHistoryRetained: true; confirmPullPublication: true;
 }
 export interface ForkConflictRead extends ForkSyncWritePlan { conflicts: ForkConflict[] }
 export interface ForkConflictPlan extends ForkSyncWritePlan { resolutionHash: string; operation: 'conflict-resolution' }
