@@ -5,6 +5,7 @@ import type { DemoAdapter } from './demo';
 import { PortalError, type Identity } from './domain';
 import { createFork, createForkPull, forkStatus, forkId, forkWriteEnabled, type ForkAudit } from './forks';
 import { forkSyncWriteConfig, readForkSyncPlan, writeForkSync } from './fork-sync-write';
+import { forkConflictConfig, readForkConflict, planForkConflict, writeForkConflict } from './fork-conflict-resolution';
 
 export function forkRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv;
@@ -12,7 +13,7 @@ export function forkRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAda
   access(request: FastifyRequest, id: number): Promise<{ identity: Identity; repo: Repository }>;
   audit: ForkAudit;
 }) {
-  const enabled = forkWriteEnabled(options.env), sync = forkSyncWriteConfig(options.env), root = '/api/portal/v1/repos/:id';
+  const enabled = forkWriteEnabled(options.env), sync = forkSyncWriteConfig(options.env), conflict = forkConflictConfig(options.env), root = '/api/portal/v1/repos/:id';
   const params = (request: FastifyRequest, key: string) => {
     const value = (request.params as Record<string, string>)[key]; if (!/^[1-9]\d*$/.test(value)) throw new PortalError(400, 'INVALID_FORK_REQUEST', '仓库编号无效。'); return forkId(Number(value));
   };
@@ -23,6 +24,24 @@ export function forkRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAda
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_FORK_SYNC_WRITE', '演示环境不模拟真实Fork同步。');
     return adapter;
   };
+  const conflictAdapter = () => {
+    if (!conflict.enabled) throw new PortalError(503, 'FORK_CONFLICT_RESOLUTION_DISABLED', '当前环境未开放Fork冲突解决写入。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_FORK_CONFLICT', '演示环境不模拟真实Fork冲突解决。');
+    return adapter;
+  };
+  app.get(root + '/forks/:forkId/conflicts', async request => {
+    await options.requireUser(request); const native = conflictAdapter();
+    if (request.headers['content-length'] && request.headers['content-length'] !== '0' || request.headers['transfer-encoding']) throw new PortalError(400, 'INVALID_FORK_CONFLICT_REQUEST', '读取冲突不接受请求正文。');
+    return readForkConflict(native, params(request, 'id'), params(request, 'forkId'), request.query, id => options.access(request, id), conflict);
+  });
+  app.post(root + '/forks/:forkId/conflict-plan', { bodyLimit: 512 * 1024 }, async request => {
+    await options.requireUser(request); const native = conflictAdapter(); query(request);
+    return planForkConflict(native, params(request, 'id'), params(request, 'forkId'), request.body, id => options.access(request, id), conflict);
+  });
+  app.post(root + '/forks/:forkId/conflict-resolution', { bodyLimit: 512 * 1024 }, async request => {
+    await options.requireUser(request); const native = conflictAdapter(); query(request);
+    return writeForkConflict(native, params(request, 'id'), params(request, 'forkId'), request.body, id => options.access(request, id), conflict, options.audit);
+  });
   app.get(root + '/forks/:forkId/sync-plan', async request => {
     await options.requireUser(request); const native = syncAdapter();
     if (request.headers['content-length'] && request.headers['content-length'] !== '0' || request.headers['transfer-encoding']) throw new PortalError(400, 'INVALID_FORK_SYNC_WRITE', '读取同步计划不接受请求正文。');

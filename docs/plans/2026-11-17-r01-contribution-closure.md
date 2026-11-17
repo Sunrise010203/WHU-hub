@@ -48,3 +48,13 @@
 验证：`npx tsc --noEmit`与`npx tsx scripts/verify-collaboration.ts --fork-review-isolation-gate`。原生PAT夹具不是产品OAuth验收；本步骤不增加业务完成数。
 
 执行结论：`05afd39`新原生7组观察执行完成，显式ID路线仍NO_GO，具体复用/后加入隐藏行/审核head自动改写见[审核边界](../backend-fork-reviews.md#7-r012显式id替代仍不满足写入门禁)。R01.2保持IN_PROGRESS，未实现/开放产品写入；最小可靠替代需要原生隔离创建并永久固定head，或原子内容revision提交。缺少原生扩展的源码/变更批准不擅自替换二进制；后续先在R01内推进独立目标，不转R02刷小切片，不重复同一探测计完成。
+
+## R01.5 当前实施步骤：明确冲突选择写回来源Fork
+
+**假设与取舍：** 保留R01.1已验的双仓授权/小图预算/本人直接Fork，间接Fork与长历史仍属R01.6，不缩减其目标。冲突解决不依赖尚缺的原生审核写入。采用隔离bare树对象与逐路径明确决策，禁止checkout/执行项目代码；复用原同步发布器的双父提交、最终授权、精确旧head lease和未知结果处理，不扩展通用Git写入口，不改其原有冲突拒绝。
+
+1. 新增`server/fork-conflict-git.ts`及真实Git RED测试：只接收原算法判定的完整冲突集合；展示三阶段对象，支持精确选择base/fork/upstream、明确删除、普通/可执行文件的明确base64新内容。binary/symlink/gitlink仅作惰性对象选择，不执行；目录/文件冲突的最终树必须完整合法。遗漏/额外/重复路径、畸形对象/超预算均拒绝，自动合并的非冲突文件必须保全。
+2. 新增`server/fork-conflict-resolution.ts`、shared契约与服务/HTTP RED测试；独立默认关闭`WEB_FORK_CONFLICT_RESOLUTION_ENABLED`。GET读取固定双head冲突，POST计划只计算明确选择的候选树，POST解决重复同选择与候选revision及三项确认；revision再绑定完整决策，不借旧只读冲突或同步preview作为发布凭据。复用同步发布器，审计另用`fork.conflict.*`仅ID/hash。
+3. 新隔离原生/真实原四scope OAuth，证明实际PR来源分支收到正常双父child、双方非冲突修改与选择字节正确、旧lease/保护拒绝、真实撤权及已应用后未知不重试回滚。跑受影响Git/Fork专项、全服务/类型/构建及相邻同步/内容/完整协作链；通过前R01.5保持IN_PROGRESS，不计完成。
+
+命令：`npx tsx --test server/fork-conflict-git.test.ts server/fork-conflict-resolution.test.ts`、`npx tsc --noEmit`、`npm test`、`npm run build`；新专用门禁入口只在验证脚本中增加，完整原有夹具不缩小。源码/RED/实际失败留`.runtime/b-completion/r01-5-20261117/`，最终只更新R01唯一摘要及独立制品索引；不push/合main/部署/启用。
