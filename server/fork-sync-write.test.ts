@@ -167,9 +167,9 @@ test('post-push session identity mutation remains unknown and cannot reattribute
   await assert.rejects(t.write(old), fail('FORK_SYNC_UNCERTAIN')); assert.equal(t.events.at(-1)?.actor, 2); assert.equal(t.events.at(-1)?.event, 'fork.sync.uncertain');
 });
 
-async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled?: string, demo = false) {
+async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled?: string, demo = false, extra: NodeJS.ProcessEnv = {}) {
   const origin = 'http://127.0.0.1:4180', calls: string[] = [];
-  const app = await createApp({ env: { MODE: demo ? 'demo' : 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: 'http://127.0.0.1:3980', GITEA_CLIENT_ID: 'synthetic', GITEA_CLIENT_SECRET: 'synthetic', WEB_FORK_SYNC_WRITE_ENABLED: enabled }, staticRoot: false, fetch: async url => {
+  const app = await createApp({ env: { MODE: demo ? 'demo' : 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: 'http://127.0.0.1:3980', GITEA_CLIENT_ID: 'synthetic', GITEA_CLIENT_SECRET: 'synthetic', WEB_FORK_SYNC_WRITE_ENABLED: enabled, ...extra }, staticRoot: false, fetch: async url => {
     const path = new URL(String(url)).pathname; calls.push(path);
     if (path === '/login/oauth/access_token') return Response.json({ access_token: 'synthetic-oauth', expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
     if (path === '/api/v1/user') return Response.json({ id: 2, login: 'contributor', full_name: 'Contributor' });
@@ -207,4 +207,11 @@ test('sync HTTP rejects anonymous, CSRF, duplicate query, extra fields/body and 
 test('Demo does not fabricate a successful sync plan or write', async t => {
   const p = await portal(t, 'true', true);
   for (const request of [{ url: planUrl }, { method: 'POST' as const, url: writeUrl, payload: body }]) { const r = await p.app.inject({ ...request, headers: p.headers }); assert.equal(r.statusCode, 422, r.body); assert.equal(r.json().error.code, 'UNSUPPORTED_FORK_SYNC_WRITE'); }
+});
+
+test('sync HTTP maintenance and body budget refuse dispatch without native repository reads', async t => {
+  const p = await portal(t, 'true', false, { MAINTENANCE_MODE: 'true' });
+  const denied = await p.app.inject({ method: 'POST', url: writeUrl, headers: p.headers, payload: body }); assert.equal(denied.statusCode, 503); assert.equal(denied.json().error.code, 'MAINTENANCE');
+  const large = await portal(t, 'true'); assert.equal((await large.app.inject({ method: 'POST', url: writeUrl, headers: large.headers, payload: { ...body, content: 'x'.repeat(17000) } })).statusCode, 413);
+  assert.ok([...p.calls, ...large.calls].every(path => !path.includes('/repositories/')));
 });

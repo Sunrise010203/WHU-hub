@@ -11,9 +11,9 @@ import type { Identity } from '../server/domain';
 import type { Repository } from '../shared/contracts';
 import type { ForkSyncSelection } from '../shared/fork-sync-write';
 
-export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, actor: Identity, passwords: Map<string, string>, work: string) {
+export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, actor: Identity, recipient: Identity, passwords: Map<string, string>, work: string) {
   const origin = adapter.config.portalOrigin, api = origin + '/api/portal/v1', checks: string[] = [], errors: string[] = [], requests: Array<{ path: string; method: string }> = [], evidence: Record<string, any> = {};
-  let completed = false, phase = 'setup', inject: '' | 'stale-lease' | 'after-push-revoke' = '', startedBefore = 0;
+  let completed = false, phase = 'setup', inject: '' | 'stale-lease' | 'after-push-revoke' | 'after-push-target-downgrade' = '', startedBefore = 0;
   const root = (r: Repository) => `/api/v1/repos/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}`;
   const native = async (r: Repository, suffix = '', identity = actor, method = 'GET', data?: unknown) => (await adapter.request<any>(root(r) + suffix, identity, { method, ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }) })).data;
   const add = async (r: Repository, filename: string, body: string, identity = actor) => native(r, '/contents/' + filename, identity, 'POST', { branch: 'main', message: 'Synthetic sync fixture', content: Buffer.from(body).toString('base64') });
@@ -36,6 +36,11 @@ export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: 
     }
     if (inject === 'after-push-revoke' && p.startsWith(root(fork) + '/git/commits/') && response.status === 200) {
       inject = ''; await service.setMember(owner, upstream, actor.user.login, null); evidence.revokedAfterPush = true;
+    }
+    if (inject === 'after-push-target-downgrade' && p.startsWith(root(fork) + '/git/commits/') && response.status === 200) {
+      inject = ''; await native(fork, '/transfer', actor, 'POST', { new_owner: recipient.user.login }); await native(fork, '/transfer/accept', recipient, 'POST');
+      const transferred = await adapter.repo(recipient, fork.id); assert.equal(transferred.ownerId, recipient.user.id); await service.setMember(recipient, transferred, actor.user.login, 'read');
+      const current = await adapter.repo(actor, fork.id); assert.equal(current.permissions.read, true); assert.equal(current.permissions.write, false); evidence.actualTargetDowngrade = { repoId: fork.id, newOwnerId: recipient.user.id, actorRead: true, actorWrite: false };
     }
     return response;
   } });
@@ -101,11 +106,20 @@ export async function verifyForkSyncWritePortal(adapter: GiteaAdapter, service: 
       const result = await write(plan); assert.equal(result.commitSha, before.upstream); assert.deepEqual(await select(), before);
       assert.equal((await native(fork, '/branches/' + encodeURIComponent(forkBranch))).commit.id, before.upstream); evidence.unicodeBranchesVerified = true;
     });
-    await step('strict CSRF and logout deny writes; native product fetches are read-only and audits contain only IDs/hashes', async () => {
+    await step('strict CSRF denies writes; native product fetches are read-only and audits contain only IDs/hashes', async () => {
       const plan = await read(await select()); assert.equal((await s.page.request.post(api + endpoint + '/sync', { data: plan })).status(), 403);
       assert.equal((await s.page.request.get(api + endpoint + '/sync-plan?' + new URLSearchParams({ ...await select() }) + '&force=true', { headers: s.headers })).status(), 400);
       const rows = audits(); assert.ok(rows.length >= 8); assert.ok(rows.every(r => r.actor === String(actor.user.id))); assert.doesNotMatch(JSON.stringify(rows), /PRIVATE|http:|main|synthetic-oauth|CONFLICT/); assert.ok(requests.every(r => r.method === 'GET')); assert.ok(requests.every(r => !/compare|mirror/.test(r.path))); evidence.auditCounts = Object.fromEntries(['started', 'completed', 'uncertain'].map(suffix => [suffix, rows.filter(r => r.event === 'fork.sync.' + suffix).length]));
-      assert.equal((await s.page.request.post(origin + '/auth/logout', { headers: s.headers })).status(), 200); await read(await select(), 401); await read(await select(), 422, other); assert.deepEqual(errors, []);
+      assert.deepEqual(errors, []);
+    });
+    await step('real applied Unicode-branch push followed by target transfer and actual read-only downgrade stays503 unknown with retained commit and no replay', async () => {
+      await add(upstream, 'TARGET-DOWNGRADE.txt', 'PRIVATE-TARGET-DOWNGRADE', owner);
+      const upstreamSha = await head(upstream), oldForkSha = (await native(fork, '/branches/' + encodeURIComponent('feature/同步'))).commit.id;
+      const plan = await read({ upstreamBranch: 'main', upstream: upstreamSha, forkBranch: 'feature/同步', fork: oldForkSha }); assert.equal(plan.state, 'fast-forward');
+      startedBefore = started(); inject = 'after-push-target-downgrade'; assert.equal((await write(plan, 503)).error.code, 'FORK_SYNC_UNCERTAIN'); assert.equal(inject, ''); assert.equal(started(), startedBefore + 1); assert.equal(audits().at(-1)?.event, 'fork.sync.uncertain');
+      const transferred = await adapter.repo(actor, fork.id); assert.equal((await native(transferred, '/branches/' + encodeURIComponent('feature/同步'))).commit.id, upstreamSha);
+      const n = started(); await read(plan, 422); await write(plan, 422); assert.equal(started(), n); evidence.targetDowngradeRetainedSha = upstreamSha;
+      assert.equal((await s.page.request.post(origin + '/auth/logout', { headers: s.headers })).status(), 200); await read(plan, 401); await read(plan, 422, other); assert.deepEqual(errors, []);
     });
     completed = true; return `Fork sync write real OAuth: ${checks.length} groups; bounded direct-personal-Fork sync, not complete R01`;
   } finally { await browser.close(); await app.close(); writeFileSync(path.join(work, 'fork-sync-write-portal.json'), JSON.stringify({ completed, phase, checks, evidence, requests, errors, realOAuth: true, exactScopes: OAUTH_SCOPES, fixtureMutationsAfterRealResponse: true, mockedResponses: false, seededBusinessRows: false, newUi: false, completeR01: false }, null, 2)); }

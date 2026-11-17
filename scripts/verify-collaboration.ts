@@ -254,7 +254,8 @@ try {
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
   if (process.argv.includes('--fork-sync-write-portal')) {
-    report.push(await verifyForkSyncWritePortal(adapter, service, alice, bob, passwords, work));
+    scanner.user = await adapter.currentUser(scanner);
+    report.push(await verifyForkSyncWritePortal(adapter, service, alice, bob, scanner, passwords, work));
   } else if (process.argv.includes('--fork-sync-write-gate')) {
     report.push(await verifyForkSyncWriteGate(adapter, service, alice, bob, work));
   } else if (process.argv.includes('--wiki-history-restore-portal')) {
