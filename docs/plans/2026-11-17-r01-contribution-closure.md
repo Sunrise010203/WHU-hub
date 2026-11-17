@@ -38,3 +38,11 @@
 - R01.6：间接Fork、长历史/重写/来源删除及双端终检；超预算明确拒绝不是完整能力。所有分项完成后再做非管理员Fork→PR→反馈→修改→独立审核→保护合并联验。
 
 每个当前业务只保留一份最终验收摘要，细日志/原始失败另留`.runtime/`。R01未完成不转R02刷小切片；main同步仍需候选评审，保留main独有A前端，不随本清单push/merge/deploy。
+
+## R01.2 当前实施步骤：显式审核ID原生门禁
+
+1. 新增单独原生门禁及harness入口，使用全新私有上游/个人Fork、非PR作者审核者、两个PR。保留同actor已有含隐藏行评论的PENDING；再创建无评论PENDING，核对是否取得真正独立ID/正文/head，旧草稿必须逐字段不变。重复/并发创建不能靠查询或进程锁取得隔离。
+2. 对全新干净PR的显式`POST reviews/:id`验证准确head、错PR/错actor与重复提交；对头移动验证旧草稿是否被改写、请求的commit是否被忽略。已有草稿场景即使显式ID提交成功，也不能由此声称创建阶段隔离。
+3. 门禁通过才设计产品写API、RED测试、默认关闭实现与真实OAuth/撤权/保护回归。任一步显示隐藏内容会被复用/发布，保留NO_GO及真实证据，先调查最小可靠替代，不删除旧草稿、不冒充已完成、不默认owner代办。
+
+验证：`npx tsc --noEmit`与`npx tsx scripts/verify-collaboration.ts --fork-review-isolation-gate`。原生PAT夹具不是产品OAuth验收；本步骤不增加业务完成数。
