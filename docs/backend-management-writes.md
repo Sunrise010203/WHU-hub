@@ -89,7 +89,7 @@ SQLite 状态：`pending → accepted → applying → applied`，另有 `declin
 
 `POST /repos/:id/pulls/:number/fork-merge` 严格输入 `{headRepoId,baseSha,headSha,baseBranch,headBranch,method:"merge",confirm:true}`。200 返回 `{merged:true,number,baseRepoId,headRepoId,headSha}`。
 
-独立默认关闭的路由，**不放宽旧同仓库 merge/review/state guard**。2026-11-18候选支持真实父链内Fork到所选原始/中间目标，至多16个中间仓库逐ID证明parent/同可见性及当前read；非归档、目标write，不能用目标owner身份替代源/中间read或自动加人。绑定原actor/token/精确支持grant/origin及完整已观察仓库incarnation/权限、准确原生PR ID/作者/分支/完整SHA，guard后再复核才派发；新真实OAuth/冻结签收仍待，见[R01实施清单](plans/2026-11-17-r01-contribution-closure.md)。
+独立默认关闭的路由，**不放宽旧同仓库 merge/review/state guard**。`4727724`于2026-11-18局部冻结通过，支持真实父链内Fork到所选原始/中间目标，至多16个中间仓库逐ID证明parent/同可见性及当前read；非归档、目标write，不能用目标owner身份替代源/中间read或自动加人。绑定原actor/token/精确支持grant/origin及完整已观察仓库incarnation/权限、准确原生PR ID/作者/分支/完整SHA，guard后再复核才派发。45定向、3262服务/377相关、真实OAuth9及旧完整链30通过；实际5次POST中3明确成功、1应用后未知、1原生405未知且只读确认未合并，不将未知算成功；详见[R01唯一摘要](evidence/2026-11-17-r01.md)，不代表完整R01.6或生产启用。
 
 只使用普通 merge，发送原生 `head_commit_id`（原生原子来源校验）、`force_merge:false`、`merge_when_checks_succeed:false`、`delete_branch_after_merge:false`。目标 base SHA 是预检，**不存在原生 base CAS**；目标可按原生保护和合并策略推进，不承诺观察 base 上的不可变快照合并。成功须读回准确原PR merged/closed、固定merge_commit_sha及普通双父/第二父为所选来源head、目标实际branch和来源原branch，最终完整父链仍授权。原有ID/hash-only合并事实审计后再终检，不把已写入审计当200回执保证。
 
