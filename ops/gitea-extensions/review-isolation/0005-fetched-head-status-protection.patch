@@ -1,0 +1,490 @@
+diff --git a/services/pull/merge.go b/services/pull/merge.go
+index c432b38457f5b397e374de3e6a6b0020be460d8a..cd2f294ebee56eb9ae36a40f2326bdbc6719cd3a 100644
+--- a/services/pull/merge.go
++++ b/services/pull/merge.go
+@@ -349,7 +349,7 @@ func Merge(outerCtx context.Context, prID int64, doer *user_model.User, mergeSty
+ 		if !hasCommitBeenMerged {
+ 			_, err = doMergeAndPush(ctx, pr, doer, mergeStyle, message, mergeAndPushOptions{
+ 				expectedHeadCommitID:        expectedHeadCommitID,
+-				checkMergeReviewProtections: true,
++				checkFetchedHeadProtections: true,
+ 				forceMerge:                  forceMerge && !wasAutoMerged,
+ 				onMergedIntoTempBase: func(commitID string) error {
+ 					return recordMergeIntent(ctx, pr, doer, commitID, wasAutoMerged)
+@@ -448,7 +448,7 @@ func handleCloseCrossReferences(ctx context.Context, pr *issues_model.PullReques
+ type mergeAndPushOptions struct {
+ 	expectedHeadCommitID        string
+ 	onMergedIntoTempBase        func(commitID string) error
+-	checkMergeReviewProtections bool
++	checkFetchedHeadProtections bool
+ 	forceMerge                  bool
+ }
+ 
+@@ -461,8 +461,8 @@ func doMergeAndPush(ctx context.Context, pr *issues_model.PullRequest, doer *use
+ 	}
+ 	defer cancel()
+ 
+-	if opts.checkMergeReviewProtections {
+-		if err := checkMergeReviewProtections(mergeCtx, opts.forceMerge); err != nil {
++	if opts.checkFetchedHeadProtections {
++		if err := checkFetchedHeadProtections(mergeCtx, opts.forceMerge); err != nil {
+ 			return "", err
+ 		}
+ 	}
+@@ -531,8 +531,8 @@ func doMergeAndPush(ctx context.Context, pr *issues_model.PullRequest, doer *use
+ 		}
+ 	}
+ 
+-	if opts.checkMergeReviewProtections {
+-		if err := checkMergeReviewProtections(mergeCtx, opts.forceMerge); err != nil {
++	if opts.checkFetchedHeadProtections {
++		if err := checkFetchedHeadProtections(mergeCtx, opts.forceMerge); err != nil {
+ 			return "", err
+ 		}
+ 	}
+diff --git a/services/pull/merge_codeowner_test.go b/services/pull/merge_codeowner_test.go
+index 64fb87b9a2e227c0ea1f82801e63e2b35c565b5a..c5d09c6b3f4fea97fc718c222afef2128fdea870 100644
+--- a/services/pull/merge_codeowner_test.go
++++ b/services/pull/merge_codeowner_test.go
+@@ -51,7 +51,7 @@ func TestMergeCodeownerApprovalUsesFetchedHead(t *testing.T) {
+ 			require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
+ 			stop := errors.New("stop before push")
+ 			reached := false
+-			opts := mergeAndPushOptions{checkMergeReviewProtections: true, onMergedIntoTempBase: func(string) error { reached = true; return stop }}
++			opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string) error { reached = true; return stop }}
+ 			_, err = doMergeAndPush(ctx, pr, doer, "merge", "code owner", opts)
+ 			require.ErrorIs(t, err, ErrNotReadyToMerge)
+ 			assert.False(t, reached)
+@@ -85,13 +85,13 @@ func TestMergeCodeownerUsesClonedBaseRules(t *testing.T) {
+ 	require.NoError(t, err)
+ 	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + pr.BaseBranch, Parent: base, Files: []git.FastImportFile{{Path: "CODEOWNERS", Content: ""}}}}))
+ 	require.True(t, issue_service.HasAllRequiredCodeownerReviews(ctx, pb, pr))
+-	require.ErrorIs(t, checkMergeReviewProtections(mergeCtx, false), ErrNotReadyToMerge)
+-	require.ErrorIs(t, checkMergeReviewProtections(mergeCtx, true), ErrNotReadyToMerge)
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, false), ErrNotReadyToMerge)
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, true), ErrNotReadyToMerge)
+ 	pb.BlockAdminMergeOverride = false
+ 	_, err = db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
+ 	require.NoError(t, err)
+-	require.ErrorIs(t, checkMergeReviewProtections(mergeCtx, false), ErrNotReadyToMerge)
+-	require.NoError(t, checkMergeReviewProtections(mergeCtx, true))
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, false), ErrNotReadyToMerge)
++	require.NoError(t, checkFetchedHeadProtections(mergeCtx, true))
+ }
+ 
+ func TestMergeCodeownerApprovalRecheckedBeforePush(t *testing.T) {
+@@ -103,7 +103,7 @@ func TestMergeCodeownerApprovalRecheckedBeforePush(t *testing.T) {
+ 	require.NoError(t, err)
+ 	reached := false
+ 	_, err = doMergeAndPush(ctx, pr, doer, "merge", "code owner", mergeAndPushOptions{
+-		checkMergeReviewProtections: true,
++		checkFetchedHeadProtections: true,
+ 		onMergedIntoTempBase: func(string) error {
+ 			reached = true
+ 			return issues_model.DismissReview(ctx, review, true)
+diff --git a/services/pull/merge_review.go b/services/pull/merge_review.go
+index 45ccf11d0617333ef234fa5d111bd66fad839486..cfc04d1927bf821d9e0e696e481742e5c691aafd 100644
+--- a/services/pull/merge_review.go
++++ b/services/pull/merge_review.go
+@@ -4,6 +4,7 @@
+ package pull
+ 
+ import (
++	"gitea.dev/models/db"
+ 	git_model "gitea.dev/models/git"
+ 	issues_model "gitea.dev/models/issues"
+ 	access_model "gitea.dev/models/perm/access"
+@@ -12,13 +13,20 @@ import (
+ 	issue_service "gitea.dev/services/issue"
+ )
+ 
+-func checkMergeReviewProtections(ctx *mergeContext, forceMerge bool) error {
++func checkFetchedHeadProtections(ctx *mergeContext, forceMerge bool) error {
+ 	pr := ctx.pr
+ 	pb, err := git_model.GetFirstMatchProtectedBranchRule(ctx, pr.BaseRepoID, pr.BaseBranch)
+ 	if err != nil {
+ 		return err
+ 	}
+-	if pb == nil || (pb.RequiredApprovals == 0 && !pb.BlockOnCodeownerReviews) {
++	if pb == nil {
++		return nil
++	}
++	requiredContexts, err := EffectiveRequiredContexts(ctx, pr.BaseRepo, pb)
++	if err != nil {
++		return err
++	}
++	if pb.RequiredApprovals == 0 && !pb.BlockOnCodeownerReviews && !pb.EnableStatusCheck && len(requiredContexts) == 0 {
+ 		return nil
+ 	}
+ 	head, err := git.GetFullCommitID(ctx, ctx.tmpRepo, git.BranchPrefix+tmpRepoTrackingBranch)
+@@ -26,6 +34,15 @@ func checkMergeReviewProtections(ctx *mergeContext, forceMerge bool) error {
+ 		return err
+ 	}
+ 	var reason string
++	if pb.EnableStatusCheck || len(requiredContexts) > 0 {
++		statuses, err := git_model.GetLatestCommitStatus(ctx, pr.BaseRepoID, head, db.ListOptionsAll)
++		if err != nil {
++			return err
++		}
++		if !MergeRequiredContextsCommitStatus(statuses, requiredContexts).IsSuccess() {
++			reason = "Not all required status checks successful for the fetched head"
++		}
++	}
+ 	if pb.RequiredApprovals > 0 && issues_model.GetGrantedApprovalsCountForCommit(ctx, pb, pr, head) < pb.RequiredApprovals {
+ 		reason = "Does not have enough approvals for the fetched head"
+ 	}
+diff --git a/services/pull/merge_review_test.go b/services/pull/merge_review_test.go
+index e24cb52317102e36ed3608386a9b04d15cb6e7fd..267097d1c3f60c1f0566fb30be3af9097a090030 100644
+--- a/services/pull/merge_review_test.go
++++ b/services/pull/merge_review_test.go
+@@ -89,7 +89,7 @@ func TestMergeCommitBoundApprovalUsesFetchedHead(t *testing.T) {
+ 	require.EqualValues(t, 1, issues_model.GetGrantedApprovalsCount(ctx, pb, pr))
+ 	reached := false
+ 	stop := errors.New("stop before push")
+-	opts := mergeAndPushOptions{checkMergeReviewProtections: true, onMergedIntoTempBase: func(string) error {
++	opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string) error {
+ 		reached = true
+ 		return stop
+ 	}}
+@@ -118,7 +118,7 @@ func TestMergeCommitBoundApprovalRecheckedBeforePush(t *testing.T) {
+ 	require.NoError(t, err)
+ 	reached := false
+ 	_, err = doMergeAndPush(ctx, pr, doer, "merge", "review bound", mergeAndPushOptions{
+-		checkMergeReviewProtections: true,
++		checkFetchedHeadProtections: true,
+ 		onMergedIntoTempBase: func(string) error {
+ 			reached = true
+ 			_, err := db.GetEngine(ctx).ID(review.ID).Cols("dismissed").Update(&issues_model.Review{Dismissed: true})
+@@ -162,7 +162,7 @@ func TestMergeCommitBoundApprovalForcePolicy(t *testing.T) {
+ 			_, err := db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
+ 			require.NoError(t, err)
+ 			mergeCtx.doer = c.doer
+-			err = checkMergeReviewProtections(mergeCtx, c.force)
++			err = checkFetchedHeadProtections(mergeCtx, c.force)
+ 			if c.allowed {
+ 				require.NoError(t, err)
+ 			} else {
+@@ -172,10 +172,10 @@ func TestMergeCommitBoundApprovalForcePolicy(t *testing.T) {
+ 	}
+ 	_, err = db.GetEngine(ctx).ID(review.ID).Delete(new(issues_model.Review))
+ 	require.NoError(t, err)
+-	require.ErrorIs(t, checkMergeReviewProtections(mergeCtx, false), ErrNotReadyToMerge)
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, false), ErrNotReadyToMerge)
+ 	_, err = db.GetEngine(ctx).ID(pb.ID).Cols("required_approvals").Update(&git_model.ProtectedBranch{RequiredApprovals: 0})
+ 	require.NoError(t, err)
+-	require.NoError(t, checkMergeReviewProtections(mergeCtx, false))
++	require.NoError(t, checkFetchedHeadProtections(mergeCtx, false))
+ }
+ 
+ func TestMergeCommitBoundApprovalAutoCannotForce(t *testing.T) {
+diff --git a/services/pull/merge_status_test.go b/services/pull/merge_status_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..dc085e7f78b6323a546f861931f36c2b84a51cb5
+--- /dev/null
++++ b/services/pull/merge_status_test.go
+@@ -0,0 +1,237 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"testing"
++
++	actions_model "gitea.dev/models/actions"
++	"gitea.dev/models/db"
++	git_model "gitea.dev/models/git"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/commitstatus"
++	"gitea.dev/modules/git"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func addMergeCommitStatus(t *testing.T, repo *repo_model.Repository, doer *user_model.User, head, name string, state commitstatus.CommitStatusState) {
++	t.Helper()
++	sha, err := git.NewIDFromString(head)
++	require.NoError(t, err)
++	require.NoError(t, git_model.NewCommitStatus(t.Context(), git_model.NewCommitStatusOptions{
++		Repo: repo, Creator: doer, SHA: sha, CommitStatus: &git_model.CommitStatus{Context: name, State: state},
++	}))
++}
++
++func TestMergeCommitStatusUsesFetchedHead(t *testing.T) {
++	pr, doer, repo, pb, _, head := mergeReviewFixture(t, "")
++	ctx := t.Context()
++	pb.RequiredApprovals = 0
++	pb.EnableStatusCheck = true
++	pb.StatusCheckContexts = []string{"ci/*"}
++	_, err := db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
++	require.NoError(t, err)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, head, "ci/build", commitstatus.CommitStatusSuccess)
++	pass, err := IsPullCommitStatusPass(ctx, pr)
++	require.NoError(t, err)
++	require.True(t, pass)
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + pr.HeadBranch, Parent: head, Files: []git.FastImportFile{{Path: "review.txt", Content: "reviewed\n"}}}}))
++	next, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	require.NotEqual(t, head, next)
++	oldHead, err := repo.GetCommit(ctx, head)
++	require.NoError(t, err)
++	newHead, err := repo.GetCommit(ctx, next)
++	require.NoError(t, err)
++	require.Equal(t, oldHead.Tree().ID, newHead.Tree().ID)
++	reached := false
++	stop := errors.New("stop before push")
++	opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string) error { reached = true; return stop }}
++	_, err = doMergeAndPush(ctx, pr, doer, "merge", "status for selected input", opts)
++	require.ErrorIs(t, err, ErrNotReadyToMerge)
++	assert.False(t, reached)
++	foreign := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	addMergeCommitStatus(t, foreign, doer, next, "ci/build", commitstatus.CommitStatusSuccess)
++	_, err = doMergeAndPush(ctx, pr, doer, "merge", "status for selected input", opts)
++	require.ErrorIs(t, err, ErrNotReadyToMerge)
++	assert.False(t, reached)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, next, "ci/build", commitstatus.CommitStatusSuccess)
++	_, err = doMergeAndPush(ctx, pr, doer, "merge", "status for selected input", opts)
++	require.ErrorIs(t, err, stop)
++	assert.True(t, reached)
++}
++
++func TestMergeCommitStatusUsesClonedTracking(t *testing.T) {
++	pr, doer, repo, pb, _, head := mergeReviewFixture(t, "")
++	ctx := t.Context()
++	pb.RequiredApprovals = 0
++	pb.EnableStatusCheck = true
++	pb.StatusCheckContexts = []string{"ci/build"}
++	_, err := db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
++	require.NoError(t, err)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, head, "ci/build", commitstatus.CommitStatusSuccess)
++	mergeCtx, cancel, err := createTemporaryRepoForMerge(ctx, pr, doer, "")
++	require.NoError(t, err)
++	defer cancel()
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + pr.HeadBranch, Parent: head, Files: []git.FastImportFile{{Path: "review.txt", Content: "reviewed\n"}}}}))
++	next, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	require.NotEqual(t, head, next)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, head, "ci/build", commitstatus.CommitStatusFailure)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, next, "ci/build", commitstatus.CommitStatusSuccess)
++	pass, err := IsPullCommitStatusPass(ctx, pr)
++	require.NoError(t, err)
++	require.True(t, pass)
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, false), ErrNotReadyToMerge)
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, true), ErrNotReadyToMerge)
++	pb.BlockAdminMergeOverride = false
++	_, err = db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
++	require.NoError(t, err)
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, false), ErrNotReadyToMerge)
++	require.NoError(t, checkFetchedHeadProtections(mergeCtx, true))
++	addMergeCommitStatus(t, pr.BaseRepo, doer, head, "ci/build", commitstatus.CommitStatusSuccess)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, next, "ci/build", commitstatus.CommitStatusFailure)
++	pass, err = IsPullCommitStatusPass(ctx, pr)
++	require.NoError(t, err)
++	require.False(t, pass)
++	require.NoError(t, checkFetchedHeadProtections(mergeCtx, false))
++}
++
++func TestMergeCommitStatusUsesBaseRepository(t *testing.T) {
++	pr, doer, _, pb, _, head := mergeReviewFixture(t, "")
++	ctx := t.Context()
++	pb.RequiredApprovals = 0
++	pb.EnableStatusCheck = true
++	pb.StatusCheckContexts = []string{"ci/build"}
++	_, err := db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
++	require.NoError(t, err)
++	source := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	require.NotEqual(t, pr.BaseRepoID, source.ID)
++	require.NoError(t, git.FetchRemoteCommit(ctx, source, pr.BaseRepo, head))
++	repo, err := git.OpenRepository(ctx, source)
++	require.NoError(t, err)
++	defer repo.Close()
++	pr.HeadRepoID = source.ID
++	pr.HeadBranch = "r01-status-source"
++	require.NoError(t, git.UpdateRef(ctx, repo, git.BranchPrefix+pr.HeadBranch, head))
++	defer func() { assert.NoError(t, git.RemoveRef(ctx, repo, git.BranchPrefix+pr.HeadBranch)) }()
++	require.NoError(t, db.Insert(ctx, &git_model.Branch{RepoID: source.ID, Name: pr.HeadBranch, CommitID: head}))
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id", "head_branch"))
++	addMergeCommitStatus(t, source, doer, head, "ci/build", commitstatus.CommitStatusSuccess)
++	pass, err := IsPullCommitStatusPass(ctx, pr)
++	require.NoError(t, err)
++	require.False(t, pass)
++	mergeCtx, cancel, err := createTemporaryRepoForMerge(ctx, pr, doer, "")
++	require.NoError(t, err)
++	defer cancel()
++	require.ErrorIs(t, checkFetchedHeadProtections(mergeCtx, false), ErrNotReadyToMerge)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, head, "ci/build", commitstatus.CommitStatusSuccess)
++	require.NoError(t, checkFetchedHeadProtections(mergeCtx, false))
++}
++
++func TestMergeCommitStatusRecheckedBeforePush(t *testing.T) {
++	pr, doer, repo, pb, _, head := mergeReviewFixture(t, "")
++	ctx := t.Context()
++	pb.RequiredApprovals = 0
++	pb.EnableStatusCheck = true
++	pb.StatusCheckContexts = []string{"ci/build"}
++	_, err := db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
++	require.NoError(t, err)
++	addMergeCommitStatus(t, pr.BaseRepo, doer, head, "ci/build", commitstatus.CommitStatusSuccess)
++	base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_status_at_merge_intent AFTER UPDATE OF merged_commit_id ON pull_request WHEN NEW.id = %d AND NEW.merged_commit_id <> '' BEGIN UPDATE commit_status SET state = 'failure' WHERE repo_id = %d AND sha = '%s'; END", pr.ID, pr.BaseRepoID, head))
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER r01_status_at_merge_intent")
++		assert.NoError(t, err)
++	})
++	require.ErrorIs(t, Merge(ctx, pr.ID, doer, repo_model.MergeStyleMerge, "", "status changed at intent", false, false), ErrNotReadyToMerge)
++	statuses, err := git_model.GetLatestCommitStatus(ctx, pr.BaseRepoID, head, db.ListOptionsAll)
++	require.NoError(t, err)
++	require.Len(t, statuses, 1)
++	assert.Equal(t, commitstatus.CommitStatusFailure, statuses[0].State)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	assert.False(t, stored.HasMerged)
++	assert.Empty(t, stored.MergedCommitID)
++	assert.Zero(t, stored.MergedUnix)
++	assert.Zero(t, stored.MergerID)
++	currentBase, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	assert.Equal(t, base, currentBase)
++}
++
++func TestMergeCommitStatusAutoCannotForce(t *testing.T) {
++	pr, doer, _, pb, _, _ := mergeReviewFixture(t, "")
++	pb.RequiredApprovals = 0
++	pb.EnableStatusCheck = true
++	pb.BlockAdminMergeOverride = false
++	_, err := db.GetEngine(t.Context()).ID(pb.ID).AllCols().Update(pb)
++	require.NoError(t, err)
++	require.ErrorIs(t, Merge(t.Context(), pr.ID, doer, repo_model.MergeStyleMerge, "", "auto cannot force missing status", true, true), ErrNotReadyToMerge)
++}
++
++func TestMergeCommitStatusPolicy(t *testing.T) {
++	for _, c := range []struct {
++		name                           string
++		enabled, scoped, absent, allow bool
++		required                       []string
++		states                         []commitstatus.CommitStatusState
++	}{
++		{"disabled", false, false, false, true, []string{"missing"}, []commitstatus.CommitStatusState{commitstatus.CommitStatusFailure}},
++		{"enabled without statuses", true, false, false, false, nil, nil},
++		{"aggregate failure", true, false, false, false, nil, []commitstatus.CommitStatusState{commitstatus.CommitStatusSuccess, commitstatus.CommitStatusFailure}},
++		{"matching glob", true, false, false, true, []string{"ci/*"}, []commitstatus.CommitStatusState{commitstatus.CommitStatusSuccess}},
++		{"unrequired failure ignored", true, false, false, true, []string{"ci/*"}, []commitstatus.CommitStatusState{commitstatus.CommitStatusSuccess, commitstatus.CommitStatusFailure}},
++		{"missing pattern", true, false, false, false, []string{"ci/*", "lint/*"}, []commitstatus.CommitStatusState{commitstatus.CommitStatusSuccess}},
++		{"skipped passes", true, false, false, true, []string{"ci/*"}, []commitstatus.CommitStatusState{commitstatus.CommitStatusSkipped}},
++		{"scoped required while disabled", false, true, false, false, nil, []commitstatus.CommitStatusState{commitstatus.CommitStatusSuccess}},
++		{"scoped required passes", false, true, false, true, nil, []commitstatus.CommitStatusState{commitstatus.CommitStatusSuccess, commitstatus.CommitStatusSuccess}},
++		{"no protection", false, true, true, true, nil, nil},
++	} {
++		t.Run(c.name, func(t *testing.T) {
++			pr, doer, _, pb, _, head := mergeReviewFixture(t, "")
++			ctx := t.Context()
++			pb.RequiredApprovals = 0
++			pb.EnableStatusCheck = c.enabled
++			pb.StatusCheckContexts = c.required
++			_, err := db.GetEngine(ctx).ID(pb.ID).AllCols().Update(pb)
++			require.NoError(t, err)
++			if c.absent {
++				_, err := db.GetEngine(ctx).ID(pb.ID).Delete(new(git_model.ProtectedBranch))
++				require.NoError(t, err)
++			}
++			if c.scoped {
++				require.NoError(t, db.Insert(ctx, &actions_model.ActionScopedWorkflowSource{OwnerID: pr.BaseRepo.OwnerID, SourceRepoID: 1, WorkflowConfigs: map[string]*actions_model.ScopedWorkflowConfig{"ci.yml": {Required: true, Patterns: []string{"scoped/*"}}}}))
++			}
++			for i, state := range c.states {
++				name := "ci/build"
++				if i > 0 {
++					name = "scoped/build"
++				}
++				addMergeCommitStatus(t, pr.BaseRepo, doer, head, name, state)
++			}
++			pass, err := IsPullCommitStatusPass(ctx, pr)
++			require.NoError(t, err)
++			require.Equal(t, c.allow, pass)
++			mergeCtx, cancel, err := createTemporaryRepoForMerge(ctx, pr, doer, "")
++			require.NoError(t, err)
++			defer cancel()
++			err = checkFetchedHeadProtections(mergeCtx, false)
++			if c.allow {
++				require.NoError(t, err)
++			} else {
++				require.ErrorIs(t, err, ErrNotReadyToMerge)
++			}
++		})
++	}
++}
+diff --git a/tests/integration/api_pull_review_isolated_test.go b/tests/integration/api_pull_review_isolated_test.go
+index 2ddf840e241d0577a0d82758f47bce485c5914eb..5f26594dd247ea481ea208fee79e1c6c6516ff54 100644
+--- a/tests/integration/api_pull_review_isolated_test.go
++++ b/tests/integration/api_pull_review_isolated_test.go
+@@ -15,6 +15,7 @@ import (
+ 	issues_model "gitea.dev/models/issues"
+ 	"gitea.dev/models/unittest"
+ 	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/commitstatus"
+ 	"gitea.dev/modules/git"
+ 	api "gitea.dev/modules/structs"
+ 	"gitea.dev/tests"
+@@ -199,7 +200,7 @@ func TestAPIIsolatedPullReviewProtectedMerge(t *testing.T) {
+ 		require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
+ 		pr.MergeBase = base
+ 		require.NoError(t, pr.UpdateCols(ctx, "merge_base"))
+-		pb := &git_model.ProtectedBranch{RepoID: pr.BaseRepoID, RuleName: pr.BaseBranch, RequiredApprovals: 1, BlockOnCodeownerReviews: true, BlockAdminMergeOverride: true}
++		pb := &git_model.ProtectedBranch{RepoID: pr.BaseRepoID, RuleName: pr.BaseBranch, RequiredApprovals: 1, BlockOnCodeownerReviews: true, BlockAdminMergeOverride: true, EnableStatusCheck: true, StatusCheckContexts: []string{"ci/build"}}
+ 		require.NoError(t, db.Insert(ctx, pb))
+ 		reviewer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
+ 		pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Issue: pr.Issue, Reviewer: reviewer, Type: issues_model.ReviewTypePending, CommitID: head, Content: "hidden review"})
+@@ -219,6 +220,11 @@ func TestAPIIsolatedPullReviewProtectedMerge(t *testing.T) {
+ 		old := submit(head)
+ 		require.True(t, old.CommitBound)
+ 		require.True(t, old.Official)
++		postStatus := func(head string) {
++			statusURL := fmt.Sprintf("/api/v1/repos/%s/%s/statuses/%s", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, head)
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, statusURL, api.CreateStatusOption{State: commitstatus.CommitStatusSuccess, Context: "ci/build"}).AddTokenAuth(reviewToken), http.StatusCreated)
++		}
++		postStatus(head)
+ 		require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + pr.HeadBranch, Parent: head, Files: []git.FastImportFile{{Path: "review.txt", Content: "reviewed\n"}}}}))
+ 		next, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
+ 		require.NoError(t, err)
+@@ -240,12 +246,34 @@ func TestAPIIsolatedPullReviewProtectedMerge(t *testing.T) {
+ 		currentBase, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
+ 		require.NoError(t, err)
+ 		require.Equal(t, base, currentBase)
++		postStatus(next)
++		resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, mergeURL, map[string]any{"do": "merge"}).AddTokenAuth(mergeToken), http.StatusMethodNotAllowed)
++		require.Contains(t, resp.Body.String(), "for the fetched head")
+ 		require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), next))
+ 		fresh := submit(next)
+ 		require.NotEqual(t, old.ID, fresh.ID)
+ 		require.NotEqual(t, pending.ID, fresh.ID)
+ 		require.True(t, fresh.CommitBound)
+ 		require.Equal(t, next, fresh.CommitID)
++		_, err = db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_api_status_at_merge_intent AFTER UPDATE OF merged_commit_id ON pull_request WHEN NEW.id = %d AND NEW.merged_commit_id <> '' BEGIN UPDATE commit_status SET state = 'failure' WHERE repo_id = %d AND sha = '%s'; END", pr.ID, pr.BaseRepoID, next))
++		require.NoError(t, err)
++		defer func() {
++			_, err := db.GetEngine(ctx).Exec("DROP TRIGGER IF EXISTS r01_api_status_at_merge_intent")
++			assert.NoError(t, err)
++		}()
++		resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, mergeURL, map[string]any{"do": "merge", "head_commit_id": next}).AddTokenAuth(mergeToken), http.StatusMethodNotAllowed)
++		require.Contains(t, resp.Body.String(), "status checks successful for the fetched head")
++		stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++		require.False(t, stored.HasMerged)
++		require.Empty(t, stored.MergedCommitID)
++		require.Zero(t, stored.MergerID)
++		require.Zero(t, stored.MergedUnix)
++		currentBase, err = repo.GetBranchCommitID(ctx, pr.BaseBranch)
++		require.NoError(t, err)
++		require.Equal(t, base, currentBase)
++		_, err = db.GetEngine(ctx).Exec("DROP TRIGGER r01_api_status_at_merge_intent")
++		require.NoError(t, err)
++		postStatus(next)
+ 		MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, mergeURL, map[string]any{"do": "merge", "head_commit_id": next}).AddTokenAuth(mergeToken), http.StatusOK)
+ 		stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
+ 		require.True(t, stored.HasMerged)

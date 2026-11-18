@@ -98,3 +98,23 @@ go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^(TestAPI
 冻结13包编译/12包执行测试（262顶层/501通过事件，`services/automerge`无测试文件不计）、13组API/旧链34事件通过；fmt、Swagger不变、Linux lint及独立编译通过。最终clean-commit候选另重跑实际hook保护合并通过，不重复计入上述覆盖数；测试别名已删除，3003无监听。失败历史、最终候选和重放证明见[28项制品索引](../../../docs/evidence/r01-native-review-codeowner-20261118-artifacts.csv)及[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。原生Windows清理仍有文件占用警告，不能声称全部临时目录已删除。
 
 这只补完两类审核门槛的选定输入检查：其它保护（尤其状态检查）的固定head消费、跨通道PR状态/权限撤销/重定向并发、DB清理失败恢复安全、独立实例及门户默认关闭入口/真实OAuth仍待；不宣称Git/DB原子性、R01.2 VERIFIED或B全量完成。不push、合main、部署或启生产flag，A前端不变。
+
+## 0005 状态检查绑定实际抓取head
+
+`0005-fetched-head-status-protection.patch`须在0001–0004之后应用，对应独立原生commit `69d1d174218c0fb69ee98ed49a81e9e26435d020`。
+
+- 原生状态预检读取**当时的实际来源分支/ref**，不应误称它只读取内部PR ref；问题是预检与实际clone、推送之间会变化。最终门槛现在与审核门槛一样，固定使用临时库`refs/heads/tracking`完整SHA，两次读取该SHA的最新状态，而不重新选择live来源head。
+- 状态仍按原生语义在**目标仓库ID + 选定SHA**下查找；不同来源仓库中同SHA、同context的成功状态不能代替它。复用`EffectiveRequiredContexts`及`MergeRequiredContextsCommitStatus`，保留glob、缺失必需状态、最新状态、skipped及无context时聚合全部状态的策略。
+- 分支自身状态开关关闭时，已有保护规则下的required scoped workflow仍须出现并通过；没有保护规则则沿原生策略不新增门槛。零审核批准数不能跳过状态检查。显式force继续受原生管理员/绕过白名单限制，自动合并即使误传force也不能绕过。
+- 推送前状态变坏返回原生未就绪错误并清理尚未推送的合并意图。新测试覆盖预检后同树新SHA、clone后live来源变化、跨仓状态隔离、确定性的意图写入后失败、force/auto及策略兼容。原生API测试通过状态API发布选定SHA状态，在意图阶段注入失败，证明405/目标不变/意图清空，再发布新成功状态后真实hook合并；旧绑定审核及隐藏草稿不变。
+
+```powershell
+git apply --check <本目录的绝对路径>/0005-fetched-head-status-protection.patch
+git apply <本目录的绝对路径>/0005-fetched-head-status-protection.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./services/pull/ -run '^(TestMergeCommitStatus.*|TestMergeCodeowner.*|TestMergeCommitBoundApproval.*)$'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^(TestAPIIsolatedPullReviewProtectedMerge|TestPullAutoMergeAfterCommitStatusSucceed|TestPullAutoMergeAfterCommitStatusSucceedAndApproval|TestPullAutoMergeAfterCommitStatusSucceedAndApprovalForAgitFlow)$'
+```
+
+仍须遵守0004的独立测试hook别名要求；不连接现有数据库，不禁用hook。此补丁不改变状态发布权限或新增可信发布者认证，**不是R06/R08可信CI门禁交付**，也不是Git/DB原子事务。请求变更/审核请求、受保护文件/落后分支等其余最终保护、状态/权限/重定向交错及DB清理失败恢复安全仍须继续验收；独立standalone实例、门户默认关闭入口与真实OAuth未由本补丁交付，旧NO_GO及B目标数保持。
+
+冻结13包编译/12包执行测试（268顶层/517通过事件，另1包无测试文件）、16组原生API/旧链43事件通过，包含普通/Fork/AGit自动合并及状态显示兼容；fmt、Linux lint 0 issues、独立编译/版本检查通过。最终hook候选metadata为`69d1d17`且`vcs.modified=false`，不是首个dirty构建；测试别名已删、3003无监听。21项制品、RED和重放证明见[索引](../../../docs/evidence/r01-native-merge-status-20261118-artifacts.csv)及[R01摘要](../../../docs/evidence/2026-11-17-r01.md)。受影响包有5条、最终集成有2条Windows占用清理警告；旧29/33/27/28制品、原exe及56门户源不变，不声称全部临时目录已删除，不push/合main/部署/启用。
