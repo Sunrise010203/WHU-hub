@@ -163,3 +163,20 @@ go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestAPIP
 完整失败、冻结候选、回归、顺序重放及边界见[本批索引](../../../docs/evidence/r01-native-merge-policy-20261118-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。仍须PR状态/权限/重定向交错、standalone/真实重启及门户OAuth；不push/合main/部署/启用，不将本地候选计作R01.2或B完成。
 
 冻结13包编译/12包执行（281顶层/583事件）、clean候选19组集成56事件及另进程手工检测1组1事件，fmt/Linux lint 0 issues、独立构建与顺序重放通过。37制品逐字节冻结，旧29/33/27/28/21/28制品、原exe和56门户源不变；hook别名已删、3003无监听，Windows清理占用警告保留。原生frontend manifest未构建，不算UI验收。
+
+## 0008 当前合并状态、权限与意图清理
+
+`0008-live-merge-state-and-intent-guards.patch`接在0001–0007之后，对应独立原生commit `1555168d0496713a712b04326b8e420f949d0448`。不改API/schema、依赖、Git hook或原生授权政策。
+
+- 抓取后与意图后/推送前，重新读取PR的Issue/index/flow、来源/目标仓库和分支；已合并、关闭、WIP、目标归档或选择改变均拒绝。重新读取正常actor的有效账户及当前目标仓库权限，复用原生合并资格；无保护规则/零批准也执行，显式force不能越过状态或授权拒绝。特殊负ID actor保留原生身份上下文，不拿过期site-admin属性决定后续bypass。
+- 记录意图不能覆盖已完成PR；清理只匹配本次候选、original_base、合并者和时间且仍未完成的PR，条件不符则事务/内存均不清。auto清理另匹配候选与合并者，不能清掉已换候选或换actor的记录。MySQL零changed-rows兼容分支已实现，但本批仅SQLite验证，不冒称MySQL验收。
+- 新API交错用虚构SQLite的意图trigger：关闭/WIP/归档/撤销合并资格/retarget均应405、两个目标ref不变及意图清空；恢复原状态后普通真实hook合并，核对双父和旧隐藏PENDING/行不变。正常`ChangeTargetBranch`与Merge共用原生工作锁，**这不是公共retarget API真实并行验收**。
+
+```powershell
+git apply --check <本目录的绝对路径>/0008-live-merge-state-and-intent-guards.patch
+git apply <本目录的绝对路径>/0008-live-merge-state-and-intent-guards.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./services/pull/ -run '^TestMerge(LiveStateGate|RechecksEffectivePermission|Intent)'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestAPIPullMergeLateState$'
+```
+
+集成使用0004所述独立候选hook别名；完整失败、回归、候选与顺序重放见[本批索引](../../../docs/evidence/r01-native-merge-state-20261118-artifacts.csv)和[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。这些检查只保证各检查时点，不提供Git/DB原子性、跨进程锁、同字段ABA或持久请求幂等。审核提交末尾的状态/权限终检、原生选择绑定契约、standalone/真实重启及门户OAuth仍待；旧NO_GO和业务计数不变，不push/合main/替换实例/部署/启用。
