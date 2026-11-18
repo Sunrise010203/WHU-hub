@@ -1,0 +1,1521 @@
+diff --git a/models/issues/review.go b/models/issues/review.go
+index 4197cf6cb0c4716c5203e47057096922c963d0bb..62a899c8b325e9e13ba364d39e979a5dfd6e3e9f 100644
+--- a/models/issues/review.go
++++ b/models/issues/review.go
+@@ -471,21 +471,26 @@ func IsContentEmptyErr(err error) bool {
+ 
+ // SubmitReview creates a review out of the existing pending review or creates a new one if no pending review exist
+ func SubmitReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string) (*Review, *Comment, error) {
+-	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, true)
++	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, true, nil)
++}
++
++type IsolatedReviewCodeComment struct {
++	Content, TreePath, CommitSHA, Patch string
++	Line                                int64
+ }
+ 
+ // SubmitIsolatedReview never loads or submits an existing pending review.
+-func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string) (*Review, *Comment, error) {
++func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string, codeComments ...IsolatedReviewCodeComment) (*Review, *Comment, error) {
+ 	if reviewType != ReviewTypeApprove && reviewType != ReviewTypeReject && reviewType != ReviewTypeComment {
+ 		return nil, nil, util.NewInvalidArgumentErrorf("isolated review must be submitted")
+ 	}
+ 	if _, err := hex.DecodeString(commitID); err != nil || (len(commitID) != 40 && len(commitID) != 64) {
+ 		return nil, nil, util.NewInvalidArgumentErrorf("isolated review requires a full commit ID")
+ 	}
+-	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, false)
++	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, false, codeComments)
+ }
+ 
+-func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string, reusePending bool) (*Review, *Comment, error) {
++func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string, reusePending bool, codeComments []IsolatedReviewCodeComment) (*Review, *Comment, error) {
+ 	ctx, committer, err := db.TxContext(ctx)
+ 	if err != nil {
+ 		return nil, nil, err
+@@ -505,13 +510,17 @@ func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, revi
+ 			return nil, nil, err
+ 		}
+ 
+-		if reviewType != ReviewTypeApprove && len(strings.TrimSpace(content)) == 0 {
++		if reviewType != ReviewTypeApprove && len(strings.TrimSpace(content)) == 0 && len(codeComments) == 0 {
+ 			return nil, nil, ContentEmptyErr{}
+ 		}
+ 
+ 		if reviewType == ReviewTypeApprove || reviewType == ReviewTypeReject {
+ 			// Only reviewers latest review of type approve and reject shall count as "official", so existing reviews needs to be cleared
+-			if _, err := db.Exec(ctx, "UPDATE `review` SET official=? WHERE issue_id=? AND reviewer_id=?", false, issue.ID, doer.ID); err != nil {
++			clearOfficial := db.GetEngine(ctx).Where("issue_id = ? AND reviewer_id = ?", issue.ID, doer.ID)
++			if !reusePending {
++				clearOfficial = clearOfficial.In("type", ReviewTypeApprove, ReviewTypeReject)
++			}
++			if _, err := clearOfficial.Cols("official").Update(&Review{Official: false}); err != nil {
+ 				return nil, nil, err
+ 			}
+ 			if official, err = IsOfficialReviewer(ctx, issue, doer); err != nil {
+@@ -582,6 +591,15 @@ func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, revi
+ 	if err != nil || comm == nil {
+ 		return nil, nil, err
+ 	}
++	for _, c := range codeComments {
++		if _, err := CreateComment(ctx, &CreateCommentOptions{
++			Type: CommentTypeCode, Doer: doer, Issue: issue, Repo: issue.Repo,
++			ReviewID: review.ID, Content: c.Content, TreePath: c.TreePath,
++			LineNum: c.Line, CommitSHA: c.CommitSHA, Patch: c.Patch,
++		}); err != nil {
++			return nil, nil, err
++		}
++	}
+ 
+ 	// try to remove team review request if need
+ 	if issue.Repo.Owner.IsOrganization() && (reviewType == ReviewTypeApprove || reviewType == ReviewTypeReject) {
+diff --git a/models/issues/review_isolated_test.go b/models/issues/review_isolated_test.go
+index 90523aab16c9c07fa21a7d17954a27b0ad92cee3..b0688ca0c12b175e0f2e5a13905653f196ba219c 100644
+--- a/models/issues/review_isolated_test.go
++++ b/models/issues/review_isolated_test.go
+@@ -25,6 +25,10 @@ func TestSubmitIsolatedReviewPreservesPending(t *testing.T) {
+ 	ctx := t.Context()
+ 	pending := unittest.AssertExistsAndLoadBean(t, &issues_model.Review{ID: 4})
+ 	require.Equal(t, issues_model.ReviewTypePending, pending.Type)
++
++	pending.Official = true
++	_, err := db.GetEngine(ctx).ID(pending.ID).Cols("official").Update(pending)
++	require.NoError(t, err)
+ 	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pending.IssueID})
+ 	require.NoError(t, issue.LoadAttributes(ctx))
+ 	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: pending.ReviewerID})
+@@ -82,6 +86,42 @@ func TestSubmitIsolatedReviewRollsBackWithParentTransaction(t *testing.T) {
+ 	assert.Equal(t, beforeComments, afterComments)
+ }
+ 
++func TestSubmitIsolatedReviewExplicitLines(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.NoError(t, issue.LoadAttributes(ctx))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	line := issues_model.IsolatedReviewCodeComment{Content: "Only this line", TreePath: "fixed.txt", Line: 2, CommitSHA: strings.Repeat("a", 40), Patch: "@@ -1 +1 @@\n-old\n+new\n"}
++	review, _, err := issues_model.SubmitIsolatedReview(ctx, doer, issue, issues_model.ReviewTypeComment, "", strings.Repeat("b", 40), false, nil, line)
++	require.NoError(t, err)
++	assert.Empty(t, review.Content)
++	comments, err := issues_model.FindComments(ctx, &issues_model.FindCommentsOptions{ReviewID: review.ID, Type: issues_model.CommentTypeCode, ListOptions: db.ListOptionsAll})
++	require.NoError(t, err)
++	require.Len(t, comments, 1)
++	assert.Equal(t, line.Content, comments[0].Content)
++	assert.Equal(t, line.CommitSHA, comments[0].CommitSHA)
++	assert.Equal(t, line.Patch, comments[0].Patch)
++	assert.Equal(t, doer.ID, comments[0].PosterID)
++	assert.Equal(t, issue.ID, comments[0].IssueID)
++	beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++	require.NoError(t, err)
++	beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	err = db.WithTx(ctx, func(ctx context.Context) error {
++		_, _, err := issues_model.SubmitIsolatedReview(ctx, doer, issue, issues_model.ReviewTypeReject, "", strings.Repeat("b", 40), false, nil, line)
++		require.NoError(t, err)
++		return errors.New("remaining payload failed")
++	})
++	require.Error(t, err)
++	afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++	require.NoError(t, err)
++	afterComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	assert.Equal(t, beforeReviews, afterReviews)
++	assert.Equal(t, beforeComments, afterComments)
++}
++
+ func TestCommitBoundApprovalRequiresExactHead(t *testing.T) {
+ 	require.NoError(t, unittest.PrepareTestDatabase())
+ 	ctx := t.Context()
+diff --git a/modules/json/json_test.go b/modules/json/json_test.go
+index 2fa4da4cf796662c838ad63168d1438fa3cb18d7..75a0f38fcf6383359425bee388742e4529a34914 100644
+--- a/modules/json/json_test.go
++++ b/modules/json/json_test.go
+@@ -5,6 +5,7 @@ package json
+ 
+ import (
+ 	"bytes"
++	"strings"
+ 	"testing"
+ 
+ 	"github.com/stretchr/testify/assert"
+@@ -18,6 +19,17 @@ func TestGiteaDBJSONUnmarshal(t *testing.T) {
+ 	assert.NoError(t, err)
+ }
+ 
++func TestDecoderRejectUnknownMembers(t *testing.T) {
++	var payload struct {
++		Body string `json:"body"`
++	}
++	assert.NoError(t, NewDecoderRejectUnknownMembers(strings.NewReader(`{"body":"explicit"}`)).Decode(&payload))
++	assert.Equal(t, "explicit", payload.Body)
++	assert.Error(t, NewDecoderRejectUnknownMembers(strings.NewReader(`{"body":"explicit","start_line":1}`)).Decode(&payload))
++	assert.Error(t, NewDecoderRejectUnknownMembers(strings.NewReader(`{"body":"one","body":"two"}`)).Decode(&payload))
++	assert.Error(t, NewDecoderRejectUnknownMembers(strings.NewReader(`{"body":"one"} {"body":"two"}`)).Decode(&payload))
++}
++
+ func TestIndent(t *testing.T) {
+ 	buf := &bytes.Buffer{}
+ 	err := Indent(buf, []byte(`{"a":1}`), ">", "  ")
+diff --git a/modules/json/jsonv2.go b/modules/json/jsonv2.go
+index 08762f7e3374dd890a7a040a63179af5113e71b7..ec234a439a1af4187f12ebcd04e8c1c6d62deed5 100644
+--- a/modules/json/jsonv2.go
++++ b/modules/json/jsonv2.go
+@@ -96,4 +96,8 @@ func NewDecoderCaseInsensitive(reader io.Reader) Decoder {
+ 	return &jsonV2Decoder{reader: reader, opts: jsonV2.unmarshalCaseInsensitiveOptions}
+ }
+ 
++func NewDecoderRejectUnknownMembers(reader io.Reader) Decoder {
++	return &jsonV2Decoder{reader: reader, opts: jsonv2.RejectUnknownMembers(true)}
++}
++
+ type Value = jsontext.Value
+diff --git a/modules/structs/pull_review.go b/modules/structs/pull_review.go
+index 82c86b5b4acb7b1b5106d4721605635ffa5ed9af..3fe17ee2954bb8d7468a7f75de2f8214bd5b064e 100644
+--- a/modules/structs/pull_review.go
++++ b/modules/structs/pull_review.go
+@@ -36,6 +36,7 @@ type PullReview struct {
+ 	State             ReviewStateType `json:"state"`
+ 	Body              string          `json:"body"`
+ 	CommitID          string          `json:"commit_id"`
++	CommitBound       bool            `json:"commit_bound"`
+ 	Stale             bool            `json:"stale"`
+ 	Official          bool            `json:"official"`
+ 	Dismissed         bool            `json:"dismissed"`
+@@ -83,6 +84,25 @@ type CreatePullReviewOptions struct {
+ 	Comments []CreatePullReviewComment `json:"comments"`
+ }
+ 
++// SubmitIsolatedPullReviewOptions submit only the supplied payload, never a pending review.
++type SubmitIsolatedPullReviewOptions struct {
++	// required: true
++	// enum: ["COMMENT","APPROVED","REQUEST_CHANGES"]
++	Event ReviewStateType `json:"event" binding:"Required"`
++	Body  string          `json:"body"`
++	// Full source branch commit, also required to match the internal pull request ref.
++	// required: true
++	CommitID string `json:"commit_id" binding:"Required"`
++	// Full target branch commit used to calculate the fixed old-side merge base.
++	// required: true
++	BaseCommitID string                    `json:"base_commit_id" binding:"Required"`
++	Comments     []CreatePullReviewComment `json:"comments"`
++}
++
++type IsolatedPullReviewCapabilities struct {
++	Capability string `json:"capability"`
++}
++
+ // CreatePullReviewComment represent a review comment for creation api
+ type CreatePullReviewComment struct {
+ 	// the tree path
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index aba8f5f33a2b5bf1755aadd8ad4440c48e245ba5..d7c728eb815f7463c0a8370fd43f7f61aafd021e 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1512,6 +1512,9 @@ func Routes() *web.Router {
+ 							Post(reqToken(), mustNotBeArchived, bind(forms.MergePullRequestForm{}), repo.MergePullRequest).
+ 							Delete(reqToken(), mustNotBeArchived, repo.CancelScheduledAutoMerge)
+ 						m.Group("/reviews", func() {
++							m.Combo("/isolated").
++								Get(reqToken(), repo.GetIsolatedPullReviewCapabilities).
++								Post(reqToken(), mustNotBeArchived, repo.SubmitIsolatedPullReview)
+ 							m.Combo("").
+ 								Get(repo.ListPullReviews).
+ 								Post(reqToken(), bind(api.CreatePullReviewOptions{}), repo.CreatePullReview)
+diff --git a/routers/api/v1/repo/pull_review_isolated.go b/routers/api/v1/repo/pull_review_isolated.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e10ef5ff798ce169876178f7c304a2df064837f
+--- /dev/null
++++ b/routers/api/v1/repo/pull_review_isolated.go
+@@ -0,0 +1,115 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"net/http"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	"gitea.dev/services/convert"
++	pull_service "gitea.dev/services/pull"
++)
++
++func GetIsolatedPullReviewCapabilities(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/reviews/isolated repository repoGetIsolatedPullReviewCapabilities
++	// ---
++	// summary: Identify the isolated-review-v1 single-submission contract
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IsolatedPullReviewCapabilities"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	if _, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index")); err != nil {
++		ctx.APIErrorAuto(err)
++		return
++	}
++	ctx.JSON(http.StatusOK, api.IsolatedPullReviewCapabilities{Capability: "isolated-review-v1"})
++}
++
++func SubmitIsolatedPullReview(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/reviews/isolated repository repoSubmitIsolatedPullReview
++	// ---
++	// summary: Submit a new commit-bound review without reading or publishing pending reviews
++	// description: Requires full source and target commit IDs. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/SubmitIsolatedPullReviewOptions"
++	// responses:
++	//   "201":
++	//     "$ref": "#/responses/PullReview"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++	var opts api.SubmitIsolatedPullReviewOptions
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 8*1024*1024))
++	if err := decoder.Decode(&opts); err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid isolated review payload")
++		return
++	}
++	review, _, err := pull_service.SubmitIsolatedReview(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), opts)
++	if err != nil {
++		switch {
++		case errors.Is(err, pull_service.ErrIsolatedReviewHeadChanged):
++			ctx.APIError(http.StatusConflict, err.Error())
++		case errors.Is(err, pull_service.ErrSubmitReviewOnClosedPR), issues_model.IsContentEmptyErr(err):
++			ctx.APIError(http.StatusUnprocessableEntity, err.Error())
++		default:
++			ctx.APIErrorAuto(err)
++		}
++		return
++	}
++	apiReview, err := convert.ToPullReview(ctx, review, ctx.Doer)
++	if err != nil {
++		ctx.APIErrorInternal(err)
++		return
++	}
++	ctx.JSON(http.StatusCreated, apiReview)
++}
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index 0522fcec68069d7df7c3b8d146be8b8a345db549..ae502b679275c075d65d47104c038ae2f74ef342 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -171,6 +171,9 @@ type swaggerParameterBodies struct {
+ 	// in:body
+ 	CreatePullReviewOptions api.CreatePullReviewOptions
+ 
++	// in:body
++	SubmitIsolatedPullReviewOptions api.SubmitIsolatedPullReviewOptions
++
+ 	// in:body
+ 	CreatePullReviewComment api.CreatePullReviewComment
+ 
+diff --git a/routers/api/v1/swagger/repo.go b/routers/api/v1/swagger/repo.go
+index 50dbb91d3b1946dbe4c74f2c67cb41703c45e045..df52cb1be936902a219360afcd2816b494881c3a 100644
+--- a/routers/api/v1/swagger/repo.go
++++ b/routers/api/v1/swagger/repo.go
+@@ -154,6 +154,12 @@ type swaggerResponsePullReview struct {
+ 	Body api.PullReview `json:"body"`
+ }
+ 
++// swagger:response IsolatedPullReviewCapabilities
++type swaggerResponseIsolatedPullReviewCapabilities struct {
++	// in:body
++	Body api.IsolatedPullReviewCapabilities `json:"body"`
++}
++
+ // PullReviewList
+ // swagger:response PullReviewList
+ type swaggerResponsePullReviewList struct {
+diff --git a/services/convert/pull_review.go b/services/convert/pull_review.go
+index 553ff9d1d81f1370284c46ee78afcc9bc0f1483a..daa09224dced99390655a43b9cc44dd47b1ecfba 100644
+--- a/services/convert/pull_review.go
++++ b/services/convert/pull_review.go
+@@ -27,6 +27,7 @@ func ToPullReview(ctx context.Context, r *issues_model.Review, doer *user_model.
+ 		State:             api.ReviewStateUnknown,
+ 		Body:              r.Content,
+ 		CommitID:          r.CommitID,
++		CommitBound:       r.CommitBound,
+ 		Stale:             r.Stale,
+ 		Official:          r.Official,
+ 		Dismissed:         r.Dismissed,
+diff --git a/services/pull/review_isolated.go b/services/pull/review_isolated.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ddf9b4b55595b0c7c411f8b0068dc51b5d19029
+--- /dev/null
++++ b/services/pull/review_isolated.go
+@@ -0,0 +1,240 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"bytes"
++	"context"
++	"encoding/hex"
++	"errors"
++	"path"
++	"strings"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	"gitea.dev/services/gitdiff"
++	notify_service "gitea.dev/services/notify"
++)
++
++var ErrIsolatedReviewHeadChanged = errors.New("isolated review source, target or internal head changed")
++
++// SubmitIsolatedReview owns its transaction so no notification precedes its commit.
++func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, index int64, opts api.SubmitIsolatedPullReviewOptions) (*issues_model.Review, *issues_model.Comment, error) {
++	if db.InTransaction(ctx) {
++		return nil, nil, util.NewInvalidArgumentErrorf("isolated review requires its own transaction")
++	}
++	if doer == nil {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	var reviewType issues_model.ReviewType
++	switch opts.Event {
++	case api.ReviewStateComment:
++		reviewType = issues_model.ReviewTypeComment
++	case api.ReviewStateApproved:
++		reviewType = issues_model.ReviewTypeApprove
++	case api.ReviewStateRequestChanges:
++		reviewType = issues_model.ReviewTypeReject
++	default:
++		return nil, nil, util.NewInvalidArgumentErrorf("isolated review requires a submitted event")
++	}
++	for _, id := range []string{opts.CommitID, opts.BaseCommitID} {
++		if _, err := hex.DecodeString(id); err != nil || (len(id) != 40 && len(id) != 64) || id != strings.ToLower(id) {
++			return nil, nil, util.NewInvalidArgumentErrorf("isolated review requires full lowercase commit IDs")
++		}
++	}
++	if len(opts.Body) > 64*1024 || len(opts.Comments) > 100 {
++		return nil, nil, util.NewInvalidArgumentErrorf("isolated review payload exceeds limit")
++	}
++	if reviewType != issues_model.ReviewTypeApprove && strings.TrimSpace(opts.Body) == "" && len(opts.Comments) == 0 {
++		return nil, nil, issues_model.ContentEmptyErr{}
++	}
++	var review *issues_model.Review
++	var comment *issues_model.Comment
++	var pr *issues_model.PullRequest
++	var mentions [][]*user_model.User
++	var lines []*issues_model.Comment
++	err := db.WithTx(ctx, func(ctx context.Context) error {
++		var err error
++		pr, err = issues_model.GetPullRequestByIndex(ctx, repoID, index)
++		if err != nil {
++			return err
++		}
++		if err := pr.LoadIssue(ctx); err != nil {
++			return err
++		}
++		if err := pr.LoadBaseRepo(ctx); err != nil {
++			return err
++		}
++		if err := pr.LoadHeadRepo(ctx); err != nil {
++			return err
++		}
++		if pr.HeadRepo == nil || pr.BaseRepo.IsArchived || pr.HeadRepo.IsArchived {
++			return util.ErrPermissionDenied
++		}
++		permission, err := access_model.GetDoerRepoPermission(ctx, pr.BaseRepo, doer)
++		if err != nil {
++			return err
++		}
++		headPermission, err := access_model.GetDoerRepoPermission(ctx, pr.HeadRepo, doer)
++		if err != nil {
++			return err
++		}
++		if !permission.CanRead(unit.TypeCode) || !permission.CanRead(unit.TypePullRequests) || !headPermission.CanRead(unit.TypeCode) ||
++			(pr.Issue.IsLocked && !permission.CanWrite(unit.TypePullRequests)) {
++			return util.ErrPermissionDenied
++		}
++		if pr.Issue.IsClosed || pr.HasMerged {
++			return ErrSubmitReviewOnClosedPR
++		}
++		if reviewType != issues_model.ReviewTypeComment && pr.Issue.PosterID == doer.ID {
++			return util.NewInvalidArgumentErrorf("cannot approve or reject your own pull request")
++		}
++		pr.Issue.Repo = pr.BaseRepo
++		if err := pr.Issue.LoadPoster(ctx); err != nil {
++			return err
++		}
++		baseGit, err := git.OpenRepository(ctx, pr.BaseRepo)
++		if err != nil {
++			return err
++		}
++		defer baseGit.Close()
++		headGit, err := git.OpenRepository(ctx, pr.HeadRepo)
++		if err != nil {
++			return err
++		}
++		defer headGit.Close()
++		checkRefs := func() error {
++			for _, ref := range []struct {
++				repo           *git.Repository
++				name, expected string
++			}{
++				{headGit, "refs/heads/" + pr.HeadBranch, opts.CommitID},
++				{baseGit, pr.GetGitHeadRefName(), opts.CommitID},
++				{baseGit, "refs/heads/" + pr.BaseBranch, opts.BaseCommitID},
++			} {
++				id, err := ref.repo.GetRefCommitID(ctx, ref.name)
++				if err != nil || id != ref.expected {
++					return ErrIsolatedReviewHeadChanged
++				}
++			}
++			return nil
++		}
++		if err := checkRefs(); err != nil {
++			return err
++		}
++		mergeBase, err := git.MergeBase(ctx, baseGit, opts.BaseCommitID, opts.CommitID)
++		if err != nil {
++			return err
++		}
++		payload := make([]issues_model.IsolatedReviewCodeComment, 0, len(opts.Comments))
++		for _, c := range opts.Comments {
++			prepared, err := prepareIsolatedReviewLine(ctx, baseGit, mergeBase, opts.CommitID, c)
++			if err != nil {
++				return err
++			}
++			payload = append(payload, prepared)
++		}
++		review, comment, err = issues_model.SubmitIsolatedReview(ctx, doer, pr.Issue, reviewType, opts.Body, opts.CommitID, false, nil, payload...)
++		if err != nil {
++			return err
++		}
++		lines, err = issues_model.FindComments(ctx, &issues_model.FindCommentsOptions{ReviewID: review.ID, Type: issues_model.CommentTypeCode, ListOptions: db.ListOptionsAll})
++		if err != nil {
++			return err
++		}
++		for _, c := range append([]*issues_model.Comment{comment}, lines...) {
++			m, err := issues_model.FindAndUpdateIssueMentions(ctx, pr.Issue, doer, c.Content)
++			if err != nil {
++				return err
++			}
++			mentions = append(mentions, m)
++		}
++		return checkRefs()
++	})
++	if err != nil {
++		return nil, nil, err
++	}
++	notify_service.PullRequestReview(ctx, pr, review, comment, mentions[0])
++	for i, c := range lines {
++		notify_service.PullRequestCodeComment(ctx, pr, c, mentions[i+1])
++	}
++	return review, comment, nil
++}
++
++func prepareIsolatedReviewLine(ctx context.Context, gitRepo *git.Repository, mergeBase, head string, c api.CreatePullReviewComment) (issues_model.IsolatedReviewCodeComment, error) {
++	invalid := func() (issues_model.IsolatedReviewCodeComment, error) {
++		return issues_model.IsolatedReviewCodeComment{}, util.NewInvalidArgumentErrorf("invalid isolated review line at %q", c.Path)
++	}
++	if c.Path == "" || path.Clean(c.Path) != c.Path || strings.HasPrefix(c.Path, "/") || c.Path == ".." || strings.HasPrefix(c.Path, "../") || strings.ContainsAny(c.Path, "\\\x00\r\n") ||
++		len(c.Path) > 4096 || strings.TrimSpace(c.Body) == "" || len(c.Body) > 64*1024 ||
++		c.OldLineNum < 0 || c.NewLineNum < 0 || (c.OldLineNum == 0) == (c.NewLineNum == 0) {
++		return invalid()
++	}
++	line, anchor := c.NewLineNum, head
++	if c.OldLineNum > 0 {
++		line, anchor = -c.OldLineNum, mergeBase
++	}
++	commit, err := gitRepo.GetCommit(ctx, anchor)
++	if err != nil {
++		return issues_model.IsolatedReviewCodeComment{}, err
++	}
++	entry, err := commit.GetTreeEntryByPath(ctx, gitRepo, c.Path)
++	if err != nil {
++		if git.IsErrNotExist(err) {
++			return invalid()
++		}
++		return issues_model.IsolatedReviewCodeComment{}, err
++	}
++	if !entry.IsRegular() && !entry.IsExecutable() {
++		return invalid()
++	}
++	blob := entry.Blob(gitRepo)
++	const maxBlob = 8 * 1024 * 1024
++	if blob.Size(ctx) > maxBlob {
++		return invalid()
++	}
++	content, err := blob.GetBlobBytes(ctx, maxBlob)
++	if err != nil {
++		return issues_model.IsolatedReviewCodeComment{}, err
++	}
++	lineCount := bytes.Count(content, []byte{'\n'})
++	if len(content) > 0 && content[len(content)-1] != '\n' {
++		lineCount++
++	}
++	if bytes.IndexByte(content, 0) >= 0 || max(c.OldLineNum, c.NewLineNum) > int64(lineCount) {
++		return invalid()
++	}
++	patch, err := git.GetFileDiffCutAroundLine(ctx, gitRepo, mergeBase, head, ":(literal)"+c.Path, max(c.OldLineNum, c.NewLineNum), line < 0, setting.UI.CodeCommentLines)
++	if err != nil {
++		return issues_model.IsolatedReviewCodeComment{}, err
++	}
++	if patch == "" {
++		patch, err = gitdiff.GeneratePatchForUnchangedLine(ctx, gitRepo, anchor, c.Path, line, setting.UI.CodeCommentLines)
++		if err != nil {
++			return issues_model.IsolatedReviewCodeComment{}, err
++		}
++	}
++	if patch == "" {
++		return invalid()
++	}
++	commitSHA := anchor
++	if line > 0 {
++		blame, err := git.LineBlame(ctx, gitRepo, head, c.Path, uint(line))
++		if err != nil {
++			return issues_model.IsolatedReviewCodeComment{}, err
++		}
++		commitSHA, _, _ = strings.Cut(blame, " ")
++		if len(commitSHA) != len(head) {
++			return invalid()
++		}
++	}
++	return issues_model.IsolatedReviewCodeComment{Content: c.Body, TreePath: c.Path, Line: line, CommitSHA: commitSHA, Patch: patch}, nil
++}
+diff --git a/services/pull/review_isolated_test.go b/services/pull/review_isolated_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b756127abaa23bb6b6179fb2708eba54f5ce44fe
+--- /dev/null
++++ b/services/pull/review_isolated_test.go
+@@ -0,0 +1,335 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull_test
++
++import (
++	"context"
++	"errors"
++	"strings"
++	"sync/atomic"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	notify_service "gitea.dev/services/notify"
++	pull_service "gitea.dev/services/pull"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++	"xorm.io/xorm/contexts"
++)
++
++func isolatedReviewFixture(t *testing.T) (*issues_model.PullRequest, *user_model.User, *git.Repository, api.SubmitIsolatedPullReviewOptions) {
++	t.Helper()
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	require.NoError(t, pr.LoadIssue(ctx))
++	gitRepo, err := git.OpenRepository(ctx, pr.BaseRepo)
++	require.NoError(t, err)
++	t.Cleanup(func() { assert.NoError(t, gitRepo.Close()) })
++	for _, ref := range []string{"refs/heads/" + pr.BaseBranch, "refs/heads/" + pr.HeadBranch, pr.GetGitHeadRefName(), "refs/heads/next-review-head"} {
++		original, err := gitRepo.GetRefCommitID(ctx, ref)
++		if err != nil {
++			require.True(t, git.IsErrNotExist(err), "%v", err)
++		}
++		t.Cleanup(func() {
++			if original == "" {
++				assert.NoError(t, git.RemoveRef(context.Background(), gitRepo, ref))
++			} else {
++				assert.NoError(t, git.UpdateRef(context.Background(), gitRepo, ref, original))
++			}
++		})
++	}
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++		{Ref: "refs/heads/" + pr.BaseBranch, Files: []git.FastImportFile{
++			{Path: "isolated.txt", Content: "old 1\nold 2\n"},
++			{Path: "literal[1].txt", Content: "literal old\n"},
++			{Path: "literal1.txt", Content: "decoy old\n"},
++		}},
++		{Ref: "refs/heads/" + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{
++			{Path: "isolated.txt", Content: "new 1\nold 2\n"},
++			{Path: "literal[1].txt", Content: "literal new\n"},
++			{Path: "literal1.txt", Content: "decoy new\n"},
++		}},
++	}))
++	head, err := gitRepo.GetRefCommitID(ctx, "refs/heads/"+pr.HeadBranch)
++	require.NoError(t, err)
++	base, err := gitRepo.GetRefCommitID(ctx, "refs/heads/"+pr.BaseBranch)
++	require.NoError(t, err)
++	require.NoError(t, git.UpdateRef(ctx, gitRepo, pr.GetGitHeadRefName(), head))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	return pr, doer, gitRepo, api.SubmitIsolatedPullReviewOptions{
++		Event: api.ReviewStateComment, CommitID: head, BaseCommitID: base,
++		Comments: []api.CreatePullReviewComment{
++			{Path: "isolated.txt", Body: "Explicit new side", NewLineNum: 1},
++			{Path: "isolated.txt", Body: "Explicit old side", OldLineNum: 1},
++		},
++	}
++}
++
++type isolatedReviewNotifier struct {
++	notify_service.NullNotifier
++	reviews, lines int
++	contents       []string
++	committed      bool
++	posterLoaded   bool
++}
++
++func (n *isolatedReviewNotifier) PullRequestReview(ctx context.Context, _ *issues_model.PullRequest, review *issues_model.Review, comment *issues_model.Comment, _ []*user_model.User) {
++	n.reviews++
++	n.contents = append(n.contents, comment.Content)
++	stored, err := issues_model.GetReviewByID(context.Background(), review.ID)
++	n.committed = !db.InTransaction(ctx) && err == nil && stored.CommitBound
++	n.posterLoaded = review.Issue.Poster != nil
++}
++
++func (n *isolatedReviewNotifier) PullRequestCodeComment(_ context.Context, _ *issues_model.PullRequest, comment *issues_model.Comment, _ []*user_model.User) {
++	n.lines++
++	n.contents = append(n.contents, comment.Content)
++}
++
++func TestSubmitIsolatedReviewServicePayloadAndNotifications(t *testing.T) {
++	pr, doer, gitRepo, opts := isolatedReviewFixture(t)
++	ctx := t.Context()
++	require.NoError(t, pr.Issue.LoadAttributes(ctx))
++	pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypePending, Reviewer: doer, Issue: pr.Issue, Content: "Hidden body", CommitID: opts.CommitID, Official: true})
++	require.NoError(t, err)
++	hidden, err := issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: pr.Issue, Repo: pr.BaseRepo, ReviewID: pending.ID, Content: "Hidden line", TreePath: "isolated.txt", LineNum: 2})
++	require.NoError(t, err)
++	pending, err = issues_model.GetReviewByID(ctx, pending.ID)
++	require.NoError(t, err)
++	hidden, err = issues_model.GetCommentByID(ctx, hidden.ID)
++	require.NoError(t, err)
++	spy := &isolatedReviewNotifier{}
++	notify_service.RegisterNotifier(spy)
++	for _, event := range []api.ReviewStateType{api.ReviewStateComment, api.ReviewStateApproved, api.ReviewStateRequestChanges} {
++		opts.Event = event
++		review, _, err := pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++		require.NoError(t, err)
++		assert.NotEqual(t, pending.ID, review.ID)
++		assert.Equal(t, opts.CommitID, review.CommitID)
++		assert.True(t, review.CommitBound)
++		comments, err := issues_model.FindComments(ctx, &issues_model.FindCommentsOptions{ReviewID: review.ID, Type: issues_model.CommentTypeCode, ListOptions: db.ListOptionsAll})
++		require.NoError(t, err)
++		require.Len(t, comments, 2)
++		for _, c := range comments {
++			assert.Equal(t, doer.ID, c.PosterID)
++			assert.Equal(t, pr.IssueID, c.IssueID)
++			if c.Line < 0 {
++				assert.Contains(t, c.Patch, "old 1")
++				assert.Equal(t, opts.BaseCommitID, c.CommitSHA)
++			} else {
++				assert.Contains(t, c.Patch, "new 1")
++				assert.Equal(t, opts.CommitID, c.CommitSHA)
++			}
++		}
++		stored, err := issues_model.GetReviewByID(ctx, pending.ID)
++		require.NoError(t, err)
++		assert.Equal(t, pending, stored)
++		storedHidden, err := issues_model.GetCommentByID(ctx, hidden.ID)
++		require.NoError(t, err)
++		assert.Equal(t, hidden, storedHidden)
++	}
++	assert.Equal(t, 3, spy.reviews)
++	assert.Equal(t, 6, spy.lines)
++	assert.True(t, spy.committed)
++	assert.True(t, spy.posterLoaded)
++	assert.NotContains(t, strings.Join(spy.contents, "\n"), "Hidden")
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: "refs/heads/" + pr.HeadBranch, Parent: opts.CommitID, Files: []git.FastImportFile{{Path: "isolated.txt", Content: "new 1\nold 2\n"}}}}))
++	_, _, err = pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	assert.ErrorIs(t, err, pull_service.ErrIsolatedReviewHeadChanged)
++	assert.Equal(t, 3, spy.reviews)
++	assert.Equal(t, 6, spy.lines)
++	internal, err := gitRepo.GetRefCommitID(ctx, pr.GetGitHeadRefName())
++	require.NoError(t, err)
++	assert.Equal(t, opts.CommitID, internal)
++}
++
++func TestSubmitIsolatedReviewServiceRejectsInvalidPayload(t *testing.T) {
++	pr, doer, _, opts := isolatedReviewFixture(t)
++	ctx := t.Context()
++	beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++	require.NoError(t, err)
++	beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	for _, mutate := range []func(*api.SubmitIsolatedPullReviewOptions){
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.Event = api.ReviewStatePending },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.CommitID = o.CommitID[:8] },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.BaseCommitID = "" },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.CommitID = strings.Repeat("f", 40) },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.Comments[1].Path = "missing.txt" },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.Comments[1].Path = "../isolated.txt" },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.Comments[1].OldLineNum = 300 },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.Comments[1].NewLineNum = 1 },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.Comments[1].Body = " " },
++		func(o *api.SubmitIsolatedPullReviewOptions) { o.Comments = nil },
++	} {
++		copyOpts := opts
++		copyOpts.Comments = append([]api.CreatePullReviewComment(nil), opts.Comments...)
++		mutate(&copyOpts)
++		_, _, err := pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, copyOpts)
++		require.Error(t, err)
++	}
++	afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++	require.NoError(t, err)
++	afterComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	assert.Equal(t, beforeReviews, afterReviews)
++	assert.Equal(t, beforeComments, afterComments)
++}
++
++func TestSubmitIsolatedReviewServicePermissionsAndState(t *testing.T) {
++	pr, doer, _, opts := isolatedReviewFixture(t)
++	ctx := t.Context()
++	stranger := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 5})
++	_, _, err := pull_service.SubmitIsolatedReview(ctx, stranger, pr.BaseRepoID, pr.Index, opts)
++	assert.ErrorIs(t, err, util.ErrPermissionDenied)
++	opts.Event = api.ReviewStateApproved
++	author := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: pr.Issue.PosterID})
++	_, _, err = pull_service.SubmitIsolatedReview(ctx, author, pr.BaseRepoID, pr.Index, opts)
++	require.Error(t, err)
++	pr.Issue.IsClosed = true
++	require.NoError(t, issues_model.UpdateIssueCols(ctx, pr.Issue, "is_closed"))
++	_, _, err = pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	assert.ErrorIs(t, err, pull_service.ErrSubmitReviewOnClosedPR)
++	pr.Issue.IsClosed = false
++	require.NoError(t, issues_model.UpdateIssueCols(ctx, pr.Issue, "is_closed"))
++	pr.BaseRepo.IsArchived = true
++	_, err = db.GetEngine(ctx).ID(pr.BaseRepoID).Cols("is_archived").Update(pr.BaseRepo)
++	require.NoError(t, err)
++	_, _, err = pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	assert.ErrorIs(t, err, util.ErrPermissionDenied)
++	assert.NoError(t, db.WithTx(ctx, func(ctx context.Context) error {
++		_, _, err := pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++		assert.Error(t, err)
++		return nil
++	}))
++}
++
++type isolatedReviewSQLHook struct {
++	active       atomic.Bool
++	firstWritten bool
++	fail         error
++	advance      func() error
++}
++
++func (h *isolatedReviewSQLHook) BeforeProcess(c *contexts.ContextHook) (context.Context, error) {
++	if h.active.Load() && strings.HasPrefix(c.SQL, "INSERT INTO") && h.fail != nil {
++		for _, arg := range c.Args {
++			if arg == "Explicit old side" {
++				return c.Ctx, h.fail
++			}
++		}
++	}
++	return c.Ctx, nil
++}
++
++func (h *isolatedReviewSQLHook) AfterProcess(c *contexts.ContextHook) error {
++	if h.active.Load() && c.Err == nil && strings.HasPrefix(c.SQL, "INSERT INTO") {
++		for _, arg := range c.Args {
++			if arg == "Explicit new side" {
++				h.firstWritten = true
++				if h.advance != nil {
++					return h.advance()
++				}
++			}
++		}
++	}
++	return nil
++}
++
++func TestSubmitIsolatedReviewServiceRollsBackPartialPayload(t *testing.T) {
++	for _, scenario := range []string{"SecondLineDatabaseFailure", "SourceAdvancesBeforeCommit"} {
++		t.Run(scenario, func(t *testing.T) {
++			pr, doer, gitRepo, opts := isolatedReviewFixture(t)
++			ctx := t.Context()
++			hook := &isolatedReviewSQLHook{fail: errors.New("second explicit line insert failed")}
++			if scenario == "SourceAdvancesBeforeCommit" {
++				hook.fail = nil
++				require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: "refs/heads/next-review-head", Parent: opts.CommitID, Files: []git.FastImportFile{{Path: "isolated.txt", Content: "new 1\nold 2\n"}}}}))
++				next, err := gitRepo.GetBranchCommitID(ctx, "next-review-head")
++				require.NoError(t, err)
++				require.NotEqual(t, opts.CommitID, next)
++				hook.advance = func() error { return git.UpdateRef(ctx, gitRepo, "refs/heads/"+pr.HeadBranch, next) }
++			}
++			beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			spy := &isolatedReviewNotifier{}
++			notify_service.RegisterNotifier(spy)
++			db.GetXORMEngineForTesting().AddHook(hook)
++			hook.active.Store(true)
++			t.Cleanup(func() { hook.active.Store(false) })
++			_, _, err = pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++			if hook.fail != nil {
++				require.ErrorIs(t, err, hook.fail)
++			} else {
++				require.ErrorIs(t, err, pull_service.ErrIsolatedReviewHeadChanged)
++			}
++			assert.True(t, hook.firstWritten)
++			afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			afterComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			assert.Equal(t, beforeReviews, afterReviews)
++			assert.Equal(t, beforeComments, afterComments)
++			assert.Zero(t, spy.reviews)
++			assert.Zero(t, spy.lines)
++		})
++	}
++}
++
++func TestSubmitIsolatedReviewServiceUnchangedLine(t *testing.T) {
++	pr, doer, _, opts := isolatedReviewFixture(t)
++	ctx := t.Context()
++	opts.Comments = []api.CreatePullReviewComment{{Path: "isolated.txt", Body: "Unchanged line", NewLineNum: 2}}
++	review, _, err := pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	require.NoError(t, err)
++	comments, err := issues_model.FindComments(ctx, &issues_model.FindCommentsOptions{ReviewID: review.ID, Type: issues_model.CommentTypeCode, ListOptions: db.ListOptionsAll})
++	require.NoError(t, err)
++	require.Len(t, comments, 1)
++	assert.Equal(t, opts.CommitID, review.CommitID)
++	assert.Equal(t, opts.BaseCommitID, comments[0].CommitSHA)
++	assert.Contains(t, comments[0].Patch, "old 2")
++}
++
++func TestSubmitIsolatedReviewServiceRejectsChangedRefs(t *testing.T) {
++	pr, doer, gitRepo, opts := isolatedReviewFixture(t)
++	ctx := t.Context()
++	for _, change := range []struct{ ref, original, replacement string }{
++		{pr.GetGitHeadRefName(), opts.CommitID, opts.BaseCommitID},
++		{"refs/heads/" + pr.BaseBranch, opts.BaseCommitID, opts.CommitID},
++	} {
++		require.NoError(t, git.UpdateRef(ctx, gitRepo, change.ref, change.replacement))
++		_, _, err := pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++		assert.ErrorIs(t, err, pull_service.ErrIsolatedReviewHeadChanged)
++		require.NoError(t, git.UpdateRef(ctx, gitRepo, change.ref, change.original))
++	}
++	require.NoError(t, git.RemoveRef(ctx, gitRepo, pr.GetGitHeadRefName()))
++	_, _, err := pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	assert.ErrorIs(t, err, pull_service.ErrIsolatedReviewHeadChanged)
++	count, err := db.GetEngine(ctx).Where("issue_id = ? AND commit_bound = ?", pr.IssueID, true).Count(new(issues_model.Review))
++	require.NoError(t, err)
++	assert.Zero(t, count)
++}
++
++func TestSubmitIsolatedReviewServiceLiteralPath(t *testing.T) {
++	pr, doer, _, opts := isolatedReviewFixture(t)
++	opts.Comments = []api.CreatePullReviewComment{{Path: "literal[1].txt", Body: "Literal file only", NewLineNum: 1}}
++	review, _, err := pull_service.SubmitIsolatedReview(t.Context(), doer, pr.BaseRepoID, pr.Index, opts)
++	require.NoError(t, err)
++	comments, err := issues_model.FindComments(t.Context(), &issues_model.FindCommentsOptions{ReviewID: review.ID, Type: issues_model.CommentTypeCode, ListOptions: db.ListOptionsAll})
++	require.NoError(t, err)
++	require.Len(t, comments, 1)
++	assert.Contains(t, comments[0].Patch, "literal new")
++	assert.NotContains(t, comments[0].Patch, "decoy")
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 3fab4fe93a76d53d0453749c46406690e0f55831..f4e6d617034124396a971645df5a83e318ba23fd 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -637,6 +637,16 @@
+         },
+         "description": "HookList"
+       },
++      "IsolatedPullReviewCapabilities": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/IsolatedPullReviewCapabilities"
++            }
++          }
++        },
++        "description": ""
++      },
+       "Issue": {
+         "content": {
+           "application/json": {
+@@ -7152,6 +7162,16 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "IsolatedPullReviewCapabilities": {
++        "properties": {
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "Issue": {
+         "description": "Issue represents an issue in a repository",
+         "properties": {
+@@ -9066,6 +9086,10 @@
+             "type": "integer",
+             "x-go-name": "CodeCommentsCount"
+           },
++          "commit_bound": {
++            "type": "boolean",
++            "x-go-name": "CommitBound"
++          },
+           "commit_id": {
+             "type": "string",
+             "x-go-name": "CommitID"
+@@ -10016,6 +10040,48 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "SubmitIsolatedPullReviewOptions": {
++        "properties": {
++          "base_commit_id": {
++            "description": "Full target branch commit used to calculate the fixed old-side merge base.",
++            "type": "string",
++            "x-go-name": "BaseCommitID"
++          },
++          "body": {
++            "type": "string",
++            "x-go-name": "Body"
++          },
++          "comments": {
++            "items": {
++              "$ref": "#/components/schemas/CreatePullReviewComment"
++            },
++            "type": "array",
++            "x-go-name": "Comments"
++          },
++          "commit_id": {
++            "description": "Full source branch commit, also required to match the internal pull request ref.",
++            "type": "string",
++            "x-go-name": "CommitID"
++          },
++          "event": {
++            "enum": [
++              "COMMENT",
++              "APPROVED",
++              "REQUEST_CHANGES"
++            ],
++            "type": "string",
++            "x-go-name": "Event"
++          }
++        },
++        "required": [
++          "event",
++          "commit_id",
++          "base_commit_id"
++        ],
++        "title": "SubmitIsolatedPullReviewOptions submit only the supplied payload, never a pending review.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "SubmitPullReviewOptions": {
+         "description": "SubmitPullReviewOptions are options to submit a pending pull request review",
+         "properties": {
+@@ -29968,6 +30034,116 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/reviews/isolated": {
++      "get": {
++        "operationId": "repoGetIsolatedPullReviewCapabilities",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IsolatedPullReviewCapabilities"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          }
++        },
++        "summary": "Identify the isolated-review-v1 single-submission contract",
++        "tags": [
++          "repository"
++        ]
++      },
++      "post": {
++        "description": "Requires full source and target commit IDs. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.",
++        "operationId": "repoSubmitIsolatedPullReview",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/SubmitIsolatedPullReviewOptions"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "201": {
++            "$ref": "#/components/responses/PullReview"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Submit a new commit-bound review without reading or publishing pending reviews",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/reviews/{id}": {
+       "delete": {
+         "operationId": "repoDeletePullReview",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index c7b4b651546c74a29019e465b3f869ffeda0dfcf..6af9043d78cc7df6aaa0f3559d3a210452dc8d86 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -17534,6 +17534,110 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/reviews/isolated": {
++      "get": {
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Identify the isolated-review-v1 single-submission contract",
++        "operationId": "repoGetIsolatedPullReviewCapabilities",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IsolatedPullReviewCapabilities"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires full source and target commit IDs. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Submit a new commit-bound review without reading or publishing pending reviews",
++        "operationId": "repoSubmitIsolatedPullReview",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/SubmitIsolatedPullReviewOptions"
++            }
++          }
++        ],
++        "responses": {
++          "201": {
++            "$ref": "#/responses/PullReview"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/reviews/{id}": {
+       "get": {
+         "produces": [
+@@ -30257,6 +30361,16 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "IsolatedPullReviewCapabilities": {
++      "type": "object",
++      "properties": {
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "Issue": {
+       "description": "Issue represents an issue in a repository",
+       "type": "object",
+@@ -32157,6 +32271,10 @@
+           "format": "int64",
+           "x-go-name": "CodeCommentsCount"
+         },
++        "commit_bound": {
++          "type": "boolean",
++          "x-go-name": "CommitBound"
++        },
+         "commit_id": {
+           "type": "string",
+           "x-go-name": "CommitID"
+@@ -33077,6 +33195,48 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "SubmitIsolatedPullReviewOptions": {
++      "type": "object",
++      "title": "SubmitIsolatedPullReviewOptions submit only the supplied payload, never a pending review.",
++      "required": [
++        "event",
++        "commit_id",
++        "base_commit_id"
++      ],
++      "properties": {
++        "base_commit_id": {
++          "description": "Full target branch commit used to calculate the fixed old-side merge base.",
++          "type": "string",
++          "x-go-name": "BaseCommitID"
++        },
++        "body": {
++          "type": "string",
++          "x-go-name": "Body"
++        },
++        "comments": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/CreatePullReviewComment"
++          },
++          "x-go-name": "Comments"
++        },
++        "commit_id": {
++          "description": "Full source branch commit, also required to match the internal pull request ref.",
++          "type": "string",
++          "x-go-name": "CommitID"
++        },
++        "event": {
++          "type": "string",
++          "enum": [
++            "COMMENT",
++            "APPROVED",
++            "REQUEST_CHANGES"
++          ],
++          "x-go-name": "Event"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "SubmitPullReviewOptions": {
+       "description": "SubmitPullReviewOptions are options to submit a pending pull request review",
+       "type": "object",
+@@ -34530,6 +34690,12 @@
+         }
+       }
+     },
++    "IsolatedPullReviewCapabilities": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/IsolatedPullReviewCapabilities"
++      }
++    },
+     "Issue": {
+       "description": "Issue",
+       "schema": {
+diff --git a/tests/integration/api_pull_review_isolated_test.go b/tests/integration/api_pull_review_isolated_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b8472b8a2bf81e0d2473a90c42175b127b048cf
+--- /dev/null
++++ b/tests/integration/api_pull_review_isolated_test.go
+@@ -0,0 +1,120 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"fmt"
++	"net/http"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIIsolatedPullReview(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	require.NoError(t, pr.LoadIssue(ctx))
++	require.NoError(t, pr.Issue.LoadAttributes(ctx))
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++		{Ref: "refs/heads/" + pr.BaseBranch, Files: []git.FastImportFile{{Path: "isolated.txt", Content: "old\nunchanged\n"}}},
++		{Ref: "refs/heads/" + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "isolated.txt", Content: "new\nunchanged\n"}}},
++	}))
++	gitRepo, err := git.OpenRepository(ctx, pr.BaseRepo)
++	require.NoError(t, err)
++	defer gitRepo.Close()
++	head, err := gitRepo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	base, err := gitRepo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	require.NoError(t, git.UpdateRef(ctx, gitRepo, pr.GetGitHeadRefName(), head))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypePending, Reviewer: doer, Issue: pr.Issue, Content: "private draft", CommitID: base})
++	require.NoError(t, err)
++	hidden, err := issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: pr.Issue, Repo: pr.BaseRepo, ReviewID: pending.ID, Content: "private hidden line", TreePath: "isolated.txt", LineNum: 2})
++	require.NoError(t, err)
++	pending, err = issues_model.GetReviewByID(ctx, pending.ID)
++	require.NoError(t, err)
++	hidden, err = issues_model.GetCommentByID(ctx, hidden.ID)
++	require.NoError(t, err)
++	session := loginUser(t, "user4")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
++	url := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/reviews/isolated", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
++	opts := api.SubmitIsolatedPullReviewOptions{Event: api.ReviewStateComment, CommitID: head, BaseCommitID: base, Comments: []api.CreatePullReviewComment{{Path: "isolated.txt", Body: "explicit line", NewLineNum: 1}}}
++	resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusCreated)
++	review := DecodeJSON(t, resp, &api.PullReview{})
++	assert.NotEqual(t, pending.ID, review.ID)
++	assert.Equal(t, head, review.CommitID)
++	assert.Equal(t, api.ReviewStateComment, review.State)
++	assert.Equal(t, 1, review.CodeCommentsCount)
++	assert.True(t, review.CommitBound)
++	stored, err := issues_model.GetReviewByID(ctx, pending.ID)
++	require.NoError(t, err)
++	assert.Equal(t, pending, stored)
++	storedLine, err := issues_model.GetCommentByID(ctx, hidden.ID)
++	require.NoError(t, err)
++	assert.Equal(t, hidden, storedLine)
++	resp = MakeRequest(t, NewRequest(t, http.MethodGet, url).AddTokenAuth(token), http.StatusOK)
++	capability := DecodeJSON(t, resp, map[string]string{})
++	assert.Equal(t, "isolated-review-v1", capability["capability"])
++	beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++	require.NoError(t, err)
++	beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	opts.Comments = append(opts.Comments, api.CreatePullReviewComment{Path: "missing.txt", Body: "invalid second line", NewLineNum: 1})
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusBadRequest)
++	opts.Comments = opts.Comments[:1]
++	opts.Event = api.ReviewStatePending
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusBadRequest)
++	opts.Event = api.ReviewStateComment
++	readToken := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(readToken), http.StatusForbidden)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts), http.StatusNotFound)
++	unknownPayload := map[string]any{"event": "COMMENT", "body": "not a line range", "commit_id": head, "base_commit_id": base, "start_line": 1}
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, unknownPayload).AddTokenAuth(token), http.StatusBadRequest)
++	delete(unknownPayload, "start_line")
++	unknownPayload["comments"] = []map[string]any{{"path": "isolated.txt", "body": "not a line range", "new_position": 1, "start_line": 1}}
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, unknownPayload).AddTokenAuth(token), http.StatusBadRequest)
++	pr.HeadRepoID = 2
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id"))
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusForbidden)
++	pr.HeadRepoID = pr.BaseRepoID
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id"))
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: "refs/heads/" + pr.HeadBranch, Parent: head, Files: []git.FastImportFile{{Path: "isolated.txt", Content: "new\nunchanged\n"}}}}))
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusConflict)
++	next, err := gitRepo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	require.NotEqual(t, head, next)
++	require.NoError(t, git.UpdateRef(ctx, gitRepo, pr.GetGitHeadRefName(), next))
++	opts.CommitID = next
++	pr.Issue.IsClosed = true
++	require.NoError(t, issues_model.UpdateIssueCols(ctx, pr.Issue, "is_closed"))
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusUnprocessableEntity)
++	pr.Issue.IsClosed = false
++	require.NoError(t, issues_model.UpdateIssueCols(ctx, pr.Issue, "is_closed"))
++	pr.BaseRepo.IsArchived = true
++	_, err = db.GetEngine(ctx).ID(pr.BaseRepoID).Cols("is_archived").Update(pr.BaseRepo)
++	require.NoError(t, err)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusNotFound)
++	afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++	require.NoError(t, err)
++	afterComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	assert.Equal(t, beforeReviews, afterReviews)
++	assert.Equal(t, beforeComments, afterComments)
++	stored, err = issues_model.GetReviewByID(ctx, review.ID)
++	require.NoError(t, err)
++	assert.Equal(t, head, stored.CommitID)
++}

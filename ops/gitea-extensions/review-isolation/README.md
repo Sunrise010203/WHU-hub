@@ -9,11 +9,11 @@
 - 本地源码在忽略的`.runtime/native-gitea-source/829b49c1ae96/`；导入基线`6b5abfce8e722329ceb1411e39f06158e8a95efd`是本地归档提交，**不是上游commit**。Windows Git属性会规范少数旧CRLF夹具，补丁不涉及这些夹具；原始字节证明以归档/源码树回执为准。
 - 工具链是独立解包的Go1.27.4，官方archive SHA校验后使用；源码声明Go1.27、toolchain1.27.2。未改go.mod/go.sum、不安装系统服务；编译时只改当前子进程环境。
 
-## 本批补丁边界
+## 0001 模型检查点（保留）
 
 `0001-isolated-review-model.patch`只建立原生模型原语和迁移：新建独立已提交Review/Comment、不复用PENDING；保存`commit_bound`并在审核计数时排除非当前完整head的该类批准；原生事务回滚可撤销本次尚未提交的行。旧集合提交入口及旧审核语义保留。
 
-**尚无新API或门户安全审核写入交付。** 当前模型测试不能替代原生服务权限/状态、此次完整行载荷、通知隔离、真实并发、源分支/内部PR ref及合并时最终锁定的来源head。审核计数预检不是Git/DB原子事务，仍须在真实合并消费链证明新head不能借旧审核通过。现有审核flag保持NO_GO，不能调用旧集合API后凭`commit_id`/本地锁假装使用本扩展。
+**0001检查点当时尚无新API或门户安全审核写入交付。** 该模型测试不能替代原生服务权限/状态、此次完整行载荷、通知隔离、真实并发、源分支/内部PR ref及合并时最终锁定的来源head。审核计数预检不是Git/DB原子事务，仍须在真实合并消费链证明新head不能借旧审核通过。后续0002补服务/API，但现有审核flag仍保持NO_GO，不能调用旧集合API后凭`commit_id`/本地锁假装使用本扩展。
 
 `v358`是此固定源码的本地候选迁移号；未来若换源码必须重新审查迁移冲突与兼容，不能直接复制到升级实例。仅在新虚构数据库验证，不可连现有DB执行迁移，不向原生DB绕过模型写业务行。
 
@@ -31,4 +31,26 @@ make lint-go
 
 Go依赖默认proxy.golang.org在本机连接失败，保留原失败；本批改用当前子进程`GOPROXY=https://goproxy.cn`，仍保留go.sum及sumdb校验，未使用insecure/跳过TLS或`GOSUMDB=off`。代理选择不写入系统或项目配置。
 
-构建产物只允许独立路径`.runtime/native-gitea-extensions/`，版本加本地后缀以防误认；不覆盖`.runtime/native-gitea/gitea-28.2.0-windows-amd64.exe`。本批即使候选编译通过，也不表示已启动/验证原生服务或可开放产品审核。后续沿实施清单接原生服务/API和全新真实OAuth，不能将模型测试计为R01.2 VERIFIED或增加历史98/main74。
+构建产物只允许独立路径`.runtime/native-gitea-extensions/`，版本加本地后缀以防误认；不覆盖`.runtime/native-gitea/gitea-28.2.0-windows-amd64.exe`。0001的模型候选编译不能替代原生API、独立实例或产品真实OAuth验证，不能计为R01.2 VERIFIED或增加历史98/main74。
+
+## 0002 隔离提交服务/API候选
+
+`0002-isolated-review-service-api.patch`须在0001之后应用。它增加独立端点，旧集合提交入口及旧草稿行为不改：
+
+- `GET /api/v1/repos/{owner}/{repo}/pulls/{index}/reviews/isolated`：需认证且有原生读取权限，返回`{"capability":"isolated-review-v1"}`。旧实例不能因忽略一个新字段而误用旧集合接口；消费者不得fallback。此标识仅指本节提交契约，**不宣称已完成最终合并head保护**。
+- 同路径`POST`：新建并提交独立review，返回201及原生`PullReview`（新字段`commit_bound=true`）；没有请求幂等保证，不可自动重试未知结果。必填`event`仅COMMENT/APPROVED/REQUEST_CHANGES，`commit_id`和`base_commit_id`均为完整小写SHA，必须分别匹配实际来源分支/内部PR ref与实际目标分支。
+- `body`及每条行评论正文各限64KiB；`comments`最多100条，沿原生`path/body/old_position/new_position`结构，必须恰有一侧正行号。COMMENT/REQUEST_CHANGES可只含明确行载荷，空正文且无行则拒绝。此处只提供单行审核载荷，**不是R01.3完整多行线程或回复**。不接受附件、隐式草稿、start_line等未知字段、重复JSON字段或额外JSON对象。
+- 原生服务重新读取PR及双仓权限，检查归档/关闭/作者与锁定限制；旧侧merge-base从两个固定SHA计算，不取可变`pr.MergeBase`。校验真实文本文件/行号（文件最多8MiB），patch使用literal pathspec，blame使用固定SHA，避免方括号文件名匹配旁边文件；不按当前live head生成patch。
+- 模型事务包含新review、timeline及所有明确行、mention更新和正常审核请求清理；新批准只清旧批准/拒绝的official，不碰隐藏PENDING的字段。服务独占事务，拒绝嵌套调用以避免父事务未提交就发通知；成功commit后仅派发此次review/行的原生通知。通知不是持久outbox，不承诺崩溃后恰好一次送达。
+
+```powershell
+git apply --check <本目录的绝对路径>/0002-isolated-review-service-api.patch
+git apply <本目录的绝对路径>/0002-isolated-review-service-api.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./modules/json/ ./modules/structs/ ./models/issues/ ./services/pull/ ./services/convert/ ./modelmigration/ ./modelmigration/v29/ ./routers/api/v1/ ./routers/api/v1/repo/
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^(TestAPIIsolatedPullReview|TestAPIPullReview|TestAPIPullReviewRequest|TestAPIPullReviewCommentResolveEndpoints|TestAPIPullReviewStayDismissed|TestAPIBranchProtection)$'
+make fmt
+make generate-swagger
+make lint-go
+```
+
+集成测试仅使用原生httptest、虚构SQLite及独立测试仓库，不是门户OAuth或独立运行候选服务。来源在写第一条行后推进的确定性交错、第二条行写库故障的整单回滚已有专门测试；不把这些测试扩大成所有Git/DB跨事务、权限撤销或PR重定向并发已经原子解决。最终合并真正clone选定的tracking SHA保护、更多跨通道并发及门户默认关闭集成仍待，旧写NO_GO保持。原二进制/现有DB/生产开关不变，不push、不合main、不部署。
