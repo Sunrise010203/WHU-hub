@@ -4,6 +4,8 @@
 
 最新候选为0010的 **`isolated-review-v2`**；0002中的v1载荷仅为历史检查点，不再被最新候选接受。消费者必须明确检查v2，不得剥掉选择信息降级或fallback到旧集合提交入口。
 
+0011继续提供R01.3的**线程模型基础层**，尚无新线程能力声明、服务/API或门户入口；不替代上面已验收的0010二进制。接口接入及suggestion闭环仍待，不能据此签收R01.3。
+
 ## 固定来源
 
 - 上游：[go-gitea/gitea@829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1](https://github.com/go-gitea/gitea/commit/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1)，tree `1c8a1d3de82497469cfc20cc91bff947ae10cc8b`。
@@ -234,3 +236,15 @@ node scripts/verify-native-review-extension.mjs
 最终相同源连续两次各6组通过：v2严格拒绝/隐藏草稿、公开同SHA目标切换、实际来源read撤销、同树新SHA不能借旧批准、实际保护push后DB失败的启动恢复及再次重启持久性。每次3个真实PID/2次重启，首次明确终止后撤掉新DB故障trigger，启动队列自动收尾且不再POST merge；双父/目标SHA准确，旧隐藏review及正文/行记录逐字段不变。最终所有子进程停止、端口无监听。
 
 [54项索引](../../../docs/evidence/r01-native-standalone-20261118-artifacts.csv)保留原失败、当时验证器及最终原始回执；[唯一摘要](../../../docs/evidence/2026-11-17-r01.md)说明异步时间线计数与冲突检查等待条件的夹具修正，不改生产保护或自动重试请求。这里只验merge恢复，不泛化FF/auto/no-op、所有数据库/并发、Git/DB原子性或硬件崩溃。门户默认关闭接入与真实OAuth仍待，旧集合NO_GO不解除，不push/合main/部署/启用。
+
+## 0011 可信线程模型基础层（2026-11-19）
+
+`0011-versioned-review-thread-model.patch`对应本地原生`706bb97`，接在0001–0010之后；全部11份补丁已在独立Git index顺序重放并核对精确tree。本地候选迁移`v360`新增`review_thread`、review的`threaded`及comment的`thread_id/reply_to_id`，不回填或猜测旧评论归属。迁移仅在新虚构SQLite验证，不可对现有实例执行。
+
+- 新线程只能随一次全新独立已提交审核创建；持久化原生PR/双仓分支选择、完整head/base/merge-base/blob、路径、old/new及起止行。同一锚点仍可有多个独立root，回复必须显式指定同线程parent；SQL先限定Issue/thread/review/type再加载parent，不读取无关或PENDING正文来判断归属。
+- 回复/解决/重开使用原生事务中的expected revision条件UPDATE；失败回滚版本与所有行。解决状态覆盖本线程现有回复，新回复继承它，不影响同锚点其它线程。新模型不执行Git或授权判断，固定blob/范围真实性及当前双仓权限必须由后续服务验证，不能直接暴露模型函数。
+- managed审核的旧无版本回复、正文编辑/删除、单评论解决及整review删除被拒绝；guard根据持久记录而非调用者对象字段判断，并在内容历史写入前拦截。版本化编辑/删除尚待实现。已有PR/仓库级删除路径清理新线程表，保留不相关线程；旧`invalidated`只是旧显示提示，不是新线程过期判定。
+
+最终源码7包250顶层/547通过事件、0失败/跳过，新增12顶层/29事件，包括6轮双写者真实SQLite事务竞争、写入/解决故障整单回滚、迁移重放及旧草稿逐字段保全。fmt、Linux lint、独立clean源码编译/版本检查通过；旧12索引480制品、61门户源及两个既有二进制不变。[39项索引](../../../docs/evidence/r01-native-review-threads-20261118-artifacts.csv)保留全部中间失败和边界，[唯一摘要](../../../docs/evidence/2026-11-17-r01.md)为准。
+
+**没有新线程服务/API、能力声明、门户/UI或suggestion应用；新候选只做编译/版本检查，未启动独立实例。** 不能把本模型测试当真实OAuth、原生UI、跨进程/所有数据库并发或完整R01.3验收。0010的v2接口语义保留，旧集合写仍NO_GO。下一批按[实施计划](../../../docs/plans/2026-11-18-native-review-threads.md)补固定Git范围、权限、版本化读写/过期及明确新契约，再完成suggestion精确lease/未知恢复与门户闭环。45目标、99/main74及不push/合main/部署/启用边界不变。
