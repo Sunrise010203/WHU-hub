@@ -77,3 +77,24 @@ make lint-go
 这只是**批准数量门槛**的最终输入绑定，不是所有合并保护已完成。独立CODEOWNERS消费仍沿旧可变ref/审核筛选，须另外绑定后验收；状态检查、PR状态/重定向/权限并发、Git/DB原子性亦不能据此宣称解决。正向测试只证明全新独立批准可越过本检查并到达推送前哨兵，不代表已成功运行Git hook/真实合并；独立候选实例及门户OAuth仍待，旧审核写NO_GO不变。完整验证与失败历史见[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。
 
 该冻结13包编译/12包执行测试通过（258顶层/488通过事件，另1包无测试文件）、7组原生API旧链20通过事件，fmt/Swagger/Linux lint/独立编译通过；[27制品索引](../../../docs/evidence/r01-native-review-merge-20261118-artifacts.csv)保留失败及重放证明，不提交原始日志或数据库。原二进制、56门户源及旧29/33制品不变，不push/合main/部署。
+
+## 0004 CODEOWNERS 的固定合并输入保护
+
+`0004-fetched-codeowner-review-protection.patch`接在0001–0003之后，对应独立原生commit `7042628245bbd49e5a356602cf2aa7afb6374ab2`，不改变API载荷或数据库schema。
+
+- CODEOWNERS规则从合并临时库的完整`refs/heads/original_base` SHA读取；匹配文件从同一临时库的固定base/head计算merge-base及diff。审核绑定核对实际抓取的`refs/heads/tracking`完整SHA，不使用滞后的内部PR ref，也不在临时合并后改读新base的规则。
+- 即使`RequiredApprovals=0`，独立开启的CODEOWNERS门槛也在抓取后、推送前执行。先沿原生规则取最新approve/reject/request审核，再过滤stale及不匹配head的绑定审核，不能复活更旧批准。未绑定审核、非official CODEOWNER、作者豁免及原生团队规则不另改政策；force/auto继续复用0003的原生资格边界。
+- 定向测试覆盖同树新SHA、新增受管文件、clone后live规则变化、推送前撤销、最新错误head/拒绝/请求及隐藏PENDING。原生API保护合并测试实际运行Git pre/post-receive hook：旧批准拒绝，新独立批准后普通双父合并成功，第二父准确等于选定head；旧审核commit及隐藏PENDING/行逐字段不变。
+
+```powershell
+git apply --check <本目录的绝对路径>/0004-fetched-codeowner-review-protection.patch
+git apply <本目录的绝对路径>/0004-fetched-codeowner-review-protection.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./services/pull/ -run '^(TestMergeCodeowner.*|TestMergeCommitBoundApproval.*)$'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^(TestAPIIsolatedPullReviewProtectedMerge|TestPullView_CodeOwner|TestPullNonMergeForAdminWithBranchProtection|TestPullForceMergeForBypassAllowlistUser|TestPullAutoMergeAfterCommitStatusSucceedAndApproval|TestAPIMergePull)$'
+```
+
+带hook的集成测试要求**独立源码副本**根目录有匹配候选的`gitea`可执行文件（Windows为`gitea.exe`）。本批仅在确认该路径不存在后建立测试hardlink，核对SHA，结束后删除该精确别名；不替换现有实例、不禁用hook。测试框架临时监听3003、使用虚构SQLite/PAT，**不是standalone候选实例或门户OAuth**，不能据此开放旧NO_GO。
+
+冻结13包编译/12包执行测试（262顶层/501通过事件，`services/automerge`无测试文件不计）、13组API/旧链34事件通过；fmt、Swagger不变、Linux lint及独立编译通过。最终clean-commit候选另重跑实际hook保护合并通过，不重复计入上述覆盖数；测试别名已删除，3003无监听。失败历史、最终候选和重放证明见[28项制品索引](../../../docs/evidence/r01-native-review-codeowner-20261118-artifacts.csv)及[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。原生Windows清理仍有文件占用警告，不能声称全部临时目录已删除。
+
+这只补完两类审核门槛的选定输入检查：其它保护（尤其状态检查）的固定head消费、跨通道PR状态/权限撤销/重定向并发、DB清理失败恢复安全、独立实例及门户默认关闭入口/真实OAuth仍待；不宣称Git/DB原子性、R01.2 VERIFIED或B全量完成。不push、合main、部署或启生产flag，A前端不变。
