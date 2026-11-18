@@ -141,3 +141,25 @@ go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestManu
 完整验证、候选commit、失败记录及顺序重放见[本批制品索引](../../../docs/evidence/r01-native-merge-recovery-20261118-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。仍继续其余最终保护、跨通道状态/权限/重定向、独立实例及门户默认关闭入口/真实OAuth；不把这一恢复修复计成完整R01.2或B结项，旧NO_GO及业务计数不变，不push/合main/部署/启用。
 
 冻结13包编译/12包执行测试（273顶层/528事件）、18组综合集成51事件及另进程手工检测1组1事件，fmt/Linux lint 0 issues和clean候选独立构建通过；28制品，旧29/33/27/28/21制品及原exe/56门户源不变。最终hook别名已删、3003无监听，Windows清理占用警告保留；不声称所有临时目录清理完成。
+
+## 0007 其余最终合并保护
+
+`0007-fetched-candidate-merge-policies.patch`接在0001–0006之后，对应独立原生commit `34461aa8dbaadd26da68f8fa3a205d530a4fd3b2`。仅补最终服务门槛，不修改API/schema、Git hook、原生bypass规则或依赖。
+
+- 请求变更与待审核请求复用原生official/dismissed查询，在抓取后和推送前独立执行，零批准数量不能跳过。拒绝审核仍排除dismissed；审核请求仍不额外过滤dismissed/stale/绑定SHA，不借本批改变旧政策。
+- 落后分支从临时库固定完整`original_base`与`tracking`重新计算，既不相信`CommitsBehind`，也不用已合并候选或重新选择的live ref代替输入。
+- 受保护文件比较`original_base`和实际待推送候选的净变更，在LFS推送/记录意图前及意图后/推送前分别检查当前规则。NUL分隔、关闭rename检测，覆盖重命名源删除和目标新增；不把base-only变化或净no-op误报为本次修改，不使用`ChangedProtectedFiles`缓存。保留原生glob规则及大小写/空白处理，不增加`UnprotectedFilePatterns`豁免。换行文件名用可匹配的原生精确pattern验证，**不声称原生`**`通配符覆盖换行**。
+- 只有显式force且原生bypass允许才越过政策拒绝，管理员普通合并不能隐式绕过，auto不借force。缺失Git对象/ref等技术错误仍返回错误，不能force吞掉。拒绝后沿0006清理意图；不是Git/DB原子事务，末次检查后的并发窗口仍需后续验证。
+
+```powershell
+git apply --check <本目录的绝对路径>/0007-fetched-candidate-merge-policies.patch
+git apply <本目录的绝对路径>/0007-fetched-candidate-merge-policies.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./services/pull/ -run '^TestMerge(ReviewBlock|PolicyForce|OutdatedBranch|ProtectedFiles)'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestAPIPullMergeLateProtection$'
+```
+
+集成仍使用0004所述独立候选hook别名及虚构SQLite/PAT。SQLite trigger仅在记录意图后启用四类规则；正常请求必须405、目标不变及意图清空，再用原生允许的显式force真实hook合并，精确双父且隐藏PENDING/行逐字段不变。特殊Windows非法文件名仅在临时库关闭`core.protectNTFS`以创建Git对象，不checkout这些路径、不改系统Git配置、不关闭生产保护。
+
+完整失败、冻结候选、回归、顺序重放及边界见[本批索引](../../../docs/evidence/r01-native-merge-policy-20261118-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。仍须PR状态/权限/重定向交错、standalone/真实重启及门户OAuth；不push/合main/部署/启用，不将本地候选计作R01.2或B完成。
+
+冻结13包编译/12包执行（281顶层/583事件）、clean候选19组集成56事件及另进程手工检测1组1事件，fmt/Linux lint 0 issues、独立构建与顺序重放通过。37制品逐字节冻结，旧29/33/27/28/21/28制品、原exe和56门户源不变；hook别名已删、3003无监听，Windows清理占用警告保留。原生frontend manifest未构建，不算UI验收。
