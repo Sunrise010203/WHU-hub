@@ -221,3 +221,16 @@ make generate-swagger
 
 精确失败、生成契约、最终候选、回归和0001–0010顺序重放见[本批索引](../../../docs/evidence/r01-native-review-selection-20261118-artifacts.csv)及[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。v2只绑定此次提交消费的选择，不永久锁定PR目标，不声称所有原生通道的并发原子性；仍须全新standalone/真实重启、门户默认关闭入口/真实OAuth及其余R01交付。原有生产审核NO_GO及业务计数不变，不push/合main/替换实例/部署/启用。
 0010最终冻结：13包编译/12包执行（290顶层/633事件）、clean综合22组72事件及另进程手工检测1组1事件，fmt/生成Swagger及check/Linux lint 0 issues、独立构建和顺序重放通过，37制品逐SHA/bytes验证。旧九份索引、原exe/56门户源不变，hook别名已删、3003无监听；Windows清理警告5/2/2条保留。尚未启动standalone或验真实重启/OAuth，不能据此结项R01.2或开放旧NO_GO。
+## 独立进程与重启验证
+
+固定0010候选及clean源码就绪后，在外层仓库根执行：
+
+```powershell
+node scripts/verify-native-review-extension.mjs
+```
+
+验证器硬编码候选路径、SHA与源码revision，默认端口4683（可用`ISOLATED_REVIEW_PORT`选其它空闲高端口）；端口占用就拒绝，不停现有服务。每次只创建全新忽略目录、新SQLite/虚构私有库和非管理员账户/PAT，Actions关闭，不读取现有凭据。options/templates只读来自精确源码，前端manifest未构建，不算UI或门户OAuth验收。
+
+最终相同源连续两次各6组通过：v2严格拒绝/隐藏草稿、公开同SHA目标切换、实际来源read撤销、同树新SHA不能借旧批准、实际保护push后DB失败的启动恢复及再次重启持久性。每次3个真实PID/2次重启，首次明确终止后撤掉新DB故障trigger，启动队列自动收尾且不再POST merge；双父/目标SHA准确，旧隐藏review及正文/行记录逐字段不变。最终所有子进程停止、端口无监听。
+
+[54项索引](../../../docs/evidence/r01-native-standalone-20261118-artifacts.csv)保留原失败、当时验证器及最终原始回执；[唯一摘要](../../../docs/evidence/2026-11-17-r01.md)说明异步时间线计数与冲突检查等待条件的夹具修正，不改生产保护或自动重试请求。这里只验merge恢复，不泛化FF/auto/no-op、所有数据库/并发、Git/DB原子性或硬件崩溃。门户默认关闭接入与真实OAuth仍待，旧集合NO_GO不解除，不push/合main/部署/启用。
