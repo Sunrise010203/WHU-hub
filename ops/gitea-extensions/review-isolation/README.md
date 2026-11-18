@@ -180,3 +180,22 @@ go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestAPIP
 ```
 
 集成使用0004所述独立候选hook别名；完整失败、回归、候选与顺序重放见[本批索引](../../../docs/evidence/r01-native-merge-state-20261118-artifacts.csv)和[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。这些检查只保证各检查时点，不提供Git/DB原子性、跨进程锁、同字段ABA或持久请求幂等。审核提交末尾的状态/权限终检、原生选择绑定契约、standalone/真实重启及门户OAuth仍待；旧NO_GO和业务计数不变，不push/合main/替换实例/部署/启用。
+
+## 0009 隔离审核提交的末尾复核
+
+`0009-isolated-review-final-state.patch`接在0001–0008之后，对应独立原生commit `c30e9182ce08651dd46db320178485c6a5cae399`。提取原有状态/权限检查以在同一提交事务首尾复用，不改API/schema、依赖或原生审核资格政策。
+
+- 正常actor首尾都重新加载有效账户；首尾重读PR、Issue、双仓归档/读取权限、锁定后写权限及关闭/已合并/作者限制。末尾比较PR原生ID、Issue/index/flow、双仓ID和分支，不能只凭相同SHA接受写入期间的选择变化。
+- approve/reject末尾重新计算原生official资格并与此次已记录的值相同才提交；资格变化则整单回滚，不静默升级、降级或重发。已有Git refs末尾检查仍在。失败回滚新review、正文/行及此前official更新，通知仍仅事务成功后发送，旧隐藏PENDING/行不读取来拼接载荷。
+- 新服务用例在首行插入时注入11类状态/资格变化，观察首行确实写入后整单失败、旧批准/隐藏草稿逐字段不变及零审核/行通知；API覆盖关闭、归档、同SHA改目标和official撤销，失败后撤掉trigger，以全新明确POST证明正常提交仍可用。trigger是虚构SQLite故障注入，不是公共API真实并行验收；测试显式标记trigger影响的表供fixture重置，不能让上个场景的状态污染下一个。
+
+```powershell
+git apply --check <本目录的绝对路径>/0009-isolated-review-final-state.patch
+git apply <本目录的绝对路径>/0009-isolated-review-final-state.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./services/pull/ -run '^TestSubmitIsolatedReviewService'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestAPIIsolatedPullReviewLateState$'
+```
+
+失败、冻结候选、回归和0001–0009顺序重放见[本批索引](../../../docs/evidence/r01-native-review-state-20261118-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。只复核事务当时可见状态，不保证所有数据库隔离级别下观察到外部并发，也未消除最后读取到commit的窗口；不宣称Git/DB原子性、ABA或持久幂等。**操作开始前**同SHA的retarget仍须新的显式选择绑定契约；standalone/真实重启、门户默认关闭接入/OAuth及其余R01目标继续保留，不push/合main/部署/启用。
+
+冻结13包编译/12包执行（287顶层/615事件）、clean候选21组集成67事件及另进程手工检测1组1事件，fmt/Linux lint 0 issues、独立构建及顺序重放通过，32制品逐字节验证。旧29/33/27/28/21/28/37/36制品、原exe/56门户源不变；hook别名已删、3003无监听，Windows占用清理警告保留，不把未构建的原生前端manifest当UI验收。

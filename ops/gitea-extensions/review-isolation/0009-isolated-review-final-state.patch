@@ -1,0 +1,349 @@
+diff --git a/services/pull/review_isolated.go b/services/pull/review_isolated.go
+index 4ddf9b4b55595b0c7c411f8b0068dc51b5d19029..7062127c995a9b7ebecf17648cfd9ed20dce36f2 100644
+--- a/services/pull/review_isolated.go
++++ b/services/pull/review_isolated.go
+@@ -63,41 +63,10 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 	var lines []*issues_model.Comment
+ 	err := db.WithTx(ctx, func(ctx context.Context) error {
+ 		var err error
+-		pr, err = issues_model.GetPullRequestByIndex(ctx, repoID, index)
++		pr, doer, err = loadIsolatedReviewState(ctx, doer, repoID, index, reviewType)
+ 		if err != nil {
+ 			return err
+ 		}
+-		if err := pr.LoadIssue(ctx); err != nil {
+-			return err
+-		}
+-		if err := pr.LoadBaseRepo(ctx); err != nil {
+-			return err
+-		}
+-		if err := pr.LoadHeadRepo(ctx); err != nil {
+-			return err
+-		}
+-		if pr.HeadRepo == nil || pr.BaseRepo.IsArchived || pr.HeadRepo.IsArchived {
+-			return util.ErrPermissionDenied
+-		}
+-		permission, err := access_model.GetDoerRepoPermission(ctx, pr.BaseRepo, doer)
+-		if err != nil {
+-			return err
+-		}
+-		headPermission, err := access_model.GetDoerRepoPermission(ctx, pr.HeadRepo, doer)
+-		if err != nil {
+-			return err
+-		}
+-		if !permission.CanRead(unit.TypeCode) || !permission.CanRead(unit.TypePullRequests) || !headPermission.CanRead(unit.TypeCode) ||
+-			(pr.Issue.IsLocked && !permission.CanWrite(unit.TypePullRequests)) {
+-			return util.ErrPermissionDenied
+-		}
+-		if pr.Issue.IsClosed || pr.HasMerged {
+-			return ErrSubmitReviewOnClosedPR
+-		}
+-		if reviewType != issues_model.ReviewTypeComment && pr.Issue.PosterID == doer.ID {
+-			return util.NewInvalidArgumentErrorf("cannot approve or reject your own pull request")
+-		}
+-		pr.Issue.Repo = pr.BaseRepo
+ 		if err := pr.Issue.LoadPoster(ctx); err != nil {
+ 			return err
+ 		}
+@@ -157,6 +126,24 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 			}
+ 			mentions = append(mentions, m)
+ 		}
++		current, currentDoer, err := loadIsolatedReviewState(ctx, doer, repoID, index, reviewType)
++		if err != nil {
++			return err
++		}
++		if current.ID != pr.ID || current.IssueID != pr.IssueID || current.Index != pr.Index || current.Flow != pr.Flow ||
++			current.BaseRepoID != pr.BaseRepoID || current.HeadRepoID != pr.HeadRepoID ||
++			current.BaseBranch != pr.BaseBranch || current.HeadBranch != pr.HeadBranch {
++			return ErrIsolatedReviewHeadChanged
++		}
++		if reviewType != issues_model.ReviewTypeComment {
++			official, err := issues_model.IsOfficialReviewer(ctx, current.Issue, currentDoer)
++			if err != nil {
++				return err
++			}
++			if official != review.Official {
++				return util.NewPermissionDeniedErrorf("isolated review qualification changed")
++			}
++		}
+ 		return checkRefs()
+ 	})
+ 	if err != nil {
+@@ -169,6 +156,52 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 	return review, comment, nil
+ }
+ 
++func loadIsolatedReviewState(ctx context.Context, doer *user_model.User, repoID, index int64, reviewType issues_model.ReviewType) (*issues_model.PullRequest, *user_model.User, error) {
++	var err error
++	if doer.ID > 0 {
++		doer, err = user_model.GetValidDoerUserByID(ctx, doer.ID)
++		if err != nil {
++			return nil, nil, err
++		}
++	}
++	pr, err := issues_model.GetPullRequestByIndex(ctx, repoID, index)
++	if err != nil {
++		return nil, nil, err
++	}
++	if err := pr.LoadIssue(ctx); err != nil {
++		return nil, nil, err
++	}
++	if err := pr.LoadBaseRepo(ctx); err != nil {
++		return nil, nil, err
++	}
++	if err := pr.LoadHeadRepo(ctx); err != nil {
++		return nil, nil, err
++	}
++	if pr.HeadRepo == nil || pr.BaseRepo.IsArchived || pr.HeadRepo.IsArchived {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, pr.BaseRepo, doer)
++	if err != nil {
++		return nil, nil, err
++	}
++	headPermission, err := access_model.GetDoerRepoPermission(ctx, pr.HeadRepo, doer)
++	if err != nil {
++		return nil, nil, err
++	}
++	if !permission.CanRead(unit.TypeCode) || !permission.CanRead(unit.TypePullRequests) || !headPermission.CanRead(unit.TypeCode) ||
++		(pr.Issue.IsLocked && !permission.CanWrite(unit.TypePullRequests)) {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	if pr.Issue.IsClosed || pr.HasMerged {
++		return nil, nil, ErrSubmitReviewOnClosedPR
++	}
++	if reviewType != issues_model.ReviewTypeComment && pr.Issue.PosterID == doer.ID {
++		return nil, nil, util.NewInvalidArgumentErrorf("cannot approve or reject your own pull request")
++	}
++	pr.Issue.Repo = pr.BaseRepo
++	return pr, doer, nil
++}
++
+ func prepareIsolatedReviewLine(ctx context.Context, gitRepo *git.Repository, mergeBase, head string, c api.CreatePullReviewComment) (issues_model.IsolatedReviewCodeComment, error) {
+ 	invalid := func() (issues_model.IsolatedReviewCodeComment, error) {
+ 		return issues_model.IsolatedReviewCodeComment{}, util.NewInvalidArgumentErrorf("invalid isolated review line at %q", c.Path)
+diff --git a/services/pull/review_isolated_test.go b/services/pull/review_isolated_test.go
+index b756127abaa23bb6b6179fb2708eba54f5ce44fe..9d71aa767ab52d3a7f0d0d87ac21e460f2be2d1a 100644
+--- a/services/pull/review_isolated_test.go
++++ b/services/pull/review_isolated_test.go
+@@ -6,6 +6,7 @@ package pull_test
+ import (
+ 	"context"
+ 	"errors"
++	"fmt"
+ 	"strings"
+ 	"sync/atomic"
+ 	"testing"
+@@ -333,3 +334,96 @@ func TestSubmitIsolatedReviewServiceLiteralPath(t *testing.T) {
+ 	assert.Contains(t, comments[0].Patch, "literal new")
+ 	assert.NotContains(t, comments[0].Patch, "decoy")
+ }
++
++func TestSubmitIsolatedReviewServiceLateState(t *testing.T) {
++	for _, state := range []string{"closed", "merged", "archive", "retarget", "source selection", "actor inactive", "actor prohibited", "admin revoked", "read revoked", "locked", "official revoked"} {
++		t.Run(state, func(t *testing.T) {
++			pr, doer, gitRepo, opts := isolatedReviewFixture(t)
++			ctx := t.Context()
++			// Trigger writes are invisible to the fixture reset hook.
++			for _, table := range []string{"pull_request", "repository", "user", "access", "team_user"} {
++				_, err := db.GetEngine(ctx).Exec("UPDATE `" + table + "` SET id = id WHERE id = 0")
++				require.NoError(t, err)
++			}
++			if state == "retarget" || state == "source selection" {
++				ref, sha := "refs/heads/same-sha-other-target", opts.BaseCommitID
++				if state == "source selection" {
++					ref, sha = "refs/heads/same-sha-other-source", opts.CommitID
++				}
++				require.NoError(t, git.UpdateRef(ctx, gitRepo, ref, sha))
++				t.Cleanup(func() { assert.NoError(t, git.RemoveRef(context.Background(), gitRepo, ref)) })
++			}
++			if state == "read revoked" || state == "official revoked" {
++				doer = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++			}
++			if state == "locked" {
++				doer = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 5})
++				_, err := db.GetEngine(ctx).Exec("INSERT INTO access (user_id, repo_id, mode) VALUES (5, 3, 1)")
++				require.NoError(t, err)
++			}
++			require.NoError(t, pr.Issue.LoadAttributes(ctx))
++			prior, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypeApprove, Reviewer: doer, Issue: pr.Issue, Official: true, CommitID: opts.CommitID})
++			require.NoError(t, err)
++			pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypePending, Reviewer: doer, Issue: pr.Issue, Content: "hidden late-state draft", CommitID: opts.CommitID})
++			require.NoError(t, err)
++			hidden, err := issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: pr.Issue, Repo: pr.BaseRepo, ReviewID: pending.ID, Content: "hidden late-state line", TreePath: "isolated.txt", LineNum: 2})
++			require.NoError(t, err)
++			prior, err = issues_model.GetReviewByID(ctx, prior.ID)
++			require.NoError(t, err)
++			pending, err = issues_model.GetReviewByID(ctx, pending.ID)
++			require.NoError(t, err)
++			hidden, err = issues_model.GetCommentByID(ctx, hidden.ID)
++			require.NoError(t, err)
++			update := map[string]string{
++				"closed":           fmt.Sprintf("UPDATE issue SET is_closed = 1 WHERE id = %d", pr.IssueID),
++				"merged":           fmt.Sprintf("UPDATE pull_request SET has_merged = 1 WHERE id = %d", pr.ID),
++				"archive":          fmt.Sprintf("UPDATE repository SET is_archived = 1 WHERE id = %d", pr.BaseRepoID),
++				"retarget":         fmt.Sprintf("UPDATE pull_request SET base_branch = 'same-sha-other-target' WHERE id = %d", pr.ID),
++				"source selection": fmt.Sprintf("UPDATE pull_request SET head_branch = 'same-sha-other-source' WHERE id = %d", pr.ID),
++				"actor inactive":   "UPDATE `user` SET is_active = 0 WHERE id = 1",
++				"actor prohibited": "UPDATE `user` SET prohibit_login = 1 WHERE id = 1",
++				"admin revoked":    "UPDATE `user` SET is_admin = 0 WHERE id = 1",
++				"read revoked":     "DELETE FROM access WHERE user_id = 4 AND repo_id = 3; DELETE FROM team_user WHERE uid = 4",
++				"locked":           fmt.Sprintf("UPDATE issue SET is_locked = 1 WHERE id = %d", pr.IssueID),
++				"official revoked": "UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3; DELETE FROM team_user WHERE uid = 4",
++			}[state]
++			_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER r01_review_late_state AFTER INSERT ON comment WHEN NEW.content = 'Explicit new side' BEGIN " + update + "; END")
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS r01_review_late_state")
++				assert.NoError(t, err)
++			})
++			beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			spy := &isolatedReviewNotifier{}
++			notify_service.RegisterNotifier(spy)
++			hook := &isolatedReviewSQLHook{}
++			db.GetXORMEngineForTesting().AddHook(hook)
++			hook.active.Store(true)
++			t.Cleanup(func() { hook.active.Store(false) })
++			opts.Event = api.ReviewStateApproved
++			_, _, err = pull_service.SubmitIsolatedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++			hook.active.Store(false)
++			require.True(t, hook.firstWritten)
++			require.Error(t, err)
++			afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			afterComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			assert.Equal(t, beforeReviews, afterReviews)
++			assert.Equal(t, beforeComments, afterComments)
++			for _, old := range []*issues_model.Review{prior, pending} {
++				stored, err := issues_model.GetReviewByID(ctx, old.ID)
++				require.NoError(t, err)
++				assert.Equal(t, old, stored)
++			}
++			storedHidden, err := issues_model.GetCommentByID(ctx, hidden.ID)
++			require.NoError(t, err)
++			assert.Equal(t, hidden, storedHidden)
++			assert.Zero(t, spy.reviews)
++			assert.Zero(t, spy.lines)
++		})
++	}
++}
+diff --git a/tests/integration/api_pull_review_state_test.go b/tests/integration/api_pull_review_state_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..17fedb54ba9e064cf4d69927700f81ac57253154
+--- /dev/null
++++ b/tests/integration/api_pull_review_state_test.go
+@@ -0,0 +1,109 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"fmt"
++	"net/http"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIIsolatedPullReviewLateState(t *testing.T) {
++	for _, c := range []struct {
++		name   string
++		status int
++	}{
++		{"closed", http.StatusUnprocessableEntity},
++		{"archive", http.StatusForbidden},
++		{"retarget", http.StatusConflict},
++		{"official revoked", http.StatusForbidden},
++	} {
++		t.Run(c.name, func(t *testing.T) {
++			defer tests.PrepareTestEnv(t)()
++			ctx := t.Context()
++			// Trigger writes are invisible to the fixture reset hook.
++			for _, table := range []string{"pull_request", "repository", "access", "team_user"} {
++				_, err := db.GetEngine(ctx).Exec("UPDATE `" + table + "` SET id = id WHERE id = 0")
++				require.NoError(t, err)
++			}
++			pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++			require.NoError(t, pr.LoadBaseRepo(ctx))
++			require.NoError(t, pr.LoadIssue(ctx))
++			require.NoError(t, pr.Issue.LoadAttributes(ctx))
++			require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++				{Ref: "refs/heads/" + pr.BaseBranch, Files: []git.FastImportFile{{Path: "review-state.txt", Content: "old\n"}}},
++				{Ref: "refs/heads/" + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "review-state.txt", Content: "new\n"}}},
++			}))
++			repo, err := git.OpenRepository(ctx, pr.BaseRepo)
++			require.NoError(t, err)
++			defer repo.Close()
++			head, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++			require.NoError(t, err)
++			base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++			require.NoError(t, err)
++			require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
++			require.NoError(t, git.UpdateRef(ctx, repo, "refs/heads/another-review-target", base))
++			doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++			pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypePending, Reviewer: doer, Issue: pr.Issue, Content: "private state draft", CommitID: head})
++			require.NoError(t, err)
++			hidden, err := issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: pr.Issue, Repo: pr.BaseRepo, ReviewID: pending.ID, Content: "private state line", TreePath: "review-state.txt", LineNum: 1})
++			require.NoError(t, err)
++			pending, err = issues_model.GetReviewByID(ctx, pending.ID)
++			require.NoError(t, err)
++			hidden, err = issues_model.GetCommentByID(ctx, hidden.ID)
++			require.NoError(t, err)
++			beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			update := map[string]string{
++				"closed":           fmt.Sprintf("UPDATE issue SET is_closed = 1 WHERE id = %d", pr.IssueID),
++				"archive":          fmt.Sprintf("UPDATE repository SET is_archived = 1 WHERE id = %d", pr.BaseRepoID),
++				"retarget":         fmt.Sprintf("UPDATE pull_request SET base_branch = 'another-review-target' WHERE id = %d", pr.ID),
++				"official revoked": "UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3; DELETE FROM team_user WHERE uid = 4",
++			}[c.name]
++			_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER r01_api_review_late_state AFTER INSERT ON comment WHEN NEW.content = 'explicit review-state line' BEGIN " + update + "; END")
++			require.NoError(t, err)
++			defer func() {
++				_, err := db.GetEngine(ctx).Exec("DROP TRIGGER IF EXISTS r01_api_review_late_state")
++				assert.NoError(t, err)
++			}()
++			token := getUserToken(t, "user4", auth_model.AccessTokenScopeWriteRepository)
++			endpoint := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/reviews/isolated", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
++			opts := api.SubmitIsolatedPullReviewOptions{Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Comments: []api.CreatePullReviewComment{{Path: "review-state.txt", Body: "explicit review-state line", NewLineNum: 1}}}
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, opts).AddTokenAuth(token), c.status)
++			afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			afterComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			assert.Equal(t, beforeReviews, afterReviews)
++			assert.Equal(t, beforeComments, afterComments)
++			pendingAfter, err := issues_model.GetReviewByID(ctx, pending.ID)
++			require.NoError(t, err)
++			hiddenAfter, err := issues_model.GetCommentByID(ctx, hidden.ID)
++			require.NoError(t, err)
++			assert.Equal(t, pending, pendingAfter)
++			assert.Equal(t, hidden, hiddenAfter)
++			_, err = db.GetEngine(ctx).Exec("DROP TRIGGER r01_api_review_late_state")
++			require.NoError(t, err)
++			resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, opts).AddTokenAuth(token), http.StatusCreated)
++			review := DecodeJSON(t, resp, &api.PullReview{})
++			assert.NotEqual(t, pending.ID, review.ID)
++			assert.Equal(t, head, review.CommitID)
++			assert.True(t, review.CommitBound)
++		})
++	}
++}
