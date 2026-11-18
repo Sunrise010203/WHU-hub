@@ -38,3 +38,5 @@
 - 原生模型`f77372b`与外层`2dbc87a`保留；对应源码、独立工具链、原生迁移/模型与首批5包已验证，29原始制品不改。
 - 原生`5fe9f2e`补服务及`GET/POST …/reviews/isolated`，准确契约见[0002补丁说明](../../ops/gitea-extensions/review-isolation/README.md)：必填完整`commit_id/base_commit_id`、明确事件与单行集合、严格JSON、固定两侧patch/blame、隐藏PENDING完全不碰、失败整单回滚及提交后通知。9包323测试事件、6组原生API/旧链19事件、fmt/Swagger/Linux lint/独立编译通过，33新制品见[R01唯一摘要](../evidence/2026-11-17-r01.md)。这是步骤2与步骤3的原生API部分，不是完整步骤3签收。
 - 接下来先把合并实际clone选定的tracking SHA与新绑定审核的保护判断打通，明确原生force/auto既有政策边界；再补更多跨通道状态/权限/重定向并发及全新独立实例验收，然后接门户默认关闭入口与真实OAuth。当前首尾ref检查不是Git/DB原子事务，API无持久幂等、通知无outbox，不得放开旧NO_GO。原二进制/56门户源不变，不push/合main/部署/生产启用，45目标及98/main74不加数。
+- 后续原生`5858f68`为`RequiredApprovals`补实际tracking SHA的两阶段检查、明确force与auto策略，并清理拒绝合并的意图；同树新head/滞后PR ref及空PR意图错误均先RED后修复。不是完整合并保护或R01.2签收：下一步仍须补CODEOWNERS独立消费的固定输入/绑定筛选，继续跨通道PR状态/权限/重定向验证，再在全新独立候选实例证明真正保护合并，最后接门户OAuth。见[0003边界](../../ops/gitea-extensions/review-isolation/README.md)。
+- `5858f68`冻结已通过13包编译/12包测试（258顶层、488通过事件，无测试跳过）、7组原生API/旧链20事件、fmt/Swagger/Linux lint及独立编译/版本检查；27新制品、旧29/33制品和56门户源不变。`services/automerge`无测试文件不计执行测试；原生测试仅虚构SQLite/PAT，正向到推送前哨兵，不是独立实例成功合并或门户OAuth。保持R01.2 IN_PROGRESS/旧NO_GO及所有目标计数不变。

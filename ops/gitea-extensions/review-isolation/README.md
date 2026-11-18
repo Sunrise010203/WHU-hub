@@ -54,3 +54,26 @@ make lint-go
 ```
 
 集成测试仅使用原生httptest、虚构SQLite及独立测试仓库，不是门户OAuth或独立运行候选服务。来源在写第一条行后推进的确定性交错、第二条行写库故障的整单回滚已有专门测试；不把这些测试扩大成所有Git/DB跨事务、权限撤销或PR重定向并发已经原子解决。最终合并真正clone选定的tracking SHA保护、更多跨通道并发及门户默认关闭集成仍待，旧写NO_GO保持。原二进制/现有DB/生产开关不变，不push、不合main、不部署。
+
+## 0003 实际抓取head的批准数量保护
+
+`0003-fetched-head-approval-protection.patch`须在0001/0002之后应用，对应独立原生commit `5858f683f3172752c85031ab78bc73585264f576`。
+
+- `RequiredApprovals`在实际合并临时仓库抓取来源后、以及记录合并意图后/推送前再次检查。`commit_bound`批准必须匹配该仓库`refs/heads/tracking`的完整SHA，不再以可能滞后的内部PR ref代替真实合并输入；同树新SHA不继承批准。此检查不用于反向同步分支的更新操作。
+- 原生未绑定审核仍保留既有计数与`IgnoreStaleApprovals`语义；本补丁不把旧审核改绑或迁成新审核，也不强制未保护/零批准门槛的分支必须审核。删除/撤销全部批准不会因为“已无绑定审核”而跳过门槛。
+- Web/API将用户明确的`force_merge`传至最终检查，只有原生`CanBypassBranchProtection`允许者可绕过。管理员正常合并不隐式绕过；`BlockAdminMergeOverride`和已有绕过白名单不变。自动合并显式禁用force，即使内部误传true亦不能绕过。
+- 推送前发现批准不足，API返回既有405类别、Web显示既有未就绪提示；尚未推送的合并意图清空。特别覆盖空PR：其候选SHA本已在目标分支，不能把“已在目标中”误当此次推送成功而保留错误意图。
+
+```powershell
+git apply --check <本目录的绝对路径>/0003-fetched-head-approval-protection.patch
+git apply <本目录的绝对路径>/0003-fetched-head-approval-protection.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./models/issues/ ./services/pull/ -run '^(TestMergeCommitBoundApproval.*|TestApprovalCountForSelectedCommitKeepsLegacyPolicy|TestCommitBoundApprovalRequiresExactHead)$'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^(TestAPIIsolatedPullReview|TestAPIIsolatedPullReviewMergeGuard|TestAPIPullReview|TestAPIPullReviewRequest|TestAPIPullReviewCommentResolveEndpoints|TestAPIPullReviewStayDismissed|TestAPIBranchProtection)$'
+make fmt
+make generate-swagger
+make lint-go
+```
+
+这只是**批准数量门槛**的最终输入绑定，不是所有合并保护已完成。独立CODEOWNERS消费仍沿旧可变ref/审核筛选，须另外绑定后验收；状态检查、PR状态/重定向/权限并发、Git/DB原子性亦不能据此宣称解决。正向测试只证明全新独立批准可越过本检查并到达推送前哨兵，不代表已成功运行Git hook/真实合并；独立候选实例及门户OAuth仍待，旧审核写NO_GO不变。完整验证与失败历史见[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。
+
+该冻结13包编译/12包执行测试通过（258顶层/488通过事件，另1包无测试文件）、7组原生API旧链20通过事件，fmt/Swagger/Linux lint/独立编译通过；[27制品索引](../../../docs/evidence/r01-native-review-merge-20261118-artifacts.csv)保留失败及重放证明，不提交原始日志或数据库。原二进制、56门户源及旧29/33制品不变，不push/合main/部署。

@@ -1,5 +1,7 @@
 # R01 Fork/PR 核心贡献闭环实施清单（2026-11-17）
 
+> 后续原生`5858f68`：批准数量门槛已接实际tracking SHA及显式force/auto边界，并处理拒绝意图清理；独立CODEOWNERS消费仍需固定输入/绑定筛选，跨通道并发、独立实例真正保护合并及门户OAuth仍待，不结R01.2。详见[R01摘要](../evidence/2026-11-17-r01.md)，旧NO_GO、45目标及98/main74不变，无push/合并/部署。
+
 > 后续原生进展（2026-11-18）：`5fe9f2e`隔离服务/API及明确行载荷、事务后通知已通过9包323测试事件/6组原生API旧链19事件及fmt/Swagger/Linux lint/独立编译，33新制品；最终tracking head、更多跨通道并发及门户OAuth仍待，不结R01.2、不解除旧NO_GO，不push/合main/部署。见[原生执行检查点](2026-11-18-r01-native-review-extension.md)；45目标及98/main74不变，下方历史保留。
 
 > 最新原生扩展进展（2026-11-18，非产品验收）：用户已授权对应源码及独立本地开发；6366blob/1397tree核对通过，原生`f77372b`模型候选/5包/新增5测试、fmt/Linux lint、独立候选编译通过。原二进制及56门户源未变，29制品索引。下一步按[原生清单](2026-11-18-r01-native-review-extension.md)补服务/API、完整载荷/通知隔离与真实合并选定head，不把模型计数测试当完整审核或Git/DB原子保证。旧写NO_GO与45目标5 VERIFIED/3 IN_PROGRESS/37 TODO、历史98/main74不变；无push/合main/部署/生产启用。下方为此前局部冻结和批准前记录。

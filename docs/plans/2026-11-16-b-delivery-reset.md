@@ -1,5 +1,7 @@
 # B 全量交付重排计划（2026-11-16）
 
+> 后续原生`5858f68`：批准数量门槛绑定实际抓取tracking SHA，补显式force/auto边界及拒绝意图清理；不是所有合并保护，CODEOWNERS固定消费/跨通道并发/独立实例真实保护合并及门户OAuth仍待。见[R01摘要](../evidence/2026-11-17-r01.md)与[原生清单](2026-11-18-r01-native-review-extension.md)。旧NO_GO、45目标及98/main74不变，不push/合main/部署。
+
 > 2026-11-18后续：原生`5fe9f2e`隔离提交服务/API候选已通过9包323测试事件及6组原生API/旧链19事件，fmt/Swagger/Linux lint/独立编译通过；33新制品。仍待最终合并tracking head保护、更多跨通道并发与门户OAuth，非R01.2完成，旧NO_GO及45目标/98/main74不变。见[原生清单](2026-11-18-r01-native-review-extension.md)与[R01摘要](../evidence/2026-11-17-r01.md)，下方旧模型检查点保留。
 
 > 2026-11-18原生扩展进展：用户已授权对应源码及独立本地开发。精确源码6366blob/1397tree核对通过，原生`f77372b`隔离模型候选及5包/新增5测试、fmt/Linux lint和独立候选编译通过，29制品索引；没有新产品API/原生服务/OAuth/真实合并消费验收，不解除旧审核写NO_GO。原二进制及56门户源未变；后续按[原生实施清单](2026-11-18-r01-native-review-extension.md)补服务/API和完整载荷/通知/最终head，不转R02。45目标5 VERIFIED/3 IN_PROGRESS/37 TODO、历史98/main74不加数，不push/合并/部署/生产启用；详见[R01唯一摘要](../evidence/2026-11-17-r01.md)。下方保留批准前历史时点。
