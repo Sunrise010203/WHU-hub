@@ -2,6 +2,8 @@
 
 这是2026-11-18获准的原生源码扩展，**不是现有实例补丁或生产发布**。完整实施要求见[清单](../../../docs/plans/2026-11-18-r01-native-review-extension.md)。学校SSO不在范围。
 
+最新候选为0010的 **`isolated-review-v2`**；0002中的v1载荷仅为历史检查点，不再被最新候选接受。消费者必须明确检查v2，不得剥掉选择信息降级或fallback到旧集合提交入口。
+
 ## 固定来源
 
 - 上游：[go-gitea/gitea@829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1](https://github.com/go-gitea/gitea/commit/829b49c1ae96015e345f9d2a0eb1ea7acd5f31e1)，tree `1c8a1d3de82497469cfc20cc91bff947ae10cc8b`。
@@ -199,3 +201,23 @@ go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestAPII
 失败、冻结候选、回归和0001–0009顺序重放见[本批索引](../../../docs/evidence/r01-native-review-state-20261118-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。只复核事务当时可见状态，不保证所有数据库隔离级别下观察到外部并发，也未消除最后读取到commit的窗口；不宣称Git/DB原子性、ABA或持久幂等。**操作开始前**同SHA的retarget仍须新的显式选择绑定契约；standalone/真实重启、门户默认关闭接入/OAuth及其余R01目标继续保留，不push/合main/部署/启用。
 
 冻结13包编译/12包执行（287顶层/615事件）、clean候选21组集成67事件及另进程手工检测1组1事件，fmt/Linux lint 0 issues、独立构建及顺序重放通过，32制品逐字节验证。旧29/33/27/28/21/28/37/36制品、原exe/56门户源不变；hook别名已删、3003无监听，Windows占用清理警告保留，不把未构建的原生前端manifest当UI验收。
+
+## 0010 显式原生选择绑定契约 v2
+
+`0010-isolated-review-selection-contract.patch`接在0001–0009之后，对应独立原生commit `8d48362f15f29ffc351961a1efa377e220ecc536`。本批修改请求契约及两份生成的Swagger/OpenAPI，**不改DB schema**、审核资格/合并政策或依赖。
+
+- 同一GET端点现在只报告`isolated-review-v2`。POST除原有完整双SHA、明确事件/正文/行之外，必须有`selection`对象：正整数`pull_request_id/base_repo_id/head_repo_id`及非空`base_branch/head_branch`。PR ID取原生`GET …/pulls/{index}`返回的`id`，不是Issue ID或pull number；双仓ID和分支同样取已明确选择的原生PR元数据，不从接收时的新状态悄悄补造。
+- 缺少/null/不完整选择返回400。通过现有状态/授权检查后，五字段须与当前PR完全匹配，分支名大小写敏感、不裁剪或规范化；不匹配409，即使两个SHA没有变化也拒绝。事务末尾仍复核原生PR选择、状态/权限/official资格及Git refs，不放宽0009。未知嵌套选择字段也严格400，不接受发布PENDING等旁路参数。
+- 没有v1兼容分支或自动重试。测试中拒绝旧选择后，先重新GET并明确建立新选择，再做**新的**POST以证明正向仍可用，不能把这段测试流程复制成产品自动重发。请求未知结果、持久幂等、Git/DB原子性和同字段ABA仍未由v2解决。
+- 新用例覆盖错误原生ID/把Issue ID当PR ID、双仓/分支/大小写、不完整选择，以及操作开始前同SHA的来源/目标切换；API选择值从真实GET生成，不拿本地常量冒充返回契约。元数据切换仍用虚构夹具模型更新，**不是并行公共retarget API验收**。旧隐藏PENDING/行在拒绝与新的明确提交后均逐字段不变；旧API非法载荷夹具补齐有效selection，避免必填校验掩盖原有严格JSON断言。
+
+```powershell
+git apply --check <本目录的绝对路径>/0010-isolated-review-selection-contract.patch
+git apply <本目录的绝对路径>/0010-isolated-review-selection-contract.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./services/pull/ -run '^TestSubmitIsolatedReviewService'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestAPIIsolatedPullReviewSelection$'
+make generate-swagger
+```
+
+精确失败、生成契约、最终候选、回归和0001–0010顺序重放见[本批索引](../../../docs/evidence/r01-native-review-selection-20261118-artifacts.csv)及[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。v2只绑定此次提交消费的选择，不永久锁定PR目标，不声称所有原生通道的并发原子性；仍须全新standalone/真实重启、门户默认关闭入口/真实OAuth及其余R01交付。原有生产审核NO_GO及业务计数不变，不push/合main/替换实例/部署/启用。
+0010最终冻结：13包编译/12包执行（290顶层/633事件）、clean综合22组72事件及另进程手工检测1组1事件，fmt/生成Swagger及check/Linux lint 0 issues、独立构建和顺序重放通过，37制品逐SHA/bytes验证。旧九份索引、原exe/56门户源不变，hook别名已删、3003无监听；Windows清理警告5/2/2条保留。尚未启动standalone或验真实重启/OAuth，不能据此结项R01.2或开放旧NO_GO。

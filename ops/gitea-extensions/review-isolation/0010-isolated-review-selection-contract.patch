@@ -1,0 +1,572 @@
+diff --git a/modules/structs/pull_review.go b/modules/structs/pull_review.go
+index 3fe17ee2954bb8d7468a7f75de2f8214bd5b064e..6ba5ab10573216ae3444e88bb2c1ba4735a363fa 100644
+--- a/modules/structs/pull_review.go
++++ b/modules/structs/pull_review.go
+@@ -86,6 +86,8 @@ type CreatePullReviewOptions struct {
+ 
+ // SubmitIsolatedPullReviewOptions submit only the supplied payload, never a pending review.
+ type SubmitIsolatedPullReviewOptions struct {
++	// required: true
++	Selection *IsolatedPullReviewSelection `json:"selection" binding:"Required"`
+ 	// required: true
+ 	// enum: ["COMMENT","APPROVED","REQUEST_CHANGES"]
+ 	Event ReviewStateType `json:"event" binding:"Required"`
+@@ -99,6 +101,21 @@ type SubmitIsolatedPullReviewOptions struct {
+ 	Comments     []CreatePullReviewComment `json:"comments"`
+ }
+ 
++// IsolatedPullReviewSelection identifies the pull request and branches explicitly selected by the caller.
++type IsolatedPullReviewSelection struct {
++	// Native pull request ID returned by GET pulls/{index}, not the issue ID or pull request number.
++	// required: true
++	PullRequestID int64 `json:"pull_request_id"`
++	// required: true
++	BaseRepoID int64 `json:"base_repo_id"`
++	// required: true
++	HeadRepoID int64 `json:"head_repo_id"`
++	// required: true
++	BaseBranch string `json:"base_branch"`
++	// required: true
++	HeadBranch string `json:"head_branch"`
++}
++
+ type IsolatedPullReviewCapabilities struct {
+ 	Capability string `json:"capability"`
+ }
+diff --git a/routers/api/v1/repo/pull_review_isolated.go b/routers/api/v1/repo/pull_review_isolated.go
+index 4e10ef5ff798ce169876178f7c304a2df064837f..089629fbc5ca298271f00b18fd4cd25456478812 100644
+--- a/routers/api/v1/repo/pull_review_isolated.go
++++ b/routers/api/v1/repo/pull_review_isolated.go
+@@ -18,7 +18,7 @@ import (
+ func GetIsolatedPullReviewCapabilities(ctx *context.APIContext) {
+ 	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/reviews/isolated repository repoGetIsolatedPullReviewCapabilities
+ 	// ---
+-	// summary: Identify the isolated-review-v1 single-submission contract
++	// summary: Identify the isolated-review-v2 single-submission contract
+ 	// produces:
+ 	// - application/json
+ 	// parameters:
+@@ -44,14 +44,14 @@ func GetIsolatedPullReviewCapabilities(ctx *context.APIContext) {
+ 		ctx.APIErrorAuto(err)
+ 		return
+ 	}
+-	ctx.JSON(http.StatusOK, api.IsolatedPullReviewCapabilities{Capability: "isolated-review-v1"})
++	ctx.JSON(http.StatusOK, api.IsolatedPullReviewCapabilities{Capability: "isolated-review-v2"})
+ }
+ 
+ func SubmitIsolatedPullReview(ctx *context.APIContext) {
+ 	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/reviews/isolated repository repoSubmitIsolatedPullReview
+ 	// ---
+ 	// summary: Submit a new commit-bound review without reading or publishing pending reviews
+-	// description: Requires full source and target commit IDs. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.
++	// description: Requires the explicitly selected native pull request ID, source and target repository IDs and branch names, plus full source and target commit IDs. The native pull request ID is the id returned by GET pulls/{index}, not the issue ID or pull number. Selection mismatches return 409 even when commit IDs are unchanged. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.
+ 	// consumes:
+ 	// - application/json
+ 	// produces:
+@@ -97,7 +97,7 @@ func SubmitIsolatedPullReview(ctx *context.APIContext) {
+ 	review, _, err := pull_service.SubmitIsolatedReview(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), opts)
+ 	if err != nil {
+ 		switch {
+-		case errors.Is(err, pull_service.ErrIsolatedReviewHeadChanged):
++		case errors.Is(err, pull_service.ErrIsolatedReviewHeadChanged), errors.Is(err, pull_service.ErrIsolatedReviewSelectionChanged):
+ 			ctx.APIError(http.StatusConflict, err.Error())
+ 		case errors.Is(err, pull_service.ErrSubmitReviewOnClosedPR), issues_model.IsContentEmptyErr(err):
+ 			ctx.APIError(http.StatusUnprocessableEntity, err.Error())
+diff --git a/services/pull/review_isolated.go b/services/pull/review_isolated.go
+index 7062127c995a9b7ebecf17648cfd9ed20dce36f2..38b7ce40976032239fb5c6e26de4486cb28e1260 100644
+--- a/services/pull/review_isolated.go
++++ b/services/pull/review_isolated.go
+@@ -26,6 +26,8 @@ import (
+ 
+ var ErrIsolatedReviewHeadChanged = errors.New("isolated review source, target or internal head changed")
+ 
++var ErrIsolatedReviewSelectionChanged = errors.New("isolated review pull request selection changed")
++
+ // SubmitIsolatedReview owns its transaction so no notification precedes its commit.
+ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, index int64, opts api.SubmitIsolatedPullReviewOptions) (*issues_model.Review, *issues_model.Comment, error) {
+ 	if db.InTransaction(ctx) {
+@@ -34,6 +36,11 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 	if doer == nil {
+ 		return nil, nil, util.ErrPermissionDenied
+ 	}
++	selection := opts.Selection
++	if selection == nil || selection.PullRequestID <= 0 || selection.BaseRepoID <= 0 || selection.HeadRepoID <= 0 ||
++		selection.BaseBranch == "" || selection.HeadBranch == "" {
++		return nil, nil, util.NewInvalidArgumentErrorf("isolated review requires an explicit pull request selection")
++	}
+ 	var reviewType issues_model.ReviewType
+ 	switch opts.Event {
+ 	case api.ReviewStateComment:
+@@ -67,6 +74,10 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 		if err != nil {
+ 			return err
+ 		}
++		if selection.PullRequestID != pr.ID || selection.BaseRepoID != pr.BaseRepoID || selection.HeadRepoID != pr.HeadRepoID ||
++			selection.BaseBranch != pr.BaseBranch || selection.HeadBranch != pr.HeadBranch {
++			return ErrIsolatedReviewSelectionChanged
++		}
+ 		if err := pr.Issue.LoadPoster(ctx); err != nil {
+ 			return err
+ 		}
+@@ -133,7 +144,7 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 		if current.ID != pr.ID || current.IssueID != pr.IssueID || current.Index != pr.Index || current.Flow != pr.Flow ||
+ 			current.BaseRepoID != pr.BaseRepoID || current.HeadRepoID != pr.HeadRepoID ||
+ 			current.BaseBranch != pr.BaseBranch || current.HeadBranch != pr.HeadBranch {
+-			return ErrIsolatedReviewHeadChanged
++			return ErrIsolatedReviewSelectionChanged
+ 		}
+ 		if reviewType != issues_model.ReviewTypeComment {
+ 			official, err := issues_model.IsOfficialReviewer(ctx, current.Issue, currentDoer)
+diff --git a/services/pull/review_isolated_test.go b/services/pull/review_isolated_test.go
+index 9d71aa767ab52d3a7f0d0d87ac21e460f2be2d1a..7a3d60efe379fbf84088a38e08ad5e984e088322 100644
+--- a/services/pull/review_isolated_test.go
++++ b/services/pull/review_isolated_test.go
+@@ -68,7 +68,8 @@ func isolatedReviewFixture(t *testing.T) (*issues_model.PullRequest, *user_model
+ 	require.NoError(t, git.UpdateRef(ctx, gitRepo, pr.GetGitHeadRefName(), head))
+ 	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
+ 	return pr, doer, gitRepo, api.SubmitIsolatedPullReviewOptions{
+-		Event: api.ReviewStateComment, CommitID: head, BaseCommitID: base,
++		Selection: &api.IsolatedPullReviewSelection{PullRequestID: pr.ID, BaseRepoID: pr.BaseRepoID, HeadRepoID: pr.HeadRepoID, BaseBranch: pr.BaseBranch, HeadBranch: pr.HeadBranch},
++		Event:     api.ReviewStateComment, CommitID: head, BaseCommitID: base,
+ 		Comments: []api.CreatePullReviewComment{
+ 			{Path: "isolated.txt", Body: "Explicit new side", NewLineNum: 1},
+ 			{Path: "isolated.txt", Body: "Explicit old side", OldLineNum: 1},
+@@ -76,6 +77,76 @@ func isolatedReviewFixture(t *testing.T) (*issues_model.PullRequest, *user_model
+ 	}
+ }
+ 
++func TestSubmitIsolatedReviewServiceSelection(t *testing.T) {
++	for _, c := range []struct {
++		name   string
++		mutate func(*api.IsolatedPullReviewSelection)
++	}{
++		{"native ID", func(s *api.IsolatedPullReviewSelection) { s.PullRequestID++ }},
++		{"issue ID is not pull ID", func(s *api.IsolatedPullReviewSelection) { s.PullRequestID = 12 }},
++		{"target repository", func(s *api.IsolatedPullReviewSelection) { s.BaseRepoID++ }},
++		{"source repository", func(s *api.IsolatedPullReviewSelection) { s.HeadRepoID++ }},
++		{"target branch", func(s *api.IsolatedPullReviewSelection) { s.BaseBranch += "-other" }},
++		{"source branch", func(s *api.IsolatedPullReviewSelection) { s.HeadBranch += "-other" }},
++		{"branch case", func(s *api.IsolatedPullReviewSelection) { s.BaseBranch = strings.ToUpper(s.BaseBranch) }},
++	} {
++		t.Run(c.name, func(t *testing.T) {
++			pr, doer, _, opts := isolatedReviewFixture(t)
++			c.mutate(opts.Selection)
++			before, err := db.GetEngine(t.Context()).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			_, _, err = pull_service.SubmitIsolatedReview(t.Context(), doer, pr.BaseRepoID, pr.Index, opts)
++			require.ErrorIs(t, err, pull_service.ErrIsolatedReviewSelectionChanged)
++			after, err := db.GetEngine(t.Context()).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			assert.Equal(t, before, after)
++		})
++	}
++}
++
++func TestSubmitIsolatedReviewServiceRequiresSelection(t *testing.T) {
++	for _, c := range []struct {
++		name   string
++		mutate func(*api.SubmitIsolatedPullReviewOptions)
++	}{
++		{"missing object", func(o *api.SubmitIsolatedPullReviewOptions) { o.Selection = nil }},
++		{"missing pull ID", func(o *api.SubmitIsolatedPullReviewOptions) { o.Selection.PullRequestID = 0 }},
++		{"negative target ID", func(o *api.SubmitIsolatedPullReviewOptions) { o.Selection.BaseRepoID = -1 }},
++		{"missing source ID", func(o *api.SubmitIsolatedPullReviewOptions) { o.Selection.HeadRepoID = 0 }},
++		{"missing target branch", func(o *api.SubmitIsolatedPullReviewOptions) { o.Selection.BaseBranch = "" }},
++		{"missing source branch", func(o *api.SubmitIsolatedPullReviewOptions) { o.Selection.HeadBranch = "" }},
++	} {
++		t.Run(c.name, func(t *testing.T) {
++			pr, doer, _, opts := isolatedReviewFixture(t)
++			c.mutate(&opts)
++			_, _, err := pull_service.SubmitIsolatedReview(t.Context(), doer, pr.BaseRepoID, pr.Index, opts)
++			require.ErrorIs(t, err, util.ErrInvalidArgument)
++		})
++	}
++}
++
++func TestSubmitIsolatedReviewServiceRetargetBeforeStart(t *testing.T) {
++	for _, source := range []bool{false, true} {
++		t.Run(fmt.Sprintf("source=%t", source), func(t *testing.T) {
++			pr, doer, repo, opts := isolatedReviewFixture(t)
++			branch, sha, column := "r01-selection-target", opts.BaseCommitID, "base_branch"
++			if source {
++				branch, sha, column = "r01-selection-source", opts.CommitID, "head_branch"
++			}
++			require.NoError(t, git.UpdateRef(t.Context(), repo, git.BranchPrefix+branch, sha))
++			t.Cleanup(func() { assert.NoError(t, git.RemoveRef(context.Background(), repo, git.BranchPrefix+branch)) })
++			if source {
++				pr.HeadBranch = branch
++			} else {
++				pr.BaseBranch = branch
++			}
++			require.NoError(t, pr.UpdateCols(t.Context(), column))
++			_, _, err := pull_service.SubmitIsolatedReview(t.Context(), doer, pr.BaseRepoID, pr.Index, opts)
++			require.ErrorIs(t, err, pull_service.ErrIsolatedReviewSelectionChanged)
++		})
++	}
++}
++
+ type isolatedReviewNotifier struct {
+ 	notify_service.NullNotifier
+ 	reviews, lines int
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index f4e6d617034124396a971645df5a83e318ba23fd..1b9690dcd826c1d0f138c28247269b9dcc86e142 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -7172,6 +7172,44 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "IsolatedPullReviewSelection": {
++        "properties": {
++          "base_branch": {
++            "type": "string",
++            "x-go-name": "BaseBranch"
++          },
++          "base_repo_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "BaseRepoID"
++          },
++          "head_branch": {
++            "type": "string",
++            "x-go-name": "HeadBranch"
++          },
++          "head_repo_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "HeadRepoID"
++          },
++          "pull_request_id": {
++            "description": "Native pull request ID returned by GET pulls/{index}, not the issue ID or pull request number.",
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "PullRequestID"
++          }
++        },
++        "required": [
++          "pull_request_id",
++          "base_repo_id",
++          "head_repo_id",
++          "base_branch",
++          "head_branch"
++        ],
++        "title": "IsolatedPullReviewSelection identifies the pull request and branches explicitly selected by the caller.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "Issue": {
+         "description": "Issue represents an issue in a repository",
+         "properties": {
+@@ -10071,9 +10109,13 @@
+             ],
+             "type": "string",
+             "x-go-name": "Event"
++          },
++          "selection": {
++            "$ref": "#/components/schemas/IsolatedPullReviewSelection"
+           }
+         },
+         "required": [
++          "selection",
+           "event",
+           "commit_id",
+           "base_commit_id"
+@@ -30072,13 +30114,13 @@
+             "$ref": "#/components/responses/notFound"
+           }
+         },
+-        "summary": "Identify the isolated-review-v1 single-submission contract",
++        "summary": "Identify the isolated-review-v2 single-submission contract",
+         "tags": [
+           "repository"
+         ]
+       },
+       "post": {
+-        "description": "Requires full source and target commit IDs. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.",
++        "description": "Requires the explicitly selected native pull request ID, source and target repository IDs and branch names, plus full source and target commit IDs. The native pull request ID is the id returned by GET pulls/{index}, not the issue ID or pull number. Selection mismatches return 409 even when commit IDs are unchanged. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.",
+         "operationId": "repoSubmitIsolatedPullReview",
+         "parameters": [
+           {
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 6af9043d78cc7df6aaa0f3559d3a210452dc8d86..cc62757fa7eedbaa56803e6fa52dc050f668a604 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -17542,7 +17542,7 @@
+         "tags": [
+           "repository"
+         ],
+-        "summary": "Identify the isolated-review-v1 single-submission contract",
++        "summary": "Identify the isolated-review-v2 single-submission contract",
+         "operationId": "repoGetIsolatedPullReviewCapabilities",
+         "parameters": [
+           {
+@@ -17575,7 +17575,7 @@
+         }
+       },
+       "post": {
+-        "description": "Requires full source and target commit IDs. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.",
++        "description": "Requires the explicitly selected native pull request ID, source and target repository IDs and branch names, plus full source and target commit IDs. The native pull request ID is the id returned by GET pulls/{index}, not the issue ID or pull number. Selection mismatches return 409 even when commit IDs are unchanged. Only COMMENT, APPROVED and REQUEST_CHANGES are accepted. At most 100 explicit single-line comments, each with exactly one positive old_position or new_position. Body and each comment are limited to 65536 bytes; line anchors must be text files up to 8 MiB. Unknown fields are rejected. This is not an idempotent operation; do not retry an uncertain response.",
+         "consumes": [
+           "application/json"
+         ],
+@@ -30371,6 +30371,44 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "IsolatedPullReviewSelection": {
++      "type": "object",
++      "title": "IsolatedPullReviewSelection identifies the pull request and branches explicitly selected by the caller.",
++      "required": [
++        "pull_request_id",
++        "base_repo_id",
++        "head_repo_id",
++        "base_branch",
++        "head_branch"
++      ],
++      "properties": {
++        "base_branch": {
++          "type": "string",
++          "x-go-name": "BaseBranch"
++        },
++        "base_repo_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "BaseRepoID"
++        },
++        "head_branch": {
++          "type": "string",
++          "x-go-name": "HeadBranch"
++        },
++        "head_repo_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "HeadRepoID"
++        },
++        "pull_request_id": {
++          "description": "Native pull request ID returned by GET pulls/{index}, not the issue ID or pull request number.",
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "PullRequestID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "Issue": {
+       "description": "Issue represents an issue in a repository",
+       "type": "object",
+@@ -33199,6 +33237,7 @@
+       "type": "object",
+       "title": "SubmitIsolatedPullReviewOptions submit only the supplied payload, never a pending review.",
+       "required": [
++        "selection",
+         "event",
+         "commit_id",
+         "base_commit_id"
+@@ -33233,6 +33272,9 @@
+             "REQUEST_CHANGES"
+           ],
+           "x-go-name": "Event"
++        },
++        "selection": {
++          "$ref": "#/definitions/IsolatedPullReviewSelection"
+         }
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+diff --git a/tests/integration/api_pull_review_isolated_test.go b/tests/integration/api_pull_review_isolated_test.go
+index 5f26594dd247ea481ea208fee79e1c6c6516ff54..3e131f20d634c591bb2160862c951a6d10f7c3a5 100644
+--- a/tests/integration/api_pull_review_isolated_test.go
++++ b/tests/integration/api_pull_review_isolated_test.go
+@@ -55,7 +55,7 @@ func TestAPIIsolatedPullReview(t *testing.T) {
+ 	session := loginUser(t, "user4")
+ 	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
+ 	url := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/reviews/isolated", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
+-	opts := api.SubmitIsolatedPullReviewOptions{Event: api.ReviewStateComment, CommitID: head, BaseCommitID: base, Comments: []api.CreatePullReviewComment{{Path: "isolated.txt", Body: "explicit line", NewLineNum: 1}}}
++	opts := api.SubmitIsolatedPullReviewOptions{Selection: isolatedReviewSelectionForPull(pr), Event: api.ReviewStateComment, CommitID: head, BaseCommitID: base, Comments: []api.CreatePullReviewComment{{Path: "isolated.txt", Body: "explicit line", NewLineNum: 1}}}
+ 	resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusCreated)
+ 	review := DecodeJSON(t, resp, &api.PullReview{})
+ 	assert.NotEqual(t, pending.ID, review.ID)
+@@ -71,7 +71,7 @@ func TestAPIIsolatedPullReview(t *testing.T) {
+ 	assert.Equal(t, hidden, storedLine)
+ 	resp = MakeRequest(t, NewRequest(t, http.MethodGet, url).AddTokenAuth(token), http.StatusOK)
+ 	capability := DecodeJSON(t, resp, map[string]string{})
+-	assert.Equal(t, "isolated-review-v1", capability["capability"])
++	assert.Equal(t, "isolated-review-v2", capability["capability"])
+ 	beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
+ 	require.NoError(t, err)
+ 	beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
+@@ -85,7 +85,7 @@ func TestAPIIsolatedPullReview(t *testing.T) {
+ 	readToken := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
+ 	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(readToken), http.StatusForbidden)
+ 	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts), http.StatusNotFound)
+-	unknownPayload := map[string]any{"event": "COMMENT", "body": "not a line range", "commit_id": head, "base_commit_id": base, "start_line": 1}
++	unknownPayload := map[string]any{"selection": isolatedReviewSelectionForPull(pr), "event": "COMMENT", "body": "not a line range", "commit_id": head, "base_commit_id": base, "start_line": 1}
+ 	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, unknownPayload).AddTokenAuth(token), http.StatusBadRequest)
+ 	delete(unknownPayload, "start_line")
+ 	unknownPayload["comments"] = []map[string]any{{"path": "isolated.txt", "body": "not a line range", "new_position": 1, "start_line": 1}}
+@@ -145,7 +145,7 @@ func TestAPIIsolatedPullReviewMergeGuard(t *testing.T) {
+ 	require.NoError(t, db.Insert(ctx, pb))
+ 	reviewURL := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/reviews/isolated", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
+ 	resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, reviewURL, api.SubmitIsolatedPullReviewOptions{
+-		Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Body: "only this head approved",
++		Selection: isolatedReviewSelectionForPull(pr), Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Body: "only this head approved",
+ 	}).AddTokenAuth(getUserToken(t, "user1", auth_model.AccessTokenScopeWriteRepository)), http.StatusCreated)
+ 	review := DecodeJSON(t, resp, &api.PullReview{})
+ 	require.True(t, review.Official)
+@@ -214,7 +214,7 @@ func TestAPIIsolatedPullReviewProtectedMerge(t *testing.T) {
+ 		reviewURL := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/reviews/isolated", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
+ 		reviewToken := getUserToken(t, "user1", auth_model.AccessTokenScopeWriteRepository)
+ 		submit := func(head string) *api.PullReview {
+-			resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, reviewURL, api.SubmitIsolatedPullReviewOptions{Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Body: "explicit approval"}).AddTokenAuth(reviewToken), http.StatusCreated)
++			resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, reviewURL, api.SubmitIsolatedPullReviewOptions{Selection: isolatedReviewSelectionForPull(pr), Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Body: "explicit approval"}).AddTokenAuth(reviewToken), http.StatusCreated)
+ 			return DecodeJSON(t, resp, &api.PullReview{})
+ 		}
+ 		old := submit(head)
+diff --git a/tests/integration/api_pull_review_selection_test.go b/tests/integration/api_pull_review_selection_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..d399d961206ca79716029c9d0e4fbffcc62d7a1b
+--- /dev/null
++++ b/tests/integration/api_pull_review_selection_test.go
+@@ -0,0 +1,130 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"fmt"
++	"net/http"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	git_model "gitea.dev/models/git"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func isolatedReviewSelectionForPull(pr *issues_model.PullRequest) *api.IsolatedPullReviewSelection {
++	return &api.IsolatedPullReviewSelection{PullRequestID: pr.ID, BaseRepoID: pr.BaseRepoID, HeadRepoID: pr.HeadRepoID, BaseBranch: pr.BaseBranch, HeadBranch: pr.HeadBranch}
++}
++
++func TestAPIIsolatedPullReviewSelection(t *testing.T) {
++	for _, state := range []string{"target moved", "source moved", "wrong pull ID", "missing selection"} {
++		t.Run(state, func(t *testing.T) {
++			defer tests.PrepareTestEnv(t)()
++			ctx := t.Context()
++			pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++			require.NoError(t, pr.LoadBaseRepo(ctx))
++			require.NoError(t, pr.LoadIssue(ctx))
++			require.NoError(t, pr.Issue.LoadAttributes(ctx))
++			require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++				{Ref: git.BranchPrefix + pr.BaseBranch, Files: []git.FastImportFile{{Path: "selection.txt", Content: "old\n"}}},
++				{Ref: git.BranchPrefix + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "selection.txt", Content: "new\n"}}},
++			}))
++			repo, err := git.OpenRepository(ctx, pr.BaseRepo)
++			require.NoError(t, err)
++			defer repo.Close()
++			head, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++			require.NoError(t, err)
++			base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++			require.NoError(t, err)
++			require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
++			pr.MergeBase = base
++			require.NoError(t, pr.UpdateCols(ctx, "merge_base"))
++			token := getUserToken(t, "user4", auth_model.AccessTokenScopeWriteRepository)
++			pullURL := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
++			endpoint := pullURL + "/reviews/isolated"
++			resp := MakeRequest(t, NewRequest(t, http.MethodGet, endpoint).AddTokenAuth(token), http.StatusOK)
++			assert.Equal(t, "isolated-review-v2", DecodeJSON(t, resp, &api.IsolatedPullReviewCapabilities{}).Capability)
++			readSelection := func() *api.IsolatedPullReviewSelection {
++				resp := MakeRequest(t, NewRequest(t, http.MethodGet, pullURL).AddTokenAuth(token), http.StatusOK)
++				current := DecodeJSON(t, resp, &api.PullRequest{})
++				require.Equal(t, pr.ID, current.ID)
++				require.NotEqual(t, pr.IssueID, current.ID)
++				require.Equal(t, base, current.Base.Sha)
++				require.Equal(t, head, current.Head.Sha)
++				return &api.IsolatedPullReviewSelection{PullRequestID: current.ID, BaseRepoID: current.Base.RepoID, HeadRepoID: current.Head.RepoID, BaseBranch: current.Base.Ref, HeadBranch: current.Head.Ref}
++			}
++			opts := api.SubmitIsolatedPullReviewOptions{Selection: readSelection(), Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Comments: []api.CreatePullReviewComment{{Path: "selection.txt", Body: "only selected context", NewLineNum: 1}}}
++			doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++			pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypePending, Reviewer: doer, Issue: pr.Issue, Content: "hidden selection draft", CommitID: head})
++			require.NoError(t, err)
++			hidden, err := issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: pr.Issue, Repo: pr.BaseRepo, ReviewID: pending.ID, Content: "hidden selection line", TreePath: "selection.txt", LineNum: 1})
++			require.NoError(t, err)
++			pending, err = issues_model.GetReviewByID(ctx, pending.ID)
++			require.NoError(t, err)
++			hidden, err = issues_model.GetCommentByID(ctx, hidden.ID)
++			require.NoError(t, err)
++			status := http.StatusConflict
++			switch state {
++			case "target moved", "source moved":
++				branch, sha, column := "r01-api-selection-target", base, "base_branch"
++				if state == "source moved" {
++					branch, sha, column = "r01-api-selection-source", head, "head_branch"
++					pr.HeadBranch = branch
++				} else {
++					pr.BaseBranch = branch
++				}
++				require.NoError(t, git.UpdateRef(ctx, repo, git.BranchPrefix+branch, sha))
++				require.NoError(t, db.Insert(ctx, &git_model.Branch{RepoID: pr.BaseRepoID, Name: branch, CommitID: sha}))
++				require.NoError(t, pr.UpdateCols(ctx, column))
++			case "wrong pull ID":
++				opts.Selection.PullRequestID++
++			case "missing selection":
++				opts.Selection = nil
++				status = http.StatusBadRequest
++			}
++			beforeReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			beforeComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, opts).AddTokenAuth(token), status)
++			if state == "missing selection" {
++				legacy := map[string]any{"event": opts.Event, "commit_id": head, "base_commit_id": base, "comments": opts.Comments}
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, legacy).AddTokenAuth(token), http.StatusBadRequest)
++				selection := map[string]any{"pull_request_id": pr.ID, "base_repo_id": pr.BaseRepoID, "head_repo_id": pr.HeadRepoID, "base_branch": pr.BaseBranch, "head_branch": pr.HeadBranch, "publish_pending": true}
++				legacy["selection"] = selection
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, legacy).AddTokenAuth(token), http.StatusBadRequest)
++				delete(selection, "publish_pending")
++				delete(selection, "head_branch")
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, legacy).AddTokenAuth(token), http.StatusBadRequest)
++			}
++			afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
++			require.NoError(t, err)
++			afterComments, err := db.GetEngine(ctx).Count(new(issues_model.Comment))
++			require.NoError(t, err)
++			assert.Equal(t, beforeReviews, afterReviews)
++			assert.Equal(t, beforeComments, afterComments)
++			opts.Selection = readSelection()
++			resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, opts).AddTokenAuth(token), http.StatusCreated)
++			review := DecodeJSON(t, resp, &api.PullReview{})
++			assert.NotEqual(t, pending.ID, review.ID)
++			assert.Equal(t, head, review.CommitID)
++			assert.True(t, review.CommitBound)
++			pendingAfter, err := issues_model.GetReviewByID(ctx, pending.ID)
++			require.NoError(t, err)
++			hiddenAfter, err := issues_model.GetCommentByID(ctx, hidden.ID)
++			require.NoError(t, err)
++			assert.Equal(t, pending, pendingAfter)
++			assert.Equal(t, hidden, hiddenAfter)
++		})
++	}
++}
+diff --git a/tests/integration/api_pull_review_state_test.go b/tests/integration/api_pull_review_state_test.go
+index 17fedb54ba9e064cf4d69927700f81ac57253154..b06943e38d261c90e84da4b3141684129d9a7dbe 100644
+--- a/tests/integration/api_pull_review_state_test.go
++++ b/tests/integration/api_pull_review_state_test.go
+@@ -83,7 +83,7 @@ func TestAPIIsolatedPullReviewLateState(t *testing.T) {
+ 			}()
+ 			token := getUserToken(t, "user4", auth_model.AccessTokenScopeWriteRepository)
+ 			endpoint := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/reviews/isolated", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
+-			opts := api.SubmitIsolatedPullReviewOptions{Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Comments: []api.CreatePullReviewComment{{Path: "review-state.txt", Body: "explicit review-state line", NewLineNum: 1}}}
++			opts := api.SubmitIsolatedPullReviewOptions{Selection: isolatedReviewSelectionForPull(pr), Event: api.ReviewStateApproved, CommitID: head, BaseCommitID: base, Comments: []api.CreatePullReviewComment{{Path: "review-state.txt", Body: "explicit review-state line", NewLineNum: 1}}}
+ 			MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint, opts).AddTokenAuth(token), c.status)
+ 			afterReviews, err := db.GetEngine(ctx).Count(new(issues_model.Review))
+ 			require.NoError(t, err)
