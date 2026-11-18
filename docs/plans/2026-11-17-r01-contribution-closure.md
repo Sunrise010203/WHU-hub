@@ -1,5 +1,7 @@
 # R01 Fork/PR 核心贡献闭环实施清单（2026-11-17）
 
+> 2026-11-18 最终门户验收：R01.2默认关闭v2入口已本地VERIFIED；125相关/3274服务、类型/构建、最终两个全新实例各8组真实原四scope OAuth及原二进制旧相邻链/完整30组通过，118制品冻结。45目标6 VERIFIED/2 IN_PROGRESS/37 TODO，历史限定子项99/main74；旧集合NO_GO与不push/合main/部署/启用保持。下一主项继续R01.3可信线程/多行/suggestion，不借此签收R01.4或R01.6。详见[R01唯一摘要](../evidence/2026-11-17-r01.md)与[接口实施记录](2026-11-18-isolated-review-portal.md)；下方旧检查点保留历史。
+
 > 后续原生`5858f68`：批准数量门槛已接实际tracking SHA及显式force/auto边界，并处理拒绝意图清理；独立CODEOWNERS消费仍需固定输入/绑定筛选，跨通道并发、独立实例真正保护合并及门户OAuth仍待，不结R01.2。详见[R01摘要](../evidence/2026-11-17-r01.md)，旧NO_GO、45目标及98/main74不变，无push/合并/部署。
 
 > 后续原生进展（2026-11-18）：`5fe9f2e`隔离服务/API及明确行载荷、事务后通知已通过9包323测试事件/6组原生API旧链19事件及fmt/Swagger/Linux lint/独立编译，33新制品；最终tracking head、更多跨通道并发及门户OAuth仍待，不结R01.2、不解除旧NO_GO，不push/合main/部署。见[原生执行检查点](2026-11-18-r01-native-review-extension.md)；45目标及98/main74不变，下方历史保留。

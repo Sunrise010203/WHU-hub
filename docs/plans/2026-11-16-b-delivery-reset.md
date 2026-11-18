@@ -1,5 +1,7 @@
 # B 全量交付重排计划（2026-11-16）
 
+> 2026-11-18 最终门户验收：R01.2默认关闭v2入口已本地VERIFIED；125相关/3274服务、类型/构建、最终两个全新实例各8组真实原四scope OAuth及原二进制旧相邻链/完整30组通过，118制品冻结。45目标6 VERIFIED/2 IN_PROGRESS/37 TODO，历史限定子项99/main74；旧集合NO_GO与不push/合main/部署/启用保持。下一主项继续R01.3可信线程/多行/suggestion，不借此签收R01.4或R01.6。详见[R01唯一摘要](../evidence/2026-11-17-r01.md)与[接口实施记录](2026-11-18-isolated-review-portal.md)；下方旧检查点保留历史。
+
 > 后续原生`5858f68`：批准数量门槛绑定实际抓取tracking SHA，补显式force/auto边界及拒绝意图清理；不是所有合并保护，CODEOWNERS固定消费/跨通道并发/独立实例真实保护合并及门户OAuth仍待。见[R01摘要](../evidence/2026-11-17-r01.md)与[原生清单](2026-11-18-r01-native-review-extension.md)。旧NO_GO、45目标及98/main74不变，不push/合main/部署。
 
 > 2026-11-18后续：原生`5fe9f2e`隔离提交服务/API候选已通过9包323测试事件及6组原生API/旧链19事件，fmt/Swagger/Linux lint/独立编译通过；33新制品。仍待最终合并tracking head保护、更多跨通道并发与门户OAuth，非R01.2完成，旧NO_GO及45目标/98/main74不变。见[原生清单](2026-11-18-r01-native-review-extension.md)与[R01摘要](../evidence/2026-11-17-r01.md)，下方旧模型检查点保留。
