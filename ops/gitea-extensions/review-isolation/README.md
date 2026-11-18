@@ -118,3 +118,26 @@ go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^(TestAPI
 仍须遵守0004的独立测试hook别名要求；不连接现有数据库，不禁用hook。此补丁不改变状态发布权限或新增可信发布者认证，**不是R06/R08可信CI门禁交付**，也不是Git/DB原子事务。请求变更/审核请求、受保护文件/落后分支等其余最终保护、状态/权限/重定向交错及DB清理失败恢复安全仍须继续验收；独立standalone实例、门户默认关闭入口与真实OAuth未由本补丁交付，旧NO_GO及B目标数保持。
 
 冻结13包编译/12包执行测试（268顶层/517通过事件，另1包无测试文件）、16组原生API/旧链43事件通过，包含普通/Fork/AGit自动合并及状态显示兼容；fmt、Linux lint 0 issues、独立编译/版本检查通过。最终hook候选metadata为`69d1d17`且`vcs.modified=false`，不是首个dirty构建；测试别名已删、3003无监听。21项制品、RED和重放证明见[索引](../../../docs/evidence/r01-native-merge-status-20261118-artifacts.csv)及[R01摘要](../../../docs/evidence/2026-11-17-r01.md)。受影响包有5条、最终集成有2条Windows占用清理警告；旧29/33/27/28制品、原exe及56门户源不变，不声称全部临时目录已删除，不push/合main/部署/启用。
+
+## 0006 合并意图清理失败后的恢复
+
+`0006-merge-intent-recovery-proof.patch`接在0001–0005之后，对应独立原生commit `d4486688954b43db103c77ae3f5d41d65858db4c`。它保留“记录意图后再检查保护”的顺序，不以挪动检查或关闭恢复来绕过故障。
+
+- 新增原生`merge_intent_base_commit_id`，与候选SHA、合并者和时间同事务记录；值来自本次合并临时库的完整`original_base`，不是可变的目标分支或PR的`MergeBase`。恢复必须证明候选现在位于目标分支，且原本不在该快照的祖先集合中。空/no-op候选即使清理写库失败，也不能据遗留意图跳过保护并关单。
+- 自动合并行与PR意图仍同事务；记录或清理事务失败不再泄漏未提交的内存字段。尚有意图时不走“手工推送已合并”的自动检测兜底；没有意图的正常手工推送检测保留。这会保守延后有未决意图时对其它手工合并的识别，不伪造成功。
+- 新本地候选迁移`v359`只加列，默认空，**不拿旧`MergeBase`猜测或回填证明**。旧已合并行不改；旧未完成意图若候选不在目标中，可重新正常尝试；若候选可达但缺少原始证明，则返回`ErrMergeRecoveryUncertain`，必须另行人工核对，不能自动关单或直接补造证明。升级源码前须重新审查迁移号，不能应用于现有数据库。
+- 已成功推送、但最终写库失败的普通双父/FF及自动合并可以从持久意图恢复，目标SHA不再改变。未实际更新ref的成功no-op若最后写库失败，也无法单凭意图自动恢复，需重新经过当前保护；这是有意的保守边界，不是Git/DB原子事务或推送者身份证明。
+
+```powershell
+git apply --check <本目录的绝对路径>/0006-merge-intent-recovery-proof.patch
+git apply <本目录的绝对路径>/0006-merge-intent-recovery-proof.patch
+go test -tags 'sqlite sqlite_unlock_notify' ./services/pull/ ./modelmigration/ ./modelmigration/v29/
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^(TestPullMergeRecoveryAfterActualPush|TestPullRejectedNoopMergeRecovery|TestAPIIsolatedPullReviewProtectedMerge)$'
+go test -tags 'sqlite sqlite_unlock_notify' ./tests/integration/ -run '^TestManualMergeAutodetect$'
+```
+
+集成验证仍要求0004所述独立测试hook别名。真实推送后故障及no-op拒绝使用原生测试HTTP/虚构数据库；后台场景执行真实启动恢复入口/检查队列，两个重试场景仅暂停检查入队以确定性隔离竞争者，**不禁用Git hook、保护或恢复函数**。这是同进程重新读库的故障恢复验证，不是独立服务进程重启、standalone实例或门户OAuth验收。Windows手工推送旧测试另起测试进程执行，保留此前同进程夹具清理失败。
+
+完整验证、候选commit、失败记录及顺序重放见[本批制品索引](../../../docs/evidence/r01-native-merge-recovery-20261118-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。仍继续其余最终保护、跨通道状态/权限/重定向、独立实例及门户默认关闭入口/真实OAuth；不把这一恢复修复计成完整R01.2或B结项，旧NO_GO及业务计数不变，不push/合main/部署/启用。
+
+冻结13包编译/12包执行测试（273顶层/528事件）、18组综合集成51事件及另进程手工检测1组1事件，fmt/Linux lint 0 issues和clean候选独立构建通过；28制品，旧29/33/27/28/21制品及原exe/56门户源不变。最终hook别名已删、3003无监听，Windows清理占用警告保留；不声称所有临时目录清理完成。
