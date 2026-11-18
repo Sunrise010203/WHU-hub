@@ -292,6 +292,9 @@
 /docs/evidence/discussions-notification-retention-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
 /docs/evidence/discussions-notification-retention-20261116/*.py whitespace=-blank-at-eof,cr-at-eol
 
+# Unified patches need their literal context prefixes and stable LF bytes.
+/ops/gitea-extensions/review-isolation/*.patch -text whitespace=-blank-at-eol,-space-before-tab
+
 /docs/evidence/release-asset-delete-20261116/** -text whitespace=cr-at-eol
 /docs/evidence/release-asset-delete-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/release-asset-delete-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
