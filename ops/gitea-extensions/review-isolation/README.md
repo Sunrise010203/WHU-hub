@@ -248,3 +248,16 @@ node scripts/verify-native-review-extension.mjs
 最终源码7包250顶层/547通过事件、0失败/跳过，新增12顶层/29事件，包括6轮双写者真实SQLite事务竞争、写入/解决故障整单回滚、迁移重放及旧草稿逐字段保全。fmt、Linux lint、独立clean源码编译/版本检查通过；旧12索引480制品、61门户源及两个既有二进制不变。[39项索引](../../../docs/evidence/r01-native-review-threads-20261118-artifacts.csv)保留全部中间失败和边界，[唯一摘要](../../../docs/evidence/2026-11-17-r01.md)为准。
 
 **没有新线程服务/API、能力声明、门户/UI或suggestion应用；新候选只做编译/版本检查，未启动独立实例。** 不能把本模型测试当真实OAuth、原生UI、跨进程/所有数据库并发或完整R01.3验收。0010的v2接口语义保留，旧集合写仍NO_GO。下一批按[实施计划](../../../docs/plans/2026-11-18-native-review-threads.md)补固定Git范围、权限、版本化读写/过期及明确新契约，再完成suggestion精确lease/未知恢复与门户闭环。45目标、99/main74及不push/合main/部署/启用边界不变。
+
+## 0012 原生版本化线程 API（2026-11-19）
+
+`0012-versioned-review-thread-api.patch`接在0011后，对应本地原生`f771d894e9d30dca572246c8061177b4dd204593`；不增加迁移或依赖。0001–0012独立index重放与源码tree一致。完整证据见[本批索引](../../../docs/evidence/r01-native-thread-api-20261119-artifacts.csv)和[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。
+
+- 新契约`review-threads-v1`：`GET …/pulls/{index}/review-threads/capabilities`；集合GET/POST分别分页列举、独立创建已提交审核与1–100个显式线程根；单线程GET/POST分别读取固定锚点/版本绑定评论页、执行一次明确REPLY/EDIT/DELETE/RESOLVE/UNRESOLVE。禁止未知/重复JSON字段、尾随JSON、错误分页和未使用的非空动作字段，不自动读取或发布PENDING。不是幂等操作，提交后丢失或失败的响应必须按未知结果处理，不能自动重发。
+- 服务从实际固定Git对象验证UTF-8文本blob、literal路径及old/new包含式起止范围；保存完整head/base/merge-base与blob，不使用blame结果移动锚点。当前来源分支、内部PR ref、目标分支或选择变化明确标记outdated，缺ref明确不可确认；不声称每次历史读取都重新证明旧blob可用。建议应用前仍须重验完整对象。
+- 每次读写重新查有效actor、当前双仓Code/目标Pull权限；retarget后仍要求原始来源当前可读。历史读取允许关闭/归档，写入拒绝关闭/归档/锁定/被拉黑等不允许状态；事务末尾复核选择、状态、来源可见性和当前编辑/解决资格。编辑由本人或当前Pull写者执行；解决沿用原生权限。回复、编辑历史、正文/ContentVersion、删除正文和全部历史、线程revision在同一事务；删除保留ID、父子关系及锚点，禁止编辑恢复已删除正文。通知仅提交后发送。
+- 旧API/Web的managed回复、编辑、删除、解决/重开、整review删除明确拒绝；同正文更新也不绕过，附件写在上传前拒绝。既有非managed语义及isolated-review-v2不变；原有343路径、228定义、150响应的Swagger 2契约逐项相同，新增内容同步生成Swagger/OpenAPI。
+
+9包296顶层/678通过事件，匹配clean候选的原生hook/API回归23组76事件及另进程手工检测1组1事件全部通过，无测试失败/跳过。新增10顶层/40事件，含三轮双HTTP请求每版本恰一200/一409、真实私有来源retarget后撤权、晚到关闭/归档/停用/撤权/同SHA选择变化/编辑资格/拉黑回滚，以及通知前提交和注入DB故障。fmt、Linux lint、Swagger生成/校验/check、独立clean编译通过；Windows临时句柄与未构建原生前端manifest的告警保留。
+
+候选仅供独立本地验证，不替换原exe或旧候选。**没有新standalone服务/真实重启、门户接入/OAuth、完整原生UI或suggestion应用验收**，不泛化所有数据库或跨进程竞争。R01.3仍IN_PROGRESS；后续按原计划实现结构化建议、精确head lease、持久意图/未知恢复和默认关闭门户完整链路。45目标仍6 VERIFIED/2 IN_PROGRESS/37 TODO、历史限定99/main74；无push、合main、部署、生产启用或A/C代签。

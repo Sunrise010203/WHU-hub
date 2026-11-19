@@ -1,0 +1,3542 @@
+diff --git a/models/issues/review_thread.go b/models/issues/review_thread.go
+index 24a7799fbb8d8031b97d494ca820e3402b846704..9b5b0d74dab7ca499a4f568bf01109e5a7c6f2e5 100644
+--- a/models/issues/review_thread.go
++++ b/models/issues/review_thread.go
+@@ -13,6 +13,7 @@ import (
+ 
+ 	"gitea.dev/models/db"
+ 	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/timeutil"
+ 	"gitea.dev/modules/util"
+ )
+ 
+@@ -247,3 +248,76 @@ func CheckUnversionedCommentWrite(ctx context.Context, commentID int64) error {
+ 	}
+ 	return requireUnmanagedReview(ctx, stored.ReviewID)
+ }
++
++func GetReviewThreadComment(ctx context.Context, thread *ReviewThread, commentID int64) (*Comment, error) {
++	comment := new(Comment)
++	has, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND thread_id = ? AND review_id = ? AND type = ?",
++		commentID, thread.IssueID, thread.ID, thread.ReviewID, CommentTypeCode).Get(comment)
++	if err != nil {
++		return nil, err
++	}
++	if !has {
++		return nil, ErrCommentNotExist{ID: commentID}
++	}
++	return comment, nil
++}
++
++func ChangeReviewThreadComment(ctx context.Context, doer *user_model.User, issueID, threadID, commentID, expectedRevision int64, content string, redact bool) (*Comment, error) {
++	if doer == nil || doer.ID <= 0 || (!redact && !validThreadContent(content)) || (redact && content != "") {
++		return nil, util.NewInvalidArgumentErrorf("invalid review thread comment change")
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*Comment, error) {
++		thread, err := advanceReviewThread(ctx, issueID, threadID, expectedRevision)
++		if err != nil {
++			return nil, err
++		}
++		comment, err := GetReviewThreadComment(ctx, thread, commentID)
++		if err != nil {
++			return nil, err
++		}
++		if comment.Content == "" {
++			return nil, ErrCommentNotExist{ID: commentID}
++		}
++		if redact {
++			if _, err := db.DeleteByBean(ctx, &ContentHistory{IssueID: issueID, CommentID: commentID}); err != nil {
++				return nil, err
++			}
++			if err := comment.neuterCrossReferences(ctx); err != nil {
++				return nil, err
++			}
++		} else if comment.Content != content {
++			has, err := HasIssueContentHistory(ctx, issueID, commentID)
++			if err != nil {
++				return nil, err
++			}
++			if !has {
++				if err := SaveIssueContentHistory(ctx, comment.PosterID, issueID, commentID, comment.CreatedUnix, comment.Content, true); err != nil {
++					return nil, err
++				}
++			}
++			if err := SaveIssueContentHistory(ctx, doer.ID, issueID, commentID, timeutil.TimeStampNow(), content, false); err != nil {
++				return nil, err
++			}
++		}
++		version := comment.ContentVersion
++		comment.Content = content
++		comment.ContentVersion++
++		affected, err := db.GetEngine(ctx).Where("id = ? AND thread_id = ? AND content_version = ?", commentID, threadID, version).
++			Cols("content", "content_version").Update(comment)
++		if err != nil {
++			return nil, err
++		}
++		if affected != 1 {
++			return nil, ErrReviewThreadChanged
++		}
++		if !redact {
++			if err := comment.LoadIssue(ctx); err != nil {
++				return nil, err
++			}
++			if err := comment.AddCrossReferences(ctx, doer, true); err != nil {
++				return nil, err
++			}
++		}
++		return comment, nil
++	})
++}
+diff --git a/models/issues/review_thread_test.go b/models/issues/review_thread_test.go
+index ce234732d6a342e17da1f67af41e2c72dfebe43a..8dade71784e27fbd89ee6f27e1f76084ce826e38 100644
+--- a/models/issues/review_thread_test.go
++++ b/models/issues/review_thread_test.go
+@@ -27,6 +27,84 @@ func TestReviewThreadSchema(t *testing.T) {
+ 	require.True(t, exists, "native threads need persisted identity, not path/line grouping")
+ }
+ 
++func TestReviewThreadCommentEditAndRedaction(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue, doer, _, threads := threadFixture(t, threadInput(), threadInput())
++	thread := threads[0]
++	root, err := issues_model.GetReviewThreadComment(ctx, thread, thread.RootCommentID)
++	require.NoError(t, err)
++	reply, err := issues_model.ReplyReviewThread(ctx, doer, issue.ID, thread.ID, root.ID, 1, "child")
++	require.NoError(t, err)
++	nested, err := issues_model.ReplyReviewThread(ctx, doer, issue.ID, thread.ID, reply.ID, 2, "nested")
++	require.NoError(t, err)
++	edited, err := issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, root.ID, 3, "edited root", false)
++	require.NoError(t, err)
++	assert.Equal(t, root.ContentVersion+1, edited.ContentVersion)
++	var history []*issues_model.ContentHistory
++	require.NoError(t, db.GetEngine(ctx).Where("comment_id = ?", root.ID).Asc("id").Find(&history))
++	require.Len(t, history, 2)
++	assert.Equal(t, root.Content, history[0].ContentText)
++	assert.True(t, history[0].IsFirstCreated)
++	assert.Equal(t, "edited root", history[1].ContentText)
++	_, err = issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, root.ID, 3, "stale", false)
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++	unittest.AssertCount(t, &issues_model.ContentHistory{CommentID: root.ID}, 2)
++	unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: root.ID, Content: "edited root"})
++	_, err = issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, threads[1].RootCommentID, 4, "wrong thread", false)
++	require.True(t, issues_model.IsErrCommentNotExist(err))
++	redacted, err := issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, root.ID, 4, "", true)
++	require.NoError(t, err)
++	assert.Empty(t, redacted.Content)
++	assert.Equal(t, root.ContentVersion+2, redacted.ContentVersion)
++	unittest.AssertCount(t, &issues_model.ContentHistory{CommentID: root.ID}, 0)
++	stored, err := issues_model.GetReviewThread(ctx, issue.ID, thread.ID)
++	require.NoError(t, err)
++	assert.Equal(t, thread.ReviewThreadAnchor, stored.ReviewThreadAnchor)
++	assert.Equal(t, root.ID, stored.RootCommentID)
++	assert.EqualValues(t, 5, stored.Revision)
++	storedReply, err := issues_model.GetReviewThreadComment(ctx, stored, reply.ID)
++	require.NoError(t, err)
++	assert.Equal(t, root.ID, storedReply.ReplyToID)
++	storedNested, err := issues_model.GetReviewThreadComment(ctx, stored, nested.ID)
++	require.NoError(t, err)
++	assert.Equal(t, reply.ID, storedNested.ReplyToID)
++	_, err = issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, root.ID, 5, "restore deleted", false)
++	require.True(t, issues_model.IsErrCommentNotExist(err))
++	_, err = issues_model.ReplyReviewThread(ctx, doer, issue.ID, thread.ID, root.ID, 5, "reply to tombstone")
++	require.NoError(t, err)
++	unrelated, err := issues_model.GetReviewThread(ctx, issue.ID, threads[1].ID)
++	require.NoError(t, err)
++	assert.Equal(t, threads[1], unrelated)
++}
++
++func TestReviewThreadCommentHistoryFailureRollsBack(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite failure injection")
++	}
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue, doer, _, threads := threadFixture(t, threadInput())
++	thread := threads[0]
++	before, err := issues_model.GetReviewThreadComment(ctx, thread, thread.RootCommentID)
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER reject_thread_history BEFORE INSERT ON issue_content_history WHEN NEW.is_first_created = 0 BEGIN SELECT RAISE(ABORT, 'injected history failure'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, dropErr := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_thread_history")
++		require.NoError(t, dropErr)
++	})
++	_, err = issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, before.ID, 1, "must roll back", false)
++	require.ErrorContains(t, err, "injected history failure")
++	after, err := issues_model.GetReviewThreadComment(ctx, thread, before.ID)
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	stored, err := issues_model.GetReviewThread(ctx, issue.ID, thread.ID)
++	require.NoError(t, err)
++	assert.Equal(t, thread, stored)
++	unittest.AssertCount(t, &issues_model.ContentHistory{CommentID: before.ID}, 0)
++}
++
+ func threadInput() issues_model.ReviewThreadInput {
+ 	return issues_model.ReviewThreadInput{
+ 		ReviewThreadAnchor: issues_model.ReviewThreadAnchor{
+diff --git a/modules/structs/pull_review_thread.go b/modules/structs/pull_review_thread.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..1f68960ea791a04bff204b8696abb3d36c115c17
+--- /dev/null
++++ b/modules/structs/pull_review_thread.go
+@@ -0,0 +1,113 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++import "time"
++
++// swagger:enum SubmittedReviewStateType
++type SubmittedReviewStateType string
++
++const (
++	SubmittedReviewComment        SubmittedReviewStateType = "COMMENT"
++	SubmittedReviewApproved       SubmittedReviewStateType = "APPROVED"
++	SubmittedReviewRequestChanges SubmittedReviewStateType = "REQUEST_CHANGES"
++)
++
++type CreatePullReviewThread struct {
++	// required: true
++	Path string `json:"path"`
++	// required: true
++	// enum: ["old","new"]
++	Side string `json:"side"`
++	// required: true
++	// minimum: 1
++	StartLine int64 `json:"start_line"`
++	// required: true
++	// minimum: 1
++	EndLine int64 `json:"end_line"`
++	// required: true
++	Body string `json:"body"`
++}
++
++type SubmitThreadedPullReviewOptions struct {
++	// required: true
++	Selection *IsolatedPullReviewSelection `json:"selection"`
++	// required: true
++	// enum: ["COMMENT","APPROVED","REQUEST_CHANGES"]
++	Event SubmittedReviewStateType `json:"event"`
++	Body  string                   `json:"body"`
++	// required: true
++	CommitID string `json:"commit_id"`
++	// required: true
++	BaseCommitID string `json:"base_commit_id"`
++	// required: true
++	// minItems: 1
++	// maxItems: 100
++	Threads []CreatePullReviewThread `json:"threads"`
++}
++
++type MutatePullReviewThreadOptions struct {
++	// required: true
++	Selection *IsolatedPullReviewSelection `json:"selection"`
++	// required: true
++	// minimum: 1
++	ExpectedRevision int64 `json:"expected_revision"`
++	// required: true
++	// enum: ["REPLY","EDIT","DELETE","RESOLVE","UNRESOLVE"]
++	Action    string `json:"action"`
++	ParentID  int64  `json:"parent_id"`
++	CommentID int64  `json:"comment_id"`
++	Body      string `json:"body"`
++}
++
++type PullReviewThread struct {
++	ID             int64                       `json:"id"`
++	ReviewID       int64                       `json:"review_id"`
++	RootCommentID  int64                       `json:"root_comment_id"`
++	Revision       int64                       `json:"revision"`
++	Selection      IsolatedPullReviewSelection `json:"selection"`
++	CommitID       string                      `json:"commit_id"`
++	BaseCommitID   string                      `json:"base_commit_id"`
++	MergeBaseID    string                      `json:"merge_base_id"`
++	BlobID         string                      `json:"blob_id"`
++	Path           string                      `json:"path"`
++	Side           string                      `json:"side"`
++	StartLine      int64                       `json:"start_line"`
++	EndLine        int64                       `json:"end_line"`
++	ResolveDoerID  int64                       `json:"resolve_doer_id"`
++	Outdated       bool                        `json:"outdated"`
++	OutdatedReason string                      `json:"outdated_reason"`
++}
++
++type PullReviewThreadComment struct {
++	ID             int64     `json:"id"`
++	ParentID       int64     `json:"parent_id"`
++	Author         *User     `json:"user"`
++	Body           string    `json:"body"`
++	ContentVersion int       `json:"content_version"`
++	Deleted        bool      `json:"deleted"`
++	Created        time.Time `json:"created_at"`
++	Updated        time.Time `json:"updated_at"`
++}
++
++type PullReviewThreadList struct {
++	Threads []*PullReviewThread `json:"threads"`
++	HasMore bool                `json:"has_more"`
++}
++
++type PullReviewThreadSnapshot struct {
++	Thread   *PullReviewThread          `json:"thread"`
++	Comments []*PullReviewThreadComment `json:"comments"`
++	HasMore  bool                       `json:"has_more"`
++}
++
++type PullReviewThreadMutationResult struct {
++	Thread  *PullReviewThread        `json:"thread"`
++	Comment *PullReviewThreadComment `json:"comment,omitempty"`
++}
++
++type ThreadedPullReview struct {
++	Review  *PullReview         `json:"review"`
++	Threads []*PullReviewThread `json:"threads"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index d7c728eb815f7463c0a8370fd43f7f61aafd021e..eb7758fb7a412f7f9366afcb95a1f1d368ccdfa7 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1536,6 +1536,11 @@ func Routes() *web.Router {
+ 					})
+ 					m.Get("/{base}/*", repo.GetPullRequestByBaseHead)
+ 				}, mustAllowPulls, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo())
++				m.Group("/pulls/{index}/review-threads", func() {
++					m.Get("/capabilities", repo.GetPullReviewThreadCapabilities)
++					m.Combo("").Get(repo.ListPullReviewThreads).Post(mustNotBeArchived, repo.SubmitThreadedPullReview)
++					m.Combo("/{threadid}").Get(repo.GetPullReviewThread).Post(mustNotBeArchived, repo.MutatePullReviewThread)
++				}, reqToken(), reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypePullRequests), context.ReferencesGitRepo())
+ 				m.Group("/statuses", func() { // "/statuses/{sha}" only accepts commit ID
+ 					m.Combo("/{sha}").Get(repo.GetCommitStatuses).
+ 						Post(reqToken(), reqRepoWriter(unit.TypeCode), bind(api.CreateStatusOption{}), repo.NewCommitStatus)
+diff --git a/routers/api/v1/repo/issue_comment.go b/routers/api/v1/repo/issue_comment.go
+index 162bc5286fe171289bab4086a03b35db55163508..053bf4136e77880ea055ad239bc7bcf3713280a6 100644
+--- a/routers/api/v1/repo/issue_comment.go
++++ b/routers/api/v1/repo/issue_comment.go
+@@ -581,6 +581,9 @@ func editIssueComment(ctx *context.APIContext, form api.EditIssueCommentOption)
+ 		ctx.Status(http.StatusNoContent)
+ 		return
+ 	}
++	if !allowUnversionedReviewComment(ctx, comment.ID) {
++		return
++	}
+ 
+ 	if form.Body != comment.Content {
+ 		oldContent := comment.Content
+@@ -686,7 +689,7 @@ func deleteIssueComment(ctx *context.APIContext) {
+ 	}
+ 
+ 	if err = issue_service.DeleteComment(ctx, ctx.Doer, comment); err != nil {
+-		ctx.APIErrorInternal(err)
++		reviewThreadAPIError(ctx, err)
+ 		return
+ 	}
+ 
+diff --git a/routers/api/v1/repo/issue_comment_attachment.go b/routers/api/v1/repo/issue_comment_attachment.go
+index 9eea903bf360fed87c8c03d2cd52f759a5462f96..87cf8a1c2166a97c4bafe53659dc922319dc8e85 100644
+--- a/routers/api/v1/repo/issue_comment_attachment.go
++++ b/routers/api/v1/repo/issue_comment_attachment.go
+@@ -378,7 +378,7 @@ func canUserWriteIssueCommentAttachment(ctx *context.APIContext, comment *issues
+ 		return false
+ 	}
+ 
+-	return true
++	return allowUnversionedReviewComment(ctx, comment.ID)
+ }
+ 
+ func getIssueCommentAttachmentSafeRead(ctx *context.APIContext, comment *issues_model.Comment) *repo_model.Attachment {
+diff --git a/routers/api/v1/repo/pull_review.go b/routers/api/v1/repo/pull_review.go
+index 874c80cc0a6cbbd98eb64523982c219b1ee8b41e..32edd27f2dcc1f2be1229456800b31b1ef283f8f 100644
+--- a/routers/api/v1/repo/pull_review.go
++++ b/routers/api/v1/repo/pull_review.go
+@@ -5,7 +5,6 @@ package repo
+ 
+ import (
+ 	"errors"
+-	"fmt"
+ 	"net/http"
+ 	"strings"
+ 
+@@ -266,6 +265,9 @@ func CreatePullReviewCommentReply(ctx *context.APIContext) {
+ 		ctx.APIError(http.StatusBadRequest, "comment is not a review comment")
+ 		return
+ 	}
++	if !allowUnversionedReviewComment(ctx, parent.ID) {
++		return
++	}
+ 
+ 	comment, err := pull_service.CreateCodeComment(ctx,
+ 		ctx.Doer, ctx.Repo.GitRepo, parent.Issue,
+@@ -375,7 +377,7 @@ func updatePullReviewCommentResolve(ctx *context.APIContext, isResolve bool) {
+ 	}
+ 
+ 	if err = issues_model.MarkConversation(ctx, comment, ctx.Doer, isResolve); err != nil {
+-		ctx.APIErrorInternal(err)
++		reviewThreadAPIError(ctx, err)
+ 		return
+ 	}
+ 
+@@ -455,7 +457,7 @@ func DeletePullReview(ctx *context.APIContext) {
+ 	}
+ 
+ 	if err := issues_model.DeleteReview(ctx, review); err != nil {
+-		ctx.APIErrorInternal(fmt.Errorf("can not delete ReviewID: %d", review.ID))
++		reviewThreadAPIError(ctx, err)
+ 		return
+ 	}
+ 
+diff --git a/routers/api/v1/repo/pull_review_thread.go b/routers/api/v1/repo/pull_review_thread.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3cd1e90af638f8eabd34bfb029b57a252771b3a
+--- /dev/null
++++ b/routers/api/v1/repo/pull_review_thread.go
+@@ -0,0 +1,351 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"net/http"
++	"strconv"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	"gitea.dev/services/context"
++	"gitea.dev/services/convert"
++	pull_service "gitea.dev/services/pull"
++)
++
++func reviewThreadAPIError(ctx *context.APIContext, err error) {
++	switch {
++	case errors.Is(err, issues_model.ErrReviewThreadChanged), errors.Is(err, issues_model.ErrReviewThreadVersionRequired), errors.Is(err, pull_service.ErrIsolatedReviewHeadChanged), errors.Is(err, pull_service.ErrIsolatedReviewSelectionChanged):
++		ctx.APIError(http.StatusConflict, err.Error())
++	case errors.Is(err, issues_model.ErrReviewThreadNotExist):
++		ctx.APIError(http.StatusNotFound, err.Error())
++	case errors.Is(err, pull_service.ErrSubmitReviewOnClosedPR), issues_model.IsContentEmptyErr(err):
++		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
++	default:
++		ctx.APIErrorAuto(err)
++	}
++}
++
++func decodeReviewThreadPayload[T any](ctx *context.APIContext, target *T) bool {
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 8*1024*1024))
++	if err := decoder.Decode(target); err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid review thread payload")
++		return false
++	}
++	return true
++}
++
++func allowUnversionedReviewComment(ctx *context.APIContext, commentID int64) bool {
++	if err := issues_model.CheckUnversionedCommentWrite(ctx, commentID); err != nil {
++		reviewThreadAPIError(ctx, err)
++		return false
++	}
++	return true
++}
++
++func reviewThreadQuery(ctx *context.APIContext, name string, fallback int64) (int64, error) {
++	values := ctx.Req.URL.Query()[name]
++	if len(values) == 0 {
++		return fallback, nil
++	}
++	if len(values) != 1 {
++		return 0, util.NewInvalidArgumentErrorf("duplicate review thread query parameter")
++	}
++	value, err := strconv.ParseInt(values[0], 10, 64)
++	if err != nil || value < 0 {
++		return 0, util.NewInvalidArgumentErrorf("invalid review thread query parameter")
++	}
++	return value, nil
++}
++
++func reviewThreadPage(ctx *context.APIContext) (int64, int, bool) {
++	after, err := reviewThreadQuery(ctx, "after_id", 0)
++	if err != nil {
++		reviewThreadAPIError(ctx, err)
++		return 0, 0, false
++	}
++	limit, err := reviewThreadQuery(ctx, "limit", 20)
++	if err != nil || limit < 1 || limit > 50 {
++		ctx.APIError(http.StatusBadRequest, "thread limit must be 1 to 50")
++		return 0, 0, false
++	}
++	return after, int(limit), true
++}
++
++func GetPullReviewThreadCapabilities(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads/capabilities repository repoGetPullReviewThreadCapabilities
++	// ---
++	// summary: Identify review-threads-v1 (not suggestion application)
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IsolatedPullReviewCapabilities"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	if _, err := pull_service.ListReviewThreads(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), 0, 0, 1); err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, api.IsolatedPullReviewCapabilities{Capability: "review-threads-v1"})
++}
++
++func SubmitThreadedPullReview(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/review-threads repository repoSubmitThreadedPullReview
++	// ---
++	// summary: Submit a new isolated review with fixed single-line or multi-line thread roots
++	// description: Requires native PR selection and full current base/head commits, 1-100 explicit roots, old/new side and inclusive positive start/end lines. Text files are limited to 8 MiB and bodies to 64 KiB UTF-8. Creates no inferred legacy threads and never reads or publishes pending reviews. A failed or lost response may follow a committed operation; do not automatically retry. Does not apply suggestions.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/SubmitThreadedPullReviewOptions"
++	// responses:
++	//   "201":
++	//     "$ref": "#/responses/ThreadedPullReview"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	var opts api.SubmitThreadedPullReviewOptions
++	if !decodeReviewThreadPayload(ctx, &opts) {
++		return
++	}
++	review, _, err := pull_service.SubmitThreadedReview(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), opts)
++	if err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	converted, err := convert.ToPullReview(ctx, review, ctx.Doer)
++	if err != nil {
++		ctx.APIErrorInternal(err)
++		return
++	}
++	result := api.ThreadedPullReview{Review: converted, Threads: make([]*api.PullReviewThread, 0, len(opts.Threads))}
++	var after int64
++	for {
++		page, err := pull_service.ListReviewThreads(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), review.ID, after, 50)
++		if err != nil {
++			reviewThreadAPIError(ctx, err)
++			return
++		}
++		result.Threads = append(result.Threads, page.Threads...)
++		if !page.HasMore {
++			break
++		}
++		after = page.Threads[len(page.Threads)-1].ID
++	}
++	ctx.JSON(http.StatusCreated, result)
++}
++
++func ListPullReviewThreads(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads repository repoListPullReviewThreads
++	// ---
++	// summary: List explicit review threads using stable ID cursors
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: after_id
++	//   in: query
++	//   type: integer
++	//   format: int64
++	// - name: review_id
++	//   in: query
++	//   type: integer
++	//   format: int64
++	// - name: limit
++	//   in: query
++	//   type: integer
++	//   minimum: 1
++	//   maximum: 50
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewThreadList"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	after, limit, ok := reviewThreadPage(ctx)
++	if !ok {
++		return
++	}
++	reviewID, err := reviewThreadQuery(ctx, "review_id", 0)
++	if err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	result, err := pull_service.ListReviewThreads(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), reviewID, after, limit)
++	if err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, result)
++}
++
++func GetPullReviewThread(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid} repository repoGetPullReviewThread
++	// ---
++	// summary: Read immutable anchors and a revision-bound comment page
++	// description: Continuation pages require expected_revision. Head/base/selection changes or unavailable refs mark anchors outdated; no line remapping occurs. Current and original source visibility are both required, including historical reads on closed or archived PRs.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: after_id
++	//   in: query
++	//   type: integer
++	//   format: int64
++	// - name: expected_revision
++	//   in: query
++	//   type: integer
++	//   format: int64
++	// - name: limit
++	//   in: query
++	//   type: integer
++	//   minimum: 1
++	//   maximum: 50
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewThreadSnapshot"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	after, limit, ok := reviewThreadPage(ctx)
++	if !ok {
++		return
++	}
++	revision, err := reviewThreadQuery(ctx, "expected_revision", 0)
++	if err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	result, err := pull_service.ReadReviewThread(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), revision, after, limit)
++	if err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, result)
++}
++
++func MutatePullReviewThread(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid} repository repoMutatePullReviewThread
++	// ---
++	// summary: Perform one versioned thread reply, edit, redaction, resolve or unresolve
++	// description: Requires the current native PR selection and expected thread revision. REPLY requires parent_id/body; EDIT requires comment_id/body; DELETE requires comment_id and empty body; RESOLVE/UNRESOLVE accept neither comment IDs nor content. Unused action fields are rejected. Deleted comments retain parent links and cannot be restored by edit. A lost response is uncertain; do not automatically retry. No Git or suggestion publication occurs.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/MutatePullReviewThreadOptions"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewThreadMutationResult"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	var opts api.MutatePullReviewThreadOptions
++	if !decodeReviewThreadPayload(ctx, &opts) {
++		return
++	}
++	result, err := pull_service.MutateReviewThread(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), opts)
++	if err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, result)
++}
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index ae502b679275c075d65d47104c038ae2f74ef342..63eb2bec1d9769c1e5b766e0a9a009bed2515c50 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -174,6 +174,12 @@ type swaggerParameterBodies struct {
+ 	// in:body
+ 	SubmitIsolatedPullReviewOptions api.SubmitIsolatedPullReviewOptions
+ 
++	// in:body
++	SubmitThreadedPullReviewOptions api.SubmitThreadedPullReviewOptions
++
++	// in:body
++	MutatePullReviewThreadOptions api.MutatePullReviewThreadOptions
++
+ 	// in:body
+ 	CreatePullReviewComment api.CreatePullReviewComment
+ 
+diff --git a/routers/api/v1/swagger/repo.go b/routers/api/v1/swagger/repo.go
+index df52cb1be936902a219360afcd2816b494881c3a..dc31e067055590620cc2cadc0d3daf2ffacd29b6 100644
+--- a/routers/api/v1/swagger/repo.go
++++ b/routers/api/v1/swagger/repo.go
+@@ -160,6 +160,30 @@ type swaggerResponseIsolatedPullReviewCapabilities struct {
+ 	Body api.IsolatedPullReviewCapabilities `json:"body"`
+ }
+ 
++// swagger:response ThreadedPullReview
++type swaggerResponseThreadedPullReview struct {
++	// in:body
++	Body api.ThreadedPullReview `json:"body"`
++}
++
++// swagger:response PullReviewThreadList
++type swaggerResponsePullReviewThreadList struct {
++	// in:body
++	Body api.PullReviewThreadList `json:"body"`
++}
++
++// swagger:response PullReviewThreadSnapshot
++type swaggerResponsePullReviewThreadSnapshot struct {
++	// in:body
++	Body api.PullReviewThreadSnapshot `json:"body"`
++}
++
++// swagger:response PullReviewThreadMutationResult
++type swaggerResponsePullReviewThreadMutationResult struct {
++	// in:body
++	Body api.PullReviewThreadMutationResult `json:"body"`
++}
++
+ // PullReviewList
+ // swagger:response PullReviewList
+ type swaggerResponsePullReviewList struct {
+diff --git a/routers/web/repo/issue_comment.go b/routers/web/repo/issue_comment.go
+index 53df42439c0b50687e628308bb163887ce3c7679..df5a36a3ae3cef4ffbfbf0c0d78d265840e60ebb 100644
+--- a/routers/web/repo/issue_comment.go
++++ b/routers/web/repo/issue_comment.go
+@@ -199,6 +199,16 @@ func getRepoIssueCommentForSelfWriteOrAccess(ctx *context.Context, commentID int
+ 		ctx.HTTPError(http.StatusBadRequest)
+ 		return nil
+ 	}
++	if accessMode == perm.AccessModeWrite {
++		if err := issues_model.CheckUnversionedCommentWrite(ctx, comment.ID); err != nil {
++			if errors.Is(err, issues_model.ErrReviewThreadVersionRequired) {
++				ctx.HTTPError(http.StatusConflict, err.Error())
++			} else {
++				ctx.ServerError("CheckUnversionedCommentWrite", err)
++			}
++			return nil
++		}
++	}
+ 	return comment
+ }
+ 
+diff --git a/routers/web/repo/pull_review.go b/routers/web/repo/pull_review.go
+index 00598601058943d2e6c8e7e26ef9aeb5951f571a..18322e183ebba6fc85ef38d7b427f9f62d1140a0 100644
+--- a/routers/web/repo/pull_review.go
++++ b/routers/web/repo/pull_review.go
+@@ -100,7 +100,11 @@ func CreateCodeComment(ctx *context.Context) {
+ 		attachments,
+ 	)
+ 	if err != nil {
+-		ctx.ServerError("CreateCodeComment", err)
++		if errors.Is(err, issues_model.ErrReviewThreadVersionRequired) {
++			ctx.HTTPError(http.StatusConflict, err.Error())
++		} else {
++			ctx.ServerError("CreateCodeComment", err)
++		}
+ 		return
+ 	}
+ 
+@@ -155,7 +159,11 @@ func UpdateResolveConversation(ctx *context.Context) {
+ 	if action == "Resolve" || action == "UnResolve" {
+ 		err = issues_model.MarkConversation(ctx, comment, ctx.Doer, action == "Resolve")
+ 		if err != nil {
+-			ctx.ServerError("MarkConversation", err)
++			if errors.Is(err, issues_model.ErrReviewThreadVersionRequired) {
++				ctx.HTTPError(http.StatusConflict, err.Error())
++			} else {
++				ctx.ServerError("MarkConversation", err)
++			}
+ 			return
+ 		}
+ 	} else {
+diff --git a/services/pull/review.go b/services/pull/review.go
+index 3d4233063751e9c6e074d204060b784598da807c..42fa89ec2a94dda1a0f006ae94c6dd73193707a4 100644
+--- a/services/pull/review.go
++++ b/services/pull/review.go
+@@ -106,6 +106,15 @@ func InvalidateCodeComments(ctx context.Context, prs issues_model.PullRequestLis
+ 
+ // CreateCodeComment creates a comment on the code line
+ func CreateCodeComment(ctx context.Context, doer *user_model.User, gitRepo *git.Repository, issue *issues_model.Issue, line int64, content, treePath string, pendingReview bool, replyReviewID int64, latestCommitID string, attachments []string) (*issues_model.Comment, error) {
++	if replyReviewID != 0 {
++		review, err := issues_model.GetReviewByID(ctx, replyReviewID)
++		if err != nil {
++			return nil, err
++		}
++		if review.Threaded {
++			return nil, issues_model.ErrReviewThreadVersionRequired
++		}
++	}
+ 	var (
+ 		existsReview bool
+ 		err          error
+diff --git a/services/pull/review_isolated.go b/services/pull/review_isolated.go
+index 38b7ce40976032239fb5c6e26de4486cb28e1260..71992b66113d39f7b103367759c4308742065f95 100644
+--- a/services/pull/review_isolated.go
++++ b/services/pull/review_isolated.go
+@@ -30,6 +30,10 @@ var ErrIsolatedReviewSelectionChanged = errors.New("isolated review pull request
+ 
+ // SubmitIsolatedReview owns its transaction so no notification precedes its commit.
+ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, index int64, opts api.SubmitIsolatedPullReviewOptions) (*issues_model.Review, *issues_model.Comment, error) {
++	return submitIsolatedReview(ctx, doer, repoID, index, opts, nil)
++}
++
++func submitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, index int64, opts api.SubmitIsolatedPullReviewOptions, threads []api.CreatePullReviewThread) (*issues_model.Review, *issues_model.Comment, error) {
+ 	if db.InTransaction(ctx) {
+ 		return nil, nil, util.NewInvalidArgumentErrorf("isolated review requires its own transaction")
+ 	}
+@@ -60,7 +64,7 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 	if len(opts.Body) > 64*1024 || len(opts.Comments) > 100 {
+ 		return nil, nil, util.NewInvalidArgumentErrorf("isolated review payload exceeds limit")
+ 	}
+-	if reviewType != issues_model.ReviewTypeApprove && strings.TrimSpace(opts.Body) == "" && len(opts.Comments) == 0 {
++	if reviewType != issues_model.ReviewTypeApprove && strings.TrimSpace(opts.Body) == "" && len(opts.Comments) == 0 && len(threads) == 0 {
+ 		return nil, nil, issues_model.ContentEmptyErr{}
+ 	}
+ 	var review *issues_model.Review
+@@ -122,7 +126,27 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 			}
+ 			payload = append(payload, prepared)
+ 		}
+-		review, comment, err = issues_model.SubmitIsolatedReview(ctx, doer, pr.Issue, reviewType, opts.Body, opts.CommitID, false, nil, payload...)
++		if len(threads) > 0 {
++			inputs := make([]issues_model.ReviewThreadInput, 0, len(threads))
++			patchBytes := 0
++			for _, c := range threads {
++				input, err := prepareReviewThread(ctx, baseGit, pr, opts.BaseCommitID, mergeBase, opts.CommitID, c)
++				if err != nil {
++					return err
++				}
++				patchBytes += len(input.Patch)
++				if patchBytes > 8*1024*1024 {
++					return util.NewInvalidArgumentErrorf("thread patches exceed request budget")
++				}
++				inputs = append(inputs, input)
++			}
++			if err := checkReviewThreadBlocked(ctx, pr, doer); err != nil {
++				return err
++			}
++			review, comment, err = issues_model.SubmitThreadedReview(ctx, doer, pr.Issue, reviewType, opts.Body, opts.CommitID, inputs)
++		} else {
++			review, comment, err = issues_model.SubmitIsolatedReview(ctx, doer, pr.Issue, reviewType, opts.Body, opts.CommitID, false, nil, payload...)
++		}
+ 		if err != nil {
+ 			return err
+ 		}
+@@ -155,6 +179,11 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, repoID, in
+ 				return util.NewPermissionDeniedErrorf("isolated review qualification changed")
+ 			}
+ 		}
++		if len(threads) > 0 {
++			if err := checkReviewThreadBlocked(ctx, current, currentDoer); err != nil {
++				return err
++			}
++		}
+ 		return checkRefs()
+ 	})
+ 	if err != nil {
+diff --git a/services/pull/review_thread.go b/services/pull/review_thread.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6bd88b8878a1daeb1e7d4127df87b64c792198ce
+--- /dev/null
++++ b/services/pull/review_thread.go
+@@ -0,0 +1,471 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"bytes"
++	"context"
++	"strings"
++	"unicode/utf8"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	"gitea.dev/services/convert"
++	notify_service "gitea.dev/services/notify"
++)
++
++func SubmitThreadedReview(ctx context.Context, doer *user_model.User, repoID, index int64, opts api.SubmitThreadedPullReviewOptions) (*issues_model.Review, *issues_model.Comment, error) {
++	if len(opts.Threads) == 0 || len(opts.Threads) > 100 || !utf8.ValidString(opts.Body) {
++		return nil, nil, util.NewInvalidArgumentErrorf("threaded review requires 1 to 100 explicit roots and UTF-8 content")
++	}
++	return submitIsolatedReview(ctx, doer, repoID, index, api.SubmitIsolatedPullReviewOptions{
++		Selection: opts.Selection, Event: api.ReviewStateType(opts.Event), Body: opts.Body, CommitID: opts.CommitID, BaseCommitID: opts.BaseCommitID,
++	}, opts.Threads)
++}
++
++func prepareReviewThread(ctx context.Context, gitRepo *git.Repository, pr *issues_model.PullRequest, base, mergeBase, head string, input api.CreatePullReviewThread) (issues_model.ReviewThreadInput, error) {
++	if (input.Side != "old" && input.Side != "new") || input.StartLine <= 0 || input.EndLine < input.StartLine ||
++		!utf8.ValidString(input.Body) || !utf8.ValidString(input.Path) || len(input.Path) > 4000 || strings.Contains(input.Path, ":") {
++		return issues_model.ReviewThreadInput{}, util.NewInvalidArgumentErrorf("invalid review thread range")
++	}
++	line := api.CreatePullReviewComment{Path: input.Path, Body: input.Body}
++	anchor := head
++	if input.Side == "old" {
++		line.OldLineNum = input.EndLine
++		anchor = mergeBase
++	} else {
++		line.NewLineNum = input.EndLine
++	}
++	prepared, err := prepareIsolatedReviewLine(ctx, gitRepo, mergeBase, head, line)
++	if err != nil {
++		return issues_model.ReviewThreadInput{}, err
++	}
++	commit, err := gitRepo.GetCommit(ctx, anchor)
++	if err != nil {
++		return issues_model.ReviewThreadInput{}, err
++	}
++	entry, err := commit.GetTreeEntryByPath(ctx, gitRepo, input.Path)
++	if err != nil {
++		return issues_model.ReviewThreadInput{}, err
++	}
++	content, err := entry.Blob(gitRepo).GetBlobBytes(ctx, 8*1024*1024)
++	if err != nil {
++		return issues_model.ReviewThreadInput{}, err
++	}
++	if !utf8.Valid(content) || bytes.IndexByte(content, 0) >= 0 {
++		return issues_model.ReviewThreadInput{}, util.NewInvalidArgumentErrorf("review thread requires a UTF-8 text blob")
++	}
++	return issues_model.ReviewThreadInput{
++		ReviewThreadAnchor: issues_model.ReviewThreadAnchor{
++			PullRequestID: pr.ID, BaseRepoID: pr.BaseRepoID, HeadRepoID: pr.HeadRepoID, BaseBranch: pr.BaseBranch, HeadBranch: pr.HeadBranch,
++			BaseCommitID: base, MergeBaseID: mergeBase, BlobID: entry.ID.String(), Path: input.Path, Side: input.Side, StartLine: input.StartLine, EndLine: input.EndLine,
++		}, Content: input.Body, Patch: prepared.Patch,
++	}, nil
++}
++
++func checkReviewThreadBlocked(ctx context.Context, pr *issues_model.PullRequest, doer *user_model.User) error {
++	if user_model.IsUserBlockedBy(ctx, doer, pr.Issue.PosterID, pr.BaseRepo.OwnerID) && !access_model.IsUserRepoAdmin(ctx, pr.BaseRepo, doer) {
++		return user_model.ErrBlockedUser
++	}
++	return nil
++}
++
++func loadReviewThreadPull(ctx context.Context, doer *user_model.User, repoID, index int64, write bool) (*issues_model.PullRequest, *user_model.User, error) {
++	if doer == nil || doer.ID <= 0 {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	if write {
++		pr, current, err := loadIsolatedReviewState(ctx, doer, repoID, index, issues_model.ReviewTypeComment)
++		if err != nil {
++			return nil, nil, err
++		}
++		if err := checkReviewThreadBlocked(ctx, pr, current); err != nil {
++			return nil, nil, err
++		}
++		return pr, current, nil
++	}
++	current, err := user_model.GetValidDoerUserByID(ctx, doer.ID)
++	if err != nil {
++		return nil, nil, err
++	}
++	pr, err := issues_model.GetPullRequestByIndex(ctx, repoID, index)
++	if err != nil {
++		return nil, nil, err
++	}
++	if err := pr.LoadIssue(ctx); err != nil {
++		return nil, nil, err
++	}
++	if err := pr.LoadBaseRepo(ctx); err != nil {
++		return nil, nil, err
++	}
++	if err := pr.LoadHeadRepo(ctx); err != nil {
++		return nil, nil, err
++	}
++	if pr.HeadRepo == nil {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, pr.BaseRepo, current)
++	if err != nil {
++		return nil, nil, err
++	}
++	headPermission, err := access_model.GetDoerRepoPermission(ctx, pr.HeadRepo, current)
++	if err != nil {
++		return nil, nil, err
++	}
++	if !permission.CanRead(unit.TypeCode) || !permission.CanRead(unit.TypePullRequests) || !headPermission.CanRead(unit.TypeCode) {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	pr.Issue.Repo = pr.BaseRepo
++	return pr, current, nil
++}
++
++func matchesReviewThreadSelection(selection *api.IsolatedPullReviewSelection, pr *issues_model.PullRequest) bool {
++	return selection != nil && selection.PullRequestID == pr.ID && selection.BaseRepoID == pr.BaseRepoID && selection.HeadRepoID == pr.HeadRepoID &&
++		selection.BaseBranch == pr.BaseBranch && selection.HeadBranch == pr.HeadBranch
++}
++
++func reviewThreadSelection(thread *issues_model.ReviewThread) api.IsolatedPullReviewSelection {
++	return api.IsolatedPullReviewSelection{PullRequestID: thread.PullRequestID, BaseRepoID: thread.BaseRepoID, HeadRepoID: thread.HeadRepoID, BaseBranch: thread.BaseBranch, HeadBranch: thread.HeadBranch}
++}
++
++func checkReviewThreadVisibility(ctx context.Context, pr *issues_model.PullRequest, thread *issues_model.ReviewThread, doer *user_model.User) error {
++	if thread.IssueID != pr.IssueID || thread.PullRequestID != pr.ID || thread.BaseRepoID != pr.BaseRepoID {
++		return issues_model.ErrReviewThreadNotExist
++	}
++	if thread.HeadRepoID == pr.HeadRepoID {
++		return nil
++	}
++	originalSource, err := repo_model.GetRepositoryByID(ctx, thread.HeadRepoID)
++	if err != nil {
++		return err
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, originalSource, doer)
++	if err != nil {
++		return err
++	}
++	if !permission.CanRead(unit.TypeCode) {
++		return util.ErrPermissionDenied
++	}
++	return nil
++}
++
++func toReviewThread(ctx context.Context, pr *issues_model.PullRequest, thread *issues_model.ReviewThread) *api.PullReviewThread {
++	selection := reviewThreadSelection(thread)
++	result := &api.PullReviewThread{
++		ID: thread.ID, ReviewID: thread.ReviewID, RootCommentID: thread.RootCommentID, Revision: thread.Revision, Selection: selection,
++		CommitID: thread.HeadCommitID, BaseCommitID: thread.BaseCommitID, MergeBaseID: thread.MergeBaseID, BlobID: thread.BlobID,
++		Path: thread.Path, Side: thread.Side, StartLine: thread.StartLine, EndLine: thread.EndLine, ResolveDoerID: thread.ResolveDoerID,
++	}
++	if !matchesReviewThreadSelection(&selection, pr) {
++		result.Outdated = true
++		result.OutdatedReason = "SELECTION_CHANGED"
++		return result
++	}
++	for _, ref := range []struct {
++		repo                   *repo_model.Repository
++		name, expected, reason string
++	}{
++		{pr.HeadRepo, "refs/heads/" + pr.HeadBranch, thread.HeadCommitID, "HEAD_CHANGED"},
++		{pr.BaseRepo, pr.GetGitHeadRefName(), thread.HeadCommitID, "INTERNAL_HEAD_CHANGED"},
++		{pr.BaseRepo, "refs/heads/" + pr.BaseBranch, thread.BaseCommitID, "BASE_CHANGED"},
++	} {
++		gitRepo, err := git.OpenRepository(ctx, ref.repo)
++		if err != nil {
++			result.Outdated = true
++			result.OutdatedReason = "REFS_UNAVAILABLE"
++			return result
++		}
++		id, err := gitRepo.GetRefCommitID(ctx, ref.name)
++		gitRepo.Close()
++		if err != nil {
++			result.Outdated = true
++			result.OutdatedReason = "REFS_UNAVAILABLE"
++			return result
++		}
++		if id != ref.expected {
++			result.Outdated = true
++			result.OutdatedReason = ref.reason
++			return result
++		}
++	}
++	return result
++}
++
++func toReviewThreadComment(ctx context.Context, comment *issues_model.Comment, doer *user_model.User) (*api.PullReviewThreadComment, error) {
++	if err := comment.LoadPoster(ctx); err != nil {
++		return nil, err
++	}
++	return &api.PullReviewThreadComment{
++		ID: comment.ID, ParentID: comment.ReplyToID, Author: convert.ToUser(ctx, comment.Poster, doer), Body: comment.Content,
++		ContentVersion: comment.ContentVersion, Deleted: comment.Content == "", Created: comment.CreatedUnix.AsTime(), Updated: comment.UpdatedUnix.AsTime(),
++	}, nil
++}
++
++func validateThreadPage(afterID int64, limit int) error {
++	if afterID < 0 || limit < 1 || limit > 50 {
++		return util.NewInvalidArgumentErrorf("invalid review thread page")
++	}
++	return nil
++}
++
++func recheckReviewThreadPull(ctx context.Context, doer *user_model.User, original *issues_model.PullRequest, write bool) (*issues_model.PullRequest, *user_model.User, error) {
++	current, currentDoer, err := loadReviewThreadPull(ctx, doer, original.BaseRepoID, original.Index, write)
++	if err != nil {
++		return nil, nil, err
++	}
++	selection := &api.IsolatedPullReviewSelection{PullRequestID: original.ID, BaseRepoID: original.BaseRepoID, HeadRepoID: original.HeadRepoID, BaseBranch: original.BaseBranch, HeadBranch: original.HeadBranch}
++	if current.IssueID != original.IssueID || current.Flow != original.Flow || !matchesReviewThreadSelection(selection, current) {
++		return nil, nil, ErrIsolatedReviewSelectionChanged
++	}
++	return current, currentDoer, nil
++}
++
++func ListReviewThreads(ctx context.Context, doer *user_model.User, repoID, index, reviewID, afterID int64, limit int) (*api.PullReviewThreadList, error) {
++	if err := validateThreadPage(afterID, limit); err != nil {
++		return nil, err
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*api.PullReviewThreadList, error) {
++		pr, currentDoer, err := loadReviewThreadPull(ctx, doer, repoID, index, false)
++		if err != nil {
++			return nil, err
++		}
++		var threads []*issues_model.ReviewThread
++		query := db.GetEngine(ctx).Where("issue_id = ? AND id > ?", pr.IssueID, afterID)
++		if reviewID > 0 {
++			query = query.And("review_id = ?", reviewID)
++		}
++		if err := query.Asc("id").Limit(limit + 1).Find(&threads); err != nil {
++			return nil, err
++		}
++		result := &api.PullReviewThreadList{Threads: make([]*api.PullReviewThread, 0, min(limit, len(threads))), HasMore: len(threads) > limit}
++		for _, thread := range threads[:min(limit, len(threads))] {
++			if err := checkReviewThreadVisibility(ctx, pr, thread, currentDoer); err != nil {
++				return nil, err
++			}
++			result.Threads = append(result.Threads, toReviewThread(ctx, pr, thread))
++		}
++		current, currentDoer, err := recheckReviewThreadPull(ctx, currentDoer, pr, false)
++		if err != nil {
++			return nil, err
++		}
++		for _, thread := range threads {
++			if err := checkReviewThreadVisibility(ctx, current, thread, currentDoer); err != nil {
++				return nil, err
++			}
++		}
++		return result, nil
++	})
++}
++
++func ReadReviewThread(ctx context.Context, doer *user_model.User, repoID, index, threadID, expectedRevision, afterID int64, limit int) (*api.PullReviewThreadSnapshot, error) {
++	if err := validateThreadPage(afterID, limit); err != nil {
++		return nil, err
++	}
++	if expectedRevision < 0 || (afterID > 0 && expectedRevision == 0) {
++		return nil, util.NewInvalidArgumentErrorf("continuation requires an expected thread revision")
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*api.PullReviewThreadSnapshot, error) {
++		pr, currentDoer, err := loadReviewThreadPull(ctx, doer, repoID, index, false)
++		if err != nil {
++			return nil, err
++		}
++		thread, err := issues_model.GetReviewThread(ctx, pr.IssueID, threadID)
++		if err != nil {
++			return nil, err
++		}
++		if err := checkReviewThreadVisibility(ctx, pr, thread, currentDoer); err != nil {
++			return nil, err
++		}
++		if expectedRevision > 0 && thread.Revision != expectedRevision {
++			return nil, issues_model.ErrReviewThreadChanged
++		}
++		var comments []*issues_model.Comment
++		if err := db.GetEngine(ctx).Where("thread_id = ? AND issue_id = ? AND review_id = ? AND type = ? AND id > ?", thread.ID, pr.IssueID, thread.ReviewID, issues_model.CommentTypeCode, afterID).
++			Asc("id").Limit(limit + 1).Find(&comments); err != nil {
++			return nil, err
++		}
++		result := &api.PullReviewThreadSnapshot{Thread: toReviewThread(ctx, pr, thread), Comments: make([]*api.PullReviewThreadComment, 0, min(limit, len(comments))), HasMore: len(comments) > limit}
++		for _, comment := range comments[:min(limit, len(comments))] {
++			converted, err := toReviewThreadComment(ctx, comment, currentDoer)
++			if err != nil {
++				return nil, err
++			}
++			result.Comments = append(result.Comments, converted)
++		}
++		latest, err := issues_model.GetReviewThread(ctx, pr.IssueID, threadID)
++		if err != nil {
++			return nil, err
++		}
++		if latest.Revision != thread.Revision {
++			return nil, issues_model.ErrReviewThreadChanged
++		}
++		current, currentDoer, err := recheckReviewThreadPull(ctx, currentDoer, pr, false)
++		if err != nil {
++			return nil, err
++		}
++		if err := checkReviewThreadVisibility(ctx, current, thread, currentDoer); err != nil {
++			return nil, err
++		}
++		return result, nil
++	})
++}
++
++func validateReviewThreadMutation(opts api.MutatePullReviewThreadOptions) error {
++	if opts.ExpectedRevision <= 0 || opts.Selection == nil || opts.Selection.PullRequestID <= 0 || opts.Selection.BaseRepoID <= 0 || opts.Selection.HeadRepoID <= 0 ||
++		opts.Selection.BaseBranch == "" || opts.Selection.HeadBranch == "" {
++		return util.NewInvalidArgumentErrorf("thread mutation requires selection and revision")
++	}
++	bodyValid := utf8.ValidString(opts.Body) && len(opts.Body) <= 64*1024 && strings.TrimSpace(opts.Body) != ""
++	switch opts.Action {
++	case "REPLY":
++		if opts.ParentID > 0 && opts.CommentID == 0 && bodyValid {
++			return nil
++		}
++	case "EDIT":
++		if opts.CommentID > 0 && opts.ParentID == 0 && bodyValid {
++			return nil
++		}
++	case "DELETE":
++		if opts.CommentID > 0 && opts.ParentID == 0 && opts.Body == "" {
++			return nil
++		}
++	case "RESOLVE", "UNRESOLVE":
++		if opts.CommentID == 0 && opts.ParentID == 0 && opts.Body == "" {
++			return nil
++		}
++	}
++	return util.NewInvalidArgumentErrorf("invalid review thread action or unused fields")
++}
++
++func MutateReviewThread(ctx context.Context, doer *user_model.User, repoID, index, threadID int64, opts api.MutatePullReviewThreadOptions) (*api.PullReviewThreadMutationResult, error) {
++	if db.InTransaction(ctx) {
++		return nil, util.NewInvalidArgumentErrorf("thread mutation requires its own transaction")
++	}
++	if err := validateReviewThreadMutation(opts); err != nil {
++		return nil, err
++	}
++	var pr *issues_model.PullRequest
++	var currentDoer *user_model.User
++	var changed *issues_model.Comment
++	var oldContent string
++	var mentions []*user_model.User
++	var result *api.PullReviewThreadMutationResult
++	err := db.WithTx(ctx, func(ctx context.Context) error {
++		var err error
++		pr, currentDoer, err = loadReviewThreadPull(ctx, doer, repoID, index, true)
++		if err != nil {
++			return err
++		}
++		if !matchesReviewThreadSelection(opts.Selection, pr) {
++			return ErrIsolatedReviewSelectionChanged
++		}
++		if err := pr.Issue.LoadPoster(ctx); err != nil {
++			return err
++		}
++		thread, err := issues_model.GetReviewThread(ctx, pr.IssueID, threadID)
++		if err != nil {
++			return err
++		}
++		if err := checkReviewThreadVisibility(ctx, pr, thread, currentDoer); err != nil {
++			return err
++		}
++		if thread.Revision != opts.ExpectedRevision {
++			return issues_model.ErrReviewThreadChanged
++		}
++		switch opts.Action {
++		case "RESOLVE", "UNRESOLVE":
++			allowed, checkErr := issues_model.CanMarkConversation(ctx, pr.Issue, currentDoer)
++			if checkErr != nil {
++				return checkErr
++			}
++			if !allowed {
++				return util.ErrPermissionDenied
++			}
++			err = issues_model.ResolveReviewThread(ctx, currentDoer, pr.IssueID, threadID, opts.ExpectedRevision, opts.Action == "RESOLVE")
++		case "REPLY":
++			changed, err = issues_model.ReplyReviewThread(ctx, currentDoer, pr.IssueID, threadID, opts.ParentID, opts.ExpectedRevision, opts.Body)
++		default:
++			comment, loadErr := issues_model.GetReviewThreadComment(ctx, thread, opts.CommentID)
++			if loadErr != nil {
++				return loadErr
++			}
++			if err := canChangeReviewThreadComment(ctx, pr, currentDoer, comment); err != nil {
++				return err
++			}
++			oldContent = comment.Content
++			changed, err = issues_model.ChangeReviewThreadComment(ctx, currentDoer, pr.IssueID, threadID, comment.ID, opts.ExpectedRevision, opts.Body, opts.Action == "DELETE")
++		}
++		if err != nil {
++			return err
++		}
++		if changed != nil && opts.Action != "DELETE" {
++			mentions, err = issues_model.FindAndUpdateIssueMentions(ctx, pr.Issue, currentDoer, changed.Content)
++			if err != nil {
++				return err
++			}
++		}
++		current, finalDoer, err := recheckReviewThreadPull(ctx, currentDoer, pr, true)
++		if err != nil {
++			return err
++		}
++		if err := checkReviewThreadVisibility(ctx, current, thread, finalDoer); err != nil {
++			return err
++		}
++		if opts.Action == "RESOLVE" || opts.Action == "UNRESOLVE" {
++			allowed, err := issues_model.CanMarkConversation(ctx, current.Issue, finalDoer)
++			if err != nil {
++				return err
++			}
++			if !allowed {
++				return util.ErrPermissionDenied
++			}
++		} else if opts.Action != "REPLY" {
++			if err := canChangeReviewThreadComment(ctx, current, finalDoer, changed); err != nil {
++				return err
++			}
++		}
++		latest, err := issues_model.GetReviewThread(ctx, pr.IssueID, threadID)
++		if err != nil {
++			return err
++		}
++		result = &api.PullReviewThreadMutationResult{Thread: toReviewThread(ctx, current, latest)}
++		if changed != nil {
++			result.Comment, err = toReviewThreadComment(ctx, changed, finalDoer)
++			if err != nil {
++				return err
++			}
++		}
++		return nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	switch opts.Action {
++	case "REPLY":
++		notify_service.PullRequestCodeComment(ctx, pr, changed, mentions)
++	case "EDIT":
++		notify_service.UpdateComment(ctx, currentDoer, changed, oldContent)
++	case "DELETE":
++		notify_service.DeleteComment(ctx, currentDoer, changed)
++	}
++	return result, nil
++}
++
++func canChangeReviewThreadComment(ctx context.Context, pr *issues_model.PullRequest, doer *user_model.User, comment *issues_model.Comment) error {
++	permission, err := access_model.GetDoerRepoPermission(ctx, pr.BaseRepo, doer)
++	if err != nil {
++		return err
++	}
++	if doer.ID != comment.PosterID && !permission.CanWrite(unit.TypePullRequests) {
++		return util.ErrPermissionDenied
++	}
++	return nil
++}
+diff --git a/services/pull/review_thread_test.go b/services/pull/review_thread_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd9c8a3732ceee863064d1ad804c1046d451b305
+--- /dev/null
++++ b/services/pull/review_thread_test.go
+@@ -0,0 +1,387 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull_test
++
++import (
++	"context"
++	"fmt"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	notify_service "gitea.dev/services/notify"
++	pull_service "gitea.dev/services/pull"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func threadedReviewOptions(opts api.SubmitIsolatedPullReviewOptions) api.SubmitThreadedPullReviewOptions {
++	return api.SubmitThreadedPullReviewOptions{
++		Selection: opts.Selection, Event: api.SubmittedReviewStateType(opts.Event), CommitID: opts.CommitID, BaseCommitID: opts.BaseCommitID,
++		Threads: []api.CreatePullReviewThread{{Path: "isolated.txt", Side: "new", StartLine: 1, EndLine: 2, Body: "Explicit new side"}},
++	}
++}
++
++type threadMutationNotifier struct {
++	notify_service.NullNotifier
++	active                  bool
++	calls                   []string
++	committed, posterLoaded bool
++}
++
++func (n *threadMutationNotifier) record(ctx context.Context, action string, pr *issues_model.PullRequest, comment *issues_model.Comment) {
++	if !n.active {
++		return
++	}
++	n.calls = append(n.calls, action)
++	stored, err := issues_model.GetCommentByID(context.Background(), comment.ID)
++	n.committed = n.committed && !db.InTransaction(ctx) && err == nil && stored.Content == comment.Content
++	if pr != nil {
++		n.posterLoaded = pr.Issue.Poster != nil
++	}
++}
++
++func (n *threadMutationNotifier) PullRequestCodeComment(ctx context.Context, pr *issues_model.PullRequest, comment *issues_model.Comment, _ []*user_model.User) {
++	n.record(ctx, "REPLY", pr, comment)
++}
++
++func (n *threadMutationNotifier) UpdateComment(ctx context.Context, _ *user_model.User, comment *issues_model.Comment, _ string) {
++	n.record(ctx, "EDIT", nil, comment)
++}
++
++func (n *threadMutationNotifier) DeleteComment(ctx context.Context, _ *user_model.User, comment *issues_model.Comment) {
++	n.record(ctx, "DELETE", nil, comment)
++}
++
++func TestReviewThreadServiceNotificationsAfterCommit(t *testing.T) {
++	pr, doer, _, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	opts := threadedReviewOptions(isolated)
++	review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	require.NoError(t, err)
++	thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	spy := &threadMutationNotifier{active: true, committed: true}
++	notify_service.RegisterNotifier(spy)
++	t.Cleanup(func() { spy.active = false })
++	mutation := api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: 1, Action: "REPLY", ParentID: thread.RootCommentID, Body: "notified reply"}
++	reply, err := pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutation)
++	require.NoError(t, err)
++	mutation.Action, mutation.ParentID, mutation.CommentID, mutation.Body, mutation.ExpectedRevision = "EDIT", 0, reply.Comment.ID, "notified edit", 2
++	_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutation)
++	require.NoError(t, err)
++	mutation.Action, mutation.Body, mutation.ExpectedRevision = "DELETE", "", 3
++	_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutation)
++	require.NoError(t, err)
++	assert.Equal(t, []string{"REPLY", "EDIT", "DELETE"}, spy.calls)
++	assert.True(t, spy.committed)
++	assert.True(t, spy.posterLoaded)
++	_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutation)
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++	assert.Len(t, spy.calls, 3)
++	if setting.Database.Type.IsSQLite3() {
++		_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER thread_notify_failure AFTER INSERT ON comment WHEN NEW.content = 'rollback reply' BEGIN SELECT RAISE(ABORT, 'reply insertion failed'); END")
++		require.NoError(t, err)
++		t.Cleanup(func() {
++			_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS thread_notify_failure")
++			assert.NoError(t, err)
++		})
++		mutation.Action, mutation.Body, mutation.ParentID, mutation.CommentID, mutation.ExpectedRevision = "REPLY", "rollback reply", thread.RootCommentID, 0, 4
++		_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutation)
++		require.ErrorContains(t, err, "reply insertion failed")
++		assert.Len(t, spy.calls, 3)
++		assert.EqualValues(t, 4, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).Revision)
++		_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER thread_resolve_failure AFTER UPDATE OF resolve_doer_id ON comment WHEN NEW.thread_id > 0 BEGIN SELECT RAISE(ABORT, 'resolve update failed'); END")
++		require.NoError(t, err)
++		t.Cleanup(func() {
++			_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS thread_resolve_failure")
++			assert.NoError(t, err)
++		})
++		mutation.Action, mutation.Body, mutation.ParentID = "RESOLVE", "", 0
++		_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutation)
++		require.ErrorContains(t, err, "resolve update failed")
++		stored := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID})
++		assert.EqualValues(t, 4, stored.Revision)
++		assert.Zero(t, stored.ResolveDoerID)
++	}
++}
++
++func TestReviewThreadServiceFixedBlobsAndInvalidPayload(t *testing.T) {
++	pr, doer, repo, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	opts := threadedReviewOptions(isolated)
++	opts.Threads = append(opts.Threads,
++		api.CreatePullReviewThread{Path: "isolated.txt", Side: "old", StartLine: 1, EndLine: 2, Body: "old range"},
++		api.CreatePullReviewThread{Path: "literal[1].txt", Side: "new", StartLine: 1, EndLine: 1, Body: "literal path"})
++	review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	require.NoError(t, err)
++	assert.True(t, review.Threaded)
++	page, err := pull_service.ListReviewThreads(ctx, doer, pr.BaseRepoID, pr.Index, review.ID, 0, 10)
++	require.NoError(t, err)
++	require.Len(t, page.Threads, 3)
++	for _, thread := range page.Threads {
++		commitID := opts.CommitID
++		if thread.Side == "old" {
++			commitID = opts.BaseCommitID
++		}
++		commit, err := repo.GetCommit(ctx, commitID)
++		require.NoError(t, err)
++		entry, err := commit.GetTreeEntryByPath(ctx, repo, thread.Path)
++		require.NoError(t, err)
++		assert.Equal(t, entry.ID.String(), thread.BlobID)
++		assert.Equal(t, opts.CommitID, thread.CommitID)
++		assert.False(t, thread.Outdated)
++	}
++	beforeReviews := unittest.GetCount(t, &issues_model.Review{})
++	beforeComments := unittest.GetCount(t, &issues_model.Comment{})
++	beforeThreads := unittest.GetCount(t, &issues_model.ReviewThread{})
++	for name, mutate := range map[string]func(*api.CreatePullReviewThread){
++		"backward":          func(i *api.CreatePullReviewThread) { i.StartLine = 3 },
++		"zero":              func(i *api.CreatePullReviewThread) { i.StartLine = 0 },
++		"past blob":         func(i *api.CreatePullReviewThread) { i.EndLine = 3 },
++		"both sides":        func(i *api.CreatePullReviewThread) { i.Side = "both" },
++		"missing":           func(i *api.CreatePullReviewThread) { i.Path = "missing.txt" },
++		"traversal":         func(i *api.CreatePullReviewThread) { i.Path = "../isolated.txt" },
++		"colon":             func(i *api.CreatePullReviewThread) { i.Path = "HEAD:isolated.txt" },
++		"invalid UTF8 path": func(i *api.CreatePullReviewThread) { i.Path = string([]byte{0xff}) },
++		"invalid UTF8 body": func(i *api.CreatePullReviewThread) { i.Body = string([]byte{0xff}) },
++		"empty":             func(i *api.CreatePullReviewThread) { i.Body = " \n" },
++		"large body":        func(i *api.CreatePullReviewThread) { i.Body = strings.Repeat("x", 64*1024+1) },
++	} {
++		t.Run(name, func(t *testing.T) {
++			invalid := threadedReviewOptions(isolated)
++			bad := invalid.Threads[0]
++			mutate(&bad)
++			invalid.Threads = append(invalid.Threads, bad)
++			_, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, invalid)
++			require.Error(t, err)
++		})
++	}
++	for name, mutate := range map[string]func(*api.SubmitThreadedPullReviewOptions){
++		"no roots":            func(o *api.SubmitThreadedPullReviewOptions) { o.Threads = nil },
++		"too many roots":      func(o *api.SubmitThreadedPullReviewOptions) { o.Threads = make([]api.CreatePullReviewThread, 101) },
++		"pending":             func(o *api.SubmitThreadedPullReviewOptions) { o.Event = "PENDING" },
++		"invalid UTF8 review": func(o *api.SubmitThreadedPullReviewOptions) { o.Body = string([]byte{0xff}) },
++		"no selection":        func(o *api.SubmitThreadedPullReviewOptions) { o.Selection = nil },
++	} {
++		t.Run(name, func(t *testing.T) {
++			invalid := threadedReviewOptions(isolated)
++			mutate(&invalid)
++			_, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, invalid)
++			require.ErrorIs(t, err, util.ErrInvalidArgument)
++		})
++	}
++	assert.Equal(t, beforeReviews, unittest.GetCount(t, &issues_model.Review{}))
++	assert.Equal(t, beforeComments, unittest.GetCount(t, &issues_model.Comment{}))
++	assert.Equal(t, beforeThreads, unittest.GetCount(t, &issues_model.ReviewThread{}))
++}
++
++func TestReviewThreadServiceRejectsUnsafeBlobs(t *testing.T) {
++	pr, doer, repo, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + pr.HeadBranch, Parent: isolated.CommitID, Files: []git.FastImportFile{
++		{Path: "binary.txt", Content: "a\x00b\n"},
++		{Path: "invalid.txt", Content: string([]byte{0xff, '\n'})},
++		{Path: "link.txt", Mode: git.EntryModeSymlink, Content: "isolated.txt"},
++		{Path: "oversize.txt", Content: strings.Repeat("x", 8*1024*1024+1)},
++	}}}))
++	head, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
++	before := unittest.GetCount(t, &issues_model.Review{})
++	for _, path := range []string{"binary.txt", "invalid.txt", "link.txt", "oversize.txt"} {
++		t.Run(path, func(t *testing.T) {
++			opts := threadedReviewOptions(isolated)
++			opts.CommitID = head
++			opts.Threads[0].Path = path
++			opts.Threads[0].EndLine = 1
++			_, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++			require.Error(t, err)
++		})
++	}
++	assert.Equal(t, before, unittest.GetCount(t, &issues_model.Review{}))
++}
++
++func TestReviewThreadServiceRolesAndRetargetVisibility(t *testing.T) {
++	pr, _, _, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	stranger := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 5})
++	opts := threadedReviewOptions(isolated)
++	_, _, err := pull_service.SubmitThreadedReview(ctx, stranger, pr.BaseRepoID, pr.Index, opts)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	require.NoError(t, err)
++	thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	_, err = db.GetEngine(ctx).Exec("INSERT INTO access (user_id, repo_id, mode) VALUES (5, 3, 1)")
++	require.NoError(t, err)
++	mutate := api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: 1, Action: "EDIT", CommentID: thread.RootCommentID, Body: "not my comment"}
++	_, err = pull_service.MutateReviewThread(ctx, stranger, pr.BaseRepoID, pr.Index, thread.ID, mutate)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	mutate.Action, mutate.Body, mutate.CommentID = "RESOLVE", "", 0
++	_, err = pull_service.MutateReviewThread(ctx, stranger, pr.BaseRepoID, pr.Index, thread.ID, mutate)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	mutate.Action, mutate.Body, mutate.ParentID = "REPLY", "reader reply", thread.RootCommentID
++	reply, err := pull_service.MutateReviewThread(ctx, stranger, pr.BaseRepoID, pr.Index, thread.ID, mutate)
++	require.NoError(t, err)
++	mutate.Action, mutate.Body, mutate.ParentID, mutate.CommentID, mutate.ExpectedRevision = "EDIT", "own edit", 0, reply.Comment.ID, 2
++	_, err = pull_service.MutateReviewThread(ctx, stranger, pr.BaseRepoID, pr.Index, thread.ID, mutate)
++	require.NoError(t, err)
++	mutate.Body, mutate.ExpectedRevision = "writer edit", 3
++	_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutate)
++	require.NoError(t, err)
++	pr.HeadRepoID = 1
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id"))
++	page, err := pull_service.ReadReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, 0, 20)
++	require.NoError(t, err)
++	assert.True(t, page.Thread.Outdated)
++	assert.Equal(t, "SELECTION_CHANGED", page.Thread.OutdatedReason)
++	_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, mutate)
++	require.ErrorIs(t, err, pull_service.ErrIsolatedReviewSelectionChanged)
++}
++
++func TestReviewThreadServiceOriginalSourceVisibility(t *testing.T) {
++	pr, _, baseGit, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	source := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 2})
++	sourceGit, err := git.OpenRepository(ctx, source)
++	require.NoError(t, err)
++	t.Cleanup(func() { assert.NoError(t, sourceGit.Close()) })
++	const branch = "thread-private-source"
++	require.NoError(t, git.FetchRemoteCommit(ctx, source, pr.BaseRepo, isolated.CommitID))
++	require.NoError(t, git.UpdateRef(ctx, sourceGit, git.BranchPrefix+branch, isolated.CommitID))
++	t.Cleanup(func() { assert.NoError(t, git.RemoveRef(context.Background(), sourceGit, git.BranchPrefix+branch)) })
++	_, err = db.GetEngine(ctx).Exec("INSERT INTO access (user_id, repo_id, mode) VALUES (4, 2, 1)")
++	require.NoError(t, err)
++	pr.HeadRepoID, pr.HeadBranch = source.ID, branch
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id", "head_branch"))
++	opts := threadedReviewOptions(isolated)
++	opts.Selection.HeadRepoID, opts.Selection.HeadBranch = source.ID, branch
++	review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	require.NoError(t, err)
++	thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	pr.HeadRepoID, pr.HeadBranch = pr.BaseRepoID, "test_branch"
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id", "head_branch"))
++	page, err := pull_service.ReadReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, 0, 20)
++	require.NoError(t, err)
++	assert.Equal(t, "SELECTION_CHANGED", page.Thread.OutdatedReason)
++	assert.Equal(t, source.ID, page.Thread.Selection.HeadRepoID)
++	assert.Equal(t, isolated.CommitID, page.Thread.CommitID)
++	currentHead, err := baseGit.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	assert.Equal(t, isolated.CommitID, currentHead)
++	_, err = db.GetEngine(ctx).Exec("DELETE FROM access WHERE user_id = 4 AND repo_id = 2")
++	require.NoError(t, err)
++	_, err = pull_service.ReadReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, 0, 20)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	_, err = pull_service.ListReviewThreads(ctx, doer, pr.BaseRepoID, pr.Index, 0, 0, 20)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, api.MutatePullReviewThreadOptions{
++		Selection:        &api.IsolatedPullReviewSelection{PullRequestID: pr.ID, BaseRepoID: pr.BaseRepoID, HeadRepoID: pr.HeadRepoID, BaseBranch: pr.BaseBranch, HeadBranch: pr.HeadBranch},
++		ExpectedRevision: 1, Action: "REPLY", ParentID: thread.RootCommentID, Body: "cannot read original source",
++	})
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	assert.Equal(t, thread, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}))
++}
++
++func TestReviewThreadServiceLateMutationStateRollsBack(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite failure injection")
++	}
++	for _, scenario := range []string{"closed", "archive", "inactive", "read revoked", "retarget", "edit qualification", "blocked"} {
++		t.Run(scenario, func(t *testing.T) {
++			pr, _, gitRepo, isolated := isolatedReviewFixture(t)
++			ctx := t.Context()
++			doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++			opts := threadedReviewOptions(isolated)
++			review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++			require.NoError(t, err)
++			thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++			root := unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: thread.RootCommentID})
++			if scenario == "retarget" {
++				require.NoError(t, git.UpdateRef(ctx, gitRepo, git.BranchPrefix+"other", isolated.CommitID))
++				t.Cleanup(func() { assert.NoError(t, git.RemoveRef(context.Background(), gitRepo, git.BranchPrefix+"other")) })
++			}
++			for _, table := range []string{"issue", "repository", "user", "access", "team_user", "pull_request", "user_blocking"} {
++				_, err := db.GetEngine(ctx).Exec("UPDATE `" + table + "` SET id = id WHERE id = 0")
++				require.NoError(t, err)
++			}
++			update := map[string]string{
++				"closed":             fmt.Sprintf("UPDATE issue SET is_closed = 1 WHERE id = %d", pr.IssueID),
++				"archive":            fmt.Sprintf("UPDATE repository SET is_archived = 1 WHERE id = %d", pr.BaseRepoID),
++				"inactive":           "UPDATE `user` SET is_active = 0 WHERE id = 4",
++				"read revoked":       "DELETE FROM access WHERE user_id = 4 AND repo_id = 3; DELETE FROM team_user WHERE uid = 4",
++				"retarget":           fmt.Sprintf("UPDATE pull_request SET head_branch = 'other' WHERE id = %d", pr.ID),
++				"edit qualification": "UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3; DELETE FROM team_user WHERE uid = 4",
++				"blocked":            fmt.Sprintf("INSERT INTO user_blocking (blocker_id, blockee_id) VALUES (%d, 4)", pr.Issue.PosterID),
++			}[scenario]
++			if scenario == "edit qualification" {
++				root.PosterID = 2
++				_, err := db.GetEngine(ctx).ID(root.ID).Cols("poster_id").Update(root)
++				require.NoError(t, err)
++			}
++			_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER thread_late_mutation AFTER UPDATE OF content ON comment WHEN NEW.content = 'late edit' BEGIN " + update + "; END")
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS thread_late_mutation")
++				assert.NoError(t, err)
++			})
++			spy := &threadMutationNotifier{active: true, committed: true}
++			notify_service.RegisterNotifier(spy)
++			t.Cleanup(func() { spy.active = false })
++			_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: 1, Action: "EDIT", CommentID: root.ID, Body: "late edit"})
++			var wantErr error = util.ErrPermissionDenied
++			switch scenario {
++			case "closed":
++				wantErr = pull_service.ErrSubmitReviewOnClosedPR
++			case "retarget":
++				wantErr = pull_service.ErrIsolatedReviewSelectionChanged
++			case "blocked":
++				wantErr = user_model.ErrBlockedUser
++			}
++			require.ErrorIs(t, err, wantErr)
++			assert.Empty(t, spy.calls)
++			assert.Equal(t, thread, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}))
++			assert.Equal(t, root, unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: root.ID}))
++			unittest.AssertCount(t, &issues_model.ContentHistory{CommentID: root.ID}, 0)
++		})
++	}
++}
++
++func TestReviewThreadServiceLateCreationRollsBack(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite failure injection")
++	}
++	pr, doer, _, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	opts := threadedReviewOptions(isolated)
++	beforeReviews := unittest.GetCount(t, &issues_model.Review{})
++	beforeComments := unittest.GetCount(t, &issues_model.Comment{})
++	beforeThreads := unittest.GetCount(t, &issues_model.ReviewThread{})
++	_, err := db.GetEngine(ctx).Exec("CREATE TRIGGER thread_late_creation AFTER INSERT ON comment WHEN NEW.content = 'Explicit new side' BEGIN UPDATE issue SET is_closed = 1 WHERE id = NEW.issue_id; END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS thread_late_creation")
++		assert.NoError(t, err)
++	})
++	spy := &isolatedReviewNotifier{}
++	notify_service.RegisterNotifier(spy)
++	_, _, err = pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	require.ErrorIs(t, err, pull_service.ErrSubmitReviewOnClosedPR)
++	assert.Equal(t, beforeReviews, unittest.GetCount(t, &issues_model.Review{}))
++	assert.Equal(t, beforeComments, unittest.GetCount(t, &issues_model.Comment{}))
++	assert.Equal(t, beforeThreads, unittest.GetCount(t, &issues_model.ReviewThread{}))
++	assert.Zero(t, spy.reviews)
++	assert.Zero(t, spy.lines)
++	assert.False(t, unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: pr.BaseRepoID}).IsArchived)
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 1b9690dcd826c1d0f138c28247269b9dcc86e142..a91963e4f589f53a9e2468c27afcc171ba6aed3d 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -1118,6 +1118,36 @@
+         },
+         "description": "PullReviewList"
+       },
++      "PullReviewThreadList": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullReviewThreadList"
++            }
++          }
++        },
++        "description": ""
++      },
++      "PullReviewThreadMutationResult": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullReviewThreadMutationResult"
++            }
++          }
++        },
++        "description": ""
++      },
++      "PullReviewThreadSnapshot": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullReviewThreadSnapshot"
++            }
++          }
++        },
++        "description": ""
++      },
+       "PushMirror": {
+         "content": {
+           "application/json": {
+@@ -1441,6 +1471,16 @@
+         },
+         "description": "TeamList"
+       },
++      "ThreadedPullReview": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/ThreadedPullReview"
++            }
++          }
++        },
++        "description": ""
++      },
+       "TimelineList": {
+         "content": {
+           "application/json": {
+@@ -4645,6 +4685,47 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "CreatePullReviewThread": {
++        "properties": {
++          "body": {
++            "type": "string",
++            "x-go-name": "Body"
++          },
++          "end_line": {
++            "format": "int64",
++            "minimum": 1,
++            "type": "integer",
++            "x-go-name": "EndLine"
++          },
++          "path": {
++            "type": "string",
++            "x-go-name": "Path"
++          },
++          "side": {
++            "enum": [
++              "old",
++              "new"
++            ],
++            "type": "string",
++            "x-go-name": "Side"
++          },
++          "start_line": {
++            "format": "int64",
++            "minimum": 1,
++            "type": "integer",
++            "x-go-name": "StartLine"
++          }
++        },
++        "required": [
++          "path",
++          "side",
++          "start_line",
++          "end_line",
++          "body"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "CreatePushMirrorOption": {
+         "properties": {
+           "interval": {
+@@ -8038,6 +8119,51 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "MutatePullReviewThreadOptions": {
++        "properties": {
++          "action": {
++            "enum": [
++              "REPLY",
++              "EDIT",
++              "DELETE",
++              "RESOLVE",
++              "UNRESOLVE"
++            ],
++            "type": "string",
++            "x-go-name": "Action"
++          },
++          "body": {
++            "type": "string",
++            "x-go-name": "Body"
++          },
++          "comment_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CommentID"
++          },
++          "expected_revision": {
++            "format": "int64",
++            "minimum": 1,
++            "type": "integer",
++            "x-go-name": "ExpectedRevision"
++          },
++          "parent_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ParentID"
++          },
++          "selection": {
++            "$ref": "#/components/schemas/IsolatedPullReviewSelection"
++          }
++        },
++        "required": [
++          "selection",
++          "expected_revision",
++          "action"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "NewIssuePinsAllowed": {
+         "description": "NewIssuePinsAllowed represents an API response that says if new Issue Pins are allowed",
+         "properties": {
+@@ -9278,6 +9404,173 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "PullReviewThread": {
++        "properties": {
++          "base_commit_id": {
++            "type": "string",
++            "x-go-name": "BaseCommitID"
++          },
++          "blob_id": {
++            "type": "string",
++            "x-go-name": "BlobID"
++          },
++          "commit_id": {
++            "type": "string",
++            "x-go-name": "CommitID"
++          },
++          "end_line": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "EndLine"
++          },
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "merge_base_id": {
++            "type": "string",
++            "x-go-name": "MergeBaseID"
++          },
++          "outdated": {
++            "type": "boolean",
++            "x-go-name": "Outdated"
++          },
++          "outdated_reason": {
++            "type": "string",
++            "x-go-name": "OutdatedReason"
++          },
++          "path": {
++            "type": "string",
++            "x-go-name": "Path"
++          },
++          "resolve_doer_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ResolveDoerID"
++          },
++          "review_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ReviewID"
++          },
++          "revision": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "Revision"
++          },
++          "root_comment_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "RootCommentID"
++          },
++          "selection": {
++            "$ref": "#/components/schemas/IsolatedPullReviewSelection"
++          },
++          "side": {
++            "type": "string",
++            "x-go-name": "Side"
++          },
++          "start_line": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "StartLine"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewThreadComment": {
++        "properties": {
++          "body": {
++            "type": "string",
++            "x-go-name": "Body"
++          },
++          "content_version": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ContentVersion"
++          },
++          "created_at": {
++            "format": "date-time",
++            "type": "string",
++            "x-go-name": "Created"
++          },
++          "deleted": {
++            "type": "boolean",
++            "x-go-name": "Deleted"
++          },
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "parent_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ParentID"
++          },
++          "updated_at": {
++            "format": "date-time",
++            "type": "string",
++            "x-go-name": "Updated"
++          },
++          "user": {
++            "$ref": "#/components/schemas/User"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewThreadList": {
++        "properties": {
++          "has_more": {
++            "type": "boolean",
++            "x-go-name": "HasMore"
++          },
++          "threads": {
++            "items": {
++              "$ref": "#/components/schemas/PullReviewThread"
++            },
++            "type": "array",
++            "x-go-name": "Threads"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewThreadMutationResult": {
++        "properties": {
++          "comment": {
++            "$ref": "#/components/schemas/PullReviewThreadComment"
++          },
++          "thread": {
++            "$ref": "#/components/schemas/PullReviewThread"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewThreadSnapshot": {
++        "properties": {
++          "comments": {
++            "items": {
++              "$ref": "#/components/schemas/PullReviewThreadComment"
++            },
++            "type": "array",
++            "x-go-name": "Comments"
++          },
++          "has_more": {
++            "type": "boolean",
++            "x-go-name": "HasMore"
++          },
++          "thread": {
++            "$ref": "#/components/schemas/PullReviewThread"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "PushMirror": {
+         "description": "PushMirror represents information of a push mirror",
+         "properties": {
+@@ -10102,13 +10395,7 @@
+             "x-go-name": "CommitID"
+           },
+           "event": {
+-            "enum": [
+-              "COMMENT",
+-              "APPROVED",
+-              "REQUEST_CHANGES"
+-            ],
+-            "type": "string",
+-            "x-go-name": "Event"
++            "$ref": "#/components/schemas/SubmittedReviewStateType"
+           },
+           "selection": {
+             "$ref": "#/components/schemas/IsolatedPullReviewSelection"
+@@ -10138,6 +10425,54 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "SubmitThreadedPullReviewOptions": {
++        "properties": {
++          "base_commit_id": {
++            "type": "string",
++            "x-go-name": "BaseCommitID"
++          },
++          "body": {
++            "type": "string",
++            "x-go-name": "Body"
++          },
++          "commit_id": {
++            "type": "string",
++            "x-go-name": "CommitID"
++          },
++          "event": {
++            "$ref": "#/components/schemas/SubmittedReviewStateType"
++          },
++          "selection": {
++            "$ref": "#/components/schemas/IsolatedPullReviewSelection"
++          },
++          "threads": {
++            "items": {
++              "$ref": "#/components/schemas/CreatePullReviewThread"
++            },
++            "maxItems": 100,
++            "minItems": 1,
++            "type": "array",
++            "x-go-name": "Threads"
++          }
++        },
++        "required": [
++          "selection",
++          "event",
++          "commit_id",
++          "base_commit_id",
++          "threads"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "SubmittedReviewStateType": {
++        "enum": [
++          "COMMENT",
++          "APPROVED",
++          "REQUEST_CHANGES"
++        ],
++        "type": "string"
++      },
+       "Tag": {
+         "description": "Tag represents a repository tag",
+         "properties": {
+@@ -10313,8 +10648,24 @@
+         ],
+         "type": "string"
+       },
+-      "TimeStamp": {
+-        "description": "TimeStamp defines a timestamp",
++      "ThreadedPullReview": {
++        "properties": {
++          "review": {
++            "$ref": "#/components/schemas/PullReview"
++          },
++          "threads": {
++            "items": {
++              "$ref": "#/components/schemas/PullReviewThread"
++            },
++            "type": "array",
++            "x-go-name": "Threads"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "TimeStamp": {
++        "description": "TimeStamp defines a timestamp",
+         "format": "int64",
+         "type": "integer",
+         "x-go-package": "gitea.dev/modules/timeutil"
+@@ -29954,6 +30305,333 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads": {
++      "get": {
++        "operationId": "repoListPullReviewThreads",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "after_id",
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "review_id",
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "limit",
++            "schema": {
++              "maximum": 50,
++              "minimum": 1,
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewThreadList"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          }
++        },
++        "summary": "List explicit review threads using stable ID cursors",
++        "tags": [
++          "repository"
++        ]
++      },
++      "post": {
++        "description": "Requires native PR selection and full current base/head commits, 1-100 explicit roots, old/new side and inclusive positive start/end lines. Text files are limited to 8 MiB and bodies to 64 KiB UTF-8. Creates no inferred legacy threads and never reads or publishes pending reviews. A failed or lost response may follow a committed operation; do not automatically retry. Does not apply suggestions.",
++        "operationId": "repoSubmitThreadedPullReview",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/SubmitThreadedPullReviewOptions"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "201": {
++            "$ref": "#/components/responses/ThreadedPullReview"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Submit a new isolated review with fixed single-line or multi-line thread roots",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/capabilities": {
++      "get": {
++        "operationId": "repoGetPullReviewThreadCapabilities",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IsolatedPullReviewCapabilities"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          }
++        },
++        "summary": "Identify review-threads-v1 (not suggestion application)",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}": {
++      "get": {
++        "description": "Continuation pages require expected_revision. Head/base/selection changes or unavailable refs mark anchors outdated; no line remapping occurs. Current and original source visibility are both required, including historical reads on closed or archived PRs.",
++        "operationId": "repoGetPullReviewThread",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "after_id",
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "expected_revision",
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "limit",
++            "schema": {
++              "maximum": 50,
++              "minimum": 1,
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewThreadSnapshot"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Read immutable anchors and a revision-bound comment page",
++        "tags": [
++          "repository"
++        ]
++      },
++      "post": {
++        "description": "Requires the current native PR selection and expected thread revision. REPLY requires parent_id/body; EDIT requires comment_id/body; DELETE requires comment_id and empty body; RESOLVE/UNRESOLVE accept neither comment IDs nor content. Unused action fields are rejected. Deleted comments retain parent links and cannot be restored by edit. A lost response is uncertain; do not automatically retry. No Git or suggestion publication occurs.",
++        "operationId": "repoMutatePullReviewThread",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/MutatePullReviewThreadOptions"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewThreadMutationResult"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Perform one versioned thread reply, edit, redaction, resolve or unresolve",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/reviews": {
+       "get": {
+         "operationId": "repoListPullReviews",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index cc62757fa7eedbaa56803e6fa52dc050f668a604..6ce546f70ece4410a416f82d5365c1d4d44e761d 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -17425,6 +17425,302 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads": {
++      "get": {
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "List explicit review threads using stable ID cursors",
++        "operationId": "repoListPullReviewThreads",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "after_id",
++            "in": "query"
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "review_id",
++            "in": "query"
++          },
++          {
++            "maximum": 50,
++            "minimum": 1,
++            "type": "integer",
++            "name": "limit",
++            "in": "query"
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewThreadList"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires native PR selection and full current base/head commits, 1-100 explicit roots, old/new side and inclusive positive start/end lines. Text files are limited to 8 MiB and bodies to 64 KiB UTF-8. Creates no inferred legacy threads and never reads or publishes pending reviews. A failed or lost response may follow a committed operation; do not automatically retry. Does not apply suggestions.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Submit a new isolated review with fixed single-line or multi-line thread roots",
++        "operationId": "repoSubmitThreadedPullReview",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/SubmitThreadedPullReviewOptions"
++            }
++          }
++        ],
++        "responses": {
++          "201": {
++            "$ref": "#/responses/ThreadedPullReview"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/capabilities": {
++      "get": {
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Identify review-threads-v1 (not suggestion application)",
++        "operationId": "repoGetPullReviewThreadCapabilities",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IsolatedPullReviewCapabilities"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}": {
++      "get": {
++        "description": "Continuation pages require expected_revision. Head/base/selection changes or unavailable refs mark anchors outdated; no line remapping occurs. Current and original source visibility are both required, including historical reads on closed or archived PRs.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Read immutable anchors and a revision-bound comment page",
++        "operationId": "repoGetPullReviewThread",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "after_id",
++            "in": "query"
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "expected_revision",
++            "in": "query"
++          },
++          {
++            "maximum": 50,
++            "minimum": 1,
++            "type": "integer",
++            "name": "limit",
++            "in": "query"
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewThreadSnapshot"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires the current native PR selection and expected thread revision. REPLY requires parent_id/body; EDIT requires comment_id/body; DELETE requires comment_id and empty body; RESOLVE/UNRESOLVE accept neither comment IDs nor content. Unused action fields are rejected. Deleted comments retain parent links and cannot be restored by edit. A lost response is uncertain; do not automatically retry. No Git or suggestion publication occurs.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Perform one versioned thread reply, edit, redaction, resolve or unresolve",
++        "operationId": "repoMutatePullReviewThread",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/MutatePullReviewThreadOptions"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewThreadMutationResult"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/reviews": {
+       "get": {
+         "produces": [
+@@ -27818,6 +28114,47 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "CreatePullReviewThread": {
++      "type": "object",
++      "required": [
++        "path",
++        "side",
++        "start_line",
++        "end_line",
++        "body"
++      ],
++      "properties": {
++        "body": {
++          "type": "string",
++          "x-go-name": "Body"
++        },
++        "end_line": {
++          "type": "integer",
++          "format": "int64",
++          "minimum": 1,
++          "x-go-name": "EndLine"
++        },
++        "path": {
++          "type": "string",
++          "x-go-name": "Path"
++        },
++        "side": {
++          "type": "string",
++          "enum": [
++            "old",
++            "new"
++          ],
++          "x-go-name": "Side"
++        },
++        "start_line": {
++          "type": "integer",
++          "format": "int64",
++          "minimum": 1,
++          "x-go-name": "StartLine"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "CreatePushMirrorOption": {
+       "type": "object",
+       "title": "CreatePushMirrorOption represents need information to create a push mirror of a repository.",
+@@ -31238,6 +31575,51 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "MutatePullReviewThreadOptions": {
++      "type": "object",
++      "required": [
++        "selection",
++        "expected_revision",
++        "action"
++      ],
++      "properties": {
++        "action": {
++          "type": "string",
++          "enum": [
++            "REPLY",
++            "EDIT",
++            "DELETE",
++            "RESOLVE",
++            "UNRESOLVE"
++          ],
++          "x-go-name": "Action"
++        },
++        "body": {
++          "type": "string",
++          "x-go-name": "Body"
++        },
++        "comment_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CommentID"
++        },
++        "expected_revision": {
++          "type": "integer",
++          "format": "int64",
++          "minimum": 1,
++          "x-go-name": "ExpectedRevision"
++        },
++        "parent_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ParentID"
++        },
++        "selection": {
++          "$ref": "#/definitions/IsolatedPullReviewSelection"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "NewIssuePinsAllowed": {
+       "description": "NewIssuePinsAllowed represents an API response that says if new Issue Pins are allowed",
+       "type": "object",
+@@ -32467,6 +32849,173 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "PullReviewThread": {
++      "type": "object",
++      "properties": {
++        "base_commit_id": {
++          "type": "string",
++          "x-go-name": "BaseCommitID"
++        },
++        "blob_id": {
++          "type": "string",
++          "x-go-name": "BlobID"
++        },
++        "commit_id": {
++          "type": "string",
++          "x-go-name": "CommitID"
++        },
++        "end_line": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "EndLine"
++        },
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "merge_base_id": {
++          "type": "string",
++          "x-go-name": "MergeBaseID"
++        },
++        "outdated": {
++          "type": "boolean",
++          "x-go-name": "Outdated"
++        },
++        "outdated_reason": {
++          "type": "string",
++          "x-go-name": "OutdatedReason"
++        },
++        "path": {
++          "type": "string",
++          "x-go-name": "Path"
++        },
++        "resolve_doer_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ResolveDoerID"
++        },
++        "review_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ReviewID"
++        },
++        "revision": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "Revision"
++        },
++        "root_comment_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "RootCommentID"
++        },
++        "selection": {
++          "$ref": "#/definitions/IsolatedPullReviewSelection"
++        },
++        "side": {
++          "type": "string",
++          "x-go-name": "Side"
++        },
++        "start_line": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "StartLine"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewThreadComment": {
++      "type": "object",
++      "properties": {
++        "body": {
++          "type": "string",
++          "x-go-name": "Body"
++        },
++        "content_version": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ContentVersion"
++        },
++        "created_at": {
++          "type": "string",
++          "format": "date-time",
++          "x-go-name": "Created"
++        },
++        "deleted": {
++          "type": "boolean",
++          "x-go-name": "Deleted"
++        },
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "parent_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ParentID"
++        },
++        "updated_at": {
++          "type": "string",
++          "format": "date-time",
++          "x-go-name": "Updated"
++        },
++        "user": {
++          "$ref": "#/definitions/User"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewThreadList": {
++      "type": "object",
++      "properties": {
++        "has_more": {
++          "type": "boolean",
++          "x-go-name": "HasMore"
++        },
++        "threads": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/PullReviewThread"
++          },
++          "x-go-name": "Threads"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewThreadMutationResult": {
++      "type": "object",
++      "properties": {
++        "comment": {
++          "$ref": "#/definitions/PullReviewThreadComment"
++        },
++        "thread": {
++          "$ref": "#/definitions/PullReviewThread"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewThreadSnapshot": {
++      "type": "object",
++      "properties": {
++        "comments": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/PullReviewThreadComment"
++          },
++          "x-go-name": "Comments"
++        },
++        "has_more": {
++          "type": "boolean",
++          "x-go-name": "HasMore"
++        },
++        "thread": {
++          "$ref": "#/definitions/PullReviewThread"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "PushMirror": {
+       "description": "PushMirror represents information of a push mirror",
+       "type": "object",
+@@ -33302,6 +33851,52 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "SubmitThreadedPullReviewOptions": {
++      "type": "object",
++      "required": [
++        "selection",
++        "event",
++        "commit_id",
++        "base_commit_id",
++        "threads"
++      ],
++      "properties": {
++        "base_commit_id": {
++          "type": "string",
++          "x-go-name": "BaseCommitID"
++        },
++        "body": {
++          "type": "string",
++          "x-go-name": "Body"
++        },
++        "commit_id": {
++          "type": "string",
++          "x-go-name": "CommitID"
++        },
++        "event": {
++          "type": "string",
++          "enum": [
++            "COMMENT",
++            "APPROVED",
++            "REQUEST_CHANGES"
++          ],
++          "x-go-name": "Event"
++        },
++        "selection": {
++          "$ref": "#/definitions/IsolatedPullReviewSelection"
++        },
++        "threads": {
++          "type": "array",
++          "maxItems": 100,
++          "minItems": 1,
++          "items": {
++            "$ref": "#/definitions/CreatePullReviewThread"
++          },
++          "x-go-name": "Threads"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "Tag": {
+       "description": "Tag represents a repository tag",
+       "type": "object",
+@@ -33478,6 +34073,22 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "ThreadedPullReview": {
++      "type": "object",
++      "properties": {
++        "review": {
++          "$ref": "#/definitions/PullReview"
++        },
++        "threads": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/PullReviewThread"
++          },
++          "x-go-name": "Threads"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "TimeStamp": {
+       "description": "TimeStamp defines a timestamp",
+       "type": "integer",
+@@ -35045,6 +35656,24 @@
+         }
+       }
+     },
++    "PullReviewThreadList": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullReviewThreadList"
++      }
++    },
++    "PullReviewThreadMutationResult": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullReviewThreadMutationResult"
++      }
++    },
++    "PullReviewThreadSnapshot": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullReviewThreadSnapshot"
++      }
++    },
+     "PushMirror": {
+       "description": "PushMirror",
+       "schema": {
+@@ -35254,6 +35883,12 @@
+         }
+       }
+     },
++    "ThreadedPullReview": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/ThreadedPullReview"
++      }
++    },
+     "TimelineList": {
+       "description": "TimelineList",
+       "schema": {
+diff --git a/tests/integration/api_pull_review_thread_test.go b/tests/integration/api_pull_review_thread_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b5b68d6bb2c1a18927bc3aeab05955b64a2ecbca
+--- /dev/null
++++ b/tests/integration/api_pull_review_thread_test.go
+@@ -0,0 +1,274 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"bytes"
++	"fmt"
++	"mime/multipart"
++	"net/http"
++	"net/http/httptest"
++	"strconv"
++	"strings"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIReviewThreadsContract(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	require.NoError(t, pr.LoadIssue(ctx))
++	require.NoError(t, pr.Issue.LoadAttributes(ctx))
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++		{Ref: git.BranchPrefix + pr.BaseBranch, Files: []git.FastImportFile{{Path: "thread.txt", Content: "old one\nold two\nlast\n"}}},
++		{Ref: git.BranchPrefix + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "thread.txt", Content: "new one\nnew two\nlast\n"}}},
++	}))
++	repo, err := git.OpenRepository(ctx, pr.BaseRepo)
++	require.NoError(t, err)
++	defer repo.Close()
++	head, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypePending, Reviewer: doer, Issue: pr.Issue, Content: "private pending", CommitID: base})
++	require.NoError(t, err)
++	hidden, err := issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: pr.Issue, Repo: pr.BaseRepo, ReviewID: pending.ID, Content: "private line", TreePath: "thread.txt", LineNum: 1})
++	require.NoError(t, err)
++	pending, err = issues_model.GetReviewByID(ctx, pending.ID)
++	require.NoError(t, err)
++	hidden, err = issues_model.GetCommentByID(ctx, hidden.ID)
++	require.NoError(t, err)
++	session := loginUser(t, "user4")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
++	url := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/review-threads", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, url+"/capabilities").AddTokenAuth(token), http.StatusOK)
++	capability := DecodeJSON(t, resp, map[string]string{})
++	assert.Equal(t, "review-threads-v1", capability["capability"])
++	opts := api.SubmitThreadedPullReviewOptions{
++		Selection: isolatedReviewSelectionForPull(pr), Event: api.SubmittedReviewComment, CommitID: head, BaseCommitID: base,
++		Threads: []api.CreatePullReviewThread{
++			{Path: "thread.txt", Side: "new", StartLine: 1, EndLine: 2, Body: "first root"},
++			{Path: "thread.txt", Side: "new", StartLine: 1, EndLine: 2, Body: "independent root"},
++			{Path: "thread.txt", Side: "old", StartLine: 1, EndLine: 2, Body: "old range"},
++		},
++	}
++	resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(token), http.StatusCreated)
++	created := DecodeJSON(t, resp, &api.ThreadedPullReview{})
++	require.Len(t, created.Threads, 3)
++	require.NotEqual(t, pending.ID, created.Review.ID)
++	assert.True(t, created.Review.CommitBound)
++	assert.Equal(t, 3, created.Review.CodeCommentsCount)
++	for i, thread := range created.Threads {
++		assert.Equal(t, created.Review.ID, thread.ReviewID)
++		assert.Equal(t, head, thread.CommitID)
++		assert.Equal(t, base, thread.BaseCommitID)
++		assert.Equal(t, base, thread.MergeBaseID)
++		assert.EqualValues(t, 1, thread.StartLine)
++		assert.EqualValues(t, 2, thread.EndLine)
++		assert.False(t, thread.Outdated)
++		commitID := head
++		if i == 2 {
++			commitID = base
++		}
++		commit, err := repo.GetCommit(ctx, commitID)
++		require.NoError(t, err)
++		entry, err := commit.GetTreeEntryByPath(ctx, repo, "thread.txt")
++		require.NoError(t, err)
++		assert.Equal(t, entry.ID.String(), thread.BlobID)
++	}
++	require.NotEqual(t, created.Threads[0].ID, created.Threads[1].ID)
++	thread := created.Threads[0]
++	threadURL := fmt.Sprintf("%s/%d", url, thread.ID)
++	t.Run("legacy routes reject before side effects", func(t *testing.T) {
++		beforeThread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID})
++		beforeRoot := unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: thread.RootCommentID})
++		beforeComments := unittest.GetCount(t, &issues_model.Comment{})
++		beforeAttachments := unittest.GetCount(t, &repo_model.Attachment{})
++		beforeHistory := unittest.GetCount(t, &issues_model.ContentHistory{})
++		apiRepoURL := fmt.Sprintf("/api/v1/repos/%s/%s", pr.BaseRepo.OwnerName, pr.BaseRepo.Name)
++		commentURL := fmt.Sprintf("%s/issues/comments/%d", apiRepoURL, thread.RootCommentID)
++		issueToken := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteIssue)
++		for _, body := range []string{beforeRoot.Content, "legacy overwrite"} {
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPatch, commentURL, api.EditIssueCommentOption{Body: body}).AddTokenAuth(issueToken), http.StatusConflict)
++		}
++		MakeRequest(t, NewRequest(t, http.MethodDelete, commentURL).AddTokenAuth(issueToken), http.StatusConflict)
++		MakeRequest(t, NewRequest(t, http.MethodDelete, fmt.Sprintf("%s/pulls/%d/reviews/%d", apiRepoURL, pr.Index, created.Review.ID)).AddTokenAuth(token), http.StatusConflict)
++		MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("%s/pulls/%d/comments/%d/replies", apiRepoURL, pr.Index, thread.RootCommentID), api.CreatePullReviewCommentReplyOptions{Body: "legacy reply"}).AddTokenAuth(token), http.StatusConflict)
++		for _, action := range []string{"resolve", "unresolve"} {
++			MakeRequest(t, NewRequest(t, http.MethodPost, fmt.Sprintf("%s/pulls/comments/%d/%s", apiRepoURL, thread.RootCommentID, action)).AddTokenAuth(token), http.StatusConflict)
++		}
++		body := &bytes.Buffer{}
++		writer := multipart.NewWriter(body)
++		part, err := writer.CreateFormFile("attachment", "thread.png")
++		require.NoError(t, err)
++		_, err = part.Write(testGeneratePngBytes())
++		require.NoError(t, err)
++		require.NoError(t, writer.Close())
++		MakeRequest(t, NewRequestWithBody(t, http.MethodPost, commentURL+"/assets", body).SetHeader("Content-Type", writer.FormDataContentType()).AddTokenAuth(issueToken), http.StatusConflict)
++		webRepoURL := fmt.Sprintf("/%s/%s", pr.BaseRepo.OwnerName, pr.BaseRepo.Name)
++		for _, body := range []string{beforeRoot.Content, "legacy web overwrite"} {
++			session.MakeRequest(t, NewRequestWithValues(t, http.MethodPost, fmt.Sprintf("%s/comments/%d", webRepoURL, thread.RootCommentID), map[string]string{"content": body, "content_version": strconv.Itoa(beforeRoot.ContentVersion)}), http.StatusConflict)
++		}
++		session.MakeRequest(t, NewRequest(t, http.MethodPost, fmt.Sprintf("%s/comments/%d/delete", webRepoURL, thread.RootCommentID)), http.StatusConflict)
++		session.MakeRequest(t, NewRequestWithValues(t, http.MethodPost, webRepoURL+"/issues/resolve_conversation", map[string]string{"comment_id": strconv.FormatInt(thread.RootCommentID, 10), "action": "Resolve", "origin": "diff"}), http.StatusConflict)
++		session.MakeRequest(t, NewRequestWithValues(t, http.MethodPost, fmt.Sprintf("%s/pulls/%d/files/reviews/comments", webRepoURL, pr.Index), map[string]string{"origin": "diff", "content": "legacy web reply", "side": "proposed", "line": "2", "path": "thread.txt", "reply": strconv.FormatInt(created.Review.ID, 10), "single_review": "true"}), http.StatusConflict)
++		assert.Equal(t, beforeThread, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}))
++		assert.Equal(t, beforeRoot, unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: thread.RootCommentID}))
++		assert.Equal(t, beforeComments, unittest.GetCount(t, &issues_model.Comment{}))
++		assert.Equal(t, beforeAttachments, unittest.GetCount(t, &repo_model.Attachment{}))
++		assert.Equal(t, beforeHistory, unittest.GetCount(t, &issues_model.ContentHistory{}))
++	})
++	t.Run("strict payload", func(t *testing.T) {
++		encoded, err := json.Marshal(opts)
++		require.NoError(t, err)
++		for _, payload := range []string{string(encoded) + " {}", strings.Replace(string(encoded), `"threads":`, `"unknown":true,"threads":`, 1), strings.Replace(string(encoded), `"event":`, `"event":"COMMENT","event":`, 1)} {
++			MakeRequest(t, NewRequestWithBody(t, http.MethodPost, url, strings.NewReader(payload)).SetHeader("Content-Type", "application/json").AddTokenAuth(token), http.StatusBadRequest)
++		}
++		assert.EqualValues(t, 1, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).Revision)
++	})
++	mutate := func(action string, parentID, commentID int64, body string) *api.PullReviewThreadMutationResult {
++		t.Helper()
++		resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, threadURL, api.MutatePullReviewThreadOptions{
++			Selection: opts.Selection, ExpectedRevision: thread.Revision, Action: action, ParentID: parentID, CommentID: commentID, Body: body,
++		}).AddTokenAuth(token), http.StatusOK)
++		result := DecodeJSON(t, resp, &api.PullReviewThreadMutationResult{})
++		require.Equal(t, thread.Revision+1, result.Thread.Revision)
++		thread = result.Thread
++		return result
++	}
++	reply := mutate("REPLY", thread.RootCommentID, 0, "reply").Comment
++	require.Equal(t, thread.RootCommentID, reply.ParentID)
++	nested := mutate("REPLY", reply.ID, 0, "nested").Comment
++	require.Equal(t, reply.ID, nested.ParentID)
++	edited := mutate("EDIT", 0, reply.ID, "edited reply").Comment
++	assert.Equal(t, reply.ContentVersion+1, edited.ContentVersion)
++	unittest.AssertCount(t, &issues_model.ContentHistory{CommentID: reply.ID}, 2)
++	mutate("RESOLVE", 0, 0, "")
++	assert.Equal(t, doer.ID, thread.ResolveDoerID)
++	mutate("UNRESOLVE", 0, 0, "")
++	assert.Zero(t, thread.ResolveDoerID)
++	deleted := mutate("DELETE", 0, reply.ID, "").Comment
++	assert.True(t, deleted.Deleted)
++	assert.Empty(t, deleted.Body)
++	assert.Equal(t, reply.ParentID, deleted.ParentID)
++	unittest.AssertCount(t, &issues_model.ContentHistory{CommentID: reply.ID}, 0)
++	resp = MakeRequest(t, NewRequest(t, http.MethodGet, threadURL+"?limit=1").AddTokenAuth(token), http.StatusOK)
++	first := DecodeJSON(t, resp, &api.PullReviewThreadSnapshot{})
++	require.Len(t, first.Comments, 1)
++	assert.True(t, first.HasMore)
++	assert.Equal(t, thread.RootCommentID, first.Comments[0].ID)
++	resp = MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("%s?after_id=%d&expected_revision=%d", threadURL, thread.RootCommentID, thread.Revision)).AddTokenAuth(token), http.StatusOK)
++	page := DecodeJSON(t, resp, &api.PullReviewThreadSnapshot{})
++	require.Len(t, page.Comments, 2)
++	assert.True(t, page.Comments[0].Deleted)
++	assert.Equal(t, nested.ID, page.Comments[1].ID)
++	assert.Equal(t, reply.ID, page.Comments[1].ParentID)
++	MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("%s?after_id=%d", threadURL, reply.ID)).AddTokenAuth(token), http.StatusBadRequest)
++	MakeRequest(t, NewRequest(t, http.MethodGet, threadURL+"?expected_revision=1").AddTokenAuth(token), http.StatusConflict)
++	for _, query := range []string{"?limit=0", "?limit=51", "?after_id=-1", "?limit=1&limit=2", "?expected_revision=x"} {
++		MakeRequest(t, NewRequest(t, http.MethodGet, threadURL+query).AddTokenAuth(token), http.StatusBadRequest)
++	}
++	resp = MakeRequest(t, NewRequest(t, http.MethodGet, url+"?limit=1").AddTokenAuth(token), http.StatusOK)
++	list := DecodeJSON(t, resp, &api.PullReviewThreadList{})
++	require.Len(t, list.Threads, 1)
++	assert.True(t, list.HasMore)
++	resp = MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("%s?after_id=%d&review_id=%d", url, thread.ID, created.Review.ID)).AddTokenAuth(token), http.StatusOK)
++	list = DecodeJSON(t, resp, &api.PullReviewThreadList{})
++	require.Len(t, list.Threads, 2)
++	assert.False(t, list.HasMore)
++	assert.EqualValues(t, 1, list.Threads[0].Revision)
++	for _, invalid := range []struct {
++		opts api.MutatePullReviewThreadOptions
++		code int
++	}{
++		{api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: 1, Action: "REPLY", ParentID: thread.RootCommentID, Body: "stale"}, http.StatusConflict},
++		{api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: thread.Revision, Action: "EDIT", CommentID: reply.ID, Body: "restore"}, http.StatusNotFound},
++		{api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: thread.Revision, Action: "REPLY", ParentID: created.Threads[1].RootCommentID, Body: "wrong parent"}, http.StatusBadRequest},
++		{api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: thread.Revision, Action: "RESOLVE", Body: "unused"}, http.StatusBadRequest},
++	} {
++		MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, threadURL, invalid.opts).AddTokenAuth(token), invalid.code)
++	}
++	readToken := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
++	MakeRequest(t, NewRequest(t, http.MethodGet, threadURL).AddTokenAuth(readToken), http.StatusOK)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, url, opts).AddTokenAuth(readToken), http.StatusForbidden)
++	MakeRequest(t, NewRequest(t, http.MethodGet, threadURL), http.StatusNotFound)
++	t.Run("concurrent public mutations use one revision", func(t *testing.T) {
++		other := created.Threads[1]
++		otherURL := fmt.Sprintf("%s/%d", url, other.ID)
++		for round := int64(1); round <= 3; round++ {
++			start := make(chan struct{})
++			responses := make(chan *httptest.ResponseRecorder, 2)
++			for _, mutation := range []api.MutatePullReviewThreadOptions{
++				{Selection: opts.Selection, ExpectedRevision: round, Action: "REPLY", ParentID: other.RootCommentID, Body: "concurrent reply"},
++				{Selection: opts.Selection, ExpectedRevision: round, Action: "EDIT", CommentID: other.RootCommentID, Body: fmt.Sprintf("concurrent edit %d", round)},
++			} {
++				req := NewRequestWithJSON(t, http.MethodPost, otherURL, mutation).AddTokenAuth(token)
++				go func() {
++					<-start
++					responses <- MakeRequest(t, req, NoExpectedStatus)
++				}()
++			}
++			close(start)
++			successes, conflicts := 0, 0
++			for range 2 {
++				response := <-responses
++				switch response.Code {
++				case http.StatusOK:
++					successes++
++				case http.StatusConflict:
++					conflicts++
++				default:
++					t.Errorf("unexpected contender response: %d %s", response.Code, response.Body.String())
++				}
++			}
++			require.Equal(t, 1, successes)
++			require.Equal(t, 1, conflicts)
++			assert.Equal(t, round+1, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: other.ID}).Revision)
++		}
++	})
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + pr.HeadBranch, Parent: head, Files: []git.FastImportFile{{Path: "thread.txt", Content: "shifted\nnew one\nnew two\nlast\n"}}}}))
++	resp = MakeRequest(t, NewRequest(t, http.MethodGet, threadURL).AddTokenAuth(token), http.StatusOK)
++	outdated := DecodeJSON(t, resp, &api.PullReviewThreadSnapshot{})
++	assert.True(t, outdated.Thread.Outdated)
++	assert.Equal(t, "HEAD_CHANGED", outdated.Thread.OutdatedReason)
++	assert.Equal(t, head, outdated.Thread.CommitID)
++	assert.Equal(t, thread.BlobID, outdated.Thread.BlobID)
++	assert.EqualValues(t, 1, outdated.Thread.StartLine)
++	assert.EqualValues(t, 2, outdated.Thread.EndLine)
++	pr.Issue.IsClosed = true
++	require.NoError(t, issues_model.UpdateIssueCols(ctx, pr.Issue, "is_closed"))
++	MakeRequest(t, NewRequest(t, http.MethodGet, threadURL).AddTokenAuth(token), http.StatusOK)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, threadURL, api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: thread.Revision, Action: "RESOLVE"}).AddTokenAuth(token), http.StatusUnprocessableEntity)
++	pr.BaseRepo.IsArchived = true
++	_, err = db.GetEngine(ctx).ID(pr.BaseRepoID).Cols("is_archived").Update(pr.BaseRepo)
++	require.NoError(t, err)
++	MakeRequest(t, NewRequest(t, http.MethodGet, threadURL).AddTokenAuth(token), http.StatusOK)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, threadURL, api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: thread.Revision, Action: "RESOLVE"}).AddTokenAuth(token), http.StatusLocked)
++	storedPending, err := issues_model.GetReviewByID(ctx, pending.ID)
++	require.NoError(t, err)
++	assert.Equal(t, pending, storedPending)
++	storedHidden, err := issues_model.GetCommentByID(ctx, hidden.ID)
++	require.NoError(t, err)
++	assert.Equal(t, hidden, storedHidden)
++	storedThread, err := issues_model.GetReviewThread(ctx, pr.IssueID, thread.ID)
++	require.NoError(t, err)
++	assert.Equal(t, thread.Revision, storedThread.Revision)
++}
