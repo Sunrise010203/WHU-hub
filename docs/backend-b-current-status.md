@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-19当前：R01.2/.3已本地VERIFIED / NOT_DEPLOYED；当前推进R01.4可信PR draft基础，完整创建/转换服务与API、门户/OAuth仍待。45目标**7 VERIFIED/2 IN_PROGRESS/36 TODO**，历史限定100/main74不变；不把模型、迁移或并发测试算成业务完成。见[R01唯一摘要](evidence/2026-11-17-r01.md)及[draft计划](plans/2026-11-19-native-pr-draft-state.md)。仅本地独立开发，无push/合main/部署/生产启用或A前端改动；下方旧计数保留历史时点。
+
 > 2026-11-18：R01.2隔离审核v2已本地VERIFIED / NOT_DEPLOYED，默认关闭，旧集合仍NO_GO。45目标现为6 VERIFIED/2 IN_PROGRESS/37 TODO；历史限定子项98→99、main仍74，只新增一个集成能力。唯一验收/失败/118制品索引见[R01摘要](evidence/2026-11-17-r01.md)，[接口契约](backend-isolated-pull-review.md)。下一项R01.3，R01.4/.6保留；无远端push、合main、实例替换、部署或生产启用。下方旧计数保留历史时点。
 
 > 2026-11-17 R01.6：完整有界历史/间接同步与冲突在8a6ca28局部冻结后，`3d58644`继续完成个人间接Fork创建/状态/PR创建及共享父链局部冻结；真实原始/中间目标PR、实际撤权/来源删除/精确重写/应用后未知均验。3212服务、304相关、类型/构建、新生命周期OAuth8/长历史9与全部旧相邻/完整链30 passed，21源不变、66新制品；旧76制品与首完整链连接失败保留。R01.1/.5恢复VERIFIED，45目标5 VERIFIED/3 IN_PROGRESS/37 TODO，历史98/main74不加数；R01.6其它消费入口/可靠内容并发、审核/线程/draft及A/C/生产仍待。无push/合并/部署/启用，见[R01唯一摘要](evidence/2026-11-17-r01.md)。

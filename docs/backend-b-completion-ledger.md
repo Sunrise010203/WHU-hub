@@ -1,5 +1,7 @@
 # B 任务完成台账
 
+> 2026-11-19当前：R01.2/.3已本地VERIFIED / NOT_DEPLOYED；当前推进R01.4可信PR draft基础，完整创建/转换服务与API、门户/OAuth仍待。45目标**7 VERIFIED/2 IN_PROGRESS/36 TODO**，历史限定100/main74不变；不把模型、迁移或并发测试算成业务完成。见[R01唯一摘要](evidence/2026-11-17-r01.md)及[draft计划](plans/2026-11-19-native-pr-draft-state.md)。仅本地独立开发，无push/合main/部署/生产启用或A前端改动；下方旧计数保留历史时点。
+
 > 2026-11-18：R01.2隔离审核v2已本地VERIFIED / NOT_DEPLOYED，默认关闭，旧集合仍NO_GO。45目标现为6 VERIFIED/2 IN_PROGRESS/37 TODO；历史限定子项98→99、main仍74，只新增一个集成能力。唯一验收/失败/118制品索引见[R01摘要](evidence/2026-11-17-r01.md)，[接口契约](backend-isolated-pull-review.md)。下一项R01.3，R01.4/.6保留；无远端push、合main、实例替换、部署或生产启用。下方旧计数保留历史时点。
 
 > 2026-11-17 R01.5：[明确冲突解决写回](backend-fork-conflict-resolution.md)在`f9a9612`本地冻结验收通过，历史限定子项97→98（非完整包/全B），main仍74。Fork与同库非owner来源、显式逐路径决策/正常双父/保护/真实并发lease拒绝/已应用后实际撤权与降权未知；同步同时补已有PR发布确认及清理后授权终检，不把加固另算业务。新真实OAuth10、3191服务/283相关、类型/构建与旧同步/内容/lease/ancestry/完整链30 passed通过，16源码指纹未变、69份索引，[R01唯一摘要](evidence/2026-11-17-r01.md)保留两次OAuth真实失败和RED。默认关闭、原四scope、小图限定，已有PR会更新内部ref并发布来源对象，历史副本不随撤权擦除。45目标5 VERIFIED/1 IN_PROGRESS/39 TODO，所有目标NOT_DEPLOYED；审核/线程/草稿/间接Fork长历史及A/C生产仍待，无push/合main/部署/启用，学校SSO排除。

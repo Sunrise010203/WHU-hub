@@ -291,3 +291,9 @@ node scripts/verify-native-review-extension.mjs
 门户独立`WEB_NATIVE_REVIEW_THREADS_ENABLED=false`，入口`/api/portal/v1/repos/:id/pulls/:number/review-threads`提供线程/建议/intent读写与能力发现。每个POST先用同路径`/preview`读取明确载荷，再提交`{input,expectedPreview,confirm:true,nonAtomic:true}`；完整类型见`shared/native-review-threads.ts`。严格UTF-8/嵌套字段/ID版本分页、当前及原始来源真实父链授权、公开DTO白名单、metadata-only审计与一次派发后UNKNOWN边界见[执行细化](../../../docs/plans/2026-11-19-native-review-portal.md)和[唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。GET不恢复，不自动重推或补偿ref；关闭/归档后仍可明确只读证明式恢复。
 
 本批源码/原始失败/匹配clean候选/真实OAuth与重启证据另见[独立索引](../../../docs/evidence/r01-native-review-portal-20261119-artifacts.csv)。尚不能据此签收整个R01.3或B全量目标；R01.4独立draft、R01.6可靠内容CAS和原计划剩余验收仍保留，无A前端修改、生产启用、workspace main推送/合并或部署。
+
+## 0017 独立PR草稿状态基础（2026-11-19）
+
+`0017-independent-pr-draft-state.patch`接在0016后，对应本地原生`3dccd333845de4cd1ac2010f233a178f2db2e102`；新增迁移362及持久bool/revision，内部条件转换与merge intent预留互斥，保留旧WIP限制，不用改标题模拟转换。原生普通创建/状态更新也会写`MergedUnix`，故绑定且保留所观察的时间；真实commit/base/actor意图不清理。转draft取消既有auto schedule与状态同事务回滚；并发新增schedule、公开服务/API及原子draft创建仍待。
+
+0001–0017顺序重放得到精确源码tree；11新顶层/39事件、两类竞争各25轮、fmt/Linux lint/未变Swagger与独立clean编译通过。15相关包468顶层/1089通过事件，另6项Windows失败已在修改前源码复现（含新覆盖包的一项路径断言），无断言削弱或测试排除。完整失败、候选指纹及边界只认[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)和[新索引](../../../docs/evidence/r01-native-draft-state-20261119-artifacts.csv)。**仅基础阶段，不是完整R01.4、standalone/OAuth或UI签收**；R01.4为IN_PROGRESS，45目标7/2/36、历史限定100/main74不加数，不push/合main/部署/启用。
