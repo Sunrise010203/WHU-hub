@@ -1,0 +1,231 @@
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index 930b3fcbf1a1857a6aee3442ed44529d447e5876..e8c9f7d890c221b240025590ea584aaeb1337727 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1537,6 +1537,7 @@ func Routes() *web.Router {
+ 					m.Get("/{base}/*", repo.GetPullRequestByBaseHead)
+ 				}, mustAllowPulls, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo())
+ 				m.Group("/pulls/{index}/review-threads", func() {
++					m.Get("/context", repo.GetPullReviewThreadContext)
+ 					m.Get("/capabilities", repo.GetPullReviewThreadCapabilities)
+ 					m.Combo("").Get(repo.ListPullReviewThreads).Post(mustNotBeArchived, repo.SubmitThreadedPullReview)
+ 					m.Combo("/{threadid}").Get(repo.GetPullReviewThread).Post(mustNotBeArchived, repo.MutatePullReviewThread)
+diff --git a/routers/api/v1/repo/pull_review_thread.go b/routers/api/v1/repo/pull_review_thread.go
+index b3cd1e90af638f8eabd34bfb029b57a252771b3a..3876b8212e77d7b94f9f5bbd47ee8596cbdf9421 100644
+--- a/routers/api/v1/repo/pull_review_thread.go
++++ b/routers/api/v1/repo/pull_review_thread.go
+@@ -76,6 +76,41 @@ func reviewThreadPage(ctx *context.APIContext) (int64, int, bool) {
+ 	return after, int(limit), true
+ }
+ 
++func GetPullReviewThreadContext(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads/context repository repoGetPullReviewThreadContext
++	// ---
++	// summary: Read current PR context for historical thread access, including archived repositories
++	// description: Requires current actor, base Code/PullRequests and current source Code read permissions. Does not enable writes or reinterpret immutable thread anchors. Unlike the ordinary PR route, this read does not require CanEnablePulls.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullRequest"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	if _, err := pull_service.ListReviewThreads(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), 0, 0, 1); err != nil {
++		reviewThreadAPIError(ctx, err)
++		return
++	}
++	GetPullRequest(ctx)
++}
++
+ func GetPullReviewThreadCapabilities(ctx *context.APIContext) {
+ 	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads/capabilities repository repoGetPullReviewThreadCapabilities
+ 	// ---
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 3681b98cbc3aa52b2cde2c2b9899a0f15ca50130..e3d004e00c4e0baf21da13c86d15a2c26b285347 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -30795,6 +30795,54 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/context": {
++      "get": {
++        "description": "Requires current actor, base Code/PullRequests and current source Code read permissions. Does not enable writes or reinterpret immutable thread anchors. Unlike the ordinary PR route, this read does not require CanEnablePulls.",
++        "operationId": "repoGetPullReviewThreadContext",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullRequest"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          }
++        },
++        "summary": "Read current PR context for historical thread access, including archived repositories",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}": {
+       "get": {
+         "description": "Continuation pages require expected_revision. Head/base/selection changes or unavailable refs mark anchors outdated; no line remapping occurs. Current and original source visibility are both required, including historical reads on closed or archived PRs.",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 2dcf406f5e5b2dd19d04898d7dbded2fb4ae9230..88efa697e029bc4fe5e824f88ee861f9669c18be 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -17633,6 +17633,51 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/context": {
++      "get": {
++        "description": "Requires current actor, base Code/PullRequests and current source Code read permissions. Does not enable writes or reinterpret immutable thread anchors. Unlike the ordinary PR route, this read does not require CanEnablePulls.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Read current PR context for historical thread access, including archived repositories",
++        "operationId": "repoGetPullReviewThreadContext",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullRequest"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}": {
+       "get": {
+         "description": "Continuation pages require expected_revision. Head/base/selection changes or unavailable refs mark anchors outdated; no line remapping occurs. Current and original source visibility are both required, including historical reads on closed or archived PRs.",
+diff --git a/tests/integration/api_pull_review_thread_context_test.go b/tests/integration/api_pull_review_thread_context_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..aa7c8e16deac77df75cc3642a3b836c955a1497c
+--- /dev/null
++++ b/tests/integration/api_pull_review_thread_context_test.go
+@@ -0,0 +1,52 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"fmt"
++	"net/http"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIReviewThreadHistoricalContext(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	session := loginUser(t, "user4")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
++	url := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, url+"/review-threads/context").AddTokenAuth(token), http.StatusOK)
++	initial := DecodeJSON(t, resp, &api.PullRequest{})
++	assert.Equal(t, pr.ID, initial.ID)
++	require.NoError(t, repo_model.SetArchiveRepoState(ctx, pr.BaseRepo, true))
++	_, err := db.GetEngine(ctx).ID(pr.IssueID).Cols("is_closed").Update(&issues_model.Issue{IsClosed: true})
++	require.NoError(t, err)
++	MakeRequest(t, NewRequest(t, http.MethodGet, url).AddTokenAuth(token), http.StatusNotFound)
++	resp = MakeRequest(t, NewRequest(t, http.MethodGet, url+"/review-threads/context").AddTokenAuth(token), http.StatusOK)
++	historical := DecodeJSON(t, resp, &api.PullRequest{})
++	assert.Equal(t, initial.ID, historical.ID)
++	for i, branch := range []*api.PRBranchInfo{historical.Base, historical.Head} {
++		before := []*api.PRBranchInfo{initial.Base, initial.Head}[i]
++		assert.Equal(t, before.RepoID, branch.RepoID)
++		assert.Equal(t, before.Ref, branch.Ref)
++		assert.Equal(t, before.Sha, branch.Sha)
++		assert.True(t, branch.Repository.Archived)
++	}
++	assert.EqualValues(t, "closed", historical.State)
++	issueToken := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadIssue)
++	MakeRequest(t, NewRequest(t, http.MethodGet, url+"/review-threads/context").AddTokenAuth(issueToken), http.StatusForbidden)
++	MakeRequest(t, NewRequest(t, http.MethodGet, url+"/review-threads/context"), http.StatusNotFound)
++}

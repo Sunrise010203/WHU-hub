@@ -1,6 +1,8 @@
 # B 重排交付状态与依赖（2026-11-17）
 
-> 2026-11-19：R01.3原生线程模型/固定多行范围/父子关系及事务CAS基础层在`706bb97`本地验证并保全为0011；尚无线程服务/API/门户或suggestion应用，不签收完整目标。45目标仍6 VERIFIED/2 IN_PROGRESS/37 TODO、历史99/main74，不push/合main/部署/启用。详见[R01唯一摘要](evidence/2026-11-17-r01.md)和[后续实施步骤](plans/2026-11-18-native-review-threads.md)。
+> 2026-11-19最新：R01.3原生线程/结构化建议及独立默认关闭门户已本地实现；`cc923bb`/0016补真实OAuth发现的归档上下文读取缺口。门户17定向/3291全服务及真实原四scope OAuth、standalone原生重启后的归档reader证明式恢复通过。仍非完整R01.3签收；独立线程完整HTTP竞争、原完整贡献回归/交互验收等剩余范围保留，R01.4/.6亦未由此完成。45目标仍6 VERIFIED/2 IN_PROGRESS/37 TODO、历史99/main74，无push/合main/部署/生产启用。最终冻结范围及限制只认[R01唯一摘要](evidence/2026-11-17-r01.md)与[当前执行细化](plans/2026-11-19-native-review-portal.md)。
+
+> 同日较早检查点：R01.3模型`706bb97`/0011当时只有固定多行范围/父子关系及事务CAS基础层，尚无线程服务/API/门户或suggestion应用；该历史冻结及失败保留，不重标为后续验收。
 
 > 2026-11-18：R01.2隔离审核v2已本地VERIFIED / NOT_DEPLOYED，默认关闭，旧集合仍NO_GO。45目标现为6 VERIFIED/2 IN_PROGRESS/37 TODO；历史限定子项98→99、main仍74，只新增一个集成能力。唯一验收/失败/118制品索引见[R01摘要](evidence/2026-11-17-r01.md)，[接口契约](backend-isolated-pull-review.md)。下一项R01.3，R01.4/.6保留；无远端push、合main、实例替换、部署或生产启用。下方旧计数保留历史时点。
 
