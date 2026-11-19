@@ -277,3 +277,9 @@ node scripts/verify-native-review-extension.mjs
 最终12包363顶层/860通过事件，10包通过、另2包相同5项旧Windows失败，0跳过；fmt/Linux lint/Swagger及0001–0014精确tree重放/clean构建通过。两份spec全部旧契约不变。[本批索引](../../../docs/evidence/r01-native-suggestions-api-20261119-artifacts.csv)保留真实路由404、夹具错误码修正及候选/回执。**仍无门户/OAuth、完整贡献链、standalone suggestion重启或UI验收**，R01.3不结项、业务计数不变，不push/合main/部署/启用。
 
 匹配clean候选综合回归26组83事件、另进程手工检测1/1通过，42制品冻结；旧15索引636制品/61门户源/原exe和旧候选不变，hook别名已删、测试端口无监听，Windows清理警告保留。
+
+## 0015 建议读取的末尾版本/可见性复核
+
+`0015-review-suggestion-read-guards.patch`对应本地原生`e17be5c155869cec500ee7aea802f0e2682fdb33`，接在0014后；只改2个服务/测试文件，无新契约/schema。列表/建议/intent响应构造后复核当前有效actor、当前与原始来源可见性及thread revision，intent读取也用同一事务，不仅依赖数据库快照。当前源码3包100顶层/297事件、匹配clean候选API/hook 5组12事件、fmt/Linux lint/未变Swagger/build及0001–0015精确tree重放通过。
+
+[20项索引](../../../docs/evidence/r01-native-suggestion-read-guards-20261119-artifacts.csv)与[唯一摘要](../../../docs/evidence/2026-11-17-r01.md)明确：没有SELECT中途注入或全数据库并发证明，广12包/26组仍绑定前一`f9e88fe`冻结，5项旧Windows失败未修复/排除。旧16索引678制品/61门户源/原exe与候选不变；R01.3、业务计数及不push/合main/部署/启用边界不变。继续门户/OAuth/完整链和standalone suggestion重启，不把读取护栏当整项目验收。
