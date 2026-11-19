@@ -1,6 +1,6 @@
 # Native suggestion publication — Batch 3 execution detail / ADR
 
-**Status:** implementation in progress under the approved native-thread plan; no new capability is enabled. This is a refinement of Batch 3, not a replacement acceptance goal.
+**Status:** core and native API locally implemented under the approved native-thread plan; no deployed or portal capability is enabled. Complete Batch 3 acceptance remains in progress. This is a refinement, not a replacement acceptance goal.
 
 ## Decision
 

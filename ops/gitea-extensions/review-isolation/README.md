@@ -269,3 +269,11 @@ node scripts/verify-native-review-extension.mjs
 [本批索引](../../../docs/evidence/r01-native-suggestions-core-20261119-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)保留原始失败和限制：最终12包10包通过、2包有5项旧Windows失败（旧`f771d89`复现相同事件），本批19相关顶层/79事件全通过；真实发布原语竞争和两新test进程恢复不是完整并行API或standalone服务器重启。fmt/Linux lint、未变Swagger及0001–0013精确tree重放/clean构建通过。**尚无suggestion REST/OpenAPI、门户/OAuth/UI或完整R01.3验收**；继续[Batch 3计划](../../../docs/plans/2026-11-19-native-suggestion-publication.md)，45目标和不push/合main/部署/启用边界不变。
 
 匹配clean候选hook/API综合24组79事件、另进程手工检测1/1全通过；63制品冻结并逐指纹核验，旧14索引573制品/61门户源/原exe不变，hook别名已删、测试端口无监听。原始失败与Windows清理告警保留，不把测试数或局部核心当完整业务完成。
+
+## 0014 原生建议 API/OpenAPI（2026-11-19）
+
+`0014-native-review-suggestions-api.patch`接在0013后，对应本地原生`f9e88feea64c591ff5f563a2534bdf43a406caef`，无新迁移/依赖。`GET …/pulls/{index}/review-suggestions/capabilities`标识`review-suggestions-v1`；线程下`suggestions`集合GET/POST、单条GET/明确`apply` POST，以及`suggestion-intents/{intentid}` GET/明确`recover` POST，使用原生token与当前角色/来源权限。完整显式绑定、严格JSON、版本分页、无ownership token的公开receipt及503/UNKNOWN语义见[唯一摘要](../../../docs/evidence/2026-11-17-r01.md)。不能自动重试apply、补偿ref或按超时推断失败。
+
+最终12包363顶层/860通过事件，10包通过、另2包相同5项旧Windows失败，0跳过；fmt/Linux lint/Swagger及0001–0014精确tree重放/clean构建通过。两份spec全部旧契约不变。[本批索引](../../../docs/evidence/r01-native-suggestions-api-20261119-artifacts.csv)保留真实路由404、夹具错误码修正及候选/回执。**仍无门户/OAuth、完整贡献链、standalone suggestion重启或UI验收**，R01.3不结项、业务计数不变，不push/合main/部署/启用。
+
+匹配clean候选综合回归26组83事件、另进程手工检测1/1通过，42制品冻结；旧15索引636制品/61门户源/原exe和旧候选不变，hook别名已删、测试端口无监听，Windows清理警告保留。
