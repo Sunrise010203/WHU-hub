@@ -1,0 +1,1905 @@
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 3fe1f59b880facb686504edd38fc384bfe67ed7a..102015560d6752dcfdbd93961bb3da21320c0c03 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -437,6 +437,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(358, "Bind isolated reviews to their exact commit", v29.AddReviewCommitBound),
+ 		newMigration(359, "Record the original base of merge intents", v29.AddMergeIntentBaseCommitID),
+ 		newMigration(360, "Persist explicit review threads and fixed ranges", v29.AddReviewThreads),
++		newMigration(361, "Persist structured suggestions and publication intents", v29.AddReviewSuggestions),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v361.go b/modelmigration/v29/v361.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..88229393cdc8eb74af8608ce86be2c2bbe1e5b17
+--- /dev/null
++++ b/modelmigration/v29/v361.go
+@@ -0,0 +1,49 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++	"gitea.dev/modules/timeutil"
++
++	"xorm.io/xorm"
++)
++
++func AddReviewSuggestions(_ context.Context, x base.EngineMigration) error {
++	type reviewThread struct {
++		ActiveIntentID int64 `xorm:"NOT NULL DEFAULT 0"`
++	}
++	type reviewSuggestion struct {
++		ID             int64              `xorm:"pk autoincr"`
++		IssueID        int64              `xorm:"INDEX NOT NULL"`
++		ThreadID       int64              `xorm:"INDEX NOT NULL"`
++		CommentID      int64              `xorm:"NOT NULL"`
++		ContentVersion int                `xorm:"NOT NULL"`
++		ThreadRevision int64              `xorm:"NOT NULL"`
++		CreatorID      int64              `xorm:"NOT NULL"`
++		Replacement    string             `xorm:"LONGTEXT NOT NULL"`
++		CreatedUnix    timeutil.TimeStamp `xorm:"created NOT NULL"`
++	}
++	type reviewSuggestionIntent struct {
++		ID             int64              `xorm:"pk autoincr"`
++		IssueID        int64              `xorm:"INDEX NOT NULL"`
++		ThreadID       int64              `xorm:"INDEX NOT NULL"`
++		SuggestionID   int64              `xorm:"UNIQUE NOT NULL"`
++		HeadRepoID     int64              `xorm:"INDEX NOT NULL"`
++		DoerID         int64              `xorm:"NOT NULL"`
++		ThreadRevision int64              `xorm:"NOT NULL"`
++		OldHead        string             `xorm:"VARCHAR(64) NOT NULL"`
++		NewHead        string             `xorm:"VARCHAR(64) NOT NULL"`
++		TreeID         string             `xorm:"VARCHAR(64) NOT NULL"`
++		BlobID         string             `xorm:"VARCHAR(64) NOT NULL"`
++		Token          string             `xorm:"VARCHAR(64) UNIQUE NOT NULL"`
++		State          string             `xorm:"VARCHAR(16) INDEX NOT NULL"`
++		CreatedUnix    timeutil.TimeStamp `xorm:"created NOT NULL"`
++		UpdatedUnix    timeutil.TimeStamp `xorm:"updated NOT NULL"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(reviewThread), new(reviewSuggestion), new(reviewSuggestionIntent))
++	return err
++}
+diff --git a/modelmigration/v29/v361_test.go b/modelmigration/v29/v361_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b986094a141b038c55c69cc21de5cb844e185a3
+--- /dev/null
++++ b/modelmigration/v29/v361_test.go
+@@ -0,0 +1,80 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddReviewSuggestions(t *testing.T) {
++	type ReviewThread struct {
++		ID           int64 `xorm:"pk"`
++		IssueID      int64
++		ReviewID     int64
++		HeadCommitID string
++		BlobID       string
++		Revision     int64
++	}
++	type Comment struct {
++		ID             int64  `xorm:"pk"`
++		Content        string `xorm:"TEXT"`
++		ContentVersion int
++		ThreadID       int64
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(ReviewThread), new(Comment))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	before := &ReviewThread{ID: 1, IssueID: 2, ReviewID: 3, HeadCommitID: "fixed head", BlobID: "fixed blob", Revision: 7}
++	comment := &Comment{ID: 4, Content: "unchanged pending bytes", ContentVersion: 8}
++	_, err := x.Insert(before, comment)
++	require.NoError(t, err)
++	require.NoError(t, AddReviewSuggestions(t.Context(), x))
++	var after ReviewThread
++	has, err := x.ID(1).Get(&after)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.Equal(t, *before, after)
++	var afterComment Comment
++	has, err = x.ID(4).Get(&afterComment)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.Equal(t, *comment, afterComment)
++	for _, table := range []string{"review_suggestion", "review_suggestion_intent"} {
++		var count int
++		_, err = x.SQL("SELECT COUNT(*) FROM " + table).Get(&count)
++		require.NoError(t, err)
++		assert.Zero(t, count, "legacy text must never become executable suggestions")
++	}
++	var active int64
++	_, err = x.SQL("SELECT active_intent_id FROM review_thread WHERE id = 1").Get(&active)
++	require.NoError(t, err)
++	assert.Zero(t, active)
++	_, err = x.Exec("INSERT INTO review_suggestion (id, issue_id, thread_id, comment_id, content_version, thread_revision, creator_id, replacement, created_unix) VALUES (1, 2, 1, 4, 8, 7, 1, 'fixed replacement', 123)")
++	require.NoError(t, err)
++	_, err = x.Exec("INSERT INTO review_suggestion_intent (id, issue_id, thread_id, suggestion_id, head_repo_id, doer_id, thread_revision, old_head, new_head, tree_id, blob_id, token, state, created_unix, updated_unix) VALUES (1, 2, 1, 1, 3, 1, 8, 'old', 'new', 'tree', 'blob', 'owner', 'PUBLISHING', 123, 124)")
++	require.NoError(t, err)
++	_, err = x.Exec("UPDATE review_thread SET active_intent_id = 1 WHERE id = 1")
++	require.NoError(t, err)
++	intentBefore, err := x.SQL("SELECT * FROM review_suggestion_intent").QueryString()
++	require.NoError(t, err)
++	suggestionBefore, err := x.SQL("SELECT * FROM review_suggestion").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddReviewSuggestions(t.Context(), x))
++	intentAfter, err := x.SQL("SELECT * FROM review_suggestion_intent").QueryString()
++	require.NoError(t, err)
++	suggestionAfter, err := x.SQL("SELECT * FROM review_suggestion").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, intentBefore, intentAfter)
++	assert.Equal(t, suggestionBefore, suggestionAfter)
++	_, err = x.SQL("SELECT active_intent_id FROM review_thread WHERE id = 1").Get(&active)
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, active)
++}
+diff --git a/models/issues/review_suggestion.go b/models/issues/review_suggestion.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1340a3c3dafafad01995714827f7169739fd27a
+--- /dev/null
++++ b/models/issues/review_suggestion.go
+@@ -0,0 +1,257 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues
++
++import (
++	"context"
++	"encoding/hex"
++	"errors"
++	"math"
++	"strings"
++	"unicode/utf8"
++
++	"gitea.dev/models/db"
++	"gitea.dev/modules/timeutil"
++	"gitea.dev/modules/util"
++)
++
++var (
++	ErrReviewSuggestionNotExist = errors.New("review suggestion does not exist in this thread")
++	ErrReviewSuggestionChanged  = errors.New("review suggestion version or publication state changed")
++	ErrReviewSuggestionPending  = errors.New("review suggestion publication requires reconciliation")
++)
++
++type ReviewSuggestion struct {
++	ID             int64              `xorm:"pk autoincr"`
++	IssueID        int64              `xorm:"INDEX NOT NULL"`
++	ThreadID       int64              `xorm:"INDEX NOT NULL"`
++	CommentID      int64              `xorm:"NOT NULL"`
++	ContentVersion int                `xorm:"NOT NULL"`
++	ThreadRevision int64              `xorm:"NOT NULL"`
++	CreatorID      int64              `xorm:"NOT NULL"`
++	Replacement    string             `xorm:"LONGTEXT NOT NULL"`
++	CreatedUnix    timeutil.TimeStamp `xorm:"created NOT NULL"`
++}
++
++const (
++	ReviewSuggestionPublishing = "PUBLISHING"
++	ReviewSuggestionApplied    = "APPLIED"
++	ReviewSuggestionRejected   = "REJECTED"
++)
++
++type ReviewSuggestionIntent struct {
++	ID             int64              `xorm:"pk autoincr"`
++	IssueID        int64              `xorm:"INDEX NOT NULL"`
++	ThreadID       int64              `xorm:"INDEX NOT NULL"`
++	SuggestionID   int64              `xorm:"UNIQUE NOT NULL"`
++	HeadRepoID     int64              `xorm:"INDEX NOT NULL"`
++	DoerID         int64              `xorm:"NOT NULL"`
++	ThreadRevision int64              `xorm:"NOT NULL"`
++	OldHead        string             `xorm:"VARCHAR(64) NOT NULL"`
++	NewHead        string             `xorm:"VARCHAR(64) NOT NULL"`
++	TreeID         string             `xorm:"VARCHAR(64) NOT NULL"`
++	BlobID         string             `xorm:"VARCHAR(64) NOT NULL"`
++	Token          string             `xorm:"VARCHAR(64) UNIQUE NOT NULL"`
++	State          string             `xorm:"VARCHAR(16) INDEX NOT NULL"`
++	CreatedUnix    timeutil.TimeStamp `xorm:"created NOT NULL"`
++	UpdatedUnix    timeutil.TimeStamp `xorm:"updated NOT NULL"`
++}
++
++func init() {
++	db.RegisterModel(new(ReviewSuggestion))
++	db.RegisterModel(new(ReviewSuggestionIntent))
++}
++
++func CreateReviewSuggestion(ctx context.Context, issueID, threadID, commentID, expectedRevision int64, contentVersion int, creatorID int64, replacement string) (*ReviewSuggestion, error) {
++	if creatorID <= 0 || contentVersion < 0 || !utf8.ValidString(replacement) || strings.ContainsRune(replacement, 0) || len(replacement) > 64*1024 {
++		return nil, util.NewInvalidArgumentErrorf("invalid structured suggestion")
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*ReviewSuggestion, error) {
++		thread, err := advanceReviewThread(ctx, issueID, threadID, expectedRevision)
++		if err != nil {
++			return nil, err
++		}
++		comment, err := GetReviewThreadComment(ctx, thread, commentID)
++		if err != nil {
++			return nil, err
++		}
++		if thread.Side != "new" || comment.Content == "" || comment.ContentVersion != contentVersion || thread.ResolveDoerID != 0 {
++			return nil, ErrReviewSuggestionChanged
++		}
++		suggestion := &ReviewSuggestion{IssueID: issueID, ThreadID: threadID, CommentID: commentID, ContentVersion: contentVersion, ThreadRevision: thread.Revision, CreatorID: creatorID, Replacement: replacement}
++		return suggestion, db.Insert(ctx, suggestion)
++	})
++}
++
++func GetReviewSuggestion(ctx context.Context, issueID, threadID, suggestionID int64) (*ReviewSuggestion, error) {
++	suggestion := new(ReviewSuggestion)
++	has, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND thread_id = ?", suggestionID, issueID, threadID).Get(suggestion)
++	if err != nil {
++		return nil, err
++	}
++	if !has {
++		return nil, ErrReviewSuggestionNotExist
++	}
++	return suggestion, nil
++}
++
++// ReserveReviewSuggestion must commit before any publication can be attempted.
++func ReserveReviewSuggestion(ctx context.Context, issueID, threadID, suggestionID, expectedRevision int64, candidate ReviewSuggestionIntent) (*ReviewSuggestionIntent, error) {
++	if db.InTransaction(ctx) {
++		return nil, util.NewInvalidArgumentErrorf("publication reservation requires its own transaction")
++	}
++	if expectedRevision >= math.MaxInt64-1 {
++		return nil, ErrReviewSuggestionChanged
++	}
++	if candidate.DoerID <= 0 || candidate.Token != strings.ToLower(candidate.Token) || len(candidate.Token) != 64 {
++		return nil, util.NewInvalidArgumentErrorf("invalid publication owner")
++	}
++	if _, err := hex.DecodeString(candidate.Token); err != nil {
++		return nil, util.NewInvalidArgumentErrorf("invalid publication owner")
++	}
++	for _, id := range []string{candidate.OldHead, candidate.NewHead, candidate.TreeID, candidate.BlobID} {
++		if !validThreadObjectID(id, len(candidate.OldHead)) {
++			return nil, util.NewInvalidArgumentErrorf("invalid publication object")
++		}
++	}
++	if candidate.OldHead == candidate.NewHead {
++		return nil, util.NewInvalidArgumentErrorf("publication must change the head")
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*ReviewSuggestionIntent, error) {
++		suggestion, err := GetReviewSuggestion(ctx, issueID, threadID, suggestionID)
++		if err != nil {
++			return nil, err
++		}
++		if suggestion.ThreadRevision != expectedRevision {
++			return nil, ErrReviewSuggestionChanged
++		}
++		thread, err := advanceReviewThread(ctx, issueID, threadID, expectedRevision)
++		if err != nil {
++			return nil, err
++		}
++		comment, err := GetReviewThreadComment(ctx, thread, suggestion.CommentID)
++		if err != nil {
++			return nil, err
++		}
++		if comment.Content == "" || comment.ContentVersion != suggestion.ContentVersion || thread.Side != "new" || thread.HeadCommitID != candidate.OldHead || thread.ResolveDoerID != 0 {
++			return nil, ErrReviewSuggestionChanged
++		}
++		intent := &ReviewSuggestionIntent{
++			IssueID: issueID, ThreadID: threadID, SuggestionID: suggestionID, HeadRepoID: thread.HeadRepoID,
++			DoerID: candidate.DoerID, ThreadRevision: thread.Revision, OldHead: candidate.OldHead, NewHead: candidate.NewHead,
++			TreeID: candidate.TreeID, BlobID: candidate.BlobID, Token: candidate.Token, State: ReviewSuggestionPublishing,
++		}
++		if err := db.Insert(ctx, intent); err != nil {
++			return nil, err
++		}
++		affected, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND revision = ? AND active_intent_id = 0", threadID, issueID, thread.Revision).
++			Cols("active_intent_id").Update(&ReviewThread{ActiveIntentID: intent.ID})
++		if err != nil {
++			return nil, err
++		}
++		if affected != 1 {
++			return nil, ErrReviewSuggestionChanged
++		}
++		return intent, nil
++	})
++}
++
++func CheckReviewSuggestionDeletion(ctx context.Context, issueID, repoID int64) error {
++	query := db.GetEngine(ctx).Where("state = ?", ReviewSuggestionPublishing)
++	if issueID > 0 {
++		query = query.And("issue_id = ?", issueID)
++	} else if repoID > 0 {
++		query = query.And("head_repo_id = ? OR issue_id IN (SELECT id FROM issue WHERE repo_id = ?)", repoID, repoID)
++	} else {
++		return util.NewInvalidArgumentErrorf("deletion requires an issue or repository")
++	}
++	has, err := query.Exist(new(ReviewSuggestionIntent))
++	if err != nil {
++		return err
++	}
++	if has {
++		return ErrReviewSuggestionPending
++	}
++	return nil
++}
++
++// LockReviewSuggestionDeletion serializes deletion with thread reservation.
++func LockReviewSuggestionDeletion(ctx context.Context, issueID, repoID int64) error {
++	if !db.InTransaction(ctx) || (issueID <= 0 && repoID <= 0) {
++		return util.NewInvalidArgumentErrorf("deletion lock requires a scoped transaction")
++	}
++	condition, args := "issue_id = ?", []any{issueID}
++	if repoID > 0 {
++		condition, args = "head_repo_id = ? OR base_repo_id = ?", []any{repoID, repoID}
++	}
++	if _, err := db.GetEngine(ctx).Where(condition, args...).And("active_intent_id = 0").
++		Incr("revision").Cols("active_intent_id").Update(&ReviewThread{ActiveIntentID: -1}); err != nil {
++		return err
++	}
++	has, err := db.GetEngine(ctx).Where(condition, args...).And("active_intent_id > 0").Exist(new(ReviewThread))
++	if err != nil {
++		return err
++	}
++	if has {
++		return ErrReviewSuggestionPending
++	}
++	return CheckReviewSuggestionDeletion(ctx, issueID, repoID)
++}
++
++func UnlockReviewSuggestionRepositoryDeletion(ctx context.Context, repoID int64) error {
++	if !db.InTransaction(ctx) || repoID <= 0 {
++		return util.NewInvalidArgumentErrorf("deletion unlock requires a scoped transaction")
++	}
++	_, err := db.GetEngine(ctx).Where("head_repo_id = ? OR base_repo_id = ?", repoID, repoID).And("active_intent_id = -1").
++		Cols("active_intent_id").Update(&ReviewThread{})
++	return err
++}
++
++func GetReviewSuggestionIntent(ctx context.Context, issueID, threadID, intentID int64) (*ReviewSuggestionIntent, error) {
++	intent := new(ReviewSuggestionIntent)
++	has, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND thread_id = ?", intentID, issueID, threadID).Get(intent)
++	if err != nil {
++		return nil, err
++	}
++	if !has {
++		return nil, ErrReviewSuggestionNotExist
++	}
++	return intent, nil
++}
++
++// CompleteReviewSuggestionIntent only records an outcome already proved by the service.
++func CompleteReviewSuggestionIntent(ctx context.Context, issueID, threadID, intentID int64, state string) error {
++	if state != ReviewSuggestionApplied && state != ReviewSuggestionRejected {
++		return util.NewInvalidArgumentErrorf("invalid publication outcome")
++	}
++	return db.WithTx(ctx, func(ctx context.Context) error {
++		intent, err := GetReviewSuggestionIntent(ctx, issueID, threadID, intentID)
++		if err != nil {
++			return err
++		}
++		if intent.State == state {
++			return nil
++		}
++		if intent.State != ReviewSuggestionPublishing {
++			return ErrReviewSuggestionChanged
++		}
++		affected, err := db.GetEngine(ctx).Where("id = ? AND state = ?", intent.ID, ReviewSuggestionPublishing).
++			Cols("state").Update(&ReviewSuggestionIntent{State: state})
++		if err != nil {
++			return err
++		}
++		if affected != 1 {
++			return ErrReviewSuggestionChanged
++		}
++		affected, err = db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND revision = ? AND active_intent_id = ?", threadID, issueID, intent.ThreadRevision, intent.ID).
++			Cols("active_intent_id", "revision").Update(&ReviewThread{Revision: intent.ThreadRevision + 1})
++		if err != nil {
++			return err
++		}
++		if affected != 1 {
++			return ErrReviewSuggestionChanged
++		}
++		return nil
++	})
++}
+diff --git a/models/issues/review_suggestion_test.go b/models/issues/review_suggestion_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..9944458506a83e3ee796e9acbc0b7024cb286c45
+--- /dev/null
++++ b/models/issues/review_suggestion_test.go
+@@ -0,0 +1,221 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"context"
++	"strings"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/setting"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestReviewSuggestionSchema(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	for _, table := range []string{"review_suggestion", "review_suggestion_intent"} {
++		exists, err := db.GetEngine(t.Context()).IsTableExist(table)
++		require.NoError(t, err)
++		require.True(t, exists, "suggestion publication needs durable state: %s", table)
++	}
++}
++
++func suggestionCandidate() issues_model.ReviewSuggestionIntent {
++	return issues_model.ReviewSuggestionIntent{DoerID: 1, OldHead: strings.Repeat("a", 40), NewHead: strings.Repeat("e", 40), TreeID: strings.Repeat("f", 40), BlobID: strings.Repeat("b", 40), Token: strings.Repeat("1", 64)}
++}
++
++func TestReviewSuggestionReservationAndTerminalCAS(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue, doer, _, threads := threadFixture(t, threadInput(), threadInput())
++	thread := threads[0]
++	suggestion, err := issues_model.CreateReviewSuggestion(ctx, issue.ID, thread.ID, thread.RootCommentID, 1, 0, doer.ID, "replacement\n")
++	require.NoError(t, err)
++	assert.EqualValues(t, 2, suggestion.ThreadRevision)
++	_, err = issues_model.GetReviewSuggestion(ctx, issue.ID, threads[1].ID, suggestion.ID)
++	require.ErrorIs(t, err, issues_model.ErrReviewSuggestionNotExist)
++	intent, err := issues_model.ReserveReviewSuggestion(ctx, issue.ID, thread.ID, suggestion.ID, 2, suggestionCandidate())
++	require.NoError(t, err)
++	assert.EqualValues(t, 3, intent.ThreadRevision)
++	assert.Equal(t, issues_model.ReviewSuggestionPublishing, intent.State)
++	assert.Equal(t, thread.HeadRepoID, intent.HeadRepoID)
++	for name, action := range map[string]func() error{
++		"reply": func() error {
++			_, err := issues_model.ReplyReviewThread(ctx, doer, issue.ID, thread.ID, thread.RootCommentID, 3, "blocked")
++			return err
++		},
++		"edit": func() error {
++			_, err := issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, thread.RootCommentID, 3, "blocked", false)
++			return err
++		},
++		"redact": func() error {
++			_, err := issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, thread.RootCommentID, 3, "", true)
++			return err
++		},
++		"resolve": func() error { return issues_model.ResolveReviewThread(ctx, doer, issue.ID, thread.ID, 3, true) },
++	} {
++		t.Run(name, func(t *testing.T) { require.ErrorIs(t, action(), issues_model.ErrReviewThreadChanged) })
++	}
++	require.ErrorIs(t, issues_model.CheckReviewSuggestionDeletion(ctx, issue.ID, 0), issues_model.ErrReviewSuggestionPending)
++	require.ErrorIs(t, issues_model.CheckReviewSuggestionDeletion(ctx, 0, thread.HeadRepoID), issues_model.ErrReviewSuggestionPending)
++	require.NoError(t, issues_model.CheckReviewSuggestionDeletion(ctx, issue.ID+10000, 0))
++	require.NoError(t, issues_model.CompleteReviewSuggestionIntent(ctx, issue.ID, thread.ID, intent.ID, issues_model.ReviewSuggestionApplied))
++	require.NoError(t, issues_model.CompleteReviewSuggestionIntent(ctx, issue.ID, thread.ID, intent.ID, issues_model.ReviewSuggestionApplied))
++	require.ErrorIs(t, issues_model.CompleteReviewSuggestionIntent(ctx, issue.ID, thread.ID, intent.ID, issues_model.ReviewSuggestionRejected), issues_model.ErrReviewSuggestionChanged)
++	stored, err := issues_model.GetReviewThread(ctx, issue.ID, thread.ID)
++	require.NoError(t, err)
++	assert.EqualValues(t, 4, stored.Revision)
++	assert.Zero(t, stored.ActiveIntentID)
++	assert.Equal(t, thread.ReviewThreadAnchor, stored.ReviewThreadAnchor)
++	require.NoError(t, issues_model.CheckReviewSuggestionDeletion(ctx, issue.ID, 0))
++	_, err = issues_model.ChangeReviewThreadComment(ctx, doer, issue.ID, thread.ID, thread.RootCommentID, 4, "", true)
++	require.NoError(t, err)
++	unittest.AssertNotExistsBean(t, &issues_model.ReviewSuggestion{ID: suggestion.ID})
++	unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewSuggestionIntent{ID: intent.ID, State: issues_model.ReviewSuggestionApplied})
++	assert.EqualValues(t, 1, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: threads[1].ID}).Revision)
++}
++
++func TestReviewSuggestionInvalidVersionsRollBack(t *testing.T) {
++	for _, test := range []string{"old side", "wrong comment", "deleted", "content version", "stale", "resolved", "invalid UTF8", "binary", "oversize"} {
++		t.Run(test, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			input := threadInput()
++			if test == "old side" {
++				input.Side = "old"
++			}
++			issue, doer, _, threads := threadFixture(t, input, threadInput())
++			thread := threads[0]
++			commentID, revision, version, replacement := thread.RootCommentID, int64(1), 0, "replacement"
++			switch test {
++			case "wrong comment":
++				commentID = threads[1].RootCommentID
++			case "deleted":
++				_, err := issues_model.ChangeReviewThreadComment(t.Context(), doer, issue.ID, thread.ID, commentID, 1, "", true)
++				require.NoError(t, err)
++				revision, version = 2, 1
++			case "content version":
++				version++
++			case "stale":
++				revision++
++			case "resolved":
++				require.NoError(t, issues_model.ResolveReviewThread(t.Context(), doer, issue.ID, thread.ID, 1, true))
++				revision = 2
++			case "invalid UTF8":
++				replacement = string([]byte{0xff})
++			case "binary":
++				replacement = "x\x00y"
++			case "oversize":
++				replacement = strings.Repeat("x", 64*1024+1)
++			}
++			before := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID})
++			_, err := issues_model.CreateReviewSuggestion(t.Context(), issue.ID, thread.ID, commentID, revision, version, doer.ID, replacement)
++			require.Error(t, err)
++			assert.Equal(t, before, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}))
++			unittest.AssertCount(t, &issues_model.ReviewSuggestion{ThreadID: thread.ID}, 0)
++		})
++	}
++}
++
++func TestReviewSuggestionConcurrentReservation(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue, doer, _, threads := threadFixture(t, threadInput())
++	thread := threads[0]
++	suggestion, err := issues_model.CreateReviewSuggestion(t.Context(), issue.ID, thread.ID, thread.RootCommentID, 1, 0, doer.ID, "")
++	require.NoError(t, err)
++	start := make(chan struct{})
++	errors := make(chan error, 2)
++	var wg sync.WaitGroup
++	for range 2 {
++		wg.Go(func() {
++			<-start
++			_, err := issues_model.ReserveReviewSuggestion(t.Context(), issue.ID, thread.ID, suggestion.ID, 2, suggestionCandidate())
++			errors <- err
++		})
++	}
++	close(start)
++	wg.Wait()
++	close(errors)
++	successes := 0
++	for err := range errors {
++		if err == nil {
++			successes++
++		}
++	}
++	assert.Equal(t, 1, successes)
++	unittest.AssertCount(t, &issues_model.ReviewSuggestionIntent{ThreadID: thread.ID}, 1)
++	assert.EqualValues(t, 3, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).Revision)
++}
++
++func TestReviewSuggestionReceiptFailureRollsBack(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite failure injection")
++	}
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue, doer, _, threads := threadFixture(t, threadInput())
++	thread := threads[0]
++	suggestion, err := issues_model.CreateReviewSuggestion(ctx, issue.ID, thread.ID, thread.RootCommentID, 1, 0, doer.ID, "replacement")
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER reject_suggestion_intent BEFORE INSERT ON review_suggestion_intent BEGIN SELECT RAISE(ABORT, 'injected intent failure'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS reject_suggestion_intent")
++		assert.NoError(t, err)
++	})
++	_, err = issues_model.ReserveReviewSuggestion(ctx, issue.ID, thread.ID, suggestion.ID, 2, suggestionCandidate())
++	require.ErrorContains(t, err, "injected intent failure")
++	assert.EqualValues(t, 2, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).Revision)
++	_, err = db.GetEngine(ctx).Exec("DROP TRIGGER reject_suggestion_intent")
++	require.NoError(t, err)
++	intent, err := issues_model.ReserveReviewSuggestion(ctx, issue.ID, thread.ID, suggestion.ID, 2, suggestionCandidate())
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER reject_suggestion_unlock BEFORE UPDATE OF active_intent_id ON review_thread WHEN NEW.active_intent_id = 0 BEGIN SELECT RAISE(ABORT, 'injected receipt failure'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_suggestion_unlock")
++		assert.NoError(t, err)
++	})
++	require.ErrorContains(t, issues_model.CompleteReviewSuggestionIntent(ctx, issue.ID, thread.ID, intent.ID, issues_model.ReviewSuggestionRejected), "injected receipt failure")
++	assert.Equal(t, intent.ID, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).ActiveIntentID)
++	unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewSuggestionIntent{ID: intent.ID, State: issues_model.ReviewSuggestionPublishing})
++}
++
++func TestReviewSuggestionDeletionLockInvalidatesReservations(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue, doer, _, threads := threadFixture(t, threadInput(), threadInput())
++	thread := threads[0]
++	suggestion, err := issues_model.CreateReviewSuggestion(ctx, issue.ID, thread.ID, thread.RootCommentID, 1, 0, doer.ID, "replacement")
++	require.NoError(t, err)
++	err = db.WithTx(ctx, func(ctx context.Context) error {
++		if err := issues_model.LockReviewSuggestionDeletion(ctx, 0, thread.HeadRepoID); err != nil {
++			return err
++		}
++		stored, err := issues_model.GetReviewThread(ctx, issue.ID, thread.ID)
++		require.NoError(t, err)
++		assert.EqualValues(t, -1, stored.ActiveIntentID)
++		assert.EqualValues(t, 3, stored.Revision)
++		return issues_model.UnlockReviewSuggestionRepositoryDeletion(ctx, thread.HeadRepoID)
++	})
++	require.NoError(t, err)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID})
++	assert.Zero(t, stored.ActiveIntentID)
++	assert.EqualValues(t, 3, stored.Revision)
++	_, err = issues_model.ReserveReviewSuggestion(ctx, issue.ID, thread.ID, suggestion.ID, 2, suggestionCandidate())
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++	unittest.AssertCount(t, &issues_model.ReviewSuggestionIntent{}, 0)
++	suggestion2, err := issues_model.CreateReviewSuggestion(ctx, issue.ID, threads[1].ID, threads[1].RootCommentID, 2, 0, doer.ID, "replacement")
++	require.NoError(t, err)
++	_, err = issues_model.ReserveReviewSuggestion(ctx, issue.ID, threads[1].ID, suggestion2.ID, 3, suggestionCandidate())
++	require.NoError(t, err)
++	err = db.WithTx(ctx, func(ctx context.Context) error { return issues_model.LockReviewSuggestionDeletion(ctx, issue.ID, 0) })
++	require.ErrorIs(t, err, issues_model.ErrReviewSuggestionPending)
++	assert.Equal(t, stored, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}), "rejected deletion must roll back locks on other threads")
++}
+diff --git a/models/issues/review_thread.go b/models/issues/review_thread.go
+index 9b5b0d74dab7ca499a4f568bf01109e5a7c6f2e5..51f3c1a62b2c12d8341380565af1219405e2d6f6 100644
+--- a/models/issues/review_thread.go
++++ b/models/issues/review_thread.go
+@@ -53,6 +53,7 @@ type ReviewThread struct {
+ 	ReviewThreadAnchor `xorm:"extends"`
+ 	Revision           int64 `xorm:"NOT NULL DEFAULT 1"`
+ 	ResolveDoerID      int64 `xorm:"NOT NULL DEFAULT 0"`
++	ActiveIntentID     int64 `xorm:"NOT NULL DEFAULT 0"`
+ }
+ 
+ func init() {
+@@ -161,7 +162,7 @@ func advanceReviewThread(ctx context.Context, issueID, threadID, expectedRevisio
+ 	if expectedRevision <= 0 || expectedRevision == math.MaxInt64 {
+ 		return nil, ErrReviewThreadChanged
+ 	}
+-	affected, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND revision = ?", threadID, issueID, expectedRevision).
++	affected, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND revision = ? AND active_intent_id = 0", threadID, issueID, expectedRevision).
+ 		Cols("revision").Update(&ReviewThread{Revision: expectedRevision + 1})
+ 	if err != nil {
+ 		return nil, err
+@@ -279,6 +280,9 @@ func ChangeReviewThreadComment(ctx context.Context, doer *user_model.User, issue
+ 			return nil, ErrCommentNotExist{ID: commentID}
+ 		}
+ 		if redact {
++			if _, err := db.DeleteByBean(ctx, &ReviewSuggestion{IssueID: issueID, ThreadID: threadID, CommentID: commentID}); err != nil {
++				return nil, err
++			}
+ 			if _, err := db.DeleteByBean(ctx, &ContentHistory{IssueID: issueID, CommentID: commentID}); err != nil {
+ 				return nil, err
+ 			}
+diff --git a/services/issue/issue.go b/services/issue/issue.go
+index 4db5c31da7b344dbf548b9a68fbb183e37e85e27..ac533fa6abf50a7cea2098fa017ce75203df1949 100644
+--- a/services/issue/issue.go
++++ b/services/issue/issue.go
+@@ -201,6 +201,9 @@ func GetRefEndNamesAndURLs(issues []*issues_model.Issue, repoLink string) (map[i
+ // deleteIssue deletes the issue
+ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, error) {
+ 	return db.WithTx2(ctx, func(ctx context.Context) ([]string, error) {
++		if err := issues_model.LockReviewSuggestionDeletion(ctx, issue.ID, 0); err != nil {
++			return nil, err
++		}
+ 		if _, err := db.GetEngine(ctx).ID(issue.ID).NoAutoCondition().Delete(issue); err != nil {
+ 			return nil, err
+ 		}
+@@ -232,6 +235,8 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
+ 		if err := db.DeleteBeans(ctx,
+ 			&issues_model.ContentHistory{IssueID: issue.ID},
+ 			&issues_model.ReviewThread{IssueID: issue.ID},
++			&issues_model.ReviewSuggestion{IssueID: issue.ID},
++			&issues_model.ReviewSuggestionIntent{IssueID: issue.ID},
+ 			&issues_model.Comment{IssueID: issue.ID},
+ 			&issues_model.IssueLabel{IssueID: issue.ID},
+ 			&issues_model.IssueDependency{IssueID: issue.ID},
+diff --git a/services/issue/review_thread_test.go b/services/issue/review_thread_test.go
+index 42181c7781726b9b259cf50f658ece3a0d5fbc22..d4c9f08808b9c9b1313b54f18169ecbad0555264 100644
+--- a/services/issue/review_thread_test.go
++++ b/services/issue/review_thread_test.go
+@@ -67,3 +67,24 @@ func TestManagedThreadIssueDeletionCleansAnchors(t *testing.T) {
+ 	require.NoError(t, err)
+ 	assert.Equal(t, unrelated, stored)
+ }
++
++func TestManagedSuggestionIssueDeletionPreservesPendingEvidence(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue, doer, root := managedThreadFixture(t)
++	suggestion, err := issues_model.CreateReviewSuggestion(ctx, issue.ID, root.ThreadID, root.ID, 1, 0, doer.ID, "private replacement")
++	require.NoError(t, err)
++	intent, err := issues_model.ReserveReviewSuggestion(ctx, issue.ID, root.ThreadID, suggestion.ID, 2, issues_model.ReviewSuggestionIntent{
++		DoerID: doer.ID, OldHead: strings.Repeat("a", 40), NewHead: strings.Repeat("e", 40), TreeID: strings.Repeat("f", 40), BlobID: strings.Repeat("d", 40), Token: strings.Repeat("1", 64),
++	})
++	require.NoError(t, err)
++	_, err = deleteIssue(ctx, issue)
++	require.ErrorIs(t, err, issues_model.ErrReviewSuggestionPending)
++	unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewSuggestionIntent{ID: intent.ID})
++	unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	require.NoError(t, issues_model.CompleteReviewSuggestionIntent(ctx, issue.ID, root.ThreadID, intent.ID, issues_model.ReviewSuggestionRejected))
++	_, err = deleteIssue(ctx, issue)
++	require.NoError(t, err)
++	unittest.AssertNotExistsBean(t, &issues_model.ReviewSuggestionIntent{ID: intent.ID})
++	unittest.AssertNotExistsBean(t, &issues_model.ReviewSuggestion{ID: suggestion.ID})
++}
+diff --git a/services/pull/review_suggestion.go b/services/pull/review_suggestion.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..dab6848068ceadf04dd2ade8f359fda6d67a6483
+--- /dev/null
++++ b/services/pull/review_suggestion.go
+@@ -0,0 +1,74 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"context"
++
++	issues_model "gitea.dev/models/issues"
++	user_model "gitea.dev/models/user"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++)
++
++type ReviewSuggestionBinding struct {
++	Selection        *api.IsolatedPullReviewSelection
++	ExpectedRevision int64
++	ReviewID         int64
++	CommentID        int64
++	ContentVersion   int
++	HeadCommitID     string
++	BlobID           string
++	StartLine        int64
++	EndLine          int64
++}
++
++type ReviewSuggestionState struct {
++	Pull    *issues_model.PullRequest
++	Doer    *user_model.User
++	Thread  *issues_model.ReviewThread
++	Comment *issues_model.Comment
++}
++
++// LoadReviewSuggestionState revalidates facts used by the separate Git publication service.
++func LoadReviewSuggestionState(ctx context.Context, doer *user_model.User, repoID, index, threadID int64, binding ReviewSuggestionBinding, activeIntentID int64, changingComment bool) (*ReviewSuggestionState, error) {
++	if binding.ExpectedRevision <= 0 || binding.ReviewID <= 0 || binding.CommentID <= 0 || binding.ContentVersion < 0 || binding.Selection == nil {
++		return nil, util.NewInvalidArgumentErrorf("suggestion requires explicit selection, comment version and fixed source anchor")
++	}
++	pr, currentDoer, err := loadReviewThreadPull(ctx, doer, repoID, index, true)
++	if err != nil {
++		return nil, err
++	}
++	if !matchesReviewThreadSelection(binding.Selection, pr) {
++		return nil, ErrIsolatedReviewSelectionChanged
++	}
++	thread, err := issues_model.GetReviewThread(ctx, pr.IssueID, threadID)
++	if err != nil {
++		return nil, err
++	}
++	if err := checkReviewThreadVisibility(ctx, pr, thread, currentDoer); err != nil {
++		return nil, err
++	}
++	if thread.Revision != binding.ExpectedRevision || thread.ActiveIntentID != activeIntentID || thread.ReviewID != binding.ReviewID ||
++		thread.Side != "new" || thread.ResolveDoerID != 0 || thread.HeadCommitID != binding.HeadCommitID || thread.BlobID != binding.BlobID ||
++		thread.StartLine != binding.StartLine || thread.EndLine != binding.EndLine {
++		return nil, issues_model.ErrReviewSuggestionChanged
++	}
++	if toReviewThread(ctx, pr, thread).Outdated {
++		return nil, ErrIsolatedReviewHeadChanged
++	}
++	comment, err := issues_model.GetReviewThreadComment(ctx, thread, binding.CommentID)
++	if err != nil {
++		return nil, err
++	}
++	if comment.Content == "" || comment.ContentVersion != binding.ContentVersion {
++		return nil, issues_model.ErrReviewSuggestionChanged
++	}
++	if changingComment {
++		if err := canChangeReviewThreadComment(ctx, pr, currentDoer, comment); err != nil {
++			return nil, err
++		}
++	}
++	return &ReviewSuggestionState{Pull: pr, Doer: currentDoer, Thread: thread, Comment: comment}, nil
++}
+diff --git a/services/repository/delete.go b/services/repository/delete.go
+index cd3f49144602e0b4d4c18c787d88da6bac106643..54758eb07b52c605684158480165f77c94350270 100644
+--- a/services/repository/delete.go
++++ b/services/repository/delete.go
+@@ -60,6 +60,9 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams
+ 	}
+ 	defer committer.Close()
+ 	sess := db.GetEngine(ctx)
++	if err := issues_model.LockReviewSuggestionDeletion(ctx, 0, repoID); err != nil {
++		return err
++	}
+ 
+ 	repo := &repo_model.Repository{}
+ 	has, err := sess.ID(repoID).Get(repo)
+@@ -304,6 +307,9 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams
+ 		return err
+ 	}
+ 
++	if err := issues_model.UnlockReviewSuggestionRepositoryDeletion(ctx, repoID); err != nil {
++		return err
++	}
+ 	if err = committer.Commit(); err != nil {
+ 		return err
+ 	}
+diff --git a/services/repository/files/review_suggestion.go b/services/repository/files/review_suggestion.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea221fb612c6febea2825a508b55895a896c3147
+--- /dev/null
++++ b/services/repository/files/review_suggestion.go
+@@ -0,0 +1,326 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package files
++
++import (
++	"bytes"
++	"context"
++	"crypto/rand"
++	"encoding/hex"
++	"errors"
++	"fmt"
++	"strings"
++	"unicode/utf8"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	repo_module "gitea.dev/modules/repository"
++	"gitea.dev/modules/util"
++	pull_service "gitea.dev/services/pull"
++)
++
++var ErrReviewSuggestionUncertain = errors.New("suggestion publication outcome is unknown; inspect its intent, do not retry publication")
++
++func replaceReviewSuggestionLines(content []byte, startLine, endLine int64, replacement string) ([]byte, error) {
++	if startLine <= 0 || endLine < startLine || len(content) > 8*1024*1024 || !utf8.Valid(content) || bytes.IndexByte(content, 0) >= 0 ||
++		len(replacement) > 64*1024 || !utf8.ValidString(replacement) || strings.ContainsRune(replacement, 0) {
++		return nil, util.NewInvalidArgumentErrorf("invalid suggestion text or line range")
++	}
++	start, end := -1, -1
++	for line, offset := int64(1), 0; offset < len(content); line++ {
++		if line == startLine {
++			start = offset
++		}
++		next := bytes.IndexByte(content[offset:], '\n')
++		if next < 0 {
++			offset = len(content)
++		} else {
++			offset += next + 1
++		}
++		if line == endLine {
++			end = offset
++			break
++		}
++	}
++	if start < 0 || end < 0 || len(content)-(end-start)+len(replacement) > 8*1024*1024 {
++		return nil, util.NewInvalidArgumentErrorf("suggestion range or result exceeds blob bounds")
++	}
++	if bytes.Equal(content[start:end], []byte(replacement)) {
++		return nil, util.NewInvalidArgumentErrorf("suggestion does not change content")
++	}
++	result := make([]byte, 0, len(content)-(end-start)+len(replacement))
++	result = append(result, content[:start]...)
++	result = append(result, replacement...)
++	return append(result, content[end:]...), nil
++}
++
++func reviewSuggestionBlob(ctx context.Context, gitRepo *git.Repository, thread *issues_model.ReviewThread, replacement string) (*git.TreeEntry, []byte, error) {
++	if CleanGitTreePath(thread.Path) != thread.Path {
++		return nil, nil, util.NewInvalidArgumentErrorf("suggestion path must be literal and safe")
++	}
++	commit, err := gitRepo.GetCommit(ctx, thread.HeadCommitID)
++	if err != nil {
++		return nil, nil, err
++	}
++	entry, err := commit.GetTreeEntryByPath(ctx, gitRepo, thread.Path)
++	if err != nil {
++		return nil, nil, err
++	}
++	if (!entry.IsRegular() && !entry.IsExecutable()) || entry.ID.String() != thread.BlobID || entry.Blob(gitRepo).Size(ctx) > 8*1024*1024 {
++		return nil, nil, issues_model.ErrReviewSuggestionChanged
++	}
++	content, err := entry.Blob(gitRepo).GetBlobBytes(ctx, 8*1024*1024)
++	if err != nil {
++		return nil, nil, err
++	}
++	result, err := replaceReviewSuggestionLines(content, thread.StartLine, thread.EndLine, replacement)
++	return entry, result, err
++}
++
++func CreateReviewSuggestion(ctx context.Context, doer *user_model.User, repoID, index, threadID int64, binding pull_service.ReviewSuggestionBinding, replacement string) (*issues_model.ReviewSuggestion, error) {
++	if db.InTransaction(ctx) {
++		return nil, util.NewInvalidArgumentErrorf("suggestion creation requires its own transaction")
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*issues_model.ReviewSuggestion, error) {
++		state, err := pull_service.LoadReviewSuggestionState(ctx, doer, repoID, index, threadID, binding, 0, true)
++		if err != nil {
++			return nil, err
++		}
++		gitRepo, err := git.OpenRepository(ctx, state.Pull.HeadRepo)
++		if err != nil {
++			return nil, err
++		}
++		defer gitRepo.Close()
++		if _, _, err := reviewSuggestionBlob(ctx, gitRepo, state.Thread, replacement); err != nil {
++			return nil, err
++		}
++		suggestion, err := issues_model.CreateReviewSuggestion(ctx, state.Pull.IssueID, threadID, binding.CommentID, binding.ExpectedRevision, binding.ContentVersion, state.Doer.ID, replacement)
++		if err != nil {
++			return nil, err
++		}
++		binding.ExpectedRevision = suggestion.ThreadRevision
++		if _, err := pull_service.LoadReviewSuggestionState(ctx, state.Doer, repoID, index, threadID, binding, 0, true); err != nil {
++			return nil, err
++		}
++		return suggestion, nil
++	})
++}
++
++func checkReviewSuggestionPublisher(ctx context.Context, state *pull_service.ReviewSuggestionState) error {
++	permission, err := access_model.GetDoerRepoPermission(ctx, state.Pull.HeadRepo, state.Doer)
++	if err != nil {
++		return err
++	}
++	if !permission.CanWrite(unit.TypeCode) {
++		return util.ErrPermissionDenied
++	}
++	gitRepo, err := git.OpenRepository(ctx, state.Pull.HeadRepo)
++	if err != nil {
++		return err
++	}
++	defer gitRepo.Close()
++	return VerifyBranchProtection(ctx, state.Pull.HeadRepo, gitRepo, state.Doer, state.Thread.HeadBranch, []string{state.Thread.Path})
++}
++
++func suggestionCommitMessage(threadID, suggestionID int64, token string) string {
++	return fmt.Sprintf("Apply review suggestion %d (thread %d)\n\nGitea-Suggestion-Intent: %s", suggestionID, threadID, token)
++}
++
++func prepareReviewSuggestionCommit(ctx context.Context, state *pull_service.ReviewSuggestionState, suggestion *issues_model.ReviewSuggestion) (*TemporaryUploadRepository, issues_model.ReviewSuggestionIntent, error) {
++	t, err := NewTemporaryUploadRepository(state.Pull.HeadRepo)
++	if err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	failed := true
++	defer func() {
++		if failed {
++			t.Close()
++		}
++	}()
++	if err := t.Clone(ctx, state.Thread.HeadBranch, true); err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	head, err := t.GetLastCommit(ctx)
++	if err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	if head != state.Thread.HeadCommitID {
++		return nil, issues_model.ReviewSuggestionIntent{}, pull_service.ErrIsolatedReviewHeadChanged
++	}
++	entry, result, err := reviewSuggestionBlob(ctx, t.gitRepo, state.Thread, suggestion.Replacement)
++	if err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	if err := t.SetDefaultIndex(ctx); err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	blobID, err := t.HashObjectAndWrite(ctx, bytes.NewReader(result))
++	if err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	mode := "100644"
++	if entry.IsExecutable() {
++		mode = "100755"
++	}
++	if err := t.AddObjectToIndex(ctx, mode, blobID, state.Thread.Path); err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	treeID, err := t.WriteTree(ctx)
++	if err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	tokenBytes := make([]byte, 32)
++	if _, err := rand.Read(tokenBytes); err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	token := hex.EncodeToString(tokenBytes)
++	newHead, err := t.CommitTree(ctx, &CommitTreeUserOptions{ParentCommitID: head, TreeHash: treeID, CommitMessage: suggestionCommitMessage(state.Thread.ID, suggestion.ID, token), DoerUser: state.Doer})
++	if err != nil {
++		return nil, issues_model.ReviewSuggestionIntent{}, err
++	}
++	failed = false
++	return t, issues_model.ReviewSuggestionIntent{DoerID: state.Doer.ID, OldHead: head, NewHead: newHead, TreeID: treeID, BlobID: blobID, Token: token}, nil
++}
++
++// ApplyReviewSuggestion never resumes or repeats a previously reserved publication.
++func ApplyReviewSuggestion(ctx context.Context, doer *user_model.User, repoID, index, threadID, suggestionID int64, binding pull_service.ReviewSuggestionBinding) (*issues_model.ReviewSuggestionIntent, error) {
++	if db.InTransaction(ctx) {
++		return nil, util.NewInvalidArgumentErrorf("suggestion application requires its own transaction")
++	}
++	state, err := pull_service.LoadReviewSuggestionState(ctx, doer, repoID, index, threadID, binding, 0, false)
++	if err != nil {
++		return nil, err
++	}
++	suggestion, err := issues_model.GetReviewSuggestion(ctx, state.Pull.IssueID, threadID, suggestionID)
++	if err != nil {
++		return nil, err
++	}
++	if suggestion.ThreadRevision != binding.ExpectedRevision || suggestion.CommentID != binding.CommentID || suggestion.ContentVersion != binding.ContentVersion {
++		return nil, issues_model.ErrReviewSuggestionChanged
++	}
++	if err := checkReviewSuggestionPublisher(ctx, state); err != nil {
++		return nil, err
++	}
++	t, candidate, err := prepareReviewSuggestionCommit(ctx, state, suggestion)
++	if err != nil {
++		return nil, err
++	}
++	defer t.Close()
++	intent, err := issues_model.ReserveReviewSuggestion(ctx, state.Pull.IssueID, threadID, suggestionID, binding.ExpectedRevision, candidate)
++	if err != nil {
++		return nil, err
++	}
++	binding.ExpectedRevision = intent.ThreadRevision
++	state, err = pull_service.LoadReviewSuggestionState(ctx, state.Doer, repoID, index, threadID, binding, intent.ID, false)
++	if err == nil {
++		err = checkReviewSuggestionPublisher(ctx, state)
++	}
++	if err == nil {
++		_, _, err = reviewSuggestionBlob(ctx, t.gitRepo, state.Thread, suggestion.Replacement)
++	}
++	if err != nil {
++		if completeErr := issues_model.CompleteReviewSuggestionIntent(ctx, intent.IssueID, threadID, intent.ID, issues_model.ReviewSuggestionRejected); completeErr != nil {
++			return intent, errors.Join(ErrReviewSuggestionUncertain, err, completeErr)
++		}
++		intent.State = issues_model.ReviewSuggestionRejected
++		return intent, err
++	}
++	err = pushReviewSuggestionCommit(ctx, t, state, intent)
++	if err != nil {
++		if git.IsErrPushRejected(err) || git.IsErrPushOutOfDate(err) {
++			if completeErr := issues_model.CompleteReviewSuggestionIntent(ctx, intent.IssueID, threadID, intent.ID, issues_model.ReviewSuggestionRejected); completeErr != nil {
++				return intent, errors.Join(ErrReviewSuggestionUncertain, err, completeErr)
++			}
++			intent.State = issues_model.ReviewSuggestionRejected
++			return intent, err
++		}
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	if err := issues_model.CompleteReviewSuggestionIntent(ctx, intent.IssueID, threadID, intent.ID, issues_model.ReviewSuggestionApplied); err != nil {
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	intent.State = issues_model.ReviewSuggestionApplied
++	return intent, nil
++}
++
++func pushReviewSuggestionCommit(ctx context.Context, t *TemporaryUploadRepository, state *pull_service.ReviewSuggestionState, intent *issues_model.ReviewSuggestionIntent) error {
++	return git.PushFromLocal(ctx, t.basePath, state.Pull.HeadRepo, git.PushOptions{
++		Branch:         intent.NewHead + ":" + git.BranchPrefix + state.Thread.HeadBranch,
++		ForceWithLease: git.BranchPrefix + state.Thread.HeadBranch + ":" + intent.OldHead,
++		Env:            repo_module.PushingEnvironment(state.Doer, state.Pull.HeadRepo),
++	})
++}
++
++// RecoverReviewSuggestion only proves an existing outcome; it never writes Git refs.
++func RecoverReviewSuggestion(ctx context.Context, doer *user_model.User, repoID, index, threadID, intentID int64) (*issues_model.ReviewSuggestionIntent, error) {
++	if db.InTransaction(ctx) {
++		return nil, util.NewInvalidArgumentErrorf("suggestion recovery requires its own transaction")
++	}
++	snapshot, err := pull_service.ReadReviewThread(ctx, doer, repoID, index, threadID, 0, 0, 1)
++	if err != nil {
++		return nil, err
++	}
++	pr, err := issues_model.GetPullRequestByIndex(ctx, repoID, index)
++	if err != nil {
++		return nil, err
++	}
++	intent, err := issues_model.GetReviewSuggestionIntent(ctx, pr.IssueID, threadID, intentID)
++	if err != nil {
++		return nil, err
++	}
++	if intent.State != issues_model.ReviewSuggestionPublishing {
++		return intent, nil
++	}
++	thread, err := issues_model.GetReviewThread(ctx, pr.IssueID, threadID)
++	if err != nil {
++		return nil, err
++	}
++	if thread.Revision != intent.ThreadRevision || thread.ActiveIntentID != intent.ID || thread.HeadRepoID != intent.HeadRepoID || thread.HeadCommitID != intent.OldHead || snapshot.Thread.Revision != thread.Revision {
++		return intent, ErrReviewSuggestionUncertain
++	}
++	source, err := repo_model.GetRepositoryByID(ctx, intent.HeadRepoID)
++	if err != nil {
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	gitRepo, err := git.OpenRepository(ctx, source)
++	if err != nil {
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	defer gitRepo.Close()
++	commit, err := gitRepo.GetCommit(ctx, intent.NewHead)
++	if err != nil {
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	if commit.ParentCount() != 1 || commit.Parents[0].String() != intent.OldHead || commit.TreeID.String() != intent.TreeID ||
++		!strings.HasPrefix(commit.MessageRaw, suggestionCommitMessage(threadID, intent.SuggestionID, intent.Token)+"\n") {
++		return intent, ErrReviewSuggestionUncertain
++	}
++	entry, err := commit.GetTreeEntryByPath(ctx, gitRepo, thread.Path)
++	if err != nil || entry.ID.String() != intent.BlobID {
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	head, err := gitRepo.GetBranchCommit(ctx, thread.HeadBranch)
++	if err != nil {
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	if head.ID.String() != intent.NewHead {
++		reachable, err := head.HasPreviousCommit(ctx, gitRepo, commit.ID)
++		if err != nil || !reachable {
++			return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++		}
++	}
++	if _, err := pull_service.ReadReviewThread(ctx, doer, repoID, index, threadID, thread.Revision, 0, 1); err != nil {
++		return intent, err
++	}
++	if err := issues_model.CompleteReviewSuggestionIntent(ctx, intent.IssueID, threadID, intent.ID, issues_model.ReviewSuggestionApplied); err != nil {
++		return intent, errors.Join(ErrReviewSuggestionUncertain, err)
++	}
++	intent.State = issues_model.ReviewSuggestionApplied
++	return intent, nil
++}
+diff --git a/services/repository/files/review_suggestion_publication_test.go b/services/repository/files/review_suggestion_publication_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecc22710588ef22ca6288b1b7cd75a6445e0e565
+--- /dev/null
++++ b/services/repository/files/review_suggestion_publication_test.go
+@@ -0,0 +1,447 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package files
++
++import (
++	"context"
++	"fmt"
++	"os"
++	"path/filepath"
++	"strings"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	git_model "gitea.dev/models/git"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/git/gitcmd"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	pull_service "gitea.dev/services/pull"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func reviewSuggestionFixture(t *testing.T) (*pull_service.ReviewSuggestionState, *git.Repository, pull_service.ReviewSuggestionBinding) {
++	t.Helper()
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	require.NoError(t, pr.LoadIssue(ctx))
++	gitRepo, err := git.OpenRepository(ctx, pr.BaseRepo)
++	require.NoError(t, err)
++	t.Cleanup(func() { assert.NoError(t, gitRepo.Close()) })
++	originalHooks, _, hooksErr := gitcmd.NewCommand("config", "--local", "--get", "core.hooksPath").WithRepo(gitRepo).RunStdString(ctx)
++	require.NoError(t, gitcmd.NewCommand("config", "--local", "core.hooksPath").AddDynamicArguments(t.TempDir()).WithRepo(gitRepo).RunWithStderr(ctx))
++	t.Cleanup(func() {
++		command := gitcmd.NewCommand("config", "--local")
++		if hooksErr == nil {
++			command.AddArguments("core.hooksPath").AddDynamicArguments(strings.TrimSpace(originalHooks))
++		} else {
++			command.AddArguments("--unset-all", "core.hooksPath")
++		}
++		assert.NoError(t, command.WithRepo(gitRepo).RunWithStderr(context.Background()))
++	})
++	t.Log("isolated unit receive-pack; native hook coverage belongs to integration tests")
++	for _, ref := range []string{git.BranchPrefix + pr.BaseBranch, git.BranchPrefix + pr.HeadBranch, pr.GetGitHeadRefName()} {
++		original, err := gitRepo.GetRefCommitID(ctx, ref)
++		if err != nil {
++			require.True(t, git.IsErrNotExist(err), "%v", err)
++		}
++		t.Cleanup(func() {
++			if original == "" {
++				assert.NoError(t, git.RemoveRef(context.Background(), gitRepo, ref))
++			} else {
++				assert.NoError(t, git.UpdateRef(context.Background(), gitRepo, ref, original))
++			}
++		})
++	}
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++		{Ref: git.BranchPrefix + pr.BaseBranch, Files: []git.FastImportFile{{Path: "literal[1].txt", Content: "old 1\r\nold 2\r\nlast"}, {Path: "literal1.txt", Content: "decoy\n"}}},
++		{Ref: git.BranchPrefix + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "literal[1].txt", Content: "new 1\r\nnew 2\r\nlast"}}},
++	}))
++	head, err := gitRepo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	base, err := gitRepo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	require.NoError(t, git.UpdateRef(ctx, gitRepo, pr.GetGitHeadRefName(), head))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	assert.False(t, doer.IsAdmin)
++	selection := &api.IsolatedPullReviewSelection{PullRequestID: pr.ID, BaseRepoID: pr.BaseRepoID, HeadRepoID: pr.HeadRepoID, BaseBranch: pr.BaseBranch, HeadBranch: pr.HeadBranch}
++	review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, api.SubmitThreadedPullReviewOptions{
++		Selection: selection, Event: api.SubmittedReviewComment, CommitID: head, BaseCommitID: base,
++		Threads: []api.CreatePullReviewThread{{Path: "literal[1].txt", Side: "new", StartLine: 1, EndLine: 2, Body: "```suggestion\nnot executable\n```"}, {Path: "literal[1].txt", Side: "new", StartLine: 1, EndLine: 2, Body: "independent root"}},
++	})
++	require.NoError(t, err)
++	thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	binding := pull_service.ReviewSuggestionBinding{Selection: selection, ExpectedRevision: thread.Revision, ReviewID: review.ID, CommentID: thread.RootCommentID, ContentVersion: 0, HeadCommitID: head, BlobID: thread.BlobID, StartLine: 1, EndLine: 2}
++	state, err := pull_service.LoadReviewSuggestionState(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, binding, 0, true)
++	require.NoError(t, err)
++	return state, gitRepo, binding
++}
++
++func TestReviewSuggestionPublicationAndImmutableAnchor(t *testing.T) {
++	state, gitRepo, binding := reviewSuggestionFixture(t)
++	ctx := t.Context()
++	suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "fixed 1\r\nfixed 2\r\n")
++	require.NoError(t, err)
++	head, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++	require.NoError(t, err)
++	assert.Equal(t, binding.HeadCommitID, head, "neither Markdown nor creating a suggestion may publish")
++	binding.ExpectedRevision = suggestion.ThreadRevision
++	intent, err := ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++	require.NoError(t, err)
++	assert.Equal(t, issues_model.ReviewSuggestionApplied, intent.State)
++	head, err = gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++	require.NoError(t, err)
++	assert.Equal(t, intent.NewHead, head)
++	commit, err := gitRepo.GetCommit(ctx, head)
++	require.NoError(t, err)
++	require.Len(t, commit.Parents, 1)
++	assert.Equal(t, binding.HeadCommitID, commit.Parents[0].String())
++	for path, want := range map[string]string{"literal[1].txt": "fixed 1\r\nfixed 2\r\nlast", "literal1.txt": "decoy\n"} {
++		blob, err := commit.GetBlobByPath(ctx, gitRepo, path)
++		require.NoError(t, err)
++		content, err := blob.GetBlobBytes(ctx, 1024)
++		require.NoError(t, err)
++		assert.Equal(t, want, string(content))
++	}
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID})
++	assert.Equal(t, state.Thread.ReviewThreadAnchor, stored.ReviewThreadAnchor)
++	assert.Equal(t, state.Thread.HeadCommitID, stored.HeadCommitID)
++	assert.Zero(t, stored.ActiveIntentID)
++	assert.EqualValues(t, 4, stored.Revision)
++	_, err = ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++	require.Error(t, err)
++	unittest.AssertCount(t, &issues_model.ReviewSuggestionIntent{SuggestionID: suggestion.ID}, 1)
++	snapshot, err := pull_service.ReadReviewThread(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, 0, 0, 5)
++	require.NoError(t, err)
++	assert.True(t, snapshot.Thread.Outdated)
++	assert.Equal(t, "HEAD_CHANGED", snapshot.Thread.OutdatedReason)
++}
++
++func TestReviewSuggestionPublicationRevalidatesAfterIntent(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite failure injection")
++	}
++	for _, scenario := range []string{"closed", "write revoked", "selection", "protection", "inactive"} {
++		t.Run(scenario, func(t *testing.T) {
++			state, gitRepo, binding := reviewSuggestionFixture(t)
++			ctx := t.Context()
++			suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "safe\n")
++			require.NoError(t, err)
++			binding.ExpectedRevision = suggestion.ThreadRevision
++			for _, table := range []string{"issue", "access", "team_user", "pull_request", "protected_branch", "user"} {
++				_, err := db.GetEngine(ctx).Exec("UPDATE `" + table + "` SET id = id WHERE id = 0")
++				require.NoError(t, err)
++			}
++			statement := map[string]string{
++				"closed":        fmt.Sprintf("UPDATE issue SET is_closed = 1 WHERE id = %d", state.Pull.IssueID),
++				"write revoked": "UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3; DELETE FROM team_user WHERE uid = 4",
++				"selection":     fmt.Sprintf("UPDATE pull_request SET head_branch = 'other' WHERE id = %d", state.Pull.ID),
++				"inactive":      "UPDATE `user` SET is_active = 0 WHERE id = 4",
++				"protection":    fmt.Sprintf("INSERT INTO protected_branch (repo_id, branch_name, can_push, created_unix, updated_unix) VALUES (%d, '%s', 0, 1, 1)", state.Pull.HeadRepoID, state.Thread.HeadBranch),
++			}[scenario]
++			_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER suggestion_late_state AFTER INSERT ON review_suggestion_intent BEGIN " + statement + "; END")
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER suggestion_late_state")
++				assert.NoError(t, err)
++			})
++			intent, err := ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++			require.Error(t, err)
++			require.NotNil(t, intent, "%v", err)
++			assert.Equal(t, issues_model.ReviewSuggestionRejected, intent.State)
++			head, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++			require.NoError(t, err)
++			assert.Equal(t, binding.HeadCommitID, head)
++			assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID}).ActiveIntentID)
++		})
++	}
++}
++
++func TestReviewSuggestionRequiresSourceWriteAndFixedVersion(t *testing.T) {
++	for _, scenario := range []string{"source write", "head", "base", "internal head", "blob", "range", "review", "comment version", "thread version", "selection", "protection"} {
++		t.Run(scenario, func(t *testing.T) {
++			state, gitRepo, binding := reviewSuggestionFixture(t)
++			ctx := t.Context()
++			suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "safe\n")
++			require.NoError(t, err)
++			binding.ExpectedRevision = suggestion.ThreadRevision
++			switch scenario {
++			case "source write":
++				_, err = db.GetEngine(ctx).Exec("UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3")
++				require.NoError(t, err)
++				_, err = db.GetEngine(ctx).Exec("DELETE FROM team_user WHERE uid = 4")
++				require.NoError(t, err)
++			case "head":
++				require.NoError(t, git.UpdateRef(ctx, gitRepo, git.BranchPrefix+state.Thread.HeadBranch, state.Thread.BaseCommitID))
++			case "base":
++				require.NoError(t, git.UpdateRef(ctx, gitRepo, git.BranchPrefix+state.Thread.BaseBranch, state.Thread.HeadCommitID))
++			case "internal head":
++				require.NoError(t, git.UpdateRef(ctx, gitRepo, state.Pull.GetGitHeadRefName(), state.Thread.BaseCommitID))
++			case "blob":
++				binding.BlobID = strings.Repeat("f", 40)
++			case "range":
++				binding.StartLine++
++			case "review":
++				binding.ReviewID++
++			case "comment version":
++				binding.ContentVersion++
++			case "thread version":
++				binding.ExpectedRevision++
++			case "selection":
++				binding.Selection.HeadRepoID++
++			case "protection":
++				require.NoError(t, db.Insert(ctx, &git_model.ProtectedBranch{RepoID: state.Pull.HeadRepoID, RuleName: state.Thread.HeadBranch, CanPush: false}))
++			}
++			_, err = ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++			require.Error(t, err)
++			if scenario == "source write" {
++				require.ErrorIs(t, err, util.ErrPermissionDenied)
++			}
++			unittest.AssertCount(t, &issues_model.ReviewSuggestionIntent{SuggestionID: suggestion.ID}, 0)
++		})
++	}
++}
++
++func TestReviewSuggestionRejectsOldSideWithoutRemapping(t *testing.T) {
++	state, _, binding := reviewSuggestionFixture(t)
++	ctx := t.Context()
++	review, _, err := pull_service.SubmitThreadedReview(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, api.SubmitThreadedPullReviewOptions{
++		Selection: binding.Selection, Event: api.SubmittedReviewComment, CommitID: binding.HeadCommitID, BaseCommitID: state.Thread.BaseCommitID,
++		Threads: []api.CreatePullReviewThread{{Path: state.Thread.Path, Side: "old", StartLine: 1, EndLine: 2, Body: "old-side history"}},
++	})
++	require.NoError(t, err)
++	thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	binding.ReviewID, binding.CommentID, binding.BlobID = review.ID, thread.RootCommentID, thread.BlobID
++	_, err = CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, thread.ID, binding, "never remap\n")
++	require.ErrorIs(t, err, issues_model.ErrReviewSuggestionChanged)
++	unittest.AssertCount(t, &issues_model.ReviewSuggestion{ThreadID: thread.ID}, 0)
++}
++
++func TestReviewSuggestionUnpublishedIntentRemainsUnknown(t *testing.T) {
++	state, gitRepo, binding := reviewSuggestionFixture(t)
++	ctx := t.Context()
++	suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "not published\n")
++	require.NoError(t, err)
++	binding.ExpectedRevision = suggestion.ThreadRevision
++	state, err = pull_service.LoadReviewSuggestionState(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, 0, false)
++	require.NoError(t, err)
++	temporary, candidate, err := prepareReviewSuggestionCommit(ctx, state, suggestion)
++	require.NoError(t, err)
++	intent, err := issues_model.ReserveReviewSuggestion(ctx, state.Pull.IssueID, state.Thread.ID, suggestion.ID, suggestion.ThreadRevision, candidate)
++	require.NoError(t, err)
++	temporary.Close()
++	recovered, err := RecoverReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, intent.ID)
++	require.ErrorIs(t, err, ErrReviewSuggestionUncertain)
++	assert.Equal(t, issues_model.ReviewSuggestionPublishing, recovered.State)
++	_, err = ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++	require.Error(t, err)
++	head, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++	require.NoError(t, err)
++	assert.Equal(t, intent.OldHead, head)
++	assert.Equal(t, intent.ID, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID}).ActiveIntentID)
++}
++
++func TestReviewSuggestionTwoRealLeasePublishers(t *testing.T) {
++	state, gitRepo, binding := reviewSuggestionFixture(t)
++	ctx := t.Context()
++	var threads []*issues_model.ReviewThread
++	require.NoError(t, db.GetEngine(ctx).Where("review_id = ?", state.Thread.ReviewID).Asc("id").Find(&threads))
++	require.Len(t, threads, 2)
++	temps := make([]*TemporaryUploadRepository, 2)
++	states := make([]*pull_service.ReviewSuggestionState, 2)
++	intents := make([]*issues_model.ReviewSuggestionIntent, 2)
++	for i, thread := range threads {
++		bound := binding
++		bound.CommentID = thread.RootCommentID
++		suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, thread.ID, bound, fmt.Sprintf("publisher %d\n", i))
++		require.NoError(t, err)
++		bound.ExpectedRevision = suggestion.ThreadRevision
++		states[i], err = pull_service.LoadReviewSuggestionState(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, thread.ID, bound, 0, false)
++		require.NoError(t, err)
++		var candidate issues_model.ReviewSuggestionIntent
++		temps[i], candidate, err = prepareReviewSuggestionCommit(ctx, states[i], suggestion)
++		require.NoError(t, err)
++		t.Cleanup(temps[i].Close)
++		intents[i], err = issues_model.ReserveReviewSuggestion(ctx, state.Pull.IssueID, thread.ID, suggestion.ID, suggestion.ThreadRevision, candidate)
++		require.NoError(t, err)
++	}
++	start := make(chan struct{})
++	results := make(chan int, 2)
++	var wg sync.WaitGroup
++	for i := range 2 {
++		wg.Go(func() {
++			<-start
++			err := pushReviewSuggestionCommit(ctx, temps[i], states[i], intents[i])
++			if err == nil {
++				results <- i
++				return
++			}
++			assert.True(t, git.IsErrPushRejected(err) || git.IsErrPushOutOfDate(err), "%v", err)
++			results <- -1
++		})
++	}
++	close(start)
++	wg.Wait()
++	close(results)
++	winner, successes := -1, 0
++	for result := range results {
++		if result >= 0 {
++			winner = result
++			successes++
++		}
++	}
++	require.Equal(t, 1, successes)
++	head, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++	require.NoError(t, err)
++	assert.Equal(t, intents[winner].NewHead, head)
++	for i := range 2 {
++		outcome := issues_model.ReviewSuggestionRejected
++		if i == winner {
++			outcome = issues_model.ReviewSuggestionApplied
++		}
++		require.NoError(t, issues_model.CompleteReviewSuggestionIntent(ctx, state.Pull.IssueID, threads[i].ID, intents[i].ID, outcome))
++	}
++}
++
++func TestReviewSuggestionLostReceiptRecovery(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite failure injection")
++	}
++	for _, scenario := range []string{"reachable", "descendant", "reset", "token mismatch", "tree mismatch", "read only", "read revoked", "closed", "archived"} {
++		t.Run(scenario, func(t *testing.T) {
++			state, gitRepo, binding := reviewSuggestionFixture(t)
++			ctx := t.Context()
++			suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "recovered\n")
++			require.NoError(t, err)
++			binding.ExpectedRevision = suggestion.ThreadRevision
++			_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER suggestion_receipt_loss BEFORE UPDATE OF state ON review_suggestion_intent WHEN NEW.state = 'APPLIED' BEGIN SELECT RAISE(ABORT, 'lost receipt'); END")
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS suggestion_receipt_loss")
++				assert.NoError(t, err)
++			})
++			intent, err := ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++			require.ErrorIs(t, err, ErrReviewSuggestionUncertain)
++			require.NotNil(t, intent)
++			require.Equal(t, issues_model.ReviewSuggestionPublishing, intent.State)
++			_, err = db.GetEngine(ctx).Exec("DROP TRIGGER suggestion_receipt_loss")
++			require.NoError(t, err)
++			switch scenario {
++			case "descendant":
++				require.NoError(t, git.ForceFastImport(ctx, state.Pull.HeadRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + state.Thread.HeadBranch, Parent: intent.NewHead, Files: []git.FastImportFile{{Path: "later.txt", Content: "later\n"}}}}))
++			case "reset":
++				require.NoError(t, git.UpdateRef(ctx, gitRepo, git.BranchPrefix+state.Thread.HeadBranch, intent.OldHead))
++			case "token mismatch":
++				_, err = db.GetEngine(ctx).ID(intent.ID).Cols("token").Update(&issues_model.ReviewSuggestionIntent{Token: strings.Repeat("f", 64)})
++				require.NoError(t, err)
++			case "tree mismatch":
++				_, err = db.GetEngine(ctx).ID(intent.ID).Cols("tree_id").Update(&issues_model.ReviewSuggestionIntent{TreeID: strings.Repeat("f", 40)})
++				require.NoError(t, err)
++			case "read only", "read revoked":
++				_, err = db.GetEngine(ctx).Exec("UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3")
++				require.NoError(t, err)
++				_, err = db.GetEngine(ctx).Exec("DELETE FROM team_user WHERE uid = 4")
++				require.NoError(t, err)
++				if scenario == "read revoked" {
++					_, err = db.GetEngine(ctx).Exec("DELETE FROM access WHERE user_id = 4 AND repo_id = 3")
++					require.NoError(t, err)
++				}
++			case "closed":
++				_, err = db.GetEngine(ctx).ID(state.Pull.IssueID).Cols("is_closed").Update(&issues_model.Issue{IsClosed: true})
++				require.NoError(t, err)
++			case "archived":
++				_, err = db.GetEngine(ctx).Exec("UPDATE repository SET is_archived = 1 WHERE id = ?", state.Pull.BaseRepoID)
++				require.NoError(t, err)
++			}
++			headBefore, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++			require.NoError(t, err)
++			recovered, err := RecoverReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, intent.ID)
++			if scenario == "reachable" || scenario == "descendant" || scenario == "read only" || scenario == "closed" || scenario == "archived" {
++				require.NoError(t, err)
++				assert.Equal(t, issues_model.ReviewSuggestionApplied, recovered.State)
++				assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID}).ActiveIntentID)
++			} else if scenario == "read revoked" {
++				require.ErrorIs(t, err, util.ErrPermissionDenied)
++				assert.Nil(t, recovered)
++				assert.Equal(t, intent.ID, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID}).ActiveIntentID)
++			} else {
++				require.ErrorIs(t, err, ErrReviewSuggestionUncertain)
++				assert.Equal(t, issues_model.ReviewSuggestionPublishing, recovered.State)
++				assert.Equal(t, intent.ID, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID}).ActiveIntentID)
++			}
++			headAfter, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++			require.NoError(t, err)
++			assert.Equal(t, headBefore, headAfter, "recovery must never write refs")
++		})
++	}
++}
++
++func TestReviewSuggestionReaderCanProposeButNotPublish(t *testing.T) {
++	state, gitRepo, binding := reviewSuggestionFixture(t)
++	ctx := t.Context()
++	_, err := db.GetEngine(ctx).Exec("UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3")
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).Exec("DELETE FROM team_user WHERE uid = 4")
++	require.NoError(t, err)
++	suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "proposal\n")
++	require.NoError(t, err)
++	binding.ExpectedRevision = suggestion.ThreadRevision
++	_, err = ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	head, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++	require.NoError(t, err)
++	assert.Equal(t, binding.HeadCommitID, head)
++	unittest.AssertCount(t, &issues_model.ReviewSuggestionIntent{}, 0)
++}
++
++func TestReviewSuggestionRejectedPushAndLostRejectionReceipt(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite receipt-failure injection")
++	}
++	for _, loseReceipt := range []bool{false, true} {
++		t.Run(fmt.Sprintf("loseReceipt=%t", loseReceipt), func(t *testing.T) {
++			state, gitRepo, binding := reviewSuggestionFixture(t)
++			ctx := t.Context()
++			suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "reject this push\n")
++			require.NoError(t, err)
++			binding.ExpectedRevision = suggestion.ThreadRevision
++			hooks := t.TempDir()
++			require.NoError(t, os.WriteFile(filepath.Join(hooks, "pre-receive"), []byte("#!/bin/sh\necho explicit-test-rejection >&2\nexit 1\n"), 0o700))
++			require.NoError(t, gitcmd.NewCommand("config", "--local", "core.hooksPath").AddDynamicArguments(hooks).WithRepo(gitRepo).RunWithStderr(ctx))
++			if loseReceipt {
++				_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER suggestion_rejection_receipt_loss BEFORE UPDATE OF state ON review_suggestion_intent WHEN NEW.state = 'REJECTED' BEGIN SELECT RAISE(ABORT, 'lost rejection receipt'); END")
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER suggestion_rejection_receipt_loss")
++					assert.NoError(t, err)
++				})
++			}
++			intent, err := ApplyReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, suggestion.ID, binding)
++			require.ErrorContains(t, err, "explicit-test-rejection")
++			require.NotNil(t, intent)
++			stored := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID})
++			if loseReceipt {
++				require.ErrorIs(t, err, ErrReviewSuggestionUncertain)
++				require.ErrorContains(t, err, "lost rejection receipt")
++				assert.Equal(t, issues_model.ReviewSuggestionPublishing, intent.State)
++				assert.Equal(t, intent.ID, stored.ActiveIntentID)
++			} else {
++				assert.Equal(t, issues_model.ReviewSuggestionRejected, intent.State)
++				assert.Zero(t, stored.ActiveIntentID)
++			}
++			head, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++			require.NoError(t, err)
++			assert.Equal(t, intent.OldHead, head)
++		})
++	}
++}
+diff --git a/services/repository/files/review_suggestion_restart_test.go b/services/repository/files/review_suggestion_restart_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..7343ac961882cfdb40856178f91cecc063073479
+--- /dev/null
++++ b/services/repository/files/review_suggestion_restart_test.go
+@@ -0,0 +1,113 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package files
++
++import (
++	"fmt"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
++	pull_service "gitea.dev/services/pull"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++type suggestionRestartInput struct {
++	Database, RepoRoot                            string
++	RepoID, Index, ThreadID, SuggestionID, DoerID int64
++	Binding                                       pull_service.ReviewSuggestionBinding
++}
++
++func TestReviewSuggestionProcessRestart(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite durable restart test")
++	}
++	if inputPath := os.Getenv("GITEA_TEST_SUGGESTION_RESTART_INPUT"); inputPath != "" {
++		suggestionRestartChild(t, inputPath, os.Getenv("GITEA_TEST_SUGGESTION_RESTART_PHASE"))
++		return
++	}
++	state, gitRepo, binding := reviewSuggestionFixture(t)
++	ctx := t.Context()
++	suggestion, err := CreateReviewSuggestion(ctx, state.Doer, state.Pull.BaseRepoID, state.Pull.Index, state.Thread.ID, binding, "restart recovered\n")
++	require.NoError(t, err)
++	binding.ExpectedRevision = suggestion.ThreadRevision
++	_, err = db.GetEngine(ctx).Exec("UPDATE review_suggestion_intent SET id = id WHERE id = 0")
++	require.NoError(t, err)
++	var database struct{ Name, File string }
++	has, err := db.GetEngine(ctx).SQL("PRAGMA database_list").Get(&database)
++	require.NoError(t, err)
++	require.True(t, has)
++	require.Equal(t, "main", database.Name)
++	input := suggestionRestartInput{Database: database.File, RepoRoot: setting.RepoRootPath, RepoID: state.Pull.BaseRepoID, Index: state.Pull.Index, ThreadID: state.Thread.ID, SuggestionID: suggestion.ID, DoerID: state.Doer.ID, Binding: binding}
++	encoded, err := json.Marshal(input)
++	require.NoError(t, err)
++	inputPath := filepath.Join(t.TempDir(), "restart.json")
++	require.NoError(t, os.WriteFile(inputPath, encoded, 0o600))
++	for _, phase := range []string{"publish-and-exit", "recover"} {
++		command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestReviewSuggestionProcessRestart$", "-test.count=1")
++		command.Env = append(os.Environ(), "GITEA_TEST_SUGGESTION_RESTART_INPUT="+inputPath, "GITEA_TEST_SUGGESTION_RESTART_PHASE="+phase)
++		output, err := command.CombinedOutput()
++		require.NoError(t, err, "%s: %s", phase, output)
++		t.Logf("%s: %s", phase, output)
++		intent := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewSuggestionIntent{SuggestionID: suggestion.ID})
++		if phase == "publish-and-exit" {
++			assert.Equal(t, issues_model.ReviewSuggestionPublishing, intent.State)
++			assert.Equal(t, intent.ID, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID}).ActiveIntentID)
++		} else {
++			assert.Equal(t, issues_model.ReviewSuggestionApplied, intent.State)
++			assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: state.Thread.ID}).ActiveIntentID)
++		}
++		head, err := gitRepo.GetBranchCommitID(ctx, state.Thread.HeadBranch)
++		require.NoError(t, err)
++		assert.Equal(t, intent.NewHead, head)
++	}
++}
++
++func suggestionRestartChild(t *testing.T, inputPath, phase string) {
++	t.Helper()
++	encoded, err := os.ReadFile(inputPath)
++	require.NoError(t, err)
++	var input suggestionRestartInput
++	require.NoError(t, json.Unmarshal(encoded, &input))
++	db.UnsetDefaultEngine()
++	setting.Database.Path = input.Database
++	setting.Database.SQLiteBusyTimeout = setting.DefaultSQLiteBusyTimeout
++	setting.RepoRootPath = input.RepoRoot
++	require.NoError(t, db.InitEngine(t.Context()))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: input.DoerID})
++	switch phase {
++	case "publish-and-exit":
++		state, err := pull_service.LoadReviewSuggestionState(t.Context(), doer, input.RepoID, input.Index, input.ThreadID, input.Binding, 0, false)
++		require.NoError(t, err)
++		require.NoError(t, checkReviewSuggestionPublisher(t.Context(), state))
++		suggestion, err := issues_model.GetReviewSuggestion(t.Context(), state.Pull.IssueID, input.ThreadID, input.SuggestionID)
++		require.NoError(t, err)
++		temporary, candidate, err := prepareReviewSuggestionCommit(t.Context(), state, suggestion)
++		require.NoError(t, err)
++		intent, err := issues_model.ReserveReviewSuggestion(t.Context(), state.Pull.IssueID, input.ThreadID, input.SuggestionID, input.Binding.ExpectedRevision, candidate)
++		require.NoError(t, err)
++		require.NoError(t, pushReviewSuggestionCommit(t.Context(), temporary, state, intent))
++		// Exit without a DB receipt; the next process has only durable state and Git evidence.
++		fmt.Printf("published intent=%d old=%s new=%s\n", intent.ID, intent.OldHead, intent.NewHead)
++		temporary.Close()
++		os.Exit(0)
++	case "recover":
++		intent := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewSuggestionIntent{SuggestionID: input.SuggestionID})
++		recovered, err := RecoverReviewSuggestion(t.Context(), doer, input.RepoID, input.Index, input.ThreadID, intent.ID)
++		require.NoError(t, err)
++		require.Equal(t, issues_model.ReviewSuggestionApplied, recovered.State)
++		fmt.Printf("recovered intent=%d state=%s new=%s\n", recovered.ID, recovered.State, recovered.NewHead)
++	default:
++		t.Fatalf("invalid restart test phase: %s", phase)
++	}
++}
+diff --git a/services/repository/files/review_suggestion_test.go b/services/repository/files/review_suggestion_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..dddc8e5b66bd9b35bae2120f1c3bca784bafb29a
+--- /dev/null
++++ b/services/repository/files/review_suggestion_test.go
+@@ -0,0 +1,58 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package files
++
++import (
++	"strings"
++	"testing"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestReviewSuggestionExactLineReplacement(t *testing.T) {
++	for _, test := range []struct {
++		name, source      string
++		start, end        int64
++		replacement, want string
++	}{
++		{"multiline", "a\nb\nc\nd\n", 2, 3, "B\nC\n", "a\nB\nC\nd\n"},
++		{"delete", "a\nb\nc\n", 2, 2, "", "a\nc\n"},
++		{"whole blob delete", "a\nb", 1, 2, "", ""},
++		{"CRLF", "a\r\nb\r\nc\r\n", 2, 2, "B\r\n", "a\r\nB\r\nc\r\n"},
++		{"EOF no newline", "a\nb", 2, 2, "B", "a\nB"},
++		{"explicit bytes", "a\nb\nc\n", 2, 2, "B", "a\nBc\n"},
++		{"UTF8", "甲\n乙\n丙", 2, 2, "丁\n", "甲\n丁\n丙"},
++	} {
++		t.Run(test.name, func(t *testing.T) {
++			result, err := replaceReviewSuggestionLines([]byte(test.source), test.start, test.end, test.replacement)
++			require.NoError(t, err)
++			assert.Equal(t, test.want, string(result))
++		})
++	}
++	for _, test := range []struct {
++		name, source string
++		start, end   int64
++		replacement  string
++	}{
++		{"zero", "a\n", 0, 1, "b"},
++		{"reverse", "a\n", 2, 1, "b"},
++		{"empty", "", 1, 1, "b"},
++		{"after EOF", "a\n", 2, 2, "b"},
++		{"past EOF", "a\n", 1, 2, "b"},
++		{"no change", "a\n", 1, 1, "a\n"},
++		{"binary", "a\x00b", 1, 1, "b"},
++		{"source UTF8", "\xff", 1, 1, "b"},
++		{"replacement UTF8", "a", 1, 1, "\xff"},
++		{"replacement NUL", "a", 1, 1, "b\x00"},
++		{"large replacement", "a", 1, 1, strings.Repeat("b", 64*1024+1)},
++		{"large blob", strings.Repeat("a", 8*1024*1024+1), 1, 1, "b"},
++		{"large result", "a\n" + strings.Repeat("b", 8*1024*1024-2), 1, 1, "longer\n"},
++	} {
++		t.Run(test.name, func(t *testing.T) {
++			_, err := replaceReviewSuggestionLines([]byte(test.source), test.start, test.end, test.replacement)
++			require.Error(t, err)
++		})
++	}
++}
+diff --git a/tests/integration/pull_review_suggestion_test.go b/tests/integration/pull_review_suggestion_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ca393e3759950d58cf44e60e3e3548c743d6662
+--- /dev/null
++++ b/tests/integration/pull_review_suggestion_test.go
+@@ -0,0 +1,101 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"context"
++	"net/url"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	pull_service "gitea.dev/services/pull"
++	files_service "gitea.dev/services/repository/files"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestReviewSuggestionNativeHookPublication(t *testing.T) {
++	for _, lostReceipt := range []bool{false, true} {
++		name := "acknowledged"
++		if lostReceipt {
++			name = "receipt failure and recovery"
++		}
++		t.Run(name, func(t *testing.T) {
++			onGiteaRun(t, func(t *testing.T, _ *url.URL) {
++				ctx := t.Context()
++				pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++				require.NoError(t, pr.LoadBaseRepo(ctx))
++				require.NoError(t, pr.LoadIssue(ctx))
++				require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++					{Ref: git.BranchPrefix + pr.BaseBranch, Files: []git.FastImportFile{{Path: "suggestion.txt", Content: "old 1\nold 2\nlast"}}},
++					{Ref: git.BranchPrefix + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "suggestion.txt", Content: "new 1\nnew 2\nlast"}}},
++				}))
++				repo, err := git.OpenRepository(ctx, pr.BaseRepo)
++				require.NoError(t, err)
++				defer repo.Close()
++				head, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++				require.NoError(t, err)
++				base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++				require.NoError(t, err)
++				require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
++				doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++				require.False(t, doer.IsAdmin)
++				review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, api.SubmitThreadedPullReviewOptions{
++					Selection: isolatedReviewSelectionForPull(pr), Event: api.SubmittedReviewComment, CommitID: head, BaseCommitID: base,
++					Threads: []api.CreatePullReviewThread{{Path: "suggestion.txt", Side: "new", StartLine: 1, EndLine: 2, Body: "explicit suggestion anchor"}},
++				})
++				require.NoError(t, err)
++				thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++				binding := pull_service.ReviewSuggestionBinding{Selection: isolatedReviewSelectionForPull(pr), ExpectedRevision: 1, ReviewID: review.ID, CommentID: thread.RootCommentID, ContentVersion: 0, HeadCommitID: head, BlobID: thread.BlobID, StartLine: 1, EndLine: 2}
++				suggestion, err := files_service.CreateReviewSuggestion(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, binding, "replacement 1\nreplacement 2\n")
++				require.NoError(t, err)
++				binding.ExpectedRevision = suggestion.ThreadRevision
++				if lostReceipt {
++					if !setting.Database.Type.IsSQLite3() {
++						t.Skip("SQLite receipt-failure injection")
++					}
++					_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER native_suggestion_receipt_loss BEFORE UPDATE OF state ON review_suggestion_intent WHEN NEW.state = 'APPLIED' BEGIN SELECT RAISE(ABORT, 'native receipt lost'); END")
++					require.NoError(t, err)
++					defer func() {
++						_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS native_suggestion_receipt_loss")
++						assert.NoError(t, err)
++					}()
++				}
++				intent, err := files_service.ApplyReviewSuggestion(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, suggestion.ID, binding)
++				if lostReceipt {
++					require.ErrorIs(t, err, files_service.ErrReviewSuggestionUncertain)
++					require.NotNil(t, intent)
++					assert.Equal(t, issues_model.ReviewSuggestionPublishing, intent.State)
++					_, err = db.GetEngine(ctx).Exec("DROP TRIGGER native_suggestion_receipt_loss")
++					require.NoError(t, err)
++					intent, err = files_service.RecoverReviewSuggestion(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, intent.ID)
++				}
++				require.NoError(t, err)
++				require.NotNil(t, intent)
++				assert.Equal(t, issues_model.ReviewSuggestionApplied, intent.State)
++				current, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++				require.NoError(t, err)
++				assert.Equal(t, intent.NewHead, current)
++				commit, err := repo.GetCommit(ctx, current)
++				require.NoError(t, err)
++				blob, err := commit.GetBlobByPath(ctx, repo, thread.Path)
++				require.NoError(t, err)
++				content, err := blob.GetBlobBytes(ctx, 1024)
++				require.NoError(t, err)
++				assert.Equal(t, "replacement 1\nreplacement 2\nlast", string(content))
++				assert.Equal(t, head, commit.Parents[0].String())
++				stored := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID})
++				assert.Zero(t, stored.ActiveIntentID)
++				assert.Equal(t, thread.ReviewThreadAnchor, stored.ReviewThreadAnchor)
++			})
++		})
++	}
++}

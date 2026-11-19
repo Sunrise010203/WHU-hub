@@ -261,3 +261,11 @@ node scripts/verify-native-review-extension.mjs
 9包296顶层/678通过事件，匹配clean候选的原生hook/API回归23组76事件及另进程手工检测1组1事件全部通过，无测试失败/跳过。新增10顶层/40事件，含三轮双HTTP请求每版本恰一200/一409、真实私有来源retarget后撤权、晚到关闭/归档/停用/撤权/同SHA选择变化/编辑资格/拉黑回滚，以及通知前提交和注入DB故障。fmt、Linux lint、Swagger生成/校验/check、独立clean编译通过；Windows临时句柄与未构建原生前端manifest的告警保留。
 
 候选仅供独立本地验证，不替换原exe或旧候选。**没有新standalone服务/真实重启、门户接入/OAuth、完整原生UI或suggestion应用验收**，不泛化所有数据库或跨进程竞争。R01.3仍IN_PROGRESS；后续按原计划实现结构化建议、精确head lease、持久意图/未知恢复和默认关闭门户完整链路。45目标仍6 VERIFIED/2 IN_PROGRESS/37 TODO、历史限定99/main74；无push、合main、部署、生产启用或A/C代签。
+
+## 0013 原生结构化建议发布核心（2026-11-19）
+
+`0013-native-review-suggestions.patch`接在0012后，对应本地原生`a0471b04707fee16960192b13238b6b2019775eb`，迁移361仅在独立虚构SQLite验证。显式new侧建议绑定固定head/blob/range及评论版本；持久意图/revision保留先提交，再以exact old-head lease和普通原生hook只推一次。结果不明保留PUBLISHING锁，恢复仅凭随机token/parent/tree/blob及固定来源分支可达证明写DB receipt，不重推、不补偿ref。pending拒绝其它线程写与相关删除，终态/解锁同事务。
+
+[本批索引](../../../docs/evidence/r01-native-suggestions-core-20261119-artifacts.csv)与[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)保留原始失败和限制：最终12包10包通过、2包有5项旧Windows失败（旧`f771d89`复现相同事件），本批19相关顶层/79事件全通过；真实发布原语竞争和两新test进程恢复不是完整并行API或standalone服务器重启。fmt/Linux lint、未变Swagger及0001–0013精确tree重放/clean构建通过。**尚无suggestion REST/OpenAPI、门户/OAuth/UI或完整R01.3验收**；继续[Batch 3计划](../../../docs/plans/2026-11-19-native-suggestion-publication.md)，45目标和不push/合main/部署/启用边界不变。
+
+匹配clean候选hook/API综合24组79事件、另进程手工检测1/1全通过；63制品冻结并逐指纹核验，旧14索引573制品/61门户源/原exe不变，hook别名已删、测试端口无监听。原始失败与Windows清理告警保留，不把测试数或局部核心当完整业务完成。
