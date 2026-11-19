@@ -1,0 +1,2797 @@
+diff --git a/models/audit/action.go b/models/audit/action.go
+index b4d8d2f61f11960c852f3b7cae0c1b86d5ad4fb5..cbcc163579df549c61cc05246c3979c33d0b8f58 100644
+--- a/models/audit/action.go
++++ b/models/audit/action.go
+@@ -175,6 +175,7 @@ var (
+ 	IssueCommentDelete = define("issue:comment:delete", "Deleted comment {comment_id} from issue {issue} in repository {scope}.")
+ 
+ 	PullRequestCreate        = define("pr:create", "Created pull request {pull_request} in repository {scope}.")
++	PullRequestDraftChange   = define("pr:draft:change", "Changed pull request {pull_request_id} draft to {draft} at revision {draft_revision}.")
+ 	PullRequestDelete        = define("pr:delete", "Deleted pull request {pull_request} from repository {scope}.")
+ 	PullRequestMerge         = define("pr:merge", "Merged pull request {pull_request} in repository {scope}.")
+ 	PullRequestCommentCreate = define("pr:comment:create", "Added comment {comment_id} to pull request {pull_request} in repository {scope}.")
+diff --git a/modules/structs/pull.go b/modules/structs/pull.go
+index cd2ffbe719595cab7eb8a08b4b957b02b956e9e5..08a7f3b943b6e58c5a6f40b5f78476bdca44805b 100644
+--- a/modules/structs/pull.go
++++ b/modules/structs/pull.go
+@@ -144,6 +144,9 @@ type CreatePullRequestOption struct {
+ 	TeamReviewers []string `json:"team_reviewers"`
+ 	// Whether maintainers can edit the pull request
+ 	AllowMaintainerEdit *bool `json:"allow_maintainer_edit"`
++	// Independent persisted draft state; requires explicit full-head draft_context when true.
++	Draft        *bool                          `json:"draft,omitempty"`
++	DraftContext *CreatePullRequestDraftContext `json:"draft_context,omitempty"`
+ }
+ 
+ // EditPullRequestOption options when modify pull request
+diff --git a/modules/structs/pull_draft.go b/modules/structs/pull_draft.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..8dd04348850bf4b505c37cdfe941fdc062203b65
+--- /dev/null
++++ b/modules/structs/pull_draft.go
+@@ -0,0 +1,72 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++const PullRequestDraftCapability = "independent-pr-draft-v1"
++
++type PullRequestDraftCapabilities struct {
++	Capability          string `json:"capability"`
++	AtomicCreate        bool   `json:"atomic_create"`
++	VersionedTransition bool   `json:"versioned_transition"`
++}
++
++type PullRequestDraftRepository struct {
++	ID          int64  `json:"id"`
++	OwnerID     int64  `json:"owner_id"`
++	OwnerName   string `json:"owner_name"`
++	Name        string `json:"name"`
++	CreatedUnix int64  `json:"created_unix"`
++	IsFork      bool   `json:"is_fork"`
++	ForkID      int64  `json:"fork_id"`
++	IsPrivate   bool   `json:"is_private"`
++	IsArchived  bool   `json:"is_archived"`
++}
++
++type CreatePullRequestDraftContext struct {
++	// required: true
++	HeadRepoID int64 `json:"head_repo_id"`
++	// required: true
++	BaseRepoID int64 `json:"base_repo_id"`
++	// required: true
++	HeadCommitID string `json:"head_commit_id"`
++	// required: true
++	BaseCommitID string `json:"base_commit_id"`
++}
++
++type PullRequestDraftState struct {
++	Capability    string                       `json:"capability"`
++	Selection     IsolatedPullReviewSelection  `json:"selection"`
++	IssueID       int64                        `json:"issue_id"`
++	Index         int64                        `json:"index"`
++	ContextID     string                       `json:"context_id"`
++	Repositories  []PullRequestDraftRepository `json:"repositories"`
++	Draft         bool                         `json:"draft"`
++	DraftRevision int64                        `json:"draft_revision"`
++	LegacyWIP     bool                         `json:"legacy_wip"`
++	// Draft/WIP prohibition only, not overall merge eligibility.
++	MergeBlocked       bool   `json:"merge_blocked"`
++	MergeIntentPending bool   `json:"merge_intent_pending"`
++	IsClosed           bool   `json:"is_closed"`
++	HasMerged          bool   `json:"has_merged"`
++	CanTransition      bool   `json:"can_transition"`
++	HeadCommitID       string `json:"head_commit_id"`
++	BaseCommitID       string `json:"base_commit_id"`
++}
++
++type SetPullRequestDraftOptions struct {
++	// required: true
++	Selection *IsolatedPullReviewSelection `json:"selection"`
++	// required: true
++	ExpectedContextID string `json:"expected_context_id"`
++	// required: true
++	ExpectedDraft *bool `json:"expected_draft"`
++	// required: true
++	ExpectedRevision *int64 `json:"expected_revision"`
++	// required: true
++	Draft *bool `json:"draft"`
++	// required: true
++	HeadCommitID string `json:"head_commit_id"`
++	// required: true
++	BaseCommitID string `json:"base_commit_id"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index e8c9f7d890c221b240025590ea584aaeb1337727..2adefdb5af88abfa58dd80baab599bae89aa92a2 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1495,10 +1495,15 @@ func Routes() *web.Router {
+ 				}, reqAdmin(), reqToken())
+ 
+ 				m.Get("/editorconfig/{filename}", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetEditorconfig)
++				m.Get("/pulls/draft-capabilities", reqToken(), reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypePullRequests), context.ReferencesGitRepo(), repo.GetPullRequestDraftCapabilities)
++				m.Combo("/pulls/{index}/draft-state", reqToken(), reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypePullRequests), context.ReferencesGitRepo()).
++					Get(repo.GetPullRequestDraftState).
++					Post(mustNotBeArchived, repo.SetPullRequestDraftState)
+ 				m.Group("/pulls", func() {
+ 					m.Combo("").Get(repo.ListPullRequests).
+ 						Post(reqToken(), mustNotBeArchived, bind(api.CreatePullRequestOption{}), repo.CreatePullRequest)
+ 					m.Get("/pinned", repo.ListPinnedPullRequests)
++					m.Post("/drafts", reqToken(), mustNotBeArchived, repo.CreatePullRequestDraft)
+ 					m.Post("/comments/{id}/resolve", reqToken(), mustNotBeArchived, repo.ResolvePullReviewComment)
+ 					m.Post("/comments/{id}/unresolve", reqToken(), mustNotBeArchived, repo.UnresolvePullReviewComment)
+ 					m.Group("/{index}", func() {
+diff --git a/routers/api/v1/repo/pull.go b/routers/api/v1/repo/pull.go
+index 7d9f63561e8035c13c8e44f0d08b965b5b719262..ad451eb6d59ec61be8144025ae365c5a19cc25da 100644
+--- a/routers/api/v1/repo/pull.go
++++ b/routers/api/v1/repo/pull.go
+@@ -404,6 +404,11 @@ func CreatePullRequest(ctx *context.APIContext) {
+ 	//     "$ref": "#/responses/repoArchivedError"
+ 
+ 	form := *web.GetForm[*api.CreatePullRequestOption](ctx)
++	draft := form.Draft != nil && *form.Draft
++	if (draft && form.DraftContext == nil) || (!draft && form.DraftContext != nil) {
++		ctx.APIError(http.StatusUnprocessableEntity, "draft creation requires draft:true and explicit draft_context")
++		return
++	}
+ 	if form.Head == form.Base {
+ 		ctx.APIError(http.StatusUnprocessableEntity, "Invalid PullRequest: There are no changes between the head and the base")
+ 		return
+@@ -521,6 +526,7 @@ func CreatePullRequest(ctx *context.APIContext) {
+ 		BaseRepo:   repo,
+ 		MergeBase:  compareResult.CompareBase,
+ 		Type:       issues_model.PullRequestGitea,
++		IsDraft:    draft,
+ 	}
+ 
+ 	pr.AllowMaintainerEdit = optional.FromPtr(form.AllowMaintainerEdit).ValueOrDefault(unitPullRequest.PullRequestsConfig().DefaultAllowMaintainerEdit)
+@@ -555,11 +561,12 @@ func CreatePullRequest(ctx *context.APIContext) {
+ 	}
+ 
+ 	prOpts := &pull_service.NewPullRequestOptions{
+-		Repo:        repo,
+-		Issue:       prIssue,
+-		LabelIDs:    labelIDs,
+-		PullRequest: pr,
+-		AssigneeIDs: assigneeIDs,
++		Repo:         repo,
++		Issue:        prIssue,
++		LabelIDs:     labelIDs,
++		PullRequest:  pr,
++		AssigneeIDs:  assigneeIDs,
++		DraftContext: form.DraftContext,
+ 	}
+ 	prOpts.Reviewers, prOpts.TeamReviewers = parseReviewersByNames(ctx, form.Reviewers, form.TeamReviewers)
+ 	if ctx.Written() {
+@@ -567,6 +574,10 @@ func CreatePullRequest(ctx *context.APIContext) {
+ 	}
+ 
+ 	if err := pull_service.NewPullRequest(ctx, prOpts); err != nil {
++		if draft {
++			pullDraftAPIError(ctx, err)
++			return
++		}
+ 		if repo_model.IsErrUserDoesNotHaveAccessToRepo(err) {
+ 			ctx.APIError(http.StatusBadRequest, err.Error())
+ 		} else if errors.Is(err, user_model.ErrBlockedUser) {
+diff --git a/routers/api/v1/repo/pull_draft.go b/routers/api/v1/repo/pull_draft.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..622c7596889372e7e33855f98415851d734bfef3
+--- /dev/null
++++ b/routers/api/v1/repo/pull_draft.go
+@@ -0,0 +1,214 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"net/http"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/web"
++	"gitea.dev/services/context"
++	pull_service "gitea.dev/services/pull"
++)
++
++func pullDraftAPIError(ctx *context.APIContext, err error) {
++	if errors.Is(err, issues_model.ErrPullRequestDraftChanged) {
++		ctx.APIError(http.StatusConflict, err.Error())
++	} else {
++		ctx.APIErrorAuto(err)
++	}
++}
++
++func allowPullDraftQuery(ctx *context.APIContext) bool {
++	if ctx.Req.URL.RawQuery != "" {
++		ctx.APIError(http.StatusBadRequest, "draft state endpoints do not accept query parameters")
++		return false
++	}
++	return true
++}
++
++func GetPullRequestDraftCapabilities(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/draft-capabilities repository repoGetPullDraftCapabilities
++	// ---
++	// summary: Discover independent draft state support; atomic_create must be checked separately
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullRequestDraftCapabilities"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	if !allowPullDraftQuery(ctx) {
++		return
++	}
++	capabilities, err := pull_service.GetPullRequestDraftCapabilities(ctx, ctx.Doer, ctx.Repo.Repository.ID)
++	if err != nil {
++		pullDraftAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, capabilities)
++}
++
++func GetPullRequestDraftState(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/draft-state repository repoGetPullDraftState
++	// ---
++	// summary: Read independent draft state, legacy WIP, revision and current authorized selection/heads
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullRequestDraftState"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/conflict"
++	if !allowPullDraftQuery(ctx) {
++		return
++	}
++	state, err := pull_service.GetPullRequestDraftState(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
++	if err != nil {
++		pullDraftAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, state)
++}
++
++func SetPullRequestDraftState(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/draft-state repository repoSetPullDraftState
++	// ---
++	// summary: Convert draft state with explicit expected state/revision, context, selection and full heads
++	// description: Requires current author or target PullRequests write permission and current read access throughout the real fork ancestry. Same-state, stale context and pending merge intent are rejected. Does not rename titles or submit reviews. State-change notifications follow commit; Git refs and permission changes are not database-atomic.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/SetPullRequestDraftOptions"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullRequestDraftState"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/conflict"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++	if !allowPullDraftQuery(ctx) {
++		return
++	}
++	var opts api.SetPullRequestDraftOptions
++	if err := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 4*1024)).Decode(&opts); err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid draft state payload")
++		return
++	}
++	state, err := pull_service.SetPullRequestDraft(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), opts)
++	if err != nil {
++		pullDraftAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, state)
++}
++
++func CreatePullRequestDraft(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/drafts repository repoCreatePullDraft
++	// ---
++	// summary: Create a genuine independent draft in the PR creation transaction
++	// description: Requires draft:true, draft_context native repository IDs and full current heads. Strict JSON entry point reuses ordinary native PR creation. Does not create ready then convert. Post-commit processing can still fail; callers must reconcile unknown outcomes without replay or compensation. atomic_create capability must be checked on this server.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/CreatePullRequestOption"
++	// responses:
++	//   "201":
++	//     "$ref": "#/responses/PullRequest"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/conflict"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++	if !allowPullDraftQuery(ctx) {
++		return
++	}
++	var form api.CreatePullRequestOption
++	if err := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 256*1024)).Decode(&form); err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid draft creation payload")
++		return
++	}
++	if form.Draft == nil || !*form.Draft || form.DraftContext == nil || form.Title == "" || form.Head == "" || form.Base == "" {
++		ctx.APIError(http.StatusUnprocessableEntity, "draft creation requires draft:true, title, head, base and explicit draft_context")
++		return
++	}
++	web.SetForm(ctx, &form)
++	CreatePullRequest(ctx)
++}
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index 63da3409fc599127e862ddba7afeec438a659bfc..4ecff73b65d3047aec5e0c80e71378d6cdc83dab 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -174,6 +174,9 @@ type swaggerParameterBodies struct {
+ 	// in:body
+ 	SubmitIsolatedPullReviewOptions api.SubmitIsolatedPullReviewOptions
+ 
++	// in:body
++	SetPullRequestDraftOptions api.SetPullRequestDraftOptions
++
+ 	// in:body
+ 	SubmitThreadedPullReviewOptions api.SubmitThreadedPullReviewOptions
+ 
+diff --git a/routers/api/v1/swagger/repo.go b/routers/api/v1/swagger/repo.go
+index 6c326d6ff93e1743c51630eb278fcb8b647f544f..f5e41cdb76481b336c1abb485790c75f13546235 100644
+--- a/routers/api/v1/swagger/repo.go
++++ b/routers/api/v1/swagger/repo.go
+@@ -563,3 +563,15 @@ type swaggerMergeUpstreamResponse struct {
+ 	// in:body
+ 	Body api.MergeUpstreamResponse `json:"body"`
+ }
++
++// swagger:response PullRequestDraftCapabilities
++type swaggerPullRequestDraftCapabilities struct {
++	// in:body
++	Body api.PullRequestDraftCapabilities `json:"body"`
++}
++
++// swagger:response PullRequestDraftState
++type swaggerPullRequestDraftState struct {
++	// in:body
++	Body api.PullRequestDraftState `json:"body"`
++}
+diff --git a/services/audit/draft.go b/services/audit/draft.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..23e3605c7399abb480e45775f3b969b091b4c5a0
+--- /dev/null
++++ b/services/audit/draft.go
+@@ -0,0 +1,18 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package audit
++
++import (
++	"context"
++
++	audit_model "gitea.dev/models/audit"
++	user_model "gitea.dev/models/user"
++	notify_service "gitea.dev/services/notify"
++)
++
++func (*auditNotifier) PullRequestDraftChanged(ctx context.Context, change notify_service.PullRequestDraftChange) {
++	RecordAs(ctx, &user_model.User{ID: change.ActorID}, audit_model.PullRequestDraftChange,
++		audit_model.EntityRef{Type: audit_model.ScopeRepository, ID: change.RepoID},
++		"pull_request_id", change.PullRequestID, "index", change.Index, "draft", change.Draft, "draft_revision", change.Revision)
++}
+diff --git a/services/audit/draft_test.go b/services/audit/draft_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d558ed31e6d3ab2caa84d02bcab5b237e17ae4b
+--- /dev/null
++++ b/services/audit/draft_test.go
+@@ -0,0 +1,52 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package audit
++
++import (
++	"testing"
++
++	audit_model "gitea.dev/models/audit"
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/reqctx"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++	"gitea.dev/modules/web/middleware"
++	notify_service "gitea.dev/services/notify"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestDraftChangeAuditMetadataOnly(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
++	ctx := reqctx.NewRequestContextForTest(t)
++	SetRequestInfo(ctx, audit_model.OriginAPI, "127.0.0.1")
++	middleware.GetContextData(ctx)[middleware.ContextDataKeySignedUser] = &user_model.User{ID: 2, Name: "not copied from context"}
++	middleware.GetContextData(ctx)[middleware.ContextDataKeyAuthCredential] = "oauth2-grant:23"
++	change := notify_service.PullRequestDraftChange{ActorID: 2, PullRequestID: 2, RepoID: 1, Index: 3, Draft: true, Revision: 7}
++	notifier := new(auditNotifier)
++	notifier.PullRequestDraftChanged(ctx, change)
++	event := unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: audit_model.PullRequestDraftChange, ActorID: 2, ScopeType: audit_model.ScopeRepository, ScopeID: 1})
++	assert.Equal(t, audit_model.OriginAPI, event.Origin)
++	assert.Equal(t, "oauth2-grant:23", event.ActorCredential)
++	assert.Empty(t, event.ActorName)
++	assert.Empty(t, event.ScopeName)
++	assert.Equal(t, "Changed pull request 2 draft to true at revision 7.", event.Message)
++	var metadata map[string]any
++	require.NoError(t, json.Unmarshal([]byte(event.Metadata), &metadata))
++	assert.Equal(t, map[string]any{"pull_request_id": float64(2), "index": float64(3), "draft": true, "draft_revision": float64(7)}, metadata)
++	template, ok := audit_model.MessageTemplate(audit_model.PullRequestDraftChange)
++	assert.True(t, ok)
++	assert.NotEmpty(t, template)
++	setting.Audit.RecordOutput = setting.AuditRecordOutputDisabled
++	change.Revision++
++	notifier.PullRequestDraftChanged(ctx, change)
++	count, err := db.GetEngine(ctx).Where("action = ?", audit_model.PullRequestDraftChange).Count(new(audit_model.Event))
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++}
+diff --git a/services/notify/draft.go b/services/notify/draft.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2439479585365021c14c2af8fb19d0d810841a9a
+--- /dev/null
++++ b/services/notify/draft.go
+@@ -0,0 +1,21 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package notify
++
++import "context"
++
++type PullRequestDraftChange struct {
++	ActorID, PullRequestID, RepoID, Index int64
++	Draft                                 bool
++	Revision                              int64
++}
++
++func (*NullNotifier) PullRequestDraftChanged(context.Context, PullRequestDraftChange) {}
++
++func PullRequestDraftChanged(ctx context.Context, change PullRequestDraftChange) {
++	defer recoverPanic()
++	for _, notifier := range notifiers {
++		notifier.PullRequestDraftChanged(ctx, change)
++	}
++}
+diff --git a/services/notify/notifier.go b/services/notify/notifier.go
+index 9f572163a15f5d603a8ad35983aba51edc5a8f35..c46fc16b078f9430392198f24337f4b0e23e0daf 100644
+--- a/services/notify/notifier.go
++++ b/services/notify/notifier.go
+@@ -43,6 +43,7 @@ type Notifier interface {
+ 		addedLabels, removedLabels []*issues_model.Label)
+ 
+ 	NewPullRequest(ctx context.Context, pr *issues_model.PullRequest, mentions []*user_model.User)
++	PullRequestDraftChanged(ctx context.Context, change PullRequestDraftChange)
+ 	MergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest)
+ 	AutoMergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest)
+ 	PullRequestSynchronized(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, before, after string)
+diff --git a/services/pull/draft.go b/services/pull/draft.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..422e840bf2579f822f4cb6b688dd7312bde74836
+--- /dev/null
++++ b/services/pull/draft.go
+@@ -0,0 +1,221 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"context"
++	"crypto/sha256"
++	"encoding/hex"
++	"slices"
++	"strings"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	notify_service "gitea.dev/services/notify"
++)
++
++func fullDraftObjectID(value string, size int) bool {
++	_, err := hex.DecodeString(value)
++	return err == nil && ((size > 0 && len(value) == size) || (size == 0 && (len(value) == 40 || len(value) == 64))) && value == strings.ToLower(value)
++}
++
++func GetPullRequestDraftCapabilities(ctx context.Context, doer *user_model.User, repoID int64) (*api.PullRequestDraftCapabilities, error) {
++	if doer == nil || doer.ID <= 0 {
++		return nil, util.ErrPermissionDenied
++	}
++	current, err := user_model.GetValidDoerUserByID(ctx, doer.ID)
++	if err != nil {
++		return nil, err
++	}
++	repo, err := repo_model.GetRepositoryByID(ctx, repoID)
++	if err != nil {
++		return nil, err
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, repo, current)
++	if err != nil {
++		return nil, err
++	}
++	if !permission.CanRead(unit.TypeCode) || !permission.CanRead(unit.TypePullRequests) {
++		return nil, util.ErrPermissionDenied
++	}
++	return &api.PullRequestDraftCapabilities{Capability: api.PullRequestDraftCapability, AtomicCreate: true, VersionedTransition: true}, nil
++}
++
++func draftRepositories(ctx context.Context, doer *user_model.User, baseID, headID int64) ([]api.PullRequestDraftRepository, error) {
++	all := make(map[int64]api.PullRequestDraftRepository)
++	roots := make([]int64, 0, 2)
++	for _, id := range []int64{baseID, headID} {
++		path := make(map[int64]bool)
++		for {
++			if id <= 0 || path[id] || len(path) >= 64 {
++				return nil, util.ErrPermissionDenied
++			}
++			path[id] = true
++			repo, err := repo_model.GetRepositoryByID(ctx, id)
++			if err != nil {
++				return nil, err
++			}
++			permission, err := access_model.GetDoerRepoPermission(ctx, repo, doer)
++			if err != nil {
++				return nil, err
++			}
++			if !permission.CanRead(unit.TypeCode) {
++				return nil, util.ErrPermissionDenied
++			}
++			all[id] = api.PullRequestDraftRepository{ID: id, OwnerID: repo.OwnerID, OwnerName: repo.OwnerName, Name: repo.Name, CreatedUnix: int64(repo.CreatedUnix), IsFork: repo.IsFork, ForkID: repo.ForkID, IsPrivate: repo.IsPrivate, IsArchived: repo.IsArchived}
++			if !repo.IsFork {
++				if repo.ForkID != 0 {
++					return nil, util.ErrPermissionDenied
++				}
++				roots = append(roots, id)
++				break
++			}
++			id = repo.ForkID
++		}
++	}
++	if roots[0] != roots[1] {
++		return nil, util.ErrPermissionDenied
++	}
++	ids := make([]int64, 0, len(all))
++	for id := range all {
++		ids = append(ids, id)
++	}
++	slices.Sort(ids)
++	result := make([]api.PullRequestDraftRepository, 0, len(ids))
++	for _, id := range ids {
++		result = append(result, all[id])
++	}
++	return result, nil
++}
++
++func loadPullRequestDraftState(ctx context.Context, doer *user_model.User, repoID, index int64) (*issues_model.PullRequest, *user_model.User, *api.PullRequestDraftState, error) {
++	pr, doer, err := loadReviewThreadPull(ctx, doer, repoID, index, false)
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	if pr.Flow != issues_model.PullRequestFlowGithub || pr.Type != issues_model.PullRequestGitea || pr.DraftRevision < 0 {
++		return nil, nil, nil, util.NewInvalidArgumentErrorf("independent draft state requires a native branch pull request")
++	}
++	repos, err := draftRepositories(ctx, doer, pr.BaseRepoID, pr.HeadRepoID)
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, pr.BaseRepo, doer)
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	state := &api.PullRequestDraftState{
++		Capability: api.PullRequestDraftCapability,
++		Selection:  api.IsolatedPullReviewSelection{PullRequestID: pr.ID, BaseRepoID: pr.BaseRepoID, HeadRepoID: pr.HeadRepoID, BaseBranch: pr.BaseBranch, HeadBranch: pr.HeadBranch},
++		IssueID:    pr.IssueID, Index: pr.Index, Repositories: repos,
++		Draft: pr.IsDraft, DraftRevision: pr.DraftRevision, LegacyWIP: issues_model.HasWorkInProgressPrefix(pr.Issue.Title),
++		MergeIntentPending: pr.MergedCommitID != "" || pr.MergeIntentBaseCommitID != "" || pr.MergerID != 0,
++		IsClosed:           pr.Issue.IsClosed, HasMerged: pr.HasMerged,
++	}
++	state.MergeBlocked = state.Draft || state.LegacyWIP
++	state.CanTransition = !state.IsClosed && !state.HasMerged && !state.MergeIntentPending &&
++		(pr.Issue.PosterID == doer.ID || permission.CanWrite(unit.TypePullRequests)) &&
++		(!pr.Issue.IsLocked || permission.CanWrite(unit.TypePullRequests)) && checkReviewThreadBlocked(ctx, pr, doer) == nil
++	for _, repo := range repos {
++		state.CanTransition = state.CanTransition && !repo.IsArchived
++	}
++	baseGit, err := git.OpenRepository(ctx, pr.BaseRepo)
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	defer baseGit.Close()
++	headGit, err := git.OpenRepository(ctx, pr.HeadRepo)
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	defer headGit.Close()
++	state.HeadCommitID, err = headGit.GetRefCommitID(ctx, git.BranchPrefix+pr.HeadBranch)
++	if err != nil {
++		return nil, nil, nil, issues_model.ErrPullRequestDraftChanged
++	}
++	state.BaseCommitID, err = baseGit.GetRefCommitID(ctx, git.BranchPrefix+pr.BaseBranch)
++	if err != nil {
++		return nil, nil, nil, issues_model.ErrPullRequestDraftChanged
++	}
++	internal, err := baseGit.GetRefCommitID(ctx, pr.GetGitHeadRefName())
++	if err != nil || internal != state.HeadCommitID || !fullDraftObjectID(state.HeadCommitID, 0) || !fullDraftObjectID(state.BaseCommitID, len(state.HeadCommitID)) {
++		return nil, nil, nil, issues_model.ErrPullRequestDraftChanged
++	}
++	data, err := json.Marshal(struct {
++		Selection           api.IsolatedPullReviewSelection
++		IssueID, Index      int64
++		ActorID, PosterID   int64
++		Locked              bool
++		LegacyWIP           bool
++		CanTransition       bool
++		MergeIntentPending  bool
++		IsClosed, HasMerged bool
++		Repositories        []api.PullRequestDraftRepository
++	}{state.Selection, pr.IssueID, pr.Index, doer.ID, pr.Issue.PosterID, pr.Issue.IsLocked, state.LegacyWIP, state.CanTransition, state.MergeIntentPending, state.IsClosed, state.HasMerged, repos})
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	sum := sha256.Sum256(data)
++	state.ContextID = hex.EncodeToString(sum[:])
++	return pr, doer, state, nil
++}
++
++func GetPullRequestDraftState(ctx context.Context, doer *user_model.User, repoID, index int64) (*api.PullRequestDraftState, error) {
++	return db.WithTx2(ctx, func(ctx context.Context) (*api.PullRequestDraftState, error) {
++		_, _, state, err := loadPullRequestDraftState(ctx, doer, repoID, index)
++		return state, err
++	})
++}
++
++func SetPullRequestDraft(ctx context.Context, doer *user_model.User, repoID, index int64, opts api.SetPullRequestDraftOptions) (*api.PullRequestDraftState, error) {
++	selection := opts.Selection
++	if db.InTransaction(ctx) || selection == nil || selection.PullRequestID <= 0 || selection.BaseRepoID <= 0 || selection.HeadRepoID <= 0 ||
++		selection.BaseBranch == "" || selection.HeadBranch == "" || opts.Draft == nil || opts.ExpectedDraft == nil || opts.ExpectedRevision == nil || *opts.ExpectedRevision < 0 ||
++		!fullDraftObjectID(opts.ExpectedContextID, 64) || !fullDraftObjectID(opts.HeadCommitID, 0) || !fullDraftObjectID(opts.BaseCommitID, len(opts.HeadCommitID)) {
++		return nil, util.NewInvalidArgumentErrorf("draft transition requires its own transaction and explicit selection, context, state, revision and full heads")
++	}
++	var result *api.PullRequestDraftState
++	var actor *user_model.User
++	err := db.WithTx(ctx, func(ctx context.Context) error {
++		pr, current, state, err := loadPullRequestDraftState(ctx, doer, repoID, index)
++		if err != nil {
++			return err
++		}
++		if !matchesReviewThreadSelection(selection, pr) || state.ContextID != opts.ExpectedContextID || state.Draft != *opts.ExpectedDraft || state.DraftRevision != *opts.ExpectedRevision ||
++			state.HeadCommitID != opts.HeadCommitID || state.BaseCommitID != opts.BaseCommitID || state.Draft == *opts.Draft {
++			return issues_model.ErrPullRequestDraftChanged
++		}
++		if !state.CanTransition {
++			if state.IsClosed || state.HasMerged || state.MergeIntentPending {
++				return issues_model.ErrPullRequestDraftChanged
++			}
++			return util.ErrPermissionDenied
++		}
++		if _, err := issues_model.SetPullRequestDraft(ctx, pr, *opts.Draft); err != nil {
++			return err
++		}
++		_, actor, result, err = loadPullRequestDraftState(ctx, current, repoID, index)
++		if err != nil {
++			return err
++		}
++		if result.ContextID != opts.ExpectedContextID || result.HeadCommitID != opts.HeadCommitID || result.BaseCommitID != opts.BaseCommitID ||
++			result.Draft != *opts.Draft || result.DraftRevision != *opts.ExpectedRevision+1 {
++			return issues_model.ErrPullRequestDraftChanged
++		}
++		return nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	notify_service.PullRequestDraftChanged(ctx, notify_service.PullRequestDraftChange{ActorID: actor.ID, PullRequestID: result.Selection.PullRequestID, RepoID: repoID, Index: index, Draft: result.Draft, Revision: result.DraftRevision})
++	return result, nil
++}
+diff --git a/services/pull/draft_create.go b/services/pull/draft_create.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..90f9bc61fbeb8c86f6a7730bec9f425c190293e4
+--- /dev/null
++++ b/services/pull/draft_create.go
+@@ -0,0 +1,85 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"context"
++
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++)
++
++func checkNewPullRequestDraft(ctx context.Context, opts *NewPullRequestOptions) ([]api.PullRequestDraftRepository, error) {
++	pr, issue, proof := opts.PullRequest, opts.Issue, opts.DraftContext
++	if proof == nil || issue.PosterID <= 0 || pr.DraftRevision != 0 || pr.Flow != issues_model.PullRequestFlowGithub ||
++		proof.BaseRepoID <= 0 || proof.HeadRepoID <= 0 || !fullDraftObjectID(proof.HeadCommitID, 0) || !fullDraftObjectID(proof.BaseCommitID, len(proof.HeadCommitID)) {
++		return nil, util.NewInvalidArgumentErrorf("draft creation requires explicit native repositories and full heads")
++	}
++	if pr.BaseRepoID != proof.BaseRepoID || pr.HeadRepoID != proof.HeadRepoID || opts.Repo.ID != pr.BaseRepoID || issue.RepoID != pr.BaseRepoID {
++		return nil, issues_model.ErrPullRequestDraftChanged
++	}
++	actor, err := user_model.GetValidDoerUserByID(ctx, issue.PosterID)
++	if err != nil {
++		return nil, err
++	}
++	repos, err := draftRepositories(ctx, actor, pr.BaseRepoID, pr.HeadRepoID)
++	if err != nil {
++		return nil, err
++	}
++	for _, repo := range repos {
++		if repo.IsArchived {
++			return nil, util.ErrPermissionDenied
++		}
++	}
++	base, err := repo_model.GetRepositoryByID(ctx, pr.BaseRepoID)
++	if err != nil {
++		return nil, err
++	}
++	head, err := repo_model.GetRepositoryByID(ctx, pr.HeadRepoID)
++	if err != nil {
++		return nil, err
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, base, actor)
++	if err != nil {
++		return nil, err
++	}
++	if !permission.CanRead(unit.TypePullRequests) || user_model.IsUserBlockedBy(ctx, actor, base.OwnerID) || user_model.IsUserBlockedBy(ctx, actor, opts.AssigneeIDs...) {
++		return nil, util.ErrPermissionDenied
++	}
++	canCreate, err := repo_model.HasAccessToRepoCodeUnit(ctx, base, actor.ID)
++	if err != nil {
++		return nil, err
++	}
++	if !actor.IsAdmin && !canCreate {
++		permission, err := access_model.GetDoerRepoPermission(ctx, head, actor)
++		if err != nil {
++			return nil, err
++		}
++		if !permission.CanWrite(unit.TypeCode) {
++			return nil, util.ErrPermissionDenied
++		}
++	}
++	for _, ref := range []struct {
++		repo           *repo_model.Repository
++		branch, commit string
++	}{{base, pr.BaseBranch, proof.BaseCommitID}, {head, pr.HeadBranch, proof.HeadCommitID}} {
++		gitRepo, err := git.OpenRepository(ctx, ref.repo)
++		if err != nil {
++			return nil, err
++		}
++		actual, refErr := gitRepo.GetRefCommitID(ctx, git.BranchPrefix+ref.branch)
++		_ = gitRepo.Close()
++		if refErr != nil || actual != ref.commit {
++			return nil, issues_model.ErrPullRequestDraftChanged
++		}
++	}
++	issue.Poster = actor
++	return repos, nil
++}
+diff --git a/services/pull/draft_test.go b/services/pull/draft_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f6f42163f8baef3c338c649dc2b2468126012dcc
+--- /dev/null
++++ b/services/pull/draft_test.go
+@@ -0,0 +1,458 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull_test
++
++import (
++	"context"
++	"fmt"
++	"strconv"
++	"strings"
++	"sync"
++	"sync/atomic"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/organization"
++	"gitea.dev/models/perm"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/test"
++	"gitea.dev/modules/util"
++	notify_service "gitea.dev/services/notify"
++	pull_service "gitea.dev/services/pull"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++	"xorm.io/xorm/contexts"
++)
++
++func draftOptions(state *api.PullRequestDraftState, draft bool) api.SetPullRequestDraftOptions {
++	selection := state.Selection
++	return api.SetPullRequestDraftOptions{Selection: &selection, ExpectedContextID: state.ContextID, ExpectedDraft: new(state.Draft), ExpectedRevision: new(state.DraftRevision), Draft: new(draft), HeadCommitID: state.HeadCommitID, BaseCommitID: state.BaseCommitID}
++}
++
++func draftServiceRows(t *testing.T, ignoreDraftID int64) map[string][]map[string]any {
++	t.Helper()
++	result := make(map[string][]map[string]any)
++	for _, table := range []string{"pull_request", "issue", "review", "comment", "pull_auto_merge", "repository", "user", "access", "team_user"} {
++		rows, err := db.GetEngine(t.Context()).QueryInterface("SELECT * FROM `" + table + "` ORDER BY id")
++		require.NoError(t, err)
++		if table == "pull_request" && ignoreDraftID > 0 {
++			for _, row := range rows {
++				if fmt.Sprint(row["id"]) == strconv.FormatInt(ignoreDraftID, 10) {
++					delete(row, "is_draft")
++					delete(row, "draft_revision")
++				}
++			}
++		}
++		result[table] = rows
++	}
++	return result
++}
++
++type draftNotifier struct {
++	notify_service.NullNotifier
++	active    atomic.Bool
++	count     atomic.Int64
++	committed atomic.Bool
++	last      notify_service.PullRequestDraftChange
++}
++
++func (n *draftNotifier) PullRequestDraftChanged(ctx context.Context, change notify_service.PullRequestDraftChange) {
++	if !n.active.Load() {
++		return
++	}
++	n.count.Add(1)
++	n.last = change
++	stored, err := issues_model.GetPullRequestByID(context.Background(), change.PullRequestID)
++	n.committed.Store(err == nil && !db.InTransaction(ctx) && stored.IsDraft == change.Draft && stored.DraftRevision == change.Revision)
++}
++
++func newDraftNotifier(t *testing.T) *draftNotifier {
++	t.Helper()
++	n := &draftNotifier{}
++	n.active.Store(true)
++	notify_service.RegisterNotifier(n)
++	t.Cleanup(func() { n.active.Store(false) })
++	return n
++}
++
++func TestDraftServiceIndependentStateAndCommitNotification(t *testing.T) {
++	pr, doer, _, _ := isolatedReviewFixture(t)
++	ctx := t.Context()
++	defer test.MockVariableValue(&setting.Repository.PullRequest.WorkInProgressPrefixes, []string{"WIP:"})()
++	_, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Issue: pr.Issue, Reviewer: doer, Type: issues_model.ReviewTypePending, Content: "hidden review must remain hidden"})
++	require.NoError(t, err)
++	spy := newDraftNotifier(t)
++	before := draftServiceRows(t, pr.ID)
++	state, err := pull_service.GetPullRequestDraftState(ctx, doer, pr.BaseRepoID, pr.Index)
++	require.NoError(t, err)
++	require.True(t, state.CanTransition)
++	assert.Equal(t, pr.ID, state.Selection.PullRequestID)
++	assert.False(t, state.Draft)
++	assert.Zero(t, state.DraftRevision)
++	assert.Len(t, state.ContextID, 64)
++	assert.Len(t, state.Repositories, 1)
++	draft, err := pull_service.SetPullRequestDraft(ctx, doer, pr.BaseRepoID, pr.Index, draftOptions(state, true))
++	require.NoError(t, err)
++	assert.True(t, draft.Draft)
++	assert.True(t, draft.MergeBlocked)
++	assert.False(t, draft.LegacyWIP)
++	assert.EqualValues(t, 1, draft.DraftRevision)
++	assert.True(t, spy.committed.Load())
++	assert.EqualValues(t, 1, spy.count.Load())
++	assert.Equal(t, notify_service.PullRequestDraftChange{ActorID: doer.ID, PullRequestID: pr.ID, RepoID: pr.BaseRepoID, Index: pr.Index, Draft: true, Revision: 1}, spy.last)
++	assert.Equal(t, before, draftServiceRows(t, pr.ID))
++	_, err = db.GetEngine(ctx).ID(pr.IssueID).Cols("name").Update(&issues_model.Issue{Title: "WIP: independent legacy blocker"})
++	require.NoError(t, err)
++	draft, err = pull_service.GetPullRequestDraftState(ctx, doer, pr.BaseRepoID, pr.Index)
++	require.NoError(t, err)
++	assert.True(t, draft.Draft)
++	assert.True(t, draft.LegacyWIP)
++	before = draftServiceRows(t, pr.ID)
++	ready, err := pull_service.SetPullRequestDraft(ctx, doer, pr.BaseRepoID, pr.Index, draftOptions(draft, false))
++	require.NoError(t, err)
++	assert.False(t, ready.Draft)
++	assert.True(t, ready.LegacyWIP)
++	assert.True(t, ready.MergeBlocked)
++	assert.EqualValues(t, 2, ready.DraftRevision)
++	assert.EqualValues(t, 2, spy.count.Load())
++	assert.True(t, spy.committed.Load())
++	assert.Equal(t, before, draftServiceRows(t, pr.ID))
++}
++
++func TestDraftServiceRequiresExactProof(t *testing.T) {
++	pr, doer, _, _ := isolatedReviewFixture(t)
++	ctx := t.Context()
++	state, err := pull_service.GetPullRequestDraftState(ctx, doer, pr.BaseRepoID, pr.Index)
++	require.NoError(t, err)
++	spy := newDraftNotifier(t)
++	before := draftServiceRows(t, 0)
++	for _, mode := range []string{"selection", "native-id", "issue-id", "base-repo", "head-repo", "base-branch", "head-branch", "context", "missing-context", "draft", "expected-draft", "revision", "negative-revision", "stale-revision", "same-state", "wrong-state", "head", "base", "short-head", "upper-head", "missing-head", "missing-base", "nil-actor", "zero-actor", "outer-transaction"} {
++		t.Run(mode, func(t *testing.T) {
++			opts := draftOptions(state, true)
++			actor := doer
++			want := issues_model.ErrPullRequestDraftChanged
++			switch mode {
++			case "selection":
++				opts.Selection, want = nil, util.ErrInvalidArgument
++			case "native-id":
++				opts.Selection.PullRequestID++
++			case "issue-id":
++				opts.Selection.PullRequestID = pr.IssueID
++			case "base-repo":
++				opts.Selection.BaseRepoID++
++			case "head-repo":
++				opts.Selection.HeadRepoID++
++			case "base-branch":
++				opts.Selection.BaseBranch += "-changed"
++			case "head-branch":
++				opts.Selection.HeadBranch += "-changed"
++			case "context":
++				opts.ExpectedContextID = strings.Repeat("a", 64)
++			case "missing-context":
++				opts.ExpectedContextID, want = "", util.ErrInvalidArgument
++			case "draft":
++				opts.Draft, want = nil, util.ErrInvalidArgument
++			case "expected-draft":
++				opts.ExpectedDraft, want = nil, util.ErrInvalidArgument
++			case "revision":
++				opts.ExpectedRevision, want = nil, util.ErrInvalidArgument
++			case "negative-revision":
++				opts.ExpectedRevision, want = new(int64(-1)), util.ErrInvalidArgument
++			case "stale-revision":
++				opts.ExpectedRevision = new(int64(1))
++			case "same-state":
++				opts.Draft = new(false)
++			case "wrong-state":
++				opts.ExpectedDraft = new(true)
++			case "head":
++				opts.HeadCommitID = state.BaseCommitID
++			case "base":
++				opts.BaseCommitID = state.HeadCommitID
++			case "short-head":
++				opts.HeadCommitID, want = opts.HeadCommitID[:7], util.ErrInvalidArgument
++			case "upper-head":
++				opts.HeadCommitID, want = strings.ToUpper(opts.HeadCommitID), util.ErrInvalidArgument
++			case "missing-head":
++				opts.HeadCommitID, want = "", util.ErrInvalidArgument
++			case "missing-base":
++				opts.BaseCommitID, want = "", util.ErrInvalidArgument
++			case "nil-actor":
++				actor, want = nil, util.ErrPermissionDenied
++			case "zero-actor":
++				actor, want = &user_model.User{}, util.ErrPermissionDenied
++			case "outer-transaction":
++				want = util.ErrInvalidArgument
++			}
++			call := func(ctx context.Context) error {
++				result, err := pull_service.SetPullRequestDraft(ctx, actor, pr.BaseRepoID, pr.Index, opts)
++				assert.Nil(t, result)
++				return err
++			}
++			if mode == "outer-transaction" {
++				err = db.WithTx(ctx, call)
++			} else {
++				err = call(ctx)
++			}
++			require.ErrorIs(t, err, want)
++			assert.Equal(t, before, draftServiceRows(t, 0))
++		})
++	}
++	assert.Zero(t, spy.count.Load())
++}
++
++func TestDraftServiceAuthorOrTargetWriter(t *testing.T) {
++	for _, mode := range []string{"reader", "author", "writer", "locked-author"} {
++		t.Run(mode, func(t *testing.T) {
++			pr, _, _, _ := isolatedReviewFixture(t)
++			ctx := t.Context()
++			actor := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++			require.False(t, actor.IsAdmin)
++			_, err := db.GetEngine(ctx).Where("uid = ?", actor.ID).Delete(new(organization.TeamUser))
++			require.NoError(t, err)
++			_, err = db.GetEngine(ctx).Where("user_id = ? AND repo_id = ?", actor.ID, pr.BaseRepoID).Delete(new(access_model.Access))
++			require.NoError(t, err)
++			modeValue := perm.AccessModeRead
++			if mode == "writer" {
++				modeValue = perm.AccessModeWrite
++			}
++			require.NoError(t, db.Insert(ctx, &access_model.Access{UserID: actor.ID, RepoID: pr.BaseRepoID, Mode: modeValue}))
++			if mode == "author" || mode == "locked-author" {
++				_, err = db.GetEngine(ctx).ID(pr.IssueID).Cols("poster_id", "is_locked").Update(&issues_model.Issue{PosterID: actor.ID, IsLocked: mode == "locked-author"})
++				require.NoError(t, err)
++			}
++			state, err := pull_service.GetPullRequestDraftState(ctx, actor, pr.BaseRepoID, pr.Index)
++			require.NoError(t, err)
++			allowed := mode == "author" || mode == "writer"
++			assert.Equal(t, allowed, state.CanTransition)
++			_, err = pull_service.SetPullRequestDraft(ctx, actor, pr.BaseRepoID, pr.Index, draftOptions(state, true))
++			if allowed {
++				require.NoError(t, err)
++			} else {
++				require.ErrorIs(t, err, util.ErrPermissionDenied)
++			}
++		})
++	}
++}
++
++type draftAfterUpdateHook struct {
++	active atomic.Bool
++	run    func() error
++}
++
++func (h *draftAfterUpdateHook) BeforeProcess(c *contexts.ContextHook) (context.Context, error) {
++	return c.Ctx, nil
++}
++
++func (h *draftAfterUpdateHook) AfterProcess(c *contexts.ContextHook) error {
++	if c.Err == nil && strings.HasPrefix(c.SQL, "UPDATE") && strings.Contains(c.SQL, "is_draft") && h.active.Swap(false) {
++		return h.run()
++	}
++	return nil
++}
++
++func TestDraftServiceLateRecheckRollsBack(t *testing.T) {
++	for _, mode := range []string{"closed", "merged", "archive", "parent", "locked", "actor-inactive", "actor-prohibited", "admin-revoked", "base-selection", "source-ref", "database-failure"} {
++		t.Run(mode, func(t *testing.T) {
++			pr, doer, repo, _ := isolatedReviewFixture(t)
++			ctx := t.Context()
++			state, err := pull_service.GetPullRequestDraftState(ctx, doer, pr.BaseRepoID, pr.Index)
++			require.NoError(t, err)
++			for _, table := range []string{"pull_request", "repository", "user"} {
++				_, err = db.GetEngine(ctx).Exec("UPDATE `" + table + "` SET id = id WHERE id = 0")
++				require.NoError(t, err)
++			}
++			if mode == "base-selection" {
++				require.NoError(t, git.UpdateRef(ctx, repo, "refs/heads/draft-other-base", state.BaseCommitID))
++				t.Cleanup(func() { assert.NoError(t, git.RemoveRef(context.Background(), repo, "refs/heads/draft-other-base")) })
++			}
++			if mode == "source-ref" {
++				hook := &draftAfterUpdateHook{run: func() error { return git.UpdateRef(ctx, repo, git.BranchPrefix+pr.HeadBranch, state.BaseCommitID) }}
++				hook.active.Store(true)
++				db.GetXORMEngineForTesting().AddHook(hook)
++				t.Cleanup(func() { hook.active.Store(false) })
++			} else {
++				sql := map[string]string{
++					"closed":           "UPDATE issue SET is_closed = 1 WHERE id = 12",
++					"merged":           "UPDATE pull_request SET has_merged = 1 WHERE id = 6",
++					"archive":          "UPDATE repository SET is_archived = 1 WHERE id = 3",
++					"parent":           "UPDATE repository SET is_fork = 1, fork_id = 1 WHERE id = 3",
++					"locked":           "UPDATE issue SET is_locked = 1 WHERE id = 12",
++					"actor-inactive":   "UPDATE `user` SET is_active = 0 WHERE id = 1",
++					"actor-prohibited": "UPDATE `user` SET prohibit_login = 1 WHERE id = 1",
++					"admin-revoked":    "UPDATE `user` SET is_admin = 0 WHERE id = 1",
++					"base-selection":   "UPDATE pull_request SET base_branch = 'draft-other-base' WHERE id = 6",
++					"database-failure": "SELECT RAISE(ABORT, 'injected draft transition failure')",
++				}[mode]
++				_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER draft_late_change AFTER UPDATE OF is_draft ON pull_request WHEN NEW.id = 6 BEGIN " + sql + "; END")
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER draft_late_change")
++					assert.NoError(t, err)
++				})
++			}
++			before := draftServiceRows(t, 0)
++			spy := newDraftNotifier(t)
++			result, err := pull_service.SetPullRequestDraft(ctx, doer, pr.BaseRepoID, pr.Index, draftOptions(state, true))
++			require.Error(t, err)
++			assert.Nil(t, result)
++			assert.Equal(t, before, draftServiceRows(t, 0))
++			assert.Zero(t, spy.count.Load())
++		})
++	}
++}
++
++func TestDraftServiceConcurrentTransitions(t *testing.T) {
++	pr, doer, _, _ := isolatedReviewFixture(t)
++	ctx := t.Context()
++	state, err := pull_service.GetPullRequestDraftState(ctx, doer, pr.BaseRepoID, pr.Index)
++	require.NoError(t, err)
++	spy := newDraftNotifier(t)
++	start := make(chan struct{})
++	results := make(chan error, 2)
++	var wg sync.WaitGroup
++	for range 2 {
++		wg.Go(func() {
++			<-start
++			_, err := pull_service.SetPullRequestDraft(ctx, doer, pr.BaseRepoID, pr.Index, draftOptions(state, true))
++			results <- err
++		})
++	}
++	close(start)
++	wg.Wait()
++	close(results)
++	successes := 0
++	for err := range results {
++		if err == nil {
++			successes++
++		} else {
++			t.Logf("rejected contender: %v", err)
++		}
++	}
++	require.Equal(t, 1, successes)
++	assert.EqualValues(t, 1, spy.count.Load())
++	assert.True(t, spy.committed.Load())
++	state, err = pull_service.GetPullRequestDraftState(ctx, doer, pr.BaseRepoID, pr.Index)
++	require.NoError(t, err)
++	assert.True(t, state.Draft)
++	assert.EqualValues(t, 1, state.DraftRevision)
++}
++
++func indirectDraftFixture(t *testing.T) (*issues_model.PullRequest, *user_model.User) {
++	t.Helper()
++	pr, _, sourceGit, _ := isolatedReviewFixture(t)
++	ctx := t.Context()
++	actor := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	require.False(t, actor.IsAdmin)
++	_, err := db.GetEngine(ctx).Where("uid = ?", actor.ID).Delete(new(organization.TeamUser))
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).Where("user_id = ?", actor.ID).Delete(new(access_model.Access))
++	require.NoError(t, err)
++	for _, id := range []int64{2, 3} {
++		require.NoError(t, db.Insert(ctx, &access_model.Access{UserID: actor.ID, RepoID: id, Mode: perm.AccessModeRead}))
++		_, err = db.GetEngine(ctx).ID(id).Cols("is_fork", "fork_id").Update(&repo_model.Repository{IsFork: true, ForkID: id - 1})
++		require.NoError(t, err)
++	}
++	base := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	baseGit, err := git.OpenRepository(ctx, base)
++	require.NoError(t, err)
++	t.Cleanup(func() { assert.NoError(t, baseGit.Close()) })
++	head, err := sourceGit.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	require.NoError(t, git.FetchRemoteCommit(ctx, baseGit, sourceGit, head))
++	pr.BaseRepoID, pr.BaseBranch, pr.Index = base.ID, "master", 91
++	_, err = db.GetEngine(ctx).ID(pr.ID).Cols("base_repo_id", "base_branch", "index").Update(pr)
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).ID(pr.IssueID).Cols("repo_id", "poster_id", "index").Update(&issues_model.Issue{RepoID: base.ID, PosterID: actor.ID, Index: pr.Index})
++	require.NoError(t, err)
++	require.NoError(t, git.UpdateRef(ctx, baseGit, pr.GetGitHeadRefName(), head))
++	t.Cleanup(func() { assert.NoError(t, git.RemoveRef(context.Background(), baseGit, pr.GetGitHeadRefName())) })
++	return pr, actor
++}
++
++func TestDraftServiceIndirectForkContext(t *testing.T) {
++	for _, mode := range []string{"allowed", "ancestor-read-revoked", "ancestor-archived", "cycle", "missing-parent", "unrelated-root", "nonfork-parent", "late-ancestor-read-revoked"} {
++		t.Run(mode, func(t *testing.T) {
++			pr, actor := indirectDraftFixture(t)
++			ctx := t.Context()
++			state, err := pull_service.GetPullRequestDraftState(ctx, actor, pr.BaseRepoID, pr.Index)
++			require.NoError(t, err)
++			require.True(t, state.CanTransition)
++			require.Len(t, state.Repositories, 3)
++			assert.EqualValues(t, 1, state.Repositories[0].ID)
++			assert.EqualValues(t, 2, state.Repositories[1].ID)
++			assert.EqualValues(t, 3, state.Repositories[2].ID)
++			sql := map[string]string{
++				"ancestor-read-revoked": "DELETE FROM access WHERE user_id = 4 AND repo_id = 2",
++				"ancestor-archived":     "UPDATE repository SET is_archived = 1 WHERE id = 2",
++				"cycle":                 "UPDATE repository SET fork_id = 3 WHERE id = 2",
++				"missing-parent":        "UPDATE repository SET fork_id = 999999 WHERE id = 2",
++				"unrelated-root":        "UPDATE repository SET is_fork = 0, fork_id = 0 WHERE id = 2",
++				"nonfork-parent":        "UPDATE repository SET is_fork = 0 WHERE id = 2",
++			}[mode]
++			if sql != "" {
++				_, err = db.GetEngine(ctx).Exec(sql)
++				require.NoError(t, err)
++			}
++			if mode == "late-ancestor-read-revoked" {
++				_, err = db.GetEngine(ctx).Exec("UPDATE access SET id = id WHERE id = 0")
++				require.NoError(t, err)
++				_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER draft_parent_access AFTER UPDATE OF is_draft ON pull_request WHEN NEW.id = 6 BEGIN DELETE FROM access WHERE user_id = 4 AND repo_id = 2; END")
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER draft_parent_access")
++					assert.NoError(t, err)
++				})
++			}
++			before := draftServiceRows(t, 0)
++			spy := newDraftNotifier(t)
++			result, err := pull_service.SetPullRequestDraft(ctx, actor, pr.BaseRepoID, pr.Index, draftOptions(state, true))
++			if mode == "allowed" {
++				require.NoError(t, err)
++				assert.True(t, result.Draft)
++				assert.True(t, spy.committed.Load())
++			} else {
++				require.Error(t, err)
++				assert.Nil(t, result)
++				assert.Zero(t, spy.count.Load())
++				assert.Equal(t, before, draftServiceRows(t, 0))
++			}
++		})
++	}
++}
++
++func TestDraftServiceClosedAndMergeIntent(t *testing.T) {
++	for _, mode := range []string{"closed", "merged", "archived", "commit-intent", "base-intent", "actor-intent"} {
++		t.Run(mode, func(t *testing.T) {
++			pr, actor, _, _ := isolatedReviewFixture(t)
++			ctx := t.Context()
++			sql := map[string]string{
++				"closed":        "UPDATE issue SET is_closed = 1 WHERE id = 12",
++				"merged":        "UPDATE pull_request SET has_merged = 1 WHERE id = 6",
++				"archived":      "UPDATE repository SET is_archived = 1 WHERE id = 3",
++				"commit-intent": "UPDATE pull_request SET merged_commit_id = 'uncertain' WHERE id = 6",
++				"base-intent":   "UPDATE pull_request SET merge_intent_base_commit_id = 'uncertain' WHERE id = 6",
++				"actor-intent":  "UPDATE pull_request SET merger_id = 1 WHERE id = 6",
++			}[mode]
++			_, err := db.GetEngine(ctx).Exec(sql)
++			require.NoError(t, err)
++			before := draftServiceRows(t, 0)
++			state, err := pull_service.GetPullRequestDraftState(ctx, actor, pr.BaseRepoID, pr.Index)
++			require.NoError(t, err)
++			assert.False(t, state.CanTransition)
++			spy := newDraftNotifier(t)
++			_, err = pull_service.SetPullRequestDraft(ctx, actor, pr.BaseRepoID, pr.Index, draftOptions(state, true))
++			require.Error(t, err)
++			assert.Equal(t, before, draftServiceRows(t, 0))
++			assert.Zero(t, spy.count.Load())
++		})
++	}
++}
+diff --git a/services/pull/pull.go b/services/pull/pull.go
+index 23ac5ae3a8bbdc723ae810d152f75d2c19f9fcfa..33e28bd0eb57cb5e9a3e44225dc14f5f082fbe29 100644
+--- a/services/pull/pull.go
++++ b/services/pull/pull.go
+@@ -32,6 +32,7 @@ import (
+ 	"gitea.dev/modules/log"
+ 	repo_module "gitea.dev/modules/repository"
+ 	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
+ 	"gitea.dev/modules/util"
+ 	git_service "gitea.dev/services/git"
+ 	issue_service "gitea.dev/services/issue"
+@@ -52,11 +53,25 @@ type NewPullRequestOptions struct {
+ 	Reviewers       []*user_model.User
+ 	TeamReviewers   []*organization.Team
+ 	ProjectIDs      []int64
++	DraftContext    *api.CreatePullRequestDraftContext
+ }
+ 
+ // NewPullRequest creates new pull request with labels for repository.
+ func NewPullRequest(ctx context.Context, opts *NewPullRequestOptions) error {
+ 	repo, issue, labelIDs, uuids, pr, assigneeIDs := opts.Repo, opts.Issue, opts.LabelIDs, opts.AttachmentUUIDs, opts.PullRequest, opts.AssigneeIDs
++	var draftRepos []api.PullRequestDraftRepository
++	if pr.IsDraft {
++		if db.InTransaction(ctx) {
++			return util.NewInvalidArgumentErrorf("draft creation requires its own transaction")
++		}
++		var err error
++		draftRepos, err = checkNewPullRequestDraft(ctx, opts)
++		if err != nil {
++			return err
++		}
++	} else if opts.DraftContext != nil {
++		return util.NewInvalidArgumentErrorf("draft_context requires draft creation")
++	}
+ 	if err := issue.LoadPoster(ctx); err != nil {
+ 		return err
+ 	}
+@@ -99,6 +114,15 @@ func NewPullRequest(ctx context.Context, opts *NewPullRequestOptions) error {
+ 	assignees := make(map[int64]*user_model.User)
+ 	var reviewNotifiers []*issue_service.ReviewRequestNotifier
+ 	err := db.WithTx(ctx, func(ctx context.Context) error {
++		if pr.IsDraft {
++			current, err := checkNewPullRequestDraft(ctx, opts)
++			if err != nil {
++				return err
++			}
++			if !slices.Equal(draftRepos, current) {
++				return issues_model.ErrPullRequestDraftChanged
++			}
++		}
+ 		err := issues_model.NewPullRequest(ctx, repo, issue, labelIDs, uuids, pr)
+ 		if err != nil {
+ 			return err
+@@ -151,6 +175,20 @@ func NewPullRequest(ctx context.Context, opts *NewPullRequestOptions) error {
+ 				return err
+ 			}
+ 		}
++		if pr.IsDraft {
++			current, err := checkNewPullRequestDraft(ctx, opts)
++			if err != nil {
++				return err
++			}
++			_, _, state, err := loadPullRequestDraftState(ctx, issue.Poster, pr.BaseRepoID, pr.Index)
++			if err != nil {
++				return err
++			}
++			if !slices.Equal(draftRepos, current) || !slices.Equal(draftRepos, state.Repositories) || !state.Draft || state.DraftRevision != 0 || !state.CanTransition ||
++				state.HeadCommitID != opts.DraftContext.HeadCommitID || state.BaseCommitID != opts.DraftContext.BaseCommitID {
++				return issues_model.ErrPullRequestDraftChanged
++			}
++		}
+ 		return nil
+ 	})
+ 	if err != nil {
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index e3d004e00c4e0baf21da13c86d15a2c26b285347..77c1b45357d7f91ed05dec0e7f0c446e1c050961 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -1059,6 +1059,26 @@
+         },
+         "description": "PullRequest"
+       },
++      "PullRequestDraftCapabilities": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullRequestDraftCapabilities"
++            }
++          }
++        },
++        "description": ""
++      },
++      "PullRequestDraftState": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullRequestDraftState"
++            }
++          }
++        },
++        "description": ""
++      },
+       "PullRequestList": {
+         "content": {
+           "application/json": {
+@@ -4592,6 +4612,36 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "CreatePullRequestDraftContext": {
++        "properties": {
++          "base_commit_id": {
++            "type": "string",
++            "x-go-name": "BaseCommitID"
++          },
++          "base_repo_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "BaseRepoID"
++          },
++          "head_commit_id": {
++            "type": "string",
++            "x-go-name": "HeadCommitID"
++          },
++          "head_repo_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "HeadRepoID"
++          }
++        },
++        "required": [
++          "head_repo_id",
++          "base_repo_id",
++          "head_commit_id",
++          "base_commit_id"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "CreatePullRequestOption": {
+         "description": "CreatePullRequestOption options when creating a pull request",
+         "properties": {
+@@ -4623,6 +4673,14 @@
+             "type": "string",
+             "x-go-name": "Body"
+           },
++          "draft": {
++            "description": "Independent persisted draft state; requires explicit full-head draft_context when true.",
++            "type": "boolean",
++            "x-go-name": "Draft"
++          },
++          "draft_context": {
++            "$ref": "#/components/schemas/CreatePullRequestDraftContext"
++          },
+           "due_date": {
+             "format": "date-time",
+             "type": "string",
+@@ -9215,6 +9273,146 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "PullRequestDraftCapabilities": {
++        "properties": {
++          "atomic_create": {
++            "type": "boolean",
++            "x-go-name": "AtomicCreate"
++          },
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "versioned_transition": {
++            "type": "boolean",
++            "x-go-name": "VersionedTransition"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullRequestDraftRepository": {
++        "properties": {
++          "created_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CreatedUnix"
++          },
++          "fork_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ForkID"
++          },
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "is_archived": {
++            "type": "boolean",
++            "x-go-name": "IsArchived"
++          },
++          "is_fork": {
++            "type": "boolean",
++            "x-go-name": "IsFork"
++          },
++          "is_private": {
++            "type": "boolean",
++            "x-go-name": "IsPrivate"
++          },
++          "name": {
++            "type": "string",
++            "x-go-name": "Name"
++          },
++          "owner_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "OwnerID"
++          },
++          "owner_name": {
++            "type": "string",
++            "x-go-name": "OwnerName"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullRequestDraftState": {
++        "properties": {
++          "base_commit_id": {
++            "type": "string",
++            "x-go-name": "BaseCommitID"
++          },
++          "can_transition": {
++            "type": "boolean",
++            "x-go-name": "CanTransition"
++          },
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "context_id": {
++            "type": "string",
++            "x-go-name": "ContextID"
++          },
++          "draft": {
++            "type": "boolean",
++            "x-go-name": "Draft"
++          },
++          "draft_revision": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "DraftRevision"
++          },
++          "has_merged": {
++            "type": "boolean",
++            "x-go-name": "HasMerged"
++          },
++          "head_commit_id": {
++            "type": "string",
++            "x-go-name": "HeadCommitID"
++          },
++          "index": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "Index"
++          },
++          "is_closed": {
++            "type": "boolean",
++            "x-go-name": "IsClosed"
++          },
++          "issue_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "IssueID"
++          },
++          "legacy_wip": {
++            "type": "boolean",
++            "x-go-name": "LegacyWIP"
++          },
++          "merge_blocked": {
++            "description": "Draft/WIP prohibition only, not overall merge eligibility.",
++            "type": "boolean",
++            "x-go-name": "MergeBlocked"
++          },
++          "merge_intent_pending": {
++            "type": "boolean",
++            "x-go-name": "MergeIntentPending"
++          },
++          "repositories": {
++            "items": {
++              "$ref": "#/components/schemas/PullRequestDraftRepository"
++            },
++            "type": "array",
++            "x-go-name": "Repositories"
++          },
++          "selection": {
++            "$ref": "#/components/schemas/IsolatedPullReviewSelection"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "PullRequestMeta": {
+         "description": "PullRequestMeta PR info if an issue is a PR",
+         "properties": {
+@@ -10583,6 +10781,49 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "SetPullRequestDraftOptions": {
++        "properties": {
++          "base_commit_id": {
++            "type": "string",
++            "x-go-name": "BaseCommitID"
++          },
++          "draft": {
++            "type": "boolean",
++            "x-go-name": "Draft"
++          },
++          "expected_context_id": {
++            "type": "string",
++            "x-go-name": "ExpectedContextID"
++          },
++          "expected_draft": {
++            "type": "boolean",
++            "x-go-name": "ExpectedDraft"
++          },
++          "expected_revision": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ExpectedRevision"
++          },
++          "head_commit_id": {
++            "type": "string",
++            "x-go-name": "HeadCommitID"
++          },
++          "selection": {
++            "$ref": "#/components/schemas/IsolatedPullReviewSelection"
++          }
++        },
++        "required": [
++          "selection",
++          "expected_context_id",
++          "expected_draft",
++          "expected_revision",
++          "draft",
++          "head_commit_id",
++          "base_commit_id"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "StateType": {
+         "enum": [
+           "open",
+@@ -29769,6 +30010,103 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/draft-capabilities": {
++      "get": {
++        "operationId": "repoGetPullDraftCapabilities",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullRequestDraftCapabilities"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          }
++        },
++        "summary": "Discover independent draft state support; atomic_create must be checked separately",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/drafts": {
++      "post": {
++        "description": "Requires draft:true, draft_context native repository IDs and full current heads. Strict JSON entry point reuses ordinary native PR creation. Does not create ready then convert. Post-commit processing can still fail; callers must reconcile unknown outcomes without replay or compensation. atomic_create capability must be checked on this server.",
++        "operationId": "repoCreatePullDraft",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/CreatePullRequestOption"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "201": {
++            "$ref": "#/components/responses/PullRequest"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/conflict"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Create a genuine independent draft in the PR creation transaction",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/pinned": {
+       "get": {
+         "operationId": "repoListPinnedPullRequests",
+@@ -30196,6 +30534,122 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/draft-state": {
++      "get": {
++        "operationId": "repoGetPullDraftState",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullRequestDraftState"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/conflict"
++          }
++        },
++        "summary": "Read independent draft state, legacy WIP, revision and current authorized selection/heads",
++        "tags": [
++          "repository"
++        ]
++      },
++      "post": {
++        "description": "Requires current author or target PullRequests write permission and current read access throughout the real fork ancestry. Same-state, stale context and pending merge intent are rejected. Does not rename titles or submit reviews. State-change notifications follow commit; Git refs and permission changes are not database-atomic.",
++        "operationId": "repoSetPullDraftState",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/SetPullRequestDraftOptions"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullRequestDraftState"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/conflict"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Convert draft state with explicit expected state/revision, context, selection and full heads",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/files": {
+       "get": {
+         "operationId": "repoGetPullRequestFiles",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 88efa697e029bc4fe5e824f88ee861f9669c18be..c19aa46ed4043b9e3ada9cb0dad001a1eee29c9b 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -16695,6 +16695,101 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/draft-capabilities": {
++      "get": {
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Discover independent draft state support; atomic_create must be checked separately",
++        "operationId": "repoGetPullDraftCapabilities",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullRequestDraftCapabilities"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/drafts": {
++      "post": {
++        "description": "Requires draft:true, draft_context native repository IDs and full current heads. Strict JSON entry point reuses ordinary native PR creation. Does not create ready then convert. Post-commit processing can still fail; callers must reconcile unknown outcomes without replay or compensation. atomic_create capability must be checked on this server.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Create a genuine independent draft in the PR creation transaction",
++        "operationId": "repoCreatePullDraft",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/CreatePullRequestOption"
++            }
++          }
++        ],
++        "responses": {
++          "201": {
++            "$ref": "#/responses/PullRequest"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/conflict"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/pinned": {
+       "get": {
+         "produces": [
+@@ -17087,6 +17182,116 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/draft-state": {
++      "get": {
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Read independent draft state, legacy WIP, revision and current authorized selection/heads",
++        "operationId": "repoGetPullDraftState",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullRequestDraftState"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/conflict"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires current author or target PullRequests write permission and current read access throughout the real fork ancestry. Same-state, stale context and pending merge intent are rejected. Does not rename titles or submit reviews. State-change notifications follow commit; Git refs and permission changes are not database-atomic.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Convert draft state with explicit expected state/revision, context, selection and full heads",
++        "operationId": "repoSetPullDraftState",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/SetPullRequestDraftOptions"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullRequestDraftState"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/conflict"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/files": {
+       "get": {
+         "produces": [
+@@ -28499,6 +28704,36 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "CreatePullRequestDraftContext": {
++      "type": "object",
++      "required": [
++        "head_repo_id",
++        "base_repo_id",
++        "head_commit_id",
++        "base_commit_id"
++      ],
++      "properties": {
++        "base_commit_id": {
++          "type": "string",
++          "x-go-name": "BaseCommitID"
++        },
++        "base_repo_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "BaseRepoID"
++        },
++        "head_commit_id": {
++          "type": "string",
++          "x-go-name": "HeadCommitID"
++        },
++        "head_repo_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "HeadRepoID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "CreatePullRequestOption": {
+       "description": "CreatePullRequestOption options when creating a pull request",
+       "type": "object",
+@@ -28531,6 +28766,14 @@
+           "type": "string",
+           "x-go-name": "Body"
+         },
++        "draft": {
++          "description": "Independent persisted draft state; requires explicit full-head draft_context when true.",
++          "type": "boolean",
++          "x-go-name": "Draft"
++        },
++        "draft_context": {
++          "$ref": "#/definitions/CreatePullRequestDraftContext"
++        },
+         "due_date": {
+           "type": "string",
+           "format": "date-time",
+@@ -33145,6 +33388,146 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "PullRequestDraftCapabilities": {
++      "type": "object",
++      "properties": {
++        "atomic_create": {
++          "type": "boolean",
++          "x-go-name": "AtomicCreate"
++        },
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "versioned_transition": {
++          "type": "boolean",
++          "x-go-name": "VersionedTransition"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullRequestDraftRepository": {
++      "type": "object",
++      "properties": {
++        "created_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CreatedUnix"
++        },
++        "fork_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ForkID"
++        },
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "is_archived": {
++          "type": "boolean",
++          "x-go-name": "IsArchived"
++        },
++        "is_fork": {
++          "type": "boolean",
++          "x-go-name": "IsFork"
++        },
++        "is_private": {
++          "type": "boolean",
++          "x-go-name": "IsPrivate"
++        },
++        "name": {
++          "type": "string",
++          "x-go-name": "Name"
++        },
++        "owner_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "OwnerID"
++        },
++        "owner_name": {
++          "type": "string",
++          "x-go-name": "OwnerName"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullRequestDraftState": {
++      "type": "object",
++      "properties": {
++        "base_commit_id": {
++          "type": "string",
++          "x-go-name": "BaseCommitID"
++        },
++        "can_transition": {
++          "type": "boolean",
++          "x-go-name": "CanTransition"
++        },
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "context_id": {
++          "type": "string",
++          "x-go-name": "ContextID"
++        },
++        "draft": {
++          "type": "boolean",
++          "x-go-name": "Draft"
++        },
++        "draft_revision": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "DraftRevision"
++        },
++        "has_merged": {
++          "type": "boolean",
++          "x-go-name": "HasMerged"
++        },
++        "head_commit_id": {
++          "type": "string",
++          "x-go-name": "HeadCommitID"
++        },
++        "index": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "Index"
++        },
++        "is_closed": {
++          "type": "boolean",
++          "x-go-name": "IsClosed"
++        },
++        "issue_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "IssueID"
++        },
++        "legacy_wip": {
++          "type": "boolean",
++          "x-go-name": "LegacyWIP"
++        },
++        "merge_blocked": {
++          "description": "Draft/WIP prohibition only, not overall merge eligibility.",
++          "type": "boolean",
++          "x-go-name": "MergeBlocked"
++        },
++        "merge_intent_pending": {
++          "type": "boolean",
++          "x-go-name": "MergeIntentPending"
++        },
++        "repositories": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/PullRequestDraftRepository"
++          },
++          "x-go-name": "Repositories"
++        },
++        "selection": {
++          "$ref": "#/definitions/IsolatedPullReviewSelection"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "PullRequestMeta": {
+       "description": "PullRequestMeta PR info if an issue is a PR",
+       "type": "object",
+@@ -34488,6 +34871,49 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "SetPullRequestDraftOptions": {
++      "type": "object",
++      "required": [
++        "selection",
++        "expected_context_id",
++        "expected_draft",
++        "expected_revision",
++        "draft",
++        "head_commit_id",
++        "base_commit_id"
++      ],
++      "properties": {
++        "base_commit_id": {
++          "type": "string",
++          "x-go-name": "BaseCommitID"
++        },
++        "draft": {
++          "type": "boolean",
++          "x-go-name": "Draft"
++        },
++        "expected_context_id": {
++          "type": "string",
++          "x-go-name": "ExpectedContextID"
++        },
++        "expected_draft": {
++          "type": "boolean",
++          "x-go-name": "ExpectedDraft"
++        },
++        "expected_revision": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ExpectedRevision"
++        },
++        "head_commit_id": {
++          "type": "string",
++          "x-go-name": "HeadCommitID"
++        },
++        "selection": {
++          "$ref": "#/definitions/IsolatedPullReviewSelection"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "StopWatch": {
+       "description": "StopWatch represent a running stopwatch",
+       "type": "object",
+@@ -36368,6 +36794,18 @@
+         "$ref": "#/definitions/PullRequest"
+       }
+     },
++    "PullRequestDraftCapabilities": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullRequestDraftCapabilities"
++      }
++    },
++    "PullRequestDraftState": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullRequestDraftState"
++      }
++    },
+     "PullRequestList": {
+       "description": "PullRequestList",
+       "schema": {
+diff --git a/tests/integration/api_pull_draft_state_test.go b/tests/integration/api_pull_draft_state_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..25d8ea82e12cfce87ac3ab028ca9f21f010340ed
+--- /dev/null
++++ b/tests/integration/api_pull_draft_state_test.go
+@@ -0,0 +1,384 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"context"
++	"fmt"
++	"net/http"
++	"strings"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIDraftCapabilities(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	session := loginUser(t, "user2")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, "/api/v1/repos/user2/repo1/pulls/draft-capabilities").AddTokenAuth(token), http.StatusOK)
++	data := DecodeJSON(t, resp, map[string]any{})
++	assert.Equal(t, "independent-pr-draft-v1", data["capability"])
++	assert.Equal(t, true, data["versioned_transition"])
++	assert.Equal(t, true, data["atomic_create"])
++}
++
++func TestAPICreatePersistentDraft(t *testing.T) {
++	for _, endpoint := range []string{"/pulls", "/pulls/drafts"} {
++		t.Run(endpoint, func(t *testing.T) { testAPICreatePersistentDraft(t, endpoint) })
++	}
++}
++
++func testAPICreatePersistentDraft(t *testing.T, endpoint string) {
++	defer tests.PrepareTestEnv(t)()
++	ctx := t.Context()
++	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	gitRepo, err := git.OpenRepository(ctx, repo)
++	require.NoError(t, err)
++	defer gitRepo.Close()
++	head, err := gitRepo.GetBranchCommitID(ctx, "pr-to-update")
++	require.NoError(t, err)
++	base, err := gitRepo.GetBranchCommitID(ctx, "master")
++	require.NoError(t, err)
++	session := loginUser(t, "user2")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
++	_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER draft_insert_guard BEFORE INSERT ON pull_request WHEN NEW.base_repo_id = 1 AND NEW.head_branch = 'pr-to-update' AND (NEW.is_draft <> 1 OR NEW.draft_revision <> 0) BEGIN SELECT RAISE(ABORT, 'must insert as draft'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER draft_insert_guard")
++		assert.NoError(t, err)
++	})
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, "/api/v1/repos/user2/repo1"+endpoint, map[string]any{
++		"head": "pr-to-update", "base": "master", "title": "independent draft creation", "draft": true,
++		"draft_context": map[string]any{"head_repo_id": repo.ID, "base_repo_id": repo.ID, "head_commit_id": head, "base_commit_id": base},
++	}).AddTokenAuth(token), http.StatusCreated)
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{Title: "independent draft creation"})
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{IssueID: issue.ID})
++	assert.True(t, pr.IsDraft)
++	assert.Zero(t, pr.DraftRevision)
++	state := apiDraftState(t, token)
++	assert.False(t, state.Draft)
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("/api/v1/repos/user2/repo1/pulls/%d/draft-state", pr.Index)).AddTokenAuth(token), http.StatusOK)
++	created := DecodeJSON(t, resp, &api.PullRequestDraftState{})
++	assert.True(t, created.Draft)
++	assert.True(t, created.CanTransition)
++	assert.True(t, created.MergeBlocked)
++}
++
++func TestAPIDraftState(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	session := loginUser(t, "user2")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, "/api/v1/repos/user2/repo1/pulls/3/draft-state").AddTokenAuth(token), http.StatusOK)
++	data := DecodeJSON(t, resp, map[string]any{})
++	assert.Equal(t, false, data["draft"])
++	assert.InDelta(t, 0, data["draft_revision"], 0)
++	assert.Equal(t, "independent-pr-draft-v1", data["capability"])
++}
++
++func TestAPIDraftReadOnlyReconciliation(t *testing.T) {
++	for _, mode := range []string{"closed", "archived", "intent"} {
++		t.Run(mode, func(t *testing.T) {
++			defer tests.PrepareTestEnv(t)()
++			token := getTokenForLoggedInUser(t, loginUser(t, "user2"), auth_model.AccessTokenScopeWriteRepository)
++			sql := map[string]string{"closed": "UPDATE issue SET is_closed = 1 WHERE id = 3", "archived": "UPDATE repository SET is_archived = 1 WHERE id = 1", "intent": "UPDATE pull_request SET merger_id = 2 WHERE id = 2"}[mode]
++			_, err := db.GetEngine(t.Context()).Exec(sql)
++			require.NoError(t, err)
++			before := apiDraftRows(t)
++			state := apiDraftState(t, token)
++			assert.False(t, state.CanTransition)
++			assert.Equal(t, mode == "closed", state.IsClosed)
++			assert.Equal(t, mode == "intent", state.MergeIntentPending)
++			want := http.StatusConflict
++			if mode == "archived" {
++				want = http.StatusLocked
++			}
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, apiDraftPayload(state, true)).AddTokenAuth(token), want)
++			assert.Equal(t, before, apiDraftRows(t))
++		})
++	}
++}
++
++const apiDraftStateURL = "/api/v1/repos/user2/repo1/pulls/3/draft-state"
++
++func apiDraftState(t *testing.T, token string) *api.PullRequestDraftState {
++	t.Helper()
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, apiDraftStateURL).AddTokenAuth(token), http.StatusOK)
++	return DecodeJSON(t, resp, &api.PullRequestDraftState{})
++}
++
++func apiDraftPayload(state *api.PullRequestDraftState, draft bool) map[string]any {
++	return map[string]any{
++		"selection": state.Selection, "expected_context_id": state.ContextID, "expected_draft": state.Draft,
++		"expected_revision": state.DraftRevision, "draft": draft, "head_commit_id": state.HeadCommitID, "base_commit_id": state.BaseCommitID,
++	}
++}
++
++func apiDraftRows(t *testing.T) map[string][]map[string]any {
++	t.Helper()
++	rows := make(map[string][]map[string]any)
++	for _, table := range []string{"pull_request", "issue", "review", "comment", "pull_auto_merge", "repository", "user", "issue_index", "issue_user", "issue_label", "issue_assignees"} {
++		order := "id"
++		if table == "issue_index" {
++			order = "group_id"
++		}
++		result, err := db.GetEngine(t.Context()).QueryInterface("SELECT * FROM `" + table + "` ORDER BY " + order)
++		require.NoError(t, err)
++		rows[table] = result
++	}
++	return rows
++}
++
++func TestAPIDraftTransitionProofAndABA(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	token := getTokenForLoggedInUser(t, loginUser(t, "user2"), auth_model.AccessTokenScopeWriteRepository)
++	reader := getTokenForLoggedInUser(t, loginUser(t, "user2"), auth_model.AccessTokenScopeReadRepository)
++	otherActor := getTokenForLoggedInUser(t, loginUser(t, "user1"), auth_model.AccessTokenScopeWriteRepository)
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 3})
++	reviewer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	_, err := issues_model.CreateReview(t.Context(), issues_model.CreateReviewOptions{Issue: issue, Reviewer: reviewer, Type: issues_model.ReviewTypePending, Content: "private pending review must stay hidden"})
++	require.NoError(t, err)
++	initial := apiDraftState(t, token)
++	before := apiDraftRows(t)
++	apiDraftState(t, token)
++	assert.Equal(t, before, apiDraftRows(t))
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, apiDraftPayload(initial, true)).AddTokenAuth(reader), http.StatusForbidden)
++	for _, mode := range []string{"context", "revision", "state", "head", "base", "selection", "same-state", "actor"} {
++		t.Run(mode, func(t *testing.T) {
++			payload := apiDraftPayload(initial, true)
++			actor := token
++			switch mode {
++			case "context":
++				payload["expected_context_id"] = strings.Repeat("a", 64)
++			case "revision":
++				payload["expected_revision"] = 1
++			case "state":
++				payload["expected_draft"] = true
++			case "head":
++				payload["head_commit_id"] = initial.BaseCommitID
++			case "base":
++				payload["base_commit_id"] = initial.HeadCommitID
++			case "selection":
++				selection := initial.Selection
++				selection.PullRequestID++
++				payload["selection"] = selection
++			case "same-state":
++				payload["draft"] = false
++			case "actor":
++				actor = otherActor
++			}
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, payload).AddTokenAuth(actor), http.StatusConflict)
++			assert.Equal(t, before, apiDraftRows(t))
++		})
++	}
++	resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, apiDraftPayload(initial, true)).AddTokenAuth(token), http.StatusOK)
++	draft := DecodeJSON(t, resp, &api.PullRequestDraftState{})
++	assert.True(t, draft.Draft)
++	assert.EqualValues(t, 1, draft.DraftRevision)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, apiDraftPayload(initial, true)).AddTokenAuth(token), http.StatusConflict)
++	resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, apiDraftPayload(draft, false)).AddTokenAuth(token), http.StatusOK)
++	ready := DecodeJSON(t, resp, &api.PullRequestDraftState{})
++	assert.False(t, ready.Draft)
++	assert.EqualValues(t, 2, ready.DraftRevision)
++	assert.Equal(t, initial.ContextID, ready.ContextID)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, apiDraftPayload(initial, true)).AddTokenAuth(token), http.StatusConflict)
++	after := apiDraftRows(t)
++	for _, rows := range []map[string][]map[string]any{before, after} {
++		for _, row := range rows["pull_request"] {
++			if fmt.Sprint(row["id"]) == "2" {
++				delete(row, "is_draft")
++				delete(row, "draft_revision")
++			}
++		}
++	}
++	assert.Equal(t, before, after)
++}
++
++func TestAPIDraftStrictPayload(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	token := getTokenForLoggedInUser(t, loginUser(t, "user2"), auth_model.AccessTokenScopeWriteRepository)
++	state := apiDraftState(t, token)
++	before := apiDraftRows(t)
++	for _, field := range []string{"selection", "expected_context_id", "expected_draft", "expected_revision", "draft", "head_commit_id", "base_commit_id"} {
++		t.Run("missing-"+field, func(t *testing.T) {
++			payload := apiDraftPayload(state, true)
++			delete(payload, field)
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL, payload).AddTokenAuth(token), http.StatusBadRequest)
++		})
++	}
++	valid, err := json.Marshal(apiDraftPayload(state, true))
++	require.NoError(t, err)
++	for mode, body := range map[string]string{
++		"unknown":        strings.TrimSuffix(string(valid), "}") + `,"extra":true}`,
++		"nested-unknown": strings.Replace(string(valid), `"selection":{`, `"selection":{"extra":true,`, 1),
++		"duplicate":      strings.TrimSuffix(string(valid), "}") + `,"draft":true}`,
++		"trailing":       string(valid) + ` {}`,
++		"utf8":           strings.TrimSuffix(string(valid), "}") + ",\"\xff\":true}",
++		"oversize":       strings.Repeat(" ", 4*1024) + string(valid),
++	} {
++		t.Run(mode, func(t *testing.T) {
++			MakeRequest(t, NewRequestWithBody(t, http.MethodPost, apiDraftStateURL, strings.NewReader(body)).SetHeader("Content-Type", "application/json").AddTokenAuth(token), http.StatusBadRequest)
++		})
++	}
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, apiDraftStateURL+"?extra=1", apiDraftPayload(state, true)).AddTokenAuth(token), http.StatusBadRequest)
++	MakeRequest(t, NewRequest(t, http.MethodGet, apiDraftStateURL+"?extra=1").AddTokenAuth(token), http.StatusBadRequest)
++	assert.Equal(t, before, apiDraftRows(t))
++}
++
++func TestAPIDraftCreationRollback(t *testing.T) {
++	for _, mode := range []string{"archive", "actor", "parent", "database"} {
++		t.Run(mode, func(t *testing.T) {
++			defer tests.PrepareTestEnv(t)()
++			ctx := t.Context()
++			repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++			gitRepo, err := git.OpenRepository(ctx, repo)
++			require.NoError(t, err)
++			defer gitRepo.Close()
++			head, err := gitRepo.GetBranchCommitID(ctx, "pr-to-update")
++			require.NoError(t, err)
++			base, err := gitRepo.GetBranchCommitID(ctx, "master")
++			require.NoError(t, err)
++			refs, err := gitRepo.GetRefsFiltered(ctx, "refs/pull/")
++			require.NoError(t, err)
++			token := getTokenForLoggedInUser(t, loginUser(t, "user2"), auth_model.AccessTokenScopeWriteRepository)
++			for _, table := range []string{"repository", "user"} {
++				_, err = db.GetEngine(ctx).Exec("UPDATE `" + table + "` SET id = id WHERE id = 0")
++				require.NoError(t, err)
++			}
++			sql := map[string]string{
++				"archive": "UPDATE repository SET is_archived = 1 WHERE id = 1", "actor": "UPDATE `user` SET is_active = 0 WHERE id = 2",
++				"parent": "UPDATE repository SET is_fork = 1, fork_id = 2 WHERE id = 1", "database": "SELECT RAISE(ABORT, 'injected creation failure')",
++			}[mode]
++			_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER draft_creation_late AFTER INSERT ON pull_request WHEN NEW.base_repo_id = 1 AND NEW.head_branch = 'pr-to-update' BEGIN " + sql + "; END")
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER draft_creation_late")
++				assert.NoError(t, err)
++			})
++			before := apiDraftRows(t)
++			resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, "/api/v1/repos/user2/repo1/pulls/drafts", map[string]any{
++				"head": "pr-to-update", "base": "master", "title": "must rollback", "draft": true,
++				"draft_context": map[string]any{"head_repo_id": repo.ID, "base_repo_id": repo.ID, "head_commit_id": head, "base_commit_id": base},
++			}).AddTokenAuth(token), NoExpectedStatus)
++			require.GreaterOrEqual(t, resp.Code, 400)
++			assert.Equal(t, before, apiDraftRows(t))
++			afterRefs, err := gitRepo.GetRefsFiltered(ctx, "refs/pull/")
++			require.NoError(t, err)
++			assert.Equal(t, refs, afterRefs)
++		})
++	}
++}
++
++func TestAPIDraftCreationStrictProof(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	ctx := t.Context()
++	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	gitRepo, err := git.OpenRepository(ctx, repo)
++	require.NoError(t, err)
++	defer gitRepo.Close()
++	head, err := gitRepo.GetBranchCommitID(ctx, "pr-to-update")
++	require.NoError(t, err)
++	base, err := gitRepo.GetBranchCommitID(ctx, "master")
++	require.NoError(t, err)
++	token := getTokenForLoggedInUser(t, loginUser(t, "user2"), auth_model.AccessTokenScopeWriteRepository)
++	before := apiDraftRows(t)
++	refs, err := gitRepo.GetRefsFiltered(ctx, "refs/pull/")
++	require.NoError(t, err)
++	for _, mode := range []string{"draft-omitted", "draft-false", "context-omitted", "title", "head", "base", "head_repo_id", "base_repo_id", "head_commit_id", "base_commit_id", "wrong-repo", "stale-head", "stale-base", "query", "unknown", "nested-unknown", "duplicate", "trailing", "utf8", "oversize"} {
++		t.Run(mode, func(t *testing.T) {
++			proof := map[string]any{"head_repo_id": repo.ID, "base_repo_id": repo.ID, "head_commit_id": head, "base_commit_id": base}
++			payload := map[string]any{"head": "pr-to-update", "base": "master", "title": "invalid creation", "draft": true, "draft_context": proof}
++			want := http.StatusUnprocessableEntity
++			url := "/api/v1/repos/user2/repo1/pulls/drafts"
++			switch mode {
++			case "draft-omitted":
++				delete(payload, "draft")
++			case "draft-false":
++				payload["draft"] = false
++			case "context-omitted":
++				delete(payload, "draft_context")
++			case "title", "head", "base":
++				delete(payload, mode)
++			case "head_repo_id", "base_repo_id", "head_commit_id", "base_commit_id":
++				delete(proof, mode)
++				want = http.StatusBadRequest
++			case "wrong-repo":
++				proof["head_repo_id"] = 2
++				want = http.StatusConflict
++			case "stale-head":
++				proof["head_commit_id"] = base
++				want = http.StatusConflict
++			case "stale-base":
++				proof["base_commit_id"] = head
++				want = http.StatusConflict
++			case "query":
++				url += "?extra=1"
++				want = http.StatusBadRequest
++			}
++			encoded, err := json.Marshal(payload)
++			require.NoError(t, err)
++			body := string(encoded)
++			switch mode {
++			case "unknown":
++				body = strings.TrimSuffix(body, "}") + `,"extra":true}`
++			case "nested-unknown":
++				body = strings.Replace(body, `"draft_context":{`, `"draft_context":{"extra":true,`, 1)
++			case "duplicate":
++				body = strings.TrimSuffix(body, "}") + `,"draft":true}`
++			case "trailing":
++				body += " {}"
++			case "utf8":
++				body = strings.TrimSuffix(body, "}") + ",\"\xff\":true}"
++			case "oversize":
++				body = strings.Repeat(" ", 256*1024) + body
++			}
++			if mode == "unknown" || mode == "nested-unknown" || mode == "duplicate" || mode == "trailing" || mode == "utf8" || mode == "oversize" {
++				want = http.StatusBadRequest
++			}
++			MakeRequest(t, NewRequestWithBody(t, http.MethodPost, url, strings.NewReader(body)).SetHeader("Content-Type", "application/json").AddTokenAuth(token), want)
++			assert.Equal(t, before, apiDraftRows(t))
++		})
++	}
++	afterRefs, err := gitRepo.GetRefsFiltered(ctx, "refs/pull/")
++	require.NoError(t, err)
++	assert.Equal(t, refs, afterRefs)
++}
++
++func TestAPIDraftOrdinaryCreationCompatibility(t *testing.T) {
++	for _, mode := range []string{"omitted", "false", "legacy-wip"} {
++		t.Run(mode, func(t *testing.T) {
++			defer tests.PrepareTestEnv(t)()
++			token := getTokenForLoggedInUser(t, loginUser(t, "user2"), auth_model.AccessTokenScopeWriteRepository)
++			payload := map[string]any{"head": "pr-to-update", "base": "master", "title": "ordinary creation"}
++			if mode == "false" {
++				payload["draft"] = false
++			} else if mode == "legacy-wip" {
++				payload["title"] = "WIP: ordinary creation"
++			}
++			resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, "/api/v1/repos/user2/repo1/pulls", payload).AddTokenAuth(token), http.StatusCreated)
++			created := DecodeJSON(t, resp, &api.PullRequest{})
++			pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: created.ID})
++			assert.False(t, pr.IsDraft)
++			assert.Zero(t, pr.DraftRevision)
++			resp = MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("/api/v1/repos/user2/repo1/pulls/%d/draft-state", pr.Index)).AddTokenAuth(token), http.StatusOK)
++			state := DecodeJSON(t, resp, &api.PullRequestDraftState{})
++			assert.False(t, state.Draft)
++			assert.Equal(t, mode == "legacy-wip", state.LegacyWIP)
++			assert.Equal(t, state.LegacyWIP, state.MergeBlocked)
++			assert.Equal(t, state.MergeBlocked, created.Draft)
++		})
++	}
++}
