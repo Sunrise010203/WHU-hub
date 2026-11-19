@@ -1,0 +1,548 @@
+diff --git a/models/pull/automerge.go b/models/pull/automerge.go
+index d06d456e30c9ac6f3b099b6de75a13f34ac43d15..60355ec005a7832a7b4d7f4764c5dfbb2d3e6d28 100644
+--- a/models/pull/automerge.go
++++ b/models/pull/automerge.go
+@@ -5,11 +5,13 @@ package pull
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
+ 
+ 	"gitea.dev/models/db"
+ 	repo_model "gitea.dev/models/repo"
+ 	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/setting"
+ 	"gitea.dev/modules/timeutil"
+ )
+ 
+@@ -50,23 +52,45 @@ func IsErrAlreadyScheduledToAutoMerge(err error) bool {
+ 	return ok
+ }
+ 
++var ErrPullRequestNotSchedulable = errors.New("pull request is not schedulable")
++
+ // ScheduleAutoMerge schedules a pull request to be merged when all checks succeed
+ func ScheduleAutoMerge(ctx context.Context, doer *user_model.User, pullID int64, style repo_model.MergeStyle, message string, deleteBranchAfterMerge bool) error {
+-	// Check if we already have a merge scheduled for that pull request
+-	if exists, _, err := GetScheduledMergeByPullID(ctx, pullID); err != nil {
+-		return err
+-	} else if exists {
+-		return ErrAlreadyScheduledToAutoMerge{PullID: pullID}
+-	}
++	return db.WithTx(ctx, func(ctx context.Context) error {
++		// Serialize insertion with draft conversion's update-then-cancel, without changing the revision.
++		if _, err := db.GetEngine(ctx).Exec("UPDATE pull_request SET draft_revision = draft_revision WHERE id = ?", pullID); err != nil {
++			return err
++		}
++		query := db.GetEngine(ctx).Table("pull_request").Select("id").
++			Where("id = ? AND is_draft = ? AND has_merged = ?", pullID, false, false).
++			And("(merged_commit_id IS NULL OR merged_commit_id = ?)", "").
++			And("(merger_id IS NULL OR merger_id = ?)", 0).
++			And("merge_intent_base_commit_id = ?", "").
++			And("issue_id IN (SELECT id FROM issue WHERE is_pull = ? AND is_closed = ?)", true, false)
++		if setting.Database.Type.IsMySQL() || setting.Database.Type.IsPostgreSQL() {
++			query.ForUpdate() // MySQL must use a current read, not an earlier transaction snapshot.
++		}
++		var id int64
++		if exists, err := query.Get(&id); err != nil {
++			return err
++		} else if !exists {
++			return ErrPullRequestNotSchedulable
++		}
++		if exists, _, err := GetScheduledMergeByPullID(ctx, pullID); err != nil {
++			return err
++		} else if exists {
++			return ErrAlreadyScheduledToAutoMerge{PullID: pullID}
++		}
+ 
+-	_, err := db.GetEngine(ctx).Insert(&AutoMerge{
+-		DoerID:                 doer.ID,
+-		PullID:                 pullID,
+-		MergeStyle:             style,
+-		Message:                message,
+-		DeleteBranchAfterMerge: deleteBranchAfterMerge,
++		_, err := db.GetEngine(ctx).Insert(&AutoMerge{
++			DoerID:                 doer.ID,
++			PullID:                 pullID,
++			MergeStyle:             style,
++			Message:                message,
++			DeleteBranchAfterMerge: deleteBranchAfterMerge,
++		})
++		return err
+ 	})
+-	return err
+ }
+ 
+ // GetScheduledMergeByPullID gets a scheduled pull request merge by pull request id
+diff --git a/services/pull/check.go b/services/pull/check.go
+index 7c42a42c2fe8dd6f742fb3d48e4cd33f687f7187..c5634e13e568e177c2dad49ca3bb4291f92dc569 100644
+--- a/services/pull/check.go
++++ b/services/pull/check.go
+@@ -144,6 +144,16 @@ func CheckPullMergeable(stdCtx context.Context, doer *user_model.User, perm *acc
+ 		if pr.HasMerged {
+ 			return ErrHasMerged
+ 		}
++		current, err := issues_model.GetPullRequestByID(ctx, pr.ID)
++		if err != nil {
++			return err
++		}
++		if current.IsDraft || pr.IsDraft {
++			return ErrIsWorkInProgress
++		}
++		if current.DraftRevision != pr.DraftRevision {
++			return errors.Join(ErrNotReadyToMerge, issues_model.ErrPullRequestDraftChanged)
++		}
+ 
+ 		if err := pr.LoadIssue(ctx); err != nil {
+ 			log.Error("Unable to load issue[%d] for %-v: %v", pr.IssueID, pr, err)
+@@ -160,7 +170,7 @@ func CheckPullMergeable(stdCtx context.Context, doer *user_model.User, perm *acc
+ 		}
+ 
+ 		if mergeCheckType == MergeCheckTypeManually {
+-			// if doer is doing "manually merge" (mark as merged manually), do not check anything
++			// Retain the legacy manual policy, but never bypass independent draft state.
+ 			return nil
+ 		}
+ 
+diff --git a/services/pull/draft_merge_channels_test.go b/services/pull/draft_merge_channels_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ce30ad23705fc95818b4d9992aa42ed9a2f0ae4
+--- /dev/null
++++ b/services/pull/draft_merge_channels_test.go
+@@ -0,0 +1,315 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	pull_model "gitea.dev/models/pull"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestDraftMergeCheckChannels(t *testing.T) {
++	for _, mode := range []MergeCheckType{MergeCheckTypeGeneral, MergeCheckTypeManually, MergeCheckTypeAuto} {
++		for _, force := range []bool{false, true} {
++			for _, snapshot := range []string{"fresh", "stale", "ready-after-ABA"} {
++				t.Run(fmt.Sprintf("mode=%d/force=%t/%s", mode, force, snapshot), func(t *testing.T) {
++					require.NoError(t, unittest.PrepareTestDatabase())
++					ctx := t.Context()
++					pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
++					doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++					require.NoError(t, pr.LoadBaseRepo(ctx))
++					perm, err := access_model.GetIndividualUserRepoPermission(ctx, pr.BaseRepo, doer)
++					require.NoError(t, err)
++					require.NoError(t, CheckPullMergeable(ctx, doer, &perm, pr, MergeCheckTypeManually, repo_model.MergeStyleManuallyMerged, false))
++					draft, err := issues_model.SetPullRequestDraft(ctx, pr, true)
++					require.NoError(t, err)
++					want := ErrIsWorkInProgress
++					if snapshot == "fresh" {
++						pr = draft
++					} else if snapshot == "ready-after-ABA" {
++						_, err = issues_model.SetPullRequestDraft(ctx, draft, false)
++						require.NoError(t, err)
++						want = issues_model.ErrPullRequestDraftChanged
++					}
++					before := draftMergeRows(t)
++					require.ErrorIs(t, CheckPullMergeable(ctx, doer, &perm, pr, mode, repo_model.MergeStyleMerge, force), want)
++					assert.Equal(t, before, draftMergeRows(t))
++				})
++			}
++		}
++	}
++}
++
++func TestLegacyWIPManualMergePolicyUnchanged(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	defer test.MockVariableValue(&setting.Repository.PullRequest.WorkInProgressPrefixes, []string{"WIP:"})()
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	_, err := db.GetEngine(ctx).ID(pr.IssueID).Cols("name").Update(&issues_model.Issue{Title: "WIP: legacy"})
++	require.NoError(t, err)
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	perm, err := access_model.GetIndividualUserRepoPermission(ctx, pr.BaseRepo, doer)
++	require.NoError(t, err)
++	require.NoError(t, CheckPullMergeable(ctx, doer, &perm, pr, MergeCheckTypeManually, repo_model.MergeStyleManuallyMerged, false))
++	require.ErrorIs(t, CheckPullMergeable(ctx, doer, &perm, pr, MergeCheckTypeGeneral, repo_model.MergeStyleMerge, true), ErrIsWorkInProgress)
++}
++
++func draftMergeRows(t *testing.T) map[string][]map[string]any {
++	t.Helper()
++	rows := make(map[string][]map[string]any)
++	for _, table := range []string{"pull_request", "issue", "repository", "pull_auto_merge", "review", "comment"} {
++		var err error
++		rows[table], err = db.GetEngine(t.Context()).QueryInterface("SELECT * FROM " + table + " ORDER BY id")
++		require.NoError(t, err)
++	}
++	return rows
++}
++
++func TestMarkAsMergedDraftGuardRollback(t *testing.T) {
++	for _, mode := range []string{"draft", "stale", "ready-after-ABA", "late-draft", "late-ABA"} {
++		t.Run(mode, func(t *testing.T) {
++			pr, doer, repo, _, _, _ := mergeReviewFixture(t, "")
++			ctx := t.Context()
++			base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++			require.NoError(t, err)
++			require.NoError(t, pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleMerge, "preserve on rejection", false))
++			if mode == "draft" || mode == "stale" || mode == "ready-after-ABA" {
++				draft, err := issues_model.SetPullRequestDraft(ctx, pr, true)
++				require.NoError(t, err)
++				if mode == "draft" {
++					pr = draft
++				} else if mode == "ready-after-ABA" {
++					_, err = issues_model.SetPullRequestDraft(ctx, draft, false)
++					require.NoError(t, err)
++				}
++			} else {
++				draft, revision := true, 1
++				if mode == "late-ABA" {
++					draft, revision = false, 2
++				}
++				_, err = db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER draft_during_merge AFTER UPDATE OF is_closed ON issue WHEN NEW.id = %d BEGIN UPDATE pull_request SET is_draft = %t, draft_revision = %d WHERE id = %d; END", pr.IssueID, draft, revision, pr.ID))
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER draft_during_merge")
++					assert.NoError(t, err)
++				})
++			}
++			before, beforePR := draftMergeRows(t), *pr
++			merged, err := MarkAsMerged(ctx, pr, base, timeutil.TimeStampNow(), doer, issues_model.PullRequestStatusManuallyMerged)
++			require.Error(t, err)
++			assert.False(t, merged)
++			assert.Equal(t, before, draftMergeRows(t), "issue closure, schedule removal, comments and counters must roll back")
++			assert.Equal(t, beforePR, *pr, "a rejected finalization must not leave a merged caller snapshot")
++		})
++	}
++}
++
++func TestDraftAutoScheduleGate(t *testing.T) {
++	for _, mode := range []string{"draft", "closed", "merged", "intent-commit", "intent-base", "intent-actor", "missing", "ready", "legacy-null"} {
++		t.Run(mode, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			ctx := t.Context()
++			pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
++			doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++			var sql string
++			switch mode {
++			case "draft":
++				_, err := issues_model.SetPullRequestDraft(ctx, pr, true)
++				require.NoError(t, err)
++			case "closed":
++				sql = "UPDATE issue SET is_closed = 1 WHERE id = 3"
++			case "merged":
++				sql = "UPDATE pull_request SET has_merged = 1 WHERE id = 2"
++			case "intent-commit":
++				sql = "UPDATE pull_request SET merged_commit_id = 'uncertain' WHERE id = 2"
++			case "intent-base":
++				sql = "UPDATE pull_request SET merge_intent_base_commit_id = 'uncertain' WHERE id = 2"
++			case "intent-actor":
++				sql = "UPDATE pull_request SET merger_id = 1 WHERE id = 2"
++			case "missing":
++				pr.ID = 99999
++			case "legacy-null":
++				sql = "UPDATE pull_request SET merged_commit_id = NULL, merger_id = NULL, merged_unix = NULL WHERE id = 2"
++			}
++			if sql != "" {
++				_, err := db.GetEngine(ctx).Exec(sql)
++				require.NoError(t, err)
++			}
++			before := draftMergeRows(t)
++			err := pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleMerge, "schedule", true)
++			if mode == "ready" || mode == "legacy-null" {
++				require.NoError(t, err)
++				schedule := unittest.AssertExistsAndLoadBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++				assert.Equal(t, "schedule", schedule.Message)
++				assert.True(t, schedule.DeleteBranchAfterMerge)
++				require.True(t, pull_model.IsErrAlreadyScheduledToAutoMerge(pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleMerge, "duplicate", false)))
++				after := draftMergeRows(t)
++				delete(before, "pull_auto_merge")
++				delete(after, "pull_auto_merge")
++				assert.Equal(t, before, after, "locking must preserve every PR/issue/review field, including legacy NULLs")
++			} else {
++				require.ErrorIs(t, err, pull_model.ErrPullRequestNotSchedulable)
++				assert.Equal(t, before, draftMergeRows(t))
++			}
++		})
++	}
++}
++
++func TestDraftAndAutoScheduleConcurrent(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	start := make(chan struct{})
++	var wg sync.WaitGroup
++	var draftErr, scheduleErr error
++	wg.Go(func() {
++		<-start
++		_, draftErr = issues_model.SetPullRequestDraft(ctx, pr, true)
++	})
++	wg.Go(func() {
++		<-start
++		scheduleErr = pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleMerge, "concurrent", false)
++	})
++	close(start)
++	wg.Wait()
++	require.NoError(t, draftErr)
++	if scheduleErr != nil {
++		assert.ErrorIs(t, scheduleErr, pull_model.ErrPullRequestNotSchedulable)
++	}
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	assert.True(t, stored.IsDraft)
++	assert.EqualValues(t, 1, stored.DraftRevision)
++	unittest.AssertNotExistsBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++}
++
++func TestDraftNativeMergeAndManualDetection(t *testing.T) {
++	pr, doer, repo, _, _, head := mergeReviewFixture(t, "")
++	ctx := t.Context()
++	base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).ID(8).Cols("config").Update(&repo_model.RepoUnit{Config: &repo_model.PullRequestsConfig{
++		AllowFastForwardOnly: true, AllowManualMerge: true, AutodetectManualMerge: true,
++	}})
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).ID(pr.IssueID).Cols("name").Update(&issues_model.Issue{Title: "ordinary title does not clear a draft"})
++	require.NoError(t, err)
++	_, err = issues_model.SetPullRequestDraft(ctx, pr, true)
++	require.NoError(t, err)
++	before := draftMergeRows(t)
++	for _, force := range []bool{false, true} {
++		for _, auto := range []bool{false, true} {
++			require.ErrorIs(t, Merge(ctx, pr.ID, doer, repo_model.MergeStyleFastForwardOnly, head, "draft must not publish", auto, force), ErrNotReadyToMerge)
++		}
++	}
++	require.Error(t, MergedManually(ctx, pr, doer, repo, base), "even a stale ready snapshot cannot mark the current draft as merged")
++	assert.Equal(t, before, draftMergeRows(t))
++	currentBase, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	assert.Equal(t, base, currentBase)
++
++	// Draft state cannot prevent an independently authorized Git writer from moving the branch.
++	require.NoError(t, git.UpdateRef(ctx, repo, git.BranchPrefix+pr.BaseBranch, head))
++	pr.BaseRepo = nil
++	assert.False(t, manuallyMergedByPushedCommit(ctx, pr))
++	assert.Equal(t, before, draftMergeRows(t))
++
++	draft := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	ready, err := issues_model.SetPullRequestDraft(ctx, draft, false)
++	require.NoError(t, err)
++	require.NoError(t, MergedManually(ctx, ready, doer, repo, head))
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	assert.True(t, stored.HasMerged)
++	assert.False(t, stored.IsDraft)
++	assert.EqualValues(t, 2, stored.DraftRevision)
++	assert.Equal(t, head, stored.MergedCommitID)
++	assert.True(t, unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID}).IsClosed)
++}
++
++func TestDraftTransitionAtNativePublicationBoundary(t *testing.T) {
++	for _, mode := range []string{"draft-first", "draft-ABA-first", "intent-first"} {
++		t.Run(mode, func(t *testing.T) {
++			pr, doer, repo, _, _, _ := mergeReviewFixture(t, "")
++			ctx := t.Context()
++			base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++			require.NoError(t, err)
++			stop := errors.New("stop with reserved intent before publication")
++			reached := false
++			_, err = doMergeAndPush(ctx, pr, doer, repo_model.MergeStyleFastForwardOnly, "draft publication boundary", mergeAndPushOptions{
++				checkFetchedHeadProtections: true,
++				onMergedIntoTempBase: func(commitID, baseID string) error {
++					reached = true
++					if mode == "intent-first" {
++						require.NoError(t, recordMergeIntent(ctx, pr, doer, commitID, baseID, false))
++						_, draftErr := issues_model.SetPullRequestDraft(ctx, pr, true)
++						require.ErrorIs(t, draftErr, issues_model.ErrPullRequestDraftChanged)
++						return stop
++					}
++					draft, draftErr := issues_model.SetPullRequestDraft(ctx, pr, true)
++					require.NoError(t, draftErr)
++					if mode == "draft-ABA-first" {
++						_, draftErr = issues_model.SetPullRequestDraft(ctx, draft, false)
++						require.NoError(t, draftErr)
++					}
++					return recordMergeIntent(ctx, pr, doer, commitID, baseID, false)
++				},
++			})
++			require.True(t, reached)
++			if mode == "intent-first" {
++				require.ErrorIs(t, err, stop)
++			} else {
++				require.ErrorIs(t, err, ErrMergeIntentChanged)
++			}
++			currentBase, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++			require.NoError(t, err)
++			assert.Equal(t, base, currentBase)
++			stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++			assert.False(t, stored.HasMerged)
++			if mode == "intent-first" {
++				assert.NotEmpty(t, stored.MergedCommitID)
++				assert.Equal(t, base, stored.MergeIntentBaseCommitID)
++				assert.False(t, stored.IsDraft)
++			} else {
++				assert.Empty(t, stored.MergedCommitID)
++				assert.Empty(t, stored.MergeIntentBaseCommitID)
++			}
++		})
++	}
++}
++
++func TestAutoScheduleOuterTransactionRollback(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	before := draftMergeRows(t)
++	stop := errors.New("rollback after schedule insertion")
++	err := db.WithTx(ctx, func(ctx context.Context) error {
++		require.NoError(t, pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleMerge, "uncommitted", false))
++		exists, _, err := pull_model.GetScheduledMergeByPullID(ctx, pr.ID)
++		require.NoError(t, err)
++		require.True(t, exists)
++		return stop
++	})
++	require.ErrorIs(t, err, stop)
++	assert.Equal(t, before, draftMergeRows(t))
++}
+diff --git a/services/pull/merge.go b/services/pull/merge.go
+index 5fcc0706c9d5daf9a88e51d3e3775d02545ba98d..b52b6c8b407a23c6f4066971ce7431e8a406b5e9 100644
+--- a/services/pull/merge.go
++++ b/services/pull/merge.go
+@@ -867,6 +867,12 @@ func MarkAsMerged(ctx context.Context, pr *issues_model.PullRequest, mergedCommi
+ 	if pr.HasMerged {
+ 		return false, fmt.Errorf("PullRequest[%d] already merged", pr.Index)
+ 	}
++	if pr.IsDraft {
++		return false, ErrIsWorkInProgress
++	}
++	original := pr
++	updated := *pr
++	pr = &updated
+ 
+ 	pr.HasMerged = true
+ 	pr.MergedCommitID = mergedCommitID
+@@ -916,6 +922,7 @@ func MarkAsMerged(ctx context.Context, pr *issues_model.PullRequest, mergedCommi
+ 		// We need to save all of the data used to compute this merge as it may have already been changed by checkPullRequestBranchMergeable. FIXME: need to set some state to prevent checkPullRequestBranchMergeable from running whilst we are merging.
+ 		if cnt, err := db.GetEngine(ctx).Where("id = ?", pr.ID).
+ 			And("has_merged = ?", false).
++			And("is_draft = ? AND draft_revision = ?", false, pr.DraftRevision).
+ 			Cols("has_merged, status, merge_base, merged_commit_id, merger_id, merged_unix, conflicted_files").
+ 			Update(pr); err != nil {
+ 			return false, fmt.Errorf("failed to update pr[%d]: %w", pr.ID, err)
+@@ -930,6 +937,7 @@ func MarkAsMerged(ctx context.Context, pr *issues_model.PullRequest, mergedCommi
+ 	} else if !ok {
+ 		return false, err
+ 	}
++	*original = *pr
+ 
+ 	err = markAsMergedPostProcess(ctx, pr.ID, merger, wasAutoMerged)
+ 	if err != nil {
+diff --git a/tests/integration/api_pull_draft_merge_test.go b/tests/integration/api_pull_draft_merge_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2758db9bb9bc46e291f60a478f6fbfbf9fb6cf99
+--- /dev/null
++++ b/tests/integration/api_pull_draft_merge_test.go
+@@ -0,0 +1,81 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"fmt"
++	"net/http"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	pull_model "gitea.dev/models/pull"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/forms"
++	issue_service "gitea.dev/services/issue"
++	repo_service "gitea.dev/services/repository"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIPersistedDraftMergeChannels(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
++	require.NoError(t, pr.LoadIssue(ctx))
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: pr.BaseRepo.OwnerID})
++	_, err := issues_model.SetPullRequestDraft(ctx, pr, true)
++	require.NoError(t, err)
++	require.NoError(t, issue_service.ChangeTitle(ctx, pr.Issue, owner, "ordinary edited title, independent draft remains"))
++	prUnit, err := pr.BaseRepo.GetUnit(ctx, unit.TypePullRequests)
++	require.NoError(t, err)
++	prUnit.PullRequestsConfig().AllowManualMerge = true
++	require.NoError(t, repo_service.UpdateRepositoryUnits(ctx, pr.BaseRepo, []repo_model.RepoUnit{{RepoID: pr.BaseRepoID, Type: unit.TypePullRequests, Config: prUnit.Config}}, nil))
++	repo, err := git.OpenRepository(ctx, pr.BaseRepo)
++	require.NoError(t, err)
++	defer repo.Close()
++	base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	_, err = issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Issue: pr.Issue, Reviewer: owner, Type: issues_model.ReviewTypePending, Content: "hidden draft must not be submitted"})
++	require.NoError(t, err)
++	beforePR := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	beforeIssue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID})
++	beforeReviews, err := db.GetEngine(ctx).QueryInterface("SELECT * FROM review WHERE issue_id = ? ORDER BY id", pr.IssueID)
++	require.NoError(t, err)
++	path := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
++	for _, name := range []string{owner.Name, "user1"} {
++		session := loginUser(t, name)
++		token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
++		resp := MakeRequest(t, NewRequest(t, http.MethodGet, path).AddTokenAuth(token), http.StatusOK)
++		assert.True(t, DecodeJSON(t, resp, &api.PullRequest{}).Draft)
++		for _, style := range []repo_model.MergeStyle{repo_model.MergeStyleMerge, repo_model.MergeStyleRebase, repo_model.MergeStyleRebaseMerge, repo_model.MergeStyleSquash, repo_model.MergeStyleFastForwardOnly, repo_model.MergeStyleManuallyMerged} {
++			for _, force := range []bool{false, true} {
++				for _, auto := range []bool{false, true} {
++					resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, path+"/merge", &forms.MergePullRequestForm{
++						Do: string(style), ForceMerge: force, MergeWhenChecksSucceed: auto, MergeCommitID: base,
++					}).AddTokenAuth(token), http.StatusMethodNotAllowed)
++					assert.Contains(t, resp.Body.String(), "Work in progress PRs cannot be merged")
++				}
++			}
++		}
++	}
++	assert.Equal(t, beforePR, unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID}))
++	assert.Equal(t, beforeIssue, unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID}))
++	afterReviews, err := db.GetEngine(ctx).QueryInterface("SELECT * FROM review WHERE issue_id = ? ORDER BY id", pr.IssueID)
++	require.NoError(t, err)
++	assert.Equal(t, beforeReviews, afterReviews)
++	unittest.AssertNotExistsBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++	currentBase, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	assert.Equal(t, base, currentBase)
++}
