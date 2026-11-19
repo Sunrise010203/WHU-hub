@@ -38,6 +38,7 @@ import { forkSyncPreviewRoutes } from './fork-sync-preview-routes';
 import { forkReviewRoutes } from './fork-review-routes';
 import { isolatedPullReviewRoutes } from './isolated-pull-review-routes';
 import { nativeReviewThreadRoutes } from './native-review-thread-routes';
+import { nativePrDraftRoutes } from './native-pr-draft-routes';
 import { prReviewerRequestRoutes } from './pr-reviewer-request-routes';
 import { prReviewCommentRoutes } from './pr-review-comment-routes';
 import { advancedProtectionRoutes } from './advanced-protection-routes';
@@ -338,6 +339,8 @@ export async function createApp(options: AppOptions = {}) {
   isolatedPullReviewRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, head, detail) => security.store.audit(repo, event, String(actor), head, null, detail) });
   nativeReviewThreadRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, head, detail) => security.store.audit(repo, event, String(actor), head, null, detail) });
+  nativePrDraftRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, head, detail) => security.store.audit(repo, event, String(actor), head, null, detail) });
   prReviewerRequestRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, head, detail) => security.store.audit(repo, event, String(actor), head, null, detail) });
