@@ -9,6 +9,7 @@ import { OAUTH_SCOPES, type GiteaAdapter } from '../server/gitea';
 import type { GiteaCollaboration } from '../server/collaboration';
 import { PortalError, type Identity } from '../server/domain';
 import type { Repository } from '../shared/contracts';
+import type { IsolatedReviewContext } from '../shared/isolated-pull-review';
 import { withBareGit } from '../server/git-process';
 
 export async function verifyIsolatedReviewPortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, author: Identity, reviewer: Identity, reader: Identity, outsider: Identity, passwords: Map<string, string>, work: string) {
@@ -90,15 +91,22 @@ export async function verifyIsolatedReviewPortal(adapter: GiteaAdapter, service:
     for (const who of [owner, author, reviewer, reader, outsider]) sessions.set(who.user.id, await login(who));
     evidence.realOAuthActors = [...sessions.keys()];
     const route = (r: Repository, p: any) => `/repos/${r.id}/pulls/${p.number}/isolated-review`;
-    const input = (p: any, event = 'APPROVED') => ({ pullRequestId: p.id, headRepoId: p.head.repo_id, baseBranch: p.base.ref, headBranch: p.head.ref, baseSha: p.base.sha, headSha: p.head.sha, event, body: 'Only selected review body', comments: [{ path: 'review.txt', body: 'Only selected new-side line', oldPosition: 0, newPosition: 2 }, { path: 'README.md', body: 'Only selected old-side line', oldPosition: 1, newPosition: 0 }] });
+    const input = async (who: Identity, r: Repository, p: any, event = 'APPROVED') => {
+      const response = await sessions.get(who.user.id)!.page.request.get(origin + '/api/portal/v1' + route(r, p) + '/context');
+      assert.equal(response.status(), 200, (await response.text()).slice(0, 400)); assert.equal(response.headers()['cache-control'], 'no-store, private');
+      const c: IsolatedReviewContext = await response.json(); assert.equal(c.pullRequestId, p.id); assert.equal(c.number, p.number); assert.equal(c.baseRepoId, r.id);
+      assert.deepEqual(Object.keys(c).sort(), ['pullRequestId', 'baseRepoId', 'headRepoId', 'baseBranch', 'headBranch', 'baseSha', 'headSha', 'number', 'capability', 'nonAtomic'].sort());
+      evidence.portalOnlyBootstrap = true;
+      return { pullRequestId: c.pullRequestId, headRepoId: c.headRepoId, baseBranch: c.baseBranch, headBranch: c.headBranch, baseSha: c.baseSha, headSha: c.headSha, event, body: 'Only selected review body', comments: [{ path: 'review.txt', body: 'Only selected new-side line', oldPosition: 0, newPosition: 2 }, { path: 'README.md', body: 'Only selected old-side line', oldPosition: 1, newPosition: 0 }] };
+    };
     const submit = async (who: Identity, r: Repository, p: any, event = 'APPROVED') => {
-      const s = sessions.get(who.user.id)!, data = input(p, event), preview = await s.post(route(r, p) + '/preview', data, 200);
+      const s = sessions.get(who.user.id)!, data = await input(who, r, p, event), preview = await s.post(route(r, p) + '/preview', data, 200);
       return s.post(route(r, p), { ...data, expectedRevision: preview.revision, confirm: true, nonAtomic: true }, 201);
     };
     await step('five nonadmin actors use real four-scope OAuth; old collection writes remain blocked', async () => {
       for (const who of [owner, author, reviewer, reader, outsider]) assert.equal((await adapter.request<any>('/api/v1/user', who)).data.is_admin, false);
       const before = count(), s = sessions.get(reviewer.user.id)!;
-      await s.post(route(target, pull).replace('/isolated-review', '/fork-reviews'), input(pull), 422);
+      await s.post(route(target, pull).replace('/isolated-review', '/fork-reviews'), await input(reviewer, target, pull), 422);
       await s.post(`/repos/${target.id}/pulls/${pull.number}/reviews`, { event: 'APPROVED', body: 'blocked', commit: pull.head.sha }, 422);
       assert.equal(count(), before); assert.deepEqual(hiddenRows(), pendingBefore);
     });
@@ -112,8 +120,9 @@ export async function verifyIsolatedReviewPortal(adapter: GiteaAdapter, service:
       await submit(reader, target, pull, 'REQUEST_CHANGES');
       const nonofficial = await submit(reader, target, pull), actual = await native(owner, target, `/pulls/${pull.number}/reviews/${nonofficial.reviewId}`);
       assert.equal(actual.official, false);
-      const before = count(); await sessions.get(author.user.id)!.post(route(target, pull) + '/preview', input(pull), 403);
-      await sessions.get(outsider.user.id)!.post(route(target, pull) + '/preview', input(pull), 404); assert.equal(count(), before);
+      const before = count(); await sessions.get(author.user.id)!.post(route(target, pull) + '/preview', await input(author, target, pull), 403);
+      const denied = await sessions.get(outsider.user.id)!.page.request.get(origin + '/api/portal/v1' + route(target, pull) + '/context'); assert.equal(denied.status(), 404);
+      await sessions.get(outsider.user.id)!.post(route(target, pull) + '/preview', await input(reviewer, target, pull), 404); assert.equal(count(), before);
     });
     await step('same-repository PR uses the same explicit v2 contract without a fabricated Fork', async () => {
       await native(owner, target, '/branches', { new_branch_name: 'same-repo', old_branch_name: 'main' });
@@ -122,7 +131,7 @@ export async function verifyIsolatedReviewPortal(adapter: GiteaAdapter, service:
       const result = await submit(reviewer, target, p); assert.equal(result.headRepoId, target.id); assert.equal(result.baseRepoId, target.id);
     });
     await step('real pre-dispatch source revocation and same-SHA public retarget cause no native POST', async () => {
-      const s = sessions.get(reviewer.user.id)!, data = input(pull), preview = await s.post(route(target, pull) + '/preview', data, 200), before = count();
+      const s = sessions.get(reviewer.user.id)!, data = await input(reviewer, target, pull), preview = await s.post(route(target, pull) + '/preview', data, 200), before = count();
       await service.setMember(author, source, reviewer.user.login, null);
       await s.post(route(target, pull), { ...data, expectedRevision: preview.revision, confirm: true, nonAtomic: true }, 404);
       await service.setMember(author, source, reviewer.user.login, 'read');
@@ -132,7 +141,7 @@ export async function verifyIsolatedReviewPortal(adapter: GiteaAdapter, service:
     });
     await step('actual201 then lost response or committed source revocation is503 unknown, never replayed', async () => {
       for (const action of ['lost', 'revoke'] as const) {
-        const s = sessions.get(reviewer.user.id)!, data = input(pull, 'COMMENT'), preview = await s.post(route(target, pull) + '/preview', data, 200), before = count();
+        const s = sessions.get(reviewer.user.id)!, data = await input(reviewer, target, pull, 'COMMENT'), preview = await s.post(route(target, pull) + '/preview', data, 200), before = count();
         afterNative = action;
         const result = await s.post(route(target, pull), { ...data, expectedRevision: preview.revision, confirm: true, nonAtomic: true }, 503);
         assert.equal(result.error.code, 'ISOLATED_REVIEW_OUTCOME_UNKNOWN'); assert.equal(count(), before + 1); assert.equal(afterNative, undefined);
@@ -141,7 +150,7 @@ export async function verifyIsolatedReviewPortal(adapter: GiteaAdapter, service:
       }
     });
     await step('new head invalidates old portal preview and protection approval, fresh isolated approval allows portal merge', async () => {
-      const s = sessions.get(reviewer.user.id)!, old = input(pull), preview = await s.post(route(target, pull) + '/preview', old, 200), before = count();
+      const s = sessions.get(reviewer.user.id)!, old = await input(reviewer, target, pull), preview = await s.post(route(target, pull) + '/preview', old, 200), before = count();
       await native(owner, target, '/branch_protections', { rule_name: 'main', enable_push: false, required_approvals: 1, block_admin_merge_override: true });
       await withBareGit({ origin: adapter.config.giteaUrl, token: author.accessToken! }, async git => {
         const run = async (args: string[], input?: Buffer) => { const r = await git.run(args, input); assert.equal(r.code, 0, r.err.toString()); return r.out.toString().trim(); };
@@ -179,9 +188,9 @@ export async function verifyIsolatedReviewPortal(adapter: GiteaAdapter, service:
       } finally { db.close(); }
       assert.ok(requests.filter(r => r.method !== 'GET').every(r => r.method === 'POST' && /\/pulls\/\d+\/(?:reviews\/isolated|merge)$/.test(r.path)));
       assert.deepEqual(hiddenRows(), pendingBefore); evidence.hiddenAfterSha256 = hash(hiddenRows());
-      const s = sessions.get(reviewer.user.id)!; assert.equal((await s.page.request.post(origin + '/auth/logout', { headers: s.headers })).status(), 200);
+      const s = sessions.get(reviewer.user.id)!, saved = await input(reviewer, middle, middlePull); assert.equal((await s.page.request.post(origin + '/auth/logout', { headers: s.headers })).status(), 200);
       const anonymous = await s.page.request.get(origin + '/api/portal/v1/me'), me = await anonymous.json();
-      const response = await s.page.request.post(origin + '/api/portal/v1' + route(middle, middlePull) + '/preview', { headers: { Origin: origin, 'X-CSRF-Token': me.csrfToken }, data: input(middlePull) }); assert.equal(response.status(), 401);
+      const response = await s.page.request.post(origin + '/api/portal/v1' + route(middle, middlePull) + '/preview', { headers: { Origin: origin, 'X-CSRF-Token': me.csrfToken }, data: saved }); assert.equal(response.status(), 401);
     });
     completed = true; return `Isolated review v2: ${checks.length} real four-scope OAuth groups, hidden draft unchanged and protected portal merge`;
   } finally {

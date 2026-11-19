@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Repository } from '../shared/contracts';
-import type { NativeReviewPreview, NativeReviewSubmission, ReviewSelection, ReviewThread, ReviewThreadComment, ReviewThreadSnapshot, ReviewSuggestionBinding } from '../shared/native-review-threads';
+import type { NativeReviewContext, NativeReviewPreview, NativeReviewSubmission, ReviewSelection, ReviewThread, ReviewThreadComment, ReviewThreadSnapshot, ReviewSuggestionBinding } from '../shared/native-review-threads';
 import { mapPull } from './collaboration';
 import { PortalError, type Identity } from './domain';
 import { forkReadAuthority } from './fork-read-authority';
@@ -57,7 +57,7 @@ async function open(adapter: GiteaAdapter, id: number, number: number, access: A
 }
 type Context = Awaited<ReturnType<typeof open>>;
 
-export type ReviewRead = { kind: 'capabilities' | 'threads' | 'thread' | 'suggestions' | 'suggestion' | 'intent'; thread?: number; suggestion?: number; intent?: number };
+export type ReviewRead = { kind: 'context' | 'capabilities' | 'threads' | 'thread' | 'suggestions' | 'suggestion' | 'intent'; thread?: number; suggestion?: number; intent?: number };
 export function reviewQuery(raw: unknown, kind: ReviewRead['kind']): string {
   const keys = kind === 'threads' ? ['after_id', 'review_id', 'limit'] : ['thread', 'suggestions'].includes(kind) ? ['after_id', 'expected_revision', 'limit'] : [];
   const q = fields(raw, [], keys), params = new URLSearchParams();
@@ -76,7 +76,10 @@ export async function readNativeReview(adapter: GiteaAdapter, id: number, number
   const query = reviewQuery(rawQuery, read.kind), q = new URLSearchParams(query.replace(/^\?/, '')), c = await open(adapter, id, number, access);
   let result: unknown;
   const observed: ReviewThread[] = [];
-  if (read.kind === 'capabilities') result = { capability: 'review-threads-v1', suggestionsCapability: 'review-suggestions-v1', nonAtomic: true };
+  if (read.kind === 'context') {
+    const { pr, selected } = c.current;
+    result = { selection: selected, commit_id: pr.headSha, base_commit_id: pr.baseSha, number: pr.number, state: pr.state, merged: pr.merged, capability: 'review-threads-v1', suggestionsCapability: 'review-suggestions-v1', nonAtomic: true } satisfies NativeReviewContext;
+  } else if (read.kind === 'capabilities') result = { capability: 'review-threads-v1', suggestionsCapability: 'review-suggestions-v1', nonAtomic: true };
   else if (read.kind === 'threads') {
     const v = object(await c.get(c.endpoint + query)), threads = page(v.threads, Number(q.get('after_id') || 0), Number(q.get('limit') || 20), threadDTO);
     for (const t of threads) { await c.sourceFor(t.selection); if (Number(q.get('review_id')) > 0 && t.review_id !== Number(q.get('review_id'))) throw bad(); }

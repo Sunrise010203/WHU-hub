@@ -9,6 +9,12 @@ export interface IsolatedReviewInput {
   body: string;
   comments: Array<{ path: string; body: string; oldPosition: number; newPosition: number }>;
 }
+export interface IsolatedReviewContext extends Pick<IsolatedReviewInput, 'pullRequestId' | 'headRepoId' | 'baseBranch' | 'headBranch' | 'baseSha' | 'headSha'> {
+  baseRepoId: number;
+  number: number;
+  nonAtomic: true;
+  capability: 'isolated-review-v2';
+}
 export interface IsolatedReviewPreview {
   revision: string;
   pullRequestId: number;

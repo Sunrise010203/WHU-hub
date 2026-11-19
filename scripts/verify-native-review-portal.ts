@@ -19,6 +19,7 @@ import { verifyForkLifecyclePortal } from './verify-fork-lifecycle-portal';
 import { verifyForkReadLineagePortal } from './verify-fork-read-lineage-portal';
 import { verifyForkFeedbackLineagePortal } from './verify-fork-feedback-lineage-portal';
 import { verifyForkMergeLineagePortal } from './verify-fork-merge-lineage-portal';
+import { verifyNativeReviewPublication } from './verify-native-review-publication';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), source = path.join(root, '.runtime/native-gitea-source/829b49c1ae96');
 const nativeCommit = 'cc923bbb55d63489c850cd31a930add2cbfd1a57', binarySha256 = 'd20486a234c29459721ef8f7cfbb818204cac027119681e79db53e02ae43ff63';
@@ -40,9 +41,10 @@ writeFileSync(ini, `APP_NAME = Disposable native thread portal\nRUN_MODE = prod\
 const common = ['--work-path', work, '--config', ini];
 const cli = (args: string[]) => { const r = spawnSync(exe, [...args, ...common], { cwd: work, env: childEnv, encoding: 'utf8', windowsHide: true }); assert.equal(r.status, 0, 'Disposable CLI failed; credentials withheld'); return r.stdout.trim(); };
 const sql = <T>(run: (db: DatabaseSync) => T, writable = false) => { const db = new DatabaseSync(path.join(work, 'data/gitea.db'), { readOnly: !writable }); try { db.exec('PRAGMA busy_timeout=5000'); return run(db); } finally { db.close(); } };
-const checks: string[] = [], processes: Array<{ pid?: number; stopped?: boolean }> = [], requests: Array<{ path: string; method: string; status: number }> = [];
+const checks: string[] = [], processes: Array<{ pid?: number; stopped?: boolean }> = [], requests: Array<{ path: string; method: string; status: number | null }> = [];
 const evidence: Record<string, unknown> = {}, adjacent: string[] = [];
 let child: ChildProcess | undefined, browser: Browser | undefined, app: Awaited<ReturnType<typeof createApp>> | undefined, completed = false, realOAuth = false;
+let loseNextSuggestionResponse = false;
 const contexts: BrowserContext[] = [];
 const save = () => writeFileSync(path.join(work, 'receipt.json'), JSON.stringify({ completed, nativeCommit, binarySha256, verifierSha256: digest(readFileSync(fileURLToPath(import.meta.url))), realOAuth, standaloneServer: processes.length > 0, scopes: OAUTH_SCOPES, checks, adjacent, evidence, processes, requests, productionEnabled: false, workspaceMainPushed: false, workspaceMainMerged: false, fullR01_3: false }, null, 2));
 const until = async (label: string, check: () => Promise<boolean>) => { const end = Date.now() + 90000; while (Date.now() < end) { if (await check()) return; await new Promise(resolve => setTimeout(resolve, 200)); } throw Error('Timed out: ' + label); };
@@ -75,8 +77,12 @@ try {
   await until('PR ready', async () => (await native(owner, target, `/pulls/${pull.number}`)).mergeable === true);
   const oauth = (await adapter.request<any>('/api/v1/user/applications/oauth2', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Native thread portal acceptance', confidential_client: true, redirect_uris: [portalOrigin + '/auth/callback'] }) })).data;
   app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: portalOrigin, GITEA_URL: origin, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, WEB_NATIVE_REVIEW_THREADS_ENABLED: 'true', SECURITY_DB_PATH: path.join(work, 'portal-security.sqlite'), CAMPUS_DB_PATH: path.join(work, 'portal-campus.sqlite') }, fetch: async (url, init) => {
-    const path = new URL(String(url)).pathname, method = init?.method || 'GET', response = await fetch(url, init);
-    if (path.startsWith('/api/v1/repos/')) requests.push({ path, method, status: response.status });
+    const path = new URL(String(url)).pathname, method = init?.method || 'GET', request = { path, method, status: null as number | null };
+    if (path.startsWith('/api/v1/repos/')) requests.push(request);
+    const response = await fetch(url, init); request.status = response.status;
+    if (loseNextSuggestionResponse && method === 'POST' && path.endsWith('/apply') && response.status === 200) {
+      loseNextSuggestionResponse = false; await response.body?.cancel(); evidence.actualNative200SuggestionResponseLost = true; throw Error('Synthetic transport loss after actual native200');
+    }
     return response;
   }, staticRoot: false });
   await app.listen({ host: '127.0.0.1', port: portalPort }); browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, headless: true });
@@ -96,22 +102,32 @@ try {
   const get = async (who: Identity, suffix = '', expected = 200) => { const r = await sessions.get(who.user.id)!.page.request.get(portalOrigin + route + suffix); assert.equal(r.status(), expected, (await r.text()).slice(0, 400)); return r.json(); };
   const post = async (who: Identity, suffix: string, input: unknown, expected = 200) => { const s = sessions.get(who.user.id)!, r = await s.page.request.post(portalOrigin + route + suffix, { headers: s.headers, data: input, timeout: 90000 }); assert.equal(r.status(), expected, (await r.text()).slice(0, 400)); return r.json(); };
   const submit = async (who: Identity, suffix: string, input: unknown, expected = 200) => { const p = await post(who, suffix + '/preview', input); return post(who, suffix, { input, expectedPreview: p.revision, confirm: true, nonAtomic: true }, expected); };
-  const selected = { pull_request_id: pull.id, base_repo_id: target.id, head_repo_id: sourceRepo.id, base_branch: 'main', head_branch: 'main' };
-  const createInput = () => ({ selection: selected, event: 'COMMENT', body: 'Synthetic explicit review', commit_id: pull.head.sha, base_commit_id: pull.base.sha, threads: [{ path: 'review.txt', side: 'new', start_line: 1, end_line: 2, body: 'Synthetic multiline root' }, { path: 'README.md', side: 'old', start_line: 1, end_line: 1, body: 'Synthetic old-side root' }] });
+  await step('fresh client initializes native identity and exact heads only through authorized portal context', async () => {
+    const before = requests.filter(r => r.method !== 'GET').length, c = await get(reviewer, '/context');
+    assert.equal(c.selection.pull_request_id, pull.id); assert.equal(c.selection.base_repo_id, target.id); assert.equal(c.selection.head_repo_id, sourceRepo.id);
+    assert.equal(c.commit_id, pull.head.sha); assert.equal(c.base_commit_id, pull.base.sha);
+    assert.deepEqual(Object.keys(c).sort(), ['selection', 'commit_id', 'base_commit_id', 'number', 'state', 'merged', 'capability', 'suggestionsCapability', 'nonAtomic'].sort());
+    await get(outsider, '/context', 404); await get(reviewer, '/context?force=true', 400); assert.equal(requests.filter(r => r.method !== 'GET').length, before);
+    evidence.portalOnlyBootstrap = true;
+  });
+  const createInput = async () => {
+    const c = await get(reviewer, '/context');
+    return { selection: c.selection, event: 'COMMENT', body: 'Synthetic explicit review', commit_id: c.commit_id, base_commit_id: c.base_commit_id, threads: [{ path: 'review.txt', side: 'new', start_line: 1, end_line: 2, body: 'Synthetic multiline root' }, { path: 'README.md', side: 'old', start_line: 1, end_line: 1, body: 'Synthetic old-side root' }] };
+  };
   let threadId = 0, suggestionId = 0, intentId = 0;
   await step('indirect Fork old/new multiline roots, ID pages, nested reply, edit, redaction and resolve loop', async () => {
-    const created = await submit(reviewer, '', createInput(), 201); assert.equal(created.threads.length, 2); threadId = created.threads[0].id;
+    const created = await submit(reviewer, '', await createInput(), 201); assert.equal(created.threads.length, 2); threadId = created.threads[0].id;
     for (const action of ['REPLY', 'EDIT', 'RESOLVE', 'UNRESOLVE', 'DELETE']) {
       const snap = await get(reviewer, `/${threadId}`), comment = snap.comments[0];
-      await submit(reviewer, `/${threadId}`, { selection: selected, expected_revision: snap.thread.revision, action, ...(['REPLY', 'EDIT'].includes(action) ? { body: 'Synthetic changed text' } : {}), ...(action === 'REPLY' ? { parent_id: comment.id } : ['EDIT', 'DELETE'].includes(action) ? { comment_id: comment.id } : {}) });
+      await submit(reviewer, `/${threadId}`, { selection: snap.thread.selection, expected_revision: snap.thread.revision, action, ...(['REPLY', 'EDIT'].includes(action) ? { body: 'Synthetic changed text' } : {}), ...(action === 'REPLY' ? { parent_id: comment.id } : ['EDIT', 'DELETE'].includes(action) ? { comment_id: comment.id } : {}) });
     }
     const first = await get(reader, `/${threadId}?limit=1`); assert.equal(first.comments[0].deleted, true); assert.equal(first.comments[0].body, ''); assert.equal(first.has_more, true);
     const next = await get(reader, `/${threadId}?after_id=${first.comments[0].id}&expected_revision=${first.thread.revision}&limit=1`); assert.equal(next.comments[0].parent_id, first.comments[0].id);
     await get(outsider, `/${threadId}`, 404);
   });
-  const bind = (snap: any) => ({ selection: selected, expected_revision: snap.thread.revision, review_id: snap.thread.review_id, comment_id: snap.comments[0].id, content_version: snap.comments[0].content_version, commit_id: snap.thread.commit_id, blob_id: snap.thread.blob_id, start_line: snap.thread.start_line, end_line: snap.thread.end_line });
+  const bind = (snap: any) => ({ selection: snap.thread.selection, expected_revision: snap.thread.revision, review_id: snap.thread.review_id, comment_id: snap.comments[0].id, content_version: snap.comments[0].content_version, commit_id: snap.thread.commit_id, blob_id: snap.thread.blob_id, start_line: snap.thread.start_line, end_line: snap.thread.end_line });
   await step('structured suggestion preview and exact-head publication use current source write, not PR write', async () => {
-    const created = await submit(reviewer, '', createInput(), 201); threadId = created.threads[0].id;
+    const created = await submit(reviewer, '', await createInput(), 201); threadId = created.threads[0].id;
     const snap = await get(reviewer, `/${threadId}`), made = await submit(reviewer, `/${threadId}/suggestions`, { binding: bind(snap), replacement: 'replacement\n' }, 201); suggestionId = made.id;
     const current = await get(reviewer, `/${threadId}`); await post(reviewer, `/${threadId}/suggestions/${suggestionId}/apply/preview`, { binding: bind(current) }, 403);
     await service.setMember(author, sourceRepo, reviewer.user.login, 'write');
@@ -131,10 +147,13 @@ try {
     const before = sql(db => db.prepare('SELECT * FROM review_suggestion_intent WHERE id=?').get(intentId)); assert.equal((before as any).state, 'PUBLISHING');
     const headBefore = (await native(author, sourceRepo, '/branches/main')).commit.id;
     const got = await get(reader, `/${threadId}/suggestion-intents/${intentId}`); assert.equal(got.state, 'PUBLISHING');
+    const historical = await get(reader, '/context'); assert.equal(historical.state, 'closed'); assert.equal(historical.commit_id, headBefore);
     const receipt = await submit(reader, `/${threadId}/suggestion-intents/${intentId}/recover`, {}); assert.equal(receipt.state, 'APPLIED'); assert.equal(receipt.new_head, headBefore);
     assert.equal((await native(author, sourceRepo, '/branches/main')).commit.id, headBefore); assert.equal((await get(reader, `/${threadId}`)).thread.outdated, true);
     assert.equal(requests.filter(r => r.path.endsWith('/apply') && r.method === 'POST').length, 1); evidence.recoveryReaderId = reader.user.id;
   });
+  adjacent.push(await verifyNativeReviewPublication({ adapter, service, owner, author, reviewer, reader, work, sessions, requests, loseNextResponse: () => { loseNextSuggestionResponse = true; } }));
+  assert.equal(loseNextSuggestionResponse, false);
   await step('metadata-only audit and mutation allowlist; GET never recovers', async () => {
     const db = new DatabaseSync(path.join(work, 'portal-security.sqlite'), { readOnly: true });
     try { const rows = db.prepare("SELECT event,detail FROM security_audit WHERE event LIKE 'native-review.%'").all(); assert.doesNotMatch(JSON.stringify(rows), /Synthetic|replacement|Bearer|access_token|ownership/); evidence.auditEvents = rows.length; } finally { db.close(); }

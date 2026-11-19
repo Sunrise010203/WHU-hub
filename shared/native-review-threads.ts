@@ -1,5 +1,6 @@
 // Explicit native contracts; these are not inferred legacy comment collections.
 export interface ReviewSelection { pull_request_id: number; base_repo_id: number; head_repo_id: number; base_branch: string; head_branch: string }
+export interface NativeReviewContext { selection: ReviewSelection; commit_id: string; base_commit_id: string; number: number; state: 'open' | 'closed'; merged: boolean; capability: 'review-threads-v1'; suggestionsCapability: 'review-suggestions-v1'; nonAtomic: true }
 export interface ReviewThreadRoot { path: string; side: 'old' | 'new'; start_line: number; end_line: number; body: string }
 export interface ThreadedReviewInput { selection: ReviewSelection; event: 'COMMENT' | 'APPROVED' | 'REQUEST_CHANGES'; body: string; commit_id: string; base_commit_id: string; threads: ReviewThreadRoot[] }
 export interface ReviewThread { id: number; review_id: number; root_comment_id: number; revision: number; selection: ReviewSelection; commit_id: string; base_commit_id: string; merge_base_id: string; blob_id: string; path: string; side: 'old' | 'new'; start_line: number; end_line: number; resolve_doer_id: number; outdated: boolean; outdated_reason: string }

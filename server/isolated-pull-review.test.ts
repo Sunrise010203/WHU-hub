@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createApp } from './app';
 import { GiteaAdapter, OAUTH_SCOPES, OAUTH_SCOPE_STRING } from './gitea';
 import { PortalError, type Identity } from './domain';
-import { previewIsolatedReview, submitIsolatedReview } from './isolated-pull-review';
+import { previewIsolatedReview, readIsolatedReviewContext, submitIsolatedReview } from './isolated-pull-review';
 
 const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40), origin = 'http://127.0.0.1:4180';
 const root = '/api/portal/v1/repos/10/pulls/1/isolated-review';
@@ -59,8 +59,52 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, flags: NodeJ
   const access = async (id: number) => ({ identity, repo: await adapter.repo(identity, id) });
   const directPreview = (value = input()) => previewIsolatedReview(adapter, 10, 1, value, access);
   const directSubmit = (value: unknown, audit?: Parameters<typeof submitIsolatedReview>[5]) => submitIsolatedReview(adapter, 10, 1, value, access, audit);
-  return { app, actor, repos, pull, denied, requests, reviews, lines, state, headers, send, preview, submission, writes, identity, adapter, directPreview, directSubmit };
+  const directContext = () => readIsolatedReviewContext(adapter, 10, 1, access);
+  return { app, actor, repos, pull, denied, requests, reviews, lines, state, headers, send, preview, submission, writes, identity, adapter, directPreview, directSubmit, directContext };
 }
+
+test('fresh portal bootstrap exposes native PR identity without fixture-side IDs', async t => {
+  const f = await fixture(t), r = await f.app.inject({ url: root + '/context', headers: f.headers });
+  assert.equal(r.statusCode, 200, r.body);
+  assert.deepEqual(r.json(), { pullRequestId: 77, baseRepoId: 10, headRepoId: 20, baseBranch: 'main', headBranch: 'topic', baseSha: a, headSha: b, number: 1, capability: 'isolated-review-v2', nonAtomic: true });
+  assert.equal(r.headers['cache-control'], 'no-store, private'); assert.equal(f.writes().length, 0);
+  const { capability, number, baseRepoId, nonAtomic, ...selected } = r.json(), v = { ...input(), ...selected };
+  assert.equal((await f.send('', await f.submission(v))).statusCode, 201);
+  assert.ok(!f.requests.some(r => r.path.includes('/review-threads')));
+});
+
+test('v2 bootstrap is independently default-off, strict, maintenance-readable and never substitutes historical thread context', async t => {
+  const off = await fixture(t, { WEB_NATIVE_REVIEW_THREADS_ENABLED: 'true' });
+  const get = (f: Awaited<ReturnType<typeof fixture>>, query = '') => f.app.inject({ url: root + '/context' + query, headers: f.headers });
+  assert.equal((await get(off)).statusCode, 503); assert.equal(off.requests.filter(r => r.path.includes('/pulls/')).length, 0);
+  const f = await fixture(t, { WEB_ISOLATED_PULL_REVIEWS_ENABLED: 'true', MAINTENANCE_MODE: 'true' });
+  for (const q of ['?force=true', '?pullRequestId=77', '?limit=1&limit=2']) assert.equal((await get(f, q)).statusCode, 400);
+  assert.equal((await get(f)).statusCode, 200);
+  for (const mode of ['closed', 'merged', 'archive', 'capability']) {
+    const g = await fixture(t); if (mode === 'closed') g.pull.state = 'closed'; if (mode === 'merged') g.pull.merged = true; if (mode === 'archive') g.repos.get(20).archived = true; if (mode === 'capability') g.state.capability = 'isolated-review-v1';
+    assert.equal((await get(g)).statusCode, 422, mode); assert.equal(g.writes().length, 0);
+  }
+  assert.equal((await f.app.inject(root + '/context')).statusCode, 401);
+  await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers }); assert.equal((await get(f)).statusCode, 401);
+  assert.equal(f.writes().length, 0); assert.ok(!f.requests.some(r => r.path.includes('/review-threads')));
+});
+
+test('v2 bootstrap discards metadata on late selection, actor, permission or parent-chain changes', async t => {
+  for (const mode of ['id', 'base', 'head', 'branch', 'author', 'source', 'parent', 'incarnation', 'token', 'actor', 'grant', 'origin']) {
+    const f = await fixture(t), middle = structuredClone(f.repos.get(20)); middle.id = 30; middle.owner.login = 'owner30'; f.repos.set(30, middle); f.repos.get(20).parent.id = 30;
+    f.pull.body = 'PRIVATE-BOOTSTRAP-SENTINEL';
+    f.state.hook = path => {
+      if (!path.endsWith('/reviews/isolated')) return;
+      if (mode === 'id') f.pull.id++; if (mode === 'base') f.pull.base.sha = c; if (mode === 'head') f.pull.head.sha = c; if (mode === 'branch') f.pull.head.ref = 'other'; if (mode === 'author') f.pull.user.id++;
+      if (mode === 'source') f.denied.add(20); if (mode === 'parent') f.denied.add(30); if (mode === 'incarnation') f.repos.get(20).created_at = '2026-11-18T00:00:00Z';
+      if (mode === 'token') f.identity.accessToken = 'rotated'; if (mode === 'actor') f.identity.user.id++; if (mode === 'grant') f.identity.oauthScopes = OAUTH_SCOPES.slice(1); if (mode === 'origin') f.adapter.config.giteaUrl += '/other';
+    };
+    await assert.rejects(f.directContext(), e => e instanceof PortalError && [403, 404, 409, 422].includes(e.status), mode); assert.equal(f.writes().length, 0, mode);
+  }
+  for (const change of [{ id: 0 }, { id: '77' }, { number: 2 }]) {
+    const f = await fixture(t); Object.assign(f.pull, change); await assert.rejects(f.directContext()); assert.equal(f.writes().length, 0);
+  }
+});
 
 test('new opt-in preview and explicit submit dispatch only one native v2 request, never draft collection', async t => {
   const f = await fixture(t), v = await f.submission(), r = await f.send('', v);

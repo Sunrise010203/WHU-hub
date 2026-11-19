@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Repository } from '../shared/contracts';
-import type { IsolatedReviewInput, IsolatedReviewPreview, IsolatedReviewResult, IsolatedReviewSubmission } from '../shared/isolated-pull-review';
+import type { IsolatedReviewContext, IsolatedReviewInput, IsolatedReviewPreview, IsolatedReviewResult, IsolatedReviewSubmission } from '../shared/isolated-pull-review';
 import { mapPull } from './collaboration';
 import { PortalError, validCommit, validPath, type Identity } from './domain';
 import { forkReadAuthority } from './fork-read-authority';
@@ -40,21 +40,26 @@ export function validateIsolatedReview(raw: unknown, submit = false): IsolatedRe
     return { pullRequestId: v.pullRequestId, headRepoId: v.headRepoId, baseBranch: newName(v.baseBranch), headBranch: newName(v.headBranch), baseSha: validCommit(v.baseSha), headSha: validCommit(v.headSha), event: v.event as IsolatedReviewInput['event'], body, comments, ...(submit ? { expectedRevision: v.expectedRevision as string, confirm: true as const, nonAtomic: true as const } : {}) };
   } catch { throw invalid(); }
 }
-async function open(adapter: GiteaAdapter, id: number, number: number, input: IsolatedReviewInput, access: Access) {
+async function open(adapter: GiteaAdapter, id: number, number: number, input: IsolatedReviewInput | undefined, access: Access) {
   if (![id, number].every(positive)) throw invalid();
   const authority = await forkReadAuthority(adapter, id, access, { bad, stale: changed }), identity = authority.identity;
   const send = async <T>(path: string) => { await authority.fresh(); const r = await adapter.request<T>(path, identity); await authority.fresh(); if (r.status !== 200) throw bad(); return r.data; };
-  let stable: string | undefined;
+  let stable: string | undefined, selectedKey: string | undefined, context: IsolatedReviewContext;
   const load = async () => {
     const target = await authority.read(id), raw = await send<any>(root(target) + `/pulls/${number}`), pr = mapPull(raw);
     if (!positive(raw.id)) throw bad();
-    if (raw.id !== input.pullRequestId || pr.number !== number || pr.baseRepoId !== id || pr.headRepoId !== input.headRepoId || pr.base !== input.baseBranch || pr.head !== input.headBranch || pr.baseSha !== input.baseSha || pr.headSha !== input.headSha) throw changed();
+    if (pr.number !== number || pr.baseRepoId !== id) throw bad();
+    try { newName(pr.base); newName(pr.head); } catch { throw bad(); }
+    const selected = { pullRequestId: raw.id, headRepoId: pr.headRepoId, baseBranch: pr.base, headBranch: pr.head, baseSha: pr.baseSha, headSha: pr.headSha };
+    if (input && Object.entries(selected).some(([key, value]) => value !== input[key as keyof IsolatedReviewInput])) throw changed();
+    const keyOfSelection = hash(selected); if (selectedKey !== undefined && keyOfSelection !== selectedKey) throw changed(); selectedKey = keyOfSelection;
+    context = { ...selected, baseRepoId: id, number, capability: 'isolated-review-v2', nonAtomic: true };
     const source = pr.headRepoId === id ? target : await authority.read(pr.headRepoId);
     if (pr.state !== 'open' || pr.merged || target.archived || source.archived || target.empty || source.empty || target.pullsEnabled !== true) throw unsupported();
     if (source.id !== id) await authority.lineage(target, source);
-    if (input.event !== 'COMMENT' && pr.author.id === identity.user.id) throw new PortalError(403, 'SELF_REVIEW_FORBIDDEN', '不能批准或拒绝自己提交的PR。');
+    if (input && input.event !== 'COMMENT' && pr.author.id === identity.user.id) throw new PortalError(403, 'SELF_REVIEW_FORBIDDEN', '不能批准或拒绝自己提交的PR。');
     const key = hash([raw.id, pr.author.id, pr.author.login]); if (stable !== undefined && key !== stable) throw changed(); stable = key;
-    for (const [repo, branch, sha] of [[target, input.baseBranch, input.baseSha], [source, input.headBranch, input.headSha]] as const) {
+    for (const [repo, branch, sha] of [[target, pr.base, pr.baseSha], [source, pr.head, pr.headSha]] as const) {
       const ref = await send<any>(root(repo) + '/branches/' + encodeURIComponent(branch)); if (ref?.name !== branch || ref.commit?.id !== sha) throw changed();
       const commit = await send<any>(root(repo) + '/git/commits/' + sha + '?stat=false&verification=false&files=false'); if (commit?.sha !== sha) throw bad();
     }
@@ -65,8 +70,11 @@ async function open(adapter: GiteaAdapter, id: number, number: number, input: Is
   catch (error) { if (error instanceof PortalError && error.status === 404) throw unsupported(); throw error; }
   await load();
   const revision = () => hash(['isolated-review-v2', id, number, input, stable, authority.binding()]);
-  const preview: IsolatedReviewPreview = { revision: revision(), pullRequestId: input.pullRequestId, baseRepoId: id, number, nonAtomic: true, capability: 'isolated-review-v2' };
-  return { authority, identity, target, endpoint, send, load, revision, preview };
+  const preview: IsolatedReviewPreview = { revision: revision(), pullRequestId: context!.pullRequestId, baseRepoId: id, number, nonAtomic: true, capability: 'isolated-review-v2' };
+  return { authority, identity, target, endpoint, send, load, revision, preview, context: context! };
+}
+export async function readIsolatedReviewContext(adapter: GiteaAdapter, id: number, number: number, access: Access): Promise<IsolatedReviewContext> {
+  return (await open(adapter, id, number, undefined, access)).context;
 }
 export async function previewIsolatedReview(adapter: GiteaAdapter, id: number, number: number, raw: unknown, access: Access): Promise<IsolatedReviewPreview> {
   return (await open(adapter, id, number, validateIsolatedReview(raw), access)).preview;

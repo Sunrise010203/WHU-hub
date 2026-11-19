@@ -1,6 +1,6 @@
 # 原生 v2 隔离审核门户接口
 
-**本地验收：** R01.2 VERIFIED / NOT_DEPLOYED。最终两实例各8组真实OAuth、125相关/3274服务、类型/构建及原二进制旧相邻链/完整30组通过；证据与失败记录以[R01唯一摘要](evidence/2026-11-17-r01.md)为准。
+**本地验收：** R01.2 VERIFIED / NOT_DEPLOYED。首次冻结为两实例各8组真实OAuth、125相关/3274服务及旧完整30组；2026-11-19补齐门户context初始化后，35定向/3297服务、类型/构建、当前候选真实v2 OAuth八组和完整贡献30组再次通过，客户端不再依赖native fixture提供PR ID。证据与失败记录以[R01唯一摘要](evidence/2026-11-17-r01.md)为准。
 
 独立本地候选功能，`WEB_ISOLATED_PULL_REVIEWS_ENABLED` 默认关闭，只接受严格的 `true` / `false`。不替换现有实例、不授权生产启用，不修改 A 前端。旧 `/reviews` 与 `/fork-reviews` 集合提交仍为 **NO_GO**；旧读写开关不能开启新入口。
 
@@ -8,10 +8,11 @@
 
 当前用户登录、原有 OAuth 授权、CSRF、同源与维护守卫均适用，不新增 scope，不用 owner 凭据代办。原生必须明确返回 `isolated-review-v2`，不回退到 v1 或旧集合提交。
 
-1. `POST /api/portal/v1/repos/:id/pulls/:number/isolated-review/preview`
-2. 读取预览 `revision`，明确确认后 `POST /api/portal/v1/repos/:id/pulls/:number/isolated-review`
+1. `GET /api/portal/v1/repos/:id/pulls/:number/isolated-review/context`：只读初始化，返回原生 `pullRequestId`、`baseRepoId`、`headRepoId`、`baseBranch`、`headBranch`、`baseSha`、`headSha`、`number`、`capability:"isolated-review-v2"`、`nonAtomic:true`。
+2. 使用初始化字段与此次明确输入 `POST /api/portal/v1/repos/:id/pulls/:number/isolated-review/preview`。
+3. 读取预览 `revision`，明确确认后 `POST /api/portal/v1/repos/:id/pulls/:number/isolated-review`。
 
-两者不接受查询参数。预览完整载荷（每个字段都必填）：
+三个入口都不接受查询参数。context 受相同独立开关/会话/当前父链读权限保护，返回前再次核对 PR 和权限；维护期可读但不能预览/提交。不返回原生 PR 正文、URL、token 或草稿，不能据此绕过提交时校验；关闭/已合并/归档 PR 不提供 v2 写入初始化。该入口不依赖线程开关或新原生线程能力。预览完整载荷（每个字段都必填）：
 
 ```json
 {
@@ -29,7 +30,7 @@
 }
 ```
 
-`pullRequestId` 是原生 GET pull 的 `id`，不是 PR number 或 Issue ID。`:id` 是目标仓库 ID。事件仅 `COMMENT` / `APPROVED` / `REQUEST_CHANGES`；本人不能批准或拒绝自己的 PR。审核官方资格由原生判定，读成员的非官方审核不冒充保护批准。
+`pullRequestId` 从门户 context 获取，等于原生 PR 的 `id`，不是 PR number 或 Issue ID；客户端不需要原生凭据或夹具旁路。`:id` 是目标仓库 ID。事件仅 `COMMENT` / `APPROVED` / `REQUEST_CHANGES`；本人不能批准或拒绝自己的 PR。审核官方资格由原生判定，读成员的非官方审核不冒充保护批准。
 
 分支和完整 40 位 SHA 均需精确选择；同 SHA 改目标分支也必须重新预览。正文/每条评论各最多 64KiB UTF-8，最多 100 条单行评论，HTTP 总上限 8MiB。路径不能越界或含无效 UTF-8；每行恰有一侧为正整数，另一侧为 0。`COMMENT` 至少有非空正文或一条评论。空集合为 `[]`，不能传 draft ID、隐式 publish 或额外字段。
 

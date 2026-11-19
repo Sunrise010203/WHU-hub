@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
 import { GiteaAdapter, OAUTH_SCOPES, OAUTH_SCOPE_STRING } from './gitea';
-import type { Identity } from './domain';
-import { previewNativeReview, submitNativeReview } from './native-review-threads';
+import { PortalError, type Identity } from './domain';
+import { previewNativeReview, readNativeReview, submitNativeReview } from './native-review-threads';
 
 const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40), blob = 'd'.repeat(40), origin = 'http://127.0.0.1:4180';
 const root = '/api/portal/v1/repos/10/pulls/1/review-threads';
@@ -78,6 +78,48 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, flags: NodeJ
   const access = async (id: number) => ({ identity, repo: await adapter.repo(identity, id) });
   return { app, get, send, submission, headers, writes, requests, state, repos, denied, pull, thread, comments, identity, adapter, access };
 }
+
+test('fresh portal bootstrap exposes native PR identity without fixture-side IDs', async t => {
+  const f = await fixture(t), r = await f.get('/context');
+  assert.equal(r.statusCode, 200, r.body);
+  assert.deepEqual(r.json(), { selection: selection(), commit_id: b, base_commit_id: a, number: 1, state: 'open', merged: false, capability: 'review-threads-v1', suggestionsCapability: 'review-suggestions-v1', nonAtomic: true });
+  assert.equal(r.headers['cache-control'], 'no-store, private');
+  assert.equal(f.writes().length, 0);
+  const v = { ...create(), selection: r.json().selection, commit_id: r.json().commit_id, base_commit_id: r.json().base_commit_id };
+  assert.equal((await f.send('', await f.submission('', v))).statusCode, 201);
+});
+
+test('thread bootstrap remains separately gated, strict, read-only in maintenance and historical after archive', async t => {
+  const off = await fixture(t, { WEB_ISOLATED_PULL_REVIEWS_ENABLED: 'true' });
+  assert.equal((await off.get('/context')).statusCode, 503); assert.equal(off.requests.filter(r => r.path.includes('/pulls/')).length, 0);
+  const f = await fixture(t, { WEB_NATIVE_REVIEW_THREADS_ENABLED: 'true', MAINTENANCE_MODE: 'true' });
+  for (const query of ['force=true', 'limit=1', 'selection=77', 'limit=1&limit=2']) assert.equal((await f.get('/context?' + query)).statusCode, 400);
+  assert.equal((await f.get('/context')).statusCode, 200);
+  f.pull.state = 'closed'; f.pull.head.sha = c; f.repos.get(10).archived = true; f.repos.get(20).archived = true;
+  const r = await f.get('/context'); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().state, 'closed'); assert.equal(r.json().commit_id, c);
+  assert.equal(f.writes().length, 0);
+  assert.equal((await f.app.inject(root + '/context')).statusCode, 401);
+  assert.equal((await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers })).statusCode, 200);
+  assert.equal((await f.get('/context')).statusCode, 401);
+});
+
+test('thread bootstrap discards metadata when selection, authority or parent chain changes during native reads', async t => {
+  for (const mode of ['id', 'base', 'head', 'branch', 'author', 'source', 'parent', 'incarnation', 'token', 'actor', 'grant', 'origin']) {
+    const f = await fixture(t), middle = structuredClone(f.repos.get(20)); middle.id = 30; middle.owner.login = 'owner30'; f.repos.set(30, middle); f.repos.get(20).parent.id = 30;
+    f.pull.body = 'PRIVATE-BOOTSTRAP-SENTINEL';
+    f.state.hook = path => {
+      if (!path.endsWith('/review-suggestions/capabilities')) return;
+      if (mode === 'id') f.pull.id++; if (mode === 'base') f.pull.base.sha = c; if (mode === 'head') f.pull.head.sha = c; if (mode === 'branch') f.pull.head.ref = 'other'; if (mode === 'author') f.pull.user.id++;
+      if (mode === 'source') f.denied.add(20); if (mode === 'parent') f.denied.add(30); if (mode === 'incarnation') f.repos.get(20).created_at = '2026-11-18T00:00:00Z';
+      if (mode === 'token') f.identity.accessToken = 'rotated'; if (mode === 'actor') f.identity.user.id++; if (mode === 'grant') f.identity.oauthScopes = OAUTH_SCOPES.slice(1); if (mode === 'origin') f.adapter.config.giteaUrl += '/other';
+    };
+    // Direct service uses the same authority guard as the OAuth route, and permits identity mutation injection.
+    await assert.rejects(readNativeReview(f.adapter, 10, 1, { kind: 'context' }, {}, f.access), e => e instanceof PortalError && [403, 404, 409, 422].includes(e.status), mode);
+    assert.equal(f.writes().length, 0, mode);
+  }
+  const f = await fixture(t); f.state.suggestionCapability = 'legacy'; const r = await f.get('/context');
+  assert.equal(r.statusCode, 422); assert.ok(!r.body.includes('pull_request_id')); assert.equal(f.writes().length, 0);
+});
 
 test('native thread portal is separately default-off, even with previous write flags', async t => {
   const f = await fixture(t, { WEB_ISOLATED_PULL_REVIEWS_ENABLED: 'true' });

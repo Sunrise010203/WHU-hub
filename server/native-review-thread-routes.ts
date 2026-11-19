@@ -27,7 +27,7 @@ export function nativeReviewThreadRoutes(app: FastifyInstance, adapter: GiteaAda
       const p = request.params as Record<string, string>;
       return { adapter, p, id: forkReviewId(p.id), number: forkReviewId(p.number), access: (id: number) => options.access(request, id) };
     };
-    const reads: Array<[string, ReviewRead['kind']]> = [['/capabilities', 'capabilities'], ['', 'threads'], ['/:thread', 'thread'], ['/:thread/suggestions', 'suggestions'], ['/:thread/suggestions/:suggestion', 'suggestion'], ['/:thread/suggestion-intents/:intent', 'intent']];
+    const reads: Array<[string, ReviewRead['kind']]> = [['/context', 'context'], ['/capabilities', 'capabilities'], ['', 'threads'], ['/:thread', 'thread'], ['/:thread/suggestions', 'suggestions'], ['/:thread/suggestions/:suggestion', 'suggestion'], ['/:thread/suggestion-intents/:intent', 'intent']];
     for (const [suffix, kind] of reads) scope.get(root + suffix, async request => {
       const c = await context(request), read: ReviewRead = { kind, ...(c.p.thread ? { thread: forkReviewId(c.p.thread) } : {}), ...(c.p.suggestion ? { suggestion: forkReviewId(c.p.suggestion) } : {}), ...(c.p.intent ? { intent: forkReviewId(c.p.intent) } : {}) };
       return readNativeReview(c.adapter, c.id, c.number, read, request.query, c.access);
