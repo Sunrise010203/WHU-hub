@@ -6,13 +6,13 @@ import type { Repository } from '../shared/contracts';
 export const fixedCommit = 'a'.repeat(40), fixedTree = 'b'.repeat(40), fixedOrigin = 'http://127.0.0.1:4861';
 export async function fixedTreeFixture(directories = 100, branches = 300) {
   const state = { calls: [] as string[], revoked: false, ownerId: 1, name: 'fixture', userId: 1, login: 'owner',
-    hook: undefined as undefined | ((url: URL) => Promise<Response | void>) };
+    hook: undefined as undefined | ((url: URL, init?: RequestInit) => Promise<Response | void>) };
   const entries = Array.from({ length: directories }, (_, i) => [{ path: 'dir-' + i, type: 'tree', mode: '040000', sha: fixedTree }, { path: `dir-${i}/file.txt`, type: 'blob', mode: '100644', sha: 'c'.repeat(40), size: 10 }]).flat();
   const app = await createApp({ staticRoot: false, env: { MODE: 'gitea', NODE_ENV: 'test', PORT: '4861', PORTAL_ORIGIN: fixedOrigin, GITEA_URL: 'http://127.0.0.1:4860', GITEA_CLIENT_ID: 'synthetic', GITEA_CLIENT_SECRET: 'synthetic', AGENT_ENABLED: 'false' }, fetch: async (input, init) => {
     const url = new URL(String(input)), p = url.pathname;
     if (p === '/login/oauth/access_token') return Response.json({ access_token: 'synthetic-fixed-tree', expires_in: 3600, token_type: 'Bearer', scope: OAUTH_SCOPE_STRING });
-    if (init?.method && init.method !== 'GET') throw Error('Fixed tree must be read only');
-    state.calls.push(p + url.search); const override = await state.hook?.(url); if (override) return override;
+    state.calls.push(p + url.search); const override = await state.hook?.(url, init); if (override) return override;
+    if (init?.method && init.method !== 'GET') throw Error('Fixed tree must be read only unless a fixture hook handles the request');
     if (p === '/api/v1/user') return Response.json({ id: state.userId, login: state.login, active: true });
     if (state.revoked) return Response.json({}, { status: 404 });
     if (p === '/api/v1/repositories/1') return Response.json({ id: 1, owner: { id: state.ownerId, login: 'owner' }, name: state.name, private: true, default_branch: 'main', permissions: { pull: true, push: true, admin: true } });

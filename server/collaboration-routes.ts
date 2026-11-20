@@ -3,8 +3,9 @@ import type { Member, RepoInput, RepoSettings, Repository, PullRequest } from '.
 import { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { DemoCollaboration, GiteaCollaboration, requireSameRepoPull, type Kind, type MergeMethod, type ReviewEvent } from './collaboration';
-import { PortalError, validCommit, validRef, type Identity } from './domain';
+import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 import { creationPolicy } from './repository-policy';
+import { newName } from './refs';
 
 const invalid = () => new PortalError(400, 'INVALID_COLLABORATION', '请求内容无效，请检查必填项、长度或分支。');
 function text(value: unknown, max: number, empty = false): string {
@@ -69,9 +70,21 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
     });
     app.post(path, writes, async request => {
       const { identity, repo } = await access(request, kind === 'pulls' ? 'write' : undefined);
-      const value = body(request, kind === 'pulls' ? ['title', 'body', 'base', 'head'] : ['title', 'body']);
+      const value = body(request, kind === 'pulls' ? ['title', 'body', 'base', 'head', 'baseSha', 'headSha'] : ['title', 'body']);
       const input = { title: text(value.title, 200), body: text(value.body ?? '', 10000, true), ...(kind === 'pulls' ? { base: validRef(value.base), head: validRef(value.head) } : {}) };
       if (kind === 'pulls' && input.base === input.head) throw invalid();
+      if (kind === 'pulls' && (Object.hasOwn(value, 'baseSha') || Object.hasOwn(value, 'headSha'))) {
+        const base = newName(value.base), head = newName(value.head), baseSha = validCommit(value.baseSha), headSha = validCommit(value.headSha);
+        if (baseSha === headSha || Object.keys(query(request)).length) throw invalid();
+        if (!(service instanceof GiteaCollaboration)) throw new PortalError(422, 'PINNED_PULL_UNSUPPORTED', '演示环境不创建固定版本的真实 PR。');
+        const actor = { id: identity.user.id, login: identity.user.login };
+        return service.openPinnedPull(identity, repo, { title: input.title, body: input.body, base, head, baseSha, headSha }, async () => {
+          const latest = await access(request, 'write'), current = await requireUser(request);
+          if (latest.identity !== identity || current !== identity || current.user.id !== actor.id || current.user.login !== actor.login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+          if (!latest.repo.permissions.read || latest.repo.id !== repo.id || latest.repo.ownerId !== repo.ownerId || latest.repo.owner !== repo.owner || latest.repo.name !== repo.name || latest.repo.visibility !== repo.visibility) throw missing();
+          if (latest.repo.archived || latest.repo.empty || latest.repo.pullsEnabled === false) throw new PortalError(422, 'PINNED_PULL_UNSUPPORTED', '当前项目不支持创建 PR。');
+        });
+      }
       return service.open(identity, repo, kind, input);
     });
     app.get(`${path}/:number`, async request => {
@@ -116,6 +129,22 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
   });
   app.get(`${root}/:id/commits`, async request => {
     const { identity, repo } = await access(request); return service.commits(identity, repo, validRef(query(request).ref || repo.defaultBranch), page(request));
+  });
+  app.get(`${root}/:id/file-history`, async request => {
+    const args = query(request);
+    if (Object.keys(args).some(key => key !== 'commit' && key !== 'path')) throw invalid();
+    const commit = validCommit(args.commit), path = validPath(args.path, false);
+    if (/[:*?\[\]]/.test(path)) throw invalid();
+    const { identity, repo } = await access(request);
+    if (!(service instanceof GiteaCollaboration)) throw new PortalError(422, 'FILE_HISTORY_UNSUPPORTED', '演示环境不提供真实文件历史。');
+    if (repo.id !== number(params(request).id) || !repo.permissions.read) throw missing();
+    const actor = { id: identity.user.id, login: identity.user.login };
+    const result = await service.fileHistory(identity, repo, commit, path);
+    const latest = await access(request);
+    if (!latest.repo.permissions.read || latest.repo.id !== repo.id || latest.repo.ownerId !== repo.ownerId || latest.repo.owner !== repo.owner || latest.repo.name !== repo.name || latest.repo.visibility !== repo.visibility) throw missing();
+    const current = await requireUser(request);
+    if (latest.identity !== identity || current !== identity || current.user.id !== actor.id || current.user.login !== actor.login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+    return result;
   });
   return service;
 }

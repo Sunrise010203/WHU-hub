@@ -33,7 +33,9 @@ WEB_ORGANIZATION_TRANSFER_ENABLED=false
 }
 ```
 
-`create/update` 只接受规范标准 base64（允许空串=零字节）；不接受data URL、空白、URL-safe、无正确padding或非规范尾位。`delete` 不带内容。每文件48KiB、提交新内容合计192KiB，最多8文件；被改/删旧内容也受同样字节预算。HTTP body仍1MiB，这不是 Git/LFS/磁盘配额。
+`create/update` 只接受规范标准 base64（允许空串=零字节）；不接受data URL、空白、URL-safe、无正确padding或非规范尾位。`delete` 不带内容。单个文件及一次二进制提交的新内容合计均不超过 **100 MB（100,000,000 字节）**，最多 8 文件；被改/删的旧文件按固定基线树的大小单独计算同样预算，无需下载旧 blob。恰好等于上限允许，超过返回 413。
+
+仅开启的二进制路由放宽 JSON 请求体（134,381,912 字节，包含 Base64 和元数据）；Gitea 写响应使用同一有界预算和 120 秒超时。若经反向代理，必须单独核对该路由的请求体/超时及门户和 Gitea 的峰值内存；没有生产并发或容量签收。文本 `/changes`、Auto PR、浏览器文本上传界面及文件预览限额不变。轻量报告界面接入方可用 `BINARY_CHANGE_MAX_BYTES` 在读取选中文件前提示超限。
 
 复用文本提交器：固定 base SHA 创建一个**全新分支**，一次原生批量 contents POST，读回完整提交树/父提交/每个Git blob SHA及mode，并检查目标HEAD。任意字节（NUL/非UTF-8/CRLF/BOM/空文件）均按字节处理；不传客户端作者/committer，不直写或强推原分支，不自动PR/合并。目录完整性、大小写/NFC别名、保留路径、symlink/submodule、`.gitmodules` 和工作流路径限制保持原规则，新文件为普通100644，既有100755 mode保留。
 
@@ -41,7 +43,7 @@ WEB_ORGANIZATION_TRANSFER_ENABLED=false
 
 旧基线409 `STALE_BASE`、目标分支占用409 `BRANCH_EXISTS`、无变化422 `NO_CHANGES`、超限413 `CHANGE_TOO_LARGE`。创建分支/内容调用出现无法证明的结果为503 `WRITE_OUTCOME_UNKNOWN`；不重发、改名重试或自动删分支。若分支已确定创建且在发送内容前撤权，可能仅留下已知的基线分支，不能声称事务回滚。现有新分支内容提交并非跨客户端分布式锁，异常父/tree/HEAD会检测并标为待核对，不承诺无原生并发窗口。
 
-这不是大文件/LFS上传、压缩包解包、附件托管或可执行内容运行服务；不会读取内容中的URL或启动仓库代码。
+文件作为普通 Git 内容提交；不是 Git LFS、磁盘配额、压缩包解包、附件托管或可执行内容运行服务；不会读取内容中的URL或启动仓库代码。
 
 ## 2. 分支/标签管理
 

@@ -6,6 +6,7 @@ import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
 import { PortalError } from './domain';
 import { createApp } from './app';
 import { publishWebChanges, validateWebChange, webWriteEnabled, publishBinaryChanges, validateBinaryChange } from './web-changes';
+import { BINARY_CHANGE_MAX_BYTES } from '../shared/version-lifecycle';
 
 const origin = 'http://127.0.0.1:4180', base = 'a'.repeat(40);
 const identity = { user: { id: 1, login: 'writer', name: 'Writer' }, accessToken: 'fake-web-user-token' };
@@ -84,8 +85,16 @@ test('binary changes require canonical bounded base64 and explicit confirmation 
   for (const contentBase64 of ['A', 'AA', 'AA= ', 'AA==\n', 'AB==', 'data:application/octet-stream;base64,AA==']) assert.throws(() => validateBinaryChange({ ...raw, files: [{ operation: 'create', path: 'data.bin', contentBase64 }] }));
   assert.throws(() => validateBinaryChange({ ...raw, confirm: false }));
   assert.throws(() => validateBinaryChange({ ...raw, files: [{ operation: 'create', path: '.git/config', contentBase64: '' }] }));
-  assert.throws(() => validateBinaryChange({ ...raw, files: [{ operation: 'create', path: 'data.bin', contentBase64: Buffer.alloc(48 * 1024 + 1).toString('base64') }] }), failure('CHANGE_TOO_LARGE'));
   assert.throws(() => validateWebChange(raw), failure('INVALID_CHANGE'));
+});
+test('binary validation accepts exactly 100 MB and rejects a byte over either decoded budget', () => {
+  assert.equal(BINARY_CHANGE_MAX_BYTES, 100_000_000);
+  const atLimit = 'AAAA'.repeat(Math.floor(BINARY_CHANGE_MAX_BYTES / 3)) + 'AA==';
+  const file = { operation: 'create', path: 'data.bin', contentBase64: atLimit };
+  const raw = input({ confirm: true, files: [file] });
+  assert.equal(validateBinaryChange(raw).files.length, 1);
+  assert.throws(() => validateBinaryChange({ ...raw, files: [{ ...file, contentBase64: atLimit.slice(0, -4) + 'AAA=' }] }), failure('CHANGE_TOO_LARGE', 413));
+  assert.throws(() => validateBinaryChange({ ...raw, files: [file, { ...file, path: 'extra.bin', contentBase64: 'AA==' }] }), failure('CHANGE_TOO_LARGE', 413));
 });
 test('binary upload/update/delete reuses the atomic pinned commit and exact tree/mode checks', async () => {
   const f = fixture(), raw = input({ confirm: true, files: [{ operation: 'create', path: 'data.bin', contentBase64: 'AP+ADQo=' }, { operation: 'update', path: 'README.md', contentBase64: 'AP8=' }, { operation: 'delete', path: 'remove.txt' }] });
@@ -129,6 +138,15 @@ test('stale base and pre-existing target are rejected without remote writes', as
   f.branches.set('main', base); f.branches.set('web/edit-example', base);
   await assert.rejects(publishWebChanges(f.adapter, validateWebChange(input()), f.access), failure('BRANCH_EXISTS', 409));
   assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
+});
+
+test('a base advance during binary preparation rejects before creating a branch', async () => {
+  const f = fixture(), moved = 'b'.repeat(40);
+  f.state.hook = path => { if (path.includes('/git/trees/')) f.branches.set('main', moved); };
+  const payload = input({ confirm: true, files: [{ operation: 'update', path: 'README.md', contentBase64: 'AA==' }] });
+  await assert.rejects(publishBinaryChanges(f.adapter, payload, f.access), failure('STALE_BASE', 409));
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, 0);
+  assert.deepEqual([...f.branches], [['main', moved]]);
 });
 
 test('binary, links, submodules, missing edits, case aliases and file ancestors fail before branch creation', async () => {
@@ -259,6 +277,70 @@ test('binary route is independently gated, own-session/CSRF bound, strict and st
   assert.equal((await f.app.inject({ method: 'POST', url: url + '?force=true', headers: f.headers, payload })).statusCode, 400);
   f.state.writable = false; assert.equal((await f.app.inject({ method: 'POST', url, headers: f.headers, payload })).statusCode, 403); f.state.writable = true;
   const result = await f.app.inject({ method: 'POST', url, headers: f.headers, payload }); assert.equal(result.statusCode, 201, result.body); assert.equal(result.headers['cache-control'], 'no-store, private');
+});
+test('upload reconciliation only confirms the exact direct child tree and never writes upstream', async t => {
+  const f = await portal(t, 'true', { WEB_BINARY_WRITE_ENABLED: 'true' });
+  const url = '/api/portal/v1/repos/1/changes/reconcile';
+  const bytes = Buffer.from([0, 255]);
+  const payload = { branch: 'web/edit-example', baseSha: base, files: [{ operation: 'update', path: 'README.md', blobSha: blob(bytes) }] };
+  const check = (data: object = payload) => f.app.inject({ method: 'POST', url, headers: f.headers, payload: data });
+  assert.deepEqual((await check()).json(), { branch: payload.branch, baseSha: base, state: 'unknown', commitSha: null });
+  f.branches.set(payload.branch, base);
+  assert.equal((await check()).json().state, 'unknown');
+  f.branches.delete(payload.branch);
+  const originalFetcher = f.fetcher;
+  let loseReply = true;
+  const adapter = new GiteaAdapter(config, async (url, init) => {
+    const response = await originalFetcher(url, init);
+    if (loseReply && init?.method === 'POST' && new URL(String(url)).pathname.endsWith('/contents')) {
+      loseReply = false; throw Error('Lost response after fixture committed');
+    }
+    return response;
+  });
+  await assert.rejects(publishBinaryChanges(adapter, input({ confirm: true, files: [{ operation: 'update', path: 'README.md', contentBase64: bytes.toString('base64') }] }), f.access), failure('WRITE_OUTCOME_UNKNOWN', 503));
+  const head = f.branches.get(payload.branch)!;
+  const commitsBefore = f.calls.filter(call => call.method === 'POST').length;
+  f.state.writable = false;
+  assert.deepEqual((await check()).json(), { branch: payload.branch, baseSha: base, state: 'confirmed', commitSha: head });
+  assert.equal((await check({ ...payload, files: [{ ...payload.files[0], blobSha: blob('other bytes') }] })).json().state, 'unknown');
+  assert.equal((await check({ ...payload, files: [payload.files[0], payload.files[0]] })).statusCode, 400);
+  const commit = f.commits.get(head)!;
+  const tree = f.trees.get(commit.commit.tree.sha)!;
+  tree.push({ path: 'extra.txt', sha: blob('unrelated'), type: 'blob', mode: '100644' });
+  assert.equal((await check()).json().state, 'unknown');
+  tree.pop();
+  commit.parents.push({ sha: base });
+  assert.equal((await check()).json().state, 'unknown');
+  commit.parents.pop();
+  f.state.hook = path => path.includes('/git/trees/') ? Response.json({ tree, truncated: false }) : undefined;
+  assert.equal((await check()).json().state, 'unknown');
+  f.state.hook = undefined;
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, commitsBefore);
+  assert.equal(f.branches.get('main'), base);
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { ...f.headers, 'x-csrf-token': 'bad' }, payload })).statusCode, 403);
+  f.state.readable = false;
+  assert.equal((await check()).statusCode, 404);
+  f.state.readable = true;
+  let loggedOut = false;
+  f.state.hook = async path => {
+    if (!loggedOut && path.includes('/git/trees/')) {
+      loggedOut = true;
+      await f.app.inject({ method: 'POST', url: '/auth/logout', headers: f.headers });
+    }
+  };
+  assert.equal((await check()).statusCode, 401);
+  assert.ok(loggedOut);
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, commitsBefore);
+});
+test('binary route can write documents above the old HTTP limit without reading old blob contents', async t => {
+  const f = await portal(t, 'true', { WEB_BINARY_WRITE_ENABLED: 'true' });
+  const url = '/api/portal/v1/repos/1/binary-changes', document = Buffer.alloc(1024 * 1024, 42);
+  const payload = input({ confirm: true, files: [{ operation: 'update', path: 'README.md', contentBase64: document.toString('base64') }] });
+  const result = await f.app.inject({ method: 'POST', url, headers: f.headers, payload });
+  assert.equal(result.statusCode, 201, result.body);
+  assert.ok(f.blobs.get(blob(document))?.equals(document));
+  assert.ok(!f.calls.some(call => call.path.includes('/git/blobs/')));
+  assert.equal(f.branches.get('main'), base);
 });
 test('binary validation observes logout before dispatch; a write already dispatched is unknown, not retried', async t => {
   for (const late of [false, true]) {

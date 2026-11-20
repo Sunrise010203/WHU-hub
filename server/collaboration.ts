@@ -121,6 +121,25 @@ export class GiteaCollaboration implements Collaboration {
     if (kind !== 'pulls') return issue(data);
     const value = await this.checkedPull(identity, repo, data); requireSameRepoPull(value, repo.id); return value;
   }
+  async openPinnedPull(identity: Identity, repo: Repository, input: { title: string; body: string; base: string; head: string; baseSha: string; headSha: string }, recheckAccess: () => Promise<void>): Promise<PullRequest> {
+    const { baseSha, headSha, ...nativeInput } = input;
+    const actor = { id: identity.user.id, login: identity.user.login };
+    if (!repo.permissions.read) throw missing();
+    if (repo.archived || repo.empty || repo.pullsEnabled === false) throw new PortalError(422, 'PINNED_PULL_UNSUPPORTED', '当前项目不支持创建 PR。');
+    for (const [branch, sha] of [[input.base, baseSha], [input.head, headSha]]) {
+      const current = await this.send<{ name: string; commit: { id: string } }>(identity, `${this.path(repo)}/branches/${encodeURIComponent(branch)}`);
+      if (current?.name !== branch || current.commit?.id !== sha) throw conflict();
+    }
+    await recheckAccess();
+    try {
+      const pull = mapPull(await this.send<UpPull>(identity, `${this.path(repo)}/pulls`, 'POST', nativeInput));
+      if (pull.baseRepoId !== repo.id || pull.headRepoId !== repo.id || pull.base !== input.base || pull.head !== input.head || pull.baseSha !== baseSha || pull.headSha !== headSha || pull.author.id !== actor.id || pull.author.login !== actor.login || pull.state !== 'open' || pull.merged) throw conflict();
+      await recheckAccess();
+      return pull;
+    } catch {
+      throw new PortalError(503, 'PULL_CREATE_OUTCOME_UNKNOWN', 'PR 可能已创建，请只读核对原仓库、分支与版本，不要重复创建。');
+    }
+  }
   async state(identity: Identity, repo: Repository, kind: Kind, number: number, state: string) {
     if (kind === 'pulls') requireSameRepoPull(await this.detail(identity, repo, kind, number) as PullRequest, repo.id);
     const data = await this.send<UpPull>(identity, `${this.path(repo)}/${kind}/${number}`, 'PATCH', { state });
@@ -164,6 +183,21 @@ export class GiteaCollaboration implements Collaboration {
     if (repo.empty) return pageOf<Commit>([], page);
     const data = await this.send<Array<{ sha: string; commit: { message: string; author: { name: string; date: string } } }>>(identity, `${this.path(repo)}/commits?${new URLSearchParams({ sha: ref, page: String(page), limit: String(pageSize) })}`);
     return pageOf(data.map(x => ({ sha: x.sha, message: x.commit.message, author: x.commit.author.name, createdAt: x.commit.author.date })), page);
+  }
+  async fileHistory(identity: Identity, repo: Repository, commit: string, path: string) {
+    if (repo.empty) throw missing();
+    const params = new URLSearchParams({ sha: commit, path, page: '1', stat: 'false', verification: 'false', files: 'false' });
+    const data = await this.send<Array<{ sha: string; commit: { message: string; author: { name: string; date: string } } }>>(identity, `${this.path(repo)}/commits?${params}`);
+    const invalid = () => new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件历史。');
+    if (!Array.isArray(data) || data.length > 100) throw invalid();
+    const seen = new Set<string>();
+    const items = data.map(item => {
+      const metadata = item?.commit;
+      if (typeof item?.sha !== 'string' || !/^[a-f0-9]{40}$/.test(item.sha) || seen.has(item.sha) || typeof metadata?.message !== 'string' || typeof metadata.author?.name !== 'string' || typeof metadata.author.date !== 'string') throw invalid();
+      seen.add(item.sha);
+      return { sha: item.sha, message: metadata.message, author: metadata.author.name, createdAt: metadata.author.date };
+    });
+    return { commitSha: commit, path, items };
   }
 }
 

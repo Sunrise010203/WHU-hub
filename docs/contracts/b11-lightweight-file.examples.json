@@ -1,0 +1,119 @@
+{
+  "purpose": "Synthetic UI fixtures based on the observed portal response shapes; not live IDs, hashes, URLs, or semantic status fields.",
+  "prefix": "/api/portal/v1/repos/1",
+  "upload": {
+    "method": "POST",
+    "path": "/binary-changes",
+    "request": {
+      "baseBranch": "main",
+      "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "newBranch": "report-v2",
+      "message": "上传课程报告新版",
+      "confirm": true,
+      "files": [{ "operation": "update", "path": "course-report.pdf", "contentBase64": "AA==" }]
+    },
+    "status": 201,
+    "response": {
+      "branch": "report-v2",
+      "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "commitSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "files": [{ "operation": "update", "path": "course-report.pdf" }]
+    },
+    "overLimit": {
+      "status": 413,
+      "response": { "error": { "code": "CHANGE_TOO_LARGE", "message": "单个文件及本次提交的文件总大小不得超过 100 MB。" } }
+    }
+  },
+  "oldVersion": {
+    "method": "GET",
+    "path": "/file?commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&path=course-report.pdf",
+    "status": 200,
+    "response": {
+      "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "path": "course-report.pdf",
+      "name": "course-report.pdf",
+      "size": 26,
+      "language": "text",
+      "content": null,
+      "truncated": false,
+      "binary": true,
+      "downloadUrl": "https://gitea.example.invalid/group/course/raw/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/course-report.pdf"
+    }
+  },
+  "fileHistory": {
+    "method": "GET",
+    "path": "/file-history?commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&path=course-report.pdf",
+    "status": 200,
+    "response": {
+      "commitSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "path": "course-report.pdf",
+      "items": [
+        { "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "message": "上传报告新版", "author": "小组成员", "createdAt": "2026-11-20T08:00:00Z" },
+        { "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "message": "上传报告初版", "author": "小组成员", "createdAt": "2026-11-19T08:00:00Z" }
+      ]
+    }
+  },
+  "review": {
+    "createPull": {
+      "method": "POST",
+      "path": "/pulls",
+      "request": {
+        "title": "请审核课程报告新版", "body": "", "base": "main", "head": "report-v2",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "status": 200,
+      "response": {
+        "number": 1, "title": "请审核课程报告新版", "body": "", "state": "open",
+        "author": { "id": 2, "login": "student", "name": "上传者" },
+        "createdAt": "2026-11-20T08:05:00Z", "updatedAt": "2026-11-20T08:05:00Z",
+        "baseRepoId": 1, "headRepoId": 1, "base": "main", "head": "report-v2",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "merged": false, "mergeable": null
+      }
+    },
+    "method": "POST",
+    "path": "/pulls/1/reviewer-requests",
+    "request": {
+      "headRepoId": 1,
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "action": "add",
+      "login": "teammate",
+      "reviewerId": 4,
+      "expectedRevision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "nonAtomic": true,
+      "confirm": true
+    },
+    "status": 200,
+    "response": {
+      "context": {
+        "number": 1,
+        "baseRepoId": 1,
+        "headRepoId": 1,
+        "baseBranch": "main",
+        "headBranch": "report-v2",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "items": [{ "id": 4, "login": "teammate", "name": "小组同学" }],
+      "revision": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  },
+  "unknown": {
+    "method": "POST",
+    "path": "/binary-changes",
+    "status": 503,
+    "response": { "error": { "code": "WRITE_OUTCOME_UNKNOWN", "message": "提交结果待核对，请检查目标分支，不要自动重试或更换分支重复提交。" } },
+    "reconcile": {
+      "method": "POST",
+      "path": "/changes/reconcile",
+      "request": {
+        "branch": "report-v2", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "files": [{ "operation": "update", "path": "course-report.pdf", "blobSha": "f76dd238ade08917e6712764a16a22005a50573d" }]
+      },
+      "status": 200,
+      "confirmedResponse": { "branch": "report-v2", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "state": "confirmed", "commitSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+      "unknownResponse": { "branch": "report-v2", "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "state": "unknown", "commitSha": null }
+    }
+  }
+}
