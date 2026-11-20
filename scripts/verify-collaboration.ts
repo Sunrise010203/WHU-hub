@@ -736,7 +736,7 @@ try {
       await page.getByRole('dialog', { name: '项目已创建', exact: true }).waitFor({ state: 'detached' });
       // This legacy workflow uses the detailed Git navigation; lightweight
       // navigation is exercised separately by verifyDualMode below.
-      await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+      await page.getByRole('radio', { name: '代码协作', exact: true }).click();
       await page.getByRole('link', { name: '问题讨论', exact: true }).click();
       await page.getByRole('link', { name: '新建 Issue', exact: true }).click();
       await page.getByLabel('标题', { exact: true }).fill('OAuth scoped workflow');

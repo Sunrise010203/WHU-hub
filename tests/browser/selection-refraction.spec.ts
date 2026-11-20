@@ -14,7 +14,7 @@ async function svgReady(page: Page) {
 test.beforeEach(async ({ page, browser }, info) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   const environment = await refractionEnvironment(page);
   await info.attach('actual-engine.json', { body: JSON.stringify({ browserVersion: browser.version(), ...environment }), contentType: 'application/json' });
   test.skip(!selectionRefractionAllowed(environment), 'SVG pixel coverage requires the verified local Edge 157 engine; fallback has separate always-run tests.');
@@ -49,7 +49,7 @@ test('only two decorative selections use SVG and real edge pixels change', async
   }
   await info.attach('pixel-displacement.json', { body: JSON.stringify(changed), contentType: 'application/json' });
   await writeFile(info.outputPath('pixel-displacement.json'), JSON.stringify(changed, null, 2));
-  expect(await page.getByRole('radio', { name: '轻量模式', exact: true }).evaluate(el => getComputedStyle(el).filter)).toBe('none');
+  expect(await page.getByRole('radio', { name: '文档协作', exact: true }).evaluate(el => getComputedStyle(el).filter)).toBe('none');
   await expect(page.locator(`${markers} button,${markers} a`)).toHaveCount(0);
 });
 
@@ -90,7 +90,7 @@ test('pointer resizing produces no maps until settling and restores both modes',
   }
   await page.mouse.up(); await svgReady(page);
   expect(await page.evaluate(() => (window as any).svgMapCalls)).toBeLessThanOrEqual(2);
-  for (const mode of ['专业 Git', '轻量模式']) {
+  for (const mode of ['代码协作', '文档协作']) {
     await page.getByRole('radio', { name: mode, exact: true }).click(); await svgReady(page);
     await expect(page.getByRole('radio', { name: mode, exact: true })).toHaveAttribute('aria-checked', 'true');
   }
@@ -105,16 +105,16 @@ test('restricted image policy and unverified browser identity retain working fro
   await expect(page.locator(`${markers}[data-lg-renderer="frosted"]`)).toHaveCount(2);
   await page.waitForTimeout(500);
   expect(await page.locator(`${markers} > .lg__surface`).evaluateAll(elements => elements.every(el => getComputedStyle(el).visibility === 'hidden'))).toBe(true);
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
-  await expect(page.getByRole('radio', { name: '专业 Git', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
+  await expect(page.getByRole('radio', { name: '代码协作', exact: true })).toHaveAttribute('aria-checked', 'true');
   const context = await browser.newContext({ userAgent: 'Unverified-Review-Browser/1.0', baseURL: new URL(page.url()).origin });
   const other = await context.newPage();
   try {
     await other.goto('/'); await other.getByRole('button', { name: '进入示例工作台', exact: true }).click();
     await expect(other.locator(`${markers}[data-ready="true"]`)).toHaveCount(2);
     await expect(other.locator('.lg__defs')).toHaveCount(0);
-    await other.getByRole('radio', { name: '专业 Git', exact: true }).click();
-    await expect(other.getByRole('radio', { name: '专业 Git', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await other.getByRole('radio', { name: '代码协作', exact: true }).click();
+    await expect(other.getByRole('radio', { name: '代码协作', exact: true })).toHaveAttribute('aria-checked', 'true');
   } finally { await context.close(); }
 });
 

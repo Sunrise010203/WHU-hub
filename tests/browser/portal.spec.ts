@@ -8,7 +8,7 @@ async function login(page: Page) {
   await page.goto('/');
   await expect(page.getByText('示例环境 · 非正式服务', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的项目');
 }
 async function code(page: Page) {

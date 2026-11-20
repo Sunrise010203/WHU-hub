@@ -7,10 +7,10 @@ import path from 'node:path';
 async function login(page: Page, light = false) {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   const { items } = await (await page.request.get('/api/portal/v1/repos?scope=mine&limit=6')).json();
   const repo = items.find((item: any) => item.permissions.admin && !item.empty);
-  await page.getByRole('radio', { name: light ? '轻量模式' : '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: light ? '文档协作' : '代码协作', exact: true }).click();
   return repo;
 }
 async function realModeFixture(page: Page) {
@@ -101,7 +101,7 @@ test('sample previews without writes and retains draft when the display mode cha
   await expect(page.getByLabel('a04.txt 修改差异')).toContainText('+hello');
   await expect(page.locator('.upload-diff > .added')).toHaveCount(1);
   await page.getByRole('button', { name: '收起上传面板' }).click();
-  await page.getByRole('radio', { name: '轻量模式' }).click();
+  await page.getByRole('radio', { name: '文档协作' }).click();
   await page.getByRole('button', { name: '继续编辑文件' }).click();
   await expect(page.getByLabel('文件内容 1')).toHaveValue('hello\n');
   await expect(page.getByRole('button', { name: '提交到新分支', exact: true })).toBeDisabled();
@@ -174,7 +174,7 @@ test('light capability gate prevents an unsafe append', async ({ page }) => {
   });
   await page.goto(`/repo/${repo.id}/upload`); await draft(page); await confirm(page).check();
   await expect(page.getByText(/当前环境不支持安全追加/)).toBeVisible();
-  await expect(page.getByRole('button', { name: '上传代码并提交审核' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '上传文件并提交审核' })).toBeDisabled();
 });
 
 test('mobile drawer stays opaque, within viewport and traps focus', async ({ page }) => {

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function openIssue(page: Page) {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.goto('/repo/1/issues/new');
   await page.getByLabel('标题', { exact: true }).fill(`discussion-gate-${Date.now()}`);
   await page.getByRole('button', { name: '提交 Issue', exact: true }).click();

@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test';
 import { appearance } from './ui-helpers';
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/'); await page.getByRole('button',{name:'进入示例工作台',exact:true}).click();
-  await expect(page.locator('.home-grid .repository-card')).toHaveCount(4);
+  await expect(page.locator('.doc-desk-columns > section:first-child li')).toHaveCount(4);
 }
 test('layout settings close outside and Escape; mode switch never moves',async({page})=>{
   await login(page);
   const switcher=page.getByRole('radiogroup',{name:'界面模式'}), before=await switcher.boundingBox();
-  await page.getByRole('radio',{name:'专业 Git',exact:true}).click();
+  await page.getByRole('radio',{name:'代码协作',exact:true}).click();
   const after=await switcher.boundingBox(); expect(after?.x).toBe(before?.x); expect(after?.y).toBe(before?.y);
   await appearance(page,'dark');
   await page.locator('.workspace-options summary').click();

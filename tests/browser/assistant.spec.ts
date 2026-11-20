@@ -12,7 +12,7 @@ async function visitFile(page: Page, configured = true) {
   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: configured ? { configured: true, providerOrigin: 'https://model.example', model: 'test-model' } : { configured: false } }));
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.goto('/repo/1');
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
 }

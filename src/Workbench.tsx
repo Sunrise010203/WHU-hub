@@ -11,7 +11,7 @@ import type { RepositorySort, RepositoryFilter } from '../shared/contracts';
 import './workbench.css';
 import './project-home.css';
 
-function useRepositories(userId: number, query: string, page: number, sort: RepositorySort, filter: RepositoryFilter, limit = 12) {
+export function useWorkspaceRepositories(userId: number, query: string, page: number, sort: RepositorySort, filter: RepositoryFilter, limit = 12) {
   return useQuery({ queryKey: ['workspace', userId, 'mine', query, page, limit, sort, filter], queryFn: ({ signal }) => request<WorkspaceRepositories>(`${API}/workspace/repos?${new URLSearchParams({ scope: 'mine', query, page: String(page), limit: String(limit), ...(sort !== 'updated' ? { sort } : {}), ...(filter !== 'all' ? { filter } : {}) })}`, signal) });
 }
 function Pending() { return <div className="workbench-state" role="status"><LoaderCircle className="spin" size={16} />正在读取…</div>; }
@@ -36,7 +36,7 @@ function CollaborationGuide({ dismiss }: { dismiss: () => void }) {
 export default function Workbench({ me, overview = false }: { me: MeResponse; overview?: boolean }) {
   const search = useRepositoryQuery(), { page, sort } = search, userId = me.user!.id;
   const query = overview ? '' : search.query, filter = overview ? 'all' : search.filter;
-  const mine = useRepositories(userId, overview ? '' : query, overview ? 1 : page, overview ? 'updated' : sort, overview ? 'all' : filter, overview ? 4 : 12);
+  const mine = useWorkspaceRepositories(userId, overview ? '' : query, overview ? 1 : page, overview ? 'updated' : sort, overview ? 'all' : filter, overview ? 4 : 12);
   const guideKey = `luojia:guide-hidden:${userId}`;
   const [guideHidden, setGuideHidden] = useState(() => { try { return localStorage.getItem(guideKey) !== 'false'; } catch { return true; } });
   const showGuide = (show: boolean) => { setGuideHidden(!show); try { localStorage.setItem(guideKey, String(!show)); } catch {} };

@@ -1,29 +1,31 @@
 import { appearance } from './ui-helpers';
 import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台' }).click(); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible(); });
+test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台' }).click(); await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible(); });
 
 test('new users get light workflow; advanced navigation stays available in More and professional mode', async ({ page }) => {
-  await expect(page.getByRole('radio', { name: '轻量模式' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: '文档协作' })).toHaveAttribute('aria-checked', 'true');
   await page.goto('/repo/1');
   const nav = page.getByRole('navigation', { name: '项目导航' });
-  await expect(nav.locator('a')).toHaveCount(16);
+  await expect(nav.getByRole('link', { name: '文件', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: '查看项目版本', exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: '任务看板', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: '版本发布', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: 'Fork 协作', exact: true })).toBeHidden();
   await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeHidden();
   await nav.locator('summary').click();
-  await expect(nav.getByRole('link', { name: '版本发布', exact: true })).toBeVisible();
-  await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeVisible();
-  await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Fork 协作', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: '版本发布', exact: true })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Fork 协作', exact: true })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: '任务看板', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeHidden();
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await expect(nav.getByRole('link', { name: '任务看板', exact: true })).toBeHidden();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(nav.locator('details')).toHaveCount(0);
   await expect(nav.getByRole('link', { name: '提交历史', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: '分支与标签', exact: true })).toBeVisible();
 });
 
 test('light upload defers technical details while retaining edit, diff and confirmation', async ({ page }) => {
@@ -40,7 +42,7 @@ test('light upload defers technical details while retaining edit, diff and confi
   await page.getByText('查看提交版本', { exact: true }).click();
   await expect(page.locator('.upload-sha')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /我已核对以上/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: '上传代码并提交审核' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '上传文件并提交审核' })).toBeDisabled();
 });
 
 test('appearance follows OS, explicit choice persists, switching preserves an unsaved form', async ({ page }) => {
@@ -51,7 +53,7 @@ test('appearance follows OS, explicit choice persists, switching preserves an un
   await appearance(page, 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await appearance(page, 'dark');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.getByLabel('项目名称', { exact: true })).toHaveValue('theme-unsaved');
   await page.reload();
   await page.locator('.workspace-options summary').click();
@@ -64,6 +66,7 @@ test('appearance follows OS, explicit choice persists, switching preserves an un
 });
 
 test('theme switches code highlighting and keeps current file search', async ({ page }) => {
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.goto('/repo/1');
   await page.getByLabel('README.md 文件内容').waitFor();
   await page.getByRole('button', { name: '源码', exact: true }).click();
@@ -106,7 +109,7 @@ test('375/390px modes and appearance stay within viewport without moving mode bu
   for (const width of [375, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const before = await page.locator('.display-mode-switch').boundingBox();
-    await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+    await page.getByRole('radio', { name: '代码协作', exact: true }).click();
     await appearance(page, 'dark');
     const after = await page.locator('.display-mode-switch').boundingBox();
     expect(Math.abs(before!.x - after!.x)).toBeLessThan(1); expect(Math.abs(before!.y - after!.y)).toBeLessThan(1);

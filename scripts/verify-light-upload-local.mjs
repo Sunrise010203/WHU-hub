@@ -22,7 +22,7 @@ try {
   await page.waitForURL(url => url.href === `${portal}/` || url.pathname === '/login/oauth/authorize');
   if (page.url() !== `${portal}/`) await page.getByRole('button', { name: /授权|Authorize/ }).click();
   await page.waitForURL(`${portal}/`);
-  await page.getByRole('radio', { name: '轻量模式', exact: true }).click();
+  await page.getByRole('radio', { name: '文档协作', exact: true }).click();
   const me = await (await page.request.get(`${portal}/api/portal/v1/me`)).json(); assert.equal(me.mode, 'gitea'); assert.equal(me.user.login, 'lin');
   const name = `a04-light-${phase}-${Date.now()}`;
   await page.goto(`${portal}/projects/new`); await page.getByLabel('项目名称', { exact: true }).fill(name);

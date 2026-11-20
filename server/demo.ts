@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Member, RepoInput, Repository, RepoSettings, TreeEntry, User } from '../shared/contracts';
+import type { Commit, Member, RepoInput, Repository, RepoSettings, TreeEntry, User } from '../shared/contracts';
 import { fileResponse, missing, PortalError, type Identity, type ListOptions, type ProjectSnapshot, type RepositoryAdapter } from './domain';
 import { assertRepositoryVisibility, creationPolicy, scenarioTopic } from './repository-policy';
 
@@ -8,7 +8,7 @@ export const DEMO_USERS: Record<string, User> = {
   zhou: { id: 2, login: 'zhou', name: '周老师' },
   chen: { id: 3, login: 'chen', name: '陈同学' },
 };
-interface Fixture { repo: Repository; members: Set<string>; branches: Record<string, string>; files: Record<string, Record<string, Buffer>> }
+interface Fixture { repo: Repository; members: Set<string>; branches: Record<string, string>; files: Record<string, Record<string, Buffer>>; documentVersions?: Commit[] }
 const sha = (text: string) => createHash('sha1').update(text).digest('hex');
 const readme = (name: string, description: string) => `# ${name}\n\n${description}\n\n> 这是珞珈代码平台的本地演示项目，内容为示例，不包含真实教学或科研数据。\n\n## 开始使用\n\n1. 阅读项目说明与贡献约定。\n2. 在本地创建分支并提交修改。\n3. 发起修改审核，与团队共同完善项目。\n\n## 项目结构\n\n- \`src/\`：核心代码\n- \`docs/\`：项目文档\n- \`tests/\`：测试示例\n\n## 贡献\n\n欢迎提出问题、补充文档和分享思路。引用他人的成果时，请保留出处。\n`;
 const python = `"""珞珈课堂 · 课程实验示例。"""\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Observation:\n    station: str\n    temperature: float\n\n\ndef mean_temperature(records: list[Observation]) -> float:\n    """计算观测温度均值；空输入必须明确处理。"""\n    if not records:\n        raise ValueError("至少需要一条观测记录")\n    return sum(item.temperature for item in records) / len(records)\n\n\nif __name__ == "__main__":\n    samples = [Observation("珞珈山", 22.5), Observation("东湖", 21.7)]\n    print(f"平均温度：{mean_temperature(samples):.1f} °C")\n`;
@@ -43,6 +43,15 @@ export class DemoAdapter implements RepositoryAdapter {
         'package.json': Buffer.from(JSON.stringify({ name, private: true, scripts: { test: 'node --test' } }, null, 2)),
       };
       const mainSha = sha(`${name}:main:1`), developSha = sha(`${name}:develop:2`);
+      const finalReport = '社区阅读空间调研报告\n\n我们走访了两家社区图书馆。\n定稿补充了周末开放时段及读者访谈。\n';
+      const documentHistory = id === 4 ? {
+        sha: sha(`${name}:report:initial`),
+        report: '社区阅读空间调研报告\n\n我们走访了两家社区图书馆。\n初稿以开放时间和馆藏分类为主。\n',
+      } : undefined;
+      if (documentHistory) Object.assign(base, {
+        '课程报告.txt': Buffer.from(finalReport),
+        '参考资料/访谈提纲.txt': Buffer.from('1. 你通常什么时候来图书馆？\n2. 周末有哪些阅读需求？\n'),
+      });
       if (id === 1) Object.assign(base, {
         'site/index.html': Buffer.from('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>珞珈校园指南</title><style>body{max-width:760px;margin:70px auto;padding:24px;font:18px/1.8 sans-serif;color:#15372d}h1{color:#115740}</style><h1>我的校园作品</h1><p>这是一个静态站点示例。修改 HTML 后发布新版本。</p><p id="resource-status">正在读取网页资源…</p><script type="module" src="app.js"></script></html>'),
         'site/app.js': Buffer.from("const data=await fetch(new URL('data.json',import.meta.url)).then(r=>r.json());document.querySelector('#resource-status').textContent=data.message;"),
@@ -50,7 +59,18 @@ export class DemoAdapter implements RepositoryAdapter {
       });
       this.fixtures.set(id, {
         repo: { id, owner: 'luojia-lab', name, description, visibility: campus ? 'campus' : 'private', language: lang, createdAt: `2026-10-${25 - index}T08:00:00.000Z`, updatedAt: `2026-10-${25 - index}T08:00:00.000Z`, stars: [28, 16, 0, 42, 35, 19, 24, 7][index], defaultBranch: 'main', htmlUrl: '', topics, permissions: { read: true, write: false, admin: false } },
-        members: new Set(members), branches: { main: mainSha, develop: developSha }, files: { [mainSha]: base, [developSha]: { ...base, 'README.md': Buffer.from(readme(name, description) + '\n## 开发分支\n\n这里记录下一阶段的尝试。\n') } },
+        members: new Set(members), branches: { main: mainSha, develop: developSha }, files: {
+          [mainSha]: base, [developSha]: {
+            ...base,
+            'README.md': documentHistory ? base['README.md'] : Buffer.from(readme(name, description) + '\n## 开发分支\n\n这里记录下一阶段的尝试。\n'),
+            ...(documentHistory ? { '课程报告.txt': Buffer.from(finalReport + '新增建议：把访谈记录与照片按调研日期归档。\n') } : {}),
+          },
+          ...(documentHistory ? { [documentHistory.sha]: { ...base, '课程报告.txt': Buffer.from(documentHistory.report) } } : {}),
+        },
+        documentVersions: documentHistory ? [
+          { sha: mainSha, message: '报告定稿：补充访谈结果', author: '陈同学', createdAt: '2026-10-22T08:00:00Z' },
+          { sha: documentHistory.sha, message: '报告初稿：记录调研范围', author: '周老师', createdAt: '2026-10-20T08:00:00Z' },
+        ] : undefined,
       });
     });
   }
@@ -142,10 +162,17 @@ export class DemoAdapter implements RepositoryAdapter {
     else { fixture.members.delete(login); this.memberRoles.delete(`${id}:${login}`); }
   }
   async branchHeads(identity: Identity, id: number) { return { ...this.authorized(identity, id).branches }; }
+  documentHistory(identity: Identity, id: number, commit: string) {
+    const fixture = this.authorized(identity, id), history = fixture.documentVersions;
+    if (!history) return undefined;
+    if (commit === fixture.branches.develop) return [{ sha: commit, message: '报告送审稿：补充资料归档建议', author: '陈同学', createdAt: '2026-10-23T08:00:00Z' }, ...history];
+    const start = history.findIndex(entry => entry.sha === commit);
+    return start >= 0 ? history.slice(start) : undefined;
+  }
   async mergeBranch(identity: Identity, id: number, base: string, head: string) {
     const fixture = this.authorized(identity, id);
     if (!fixture.branches[base] || !fixture.branches[head]) throw missing();
-    // Demonstration only: existing fixture branches differ solely in README.
+    // Demo fast-forward; immutable snapshots remain available by their IDs.
     fixture.branches[base] = fixture.branches[head];
   }
   // Test-only controls: deliberately not exposed as HTTP mutation routes.

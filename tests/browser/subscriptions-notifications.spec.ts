@@ -22,7 +22,7 @@ async function issue(page: Page, id = 1) { const me = await (await page.request.
 test('Watch reads native state, writes only own two-state preference and survives mode changes', async ({ page }) => {
   await login(page); const state = await preferences(page), panel = await openWatch(page); await expect(panel.getByText('当前状态：未关注', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: '关注此项目', exact: true }).click(); await expect(panel.getByText('当前状态：已关注', { exact: true })).toBeVisible(); expect(state.writes).toHaveLength(1); await expect(panel.getByRole('button', { name: '取消项目关注', exact: true })).toBeFocused();
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click(); await expect(page.getByLabel('项目关注设置')).toContainText('Watch'); await page.getByLabel('项目关注设置', { exact: true }).click(); await panel.getByRole('button', { name: '取消项目关注', exact: true }).click(); await expect(panel.getByText('当前状态：未关注', { exact: true })).toBeVisible(); expect(state.writes.map(w => w.method)).toEqual(['PUT', 'DELETE']);
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click(); await expect(page.getByLabel('项目关注设置')).toContainText('Watch'); await page.getByLabel('项目关注设置', { exact: true }).click(); await panel.getByRole('button', { name: '取消项目关注', exact: true }).click(); await expect(panel.getByText('当前状态：未关注', { exact: true })).toBeVisible(); expect(state.writes.map(w => w.method)).toEqual(['PUT', 'DELETE']);
   await page.keyboard.press('Escape'); await expect(page.getByLabel('项目关注设置')).toBeFocused(); await expect(page.locator('.repository-watch')).not.toHaveAttribute('open', '');
 });
 test('uncertain Watch response persists after reload; rereading and acknowledging never repeats the write', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { appearance } from './ui-helpers';
 import { test, expect, type Page } from '@playwright/test';
 
-async function login(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible(); }
+async function login(page: Page) { await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible(); }
 async function create(page: Page) {
   const name = `next-step-${Date.now()}`;
   await page.goto('/projects/new'); await page.getByLabel('项目名称', { exact: true }).fill(name);
@@ -48,7 +48,7 @@ test('opt-out persists per account and can be re-enabled without replaying past 
 });
 
 test('professional mode retains direct creation flow; tutorial also exposes guidance preference', async ({ page }) => {
-  await login(page); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await login(page); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await create(page); await expect(page.getByRole('dialog', { name: '项目已创建' })).toHaveCount(0);
   await page.goto('/help'); await page.locator('.guide-preferences summary').click(); const toggle = page.getByRole('checkbox', { name: '操作完成后显示下一步引导', exact: true });
   await expect(toggle).toBeChecked(); await toggle.uncheck(); await page.reload(); await page.locator('.guide-preferences summary').click(); await expect(toggle).not.toBeChecked();
@@ -78,7 +78,7 @@ async function mockUpload(page: Page, failure = false) {
   await page.getByLabel('文件路径 1', { exact: true }).fill('guide.txt'); await page.getByLabel('文件内容 1', { exact: true }).fill('guide test\n');
   await page.getByLabel('提交说明', { exact: true }).fill('guide test');
   await page.getByRole('button', { name: '核对文件差异' }).click(); await page.getByRole('checkbox', { name: /我已核对以上/ }).check();
-  await page.getByRole('button', { name: '上传代码并提交审核', exact: true }).click(); return () => writes;
+  await page.getByRole('button', { name: '上传文件并提交审核', exact: true }).click(); return () => writes;
 }
 
 test('confirmed upload gives the returned PR and a clean continue-upload action without any extra POST', async ({ page }) => {
@@ -104,7 +104,7 @@ for (const immediate of [false, true]) test(`upload success handoff releases bac
   if (!immediate) await expect(page.locator('.upload-overlay')).toHaveCount(0);
   await page.getByRole('button', { name: '关闭下一步引导', exact: true }).click(); await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.locator('#root').evaluate(element => (element as HTMLElement).inert)).toBe(false); expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click(); await expect(page.getByRole('radio', { name: '专业 Git', exact: true })).toHaveAttribute('aria-checked', 'true'); expect(count()).toBe(1);
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click(); await expect(page.getByRole('radio', { name: '代码协作', exact: true })).toHaveAttribute('aria-checked', 'true'); expect(count()).toBe(1);
 });
 
 test('light Fork upload offers upstream PR preparation without creating it automatically', async ({ page }) => {

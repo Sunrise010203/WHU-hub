@@ -9,7 +9,7 @@ test.beforeEach(async({page})=>{
 test('neutral selection preserves mode geometry and the refined vector mark in both themes',async({page},info)=>{
   const switcher=page.getByRole('radiogroup',{name:'界面模式'}),box=(await switcher.boundingBox())!;
   for(const theme of ['light','dark']){
-    await appearance(page,theme);await page.getByRole('radio',{name:'专业 Git',exact:true}).click();
+    await appearance(page,theme);await page.getByRole('radio',{name:'代码协作',exact:true}).click();
     await expect.poll(()=>page.locator('.display-mode-switch [aria-checked="true"]').evaluate(el=>{
       const rgb=getComputedStyle(el).color.match(/\d+/g)!.map(Number);return rgb[2]>=rgb[1];
     })).toBe(true);
@@ -18,7 +18,7 @@ test('neutral selection preserves mode geometry and the refined vector mark in b
     await page.locator('.workspace-options summary').click();
     await page.screenshot({path:info.outputPath(`controls-${theme}.png`),animations:'disabled'});
     await page.keyboard.press('Escape');
-    await page.getByRole('radio',{name:'轻量模式',exact:true}).click();
+    await page.getByRole('radio',{name:'文档协作',exact:true}).click();
   }
 });
 
@@ -60,7 +60,7 @@ test('mobile appearance choices stay on screen and preserve form data and mode',
   await expect(page.locator('.settings-panel')).toHaveAttribute('data-state','open');
   await page.keyboard.press('Escape');
   await expect(field).toHaveValue('preserve-this-name');
-  await page.getByRole('radio',{name:'专业 Git',exact:true}).click();await expect(field).toHaveValue('preserve-this-name');
+  await page.getByRole('radio',{name:'代码协作',exact:true}).click();await expect(field).toHaveValue('preserve-this-name');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 

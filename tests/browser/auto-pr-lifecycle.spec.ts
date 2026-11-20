@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 async function setup(page: Page) {
-  await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
+  await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click(); await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   const repos = await (await page.request.get('/api/portal/v1/repos?scope=mine&limit=12')).json(); const repo = repos.items.find((item: any) => item.permissions.admin);
   await page.route('**/api/portal/v1/me', async route => { const me = await (await route.fetch()).json(); await route.fulfill({ json: { ...me, mode: 'gitea' } }); });
   return repo;

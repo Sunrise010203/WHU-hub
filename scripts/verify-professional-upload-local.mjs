@@ -34,7 +34,7 @@ try {
   await page.waitForURL(url => url.href === `${portal}/` || url.pathname === '/login/oauth/authorize');
   if (page.url() !== `${portal}/`) await page.getByRole('button', { name: /授权|Authorize/ }).click();
   await page.waitForURL(`${portal}/`);
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   const me = await (await page.request.get(`${portal}/api/portal/v1/me`)).json(); assert.equal(me.mode, 'gitea'); assert.equal(me.user.login, 'lin');
   const stamp = Date.now(), name = `a04-pro-acceptance-${stamp}`, branch = `web/pro-acceptance-${stamp}`;
   await page.goto(`${portal}/projects/new`); await page.getByLabel('项目名称', { exact: true }).fill(name);
@@ -121,7 +121,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: path.join(out, 'professional-pr-diff-375.png') });
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.reload();
-  await expect(page.getByRole('radio', { name: '专业 Git', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: '代码协作', exact: true })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible(); await expect(page.getByLabel('PR 文件差异', { exact: true })).toContainText('verify.py');
   assert.equal((await nativeApi(`${native}/pulls?state=all`, local.users.lin)).length, 1);
   assert.equal((await nativeApi(`${native}/branches/main`, local.users.lin)).commit.id, baseline);

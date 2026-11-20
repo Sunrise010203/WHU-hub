@@ -275,6 +275,8 @@ export class DemoCollaboration implements Collaboration {
   async commits(identity: Identity, repo: Repository, ref: string, page: number) {
     const heads = await this.adapter.branchHeads(identity, repo.id), commit = heads[ref] || ref;
     await this.adapter.snapshot(identity, repo.id, commit);
+    const documentHistory = this.adapter.documentHistory(identity, repo.id, commit);
+    if (documentHistory) return this.page(documentHistory, page);
     const initial = heads.main, shas = commit === initial ? [commit] : [commit, initial];
     return this.page(shas.map((sha, index) => ({ sha, message: index === 0 && ref === 'develop' ? '更新开发分支说明（演示）' : '项目示例提交', author: repo.owner, createdAt: repo.updatedAt })), page);
   }

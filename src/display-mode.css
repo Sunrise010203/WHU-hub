@@ -5,7 +5,7 @@
 .display-mode-switch button:focus-visible { outline: 2px solid var(--edge-002554, #002554); outline-offset: -2px; }
 .display-mode-switch .sliding-selection { border-radius: 6px; }
 .git-terms { position: relative; font-size: 11px; color: var(--ink-526071, #526071); }
-.git-terms summary { cursor: pointer; white-space: nowrap; padding: 6px; border-radius: 4px; }
+.git-terms summary { cursor: pointer; white-space: nowrap; padding: 6px; border-radius: 4px; inline-size: 78px; }
 .git-terms-content { position: absolute; z-index: 60; top: calc(100% + 9px); right: 0; width: min(310px, calc(100vw - 32px)); padding: 18px; background: var(--surface-ffffff, #fff); color: var(--ink-243141, #243141); border: 1px solid var(--edge-cbd5df, #cbd5df); border-radius: 9px; box-shadow: 0 8px 24px #172c401a; font-size: 12px; }
 .git-terms-content dl { margin: 0; }
 .git-terms-content dt { font-weight: 600; margin-bottom: 3px; }
@@ -21,4 +21,4 @@
 @media (max-width: 1120px) { .app-layout .topbar { flex-wrap: wrap; height: auto; min-height: 66px; gap: 12px; padding-block: 10px; } .app-layout .topbar-actions { flex-wrap: wrap; gap: 9px; } }
 @media (max-width: 740px) { .app-layout .topbar { align-items: flex-start; } .app-layout .topbar-actions { width: 100%; } .display-mode-controls { position: relative; flex-wrap: wrap; gap: 6px; } .display-mode-switch > button { min-height: 36px; padding-inline: 10px; } .git-terms { position: static; } .git-terms-content { right: 0; left: auto; width: min(310px, 100%); } .app-layout .topbar .environment-badge { margin-left: auto; } }
 .terms-label-short { display:none; }
-@media(max-width:740px) { .terms-label-full { display:none; } .terms-label-short { display:inline; } .app-layout .topbar-actions { gap:8px; } }
+@media(max-width:740px) { .terms-label-full { display:none; } .terms-label-short { display:inline; } .git-terms summary { inline-size: 42px; } .app-layout .topbar-actions { gap:8px; } }

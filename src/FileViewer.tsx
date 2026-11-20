@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { documentKind, downloadOnlyDocument } from './document-types';
 import { ArrowDownToLine, Check, ChevronDown, ChevronUp, Clipboard, FileCode2, Search, WrapText, X } from 'lucide-react';
 import type { BundledLanguage } from 'shiki';
 import type { FileResponse } from '../shared/contracts';
@@ -20,7 +21,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return <>{parts}</>;
 }
 
-export default function FileViewer({ file }: { file: FileResponse }) {
+export default function FileViewer({ file, compact = false, compareUrl }: { file: FileResponse; compact?: boolean; compareUrl?: string }) {
   const location = useLocation(), navigate = useNavigate();
   const { id = '' } = useParams();
   const { resolved: theme } = useAppearance();
@@ -30,9 +31,12 @@ export default function FileViewer({ file }: { file: FileResponse }) {
   const [lineInput, setLineInput] = useState(''), [lineError, setLineError] = useState('');
   const [wrap, setWrap] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null), searchRef = useRef<HTMLInputElement>(null), lineRef = useRef<HTMLInputElement>(null);
-  const text = file.content || '', preview = file.content !== null && !file.binary && !file.truncated;
+  const text = file.content || '', binaryDocument = compact && downloadOnlyDocument(file.path);
+  const preview = file.content !== null && !file.binary && !file.truncated && !binaryDocument;
   const markdown = /\.(md|markdown)$/i.test(file.name), [view, setView] = useState('preview');
-  const showDocument = markdown && preview && view === 'preview' && !/^#L\d+$/.test(location.hash);
+  const showDocument = markdown && preview && (compact || view === 'preview' && !/^#L\d+$/.test(location.hash));
+  const simple = compact;
+  const showPreview = () => { setView('preview'); if (location.hash) navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true }); };
   const storageKey = `code-scroll:${file.commitSha}:${file.path}`;
   const lines = useMemo(() => text.split('\n'), [text]);
   const matches = useMemo(() => query ? lines.flatMap((line, index) => line.toLowerCase().includes(query.toLowerCase()) ? [index + 1] : []) : [], [lines, query]);
@@ -45,11 +49,11 @@ export default function FileViewer({ file }: { file: FileResponse }) {
 
   useEffect(() => {
     let disposed = false; setTokens(null);
-    if (!preview || showDocument || text.length > 100_000) return;
+    if (!preview || simple || showDocument || text.length > 100_000) return;
     const langMap: Record<string, BundledLanguage | 'text'> = { python: 'python', typescript: 'typescript', javascript: 'javascript', tsx: 'tsx', jsx: 'jsx', markdown: 'markdown', json: 'json', yaml: 'yaml', css: 'css', html: 'html', go: 'go', rust: 'rust', shell: 'bash', bash: 'bash', text: 'text', plaintext: 'text', dockerfile: 'dockerfile' };
     import('shiki').then(({ codeToTokens }) => codeToTokens(text, { lang: langMap[file.language.toLowerCase()] || 'text', theme: theme === 'dark' ? 'github-dark' : 'github-light' })).then(result => { if (!disposed) setTokens(result.tokens); }).catch(() => {});
     return () => { disposed = true; };
-  }, [file.language, preview, showDocument, text, theme]);
+  }, [file.language, preview, simple, showDocument, text, theme]);
   useEffect(() => {
     const element = scrollRef.current; if (!element) return;
     try { element.scrollTop = Number(sessionStorage.getItem(storageKey) || 0); } catch {}
@@ -72,12 +76,23 @@ export default function FileViewer({ file }: { file: FileResponse }) {
     try { await navigator.clipboard.writeText(text); setCopyFailed(false); setCopied(true); setTimeout(() => setCopied(false), 1800); }
     catch { setCopyFailed(true); }
   };
+  if (simple) return <section className="light-file-reading">
+    <header className="file-toolbar">
+      <div><FileCode2 size={16} aria-hidden="true" /><strong title={file.path}>{file.name}</strong><span>{sizeLabel(file.size)}</span></div>
+      <div>{compareUrl && <Link className="button secondary" to={compareUrl}>与当前版对比</Link>}
+        <a className="button secondary" href={file.downloadUrl} download><ArrowDownToLine size={16} aria-hidden="true" />下载文件</a>
+      </div>
+    </header>
+    {!preview ? <p className="light-files-notice">{file.binary || binaryDocument ? `请下载${documentKind(file.name) ? '这份' + documentKind(file.name) + '文件' : '原件'}后打开。` : '文件较大，请下载后查看。'}</p>
+      : showDocument ? <div className="document-scroll"><article className="document-markdown" tabIndex={0} aria-label={`${file.name} 文件内容`}><DocumentMarkdown text={text} repoId={id} commit={file.commitSha} path={file.path} /></article></div>
+      : <pre className="light-plain-text" tabIndex={0} aria-label={`${file.name} 文件内容`}>{text}</pre>}
+  </section>;
   return <section className="file-panel" onKeyDown={event => {
     if (!preview || showDocument || !(event.ctrlKey || event.metaKey)) return;
     if (event.key.toLowerCase() === 'f') { event.preventDefault(); searchRef.current?.focus(); searchRef.current?.select(); }
     if (event.key.toLowerCase() === 'g') { event.preventDefault(); lineRef.current?.focus(); lineRef.current?.select(); }
   }}>
-    <header className="file-toolbar"><div><FileCode2 size={16} /><strong title={file.name}>{file.name}</strong><span>{sizeLabel(file.size)}</span>{preview && <span>{lines.length} 行</span>}</div><div>{markdown && preview && <div className="markdown-view-switch" role="group" aria-label="Markdown 显示方式"><button type="button" aria-pressed={showDocument} onClick={() => { setView("preview"); if (location.hash) navigate({ pathname: location.pathname, search: location.search, hash: "" }, { replace: true }); }}>预览</button><button type="button" aria-pressed={!showDocument} onClick={() => setView("source")}>源码</button></div>}{preview && <button className="icon-button" onClick={copy} aria-label="复制文件内容" title={copied ? '已复制' : '复制文件内容'}>{copied ? <Check size={16} /> : <Clipboard size={16} />}</button>}<a className="icon-button" href={file.downloadUrl} download aria-label="下载文件" title="下载文件"><ArrowDownToLine size={17} /></a></div></header>
+    <header className="file-toolbar"><div><FileCode2 size={16} /><strong title={file.name}>{file.name}</strong><span>{sizeLabel(file.size)}</span>{preview && <span>{lines.length} 行</span>}</div><div>{markdown && preview ? <div className="markdown-view-switch" role="group" aria-label="Markdown 显示方式"><button type="button" aria-pressed={showDocument} onClick={showPreview}>预览</button><button type="button" aria-pressed={!showDocument} onClick={() => setView("source")}>源码</button></div> : null}{preview && <button className="icon-button" onClick={copy} aria-label="复制文件内容" title={copied ? '已复制' : '复制文件内容'}>{copied ? <Check size={16} /> : <Clipboard size={16} />}</button>}<a className="icon-button" href={file.downloadUrl} download aria-label="下载文件" title="下载文件"><ArrowDownToLine size={17} /></a></div></header>
     {copied && <p className="reader-notice" role="status">文件内容已复制</p>}
     {copyFailed && <p className="inline-error" role="alert">浏览器不允许复制，请手动选择文本或下载文件。</p>}
     {preview && !showDocument && <div className="reader-tools">
