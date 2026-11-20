@@ -37,8 +37,11 @@ import { prReviewCommentRoutes } from './pr-review-comment-routes';
 import { advancedProtectionRoutes } from './advanced-protection-routes';
 import { issueMetadataRoutes } from './issue-metadata-routes';
 import { discussionContentRoutes } from './discussion-content-routes';
+import { independentDiscussionRoutes } from './independent-discussion-routes';
 import { issueGovernanceRoutes } from './issue-governance-routes';
 import { socialRoutes } from './social-routes';
+import { publicContributionRoutes } from './public-contributions';
+import { projectReportRoutes } from './project-reports';
 import { issueSearchRoutes } from './issue-search-routes';
 import { projectsManagementRoutes } from './projects-management-routes';
 import { projectColumnsRoutes } from './project-columns-routes';
@@ -300,7 +303,10 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   campusRoutes(app, adapter, campusStore, { env: options.env ?? process.env, mode: config.mode, requireUser: currentUser, access: securityAccess });
   await pagesRoutes(app, adapter, campusStore, { env: options.env ?? process.env, portalOrigin: config.portalOrigin, production: config.production, listen: options.pagesListen, requireUser: currentUser, access: securityAccess });
-  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); });
+  const observeContribution = publicContributionRoutes(app, adapter, { env: options.env ?? process.env, staticRoot: options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)), current: currentUser });
+  projectReportRoutes(app, adapter, { env: options.env ?? process.env, staticRoot: options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)), current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); }, observeContribution);
   workspaceRoutes(app, adapter, collaboration, { requireUser: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
@@ -338,6 +344,8 @@ export async function createApp(options: AppOptions = {}) {
   forkMergeRoutes(app, adapter, { enabled: writeCapabilities.forkMerge, current: currentUser, access: securityAccess, guard: security.guard,
     audit: (repo, actor, detail) => security.store.audit(repo, 'fork.merged', String(actor), '', null, detail) });
   issueMetadataRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  independentDiscussionRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   discussionContentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

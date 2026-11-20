@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { Member, RepoInput, RepoSettings, Repository, PullRequest } from '../shared/contracts';
+import type { Discussion, Member, RepoInput, RepoSettings, Repository, PullRequest } from '../shared/contracts';
 import { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { DemoCollaboration, GiteaCollaboration, requireSameRepoPull, type Kind, type MergeMethod, type ReviewEvent } from './collaboration';
@@ -26,7 +26,7 @@ function repoInput(value: Record<string, unknown>): RepoInput {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name.endsWith('.git') || !['private', 'campus'].includes(String(value.visibility))) throw invalid();
   return { name, description, visibility: value.visibility as RepoInput['visibility'] };
 }
-export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, mergeGuard?: (identity: Identity, repo: Repository, sha: string, branch: string) => Promise<void>, verifySession?: (request: FastifyRequest) => Promise<void>) {
+export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, mergeGuard?: (identity: Identity, repo: Repository, sha: string, branch: string) => Promise<void>, verifySession?: (request: FastifyRequest) => Promise<void>, observeContribution?: (kind: Kind, repo: Repository, identity: Identity) => Promise<((item: Discussion) => Promise<void>) | undefined>) {
   const service = adapter instanceof GiteaAdapter ? new GiteaCollaboration(adapter) : new DemoCollaboration(adapter);
   const root = '/api/portal/v1/repos', writes = { bodyLimit: 48 * 1024 };
   const params = (request: FastifyRequest) => request.params as Record<string, string>;
@@ -78,14 +78,21 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
         if (baseSha === headSha || Object.keys(query(request)).length) throw invalid();
         if (!(service instanceof GiteaCollaboration)) throw new PortalError(422, 'PINNED_PULL_UNSUPPORTED', '演示环境不创建固定版本的真实 PR。');
         const actor = { id: identity.user.id, login: identity.user.login };
-        return service.openPinnedPull(identity, repo, { title: input.title, body: input.body, base, head, baseSha, headSha }, async () => {
+        const record = await observeContribution?.(kind, repo, identity);
+        const pull = await service.openPinnedPull(identity, repo, { title: input.title, body: input.body, base, head, baseSha, headSha }, async () => {
           const latest = await access(request, 'write'), current = await requireUser(request);
           if (latest.identity !== identity || current !== identity || current.user.id !== actor.id || current.user.login !== actor.login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
           if (!latest.repo.permissions.read || latest.repo.id !== repo.id || latest.repo.ownerId !== repo.ownerId || latest.repo.owner !== repo.owner || latest.repo.name !== repo.name || latest.repo.visibility !== repo.visibility) throw missing();
           if (latest.repo.archived || latest.repo.empty || latest.repo.pullsEnabled === false) throw new PortalError(422, 'PINNED_PULL_UNSUPPORTED', '当前项目不支持创建 PR。');
         });
+        await record?.(pull);
+        return pull;
       }
-      return service.open(identity, repo, kind, input);
+      const record = await observeContribution?.(kind, repo, identity);
+      if (observeContribution) await verifySession?.(request);
+      const item = await service.open(identity, repo, kind, input);
+      await record?.(item);
+      return item;
     });
     app.get(`${path}/:number`, async request => {
       const { identity, repo } = await access(request), item = await service.detail(identity, repo, kind, number(params(request).number));

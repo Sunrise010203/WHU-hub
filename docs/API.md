@@ -73,6 +73,12 @@ Gitea 应用回调地址：开发为 `http://127.0.0.1:4180/auth/callback`；正
 | `GET /repos/{id}/file-history?commit={sha}&path={path}` | `{commitSha,path,items:Commit[]}` | Gitea，只读；完整 SHA 和相对路径，返回近期路径提交窗口，不跟踪改名。不替代仓库历史 |
 | `POST /repos/{id}/changes/reconcile` | `{branch,baseSha,files:[{operation,path,blobSha?}]}` → `{branch,baseSha,state,commitSha}` | Gitea，只读核对；需要同源 CSRF 和仓库读权限，不写原生服务。见 B1.4 契约 |
 
+本轮给 A/C 的全部接入说明、配置与验收清单统一见 [B1/B2/B3 队友交接文档](B1-B2-B3-team-handoff.md)。
+
+本轮 B2 改为针对整个项目（仓库）的举报；本人记录与平台指定受理人的私有队列见[项目举报契约](backend-project-reports.md)。独立开关默认关闭，不依赖 Discussions；项目管理员不自动获得受理权限。旧[讨论举报候选](backend-discussions-reports.md)保留关闭，不属于本轮交付入口，也不迁移旧记录。
+
+`GET /social/users/{login}/contributions` 返回按上海日期汇总的近期已确认门户公开创建量，不是账户全量历史。见[B3 接口与隐私契约](backend-public-contributions.md)，默认关闭。
+
 项目名和用户名最长 100 字符且仅接受安全字符；标题 1–200 字符，正文/评论/审核说明最多 10000 字符；协作写请求体上限 48 KiB。分支名按 Git ref 限制校验，不能注入上游路径。Diff 超过 1 MiB 或 20000 行返回 413，不静默截断；一般上游响应还受 4 MiB 流式上限约束。
 
 403 表示门户角色不足或 CSRF 校验失败；仓库无权访问仍掩蔽为 404；409 表示过期 head/Diff、状态冲突或合并保护；422 表示 Gitea 拒绝输入。上游原始错误、凭据与内部诊断不返回客户端。Merge 请求显式携带 `head_commit_id`，`force_merge:false`、`merge_when_checks_succeed:false`；新提交到达时需要重新读取与确认。
