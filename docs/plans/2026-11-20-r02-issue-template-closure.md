@@ -1,12 +1,12 @@
 # R02.1 完整模板/表单闭环实施清单
 
-当前执行：默认兼容、18 legacy原文证明/原生选择矩阵及完整规则隔离校验已各自冻结。`2a33c4e`规则16/关联128/服务3358及真实OAuth/Git/API 5组通过；门户legacy语义选择/消费和管理仍待。详见[R02唯一摘要](../evidence/2026-11-20-r02.md)，不将这些前置计为R02.1完成。
+当前执行：默认兼容、legacy原文证明/原生选择矩阵、完整规则隔离校验及原生语义投影基础均已分别冻结。`2a33c4e`规则16/关联128/服务3358及OAuth/Git/API5组通过；`c075446`/原生`bdc1f40`五Go包52顶层/142事件及原生API真实OAuth4组通过，但门户legacy统一语义catalog/selection/管理消费仍待。详见[R02唯一摘要](../evidence/2026-11-20-r02.md)及[原生实施记录](2026-11-21-r02-native-template-projection.md)，不将基础计为R02.1完成。
 
 范围沿用已批准重排计划：只做独立本地B后端/API，不push/合main/替换实例/部署/启用生产或修改A前端。R01已本地签收；R02.1不得以若干新增字段或探测计为完成。
 
 ## 核实基线与验收标准
 
-- 原生候选clean `fcef0ea`，不先改原生。25旧索引/1507制品、8 binary及692门户源指纹保存在忽略目录`.runtime/b-completion/r02-1-template-closure-20261120/baseline.json`。
+- 开工原生基线clean `fcef0ea`；后续复用原生解析器的独立0022候选为`bdc1f40`，未替换旧binary/实例。25旧索引/1507制品、8 binary及692门户源指纹保存在忽略目录`.runtime/b-completion/r02-1-template-closure-20261120/baseline.json`。
 - 以当前原生源码、真实HTTP及原F08约定共同核验，不把REST目录当完整来源。已核实web有18个legacy单文件候选，REST仅8目录；原生允许空/缺省field ID按位置生成、about/description兼容、配置缺省true/空links。门户管理尚不兼容这些合法默认值。
 - 尚须核实/补齐input is_number/regex、dropdown list、字段/选项visibility与hide_label、默认值/答案及五类型生成语义；不能仅看Go schema声明就推断服务器执行规则，也不能直接在请求线程执行不可信JS正则。
 - 完整来源须含legacy优先级/默认分支固定证明、损坏/影子源诊断、明确容量/不支持项；目录/选择/预览/提交/管理及labels/assignees/ref各消费端一致。不得静默丢字段、把请求成功冒充元数据已应用或改变旧title/body-only入口权限。
