@@ -311,3 +311,12 @@ node scripts/verify-native-review-extension.mjs
 `0021-issue-text-capabilities.patch`接在0020后，原生clean `fcef0eaf5bc6707f421cda873e148d3ec58a59dd`。认证仓库读取端点`/issue-text-capabilities`明确声明`issue-text-cas-v1`及共享文本事务/版本上界/旧客户端省略版本的请求快照限制，不能从stock同名版本字段推断支持，也不授予编辑权。0001–0021按序重放精确匹配新源码tree；独立候选不覆盖旧binary、静态资源不嵌入exe。
 
 新门户独立`WEB_NATIVE_ISSUE_TEXT_ENABLED=false`，Issue与PR的`/native-content`只接受显式版本和完整确认，不回退旧接口；真实父链/当前授权与双分支绑定、一次派发后UNKNOWN、不自动归因的只读核对见[契约](../../../docs/backend-native-issue-text-portal.md)。本批验证与失败只认[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)；旧内容接口/stock NO_GO保留，R01.6/整个R01终验不由本补丁自动签收，不新增业务计数或生产开关批准。
+
+
+## 0022 原生模板语义投影（2026-11-21）
+
+`0022-issue-template-projection.patch`接在0021后，对应本地clean原生`bdc1f40a1d09eea2b48adcbdaf1c809394083117`。两个认证Code读取的只读POST提供显式paths固定default head的原生解析投影，以及不发布的candidate parse；复用既有`template.Unmarshal`，保留plain Markdown/原生frontmatter fallback/description/自动ID语义。不改变旧REST目录、网页选择或写入权限，不添加schema/依赖。完整路径/SHA覆盖仍由后续门户source proof验证；不是完整catalog或门户管理已接入。
+
+0001–0022独立index顺序重放精确匹配tree，旧Swagger paths/已有schema不变。五相邻Go包52顶层/142通过事件、类型/门户构建、fmt/Linux lint/Swagger validate及check通过；独立新binary不覆盖旧8个。全新隔离实例4组原四scope真实OAuth直接原生API通过，含29来源/18legacy、原生fallback/dry-run无写、实际head/默认分支变化拒绝及真实撤权404。该报告明确NATIVE_API_ONLY_NOT_PORTAL_CONSUMER，不据此签收R02.1；原6项Windows旧失败所在包未重跑。
+
+错误历史、SHA索引及范围以[R02唯一摘要](../../../docs/evidence/2026-11-20-r02.md)和[接口边界](../../../docs/backend-native-template-projection.md)为准。继续门户统一语义消费/selection、legacy管理生命周期和最终原要求审计；9 VERIFIED/1 IN_PROGRESS/35 TODO、历史102/main74不变，无push/合main/部署/生产启用/A前端改动。

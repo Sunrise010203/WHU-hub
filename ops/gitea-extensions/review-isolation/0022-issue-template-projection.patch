@@ -1,0 +1,1105 @@
+diff --git a/modules/structs/issue_template_projection.go b/modules/structs/issue_template_projection.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b585439316fb40c01be10dbe1df456619295ccc
+--- /dev/null
++++ b/modules/structs/issue_template_projection.go
+@@ -0,0 +1,37 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++// IssueTemplateProjectionRequest selects finite source paths at the current default head.
++// swagger:model
++type IssueTemplateProjectionRequest struct {
++	DefaultBranch string   `json:"default_branch"`
++	CommitSHA     string   `json:"commit_sha"`
++	Paths         []string `json:"paths"`
++}
++
++// IssueTemplateParseRequest parses authored source without publishing it.
++// swagger:model
++type IssueTemplateParseRequest struct {
++	FileName string `json:"file_name"`
++	Source   string `json:"source"`
++}
++
++// IssueTemplateProjectionRow binds the native parser result to a source blob.
++// swagger:model
++type IssueTemplateProjectionRow struct {
++	FileName string         `json:"file_name"`
++	BlobSHA  string         `json:"blob_sha"`
++	Status   string         `json:"status"`
++	Template *IssueTemplate `json:"template"`
++}
++
++// IssueTemplateProjection is complete only for the explicitly requested paths.
++// swagger:model
++type IssueTemplateProjection struct {
++	Contract      string                        `json:"contract"`
++	DefaultBranch string                        `json:"default_branch"`
++	CommitSHA     string                        `json:"commit_sha"`
++	Rows          []*IssueTemplateProjectionRow `json:"rows"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index f1e4194cf2cd26f4b58f2ae49a6f509ae6f3b4ea..814fd9638f720c3f3fe801368105abdfa01b5373 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1616,6 +1616,8 @@ func Routes() *web.Router {
+ 					}, reqAdmin())
+ 				}, reqAnyRepoReader())
+ 				m.Get("/issue_templates", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetIssueTemplates)
++				m.Post("/issue_templates/projection", reqToken(), reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.ProjectIssueTemplates)
++				m.Post("/issue_templates/parse", reqToken(), reqRepoReader(unit.TypeCode), repo.ParseIssueTemplate)
+ 				m.Get("/issue_config", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetIssueConfig)
+ 				m.Get("/issue_config/validate", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.ValidateIssueConfig)
+ 				m.Get("/languages", reqRepoReader(unit.TypeCode), repo.GetLanguages)
+diff --git a/routers/api/v1/repo/issue_template_projection.go b/routers/api/v1/repo/issue_template_projection.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b1eb45f4bd8034f66b9c90558736ee10775265ea
+--- /dev/null
++++ b/routers/api/v1/repo/issue_template_projection.go
+@@ -0,0 +1,147 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"net/http"
++	"strings"
++
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	issue_service "gitea.dev/services/issue"
++)
++
++func templateProjectionDecode(ctx *context.APIContext, value any) bool {
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 512*1024))
++	if err := decoder.Decode(value); err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid template projection payload")
++		return false
++	}
++	return true
++}
++
++func templateProjectionError(ctx *context.APIContext, err error) {
++	switch {
++	case errors.Is(err, issue_service.ErrTemplateProjectionLimit):
++		ctx.APIError(http.StatusRequestEntityTooLarge, "template projection limit")
++	case errors.Is(err, issue_service.ErrTemplateProjectionUnsupported):
++		ctx.APIError(http.StatusUnprocessableEntity, "unsupported template source")
++	default:
++		ctx.APIError(http.StatusConflict, "template source unavailable or changed")
++	}
++}
++
++func ProjectIssueTemplates(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/issue_templates/projection repository repoProjectIssueTemplates
++	// ---
++	// summary: Project requested source blobs at the current default head
++	// description: Read-only native parser contract template-projection-v1. Does not publish templates or create Issues. Code read access and authentication required.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/IssueTemplateProjectionRequest"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IssueTemplateProjection"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++
++	var opts api.IssueTemplateProjectionRequest
++	if !templateProjectionDecode(ctx, &opts) {
++		return
++	}
++	if opts.DefaultBranch == "" || len(opts.CommitSHA) != 40 || strings.Trim(opts.CommitSHA, "0123456789abcdef") != "" || opts.Paths == nil {
++		ctx.APIError(http.StatusBadRequest, "invalid template projection selection")
++		return
++	}
++	if opts.DefaultBranch != ctx.Repo.Repository.DefaultBranch {
++		ctx.APIError(http.StatusConflict, "template default branch changed")
++		return
++	}
++	head, err := ctx.Repo.GitRepo.GetBranchCommit(ctx, opts.DefaultBranch)
++	if err != nil || head.ID.String() != opts.CommitSHA {
++		ctx.APIError(http.StatusConflict, "template source changed")
++		return
++	}
++	rows, err := issue_service.ProjectTemplateSources(ctx, ctx.Repo.GitRepo, head, opts.Paths)
++	if err != nil {
++		templateProjectionError(ctx, err)
++		return
++	}
++	last, err := ctx.Repo.GitRepo.GetBranchCommit(ctx, opts.DefaultBranch)
++	if err != nil || last.ID.String() != opts.CommitSHA {
++		ctx.APIError(http.StatusConflict, "template source changed")
++		return
++	}
++	ctx.JSON(http.StatusOK, api.IssueTemplateProjection{Contract: "template-projection-v1", DefaultBranch: opts.DefaultBranch, CommitSHA: opts.CommitSHA, Rows: rows})
++}
++
++func ParseIssueTemplate(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/issue_templates/parse repository repoParseIssueTemplate
++	// ---
++	// summary: Parse candidate source without publishing or rewriting bytes
++	// description: Read-only native parser contract template-projection-v1. Does not publish templates or create Issues. Code read access and authentication required.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/IssueTemplateParseRequest"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IssueTemplateProjectionRow"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++
++	var opts api.IssueTemplateParseRequest
++	if !templateProjectionDecode(ctx, &opts) {
++		return
++	}
++	row, err := issue_service.ParseTemplateProjection(opts.FileName, []byte(opts.Source))
++	if err != nil {
++		templateProjectionError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, row)
++}
+diff --git a/routers/api/v1/repo/issue_template_projection_test.go b/routers/api/v1/repo/issue_template_projection_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2943d27cacb5780efb80a5d36dbba19913d94f6c
+--- /dev/null
++++ b/routers/api/v1/repo/issue_template_projection_test.go
+@@ -0,0 +1,73 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"io"
++	"net/http"
++	"strings"
++	"testing"
++
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestParseIssueTemplateProjection(t *testing.T) {
++	for _, tc := range []struct {
++		body string
++		code int
++	}{
++		{`{"file_name":"ISSUE_TEMPLATE.md","source":"Plain markdown"}`, 200},
++		{`{"file_name":"ISSUE_TEMPLATE.md","source":"Plain","unknown":true}`, 400},
++		{`{"file_name":"ISSUE_TEMPLATE.md","file_name":"README.md","source":"Plain"}`, 400},
++		{`{"file_name":"ISSUE_TEMPLATE.md","source":"Plain"} {}`, 400},
++		{`null`, 422},
++		{`{"file_name":"../ISSUE_TEMPLATE.md","source":"Plain"}`, 422},
++		{`{"file_name":"ISSUE_TEMPLATE.yml","source":"broken: ["}`, 200},
++		{`{"file_name":"ISSUE_TEMPLATE.md","source":"` + strings.Repeat("x", 32769) + `"}`, 413},
++		{`{"file_name":"ISSUE_TEMPLATE.md","source":"` + strings.Repeat("x", 512*1024) + `"}`, 400},
++	} {
++		t.Run(tc.body[:min(60, len(tc.body))], func(t *testing.T) {
++			ctx, response := contexttest.MockAPIContext(t, "POST /user/repo/issue_templates/parse")
++			ctx.Req.Body = io.NopCloser(strings.NewReader(tc.body))
++			ParseIssueTemplate(ctx)
++			require.Equal(t, tc.code, response.Code, response.Body.String())
++			if tc.code == http.StatusOK {
++				var row api.IssueTemplateProjectionRow
++				require.NoError(t, json.Unmarshal(response.Body.Bytes(), &row))
++				assert.Empty(t, row.BlobSHA)
++				if strings.Contains(tc.body, "broken") {
++					assert.Equal(t, "invalid", row.Status)
++					assert.Nil(t, row.Template)
++				} else {
++					assert.Equal(t, "valid", row.Status)
++					assert.Equal(t, "Plain markdown", row.Template.Content)
++				}
++			}
++		})
++	}
++}
++
++func TestProjectIssueTemplatesSelection(t *testing.T) {
++	for _, tc := range []struct {
++		body string
++		code int
++	}{
++		{`{}`, 400},
++		{`{"default_branch":"main","commit_sha":"short","paths":[]}`, 400},
++		{`{"default_branch":"main","commit_sha":"` + strings.Repeat("a", 40) + `","paths":null}`, 400},
++		{`{"default_branch":"other","commit_sha":"` + strings.Repeat("a", 40) + `","paths":[]}`, 409},
++	} {
++		ctx, response := contexttest.MockAPIContext(t, "POST /user/repo/issue_templates/projection")
++		ctx.Repo.Repository = &repo_model.Repository{DefaultBranch: "main"}
++		ctx.Req.Body = io.NopCloser(strings.NewReader(tc.body))
++		ProjectIssueTemplates(ctx)
++		assert.Equal(t, tc.code, response.Code, response.Body.String())
++	}
++}
+diff --git a/routers/api/v1/swagger/issue.go b/routers/api/v1/swagger/issue.go
+index ca2abbed230eddf1fce56859667d5d23db6c3688..618e295c1b54a72b5ace2d01354757e2de661efa 100644
+--- a/routers/api/v1/swagger/issue.go
++++ b/routers/api/v1/swagger/issue.go
+@@ -118,3 +118,15 @@ type swaggerReactionList struct {
+ 	// in:body
+ 	Body []api.Reaction `json:"body"`
+ }
++
++// swagger:response IssueTemplateProjection
++type swaggerIssueTemplateProjection struct {
++	// in:body
++	Body api.IssueTemplateProjection `json:"body"`
++}
++
++// swagger:response IssueTemplateProjectionRow
++type swaggerIssueTemplateProjectionRow struct {
++	// in:body
++	Body api.IssueTemplateProjectionRow `json:"body"`
++}
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index 4ecff73b65d3047aec5e0c80e71378d6cdc83dab..369a4d3af3e08abacf976674c4278dd540d38a90 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -15,6 +15,11 @@ import (
+ 
+ // swagger:parameters parameterBodies
+ type swaggerParameterBodies struct {
++	// in:body
++	IssueTemplateProjectionRequest api.IssueTemplateProjectionRequest
++	// in:body
++	IssueTemplateParseRequest api.IssueTemplateParseRequest
++
+ 	// in:body
+ 	AddCollaboratorOption api.AddCollaboratorOption
+ 
+diff --git a/services/issue/template_projection.go b/services/issue/template_projection.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6d08e739938ae5ec1e71e372d8552eaadd84b7a
+--- /dev/null
++++ b/services/issue/template_projection.go
+@@ -0,0 +1,154 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"context"
++	"errors"
++	"path"
++	"strings"
++	"unicode/utf8"
++
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/issue/template"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++)
++
++var (
++	ErrTemplateProjectionLimit       = errors.New("template projection limit")
++	ErrTemplateProjectionUnsupported = errors.New("unsupported template projection source")
++)
++
++func templateProjectionPath(name string) bool {
++	if name == "" || len(name) > 1024 || !utf8.ValidString(name) || strings.ContainsAny(name, "\\\x00\r\n") || path.Clean(name) != name || strings.HasPrefix(name, "/") {
++		return false
++	}
++	for _, ch := range name {
++		if ch < 32 || ch >= 127 && ch <= 159 {
++			return false
++		}
++	}
++	for part := range strings.SplitSeq(name, "/") {
++		if part == "." || part == ".." {
++			return false
++		}
++	}
++	for _, prefix := range []string{"", ".gitea/", ".github/"} {
++		for _, base := range []string{"ISSUE_TEMPLATE", "issue_template"} {
++			for _, ext := range []string{".md", ".yaml", ".yml"} {
++				if name == prefix+base+ext {
++					return true
++				}
++			}
++		}
++	}
++	for _, dir := range templateDirCandidates {
++		if strings.HasPrefix(name, dir+"/") {
++			return true
++		}
++	}
++	return false
++}
++
++// ParseTemplateProjection uses the same parser as native web template selection.
++// Invalid templates are diagnostics, not transport failures. Ref normalization
++// matches the existing native REST catalog; authored source is never rewritten.
++func ParseTemplateProjection(name string, source []byte) (*api.IssueTemplateProjectionRow, error) {
++	if !templateProjectionPath(name) {
++		return nil, ErrTemplateProjectionUnsupported
++	}
++	if len(source) > 32768 {
++		return nil, ErrTemplateProjectionLimit
++	}
++	if !utf8.Valid(source) {
++		return nil, ErrTemplateProjectionUnsupported
++	}
++	for _, ch := range string(source) {
++		if ch < 32 && ch != '\t' && ch != '\r' && ch != '\n' || ch >= 127 && ch <= 159 {
++			return nil, ErrTemplateProjectionUnsupported
++		}
++	}
++	row := &api.IssueTemplateProjectionRow{FileName: name, Status: "ignored"}
++	// Nested files belong to the raw proof but not the native directory catalog.
++	if !template.CouldBe(name) {
++		return row, nil
++	}
++	for _, dir := range templateDirCandidates {
++		if strings.HasPrefix(name, dir+"/") && path.Dir(name) != dir {
++			return row, nil
++		}
++	}
++	it, err := template.Unmarshal(name, source)
++	if err != nil {
++		row.Status = "invalid"
++		return row, nil
++	}
++	if !strings.HasPrefix(it.Ref, "refs/") {
++		it.Ref = git.BranchPrefix + it.Ref
++	}
++	row.Status, row.Template = "valid", it
++	if err := boundTemplateProjection(row); err != nil {
++		return nil, err
++	}
++	return row, nil
++}
++
++// ProjectTemplateSources only reads regular blobs from the caller's pinned
++// commit. The portal separately proves that the requested file list is complete.
++func ProjectTemplateSources(ctx context.Context, repo *git.Repository, commit *git.Commit, paths []string) ([]*api.IssueTemplateProjectionRow, error) {
++	if len(paths) > 50 {
++		return nil, ErrTemplateProjectionLimit
++	}
++	rows := make([]*api.IssueTemplateProjectionRow, 0, len(paths))
++	seen := make(map[string]bool, len(paths))
++	total := 0
++	for _, name := range paths {
++		if !templateProjectionPath(name) || seen[name] {
++			return nil, ErrTemplateProjectionUnsupported
++		}
++		seen[name] = true
++		entry, err := commit.GetTreeEntryByPath(ctx, repo, name)
++		if err != nil {
++			return nil, err
++		}
++		if !entry.IsRegular() && !entry.IsExecutable() {
++			return nil, ErrTemplateProjectionUnsupported
++		}
++		blob := entry.Blob(repo)
++		size := blob.Size(ctx)
++		if size < 0 || size > 32768 || int64(total)+size > 262144 {
++			return nil, ErrTemplateProjectionLimit
++		}
++		content, err := blob.GetBlobContent(ctx, 32769)
++		if err != nil {
++			return nil, err
++		}
++		if int64(len(content)) != size {
++			return nil, ErrTemplateProjectionUnsupported
++		}
++		total += len(content)
++		row, err := ParseTemplateProjection(name, []byte(content))
++		if err != nil {
++			return nil, err
++		}
++		row.BlobSHA = entry.ID.String()
++		rows = append(rows, row)
++	}
++	if err := boundTemplateProjection(rows); err != nil {
++		return nil, err
++	}
++	return rows, nil
++}
++
++func boundTemplateProjection(value any) error {
++	b, err := json.Marshal(value)
++	if err != nil {
++		return ErrTemplateProjectionUnsupported
++	}
++	if len(b) > 262144 {
++		return ErrTemplateProjectionLimit
++	}
++	return nil
++}
+diff --git a/services/issue/template_projection_test.go b/services/issue/template_projection_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..42031bfecc5f55f87cac108aeb9b841da59f6862
+--- /dev/null
++++ b/services/issue/template_projection_test.go
+@@ -0,0 +1,141 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"fmt"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/git/gitcmd"
++	api "gitea.dev/modules/structs"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestTemplateProjectionPaths(t *testing.T) {
++	for _, prefix := range []string{"", ".gitea/", ".github/"} {
++		for _, name := range []string{"ISSUE_TEMPLATE", "issue_template"} {
++			for _, ext := range []string{"md", "yaml", "yml"} {
++				assert.True(t, templateProjectionPath(prefix+name+"."+ext))
++			}
++		}
++	}
++	for _, dir := range templateDirCandidates {
++		assert.True(t, templateProjectionPath(dir+"/bug.yaml"))
++		assert.True(t, templateProjectionPath(dir+"/nested/source.txt")) // raw proof includes non-templates
++	}
++	for _, name := range []string{"README.md", ".gitlab/ISSUE_TEMPLATE.md", "../ISSUE_TEMPLATE.md", "ISSUE_TEMPLATE/../README.md", "/ISSUE_TEMPLATE.md", "ISSUE_TEMPLATE\\bug.md", "ISSUE_TEMPLATE/", "ISSUE_TEMPLATE//x.md", "ISSUE_TEMPLATE/./x.md", "ISSUE_TEMPLATE/x\x00.md"} {
++		assert.False(t, templateProjectionPath(name), name)
++	}
++}
++
++func TestParseTemplateProjectionNativeSemantics(t *testing.T) {
++	for _, tc := range []struct {
++		name, source, wantName, wantContent string
++		valid                               bool
++	}{
++		{"ISSUE_TEMPLATE.md", "Plain markdown", "ISSUE_TEMPLATE.md", "Plain markdown", true},
++		{"ISSUE_TEMPLATE.md", "---\nname: Bug\ndescription: Description\n---\nBody", "Bug", "Body", true},
++		{"ISSUE_TEMPLATE.md", "---\n[broken YAML\n---\nBody", "ISSUE_TEMPLATE.md", "---\n[broken YAML\n---\nBody", true},
++		{"ISSUE_TEMPLATE.md", "---\nname: Bug\n---\nBody", "", "", false},
++		{"ISSUE_TEMPLATE.yml", "name: Bug\ndescription: Description\nbody:\n  - type: input\n    attributes: {label: Details}\n", "Bug", "", true},
++		{"ISSUE_TEMPLATE.yml", "name: Bug\nbody: [", "", "", false},
++	} {
++		t.Run(tc.source, func(t *testing.T) {
++			r, err := ParseTemplateProjection(tc.name, []byte(tc.source))
++			require.NoError(t, err)
++			if !tc.valid {
++				assert.Equal(t, "invalid", r.Status)
++				assert.Nil(t, r.Template)
++				return
++			}
++			require.Equal(t, "valid", r.Status)
++			require.NotNil(t, r.Template)
++			assert.Equal(t, tc.wantName, r.Template.Name)
++			assert.Equal(t, tc.wantContent, r.Template.Content)
++			assert.Equal(t, tc.name, r.Template.FileName)
++			assert.Equal(t, "refs/heads/", r.Template.Ref)
++			if strings.HasSuffix(tc.name, ".yml") {
++				assert.Equal(t, "0", r.Template.Fields[0].ID)
++			}
++		})
++	}
++	r, err := ParseTemplateProjection(".gitea/ISSUE_TEMPLATE/config.yaml", []byte("blank_issues_enabled: false"))
++	require.NoError(t, err)
++	assert.Equal(t, "ignored", r.Status)
++	assert.Nil(t, r.Template)
++	r, err = ParseTemplateProjection("ISSUE_TEMPLATE/nested/bug.md", []byte("Plain"))
++	require.NoError(t, err)
++	assert.Equal(t, "ignored", r.Status)
++}
++
++func TestTemplateProjectionInputBounds(t *testing.T) {
++	_, err := ParseTemplateProjection("README.md", []byte("Plain"))
++	require.Error(t, err)
++	_, err = ParseTemplateProjection("ISSUE_TEMPLATE.md", []byte(strings.Repeat("x", 32769)))
++	require.ErrorIs(t, err, ErrTemplateProjectionLimit)
++	for _, source := range []string{"\x00", string([]byte{0xff}), "a\x1bb"} {
++		_, err = ParseTemplateProjection("ISSUE_TEMPLATE.md", []byte(source))
++		require.ErrorIs(t, err, ErrTemplateProjectionUnsupported)
++	}
++	_, err = ParseTemplateProjection("ISSUE_TEMPLATE.md", []byte(strings.Repeat("x", 32768)))
++	require.NoError(t, err)
++}
++
++func TestProjectTemplateSourcesRealGit(t *testing.T) {
++	dir := t.TempDir()
++	require.NoError(t, git.InitRepositoryLocal(t.Context(), dir, false, "sha1"))
++	for i := range 9 {
++		name := fmt.Sprintf("ISSUE_TEMPLATE/%d.md", i)
++		require.NoError(t, os.MkdirAll(filepath.Join(dir, "ISSUE_TEMPLATE"), 0o755))
++		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(strings.Repeat("x", 32768)), 0o644))
++	}
++	require.NoError(t, os.WriteFile(filepath.Join(dir, "ISSUE_TEMPLATE.md"), []byte("Plain markdown"), 0o644))
++	require.NoError(t, os.WriteFile(filepath.Join(dir, "ISSUE_TEMPLATE.yml"), []byte("broken: ["), 0o644))
++	var err error
++	_, _, err = gitcmd.NewCommand("add", "--all").WithDir(dir).RunStdString(t.Context())
++	require.NoError(t, err)
++	// Insert a symlink-mode blob without relying on Windows symlink privileges.
++	hash, _, err := gitcmd.NewCommand("hash-object", "-w", "--stdin").WithDir(dir).WithStdinBytes([]byte("ISSUE_TEMPLATE.md")).RunStdString(t.Context())
++	require.NoError(t, err)
++	_, _, err = gitcmd.NewCommand("update-index", "--add", "--cacheinfo", "120000").AddDynamicArguments(strings.TrimSpace(hash), "ISSUE_TEMPLATE/link.md").WithDir(dir).RunStdString(t.Context())
++	require.NoError(t, err)
++	_, _, err = gitcmd.NewCommand("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid", "commit", "-m", "Synthetic projection fixture").WithDir(dir).RunStdString(t.Context())
++	require.NoError(t, err)
++	repo, err := git.OpenRepositoryLocal(t.Context(), dir)
++	require.NoError(t, err)
++	defer repo.Close()
++	commit, err := repo.GetCommit(t.Context(), "HEAD")
++	require.NoError(t, err)
++	rows, err := ProjectTemplateSources(t.Context(), repo, commit, []string{"ISSUE_TEMPLATE.md", "ISSUE_TEMPLATE.yml"})
++	require.NoError(t, err)
++	require.Len(t, rows, 2)
++	assert.Equal(t, "valid", rows[0].Status)
++	assert.Equal(t, "invalid", rows[1].Status)
++	entry, err := commit.GetTreeEntryByPath(t.Context(), repo, "ISSUE_TEMPLATE.md")
++	require.NoError(t, err)
++	assert.Equal(t, entry.ID.String(), rows[0].BlobSHA)
++	for _, paths := range [][]string{{"ISSUE_TEMPLATE.md", "ISSUE_TEMPLATE.md"}, {"README.md"}, {"ISSUE_TEMPLATE/link.md"}, {"ISSUE_TEMPLATE"}} {
++		_, err = ProjectTemplateSources(t.Context(), repo, commit, paths)
++		require.ErrorIs(t, err, ErrTemplateProjectionUnsupported)
++	}
++	_, err = ProjectTemplateSources(t.Context(), repo, commit, []string{"ISSUE_TEMPLATE/missing.md"})
++	require.Error(t, err)
++	_, err = ProjectTemplateSources(t.Context(), repo, commit, make([]string, 51))
++	require.ErrorIs(t, err, ErrTemplateProjectionLimit)
++	paths := make([]string, 9)
++	for i := range paths {
++		paths[i] = fmt.Sprintf("ISSUE_TEMPLATE/%d.md", i)
++	}
++	_, err = ProjectTemplateSources(t.Context(), repo, commit, paths)
++	require.ErrorIs(t, err, ErrTemplateProjectionLimit)
++	// Escaping expansion is independently bounded, even below the raw-source budget.
++	row := &api.IssueTemplateProjectionRow{Template: &api.IssueTemplate{Content: strings.Repeat("\x01", 50000)}}
++	require.ErrorIs(t, boundTemplateProjection(row), ErrTemplateProjectionLimit)
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index eedd708e90dc22ef55173c47de5f32e0ae676825..63aaaac9c013841989093c8b47b47d741cd8356f 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -680,6 +680,26 @@
+         },
+         "description": "IssueList"
+       },
++      "IssueTemplateProjection": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/IssueTemplateProjection"
++            }
++          }
++        },
++        "description": ""
++      },
++      "IssueTemplateProjectionRow": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/IssueTemplateProjectionRow"
++            }
++          }
++        },
++        "description": ""
++      },
+       "IssueTemplates": {
+         "content": {
+           "application/json": {
+@@ -7766,6 +7786,91 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "IssueTemplateParseRequest": {
++        "properties": {
++          "file_name": {
++            "type": "string",
++            "x-go-name": "FileName"
++          },
++          "source": {
++            "type": "string",
++            "x-go-name": "Source"
++          }
++        },
++        "title": "IssueTemplateParseRequest parses authored source without publishing it.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueTemplateProjection": {
++        "properties": {
++          "commit_sha": {
++            "type": "string",
++            "x-go-name": "CommitSHA"
++          },
++          "contract": {
++            "type": "string",
++            "x-go-name": "Contract"
++          },
++          "default_branch": {
++            "type": "string",
++            "x-go-name": "DefaultBranch"
++          },
++          "rows": {
++            "items": {
++              "$ref": "#/components/schemas/IssueTemplateProjectionRow"
++            },
++            "type": "array",
++            "x-go-name": "Rows"
++          }
++        },
++        "title": "IssueTemplateProjection is complete only for the explicitly requested paths.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueTemplateProjectionRequest": {
++        "properties": {
++          "commit_sha": {
++            "type": "string",
++            "x-go-name": "CommitSHA"
++          },
++          "default_branch": {
++            "type": "string",
++            "x-go-name": "DefaultBranch"
++          },
++          "paths": {
++            "items": {
++              "type": "string"
++            },
++            "type": "array",
++            "x-go-name": "Paths"
++          }
++        },
++        "title": "IssueTemplateProjectionRequest selects finite source paths at the current default head.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueTemplateProjectionRow": {
++        "properties": {
++          "blob_sha": {
++            "type": "string",
++            "x-go-name": "BlobSHA"
++          },
++          "file_name": {
++            "type": "string",
++            "x-go-name": "FileName"
++          },
++          "status": {
++            "type": "string",
++            "x-go-name": "Status"
++          },
++          "template": {
++            "$ref": "#/components/schemas/IssueTemplate"
++          }
++        },
++        "title": "IssueTemplateProjectionRow binds the native parser result to a source blob.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "IssueTemplateStringSlice": {
+         "items": {
+           "type": "string"
+@@ -23795,6 +23900,118 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/issue_templates/parse": {
++      "post": {
++        "description": "Read-only native parser contract template-projection-v1. Does not publish templates or create Issues. Code read access and authentication required.",
++        "operationId": "repoParseIssueTemplate",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/IssueTemplateParseRequest"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IssueTemplateProjectionRow"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Parse candidate source without publishing or rewriting bytes",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/issue_templates/projection": {
++      "post": {
++        "description": "Read-only native parser contract template-projection-v1. Does not publish templates or create Issues. Code read access and authentication required.",
++        "operationId": "repoProjectIssueTemplates",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/IssueTemplateProjectionRequest"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IssueTemplateProjection"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Project requested source blobs at the current default head",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/issues": {
+       "get": {
+         "operationId": "issueListIssues",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 738232cc8b8418b53be560d96ae2c7c7cb8f0088..a3ed5775a49bdb2f374af13345d067c739f1c237 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -10948,6 +10948,116 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/issue_templates/parse": {
++      "post": {
++        "description": "Read-only native parser contract template-projection-v1. Does not publish templates or create Issues. Code read access and authentication required.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Parse candidate source without publishing or rewriting bytes",
++        "operationId": "repoParseIssueTemplate",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/IssueTemplateParseRequest"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IssueTemplateProjectionRow"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/issue_templates/projection": {
++      "post": {
++        "description": "Read-only native parser contract template-projection-v1. Does not publish templates or create Issues. Code read access and authentication required.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Project requested source blobs at the current default head",
++        "operationId": "repoProjectIssueTemplates",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/IssueTemplateProjectionRequest"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IssueTemplateProjection"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/issues": {
+       "get": {
+         "produces": [
+@@ -31929,6 +32039,91 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "IssueTemplateParseRequest": {
++      "type": "object",
++      "title": "IssueTemplateParseRequest parses authored source without publishing it.",
++      "properties": {
++        "file_name": {
++          "type": "string",
++          "x-go-name": "FileName"
++        },
++        "source": {
++          "type": "string",
++          "x-go-name": "Source"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueTemplateProjection": {
++      "type": "object",
++      "title": "IssueTemplateProjection is complete only for the explicitly requested paths.",
++      "properties": {
++        "commit_sha": {
++          "type": "string",
++          "x-go-name": "CommitSHA"
++        },
++        "contract": {
++          "type": "string",
++          "x-go-name": "Contract"
++        },
++        "default_branch": {
++          "type": "string",
++          "x-go-name": "DefaultBranch"
++        },
++        "rows": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/IssueTemplateProjectionRow"
++          },
++          "x-go-name": "Rows"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueTemplateProjectionRequest": {
++      "type": "object",
++      "title": "IssueTemplateProjectionRequest selects finite source paths at the current default head.",
++      "properties": {
++        "commit_sha": {
++          "type": "string",
++          "x-go-name": "CommitSHA"
++        },
++        "default_branch": {
++          "type": "string",
++          "x-go-name": "DefaultBranch"
++        },
++        "paths": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          },
++          "x-go-name": "Paths"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueTemplateProjectionRow": {
++      "type": "object",
++      "title": "IssueTemplateProjectionRow binds the native parser result to a source blob.",
++      "properties": {
++        "blob_sha": {
++          "type": "string",
++          "x-go-name": "BlobSHA"
++        },
++        "file_name": {
++          "type": "string",
++          "x-go-name": "FileName"
++        },
++        "status": {
++          "type": "string",
++          "x-go-name": "Status"
++        },
++        "template": {
++          "$ref": "#/definitions/IssueTemplate"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "IssueTemplateStringSlice": {
+       "type": "array",
+       "items": {
+@@ -36617,6 +36812,18 @@
+         }
+       }
+     },
++    "IssueTemplateProjection": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/IssueTemplateProjection"
++      }
++    },
++    "IssueTemplateProjectionRow": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/IssueTemplateProjectionRow"
++      }
++    },
+     "IssueTemplates": {
+       "description": "IssueTemplates",
+       "schema": {
