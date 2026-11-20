@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-20当前：R01.6原生title/body共同CAS基础已本地验证并冻结106制品（源码`24aabef`、原生`534c1f1`/0020），并非R01.6全项签收。原生26组/130通过事件、25轮模型与10轮HTTP争抢、4项Chromium助手及真正前端重建通过；20包关联回归512顶层/1245通过事件，仍有同6项Windows旧失败。旧API省略版本仅请求快照CAS，不保护客户端此前读写间隔。明确能力发现、默认关闭的严格门户/完整Fork父链、真实OAuth跨通道及整个R01联验继续；旧门户/stock NO_GO不变。45目标仍**8 VERIFIED/1 IN_PROGRESS/36 TODO**、历史限定101/main74，不为基础层加业务数。只认[R01唯一摘要](evidence/2026-11-17-r01.md)及[CAS契约](backend-native-issue-content.md)。无push/合main/实例替换/部署/生产启用或A前端改动；下方保留历史时点。
+
 > 2026-11-19当前：R01.4可信PR草稿/正式转换已按原要求本地VERIFIED / NOT_DEPLOYED：原生`6eaf510`及门户`0e50bf8`，独立默认关闭。21新增/193相关/3318服务、真实四scope OAuth12+相邻44、最终完整贡献30与12条要求审计通过；132新制品冻结。45目标**8 VERIFIED/1 IN_PROGRESS/36 TODO**，历史限定100→101、main仍74；仅新增一个原目标。接续R01.6所有原生编辑通道的可靠title/body CAS及整个R01联验，不缩减其它B范围。细节只认[R01唯一摘要](evidence/2026-11-17-r01.md)和[草稿契约](backend-native-pr-drafts.md)。无push、合main、现有实例替换、部署、生产启用或A前端改动；下方保留历史时点。
 
 > 2026-11-19最新：R01.2门户初始化集成已修复复验；R01.3原生线程/结构化建议按原要求本地B后端/API签收，VERIFIED / NOT_DEPLOYED。681源绑定、35定向/3297服务及类型/构建、最终真实OAuth 7+4+44和当前候选完整贡献30组通过；三轮独立线程完整HTTP竞争、实际native200丢响应及重启恢复均验。45目标现7 VERIFIED/1 IN_PROGRESS/37 TODO、历史限定100/main74；R01.4可信PR draft、R01.6可靠内容CAS/完整R01联验及其余原B范围保留。无push/合main/部署/生产启用或A/C代签。最终110制品冻结与限制只认[R01唯一摘要](evidence/2026-11-17-r01.md)与[当前执行细化](plans/2026-11-19-native-review-portal.md)；下方旧计数保留历史。

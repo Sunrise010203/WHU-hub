@@ -1,5 +1,7 @@
 # B 任务完成台账
 
+> 2026-11-20当前：R01.6原生title/body共同CAS基础已本地验证并冻结106制品（源码`24aabef`、原生`534c1f1`/0020），并非R01.6全项签收。原生26组/130通过事件、25轮模型与10轮HTTP争抢、4项Chromium助手及真正前端重建通过；20包关联回归512顶层/1245通过事件，仍有同6项Windows旧失败。旧API省略版本仅请求快照CAS，不保护客户端此前读写间隔。明确能力发现、默认关闭的严格门户/完整Fork父链、真实OAuth跨通道及整个R01联验继续；旧门户/stock NO_GO不变。45目标仍**8 VERIFIED/1 IN_PROGRESS/36 TODO**、历史限定101/main74，不为基础层加业务数。只认[R01唯一摘要](evidence/2026-11-17-r01.md)及[CAS契约](backend-native-issue-content.md)。无push/合main/实例替换/部署/生产启用或A前端改动；下方保留历史时点。
+
 > 2026-11-19当前：R01.4可信PR草稿/正式转换已按原要求本地VERIFIED / NOT_DEPLOYED，源码`0e50bf8`，独立默认关闭；21新增/193相关/3318服务、真实四scope OAuth12+相邻44、最终完整贡献30及逐项审计通过。45目标**8 VERIFIED/1 IN_PROGRESS/36 TODO**，历史限定100→101、main仍74，只新增一个原目标，不按接口/测试拆计。接续R01.6可靠title/body CAS及整个R01联验。细节只认[R01唯一摘要](evidence/2026-11-17-r01.md)和[草稿契约](backend-native-pr-drafts.md)。仅本地提交，无push/合main/部署/生产启用或A前端改动；下方保留历史时点。
 
 > 2026-11-18：R01.2隔离审核v2已本地VERIFIED / NOT_DEPLOYED，默认关闭，旧集合仍NO_GO。45目标现为6 VERIFIED/2 IN_PROGRESS/37 TODO；历史限定子项98→99、main仍74，只新增一个集成能力。唯一验收/失败/118制品索引见[R01摘要](evidence/2026-11-17-r01.md)，[接口契约](backend-isolated-pull-review.md)。下一项R01.3，R01.4/.6保留；无远端push、合main、实例替换、部署或生产启用。下方旧计数保留历史时点。
