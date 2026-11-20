@@ -63,7 +63,15 @@ export async function verifySecurity(page: Page, portal: string, repo: Repositor
   await status(pr.headSha, 'failure'); await assert.rejects(service.merge(owner, repo, pr.number, 'merge', pr.headSha));
   await status(pr.headSha, 'pending'); await assert.rejects(service.merge(owner, repo, pr.number, 'merge', pr.headSha));
   await status(pr.headSha, 'success');
-  gate = await read(`/security/gate?commit=${pr.headSha}&branch=main`); assert.equal(gate.blocked, false);
+  gate = await read(`/security/gate?commit=${pr.headSha}&branch=main`);
+  // Refused merge attempts can enqueue a new signed-webhook scan of this same
+  // head. Its pending statuses must really finish; never override the gate.
+  for (let i = 0; gate.blocked && i < 120; i++) {
+    assert.equal(gate.commitSha, pr.headSha);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    gate = await read(`/security/gate?commit=${pr.headSha}&branch=main`);
+  }
+  assert.equal(gate.commitSha, pr.headSha); assert.equal(gate.blocked, false);
   for (let i = 0; i < 30; i++) { pr = await service.detail(owner, repo, 'pulls', pr.number) as PullRequest; if (pr.mergeable) break; await new Promise(resolve => setTimeout(resolve, 300)); }
   merged = await write(`/pulls/${pr.number}/merge`, { method: 'merge', head: pr.headSha }); assert.equal(merged.status(), 200, await merged.text());
   assert.equal((await service.detail(owner, repo, 'pulls', pr.number) as PullRequest).merged, true);
