@@ -21,10 +21,35 @@ test('native markdown form fields default to form-only visibility rather than Is
 test('malformed unknown duplicate anchored aliased tagged multi-document and unsupported form constructs reject before writing', () => {
   for (const text of ['name: [\n', 'name: A\nname: B\ndescription: x\nbody: []', form + 'unknown: silently ignored\n', form.replace('label: Summary', 'label: &label Summary'), form + 'other: *unknown\n', form.replace('name: Form', 'name: !!str Form'), form + '---\nname: Second\n', form.replace('type: input', 'type: upload'), form.replace('id: summary', 'id: constructor'), form.replace('required: true', 'required: "true"'), form.replace('label: Summary', 'label: 42')]) assert.throws(() => parseTemplateCandidate('ISSUE_TEMPLATE/form.yaml', text), (e: any) => e.status === 422);
 });
-test('config requires complete explicit known fields and safe authored URLs with native-required descriptions', () => {
+test('config requires known fields and safe authored URLs with native-required descriptions', () => {
   const valid = JSON.stringify({ blank_issues_enabled: false, contact_links: [{ name: 'Help', about: 'Contact support', url: 'https://example.invalid/help' }] });
   const v = parseTemplateCandidate('.gitea/ISSUE_TEMPLATE/config.yaml', valid); assert.equal(v.kind, 'config');
-  for (const text of ['{}', '{"blank_issues_enabled":"false","contact_links":[]}', '{"blank_issues_enabled":true,"contact_links":[],"extra":1}', valid.replace('https://example.invalid/help', 'javascript:alert(1)'), valid.replace('Contact support', '')]) assert.throws(() => parseTemplateCandidate('.gitea/ISSUE_TEMPLATE/config.yaml', text), (e: any) => e.status === 422);
+  for (const text of ['{"blank_issues_enabled":"false","contact_links":[]}', '{"blank_issues_enabled":true,"contact_links":[],"extra":1}', valid.replace('https://example.invalid/help', 'javascript:alert(1)'), valid.replace('Contact support', '')]) assert.throws(() => parseTemplateCandidate('.gitea/ISSUE_TEMPLATE/config.yaml', text), (e: any) => e.status === 422);
+});
+
+test('native about metadata takes precedence with description fallback in both template formats', () => {
+  for (const format of ['markdown', 'form']) for (const metadata of [{ about: 'Primary', description: 'Fallback' }, { description: 'Fallback' }, { about: '', description: 'Fallback' }]) {
+    const raw = { name: 'Native metadata', ...metadata, ...(format === 'form' ? { body: [{ type: 'input', id: 'summary', attributes: { label: 'Summary' } }] } : {}) };
+    const source = format === 'form' ? JSON.stringify(raw) : `---\n${JSON.stringify(raw)}\n---\nBody\n`;
+    const v = parseTemplateCandidate('ISSUE_TEMPLATE/aliases.' + (format === 'form' ? 'yaml' : 'md'), source);
+    assert.equal(v.kind, 'template'); if (v.kind !== 'template') throw Error('Wrong kind'); assert.equal(v.template.about, metadata.about || 'Fallback');
+  }
+  assert.throws(() => parseTemplateCandidate('ISSUE_TEMPLATE/aliases.md', '---\nname: Name\nabout: " "\ndescription: Not a whitespace fallback\n---\nBody'), (e: any) => e.status === 422);
+});
+
+test('native missing or empty form IDs use their actual field position without rewriting source', () => {
+  const source = JSON.stringify({ name: 'Defaults', description: 'Native IDs', body: [{ type: 'markdown', attributes: { value: 'Intro' } }, { type: 'input', attributes: { label: 'Summary' } }, { type: 'input', id: '', attributes: { label: 'Details' } }] });
+  const v = parseTemplateCandidate('ISSUE_TEMPLATE/defaults.yaml', source); assert.equal(v.kind, 'template'); if (v.kind !== 'template') throw Error('Wrong kind');
+  assert.deepEqual(v.template.fields!.map(f => f.id), ['0', '1', '2']); assert.equal(v.template.fields![0].includeInBody, false); assert.equal(v.template.fields![1].includeInBody, true);
+  const collision = JSON.stringify({ name: 'Collision', description: 'Duplicate effective IDs', body: [{ type: 'input', id: '1', attributes: { label: 'A' } }, { type: 'input', attributes: { label: 'B' } }] });
+  assert.throws(() => parseTemplateCandidate('ISSUE_TEMPLATE/collision.yaml', collision), (e: any) => e.status === 422);
+});
+
+test('native omitted config keys retain true blank issue and empty contact defaults', () => {
+  for (const [source, blankIssuesEnabled] of [['{}', true], ['blank_issues_enabled: false\n', false], ['contact_links: []\n', true]] as const) {
+    const v = parseTemplateCandidate('.gitea/ISSUE_TEMPLATE/config.yaml', source); assert.deepEqual(v, { kind: 'config', config: { blankIssuesEnabled, contactLinks: [] } });
+  }
+  for (const source of ['null', 'blank_issues_enabled: null', 'contact_links: null', 'unknown: true']) assert.throws(() => parseTemplateCandidate('.gitea/ISSUE_TEMPLATE/config.yaml', source), (e: any) => e.status === 422);
 });
 test('control bytes source budget header and explicit required metadata fail closed', () => {
   for (const text of ['plain body', md.replace('about: Report a bug\n', ''), md + '\0', '\ufeff' + md]) assert.throws(() => parseTemplateCandidate('ISSUE_TEMPLATE/bug.md', text), (e: any) => e.status === 422);

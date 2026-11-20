@@ -64,6 +64,22 @@ export async function verifyIssueTemplateManagementPortal(adapter: GiteaAdapter,
       const shadowed = await apply(w, { operation: 'update', path: configB, source: config(false, 'edited-fallback') }); assert.equal(shadowed.p.result.editedSourceSelected, false); assert.equal((await get(w, '/issue-template-config')).blankIssuesEnabled, true);
       await apply(w, { operation: 'update', path: configA, source: config(false, 'edited-first') }); const fallback = await apply(w, { operation: 'delete', path: configA }); assert.equal(fallback.p.result.selectedPath, configB); assert.equal((await get(w, '/issue-template-config')).contactLinks[0].name, 'Support edited-fallback'); await apply(w, { operation: 'delete', path: configB }); assert.equal((await get(w, '/issue-template-config')).blankIssuesEnabled, true);
     });
+    await step('native description aliases generated field IDs and omitted config defaults survive exact-source Git publication', async () => {
+      const markdown = '---\nname: Alias markdown\nabout: ""\ndescription: Markdown fallback\n---\nAuthored alias body\n';
+      const defaults = JSON.stringify({ name: 'Native defaults', about: 'Preferred form about', description: 'Unused fallback', body: [{ type: 'markdown', attributes: { value: 'Instructions' } }, { type: 'input', id: '', attributes: { label: 'Summary' } }] });
+      await apply(w, { operation: 'create', path: mdPath, source: markdown }); await apply(w, { operation: 'create', path: formPath, source: defaults });
+      const proof = await get(w), catalog = await native('/issue_templates');
+      assert.equal(proof.files.find((f: any) => f.path === mdPath).source, markdown); assert.equal(proof.files.find((f: any) => f.path === formPath).source, defaults);
+      assert.equal(catalog.find((f: any) => f.file_name === mdPath).about, 'Markdown fallback');
+      const form = catalog.find((f: any) => f.file_name === formPath); assert.equal(form.about, 'Preferred form about'); assert.deepEqual(form.body.map((f: any) => f.id), ['0', '1']);
+      assert.deepEqual((await get(w, '/issue-forms')).forms[0].fields.map((f: any) => f.id), ['0', '1']);
+      await apply(w, { operation: 'delete', path: mdPath }); await apply(w, { operation: 'delete', path: formPath });
+      for (const [source, blankIssuesEnabled] of [['{}', true], ['blank_issues_enabled: false\n', false], ['contact_links: []\n', true]] as const) {
+        await apply(w, { operation: source === '{}' ? 'create' : 'update', path: configA, source });
+        const config = await get(w, '/issue-template-config'); assert.equal(config.blankIssuesEnabled, blankIssuesEnabled); assert.deepEqual(config.contactLinks, []);
+      }
+      await apply(w, { operation: 'delete', path: configA }); assert.equal((await get(w)).files.length, 0); evidence.nativeDefaultsAndAliases = true;
+    });
     await step('all eight case-sensitive source directories coexist under Git publication without overwriting sibling paths', async () => {
       for (const dir of templateDirectories) await apply(w, { operation: 'create', path: dir + '/portable.md', source: md });
       assert.equal((await get(w)).files.length, 8); assert.equal((await get(w, '/issue-templates')).templates.length, 8);

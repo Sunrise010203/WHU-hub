@@ -32,8 +32,8 @@ export function parseTemplateCandidate(path: string, source: string): TemplateCa
   templateManagementPath(path); text(source, 32768, true);
   try {
     if (templateConfigPaths.includes(path)) {
-      const raw = mapping(yaml(source), ['blank_issues_enabled', 'contact_links'], ['blank_issues_enabled', 'contact_links']);
-      const config = projectIssueTemplateConfig(plain(new Map(Object.entries(raw))));
+      const raw = mapping(yaml(source), ['blank_issues_enabled', 'contact_links']);
+      const config = projectIssueTemplateConfig({ blank_issues_enabled: true, contact_links: [], ...plain(new Map(Object.entries(raw))) });
       if (config.contactLinks.some(link => !link.about.trim())) throw unsupported(); return { kind: 'config', config };
     }
     const markdown = path.endsWith('.md'); let header = source, content: string | null = null;
@@ -41,19 +41,21 @@ export function parseTemplateCandidate(path: string, source: string): TemplateCa
       const open = /^---\r?\n/.exec(source); if (!open) throw unsupported(); const rest = source.slice(open[0].length), close = /(?:^|\r?\n)---(?:\r?\n|$)/.exec(rest); if (!close) throw unsupported();
       header = rest.slice(0, close.index); content = rest.slice(close.index + close[0].length);
     }
-    const description = markdown ? 'about' : 'description', raw = mapping(yaml(header), ['name', description, 'title', 'labels', 'assignees', 'ref', ...(!markdown ? ['body'] : [])], ['name', description, ...(!markdown ? ['body'] : [])]);
+    const raw = mapping(yaml(header), ['name', 'about', 'description', 'title', 'labels', 'assignees', 'ref', ...(!markdown ? ['body'] : [])], ['name', ...(!markdown ? ['body'] : [])]);
+    for (const key of ['about', 'description']) if (raw[key] !== undefined) text(raw[key], 2048, true);
+    const about = raw.about === undefined || raw.about === '' ? raw.description : raw.about;
     const hints = (value: unknown, users = false): string[] => {
       const values = value === undefined ? [] : typeof value === 'string' ? value.split(',').map(s => s.trim()).filter(Boolean) : value;
       if (!Array.isArray(values)) throw unsupported(); if (values.length > (users ? 50 : 100)) throw limit();
       return values.map(v => { const s = text(v, 100, false, true); if (users && !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(s)) throw unsupported(); return s; });
     };
     const ref = raw.ref === undefined ? '' : text(raw.ref, 255); if (ref) { try { validRef(ref); } catch { throw unsupported(); } if (ref.startsWith('refs/') && !/^refs\/(?:heads|tags)\/.+/.test(ref)) throw unsupported(); }
-    const template: Extract<TemplateCandidate, { kind: 'template' }>['template'] = { format: markdown ? 'markdown' : 'form', name: text(raw.name, 256, false, true), about: text(raw[description], 2048, true, true), title: raw.title === undefined ? '' : text(raw.title, 256), labels: hints(raw.labels), assignees: hints(raw.assignees, true), ref: ref.startsWith('refs/') ? ref : 'refs/heads/' + ref, content };
+    const template: Extract<TemplateCandidate, { kind: 'template' }>['template'] = { format: markdown ? 'markdown' : 'form', name: text(raw.name, 256, false, true), about: text(about, 2048, true, true), title: raw.title === undefined ? '' : text(raw.title, 256), labels: hints(raw.labels), assignees: hints(raw.assignees, true), ref: ref.startsWith('refs/') ? ref : 'refs/heads/' + ref, content };
     if (!markdown) {
       if (!Array.isArray(raw.body) || !raw.body.length) throw unsupported(); if (raw.body.length > 30) throw limit();
-      template.fields = raw.body.map(v => {
-        const f = mapping(v, ['type', 'id', 'attributes', 'validations', 'visible'], ['type', 'id', 'attributes']);
-        return projectIssueFormField({ ...f, attributes: plain(f.attributes), validations: f.validations === undefined ? null : plain(f.validations), visible: f.visible === undefined ? f.type === 'markdown' ? ['form'] : ['form', 'content'] : f.visible }, true);
+      template.fields = raw.body.map((v, index) => {
+        const f = mapping(v, ['type', 'id', 'attributes', 'validations', 'visible'], ['type', 'attributes']);
+        return projectIssueFormField({ ...f, id: f.id === undefined || f.id === '' ? String(index) : f.id, attributes: plain(f.attributes), validations: f.validations === undefined ? null : plain(f.validations), visible: f.visible === undefined ? f.type === 'markdown' ? ['form'] : ['form', 'content'] : f.visible }, true);
       });
       if (new Set(template.fields.map(f => f.id)).size !== template.fields.length) throw unsupported();
     }
