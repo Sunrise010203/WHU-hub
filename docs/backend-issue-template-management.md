@@ -4,7 +4,7 @@
 
 在[完整有界源快照](backend-issue-template-sources.md)之上，提供单个 Markdown 模板、受支持 YAML 表单或选择器配置的创建、编辑和删除。不是普通文件编辑接口，不生成 PR，不提供新 UI，不表示完整 F08 或全 B 完成。学校 SSO 排除。
 
-验收、源码冻结及失败记录见[本批回执](evidence/2026-11-16-issue-template-management.md)。仅本地提交；不 push/main、部署、启用生产，不修改真实配置或业务库。A/C 非作者与生产签收仍待。
+验收、源码冻结及失败记录见[历史回执](evidence/2026-11-16-issue-template-management.md)和[R02当前唯一摘要](evidence/2026-11-20-r02.md)；当前仅默认值兼容检查点，完整R02.1仍IN_PROGRESS。仅本地提交；不 push/main、部署、启用生产，不修改真实配置或业务库。A/C 非作者与生产签收仍待。
 
 ## 开关和 API
 
@@ -35,10 +35,10 @@
 
 - 只管理 8 个已证明候选目录下的**直接**文件：根 `ISSUE_TEMPLATE/issue_template` 以及 `.gitea/.github/.gitlab` 下各自大小写两种目录。文件名限定有界 portable ASCII，扩展名精确小写 `.md/.yaml/.yml`；拒绝设备名、嵌套和其它路径。
 - 配置只识别 `.gitea/ISSUE_TEMPLATE`、`.gitea/issue_template`、`.github/ISSUE_TEMPLATE`、`.github/issue_template` 内 `config.yaml`、`config.yml`，顺序如前且每目录 yaml 优先。
-- Markdown 必须有完整 LF/CRLF frontmatter，显式非空 `name/about`；可选 `title/labels/assignees/ref`。保留 authored bytes，不重排或重写 YAML/换行。
-- 表单显式 `name/description/body`，最多 30 个唯一字段，复用现有五种字段和展示属性受限校验。原生 Markdown 提示字段默认仅 form 可见，其它字段默认 form/content 可见；不是任意表单语言。
+- Markdown 必须有完整 LF/CRLF frontmatter，显式非空 `name`，描述支持 `about/description`，非空 `about` 优先，缺省/精确空串才回退 `description`（空白仍无效）；可选 `title/labels/assignees/ref`。保留 authored bytes，不重排或重写 YAML/换行。
+- 表单显式 `name/body`，描述同样支持上述 `about/description`；缺省或精确空串字段 ID 按原生零基字段位置生成，生成后须唯一，最多 30 个字段，复用现有五种字段和展示属性受限校验。原生 Markdown 提示字段默认仅 form 可见，其它字段默认 form/content 可见；不是任意表单语言。
 - YAML 必须单文档 core schema、唯一字符串键、已知字段，无 anchor/alias/tag。拒绝未知/丢弃字段，避免“写入成功但原生静默忽略”。
-- 配置显式 boolean `blank_issues_enabled` 与 `contact_links`，复用严格 HTTP(S) URL 校验，链接需非空原生描述。删除首选揭露不受支持的 fallback 时，预写拒绝，不擅自修复/跳过它。
+- 配置 mapping 可省略键，缺省为 `blank_issues_enabled:true/contact_links:[]`；显式值仍严格校验 boolean/数组，null 和未知键拒绝，不代表支持任意空/null YAML 文档；复用严格 HTTP(S) URL 校验，链接需非空原生描述。删除首选揭露不受支持的 fallback 时，预写拒绝，不擅自修复/跳过它。
 - 单源 32KiB、完整候选源集合 50 文件/256KiB；完整仓库树沿用源快照小于 1000 条及完整重算限制。不是大仓/大源支持。存在性、no-op、同目录文件大小写别名也在写前拒绝。
 - 其它损坏、未知扩展、嵌套来源仍由完整源证明保全，但不能借此接口任意编辑；未触及的旧元数据不强行迁移。legacy 单文件、完整 YAML、通用文件管理不在本批。
 

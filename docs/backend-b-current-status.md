@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-21当前：R02.1已进入IN_PROGRESS，`76aaeae`仅完成about/description、自动字段ID及配置mapping缺省的兼容检查点；12候选/236关联/3337服务及全新实例真实OAuth管理11组通过，44制品冻结。旧中断实例仅前4组、无终态，不计通过并保留DB/WAL/SHM。45目标为**9 VERIFIED/1 IN_PROGRESS/35 TODO**，历史102/main74不加数。完整legacy/规则/元数据及最终联验继续，NOT_DEPLOYED；无push/合main/实例替换/生产启用或A前端改动。细节只认[R02唯一摘要](evidence/2026-11-20-r02.md)和[执行清单](plans/2026-11-20-r02-issue-template-closure.md)，下方保留历史时点。
+
 > 2026-11-20最终：R01.6及整个R01的B后端/API已本地VERIFIED / NOT_DEPLOYED：原生`fcef0ea`/0021、门户`2bd236d`、最终联验`46c2c3e`。3334服务/65相关/16新增、真实OAuth最终11组、draft12+相邻44、长历史9及原完整贡献30通过，238制品冻结。45目标现**9 VERIFIED/0 IN_PROGRESS/36 TODO**、历史限定102/main74；不按测试/端点拆计。原6项Windows旧失败保留，本批未重跑20个Go包；旧内容NO_GO、非原子边界及源码/失败细节只认[R01唯一摘要](evidence/2026-11-17-r01.md)。接续R02.1；无push/合main/实例替换/部署/生产启用或A前端改动，不是全B或A/C UI签收。下方保留历史时点。
 
 > 2026-11-20当前：R01.6原生title/body共同CAS基础已本地验证并冻结106制品（源码`24aabef`、原生`534c1f1`/0020），并非R01.6全项签收。原生26组/130通过事件、25轮模型与10轮HTTP争抢、4项Chromium助手及真正前端重建通过；20包关联回归512顶层/1245通过事件，仍有同6项Windows旧失败。旧API省略版本仅请求快照CAS，不保护客户端此前读写间隔。明确能力发现、默认关闭的严格门户/完整Fork父链、真实OAuth跨通道及整个R01联验继续；旧门户/stock NO_GO不变。45目标仍**8 VERIFIED/1 IN_PROGRESS/36 TODO**、历史限定101/main74，不为基础层加业务数。只认[R01唯一摘要](evidence/2026-11-17-r01.md)及[CAS契约](backend-native-issue-content.md)。无push/合main/实例替换/部署/生产启用或A前端改动；下方保留历史时点。

@@ -1,5 +1,7 @@
 # B 全量交付重排计划（2026-11-16）
 
+> 2026-11-21当前：R02.1已进入IN_PROGRESS，`76aaeae`仅完成about/description、自动字段ID及配置mapping缺省的兼容检查点；12候选/236关联/3337服务及全新实例真实OAuth管理11组通过，44制品冻结。旧中断实例仅前4组、无终态，不计通过并保留DB/WAL/SHM。45目标为**9 VERIFIED/1 IN_PROGRESS/35 TODO**，历史102/main74不加数。完整legacy/规则/元数据及最终联验继续，NOT_DEPLOYED；无push/合main/实例替换/生产启用或A前端改动。细节只认[R02唯一摘要](../evidence/2026-11-20-r02.md)和[执行清单](2026-11-20-r02-issue-template-closure.md)，下方保留历史时点。
+
 > 2026-11-20最终：R01.6及整个R01的B后端/API已本地VERIFIED / NOT_DEPLOYED：原生`fcef0ea`/0021、门户`2bd236d`、最终联验`46c2c3e`。3334服务/65相关/16新增、真实OAuth最终11组、draft12+相邻44、长历史9及原完整贡献30通过，238制品冻结。45目标现**9 VERIFIED/0 IN_PROGRESS/36 TODO**、历史限定102/main74；不按测试/端点拆计。原6项Windows旧失败保留，本批未重跑20个Go包；旧内容NO_GO、非原子边界及源码/失败细节只认[R01唯一摘要](../evidence/2026-11-17-r01.md)。接续R02.1；无push/合main/实例替换/部署/生产启用或A前端改动，不是全B或A/C UI签收。下方保留历史时点。
 
 > 2026-11-19最新：R01.2初始化集成已修复复验，R01.3完整行/多行线程与结构化建议按原要求本地B后端/API VERIFIED / NOT_DEPLOYED。35定向/3297服务、最终真实OAuth 7+4+44与当前候选完整贡献30组通过，三轮独立完整HTTP竞争、实际响应丢失/重启恢复及门户独立初始化均验，110制品冻结。45目标7 VERIFIED/1 IN_PROGRESS/37 TODO、历史限定100/main74；无push/合main/部署/生产启用或A/C UI代签。R01.4、R01.6及其余原B范围保留，最终依据[R01唯一摘要](../evidence/2026-11-17-r01.md)；下方旧检查点为历史时点。
