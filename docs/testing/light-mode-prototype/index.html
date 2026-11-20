@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课程小组｜轻量模式试用</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --bg:#f4f6f3; --paper:#fff; --ink:#172720; --muted:#4b5d54; --line:#d4ded7; --soft:#e9f1eb; --accent:#15563e; --on-accent:white; --warn:#784607; --warn-bg:#fff2dc; --focus:#157657; }
+  @media (prefers-color-scheme:dark) {
+    :root { --bg:#121a17; --paper:#1b2721; --ink:#eef5ef; --muted:#b9cbbf; --line:#3a5043; --soft:#26382d; --accent:#b0e0c2; --on-accent:#142c1f; --warn:#ffd699; --warn-bg:#392c1e; --focus:#b0e0c2; }
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif; }
+  .wrap { width:min(1060px,calc(100% - 40px)); margin-inline:auto; }
+  header { border-bottom:1px solid var(--line); background:var(--paper); }
+  header .wrap { padding:13px 0; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  header strong { font-size:18px; }
+  .badge { display:inline-block; padding:3px 9px; border-radius:5px; background:var(--soft); color:var(--muted); font-size:14px; white-space:nowrap; }
+  .pending { background:var(--warn-bg); color:var(--warn); }
+  .header-note { margin-left:auto; color:var(--muted); font-size:14px; }
+  main { padding-block:37px 54px; }
+  h1,h2,h3,p { margin:0; }
+  h1 { font-size:clamp(26px,4vw,37px); letter-spacing:-.025em; line-height:1.25; }
+  h2 { font-size:21px; line-height:1.35; }
+  h3 { font-size:16px; }
+  .intro { margin-bottom:26px; }
+  .panel { background:var(--paper); border:1px solid var(--line); border-radius:12px; }
+  .panel-title { padding:16px 20px; border-bottom:1px solid var(--line); }
+  .body { padding:20px; }
+  .stack { display:grid; gap:14px; }
+  .actions, .file-head { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .file-head { justify-content:space-between; gap:16px; }
+  button, .button { display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:44px; padding:8px 15px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--paper); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; transition:background-color 140ms,border-color 140ms; }
+  button:hover,.button:hover { background:var(--soft); }
+  .primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .primary:hover { background:color-mix(in srgb,var(--accent),var(--on-accent) 11%); }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+  [tabindex="-1"]:focus { outline-offset:4px; }
+  .icon { flex:none; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .filename { display:flex; align-items:flex-start; gap:12px; overflow-wrap:anywhere; }
+  .filename .icon { margin-top:2px; }
+  .meta { font-size:14px; color:var(--muted); margin-top:4px; }
+  .file-preview { border-top:1px solid var(--line); padding:19px 20px; }
+  .file-preview .sample { margin:0; }
+  .file-download { display:inline-flex; align-items:center; min-height:44px; color:var(--accent); margin-top:3px; font-size:14px; }
+  .sample { margin-top:8px; color:var(--muted); overflow-wrap:anywhere; white-space:pre-wrap; }
+  .progress { margin-top:17px; }
+  .progress:empty { display:none; }
+  .progress > * { padding:15px 20px; }
+  .companion { margin-top:20px; display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; color:var(--muted); font-size:14px; }
+  .companion a { color:var(--accent); }
+  dialog { width:min(620px,calc(100% - 28px)); max-height:calc(100dvh - 28px); padding:0; background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:12px; }
+  dialog::backdrop { background:#10271ddb; opacity:.44; }
+  .dialog-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .dialog-title button { min-width:44px; padding:5px; }
+  .close-icon { font-size:26px; line-height:1; font-weight:400; }
+  input[type=file],select { width:100%; min-height:44px; font:inherit; color:var(--ink); }
+  select { border:1px solid var(--line); border-radius:6px; background:var(--paper); padding:7px 10px; }
+  input::file-selector-button { min-height:42px; padding:6px 10px; font:inherit; cursor:pointer; margin-right:10px; }
+  .status { padding:11px 13px; border-radius:6px; background:var(--soft); overflow-wrap:anywhere; }
+  .error { color:var(--warn); background:var(--warn-bg); }
+  .error:empty { display:none; }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .compare section { background:var(--soft); border-radius:6px; padding:12px; }
+  @media (max-width:580px) {
+    .wrap { width:calc(100% - 28px); }
+    .header-note { width:100%; margin:0; }
+    main { padding-top:25px; }
+    .compare { grid-template-columns:1fr; }
+    .body,.panel-title,.file-preview { padding-inline:15px; }
+  }
+  @media (prefers-reduced-motion:reduce) { button,.button { transition:none; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong>珞珈代码</strong><span class="header-note">练习原型 · 不会发送文件</span></div></header>
+<main class="wrap">
+  <div class="intro"><h1>城市文化调研小组</h1></div>
+  <section id="file-layout" class="panel" aria-labelledby="files-title">
+    <div class="body file-head">
+      <div class="filename"><svg class="icon" aria-hidden="true"><use href="#file-icon"></use></svg><div><h2 id="files-title">城市文化调研报告.txt</h2><p class="meta">当前：第 2 版 · 11 月 18 日</p></div></div>
+      <div class="actions"><button class="primary" data-open="upload">上传新版</button><button data-open="history">查看旧版本</button></div>
+    </div>
+    <section class="file-preview" aria-label="当前报告内容"><p class="sample" data-current></p><a id="inline-download" class="file-download" download="城市文化调研报告-第2版.txt">下载当前版</a></section>
+  </section>
+  <section id="task-layout" class="panel body stack" aria-labelledby="tasks-title" hidden>
+    <h2 id="tasks-title">结课报告</h2>
+    <div class="actions">
+      <button class="primary" data-open="upload"><svg class="icon" aria-hidden="true"><use href="#upload-icon"></use></svg>上传新版</button>
+      <button data-open="current">查看当前版</button>
+      <button data-open="history">查看旧版本</button>
+    </div>
+  </section>
+  <div class="progress panel" id="updates" aria-live="polite"></div>
+  <div class="companion">
+    <a id="switch-layout" href="?layout=tasks">切到任务优先</a>
+  </div>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="panel-title dialog-title"><h2 id="dialog-title" tabindex="-1"></h2><button id="close-dialog" type="button" aria-label="关闭"><span aria-hidden="true" class="close-icon">×</span></button></div>
+  <div id="dialog-body" class="body stack"></div>
+</dialog>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+  <symbol id="file-icon" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 14h8m-8 3h6"/></symbol>
+  <symbol id="upload-icon" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+</svg>
+<script>
+  const oldText = '调研主题：社区公共空间\n样本：走访两处社区。';
+  const currentText = '调研主题：校园周边的公共阅读空间\n样本：走访两家社区图书馆，记录开放时间。';
+  const fixtureText = '调研主题：校园周边的公共阅读空间\n样本：走访两家社区图书馆，记录开放时间。\n补充：增加周末借阅观察，附上访谈提纲。';
+  const formatFile = (text) => 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+  const byId = (id) => document.getElementById(id);
+  const dialog = byId('dialog');
+  const body = byId('dialog-body');
+  const title = byId('dialog-title');
+  const updates = byId('updates');
+  let selection = null;
+  let pending = null;
+  let trigger = null;
+  let revision = 0;
+  let recipient = '';
+  const params = new URLSearchParams(location.search);
+  const taskMode = params.get('layout') === 'tasks';
+  byId('file-layout').hidden = taskMode;
+  byId('task-layout').hidden = !taskMode;
+  byId('switch-layout').href = taskMode ? '?layout=files' : '?layout=tasks';
+  byId('switch-layout').textContent = taskMode ? '切到文件优先' : '切到任务优先';
+  byId('switch-layout').hidden = params.get('trial') === '1';
+  document.querySelector('[data-current]').textContent = currentText;
+  byId('inline-download').href = formatFile(currentText);
+  const textAt = (where, text) => { body.querySelector(where).textContent = text; };
+  const show = (name, markup, from) => {
+    if (!dialog.open) trigger = from || document.activeElement;
+    revision += 1;
+    title.textContent = name;
+    body.innerHTML = markup; // Only fixed markup; selected files and names use textContent.
+    if (!dialog.open) dialog.showModal();
+    title.focus();
+  };
+  dialog.addEventListener('close', () => { revision += 1; if (trigger?.isConnected) trigger.focus(); });
+  byId('close-dialog').onclick = () => dialog.close();
+
+  function upload(from) {
+    if (pending) return;
+    if (selection) { review(from); return; }
+    pickFile(from);
+  }
+  function pickFile(from) {
+    show('上传新版', `
+      <label for="report">选择报告文件（.txt，最多 48 KiB）</label>
+      <input id="report" type="file" accept=".txt,text/plain" aria-describedby="report-error">
+      <p id="report-error" class="status error" role="alert"></p>
+      <div class="actions"><button type="button" id="sample">使用练习文件</button>${selection ? '<button type="button" id="keep-file">保留已选文件</button>' : ''}</div>`, from);
+    byId('sample').onclick = () => { selection = { name:'城市文化调研报告-新版.txt', content:fixtureText }; review(); };
+    const keepFile = byId('keep-file');
+    if (keepFile) keepFile.onclick = () => review();
+    byId('report').onchange = async (event) => {
+      const ownRevision = ++revision;
+      const input = event.currentTarget;
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        if (!/\.txt$/i.test(file.name)) throw Error('这轮原型只能选 .txt 文件，可使用练习文件继续。');
+        if (!file.size || file.size > 48 * 1024) throw Error('请选择非空、且不超过 48 KiB 的文本文件。');
+        let content;
+        try { content = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()); } catch { throw Error('读不到这份文本。请另存为 UTF-8 文本，或使用练习文件。'); }
+        if (!content.trim() || content.includes('\u0000')) throw Error('没有读到可预览的文字。请换一份文本文件。');
+        if (!dialog.open || ownRevision !== revision) return;
+        if (content.trim() === currentText.trim()) throw Error('这份内容和当前第 2 版一样，请选择修改后的文件。');
+        selection = { name:file.name, content };
+        review();
+      } catch (error) {
+        if (dialog.open && ownRevision === revision) {
+          byId('report-error').textContent = error.message;
+          input.value = '';
+          input.focus();
+        }
+      }
+    };
+  }
+  function review(from) {
+    if (!selection) return;
+    show('核对并送审', `
+      <p>已选：<strong data-choice></strong></p>
+      <div class="compare"><section><h3>当前第 2 版</h3><p class="sample" data-before></p></section><section><h3>你的新版</h3><p class="sample" data-after></p></section></div>
+      <form id="send-form" class="stack">
+        <label for="who">请谁审核？</label>
+        <select id="who" required><option value="">选择一位队友</option><option value="陈同学">陈同学</option><option value="周同学">周同学</option></select>
+        <p class="meta">发给队友后，小组仍使用第 2 版。</p>
+        <div class="actions"><button class="primary" type="submit">发给队友</button><button id="reselect" type="button">换文件</button></div>
+      </form>`, from);
+    textAt('[data-choice]',selection.name);
+    textAt('[data-before]',currentText);
+    textAt('[data-after]',selection.content);
+    byId('who').value = recipient;
+    byId('who').onchange = (event) => { recipient = event.currentTarget.value; };
+    byId('reselect').onclick = () => pickFile();
+    byId('send-form').onsubmit = (event) => {
+      event.preventDefault();
+      if (!selection || pending || !recipient) return;
+      pending = { ...selection, recipient };
+      selection = null;
+      updates.innerHTML = '<div class="file-head"><div><span class="badge pending">待审核（模拟）</span><p class="meta" id="update-text"></p></div><button data-open="receipt">查看审核记录</button></div>';
+      byId('update-text').textContent = '审核人：' + pending.recipient + '。当前仍是第 2 版。';
+      const receiptButton = updates.querySelector('button');
+      trigger = receiptButton;
+      dialog.close();
+      document.querySelectorAll('[data-open="upload"]').forEach(button => { button.hidden = true; });
+      receiptButton.focus();
+    };
+  }
+  function receipt(from) {
+    if (!pending) return;
+    show('审核记录', `
+      <p><span class="badge pending">待审核（模拟）</span> <strong data-person></strong></p>
+      <section><h3 data-file></h3><p class="sample" data-report></p></section>`, from);
+    textAt('[data-person]',pending.recipient);
+    textAt('[data-file]',pending.name);
+    textAt('[data-report]',pending.content);
+  }
+  function historyView(from) {
+    show('旧版本', `
+      <section><h3>第 1 版</h3><p class="meta">11 月 15 日 · 周同学</p><p class="sample" data-report></p></section>
+      <div class="actions"><a id="download-old" class="button" download="城市文化调研报告-第1版.txt">下载第 1 版</a></div>`, from);
+    textAt('[data-report]',oldText);
+    byId('download-old').href = formatFile(oldText);
+  }
+  function current(from) {
+    show('当前版本：第 2 版', `
+      <p class="sample" data-report></p>
+      <div class="actions"><a id="download-version" class="button" download="城市文化调研报告-第2版.txt">下载当前版</a></div>`, from);
+    textAt('[data-report]',currentText);
+    byId('download-version').href = formatFile(currentText);
+  }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-open]');
+    if (!button) return;
+    ({ upload, history:historyView, receipt, current })[button.dataset.open](button);
+  });
+</script>
+</body>
+</html>

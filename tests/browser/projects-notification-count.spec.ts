@@ -36,7 +36,7 @@ test('unread count is explicit, scoped and never polled, guessed from a page or 
   const region = page.getByRole('region', { name: '未读统计' }); await expect(region.getByText('尚未核对', { exact: true })).toBeVisible(); expect(reads).toBe(0);
   await region.getByRole('button', { name: '核对未读数', exact: true }).click(); await expect(region.locator('strong')).toHaveText('21');
   await expect(region).toContainText('仅统计你有权查看的问题与修改审核线程'); await expect(region).toContainText('非实时');
-  await page.getByRole('button', { name: '全部', exact: true }).click(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('button', { name: '全部', exact: true }).click(); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(250); expect(reads).toBe(1);
   await page.getByRole('button', { name: '刷新通知', exact: true }).click(); await expect(region.getByText('尚未核对', { exact: true })).toBeVisible(); await expect(region.locator('strong')).toHaveCount(0);
   await region.getByRole('button', { name: '核对未读数', exact: true }).click(); await expect(region.locator('strong')).toHaveText('0'); expect(reads).toBe(2);
@@ -94,7 +94,7 @@ test('catalog stays distinct from repositories, filters locally and reads native
   await expect(page.locator('.board-column h4')).toHaveText(['待处理', '修改审核', '已完成']);
   await expect(page.locator('.board-task').first()).toHaveAttribute('href', '/repo/1/issues/17'); await expect(page.locator('.board-task').nth(1)).toHaveAttribute('href', '/repo/1/pulls/23');
   await expect(page.locator('.board-column').last()).toContainText('此列暂无任务'); await expect(page.locator('.board-coverage')).toContainText('不包含未分配到列的任务');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click(); await expect(page.getByRole('heading', { name: '任务看板 · Projects', exact: true })).toBeVisible(); await expect(page.locator('.board-task').first()).toContainText('Issue #17'); expect(reads).toBe(1); expect(writes).toEqual([]);
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click(); await expect(page.getByRole('heading', { name: '任务看板 · Projects', exact: true })).toBeVisible(); await expect(page.locator('.board-task').first()).toContainText('Issue #17'); expect(reads).toBe(1); expect(writes).toEqual([]);
 });
 
 test('board refresh and permission failures remove old private contents without treating failures as empty', async ({ page }) => {

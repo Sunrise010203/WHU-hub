@@ -93,7 +93,7 @@ test('help stays readable at 375 and 768, in both themes and modes', async ({ pa
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
   await page.goto('/help?topic=uncertain');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   for (const width of [768, 375]) {
     await page.setViewportSize({ width, height: 1000 }); await appearance(page, width === 375 ? 'dark' : 'light');
     await expect(page.getByRole('heading', { name: '网络中断与结果未知', exact: true })).toBeVisible();

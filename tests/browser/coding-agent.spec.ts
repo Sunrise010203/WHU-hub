@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import type { AgentTask } from '../../shared/contracts';
 const evidence = process.env.COLLAB_EVIDENCE_DIR || 'test-results/agent-evidence'; mkdirSync(evidence, { recursive: true });
-async function login(page: Page, reader = false) { await page.goto('/'); await page.getByRole('button', { name: reader ? '陈同学' : '进入示例工作台', exact: true }).click(); await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '专业 Git', exact: true }).click(); }
+async function login(page: Page, reader = false) { await page.goto('/'); await page.getByRole('button', { name: reader ? '陈同学' : '进入示例工作台', exact: true }).click(); await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible(); await page.getByRole('radio', { name: '代码协作', exact: true }).click(); }
 async function project(page: Page) {
   const me = await (await page.request.get('/api/portal/v1/me')).json();
   const response = await page.request.post('/api/portal/v1/repos', { headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken }, data: { name: `agent-${Date.now()}`, description: 'Explicitly mocked agent UI fixture', visibility: 'private' } }); expect(response.ok()).toBeTruthy(); return response.json();

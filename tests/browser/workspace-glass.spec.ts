@@ -4,7 +4,7 @@ import { appearance } from './ui-helpers';
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
 });
 
 test('glass surfaces follow themes and preserve modes, popover dismissal and mobile topic selection', async ({ page }, info) => {
@@ -19,16 +19,16 @@ test('glass surfaces follow themes and preserve modes, popover dismissal and mob
     await page.screenshot({ path: info.outputPath(`settings-${theme}.png`), animations: 'disabled' });
     await page.getByRole('heading', { level: 1 }).click();
     await expect(settings).toBeHidden();
-    await page.getByLabel('Git 术语对照', { exact: true }).click();
+    await page.getByLabel('文档协作说明', { exact: true }).click();
     await expect(page.locator('.git-terms-content')).toBeVisible();
-    await expect(page.locator('.git-terms-content dt')).toHaveCount(4);
+    await expect(page.locator('.git-terms-content dt')).toHaveCount(3);
     await page.screenshot({ path: info.outputPath(`terms-${theme}.png`), animations: 'disabled' });
     await page.keyboard.press('Escape');
-    await expect(page.getByLabel('Git 术语对照', { exact: true })).toBeFocused();
+    await expect(page.getByLabel('文档协作说明', { exact: true })).toBeFocused();
     await expect(page.locator('.git-terms-content')).toBeHidden();
-    await page.getByRole('radio', { name: '轻量模式', exact: true }).focus();
+    await page.getByRole('radio', { name: '文档协作', exact: true }).focus();
     await page.keyboard.press('End');
-    await expect(page.getByRole('radio', { name: '专业 Git', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radio', { name: '代码协作', exact: true })).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Home');
   }
   await page.goto('/help');
@@ -80,7 +80,7 @@ test('reduced effects keep solid readable surfaces and remove selection motion',
     { name: 'prefers-reduced-motion', value: 'reduce' },
     { name: 'prefers-contrast', value: 'more' },
   ] });
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   const selection = page.locator('.display-mode-switch .sliding-selection');
   expect(await selection.evaluate(el => getComputedStyle(el, '::before').backdropFilter)).toBe('none');
   // The app's global reduced-motion rule uses .01ms rather than literal zero.

@@ -7,7 +7,7 @@ const consent = (page: Page) => page.getByRole('checkbox', { name: /我已检查
 async function login(page: Page, configured = true) {
   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: configured ? { configured: true, providerOrigin: 'https://mock.invalid', model: 'mock-only' } : { configured: false } }));
   await page.goto('/'); await page.getByRole('button', { name: '周老师', exact: true }).click();
-  await expectSignedIn(page); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await expectSignedIn(page); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
 }
 async function issue(page: Page) {
   await page.goto('/repo/7/issues/new');

@@ -3,7 +3,7 @@ import { appearance } from './ui-helpers';
 
 async function fixture(page: Page) {
   await page.goto('/'); await page.getByRole('button', { name: '陈同学', exact: true }).click(); await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible();
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.route('**/api/portal/v1/me', async route => { const me = await (await route.fetch()).json(); await route.fulfill({ json: { ...me, mode: 'gitea' } }); });
   const labels = [{ id: 1, name: 'bug', color: 'd73a4a', description: '缺陷', exclusive: false, archived: false }, { id: 2, name: 'docs', color: '3178c6', description: '', exclusive: false, archived: false }];
   const users = [{ id: 1, name: '林同学', login: 'lin' }, { id: 2, name: '周老师', login: 'zhou' }];

@@ -4,7 +4,7 @@ test('home uses a bounded recent-project overview and unavailable AI has no form
   const reads: string[] = []; let posts=0;
   page.on('request',r=>{if(r.url().includes('/workspace/repos?'))reads.push(r.url());if(r.url().endsWith('/assistant')&&r.method()==='POST')posts++;});
   await page.route('**/api/portal/v1/ai/status',r=>r.fulfill({json:{configured:false,providerOrigin:'',model:''}}));
-  await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click();
+  await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click(); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.locator('.home-ai-availability')).toContainText('当前环境未启用 AI 问答。');
   await expect(page.getByLabel('向 AI 提问',{exact:true})).toHaveCount(0);
   await expect(page.locator('.home-grid .repository-card')).toHaveCount(4);
@@ -21,7 +21,7 @@ test('home uses a bounded recent-project overview and unavailable AI has no form
 });
 test('home AI read error stays distinct from unconfigured; narrow dark overview remains usable', async ({ page },info) => {
   await page.route('**/api/portal/v1/ai/status',r=>r.fulfill({status:503,json:{error:{message:'配置服务暂不可用'}}}));
-  await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click();
+  await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click(); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.getByText('AI 配置暂不可读取。',{exact:false})).toBeVisible();
   await expect(page.getByText('AI 助手尚未配置。',{exact:true})).toHaveCount(0);
   await page.setViewportSize({width:375,height:844});await appearance(page,'dark');

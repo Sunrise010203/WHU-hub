@@ -64,7 +64,7 @@ try {
   await page.setViewportSize({ width: 375, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await screenshot('real-markdown-375');
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.locator('.repository-download summary').click();
   const clone = `${gitea}/lin/${name}.git`;
   await expect(page.getByLabel('克隆地址', { exact: true })).toHaveValue(clone);
