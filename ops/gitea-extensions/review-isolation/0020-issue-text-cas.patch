@@ -1,0 +1,1236 @@
+diff --git a/models/issues/issue_content.go b/models/issues/issue_content.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..9343e4e2a490e338bcd73a377c4d482a95e3dd38
+--- /dev/null
++++ b/models/issues/issue_content.go
+@@ -0,0 +1,92 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues
++
++import (
++	"context"
++	"math"
++
++	"gitea.dev/models/db"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/timeutil"
++	"gitea.dev/modules/util"
++)
++
++func advanceIssueContentVersion(ctx context.Context, issue *Issue, expected int) error {
++	if expected < 0 || expected >= math.MaxInt32 {
++		return ErrIssueAlreadyChanged
++	}
++	next := &Issue{ContentVersion: expected + 1}
++	affected, err := db.GetEngine(ctx).ID(issue.ID).Where("content_version = ?", expected).Cols("content_version").Update(next)
++	if err != nil {
++		return err
++	}
++	if affected != 1 {
++		return ErrIssueAlreadyChanged
++	}
++	issue.ContentVersion = next.ContentVersion
++	return nil
++}
++
++// ChangeIssueTitleAndContent changes the selected text fields with one shared revision.
++func ChangeIssueTitleAndContent(ctx context.Context, issue *Issue, doer *user_model.User, title, content *string, contentVersion int) error {
++	if title == nil && content == nil {
++		return util.NewInvalidArgumentErrorf("no issue text fields selected")
++	}
++	updated := *issue
++	if err := db.WithTx(ctx, func(ctx context.Context) error {
++		// Claim the revision before reading history, also serializing SQLite writers.
++		if err := advanceIssueContentVersion(ctx, &updated, contentVersion); err != nil {
++			return err
++		}
++		stored, err := GetIssueByID(ctx, issue.ID)
++		if err != nil {
++			return err
++		}
++		updated.Title, updated.Content = stored.Title, stored.Content
++		cols := make([]string, 0, 2)
++		if title != nil {
++			updated.Title = util.EllipsisDisplayString(*title, 255)
++			cols = append(cols, "name")
++		}
++		if content != nil {
++			updated.Content = *content
++			cols = append(cols, "content")
++		}
++		if _, err := db.GetEngine(ctx).ID(issue.ID).Cols(cols...).Update(&updated); err != nil {
++			return err
++		}
++		if title != nil && updated.Title != stored.Title {
++			if err := updated.LoadRepo(ctx); err != nil {
++				return err
++			}
++			if _, err := CreateComment(ctx, &CreateCommentOptions{
++				Type: CommentTypeChangeTitle, Doer: doer, Repo: updated.Repo, Issue: &updated,
++				OldTitle: stored.Title, NewTitle: updated.Title,
++			}); err != nil {
++				return err
++			}
++		}
++		if content != nil {
++			hasHistory, err := HasIssueContentHistory(ctx, issue.ID, 0)
++			if err != nil {
++				return err
++			}
++			if !hasHistory {
++				if err := SaveIssueContentHistory(ctx, stored.PosterID, issue.ID, 0, stored.CreatedUnix, stored.Content, true); err != nil {
++					return err
++				}
++			}
++			if err := SaveIssueContentHistory(ctx, doer.ID, issue.ID, 0, timeutil.TimeStampNow(), updated.Content, false); err != nil {
++				return err
++			}
++		}
++		return updated.AddCrossReferences(ctx, doer, true)
++	}); err != nil {
++		return err
++	}
++	issue.Title, issue.Content = updated.Title, updated.Content
++	issue.ContentVersion, issue.UpdatedUnix = updated.ContentVersion, updated.UpdatedUnix
++	return nil
++}
+diff --git a/models/issues/issue_content_cas_test.go b/models/issues/issue_content_cas_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4347252daf196e62f62a604f4680372eb654609b
+--- /dev/null
++++ b/models/issues/issue_content_cas_test.go
+@@ -0,0 +1,222 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"context"
++	"fmt"
++	"math"
++	"strconv"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestIssueTextTitleAdvancesVersion(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	oldTitle, oldVersion := issue.Title, issue.ContentVersion
++	issue.Title = "versioned title"
++	require.NoError(t, issues_model.ChangeIssueTitle(t.Context(), issue, doer, oldTitle))
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, oldVersion+1, stored.ContentVersion)
++	assert.Equal(t, stored.ContentVersion, issue.ContentVersion)
++}
++
++func TestIssueTextCombinedOneRevision(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	oldTitle, oldBody, oldVersion := issue.Title, issue.Content, issue.ContentVersion
++	title, body := "combined title", "combined body"
++	require.NoError(t, issues_model.ChangeIssueTitleAndContent(t.Context(), issue, doer, &title, &body, oldVersion))
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, title, stored.Title)
++	assert.Equal(t, body, stored.Content)
++	assert.Equal(t, oldVersion+1, stored.ContentVersion)
++	unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{IssueID: issue.ID, Type: issues_model.CommentTypeChangeTitle, OldTitle: oldTitle, NewTitle: title})
++	unittest.AssertExistsAndLoadBean(t, &issues_model.ContentHistory{IssueID: issue.ID, ContentText: oldBody, IsFirstCreated: true})
++	unittest.AssertExistsAndLoadBean(t, &issues_model.ContentHistory{IssueID: issue.ID, ContentText: body, PosterID: doer.ID})
++	beforeComments := unittest.GetCount(t, &issues_model.Comment{IssueID: issue.ID})
++	beforeHistory := unittest.GetCount(t, &issues_model.ContentHistory{IssueID: issue.ID})
++	stale := *issue
++	title, body = "stale title", "stale body"
++	require.ErrorIs(t, issues_model.ChangeIssueTitleAndContent(t.Context(), issue, doer, &title, &body, oldVersion), issues_model.ErrIssueAlreadyChanged)
++	assert.Equal(t, stale.Title, issue.Title)
++	assert.Equal(t, stale.Content, issue.Content)
++	assert.Equal(t, stale.ContentVersion, issue.ContentVersion)
++	assert.Equal(t, beforeComments, unittest.GetCount(t, &issues_model.Comment{IssueID: issue.ID}))
++	assert.Equal(t, beforeHistory, unittest.GetCount(t, &issues_model.ContentHistory{IssueID: issue.ID}))
++}
++
++func TestIssueTextHistoryFailureRollsBackAllFields(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	original := *issue
++	beforeComments := unittest.GetCount(t, &issues_model.Comment{IssueID: issue.ID})
++	beforeHistory := unittest.GetCount(t, &issues_model.ContentHistory{IssueID: issue.ID})
++	_, err := db.GetEngine(t.Context()).Exec("CREATE TRIGGER issue_text_history_failure BEFORE INSERT ON issue_content_history BEGIN SELECT RAISE(ABORT, 'injected history failure'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER issue_text_history_failure")
++		assert.NoError(t, err)
++	})
++	title, body := "rolled back title", "rolled back body"
++	err = issues_model.ChangeIssueTitleAndContent(t.Context(), issue, doer, &title, &body, issue.ContentVersion)
++	require.ErrorContains(t, err, "injected history failure")
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, original.Title, stored.Title)
++	assert.Equal(t, original.Content, stored.Content)
++	assert.Equal(t, original.ContentVersion, stored.ContentVersion)
++	assert.Equal(t, original.UpdatedUnix, stored.UpdatedUnix)
++	assert.Equal(t, original.Title, issue.Title)
++	assert.Equal(t, original.Content, issue.Content)
++	assert.Equal(t, original.ContentVersion, issue.ContentVersion)
++	assert.Equal(t, beforeComments, unittest.GetCount(t, &issues_model.Comment{IssueID: issue.ID}))
++	assert.Equal(t, beforeHistory, unittest.GetCount(t, &issues_model.ContentHistory{IssueID: issue.ID}))
++}
++
++func TestIssueTextSameVersionContenders(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	const count = 12
++	errors := make([]error, count)
++	var wg sync.WaitGroup
++	start := make(chan struct{})
++	for i := range count {
++		wg.Go(func() {
++			candidate := *issue
++			title, body := fmt.Sprintf("contender %d", i), fmt.Sprintf("body %d", i)
++			<-start
++			switch i % 3 {
++			case 0:
++				candidate.Title = title
++				errors[i] = issues_model.ChangeIssueTitle(t.Context(), &candidate, doer, issue.Title)
++			case 1:
++				errors[i] = issues_model.ChangeIssueContent(t.Context(), &candidate, doer, body, issue.ContentVersion)
++			case 2:
++				errors[i] = issues_model.ChangeIssueTitleAndContent(t.Context(), &candidate, doer, &title, &body, issue.ContentVersion)
++			}
++		})
++	}
++	close(start)
++	wg.Wait()
++	winners := 0
++	for _, err := range errors {
++		if err == nil {
++			winners++
++		} else {
++			assert.ErrorIs(t, err, issues_model.ErrIssueAlreadyChanged)
++		}
++	}
++	assert.Equal(t, 1, winners)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, issue.ContentVersion+1, stored.ContentVersion)
++}
++
++func TestIssueTextNoOpStillConsumesProof(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	version := issue.ContentVersion
++	require.NoError(t, issues_model.ChangeIssueTitleAndContent(t.Context(), issue, doer, &issue.Title, &issue.Content, version))
++	assert.Equal(t, version+1, issue.ContentVersion)
++	require.ErrorIs(t, issues_model.ChangeIssueTitleAndContent(t.Context(), issue, doer, &issue.Title, nil, version), issues_model.ErrIssueAlreadyChanged)
++}
++
++func TestIssueTextVersionBoundsAndMissing(t *testing.T) {
++	for _, version := range []int{-1, math.MaxInt32} {
++		t.Run(strconv.Itoa(version), func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++			doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++			_, err := db.GetEngine(t.Context()).ID(issue.ID).Cols("content_version").Update(&issues_model.Issue{ContentVersion: version})
++			require.NoError(t, err)
++			title := "must not wrap"
++			require.ErrorIs(t, issues_model.ChangeIssueTitleAndContent(t.Context(), issue, doer, &title, nil, version), issues_model.ErrIssueAlreadyChanged)
++			stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++			assert.Equal(t, issue.Title, stored.Title)
++			assert.Equal(t, version, stored.ContentVersion)
++		})
++	}
++	require.NoError(t, unittest.PrepareTestDatabase())
++	title := "missing issue"
++	require.ErrorIs(t, issues_model.ChangeIssueTitleAndContent(t.Context(), &issues_model.Issue{ID: 999999}, nil, &title, nil, 0), issues_model.ErrIssueAlreadyChanged)
++}
++
++func TestIssueTextGenericVersionOwnership(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	version := issue.ContentVersion
++	require.Error(t, issues_model.UpdateIssueCols(t.Context(), issue))
++	require.Error(t, issues_model.UpdateIssueCols(t.Context(), issue, "*"))
++	require.Error(t, issues_model.UpdateIssueCols(t.Context(), issue, "content_version"))
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), issue, "ref"))
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, version, stored.ContentVersion)
++	_, err := db.GetEngine(t.Context()).ID(issue.ID).Cols("content_version").Update(&issues_model.Issue{ContentVersion: math.MaxInt32 - 1})
++	require.NoError(t, err)
++	issue.ContentVersion = math.MaxInt32 - 1
++	issue.Title = "last portable revision"
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), issue, "name"))
++	assert.Equal(t, math.MaxInt32, issue.ContentVersion)
++	stored = unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, math.MaxInt32, stored.ContentVersion)
++}
++
++func TestIssueTextTitleInvalidatesBodyProof(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	stale := *issue
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	oldTitle := issue.Title
++	issue.Title = "external title"
++	require.NoError(t, issues_model.ChangeIssueTitle(t.Context(), issue, doer, oldTitle))
++	err := issues_model.ChangeIssueContent(t.Context(), &stale, doer, "stale body", stale.ContentVersion)
++	require.ErrorIs(t, err, issues_model.ErrIssueAlreadyChanged)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, "external title", stored.Title)
++	assert.Equal(t, stale.Content, stored.Content)
++}
++
++func TestIssueTextTitleABARejectsStaleTitle(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	stale := *issue
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	issue.Title = "temporary title"
++	require.NoError(t, issues_model.ChangeIssueTitle(t.Context(), issue, doer, stale.Title))
++	issue.Title = stale.Title
++	require.NoError(t, issues_model.ChangeIssueTitle(t.Context(), issue, doer, "temporary title"))
++	oldTitle := stale.Title
++	stale.Title = "stale overwrite"
++	require.ErrorIs(t, issues_model.ChangeIssueTitle(t.Context(), &stale, doer, oldTitle), issues_model.ErrIssueAlreadyChanged)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, oldTitle, stored.Title)
++	assert.Equal(t, issue.ContentVersion, stored.ContentVersion)
++}
++
++func TestIssueTextGenericColumnsCannotBypassVersion(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	stale := *issue
++	issue.Title = "first generic title"
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), issue, "name"))
++	stale.Content = "second generic body"
++	require.ErrorIs(t, issues_model.UpdateIssueCols(t.Context(), &stale, "content"), issues_model.ErrIssueAlreadyChanged)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, stale.ContentVersion+1, stored.ContentVersion)
++	assert.Equal(t, "first generic title", stored.Title)
++	assert.Equal(t, issue.Content, stored.Content)
++}
+diff --git a/models/issues/issue_update.go b/models/issues/issue_update.go
+index 1fd9d0d68f1a1d6caeaba776a22de71be113bae4..6f23403f95084ce581878860c6f7dbf5c11c5f66 100644
+--- a/models/issues/issue_update.go
++++ b/models/issues/issue_update.go
+@@ -26,8 +26,34 @@ import (
+ 
+ // UpdateIssueCols updates cols of issue
+ func UpdateIssueCols(ctx context.Context, issue *Issue, cols ...string) error {
+-	_, err := db.GetEngine(ctx).ID(issue.ID).Cols(cols...).Update(issue)
+-	return err
++	if len(cols) == 0 {
++		return util.NewInvalidArgumentErrorf("issue updates require explicit columns")
++	}
++	textUpdate := false
++	for _, col := range cols {
++		switch strings.ToLower(col) {
++		case "name", "title", "content":
++			textUpdate = true
++		case "content_version", "*":
++			return util.NewInvalidArgumentErrorf("issue content version is managed by text updates")
++		}
++	}
++	if !textUpdate {
++		_, err := db.GetEngine(ctx).ID(issue.ID).Cols(cols...).Update(issue)
++		return err
++	}
++	updated := *issue
++	if err := db.WithTx(ctx, func(ctx context.Context) error {
++		if err := advanceIssueContentVersion(ctx, &updated, issue.ContentVersion); err != nil {
++			return err
++		}
++		_, err := db.GetEngine(ctx).ID(issue.ID).Cols(cols...).Update(&updated)
++		return err
++	}); err != nil {
++		return err
++	}
++	issue.ContentVersion, issue.UpdatedUnix = updated.ContentVersion, updated.UpdatedUnix
++	return nil
+ }
+ 
+ // ErrIssueIsClosed is used when close a closed issue
+@@ -192,30 +218,8 @@ func ReopenIssue(ctx context.Context, issue *Issue, doer *user_model.User) (*Com
+ }
+ 
+ // ChangeIssueTitle changes the title of this issue, as the given user.
+-func ChangeIssueTitle(ctx context.Context, issue *Issue, doer *user_model.User, oldTitle string) (err error) {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		issue.Title = util.EllipsisDisplayString(issue.Title, 255)
+-		if err = UpdateIssueCols(ctx, issue, "name"); err != nil {
+-			return fmt.Errorf("updateIssueCols: %w", err)
+-		}
+-
+-		if err = issue.LoadRepo(ctx); err != nil {
+-			return fmt.Errorf("loadRepo: %w", err)
+-		}
+-
+-		opts := &CreateCommentOptions{
+-			Type:     CommentTypeChangeTitle,
+-			Doer:     doer,
+-			Repo:     issue.Repo,
+-			Issue:    issue,
+-			OldTitle: oldTitle,
+-			NewTitle: issue.Title,
+-		}
+-		if _, err = CreateComment(ctx, opts); err != nil {
+-			return fmt.Errorf("createComment: %w", err)
+-		}
+-		return issue.AddCrossReferences(ctx, doer, true)
+-	})
++func ChangeIssueTitle(ctx context.Context, issue *Issue, doer *user_model.User, oldTitle string) error {
++	return ChangeIssueTitleAndContent(ctx, issue, doer, &issue.Title, nil, issue.ContentVersion)
+ }
+ 
+ // ChangeIssueRef changes the branch of this issue, as the given user.
+@@ -313,40 +317,8 @@ func UpdateIssueAttachments(ctx context.Context, issueID int64, uuids []string)
+ }
+ 
+ // ChangeIssueContent changes issue content, as the given user.
+-func ChangeIssueContent(ctx context.Context, issue *Issue, doer *user_model.User, content string, contentVersion int) (err error) {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		hasContentHistory, err := HasIssueContentHistory(ctx, issue.ID, 0)
+-		if err != nil {
+-			return fmt.Errorf("HasIssueContentHistory: %w", err)
+-		}
+-		if !hasContentHistory {
+-			if err = SaveIssueContentHistory(ctx, issue.PosterID, issue.ID, 0,
+-				issue.CreatedUnix, issue.Content, true); err != nil {
+-				return fmt.Errorf("SaveIssueContentHistory: %w", err)
+-			}
+-		}
+-
+-		issue.Content = content
+-		issue.ContentVersion = contentVersion + 1
+-
+-		affected, err := db.GetEngine(ctx).ID(issue.ID).Cols("content", "content_version").Where("content_version = ?", contentVersion).Update(issue)
+-		if err != nil {
+-			return err
+-		}
+-		if affected == 0 {
+-			return ErrIssueAlreadyChanged
+-		}
+-
+-		if err = SaveIssueContentHistory(ctx, doer.ID, issue.ID, 0,
+-			timeutil.TimeStampNow(), issue.Content, false); err != nil {
+-			return fmt.Errorf("SaveIssueContentHistory: %w", err)
+-		}
+-
+-		if err = issue.AddCrossReferences(ctx, doer, true); err != nil {
+-			return fmt.Errorf("addCrossReferences: %w", err)
+-		}
+-		return nil
+-	})
++func ChangeIssueContent(ctx context.Context, issue *Issue, doer *user_model.User, content string, contentVersion int) error {
++	return ChangeIssueTitleAndContent(ctx, issue, doer, nil, &content, contentVersion)
+ }
+ 
+ // NewIssueOptions represents the options of a new issue.
+diff --git a/modules/structs/issue.go b/modules/structs/issue.go
+index 07c82a7b4bd060d95e30d24ed5999639ab8ad9f3..6416c71c8cea2d48d0e4fdf8e88aa24e2e8103cb 100644
+--- a/modules/structs/issue.go
++++ b/modules/structs/issue.go
+@@ -82,7 +82,7 @@ type Issue struct {
+ 	Repo        *RepositoryMeta  `json:"repository"`
+ 
+ 	PinOrder int `json:"pin_order"`
+-	// The version of the issue content for optimistic locking
++	// Shared title/body revision; every accepted text edit advances it once
+ 	ContentVersion int `json:"content_version"`
+ }
+ 
+@@ -121,7 +121,7 @@ type EditIssueOption struct {
+ 	// swagger:strfmt date-time
+ 	Deadline       *time.Time `json:"due_date"`
+ 	RemoveDeadline *bool      `json:"unset_due_date"`
+-	// The current version of the issue content to detect conflicts during editing
++	// Expected shared title/body revision. Omit for request-snapshot CAS only; stale proofs return 409
+ 	ContentVersion *int `json:"content_version"`
+ }
+ 
+diff --git a/modules/structs/pull.go b/modules/structs/pull.go
+index 08a7f3b943b6e58c5a6f40b5f78476bdca44805b..f64659a4956e1ca8b6e02f796ec5783ea5f9ff99 100644
+--- a/modules/structs/pull.go
++++ b/modules/structs/pull.go
+@@ -91,7 +91,7 @@ type PullRequest struct {
+ 
+ 	// The pin order for the pull request
+ 	PinOrder int `json:"pin_order"`
+-	// The version of the pull request content for optimistic locking
++	// Shared title/body revision; every accepted text edit advances it once
+ 	ContentVersion int `json:"content_version"`
+ }
+ 
+@@ -173,7 +173,7 @@ type EditPullRequestOption struct {
+ 	RemoveDeadline *bool `json:"unset_due_date"`
+ 	// Whether to allow maintainer edits
+ 	AllowMaintainerEdit *bool `json:"allow_maintainer_edit"`
+-	// The current version of the pull request content to detect conflicts during editing
++	// Expected shared title/body revision. Omit for request-snapshot CAS only; stale proofs return 409
+ 	ContentVersion *int `json:"content_version"`
+ }
+ 
+diff --git a/routers/api/v1/repo/issue.go b/routers/api/v1/repo/issue.go
+index 179548d05324c75eeb1d561c60f0bfb90d22b62d..fa9aad73494a307100ee32fc09209b6515c167b1 100644
+--- a/routers/api/v1/repo/issue.go
++++ b/routers/api/v1/repo/issue.go
+@@ -692,6 +692,8 @@ func EditIssue(ctx *context.APIContext) {
+ 	//     "$ref": "#/responses/forbidden"
+ 	//   "404":
+ 	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
+ 	//   "412":
+ 	//     "$ref": "#/responses/error"
+ 	//   "423":
+@@ -721,38 +723,29 @@ func EditIssue(ctx *context.APIContext) {
+ 		return
+ 	}
+ 
+-	// Fail fast: if content_version is provided and already stale, reject
+-	// before any mutations. The DB-level check in ChangeContent still
+-	// handles concurrent requests.
+-	// TODO: wrap all mutations in a transaction to fully prevent partial writes.
+ 	if form.ContentVersion != nil && *form.ContentVersion != issue.ContentVersion {
+ 		ctx.APIError(http.StatusConflict, issues_model.ErrIssueAlreadyChanged.Error())
+ 		return
+ 	}
+-
+-	if len(form.Title) > 0 {
+-		err = issue_service.ChangeTitle(ctx, issue, ctx.Doer, form.Title)
+-		if err != nil {
+-			ctx.APIErrorInternal(err)
+-			return
++	if form.Title != "" || form.Body != nil {
++		var title *string
++		if form.Title != "" {
++			title = &form.Title
+ 		}
+-	}
+-	if form.Body != nil {
+ 		contentVersion := issue.ContentVersion
+ 		if form.ContentVersion != nil {
+ 			contentVersion = *form.ContentVersion
+ 		}
+-		err = issue_service.ChangeContent(ctx, issue, ctx.Doer, *form.Body, contentVersion)
+-		if err != nil {
++		if err := issue_service.ChangeTitleAndContent(ctx, issue, ctx.Doer, title, form.Body, contentVersion); err != nil {
+ 			if errors.Is(err, issues_model.ErrIssueAlreadyChanged) {
+ 				ctx.APIError(http.StatusConflict, err.Error())
+-				return
++			} else {
++				ctx.APIErrorInternal(err)
+ 			}
+-
+-			ctx.APIErrorInternal(err)
+ 			return
+ 		}
+ 	}
++
+ 	if form.Ref != nil {
+ 		err = issue_service.ChangeIssueRef(ctx, issue, ctx.Doer, *form.Ref)
+ 		if err != nil {
+diff --git a/routers/api/v1/repo/pull.go b/routers/api/v1/repo/pull.go
+index ad451eb6d59ec61be8144025ae365c5a19cc25da..fc8cf66887d392c88790eda4b5b266c334e690d4 100644
+--- a/routers/api/v1/repo/pull.go
++++ b/routers/api/v1/repo/pull.go
+@@ -667,35 +667,25 @@ func EditPullRequest(ctx *context.APIContext) {
+ 		return
+ 	}
+ 
+-	// Fail fast: if content_version is provided and already stale, reject
+-	// before any mutations. The DB-level check in ChangeContent still
+-	// handles concurrent requests.
+-	// TODO: wrap all mutations in a transaction to fully prevent partial writes.
+ 	if form.ContentVersion != nil && *form.ContentVersion != issue.ContentVersion {
+ 		ctx.APIError(http.StatusConflict, issues_model.ErrIssueAlreadyChanged.Error())
+ 		return
+ 	}
+-
+-	if len(form.Title) > 0 {
+-		err = issue_service.ChangeTitle(ctx, issue, ctx.Doer, form.Title)
+-		if err != nil {
+-			ctx.APIErrorInternal(err)
+-			return
++	if form.Title != "" || form.Body != nil {
++		var title *string
++		if form.Title != "" {
++			title = &form.Title
+ 		}
+-	}
+-	if form.Body != nil {
+ 		contentVersion := issue.ContentVersion
+ 		if form.ContentVersion != nil {
+ 			contentVersion = *form.ContentVersion
+ 		}
+-		err = issue_service.ChangeContent(ctx, issue, ctx.Doer, *form.Body, contentVersion)
+-		if err != nil {
++		if err := issue_service.ChangeTitleAndContent(ctx, issue, ctx.Doer, title, form.Body, contentVersion); err != nil {
+ 			if errors.Is(err, issues_model.ErrIssueAlreadyChanged) {
+ 				ctx.APIError(http.StatusConflict, err.Error())
+-				return
++			} else {
++				ctx.APIErrorInternal(err)
+ 			}
+-
+-			ctx.APIErrorInternal(err)
+ 			return
+ 		}
+ 	}
+diff --git a/routers/web/repo/issue.go b/routers/web/repo/issue.go
+index e93a6081a75d837c211f47bfdef2f4b6dfd26cbe..77f71a9b505c60c5dcd46c88e81d4866e7535420 100644
+--- a/routers/web/repo/issue.go
++++ b/routers/web/repo/issue.go
+@@ -287,13 +287,23 @@ func UpdateIssueTitle(ctx *context.Context) {
+ 		return
+ 	}
+ 
+-	if err := issue_service.ChangeTitle(ctx, issue, ctx.Doer, title); err != nil {
+-		ctx.ServerError("ChangeTitle", err)
++	version, err := strconv.Atoi(ctx.Req.FormValue("content_version"))
++	if err != nil || version < 0 {
++		ctx.HTTPError(http.StatusBadRequest, "content_version is required")
++		return
++	}
++	if err := issue_service.ChangeTitleAndContent(ctx, issue, ctx.Doer, &title, nil, version); err != nil {
++		if errors.Is(err, issues_model.ErrIssueAlreadyChanged) {
++			ctx.HTTPError(http.StatusConflict, err.Error())
++		} else {
++			ctx.ServerError("ChangeTitle", err)
++		}
+ 		return
+ 	}
+ 
+ 	ctx.JSON(http.StatusOK, map[string]any{
+-		"title": issue.Title,
++		"title":          issue.Title,
++		"contentVersion": issue.ContentVersion,
+ 	})
+ }
+ 
+diff --git a/services/issue/content.go b/services/issue/content.go
+index 70fc4422c1d989b2b9b655427da9178eaf670ef6..0ff2c6bb82c080fc8748f780a5cbc3f4417871a8 100644
+--- a/services/issue/content.go
++++ b/services/issue/content.go
+@@ -14,23 +14,30 @@ import (
+ 
+ // ChangeContent changes issue content, as the given user.
+ func ChangeContent(ctx context.Context, issue *issues_model.Issue, doer *user_model.User, content string, contentVersion int) error {
++	return ChangeTitleAndContent(ctx, issue, doer, nil, &content, contentVersion)
++}
++
++// ChangeTitleAndContent changes issue text atomically before notifying observers.
++func ChangeTitleAndContent(ctx context.Context, issue *issues_model.Issue, doer *user_model.User, title, content *string, contentVersion int) error {
+ 	if err := issue.LoadRepo(ctx); err != nil {
+ 		return err
+ 	}
+-
+ 	if user_model.IsUserBlockedBy(ctx, doer, issue.PosterID, issue.Repo.OwnerID) {
+ 		if !access_model.IsUserRepoAdmin(ctx, issue.Repo, doer) {
+ 			return user_model.ErrBlockedUser
+ 		}
+ 	}
+-
+-	oldContent := issue.Content
+-
+-	if err := issues_model.ChangeIssueContent(ctx, issue, doer, content, contentVersion); err != nil {
++	oldTitle, oldContent := issue.Title, issue.Content
++	if err := issues_model.ChangeIssueTitleAndContent(ctx, issue, doer, title, content, contentVersion); err != nil {
+ 		return err
+ 	}
+-
+-	notify_service.IssueChangeContent(ctx, doer, issue, oldContent)
+-
++	if title != nil && oldTitle != issue.Title {
++		if err := notifyTitleChange(ctx, issue, doer, oldTitle); err != nil {
++			return err
++		}
++	}
++	if content != nil {
++		notify_service.IssueChangeContent(ctx, doer, issue, oldContent)
++	}
+ 	return nil
+ }
+diff --git a/services/issue/content_test.go b/services/issue/content_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..239659b1304609fe9b5c645e66e6dc1f3ca72042
+--- /dev/null
++++ b/services/issue/content_test.go
+@@ -0,0 +1,39 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestIssueTextServiceNoOpCannotBypassCAS(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	stale := *issue
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: issue.PosterID})
++	require.NoError(t, ChangeTitle(t.Context(), issue, doer, issue.Title))
++	assert.Equal(t, stale.ContentVersion+1, issue.ContentVersion)
++	require.ErrorIs(t, ChangeTitle(t.Context(), &stale, doer, stale.Title), issues_model.ErrIssueAlreadyChanged)
++}
++
++func TestIssueTextServiceBlockedLeavesTextUnchanged(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	require.NoError(t, db.Insert(t.Context(), &user_model.Blocking{BlockerID: issue.PosterID, BlockeeID: doer.ID}))
++	title, body := "blocked title", "blocked body"
++	require.ErrorIs(t, ChangeTitleAndContent(t.Context(), issue, doer, &title, &body, issue.ContentVersion), user_model.ErrBlockedUser)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, issue.Title, stored.Title)
++	assert.Equal(t, issue.Content, stored.Content)
++	assert.Equal(t, issue.ContentVersion, stored.ContentVersion)
++}
+diff --git a/services/issue/issue.go b/services/issue/issue.go
+index ac533fa6abf50a7cea2098fa017ce75203df1949..fa7fa472dc41b0840983521669f7a25f15dc6c52 100644
+--- a/services/issue/issue.go
++++ b/services/issue/issue.go
+@@ -88,29 +88,12 @@ func NewIssue(ctx context.Context, repo *repo_model.Repository, issue *issues_mo
+ 
+ // ChangeTitle changes the title of this issue, as the given user.
+ func ChangeTitle(ctx context.Context, issue *issues_model.Issue, doer *user_model.User, title string) error {
+-	oldTitle := issue.Title
+-	issue.Title = title
+-
+-	if oldTitle == title {
+-		return nil
+-	}
+-
+-	if err := issue.LoadRepo(ctx); err != nil {
+-		return err
+-	}
+-
+-	if user_model.IsUserBlockedBy(ctx, doer, issue.PosterID, issue.Repo.OwnerID) {
+-		if !access_model.IsUserRepoAdmin(ctx, issue.Repo, doer) {
+-			return user_model.ErrBlockedUser
+-		}
+-	}
+-
+-	if err := issues_model.ChangeIssueTitle(ctx, issue, doer, oldTitle); err != nil {
+-		return err
+-	}
++	return ChangeTitleAndContent(ctx, issue, doer, &title, nil, issue.ContentVersion)
++}
+ 
++func notifyTitleChange(ctx context.Context, issue *issues_model.Issue, doer *user_model.User, oldTitle string) error {
+ 	var reviewNotifiers []*ReviewRequestNotifier
+-	if issue.IsPull && issues_model.HasWorkInProgressPrefix(oldTitle) && !issues_model.HasWorkInProgressPrefix(title) {
++	if issue.IsPull && issues_model.HasWorkInProgressPrefix(oldTitle) && !issues_model.HasWorkInProgressPrefix(issue.Title) {
+ 		if err := issue.LoadPullRequest(ctx); err != nil {
+ 			return err
+ 		}
+diff --git a/templates/repo/issue/sidebar/wip_switch.tmpl b/templates/repo/issue/sidebar/wip_switch.tmpl
+index 8c40908f62addf4fa3840c6fc0d354ce423d0756..338b56ce40e8b6b8bb34328c18e9c20d6a3e8fdf 100644
+--- a/templates/repo/issue/sidebar/wip_switch.tmpl
++++ b/templates/repo/issue/sidebar/wip_switch.tmpl
+@@ -1,5 +1,5 @@
+ {{if and (or .HasIssuesOrPullsWritePermission .IsIssuePoster) (not .HasMerged) (not .Issue.IsClosed) (not .IsPullWorkInProgress)}}
+-	<a data-global-init="initPullRequestWipToggle" data-title="{{.Issue.Title}}" data-wip-prefix="{{index .PullRequestWorkInProgressPrefixes 0}}" data-update-url="{{.Issue.Link}}/title">
++	<a data-global-init="initPullRequestWipToggle" data-content-version="{{.Issue.ContentVersion}}" data-title="{{.Issue.Title}}" data-wip-prefix="{{index .PullRequestWorkInProgressPrefixes 0}}" data-update-url="{{.Issue.Link}}/title">
+ 		{{ctx.Locale.Tr "repo.pulls.still_in_progress"}} {{ctx.Locale.Tr "repo.pulls.add_prefix" (index .PullRequestWorkInProgressPrefixes 0)}}
+ 	</a>
+ {{end}}
+diff --git a/templates/repo/issue/view_content.tmpl b/templates/repo/issue/view_content.tmpl
+index dbf2712e100aceff0183afabb43673912123326e..b7d3da735e41077c1ab049dcde105afeaf829eaa 100644
+--- a/templates/repo/issue/view_content.tmpl
++++ b/templates/repo/issue/view_content.tmpl
+@@ -53,7 +53,7 @@
+ 							{{end}}
+ 						</div>
+ 						<div id="{{.Issue.HashTag}}-raw" class="raw-content tw-hidden">{{.Issue.Content}}</div>
+-						<div class="edit-content-zone tw-hidden" data-update-url="{{$.RepoLink}}/issues/{{.Issue.Index}}/content" data-content-version="{{.Issue.ContentVersion}}" data-context="{{.RepoLink}}" data-attachment-url="{{$.RepoLink}}/issues/{{.Issue.Index}}/attachments" data-view-attachment-url="{{$.RepoLink}}/issues/{{.Issue.Index}}/view-attachments"></div>
++						<div class="edit-content-zone tw-hidden" data-issue-text data-update-url="{{$.RepoLink}}/issues/{{.Issue.Index}}/content" data-content-version="{{.Issue.ContentVersion}}" data-context="{{.RepoLink}}" data-attachment-url="{{$.RepoLink}}/issues/{{.Issue.Index}}/attachments" data-view-attachment-url="{{$.RepoLink}}/issues/{{.Issue.Index}}/view-attachments"></div>
+ 						{{if .Issue.Attachments}}
+ 							{{template "repo/issue/view_content/attachments" dict "Attachments" .Issue.Attachments "RenderedContent" .Issue.RenderedContent}}
+ 						{{end}}
+diff --git a/templates/repo/issue/view_content/pull_merge_box.tmpl b/templates/repo/issue/view_content/pull_merge_box.tmpl
+index ab3d4b9ac5d0b0c3b4600a843d4c6f54c9269dcc..6eaf29c165fc9808e6abf1d6ea3b958753cb6e57 100644
+--- a/templates/repo/issue/view_content/pull_merge_box.tmpl
++++ b/templates/repo/issue/view_content/pull_merge_box.tmpl
+@@ -56,7 +56,7 @@
+ 						{{svg "octicon-x"}} {{ctx.Locale.Tr "repo.pulls.cannot_merge_work_in_progress"}}
+ 					</div>
+ 					{{if or .HasIssuesOrPullsWritePermission .IsIssuePoster}}
+-					<button type="button" class="ui compact button" data-global-init="initPullRequestWipToggle" data-title="{{.Issue.Title}}" data-wip-prefix="{{.WorkInProgressPrefix}}" data-update-url="{{.Issue.Link}}/title">
++					<button type="button" class="ui compact button" data-global-init="initPullRequestWipToggle" data-content-version="{{.Issue.ContentVersion}}" data-title="{{.Issue.Title}}" data-wip-prefix="{{.WorkInProgressPrefix}}" data-update-url="{{.Issue.Link}}/title">
+ 						{{ctx.Locale.Tr "repo.pulls.remove_prefix" .WorkInProgressPrefix}}
+ 					</button>
+ 					{{end}}
+diff --git a/templates/repo/issue/view_title.tmpl b/templates/repo/issue/view_title.tmpl
+index d6b2fd9545cbaeb8f0338bebac2528825d3990e7..85a118be50352e19823cb46b0f6c4f2085bbc80b 100644
+--- a/templates/repo/issue/view_title.tmpl
++++ b/templates/repo/issue/view_title.tmpl
+@@ -26,7 +26,7 @@
+ 		</div>
+ 	</div>
+ 	{{if $canEditIssueTitle}}
+-	<form class="ui form issue-title tw-hidden" id="issue-title-editor">
++	<form class="ui form issue-title tw-hidden" id="issue-title-editor" data-content-version="{{.Issue.ContentVersion}}">
+ 		<div class="ui input tw-flex-1">
+ 			<input name="title" value="{{.Issue.Title}}" data-old-title="{{.Issue.Title}}" maxlength="255" autocomplete="off">
+ 		</div>
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 77c1b45357d7f91ed05dec0e7f0c446e1c050961..c2e6365a75f9ba1a96f51c51258b3fb244c67e3d 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -5819,7 +5819,7 @@
+             "x-go-name": "Body"
+           },
+           "content_version": {
+-            "description": "The current version of the issue content to detect conflicts during editing",
++            "description": "Expected shared title/body revision. Omit for request-snapshot CAS only; stale proofs return 409",
+             "format": "int64",
+             "type": "integer",
+             "x-go-name": "ContentVersion"
+@@ -6048,7 +6048,7 @@
+             "x-go-name": "Body"
+           },
+           "content_version": {
+-            "description": "The current version of the pull request content to detect conflicts during editing",
++            "description": "Expected shared title/body revision. Omit for request-snapshot CAS only; stale proofs return 409",
+             "format": "int64",
+             "type": "integer",
+             "x-go-name": "ContentVersion"
+@@ -7453,7 +7453,7 @@
+             "x-go-name": "Comments"
+           },
+           "content_version": {
+-            "description": "The version of the issue content for optimistic locking",
++            "description": "Shared title/body revision; every accepted text edit advances it once",
+             "format": "int64",
+             "type": "integer",
+             "x-go-name": "ContentVersion"
+@@ -9111,7 +9111,7 @@
+             "x-go-name": "Comments"
+           },
+           "content_version": {
+-            "description": "The version of the pull request content for optimistic locking",
++            "description": "Shared title/body revision; every accepted text edit advances it once",
+             "format": "int64",
+             "type": "integer",
+             "x-go-name": "ContentVersion"
+@@ -24831,6 +24831,9 @@
+           "404": {
+             "$ref": "#/components/responses/notFound"
+           },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
+           "412": {
+             "$ref": "#/components/responses/error"
+           },
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index c19aa46ed4043b9e3ada9cb0dad001a1eee29c9b..76251298c466cf43bc6de0d23941eb435b6aef22 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -11930,6 +11930,9 @@
+           "404": {
+             "$ref": "#/responses/notFound"
+           },
++          "409": {
++            "$ref": "#/responses/error"
++          },
+           "412": {
+             "$ref": "#/responses/error"
+           },
+@@ -29934,7 +29937,7 @@
+           "x-go-name": "Body"
+         },
+         "content_version": {
+-          "description": "The current version of the issue content to detect conflicts during editing",
++          "description": "Expected shared title/body revision. Omit for request-snapshot CAS only; stale proofs return 409",
+           "type": "integer",
+           "format": "int64",
+           "x-go-name": "ContentVersion"
+@@ -30173,7 +30176,7 @@
+           "x-go-name": "Body"
+         },
+         "content_version": {
+-          "description": "The current version of the pull request content to detect conflicts during editing",
++          "description": "Expected shared title/body revision. Omit for request-snapshot CAS only; stale proofs return 409",
+           "type": "integer",
+           "format": "int64",
+           "x-go-name": "ContentVersion"
+@@ -31581,7 +31584,7 @@
+           "x-go-name": "Comments"
+         },
+         "content_version": {
+-          "description": "The version of the issue content for optimistic locking",
++          "description": "Shared title/body revision; every accepted text edit advances it once",
+           "type": "integer",
+           "format": "int64",
+           "x-go-name": "ContentVersion"
+@@ -33229,7 +33232,7 @@
+           "x-go-name": "Comments"
+         },
+         "content_version": {
+-          "description": "The version of the pull request content for optimistic locking",
++          "description": "Shared title/body revision; every accepted text edit advances it once",
+           "type": "integer",
+           "format": "int64",
+           "x-go-name": "ContentVersion"
+diff --git a/tests/integration/api_issue_content_cas_test.go b/tests/integration/api_issue_content_cas_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2b1cc22806641dda59e94f715f7dafe696759fe
+--- /dev/null
++++ b/tests/integration/api_issue_content_cas_test.go
+@@ -0,0 +1,202 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"bytes"
++	"context"
++	"fmt"
++	"mime/multipart"
++	"net/http"
++	"strconv"
++	"sync"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIIssueTextCAS(t *testing.T) {
++	for _, endpoint := range []string{"issues/1", "issues/2", "pulls/2"} {
++		t.Run(endpoint, func(t *testing.T) {
++			defer tests.PrepareTestEnv(t)()
++			session := loginUser(t, "user2")
++			token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteIssue, auth_model.AccessTokenScopeWriteRepository)
++			path := "/api/v1/repos/user2/repo1/" + endpoint
++			read := func() *api.Issue {
++				resp := MakeRequest(t, NewRequest(t, http.MethodGet, path).AddTokenAuth(token), http.StatusOK)
++				return DecodeJSON(t, resp, &api.Issue{})
++			}
++			patch := func(data map[string]any, status int) {
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPatch, path, data).AddTokenAuth(token), status)
++			}
++			before := read()
++			patch(map[string]any{"title": "title without client proof"}, http.StatusCreated)
++			first := read()
++			assert.Equal(t, before.ContentVersion+1, first.ContentVersion)
++			patch(map[string]any{"title": "stale combined", "body": "stale body", "content_version": before.ContentVersion}, http.StatusConflict)
++			assert.Equal(t, first.Title, read().Title)
++			patch(map[string]any{"title": before.Title, "content_version": first.ContentVersion}, http.StatusCreated)
++			patch(map[string]any{"title": "ABA overwrite", "content_version": before.ContentVersion}, http.StatusConflict)
++			current := read()
++			patch(map[string]any{"title": "combined title", "body": "combined body", "content_version": current.ContentVersion}, http.StatusCreated)
++			combined := read()
++			assert.Equal(t, current.ContentVersion+1, combined.ContentVersion)
++			assert.Equal(t, "combined title", combined.Title)
++			assert.Equal(t, "combined body", combined.Body)
++			patch(map[string]any{"body": "legacy body"}, http.StatusCreated)
++			assert.Equal(t, combined.ContentVersion+1, read().ContentVersion)
++		})
++	}
++}
++
++func TestAPIIssueTextCASFailureAtomic(t *testing.T) {
++	for _, endpoint := range []string{"issues/1", "pulls/2"} {
++		t.Run(endpoint, func(t *testing.T) {
++			defer tests.PrepareTestEnv(t)()
++			session := loginUser(t, "user2")
++			token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteIssue, auth_model.AccessTokenScopeWriteRepository)
++			path := "/api/v1/repos/user2/repo1/" + endpoint
++			resp := MakeRequest(t, NewRequest(t, http.MethodGet, path).AddTokenAuth(token), http.StatusOK)
++			before := DecodeJSON(t, resp, &api.Issue{})
++			issueID := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{RepoID: 1, Index: before.Index}).ID
++			comments := unittest.GetCount(t, &issues_model.Comment{IssueID: issueID})
++			history := unittest.GetCount(t, &issues_model.ContentHistory{IssueID: issueID})
++			_, err := db.GetEngine(t.Context()).Exec("CREATE TRIGGER api_text_history_failure BEFORE INSERT ON issue_content_history BEGIN SELECT RAISE(ABORT, 'injected API history failure'); END")
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER api_text_history_failure")
++				assert.NoError(t, err)
++			})
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPatch, path, map[string]any{
++				"title": "must roll back", "body": "failed body", "content_version": before.ContentVersion,
++			}).AddTokenAuth(token), http.StatusInternalServerError)
++			stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issueID})
++			assert.Equal(t, before.Title, stored.Title)
++			assert.Equal(t, before.Body, stored.Content)
++			assert.Equal(t, before.ContentVersion, stored.ContentVersion)
++			assert.Equal(t, comments, unittest.GetCount(t, &issues_model.Comment{IssueID: issueID}))
++			assert.Equal(t, history, unittest.GetCount(t, &issues_model.ContentHistory{IssueID: issueID}))
++		})
++	}
++}
++
++func TestAPIIssueTextCASCrossEndpointContenders(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	session := loginUser(t, "user2")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteIssue, auth_model.AccessTokenScopeWriteRepository)
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	var wg sync.WaitGroup
++	start := make(chan struct{})
++	codes := make([]int, 8)
++	for i := range codes {
++		wg.Go(func() {
++			endpoint := "issues"
++			if i%2 == 1 {
++				endpoint = "pulls"
++			}
++			req := NewRequestWithJSON(t, http.MethodPatch, "/api/v1/repos/user2/repo1/"+endpoint+"/2", map[string]any{
++				"title": fmt.Sprintf("contender %d", i), "content_version": issue.ContentVersion,
++			}).AddTokenAuth(token)
++			<-start
++			codes[i] = MakeRequest(t, req, NoExpectedStatus).Code
++		})
++	}
++	close(start)
++	wg.Wait()
++	winners := 0
++	for _, code := range codes {
++		if code == http.StatusCreated {
++			winners++
++		} else {
++			assert.Equal(t, http.StatusConflict, code)
++		}
++	}
++	assert.Equal(t, 1, winners)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, issue.ContentVersion+1, stored.ContentVersion)
++}
++
++func TestWebIssueTextCAS(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	session := loginUser(t, "user2")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteIssue)
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	path := "/user2/repo1/issues/1"
++	page := session.MakeRequest(t, NewRequest(t, http.MethodGet, path), http.StatusOK)
++	doc := NewHTMLParser(t, page.Body)
++	assert.Equal(t, strconv.Itoa(issue.ContentVersion), doc.doc.Find("#issue-title-editor").AttrOr("data-content-version", "missing"))
++	post := func(suffix string, data map[string]string, status int) {
++		session.MakeRequest(t, NewRequestWithValues(t, http.MethodPost, path+suffix, data), status)
++	}
++	post("/title", map[string]string{"title": "missing proof"}, http.StatusBadRequest)
++	post("/title", map[string]string{"title": "bad proof", "content_version": "not-a-number"}, http.StatusBadRequest)
++	post("/title", map[string]string{"title": "web title", "content_version": strconv.Itoa(issue.ContentVersion)}, http.StatusOK)
++	post("/title", map[string]string{"title": "stale web title", "content_version": strconv.Itoa(issue.ContentVersion)}, http.StatusConflict)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPatch, "/api/v1/repos/user2/repo1/issues/1", map[string]any{
++		"body": "stale API after web", "content_version": issue.ContentVersion,
++	}).AddTokenAuth(token), http.StatusConflict)
++	post("/content", map[string]string{"content": "web body", "content_version": strconv.Itoa(issue.ContentVersion + 1), "ignore_attachments": "true"}, http.StatusOK)
++	post("/title", map[string]string{"title": "old title after body", "content_version": strconv.Itoa(issue.ContentVersion + 1)}, http.StatusConflict)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, "web title", stored.Title)
++	assert.Equal(t, "web body", stored.Content)
++	assert.Equal(t, issue.ContentVersion+2, stored.ContentVersion)
++}
++
++func TestAPIIssueTextCASAttachmentConsumesProof(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	session := loginUser(t, "user2")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteIssue)
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	body := &bytes.Buffer{}
++	writer := multipart.NewWriter(body)
++	part, err := writer.CreateFormFile("attachment", "cas.png")
++	require.NoError(t, err)
++	_, err = part.Write(testGeneratePngBytes())
++	require.NoError(t, err)
++	require.NoError(t, writer.Close())
++	req := NewRequestWithBody(t, http.MethodPost, "/api/v1/repos/user2/repo1/issues/1/assets", body).AddTokenAuth(token)
++	req.Header.Set("Content-Type", writer.FormDataContentType())
++	MakeRequest(t, req, http.StatusCreated)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++	assert.Equal(t, issue.Content, stored.Content)
++	assert.Equal(t, issue.ContentVersion+1, stored.ContentVersion)
++	MakeRequest(t, NewRequestWithJSON(t, http.MethodPatch, "/api/v1/repos/user2/repo1/issues/1", map[string]any{
++		"title": "old proof after attachment", "content_version": issue.ContentVersion,
++	}).AddTokenAuth(token), http.StatusConflict)
++}
++
++func TestAPIIssueTextCASPreservesAuthorization(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	readToken := getUserToken(t, "user2", auth_model.AccessTokenScopeReadIssue, auth_model.AccessTokenScopeReadRepository)
++	foreignToken := getUserToken(t, "user4", auth_model.AccessTokenScopeWriteIssue, auth_model.AccessTokenScopeWriteRepository)
++	foreignSession := loginUser(t, "user4")
++	for _, index := range []int64{1, 2} {
++		issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{RepoID: 1, Index: index})
++		endpoint := "issues"
++		if issue.IsPull {
++			endpoint = "pulls"
++		}
++		for _, token := range []string{readToken, foreignToken} {
++			MakeRequest(t, NewRequestWithJSON(t, http.MethodPatch, fmt.Sprintf("/api/v1/repos/user2/repo1/%s/%d", endpoint, index), map[string]any{
++				"title": "forbidden title", "body": "forbidden body", "content_version": issue.ContentVersion,
++			}).AddTokenAuth(token), http.StatusForbidden)
++		}
++		foreignSession.MakeRequest(t, NewRequestWithValues(t, http.MethodPost, fmt.Sprintf("/user2/repo1/issues/%d/title", index), map[string]string{
++			"title": "forbidden web title", "content_version": strconv.Itoa(issue.ContentVersion),
++		}), http.StatusForbidden)
++		stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
++		assert.Equal(t, issue.Title, stored.Title)
++		assert.Equal(t, issue.Content, stored.Content)
++		assert.Equal(t, issue.ContentVersion, stored.ContentVersion)
++	}
++}
+diff --git a/web_src/js/features/repo-issue-edit.ts b/web_src/js/features/repo-issue-edit.ts
+index 1621d5919dfd1fcf8ac8d86c0fb4739e4b6d65e9..b2b9484637d936bdc56bbaf149812c0b5b0dfd47 100644
+--- a/web_src/js/features/repo-issue-edit.ts
++++ b/web_src/js/features/repo-issue-edit.ts
+@@ -1,3 +1,4 @@
++import {updateIssueContentVersion} from '../utils/issue-text.ts';
+ import {handleReply} from './repo-issue.ts';
+ import {getComboMarkdownEditor, initComboMarkdownEditor, ComboMarkdownEditor} from './comp/ComboMarkdownEditor.ts';
+ import {POST} from '../modules/fetch.ts';
+@@ -53,7 +54,7 @@ async function tryOnEditContent(e: Event) {
+       }
+ 
+       applyAreYouSure(editContentZone.querySelector('form')!); // the form is no longer dirty
+-      editContentZone.setAttribute('data-content-version', data.contentVersion);
++      updateIssueContentVersion(editContentZone, data.contentVersion);
+ 
+       // replace the render content with new one, to trigger re-initialization of all features
+       const newRenderContent = renderContent.cloneNode(false) as HTMLElement;
+diff --git a/web_src/js/features/repo-issue.ts b/web_src/js/features/repo-issue.ts
+index 1fb2a2ce37e3fce561cf89d802bf5709c39b9e22..45c394598e3293ab47f4276d53f52772f0c6dd63 100644
+--- a/web_src/js/features/repo-issue.ts
++++ b/web_src/js/features/repo-issue.ts
+@@ -362,6 +362,7 @@ export function initRepoIssueWipToggle() {
+     const updateUrl = toggleWip.getAttribute('data-update-url')!;
+ 
+     const params = new URLSearchParams();
++    params.append('content_version', toggleWip.getAttribute('data-content-version')!);
+     params.append('title', title?.startsWith(wipPrefix) ? title.slice(wipPrefix.length).trim() : `${wipPrefix.trim()} ${title}`);
+     const response = await POST(updateUrl, {data: params});
+     if (!response.ok) {
+@@ -417,7 +418,7 @@ export function initRepoIssueTitleEdit() {
+     const newTitle = issueTitleInput.value.trim();
+     try {
+       if (newTitle && newTitle !== oldTitle) {
+-        const resp = await POST(editSaveButton.getAttribute('data-update-url')!, {data: new URLSearchParams({title: newTitle})});
++        const resp = await POST(editSaveButton.getAttribute('data-update-url')!, {data: new URLSearchParams({title: newTitle, content_version: issueTitleEditor.getAttribute('data-content-version')!})});
+         if (!resp.ok) {
+           throw new Error(`Failed to update issue title: ${resp.statusText}`);
+         }
+diff --git a/web_src/js/markup/tasklist.ts b/web_src/js/markup/tasklist.ts
+index 557afeaea584e4c20f10482154e5cc6507abb2b5..216277e4f85d0f7ddee44d7a81d8b2e81f241df0 100644
+--- a/web_src/js/markup/tasklist.ts
++++ b/web_src/js/markup/tasklist.ts
+@@ -1,3 +1,4 @@
++import {updateIssueContentVersion} from '../utils/issue-text.ts';
+ import {POST} from '../modules/fetch.ts';
+ import {showErrorToast} from '../modules/toast.ts';
+ 
+@@ -79,7 +80,7 @@ export function initMarkupTasklist(elMarkup: HTMLElement): void {
+           showErrorToast(data.errorMessage);
+           return;
+         }
+-        editContentZone.setAttribute('data-content-version', data.contentVersion);
++        updateIssueContentVersion(editContentZone, data.contentVersion);
+         rawContent.textContent = newContent;
+       } catch (err) {
+         checkbox.checked = !checkbox.checked;
+diff --git a/web_src/js/utils/issue-text.test.ts b/web_src/js/utils/issue-text.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3c892dd2b8a838530e2054a82fc75822fded2b30
+--- /dev/null
++++ b/web_src/js/utils/issue-text.test.ts
+@@ -0,0 +1,41 @@
++import {updateIssueContentVersion} from './issue-text.ts';
++
++afterEach(() => { document.body.replaceChildren() });
++
++function setup(bodyAttributes = 'data-issue-text', title = 'original') {
++  document.body.innerHTML = `
++    <div id="body-editor" data-content-version="4" ${bodyAttributes}></div>
++    <form id="issue-title-editor" data-content-version="4"><input value="${title}" data-old-title="original"></form>
++    <a data-global-init="initPullRequestWipToggle" data-content-version="4"></a>`;
++  return document.querySelector('#body-editor')!;
++}
++
++test('own issue body save advances clean title and WIP proofs', () => {
++  const body = setup();
++  updateIssueContentVersion(body, 5);
++  expect(body.getAttribute('data-content-version')).toBe('5');
++  expect(document.querySelector('#issue-title-editor')!.getAttribute('data-content-version')).toBe('5');
++  expect(document.querySelector('a')!.getAttribute('data-content-version')).toBe('5');
++});
++
++test('unsaved title keeps its original proof', () => {
++  updateIssueContentVersion(setup('data-issue-text', 'unsaved title'), 5);
++  expect(document.querySelector('#issue-title-editor')!.getAttribute('data-content-version')).toBe('4');
++});
++
++test('comment revision never advances issue text proofs', () => {
++  const body = setup('');
++  updateIssueContentVersion(body, 5);
++  expect(body.getAttribute('data-content-version')).toBe('5');
++  expect(document.querySelector('#issue-title-editor')!.getAttribute('data-content-version')).toBe('4');
++  expect(document.querySelector('a')!.getAttribute('data-content-version')).toBe('4');
++});
++
++test('a mismatched title snapshot is not upgraded', () => {
++  const body = setup();
++  document.querySelector('#issue-title-editor')!.setAttribute('data-content-version', '3');
++  document.querySelector('a')!.setAttribute('data-content-version', '3');
++  updateIssueContentVersion(body, 5);
++  expect(document.querySelector('#issue-title-editor')!.getAttribute('data-content-version')).toBe('3');
++  expect(document.querySelector('a')!.getAttribute('data-content-version')).toBe('3');
++});
+diff --git a/web_src/js/utils/issue-text.ts b/web_src/js/utils/issue-text.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6268f043c1e55f489d7556954b2d1f790ef5c08e
+--- /dev/null
++++ b/web_src/js/utils/issue-text.ts
+@@ -0,0 +1,17 @@
++export function updateIssueContentVersion(editContentZone: Element, nextVersion: number) {
++  const previous = editContentZone.getAttribute('data-content-version');
++  const next = String(nextVersion);
++  editContentZone.setAttribute('data-content-version', next);
++  if (!editContentZone.hasAttribute('data-issue-text')) return;
++
++  const titleEditor = document.querySelector('#issue-title-editor');
++  const titleInput = titleEditor?.querySelector('input');
++  if (titleInput && titleInput.value === titleInput.getAttribute('data-old-title') && titleEditor!.getAttribute('data-content-version') === previous) {
++    titleEditor!.setAttribute('data-content-version', next);
++  }
++  for (const toggle of document.querySelectorAll('[data-global-init="initPullRequestWipToggle"]')) {
++    if (toggle.getAttribute('data-content-version') === previous) {
++      toggle.setAttribute('data-content-version', next);
++    }
++  }
++}

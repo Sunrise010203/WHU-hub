@@ -297,3 +297,11 @@ node scripts/verify-native-review-extension.mjs
 `0017-independent-pr-draft-state.patch`接在0016后，对应本地原生`3dccd333845de4cd1ac2010f233a178f2db2e102`；新增迁移362及持久bool/revision，内部条件转换与merge intent预留互斥，保留旧WIP限制，不用改标题模拟转换。原生普通创建/状态更新也会写`MergedUnix`，故绑定且保留所观察的时间；真实commit/base/actor意图不清理。转draft取消既有auto schedule与状态同事务回滚；并发新增schedule、公开服务/API及原子draft创建仍待。
 
 0001–0017顺序重放得到精确源码tree；11新顶层/39事件、两类竞争各25轮、fmt/Linux lint/未变Swagger与独立clean编译通过。15相关包468顶层/1089通过事件，另6项Windows失败已在修改前源码复现（含新覆盖包的一项路径断言），无断言削弱或测试排除。完整失败、候选指纹及边界只认[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)和[新索引](../../../docs/evidence/r01-native-draft-state-20261119-artifacts.csv)。**仅基础阶段，不是完整R01.4、standalone/OAuth或UI签收**；R01.4为IN_PROGRESS，45目标7/2/36、历史限定100/main74不加数，不push/合main/部署/启用。
+
+## 0020 原生标题/正文共同版本基础（2026-11-20）
+
+`0020-issue-text-cas.patch`接在0019后，对应本地原生`534c1f1ecf0a34d960c8186389fa2a563e526b73`。0001–0020完整顺序重放与精确源码tree一致；没有迁移或依赖清单变更。Issue/PR API、共用网页标题/WIP/正文、附件附带正文写入及内部文本更新共同推进既有Issue版本；组合编辑、标题事件、正文历史和交叉引用同事务，旧证明/ABA拒绝，失败整笔回滚。原生网页与复选框共享版本时不升级未保存标题证明，评论版本不混用。
+
+原生API保留省略版本时的请求快照兼容语义，**不把它当客户端读取至提交的防覆盖证明**；文本CAS也不是整请求元数据、外部附件、通知或权限/Git/DB的原子性。详细边界见[原生基础契约](../../../docs/backend-native-issue-content.md)。独立候选`28.2.0+r01-issue-text-cas`仅供后续本地验收，静态资源未嵌入exe，未替换任何旧binary或启动独立服务器。
+
+验收与失败只认[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)和[本批索引](../../../docs/evidence/r01-native-issue-content-cas-20261120-artifacts.csv)。能力发现、门户严格证明/真实父链接入、真实OAuth与丢响应/重启、整个R01联验仍待；**R01.6未结项，原门户/stock Gitea的NO_GO不自动解除**。45目标仍8 VERIFIED/1 IN_PROGRESS/36 TODO，历史101/main74不加数；无push/合main/部署/生产启用或A前端改动。
