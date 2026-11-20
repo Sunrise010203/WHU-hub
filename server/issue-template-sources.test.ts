@@ -50,7 +50,7 @@ test('source proof is independently default off and strict with templates depend
 });
 test('complete fixed source proof preserves malformed ignored nested and CRLF bytes without fetching unrelated blobs', async t => {
   const f = await fixture(t), r = await f.read(); assert.equal(r.statusCode, 200, r.body); const v = r.json();
-  assert.equal(v.commitSha, sha); assert.equal(v.treeSha, f.source.snapshot.root); assert.equal(v.defaultBranch, 'main'); assert.equal(v.files.length, 4); assert.equal(v.complete, true); assert.equal(v.nonAtomic, true); assert.equal(v.scope, 'candidate-directories-only');
+  assert.equal(v.commitSha, sha); assert.equal(v.treeSha, f.source.snapshot.root); assert.equal(v.defaultBranch, 'main'); assert.equal(v.files.length, 4); assert.equal(v.complete, true); assert.equal(v.nonAtomic, true); assert.equal(v.scope, 'candidate-directories-and-legacy');
   for (const file of v.files) { assert.equal(file.source, f.files[file.path]); assert.equal(file.nativeListed, file.path.endsWith('/bug.md')); }
   assert.deepEqual(v.configCandidates, ['.gitea/ISSUE_TEMPLATE/config.yml']); assert.equal((await f.read()).json().revision, v.revision); assert.match(v.revision, /^[a-f0-9]{64}$/);
   const unrelated = objectSha('blob', Buffer.from('NOT-A-TEMPLATE')); assert.ok(!f.calls.some(c => c.path.includes(unrelated))); assert.equal(f.writes().length, 0); assert.equal(r.headers['cache-control'], 'no-store, private');
@@ -61,8 +61,8 @@ test('empty proven tree and native null mean empty candidates, not private404 fa
 test('candidate paths are exact and all case-sensitive native directories are retained', async t => {
   const f = await fixture(t), files: Record<string, string> = {};
   for (const dir of ['ISSUE_TEMPLATE', 'issue_template', '.gitea/ISSUE_TEMPLATE', '.gitea/issue_template', '.github/ISSUE_TEMPLATE', '.github/issue_template', '.gitlab/ISSUE_TEMPLATE', '.gitlab/issue_template']) files[dir + '/x.md'] = 'source ' + dir;
-  files['.gitea/ISSUE_TEMPLATE-not/copy.md'] = 'Excluded'; files['ISSUE_TEMPLATE.md'] = 'Excluded legacy single file';
-  f.source.snapshot = snapshot(files); f.source.catalog = Object.keys(files).slice(0, 8).map(file_name => ({ file_name })); const r = await f.read(); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().files.length, 8); assert.doesNotMatch(r.body, /Excluded/);
+  files['.gitea/ISSUE_TEMPLATE-not/copy.md'] = 'Excluded'; files['ISSUE_TEMPLATE.md'] = 'Included legacy single file';
+  f.source.snapshot = snapshot(files); f.source.catalog = Object.keys(files).slice(0, 8).map(file_name => ({ file_name })); const r = await f.read(); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().files.length, 9); assert.deepEqual(r.json().legacyCandidates, ['ISSUE_TEMPLATE.md']); assert.doesNotMatch(r.body, /Excluded/);
 });
 test('unproven duplicate nested or foreign native catalog file names reject whole proof', async t => {
   for (const catalog of [{}, [{ file_name: 'README.md' }], [{ file_name: '.gitea/ISSUE_TEMPLATE/nested/notes.txt' }], [{ file_name: '../private' }], [{ file_name: '.gitea/ISSUE_TEMPLATE/missing.md' }], [{ file_name: '.gitea/ISSUE_TEMPLATE/bug.md' }, { file_name: '.gitea/ISSUE_TEMPLATE/bug.md' }]]) {
@@ -160,4 +160,30 @@ test('scope reordering is equivalent; actor token exact grant and source metadat
 test('capacity boundary accepts full 32KiB source but rejects complete repository at1000 entries', async t => {
   const f = await fixture(t); f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE/boundary.txt': 'x'.repeat(32768) }); f.source.catalog = null; assert.equal((await f.read()).statusCode, 200);
   f.source.snapshot = snapshot(Object.fromEntries(Array.from({ length: 1000 }, (_, n) => ['unrelated' + n, 'not fetched']))); assert.equal((await f.read()).statusCode, 413);
+});
+
+const legacyPaths = ['', '.gitea/', '.github/'].flatMap(prefix => ['ISSUE_TEMPLATE', 'issue_template'].flatMap(name => ['md', 'yaml', 'yml'].map(ext => prefix + name + '.' + ext)));
+test('legacy full source: all eighteen exact paths join directory proof with native fallback order and no unrelated blob reads', async t => {
+  const f = await fixture(t), files: Record<string, string | Buffer> = { ...f.files };
+  for (const path of legacyPaths) files[path] = 'Legacy raw ' + path;
+  files['.gitlab/ISSUE_TEMPLATE.md'] = 'NOT A LEGACY CANDIDATE'; files['Issue_Template.md'] = 'NOT A LEGACY CANDIDATE';
+  f.source.snapshot = snapshot(files); const r = await f.read(); assert.equal(r.statusCode, 200, r.body); const v = r.json();
+  assert.equal(v.scope, 'candidate-directories-and-legacy'); assert.equal(v.files.length, 22); assert.deepEqual(v.legacyCandidates, legacyPaths);
+  for (const path of legacyPaths) { const file = v.files.find((x: any) => x.path === path); assert.equal(file?.source, files[path]); assert.equal(file.nativeListed, false); }
+  assert.doesNotMatch(r.body, /NOT A LEGACY CANDIDATE/); assert.equal(f.writes().length, 0);
+});
+test('legacy full source: symlink gitlink and directory at exact legacy path refuse rather than disappear from proof', async t => {
+  for (const mode of ['120000', '160000']) { const f = await fixture(t); f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.md': 'target' }, { 'ISSUE_TEMPLATE.md': mode }); f.source.catalog = null; const r = await f.read(); assert.equal(r.statusCode, 422, mode + r.body); assert.ok(!f.calls.some(c => c.path.includes('/git/blobs/'))); }
+  const f = await fixture(t); f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.md/not-a-file': 'nested' }); f.source.catalog = null; assert.equal((await f.read()).statusCode, 422);
+});
+test('legacy full source: malformed source is preserved but nonUTF8 controls and joint file budgets refuse', async t => {
+  const f = await fixture(t); f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.yml': 'body: [\n' }); f.source.catalog = null; const r = await f.read(); assert.equal(r.statusCode, 200); assert.equal(r.json().files[0]?.source, 'body: [\n');
+  for (const source of [Buffer.from([255]), Buffer.from([0]), Buffer.from('x'.repeat(32769))]) { f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.yml': source }); assert.ok([413, 422].includes((await f.read()).statusCode)); }
+  f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.md': 'legacy', ...Object.fromEntries(Array.from({ length: 50 }, (_, n) => ['ISSUE_TEMPLATE/' + n + '.txt', 'x'])) }); assert.equal((await f.read()).statusCode, 413);
+});
+test('legacy full source: changes to legacy bytes invalidate revision and unstable second observation discards all private sources', async t => {
+  const f = await fixture(t); f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.md': 'Legacy private A' }); f.source.catalog = null; const a = await f.read(); assert.equal(a.statusCode, 200);
+  f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.md': 'Legacy private B' }); const b = await f.read(); assert.notEqual(a.json().revision, b.json().revision);
+  let n = 0; f.source.hook = p => { if (p.endsWith('/issue_templates') && ++n === 1) f.source.snapshot = snapshot({ 'ISSUE_TEMPLATE.md': 'Legacy private C' }); };
+  const r = await f.read(); assert.equal(r.statusCode, 409, r.body); assert.doesNotMatch(r.body, /Legacy private/);
 });

@@ -5,15 +5,17 @@ import { MetadataContext } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
 
 const directories = ['ISSUE_TEMPLATE', 'issue_template', '.gitea/ISSUE_TEMPLATE', '.gitea/issue_template', '.github/ISSUE_TEMPLATE', '.github/issue_template', '.gitlab/ISSUE_TEMPLATE', '.gitlab/issue_template'];
+export const legacyIssueTemplatePaths = ['', '.gitea/', '.github/'].flatMap(prefix => ['ISSUE_TEMPLATE', 'issue_template'].flatMap(name => ['md', 'yaml', 'yml'].map(ext => prefix + name + '.' + ext)));
 const configPaths = ['.gitea/ISSUE_TEMPLATE', '.gitea/issue_template', '.github/ISSUE_TEMPLATE', '.github/issue_template'].flatMap(dir => [dir + '/config.yaml', dir + '/config.yml']);
 const bad = () => new PortalError(502, 'INVALID_ISSUE_TEMPLATE_SOURCES', '代码服务未返回完整可核验的模板源快照。');
 const limit = () => new PortalError(413, 'ISSUE_TEMPLATE_SOURCES_LIMIT', '模板源或完整项目目录超过容量限制，不会返回部分结果。');
 const changed = () => new PortalError(409, 'ISSUE_TEMPLATE_SOURCES_CHANGED', '模板源、默认分支或目录已变化，请重新读取。');
-const unsupported = () => new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATE_SOURCE', '模板候选目录包含不支持的链接、子模块或非UTF8文本。');
+const unsupported = () => new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATE_SOURCE', '模板候选源包含不支持的链接、子模块或非UTF8文本。');
 const session = () => new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const objectSha = (kind: string, bytes: Buffer) => createHash('sha1').update(`${kind} ${bytes.length}\0`).update(bytes).digest('hex');
 const inDirectory = (path: string) => directories.some(dir => path.startsWith(dir + '/'));
+const candidatePath = (path: string) => inDirectory(path) || legacyIssueTemplatePaths.includes(path);
 function hash(v: unknown): string { if (typeof v !== 'string' || !/^[a-f0-9]{40}$/.test(v)) throw bad(); return v; }
 function actor(i: Identity) { requireManagementGrant(i, 'write:user'); if (!i.accessToken) throw session(); return digest([i.user.id, i.user.login, i.accessToken, [...i.oauthScopes!].sort()]); }
 interface Entry { path: string; type: string; mode: string; sha: string; size?: number }
@@ -71,8 +73,8 @@ export async function issueTemplateSources(c: MetadataContext, verifyCatalog?: (
     const commit = await read('/git/commits/' + commitSha + '?stat=false&verification=false&files=false');
     if (commit?.sha !== commitSha) throw bad(); const treeSha = hash(commit.commit?.tree?.sha);
     const entries = treeEntries(await read('/git/trees/' + treeSha + '?recursive=true&per_page=1000&page=1'), treeSha);
-    if (entries.some(e => (inDirectory(e.path) || directories.some(dir => dir === e.path || dir.startsWith(e.path + '/'))) && !(e.type === 'tree' || e.type === 'blob' && ['100644', '100755'].includes(e.mode) && inDirectory(e.path)))) throw unsupported();
-    const candidates = entries.filter(e => inDirectory(e.path) && e.type === 'blob');
+    if (entries.some(e => (candidatePath(e.path) || [...directories, ...legacyIssueTemplatePaths].some(path => path === e.path || path.startsWith(e.path + '/'))) && !(e.type === 'tree' && !legacyIssueTemplatePaths.includes(e.path) || e.type === 'blob' && ['100644', '100755'].includes(e.mode) && candidatePath(e.path)))) throw unsupported();
+    const candidates = entries.filter(e => candidatePath(e.path) && e.type === 'blob');
     if (candidates.length > 50 || candidates.some(e => (e.size ?? 0) > 32768) || candidates.reduce((n, e) => n + (e.size ?? 0), 0) > 262144) throw limit();
     if (candidates.some(e => e.size === undefined)) throw bad();
     const files: IssueTemplateSources['files'] = []; let total = 0;
@@ -96,10 +98,10 @@ export async function issueTemplateSources(c: MetadataContext, verifyCatalog?: (
     }
     if (await head() !== commitSha) throw changed();
     verifyCatalog?.({ rows: listed, files });
-    return { treeSha, files, configCandidates: configPaths.filter(path => files.some(f => f.path === path)) };
+    return { treeSha, files, configCandidates: configPaths.filter(path => files.some(f => f.path === path)), legacyCandidates: legacyIssueTemplatePaths.filter(path => files.some(f => f.path === path)) };
   };
   const a = await observe(), b = await observe(); await access();
   if (digest(a) !== digest(b)) throw changed();
   const repo = initial.repo;
-  return { defaultBranch: branch, commitSha, ...b, revision: digest([key, repo.id, repo.ownerId, c.root, repo.visibility, repo.archived, branch, commitSha, b]), scope: 'candidate-directories-only', complete: true, nonAtomic: true };
+  return { defaultBranch: branch, commitSha, ...b, revision: digest([key, repo.id, repo.ownerId, c.root, repo.visibility, repo.archived, branch, commitSha, b]), scope: 'candidate-directories-and-legacy', complete: true, nonAtomic: true };
 }

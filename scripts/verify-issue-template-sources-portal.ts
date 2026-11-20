@@ -7,7 +7,7 @@ import { createApp } from '../server/app';
 import { OAUTH_SCOPES, type GiteaAdapter } from '../server/gitea';
 import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
-import { prepareIssueTemplateSourcesFixture } from './verify-issue-template-sources-gate';
+import { prepareIssueTemplateSourcesFixture, sourceLegacyPaths } from './verify-issue-template-sources-gate';
 
 export async function verifyIssueTemplateSourcesPortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity, passwords: Map<string, string>, work: string) {
   const f = await prepareIssueTemplateSourcesFixture(adapter, service, owner, member), origin = adapter.config.portalOrigin, api = origin + '/api/portal/v1', base = '/repos/' + f.repo.id, route = base + '/issue-template-sources';
@@ -40,13 +40,31 @@ export async function verifyIssueTemplateSourcesPortal(adapter: GiteaAdapter, se
     const i = await f.send('/issues/' + issue.number), p = await f.send('/pulls/' + pull.number);
     return { refs: (await f.send('/git/refs')).map((r: any) => [r.ref, r.object.sha]), issue: [i.id, i.number, i.title, i.body, i.state], pull: [p.id, p.number, p.title, p.body, p.state, p.base.repo.id, p.base.ref, p.base.sha, p.head.repo.id, p.head.ref, p.head.sha] };
   };
-  const verifySource = (v: any) => { assert.equal(v.scope, 'candidate-directories-only'); assert.equal(v.complete, true); assert.equal(v.nonAtomic, true); assert.equal(v.files.length, f.sources.size); for (const file of v.files) assert.equal(file.source, f.sources.get(file.path)); };
+  const verifySource = (v: any) => { assert.equal(v.scope, 'candidate-directories-and-legacy'); assert.equal(v.complete, true); assert.equal(v.nonAtomic, true); assert.equal(v.files.length, f.sources.size); assert.deepEqual(v.legacyCandidates, sourceLegacyPaths.filter(path => f.sources.has(path))); for (const file of v.files) assert.equal(file.source, f.sources.get(file.path)); };
   try {
     await app.listen({ host: '127.0.0.1', port: Number(new URL(origin).port) }); const a = await login(owner), b = await login(member);
     await step('read member gets all eight source directories including ignored broken nested and both config sources; actor-bound revision', async () => {
       assert.equal((await adapter.repo(member, f.repo.id)).permissions.write, false); const before = await invariants(), x = await call(a), y = await call(b); verifySource(x); verifySource(y); assert.notEqual(x.revision, y.revision); assert.equal((await call(b)).revision, y.revision);
       assert.equal(y.files.filter((v: any) => v.nativeListed).length, 8); assert.deepEqual(y.configCandidates, f.configPaths.slice(0, 2)); assert.deepEqual(await invariants(), before); evidence.sourceProof = y;
       assert.equal((await call(b, base + '/issue-templates')).templates.length, 8); await call(b, base + '/issue-template-config', 422); evidence.oldCatalogAndInvalidConfigUnchanged = true;
+    });
+    await step('all eighteen legacy files are proved outside REST catalog and native web selects first valid fallback or explicit template', async () => {
+      const before = await invariants(), proof = await call(b); assert.deepEqual(proof.legacyCandidates, sourceLegacyPaths);
+      for (const file of proof.files.filter((file: any) => sourceLegacyPaths.includes(file.path))) assert.equal(file.nativeListed, false);
+      const nativePage = async (suffix = '') => { const response = await a.page.goto(`${adapter.config.giteaUrl}/${f.repo.owner}/${f.repo.name}/issues/new${suffix}`); assert.equal(response?.status(), 200); return a.page.locator('#issue_title').inputValue(); };
+      const selected: any[] = [];
+      for (const [n, file] of sourceLegacyPaths.entries()) { assert.equal(await nativePage(), 'Legacy selected ' + n); selected.push({ path: file, title: 'Legacy selected ' + n }); await f.edit(file, null); }
+      assert.deepEqual((await call(b)).legacyCandidates, []);
+      const invalid = '---\nname: ""\nabout: Invalid first legacy candidate\n---\nNot selected\n';
+      const valid = JSON.stringify({ name: 'Fallback', description: 'Valid second legacy', title: 'Valid fallback', body: [{ type: 'input', attributes: { label: 'Fallback input' } }] });
+      await f.edit(sourceLegacyPaths[0], invalid); await f.edit(sourceLegacyPaths[1], valid); assert.equal(await nativePage(), 'Valid fallback');
+      const explicit = '.gitea/ISSUE_TEMPLATE/report.md'; await f.edit(explicit, '---\nname: Explicit source\nabout: Explicit native selection\ntitle: Explicit selected\n---\nExplicit body\n');
+      assert.equal(await nativePage('?template=' + encodeURIComponent(explicit)), 'Explicit selected');
+      assert.equal(await nativePage('?template=' + encodeURIComponent(sourceLegacyPaths[0])), 'Valid fallback');
+      const last = await call(b); assert.equal(last.files.find((file: any) => file.path === sourceLegacyPaths[0]).source, invalid); assert.notEqual(last.revision, proof.revision);
+      // Fixture-only deletes moved main. No product mutation or unrelated-ref/content changes.
+      const after = await invariants(), newHead = after.refs.find((row: any) => row[0] === 'refs/heads/main')[1]; assert.deepEqual(after.issue, before.issue); assert.equal(before.pull[7], before.refs.find((row: any) => row[0] === 'refs/heads/main')[1]); assert.deepEqual(after.pull, before.pull.map((value: any, i: number) => i === 7 ? newHead : value)); assert.deepEqual(after.refs.filter((row: any) => row[0] !== 'refs/heads/main'), before.refs.filter((row: any) => row[0] !== 'refs/heads/main'));
+      evidence.nativeLegacySelection = { selected, invalidFirstSkipped: true, explicitRequestedWins: true, invalidRequestedFallsBack: true, productWrites: 0 };
     });
     await step('actual source edit after final native catalog200 produces409 without raw source; new request sees exact changed bytes', async () => {
       catalogs = 0; mutate = async () => { await f.edit('.gitea/ISSUE_TEMPLATE/notes.txt', 'Synthetic changed raw source\r\nhttps://example.invalid/not-fetched\n'); };

@@ -6,6 +6,7 @@ import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
 
 export const sourceDirectories = ['ISSUE_TEMPLATE', 'issue_template', '.gitea/ISSUE_TEMPLATE', '.gitea/issue_template', '.github/ISSUE_TEMPLATE', '.github/issue_template', '.gitlab/ISSUE_TEMPLATE', '.gitlab/issue_template'];
+export const sourceLegacyPaths = ['', '.gitea/', '.github/'].flatMap(prefix => ['ISSUE_TEMPLATE', 'issue_template'].flatMap(name => ['md', 'yaml', 'yml'].map(ext => prefix + name + '.' + ext)));
 export async function prepareIssueTemplateSourcesFixture(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity) {
   const repo = await service.create(owner, { name: 'template-source-proof', description: '', visibility: 'private' });
   await service.setMember(owner, repo, member.user.login, 'read');
@@ -20,6 +21,7 @@ export async function prepareIssueTemplateSourcesFixture(adapter: GiteaAdapter, 
     if (branch === 'main') { if (source === null) sources.delete(file); else sources.set(file, source); } return result;
   };
   for (const [n, dir] of sourceDirectories.entries()) await edit(dir + '/report.md', `---\nname: Source ${n}\nabout: Synthetic template source\n---\nSynthetic body ${n}.\n`);
+  for (const [n, file] of sourceLegacyPaths.entries()) await edit(file, file.endsWith('.md') ? `---\nname: Legacy ${n}\nabout: Legacy native fallback\ntitle: Legacy selected ${n}\n---\nLegacy body ${n}\n` : JSON.stringify({ name: 'Legacy ' + n, description: 'Legacy native fallback', title: 'Legacy selected ' + n, body: [{ type: 'input', attributes: { label: 'Legacy input', value: 'Legacy body ' + n } }] }));
   await edit('.gitea/ISSUE_TEMPLATE/broken.yaml', 'name: [\n');
   await edit('.gitea/ISSUE_TEMPLATE/notes.txt', 'Synthetic unrecognized source, not a template.\r\n');
   await edit('.gitea/ISSUE_TEMPLATE/nested/hidden.md', '---\nname: Nested\nabout: Not a direct template\n---\nNested body.\n');
