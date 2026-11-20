@@ -5,7 +5,7 @@ import type { GiteaAdapter } from './gitea';
 import type { Repository } from '../shared/contracts';
 import { classifyLeasePush, requireGitFilter } from './git-append';
 import { withBareGit } from './git-process';
-import { parseTemplateCandidate, templateManagementPath } from './issue-template-candidate';
+import { parseTemplateCandidate, templateManagementPath, validateTemplateCandidateSource } from './issue-template-candidate';
 import { requireManagementGrant } from './management-auth';
 
 export const templateWriteUncertain = () => new PortalError(503, 'TEMPLATE_MANAGEMENT_UNCERTAIN', '模板提交结果待核对，请检查当前分支，不要重试、回滚或更换目标重复提交。');
@@ -16,14 +16,14 @@ export function templateGitConfig(env: NodeJS.ProcessEnv) {
   if (executable !== undefined && (!isAbsolute(executable) || /[\r\n\0]/.test(executable))) throw new Error('WEB_ISSUE_TEMPLATE_GIT_PATH must be an absolute executable path');
   return { executable: executable || 'git' };
 }
-export interface TemplateGitPlan { branch: string; baseSha: string; treeSha: string; change: TemplateChange; oldSha?: string }
+export interface TemplateGitPlan { branch: string; baseSha: string; treeSha: string; change: TemplateChange; oldSha?: string; nativeProjection?: true }
 export type TemplateGitWriter = (adapter: GiteaAdapter, identity: Identity, repo: Repository, plan: TemplateGitPlan, beforePush: (commitSha: string) => Promise<void>, config: { executable: string }) => Promise<{ commitSha: string; treeSha: string }>;
 // Separate policy from auto-PR: only this caller's proved current default ref, one
 // normal child commit, one lease update. No caller-selected ref/URL/author/message.
 export const writeTemplateGit: TemplateGitWriter = async (adapter, identity, repo, plan, beforePush, config) => {
   requireManagementGrant(identity, 'write:user');
   if (!repo.permissions.write || repo.archived !== false || repo.issuesEnabled !== true || repo.empty || plan.branch !== repo.defaultBranch) throw unavailable();
-  templateManagementPath(plan.change.path); if (plan.change.operation !== 'delete') parseTemplateCandidate(plan.change.path, plan.change.source);
+  templateManagementPath(plan.change.path, plan.nativeProjection === true); if (plan.change.operation !== 'delete') { if (plan.nativeProjection) validateTemplateCandidateSource(plan.change.source); else parseTemplateCandidate(plan.change.path, plan.change.source); }
   if (!Number.isSafeInteger(identity.user.id) || identity.user.id <= 0 || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(identity.user.login)) throw unavailable();
   try { await requireGitFilter(adapter, identity, repo); } catch (e) { if (e instanceof PortalError && e.code === 'AUTO_PR_APPEND_UNAVAILABLE') throw unavailable(); throw e; }
   const author = (await adapter.request<any>('/api/v1/user', identity)).data;

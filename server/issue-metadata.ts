@@ -60,7 +60,7 @@ export class MetadataContext {
   readonly root: string;
   private readonly actor: { id: number; login: string };
   private readonly snapshot: string;
-  private constructor(readonly adapter: GiteaAdapter, readonly id: number, readonly identity: Identity, repo: Repository, private access: MetadataAccess, private audit: MetadataAudit) {
+  private constructor(readonly adapter: GiteaAdapter, readonly id: number, readonly identity: Identity, repo: Repository, private access: MetadataAccess, private audit: MetadataAudit, readonly templateProjection = false) {
     this.root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
     this.actor = { id: identity.user.id, login: identity.user.login }; this.snapshot = this.repoKey(repo);
   }
@@ -75,8 +75,8 @@ export class MetadataContext {
       if (repo.archived !== false) throw metadataBad();
     }
   }
-  static async open(adapter: GiteaAdapter, id: number, access: MetadataAccess, audit: MetadataAudit, write: boolean) {
-    const { identity, repo } = await access(id); this.check(repo, id, write); return new MetadataContext(adapter, id, identity, repo, access, audit);
+  static async open(adapter: GiteaAdapter, id: number, access: MetadataAccess, audit: MetadataAudit, write: boolean, options: { templateProjection?: boolean } = {}) {
+    const { identity, repo } = await access(id); this.check(repo, id, write); return new MetadataContext(adapter, id, identity, repo, access, audit, options.templateProjection === true);
   }
   async refresh(write = false) {
     const { identity, repo } = await this.access(this.id); MetadataContext.check(repo, this.id, write);

@@ -7,7 +7,7 @@ import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataFlag, metadataId, metadataInput, metadataInvalid, type MetadataAccess, type MetadataAudit } from './issue-metadata';
-import { issueTemplates } from './issue-templates';
+import { issueTemplates, selectIssueTemplate } from './issue-templates';
 import { issueForms, previewIssueForm } from './issue-forms';
 import { submitIssueForm } from './issue-form-submit';
 import { markdownIssueTemplates, previewMarkdownIssueTemplate, submitMarkdownIssueTemplate } from './markdown-issue-apply';
@@ -16,6 +16,8 @@ import { previewTemplateMetadata, submitTemplateMetadata } from './template-meta
 export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const enabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATES_ENABLED');
   const sourcesEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_SOURCES_ENABLED');
+  const projectionEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_PROJECTION_ENABLED');
+  if (projectionEnabled && !sourcesEnabled) throw new Error('WEB_ISSUE_TEMPLATE_PROJECTION_ENABLED requires WEB_ISSUE_TEMPLATE_SOURCES_ENABLED=true');
   if (sourcesEnabled && !enabled) throw new Error('WEB_ISSUE_TEMPLATE_SOURCES_ENABLED requires WEB_ISSUE_TEMPLATES_ENABLED=true');
   const managementEnabled = metadataFlag(options.env, 'WEB_ISSUE_TEMPLATE_MANAGEMENT_ENABLED'), managementGit = templateGitConfig(options.env);
   if (managementEnabled && !sourcesEnabled) throw new Error('WEB_ISSUE_TEMPLATE_MANAGEMENT_ENABLED requires WEB_ISSUE_TEMPLATE_SOURCES_ENABLED=true');
@@ -37,14 +39,23 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATES', '演示环境不模拟真实Issue模板。');
     metadataInput(r.query, []);
     if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw metadataInvalid();
-    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false); return issueTemplates(c);
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false, { templateProjection: projectionEnabled }); return issueTemplates(c);
+  });
+  app.get('/api/portal/v1/repos/:id/issue-template-selection', async r => {
+    await options.current(r);
+    if (!projectionEnabled) throw new PortalError(503, 'TEMPLATE_PROJECTION_DISABLED', '当前环境未开放完整模板选择。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATES', '演示环境不模拟真实Issue模板。');
+    const query = metadataInput(r.query, ['fileName']);
+    if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw metadataInvalid();
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false, { templateProjection: true });
+    return selectIssueTemplate(c, query.fileName);
   });
   for (const action of ['preview', 'submit'] as const) app.post('/api/portal/v1/repos/:id/issue-template-management/' + action, { bodyLimit: 131072 }, async r => {
     await options.current(r);
     if (!managementEnabled) throw new PortalError(503, 'ISSUE_TEMPLATE_MANAGEMENT_DISABLED', '当前环境未开放Issue模板管理。');
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_TEMPLATE_MANAGEMENT', '演示环境不模拟真实模板管理。');
     metadataInput(r.query, []);
-    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), options.audit, true);
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), options.audit, true, { templateProjection: projectionEnabled });
     return action === 'preview' ? previewTemplateManagement(c, r.body) : submitTemplateManagement(c, r.body, managementGit);
   });
   app.get('/api/portal/v1/repos/:id/issue-template-sources', async r => {
@@ -53,7 +64,7 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATE_SOURCES', '演示环境不模拟真实Issue模板源。');
     metadataInput(r.query, []);
     if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw metadataInvalid();
-    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false); return issueTemplateSources(c);
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false, { templateProjection: projectionEnabled }); return issueTemplateSources(c);
   });
   app.get('/api/portal/v1/repos/:id/issue-template-config', async r => {
     await options.current(r);
@@ -61,7 +72,7 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_TEMPLATE_CONFIG', '演示环境不模拟真实Issue模板配置。');
     metadataInput(r.query, []);
     if (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined) throw metadataInvalid();
-    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false); return issueTemplateConfig(c);
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), () => {}, false, { templateProjection: projectionEnabled }); return issueTemplateConfig(c);
   });
   const context = async (r: FastifyRequest, read: boolean, submit = false) => {
     await options.current(r);
@@ -70,7 +81,7 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_FORMS', '演示环境不模拟真实Issue表单。');
     metadataInput(r.query, []);
     if (read && (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
-    return MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), submit ? options.audit : () => {}, false);
+    return MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), submit ? options.audit : () => {}, false, { templateProjection: projectionEnabled });
   };
   app.get('/api/portal/v1/repos/:id/issue-forms', async r => issueForms(await context(r, true), presentationEnabled));
   app.post('/api/portal/v1/repos/:id/issue-forms/submit', { bodyLimit: 131072 }, async (r, reply) => reply.code(201).send(await submitIssueForm(await context(r, false, true), r.body, presentationEnabled)));
@@ -81,7 +92,7 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_MARKDOWN_APPLY', '演示环境不模拟真实Markdown Issue模板应用。');
     metadataInput(r.query, []);
     if (read && (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
-    return MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), submit ? options.audit : () => {}, false);
+    return MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), submit ? options.audit : () => {}, false, { templateProjection: projectionEnabled });
   };
   app.get('/api/portal/v1/repos/:id/issue-markdown-templates', async r => markdownIssueTemplates(await markdownContext(r, true)));
   app.post('/api/portal/v1/repos/:id/issue-markdown-templates/preview', { bodyLimit: 131072 }, async r => previewMarkdownIssueTemplate(await markdownContext(r, false), r.body));
@@ -93,7 +104,7 @@ export function issueTemplatesRoutes(app: FastifyInstance, adapter: GiteaAdapter
     metadataInput(r.query, []); const v = metadataInput(r.body, ['format', 'fileName', 'templateRevision', 'title', 'body', 'answers', ...(action === 'submit' ? ['expectedRevision', 'confirm', 'nonAtomic'] : [])]);
     if (v.format !== 'form' && v.format !== 'markdown') throw metadataInvalid();
     if (v.format === 'form' ? !submitEnabled : !markdownEnabled) throw new PortalError(503, 'ISSUE_TEMPLATE_METADATA_DISABLED', '当前环境未开放此模板格式提交。');
-    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), options.audit, true);
+    const c = await MetadataContext.open(adapter, metadataId((r.params as { id: string }).id), id => options.access(r, id), options.audit, true, { templateProjection: projectionEnabled });
     return action === 'submit' ? reply.code(201).send(await submitTemplateMetadata(c, r.body, presentationEnabled)) : previewTemplateMetadata(c, r.body, presentationEnabled);
   });
 }

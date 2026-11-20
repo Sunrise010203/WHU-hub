@@ -3,13 +3,15 @@ import type { TemplateCandidate } from '../shared/issue-template-management';
 import { PortalError, validRef } from './domain';
 import { projectIssueFormField } from './issue-forms';
 import { projectIssueTemplateConfig } from './issue-template-config';
+import { legacyIssueTemplatePaths } from './issue-template-sources';
 
 export const templateDirectories = ['ISSUE_TEMPLATE', 'issue_template', '.gitea/ISSUE_TEMPLATE', '.gitea/issue_template', '.github/ISSUE_TEMPLATE', '.github/issue_template', '.gitlab/ISSUE_TEMPLATE', '.gitlab/issue_template'];
 export const templateConfigPaths = ['.gitea/ISSUE_TEMPLATE', '.gitea/issue_template', '.github/ISSUE_TEMPLATE', '.github/issue_template'].flatMap(dir => [dir + '/config.yaml', dir + '/config.yml']);
 const invalid = () => new PortalError(400, 'INVALID_TEMPLATE_MANAGEMENT', '模板管理参数、操作或源路径无效。');
 const unsupported = () => new PortalError(422, 'UNSUPPORTED_TEMPLATE_CANDIDATE', '候选源必须使用完整已支持的模板或配置格式，不能含未知字段或YAML构造。');
 const limit = () => new PortalError(413, 'TEMPLATE_CANDIDATE_LIMIT', '模板候选源或字段超过容量限制。');
-export function templateManagementPath(v: unknown): string {
+export function templateManagementPath(v: unknown, legacy = false): string {
+  if (legacy && typeof v === 'string' && legacyIssueTemplatePaths.includes(v)) return v;
   if (typeof v !== 'string') throw invalid(); const at = v.lastIndexOf('/'), dir = v.slice(0, at), name = v.slice(at + 1);
   if (!templateDirectories.includes(dir) || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.(?:md|yaml|yml)$/.test(name) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\./i.test(name)) throw invalid(); return v;
 }
@@ -28,8 +30,9 @@ function text(v: unknown, max: number, multi = false, nonempty = false): string 
   if (typeof v !== 'string' || Buffer.from(v).toString('utf8') !== v || (multi ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/ : /[\x00-\x1f\x7f-\x9f]/).test(v) || nonempty && !v.trim()) throw unsupported(); if (Buffer.byteLength(v) > max) throw limit(); return v;
 }
 const plain = (v: any): any => v instanceof Map ? Object.fromEntries([...v].map(([k, value]) => [k, plain(value)])) : Array.isArray(v) ? v.map(plain) : v;
-export function parseTemplateCandidate(path: string, source: string): TemplateCandidate {
-  templateManagementPath(path); text(source, 32768, true);
+export function validateTemplateCandidateSource(source: string) { text(source, 32768, true); }
+export function parseTemplateCandidate(path: string, source: string, legacy = false): TemplateCandidate {
+  templateManagementPath(path, legacy); text(source, 32768, true);
   try {
     if (templateConfigPaths.includes(path)) {
       const raw = mapping(yaml(source), ['blank_issues_enabled', 'contact_links']);
