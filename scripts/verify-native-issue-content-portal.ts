@@ -36,7 +36,7 @@ writeFileSync(ini, `APP_NAME = Disposable native text portal\nRUN_MODE = prod\nW
 const common = ['--work-path', work, '--config', ini];
 const cli = (args: string[]) => { const r = spawnSync(exe, [...args, ...common], { cwd: work, env: childEnv, encoding: 'utf8', windowsHide: true }); assert.equal(r.status, 0, 'Disposable CLI failed; credentials withheld'); return r.stdout.trim(); };
 const sql = <T>(run: (db: DatabaseSync) => T, writable = false) => { const db = new DatabaseSync(path.join(work, 'data/gitea.db'), { readOnly: !writable }); try { db.exec('PRAGMA busy_timeout=5000'); return run(db); } finally { db.close(); } };
-const checks: string[] = [], processes: Array<{ pid?: number; stopped?: boolean }> = [], requests: Array<{ path: string; method: string; status: number | null }> = [];
+const checks: string[] = [], processes: Array<{ pid?: number; stopped?: boolean }> = [], requests: Array<{ path: string; method: string; status: number | null; pull?: unknown }> = [];
 const evidence: Record<string, unknown> = {}, adjacent: string[] = [];
 let child: ChildProcess | undefined, browser: Browser | undefined, app: Awaited<ReturnType<typeof createApp>> | undefined, completed = false, realOAuth = false;
 let loseNextTextResponse = false;
@@ -71,10 +71,11 @@ try {
   await native(author, sourceRepo, '/contents/draft.txt', { branch: 'main', message: 'Synthetic text content', content: Buffer.from('first\nsecond\n').toString('base64') });
   const oauth = (await adapter.request<any>('/api/v1/user/applications/oauth2', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Native text portal acceptance', confidential_client: true, redirect_uris: [portalOrigin + '/auth/callback'] }) })).data;
   const oauthTokens: string[] = [], oauthActors = new Map<number, Identity>();
-  const createPortal = () => createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: portalOrigin, GITEA_URL: origin, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, WEB_NATIVE_ISSUE_TEXT_ENABLED: 'true', SECURITY_DB_PATH: path.join(work, 'portal-security.sqlite'), CAMPUS_DB_PATH: path.join(work, 'portal-campus.sqlite') }, fetch: async (url, init) => {
+  const createPortal = () => createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: portalOrigin, GITEA_URL: origin, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, WEB_NATIVE_ISSUE_TEXT_ENABLED: 'true', WEB_NATIVE_PR_DRAFTS_ENABLED: 'true', WEB_NATIVE_REVIEW_THREADS_ENABLED: 'true', WEB_ISOLATED_PULL_REVIEWS_ENABLED: 'true', WEB_FORK_DIFF_ENABLED: 'true', WEB_FORK_MERGE_ENABLED: 'true', SECURITY_DB_PATH: path.join(work, 'portal-security.sqlite'), CAMPUS_DB_PATH: path.join(work, 'portal-campus.sqlite') }, fetch: async (url, init) => {
     const p = new URL(String(url)).pathname, method = init?.method || 'GET', request = { path: p, method, status: null as number | null };
     if (p.startsWith('/api/v1/repos/')) requests.push(request);
     const response = await fetch(url, init); request.status = response.status;
+    if (method === 'GET' && /\/pulls\/\d+$/.test(p) && response.ok) { const v = await response.clone().json(); Object.assign(request, { pull: { id: v.id, number: v.number, state: v.state, merged: v.merged, draft: v.draft, mergeable: v.mergeable, base: { id: v.base?.repo?.id, ref: v.base?.ref, sha: v.base?.sha }, head: { id: v.head?.repo?.id, ref: v.head?.ref, sha: v.head?.sha } } }); }
     if (p === '/login/oauth/access_token' && response.ok) { const grant = await response.clone().json(); if (grant.scope !== undefined) assert.deepEqual(grant.scope.split(' ').sort(), [...OAUTH_SCOPES].sort()); oauthTokens.push(grant.access_token); }
     if (afterNextTextResponse && method === 'PATCH' && /\/(?:issues|pulls)\/\d+$/.test(p) && response.status === 201) { const after = afterNextTextResponse; afterNextTextResponse = undefined; await after(); }
     if (loseNextTextResponse && method === 'PATCH' && /\/(?:issues|pulls)\/\d+$/.test(p) && response.status === 201) {
@@ -99,7 +100,10 @@ try {
   const get = async (who: Identity, route: string, expected = 200) => { const r = await sessions.get(who.user.id)!.page.request.get(portalOrigin + route, { timeout: 90000 }); assert.equal(r.status(), expected, (await r.text()).slice(0, 400)); return r.json(); };
   const post = async (who: Identity, route: string, input: unknown, expected = 200) => { const s = sessions.get(who.user.id)!, r = await s.page.request.post(portalOrigin + route, { headers: s.headers, data: input, timeout: 90000 }); assert.equal(r.status(), expected, (await r.text()).slice(0, 400)); return r.json(); };
   const realOwner = oauthActors.get(owner.user.id)!, realAuthor = oauthActors.get(author.user.id)!, realReviewer = oauthActors.get(reviewer.user.id)!;
-  const pr = await native(realAuthor, target, '/pulls', { head: `${sourceRepo.owner}/${sourceRepo.name}:main`, base: 'main', title: 'Text CAS contribution', body: 'PRIVATE-INITIAL-TEXT' });
+  const submitVersioned = async (who: Identity, route: string, input: unknown, expected = 200) => { const p = await post(who, route + '/preview', input); return post(who, route, { input, expectedPreview: p.revision, confirm: true, nonAtomic: true }, expected); };
+  const createRoute = `/api/portal/v1/repos/${target.id}/pull-drafts`, creation = await get(author, createRoute + `/context?headRepoId=${sourceRepo.id}&baseBranch=main&headBranch=main`);
+  const createdDraft = await submitVersioned(author, createRoute, { headRepoId: creation.headRepoId, baseBranch: creation.baseBranch, headBranch: creation.headBranch, baseSha: creation.baseSha, headSha: creation.headSha, title: 'Text CAS contribution', body: 'PRIVATE-INITIAL-TEXT', draft: true }, 201);
+  const pr = await native(realAuthor, target, `/pulls/${createdDraft.index}`); assert.equal(pr.draft, true); assert.equal(pr.id, createdDraft.selection.pull_request_id);
   const issue = await native(realAuthor, target, '/issues', { title: 'Text CAS issue', body: 'PRIVATE-INITIAL-ISSUE' });
   const route = `/api/portal/v1/repos/${target.id}/pulls/${pr.number}/native-content`, issueRoute = `/api/portal/v1/repos/${target.id}/issues/${issue.number}/native-content`;
   const edit = (s: any, title = 'Explicit new title', body = 'PRIVATE-EXPLICIT-NEW-BODY') => ({ expectedRevision: s.revision, contentVersion: s.contentVersion, title, body, confirm: true, nonAtomic: true });
@@ -107,9 +111,11 @@ try {
   const mutations = () => requests.filter(r => r.method !== 'GET').length;
   const head = async (r: Repository, branch = 'main') => (await native(realOwner, r, '/branches/' + branch)).commit.id;
   const refsBefore = [await head(target), await head(middle), await head(sourceRepo)];
+  let expectedFinalRefs = refsBefore;
   const hidden = await native(realReviewer, target, `/pulls/${pr.number}/reviews`, { event: 'PENDING', commit_id: pr.head.sha, body: 'PRIVATE-HIDDEN-TEXT-REVIEW', comments: [{ path: 'draft.txt', new_position: 1, old_position: 0, body: 'PRIVATE-HIDDEN-TEXT-LINE' }] });
   const hiddenRows = () => sql(db => ({ review: db.prepare('SELECT * FROM review WHERE id=?').get(hidden.id), comments: db.prepare('SELECT * FROM comment WHERE review_id=? ORDER BY id').all(hidden.id) }));
-  const hiddenBefore = digest(JSON.stringify(hiddenRows()));
+  const initialHidden = JSON.parse(JSON.stringify(hiddenRows())), hiddenBefore = digest(JSON.stringify(initialHidden));
+  let finalHiddenSha256 = hiddenBefore;
   await step('explicit capability and indirect ancestry permit one atomic Issue and PR text edit without touching refs or private reviews', async () => {
     const c = await native(realAuthor, target, '/issue-text-capabilities'); assert.equal(c.capability, 'issue-text-cas-v1'); assert.equal(c.legacy_omitted_version, 'request-snapshot-only');
     for (const r of [issueRoute, route]) { const s = await get(author, r), before = mutations(), out = await patch(author, r, edit(s)); assert.equal(out.contentVersion, s.contentVersion + 1); assert.equal(mutations(), before + 1); }
@@ -183,11 +189,59 @@ try {
     }
     evidence.actualSourceDeletedAndRewritten = true;
   });
-  await step('native text audit is metadata-only; private PENDING and exact refs remain unchanged', async () => {
+  await step('same indirect draft completes thread feedback, exact suggestion, explicit text edit, ready state, isolated approval and protected portal merge', async () => {
+    const threads = `/api/portal/v1/repos/${target.id}/pulls/${pr.number}/review-threads`, context = await get(reviewer, threads + '/context');
+    const created = await submitVersioned(reviewer, threads, { selection: context.selection, event: 'REQUEST_CHANGES', body: 'Please revise the contribution', commit_id: context.commit_id, base_commit_id: context.base_commit_id, threads: [{ path: 'draft.txt', side: 'new', start_line: 1, end_line: 2, body: 'Revise these two lines' }] }, 201);
+    const threadRoute = threads + '/' + created.threads[0].id;
+    const binding = (s: any) => ({ selection: s.thread.selection, expected_revision: s.thread.revision, review_id: s.thread.review_id, comment_id: s.comments[0].id, content_version: s.comments[0].content_version, commit_id: s.thread.commit_id, blob_id: s.thread.blob_id, start_line: s.thread.start_line, end_line: s.thread.end_line });
+    const s = await get(reviewer, threadRoute), suggestion = await submitVersioned(reviewer, threadRoute + '/suggestions', { binding: binding(s), replacement: 'first revised\nsecond revised\n' }, 201);
+    assert.equal(digest(JSON.stringify(hiddenRows())), hiddenBefore);
+    const oldContent = await get(author, route), currentThread = await get(author, threadRoute), sourceChangeStarted = Math.floor(Date.now() / 1000);
+    const applied = await submitVersioned(author, threadRoute + `/suggestions/${suggestion.id}/apply`, { binding: binding(currentThread) }); assert.equal(applied.state, 'APPLIED'); assert.equal(applied.old_head, refsBefore[2]);
+    await until('updated contribution head ready', async () => (await native(realAuthor, target, `/pulls/${pr.number}`)).head.sha === applied.new_head && (sql(db => db.prepare('SELECT status FROM pull_request WHERE id=?').get(pr.id)) as any).status === 2);
+    // A real source edit intentionally invalidates old native line anchors, including private drafts.
+    // Preserve every other column and prohibit publication/reuse; isolated submit itself must change none.
+    await until('native private draft anchor invalidated after actual source change', async () => { const rows = hiddenRows() as any; return rows.review.stale === 1 && rows.comments.filter((c: any) => c.type === 21).every((c: any) => c.invalidated === 1); });
+    const afterSource = JSON.parse(JSON.stringify(hiddenRows())), expectedHidden = structuredClone(initialHidden);
+    assert.equal(expectedHidden.review.type, 0); assert.equal(expectedHidden.review.stale, 0); expectedHidden.review.stale = 1;
+    for (const c of expectedHidden.comments.filter((c: any) => c.type === 21)) {
+      assert.equal(c.invalidated, 0); const actual = afterSource.comments.find((row: any) => row.id === c.id); assert.ok(actual.updated_unix >= sourceChangeStarted && actual.updated_unix <= Math.floor(Date.now() / 1000));
+      c.invalidated = 1; c.updated_unix = actual.updated_unix;
+    }
+    assert.deepEqual(afterSource, expectedHidden); finalHiddenSha256 = digest(JSON.stringify(afterSource));
+    evidence.privateDraftNativeHeadInvalidation = { before: initialHidden, after: afterSource, onlyChanges: ['review.stale', 'line-comment.invalidated', 'line-comment.updated_unix'] };
+    const before = mutations(); await patch(author, route, edit(oldContent), 409); assert.equal(mutations(), before);
+    const content = await get(author, route); await patch(author, route, edit(content, 'Revised contribution ready for review', 'PRIVATE-REVISED-CONTRIBUTION'));
+    const stateRoute = `/api/portal/v1/repos/${target.id}/pulls/${pr.number}/draft-state`, draft = await get(author, stateRoute);
+    const ready = await submitVersioned(author, stateRoute, { selection: draft.selection, expected_context_id: draft.context_id, expected_draft: true, expected_revision: draft.draft_revision, draft: false, head_commit_id: draft.head_commit_id, base_commit_id: draft.base_commit_id }); assert.equal(ready.draft, false);
+    await native(realOwner, target, '/branch_protections', { rule_name: 'main', enable_push: false, required_approvals: 1, block_admin_merge_override: true });
+    const mergeRoute = `/api/portal/v1/repos/${target.id}/pulls/${pr.number}/fork-merge`, mergeInput = { headRepoId: sourceRepo.id, baseSha: refsBefore[0], headSha: applied.new_head, baseBranch: 'main', headBranch: 'main', method: 'merge', confirm: true };
+    evidence.mergeInput = mergeInput;
+    const mergeReadiness: unknown[] = []; evidence.mergeReadiness = mergeReadiness;
+    await until('protected contribution conflict check completes without changing selected heads', async () => {
+      const current = await native(realReviewer, target, `/pulls/${pr.number}`), status = sql(db => db.prepare('SELECT status FROM pull_request WHERE id=?').get(pr.id));
+      mergeReadiness.push({ mergeable: current.mergeable, draft: current.draft, status });
+      assert.equal(current.state, 'open'); assert.equal(current.merged, false); assert.equal(current.draft, false); assert.equal(current.base.sha, mergeInput.baseSha); assert.equal(current.head.sha, mergeInput.headSha);
+      return current.mergeable === true;
+    }); save();
+    const refused = await post(reviewer, mergeRoute, mergeInput, 409); assert.equal(refused.error.code, 'FORK_MERGE_UNCERTAIN');
+    assert.deepEqual(requests.filter(r => r.path.endsWith(`/pulls/${pr.number}/merge`)).map(r => ({ method: r.method, status: r.status })), [{ method: 'POST', status: 405 }]);
+    assert.equal(await head(target), refsBefore[0]); assert.equal((await native(realOwner, target, `/pulls/${pr.number}`)).merged, false); evidence.nativeProtectionRefusedAndReadOnlyReconciled = true;
+    const reviewRoute = `/api/portal/v1/repos/${target.id}/pulls/${pr.number}/isolated-review`, c = await get(reviewer, reviewRoute + '/context');
+    const input = { pullRequestId: c.pullRequestId, headRepoId: c.headRepoId, baseBranch: c.baseBranch, headBranch: c.headBranch, baseSha: c.baseSha, headSha: c.headSha, event: 'APPROVED', body: 'Explicit revised head approval', comments: [] }, preview = await post(reviewer, reviewRoute + '/preview', input);
+    const approved = await post(reviewer, reviewRoute, { ...input, expectedRevision: preview.revision, confirm: true, nonAtomic: true }, 201); assert.equal(approved.commitBound, true); assert.equal(approved.headSha, applied.new_head);
+    const fresh = await native(realReviewer, target, `/pulls/${pr.number}`); assert.equal(fresh.merged, false); assert.equal(fresh.mergeable, true); assert.equal(fresh.base.sha, mergeInput.baseSha); assert.equal(fresh.head.sha, mergeInput.headSha);
+    assert.equal((await post(reviewer, mergeRoute, { ...mergeInput, baseSha: fresh.base.sha, headSha: fresh.head.sha })).merged, true);
+    const merged = await native(realAuthor, target, `/pulls/${pr.number}`), commit = await native(realAuthor, target, '/git/commits/' + merged.merge_commit_sha);
+    assert.equal(merged.merged, true); assert.deepEqual(commit.parents.map((p: any) => p.sha), [refsBefore[0], applied.new_head]);
+    expectedFinalRefs = [merged.merge_commit_sha, refsBefore[1], applied.new_head]; assert.deepEqual([await head(target), await head(middle), await head(sourceRepo)], expectedFinalRefs);
+    assert.equal(digest(JSON.stringify(hiddenRows())), finalHiddenSha256); evidence.sameContributionEndToEnd = { pullRequestId: pr.id, sourceOldHead: applied.old_head, sourceNewHead: applied.new_head, mergeCommit: merged.merge_commit_sha, parents: commit.parents.map((p: any) => p.sha), hiddenPendingPreservedExceptNativeHeadInvalidation: true };
+  });
+  await step('native text audit is metadata-only; private PENDING and exact intended refs remain intact', async () => {
     const db = new DatabaseSync(path.join(work, 'portal-security.sqlite'), { readOnly: true });
     try { const rows = db.prepare("SELECT event,detail FROM security_audit WHERE event LIKE 'native-issue-text.%'").all(); assert.doesNotMatch(JSON.stringify(rows), /PRIVATE|Bearer|access_token|Explicit new title|Lost response title/); evidence.auditEvents = rows.length; } finally { db.close(); }
-    assert.ok(requests.filter(r => r.method !== 'GET').every(r => r.method === 'PATCH' && /\/(?:issues|pulls)\/\d+$/.test(r.path)));
-    assert.equal(digest(JSON.stringify(hiddenRows())), hiddenBefore); assert.deepEqual([await head(target), await head(middle), await head(sourceRepo)], refsBefore); evidence.hiddenPendingUnchangedSha256 = hiddenBefore;
+    assert.ok(requests.filter(r => r.method !== 'GET').every(r => r.method === 'PATCH' && /\/(?:issues|pulls)\/\d+$/.test(r.path) || r.method === 'POST' && /\/(?:pulls\/drafts|pulls\/\d+\/(?:draft-state|reviews\/isolated|merge|review-threads(?:\/\d+(?:\/suggestions(?:\/\d+\/apply)?)?)?))$/.test(r.path)));
+    assert.equal(digest(JSON.stringify(hiddenRows())), finalHiddenSha256); assert.deepEqual([await head(target), await head(middle), await head(sourceRepo)], expectedFinalRefs); evidence.hiddenPendingFinalSha256 = finalHiddenSha256;
     await post(author, '/auth/logout', {}); await get(author, route, 401);
   });
   completed = true;
