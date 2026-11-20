@@ -37,6 +37,7 @@
 - 配置只识别 `.gitea/ISSUE_TEMPLATE`、`.gitea/issue_template`、`.github/ISSUE_TEMPLATE`、`.github/issue_template` 内 `config.yaml`、`config.yml`，顺序如前且每目录 yaml 优先。
 - Markdown 必须有完整 LF/CRLF frontmatter，显式非空 `name`，描述支持 `about/description`，非空 `about` 优先，缺省/精确空串才回退 `description`（空白仍无效）；可选 `title/labels/assignees/ref`。保留 authored bytes，不重排或重写 YAML/换行。
 - 表单显式 `name/body`，描述同样支持上述 `about/description`；缺省或精确空串字段 ID 按原生零基字段位置生成，生成后须唯一，最多 30 个字段，复用现有五种字段和展示属性受限校验。原生 Markdown 提示字段默认仅 form 可见，其它字段默认 form/content 可见；不是任意表单语言。
+- R02.1当前本地开发已复用扩展numeric/regex、list、hide_label及字段/选项visibility投影；管理预览和发布前通过独立短命进程校验正则语法，无效422/资源不可用503，均不派发Git写入。具体规则与非OS沙箱边界见[规则契约](backend-issue-form-presentation.md)，不是整个R02.1签收。
 - YAML 必须单文档 core schema、唯一字符串键、已知字段，无 anchor/alias/tag。拒绝未知/丢弃字段，避免“写入成功但原生静默忽略”。
 - 配置 mapping 可省略键，缺省为 `blank_issues_enabled:true/contact_links:[]`；显式值仍严格校验 boolean/数组，null 和未知键拒绝，不代表支持任意空/null YAML 文档；复用严格 HTTP(S) URL 校验，链接需非空原生描述。删除首选揭露不受支持的 fallback 时，预写拒绝，不擅自修复/跳过它。
 - 单源 32KiB、完整候选源集合 50 文件/256KiB；完整仓库树沿用源快照小于 1000 条及完整重算限制。不是大仓/大源支持。存在性、no-op、同目录文件大小写别名也在写前拒绝。

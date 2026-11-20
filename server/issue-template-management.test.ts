@@ -60,6 +60,14 @@ test('management routes default off strict flags independent dependencies and ab
 test('preview binds exact change and source version, exposes real derived semantics but launches no writer', async t => {
   const f = await fixture(t), raw = await f.payload(), a = await f.preview(raw), b = await f.preview({ ...raw, change: { ...raw.change, source: raw.change.source + 'extra\n' } }); assert.notEqual(a.revision, b.revision); assert.equal(a.baseSha, f.native.head); assert.equal(a.historyRetained, true); assert.equal(a.nonAtomic, true); assert.equal(a.result.kind, 'template'); assert.equal(f.native.calls, 0); assert.equal(f.native.events.length, 0);
 });
+
+test('form management preview isolates regexp compilation and refuses invalid declared rules before any Git writer or audit', async t => {
+  const f = await fixture(t), source = (regex: string) => JSON.stringify({ name: 'Rules', description: 'Full rule candidate', body: [{ type: 'input', attributes: { label: 'Number', hide_label: true }, validations: { is_number: true, regex } }, { type: 'dropdown', attributes: { label: 'List', options: ['One', 'Two'], list: true } }] });
+  const change = { operation: 'create', path: '.gitea/ISSUE_TEMPLATE/rules.yaml', source: source('[0-9]+') }, p = await f.preview(await f.payload(change)); assert.equal(p.result.kind, 'template');
+  if (p.result.kind === 'template') { assert.equal(p.result.template!.fields![0].type, 'input'); assert.equal((p.result.template!.fields![0] as any).regex, '[0-9]+'); }
+  await assert.rejects(f.preview(await f.payload({ ...change, source: source('PRIVATE[') })), (error: any) => error.status === 422 && !error.message.includes('PRIVATE'));
+  assert.equal(f.native.calls, 0); assert.equal(f.native.events.length, 0);
+});
 test('one source create update or history-preserving delete has exact bytes and ID/hash-only audit', async t => {
   for (const operation of ['create', 'update', 'delete']) { const f = await fixture(t); const raw = await f.payload(operation === 'create' ? undefined : { operation, path: '.gitea/ISSUE_TEMPLATE/original.md', ...(operation === 'update' ? { source: source.replace('Original', 'Updated') } : {}) }); const r = await f.submit(raw); assert.equal(r.commitSha, f.native.head); assert.equal(r.change.operation, operation); assert.equal(f.native.calls, 1); assert.equal(f.native.events.length, 2); assert.doesNotMatch(JSON.stringify(f.native.events), /PRIVATE-BODY|ISSUE_TEMPLATE|original-token/); assert.equal(f.files.get('README.md'), 'UNRELATED'); }
 });

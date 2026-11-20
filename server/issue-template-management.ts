@@ -7,7 +7,7 @@ import { requireManagementGrant } from './management-auth';
 import { issueTemplateSources } from './issue-template-sources';
 import { parseTemplateCandidate, templateConfigPaths, templateManagementPath } from './issue-template-candidate';
 import { templateWriteChanged, templateWriteUncertain, writeTemplateGit, type TemplateGitWriter } from './issue-template-git';
-import { projectIssueFormField } from './issue-forms';
+import { projectIssueFormField, validateIssueFormRules } from './issue-forms';
 import { issueTemplateConfig } from './issue-template-config';
 import { crlfMarkdownTemplate } from './template-crlf';
 
@@ -57,7 +57,9 @@ function candidate(proof: IssueTemplateSources, change: TemplateChange) {
 async function plan(c: MetadataContext, input: { baseRevision: string; change: TemplateChange }) {
   const ctx = await context(c), proof = await issueTemplateSources(c); await ctx.fresh();
   if (proof.revision !== input.baseRevision) throw templateWriteChanged();
-  const next = candidate(proof, input.change), revision = digest(['issue-template-management', proof.revision, input.change, next.result]);
+  const next = candidate(proof, input.change);
+  if (next.result.kind === 'template' && next.result.template?.fields) { await validateIssueFormRules(next.result.template.fields); await ctx.fresh(); }
+  const revision = digest(['issue-template-management', proof.revision, input.change, next.result]);
   const preview: TemplateManagementPreview = { branch: proof.defaultBranch, baseSha: proof.commitSha, baseRevision: proof.revision, change: input.change, result: next.result, revision, nonAtomic: true, historyRetained: true };
   return { ctx, proof, next, preview };
 }
