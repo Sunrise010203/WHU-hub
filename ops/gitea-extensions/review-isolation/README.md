@@ -305,3 +305,9 @@ node scripts/verify-native-review-extension.mjs
 原生API保留省略版本时的请求快照兼容语义，**不把它当客户端读取至提交的防覆盖证明**；文本CAS也不是整请求元数据、外部附件、通知或权限/Git/DB的原子性。详细边界见[原生基础契约](../../../docs/backend-native-issue-content.md)。独立候选`28.2.0+r01-issue-text-cas`仅供后续本地验收，静态资源未嵌入exe，未替换任何旧binary或启动独立服务器。
 
 验收与失败只认[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)和[本批索引](../../../docs/evidence/r01-native-issue-content-cas-20261120-artifacts.csv)。能力发现、门户严格证明/真实父链接入、真实OAuth与丢响应/重启、整个R01联验仍待；**R01.6未结项，原门户/stock Gitea的NO_GO不自动解除**。45目标仍8 VERIFIED/1 IN_PROGRESS/36 TODO，历史101/main74不加数；无push/合main/部署/生产启用或A前端改动。
+
+## 0021 明确文本 CAS 能力与独立门户（2026-11-20）
+
+`0021-issue-text-capabilities.patch`接在0020后，原生clean `fcef0eaf5bc6707f421cda873e148d3ec58a59dd`。认证仓库读取端点`/issue-text-capabilities`明确声明`issue-text-cas-v1`及共享文本事务/版本上界/旧客户端省略版本的请求快照限制，不能从stock同名版本字段推断支持，也不授予编辑权。0001–0021按序重放精确匹配新源码tree；独立候选不覆盖旧binary、静态资源不嵌入exe。
+
+新门户独立`WEB_NATIVE_ISSUE_TEXT_ENABLED=false`，Issue与PR的`/native-content`只接受显式版本和完整确认，不回退旧接口；真实父链/当前授权与双分支绑定、一次派发后UNKNOWN、不自动归因的只读核对见[契约](../../../docs/backend-native-issue-text-portal.md)。本批验证与失败只认[R01唯一摘要](../../../docs/evidence/2026-11-17-r01.md)；旧内容接口/stock NO_GO保留，R01.6/整个R01终验不由本补丁自动签收，不新增业务计数或生产开关批准。

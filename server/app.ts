@@ -44,6 +44,7 @@ import { prReviewCommentRoutes } from './pr-review-comment-routes';
 import { advancedProtectionRoutes } from './advanced-protection-routes';
 import { issueMetadataRoutes } from './issue-metadata-routes';
 import { discussionContentRoutes } from './discussion-content-routes';
+import { nativeIssueContentRoutes } from './native-issue-content-routes';
 import { issueGovernanceRoutes } from './issue-governance-routes';
 import { socialRoutes } from './social-routes';
 import { issueSearchRoutes } from './issue-search-routes';
@@ -355,6 +356,8 @@ export async function createApp(options: AppOptions = {}) {
   independentDiscussionRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   discussionContentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  nativeIssueContentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   issueGovernanceRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

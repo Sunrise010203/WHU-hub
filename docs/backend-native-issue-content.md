@@ -19,3 +19,5 @@
 实际结果、clean 候选 SHA、完整补丁重放及 Windows 已有失败只认 [R01 唯一摘要](evidence/2026-11-17-r01.md)和[本批索引](evidence/r01-native-issue-content-cas-20261120-artifacts.csv)。原生前端已构建并检查，Chromium 验证共享版本更新助手；不是完整浏览器操作流验收，静态资源未嵌入候选 exe，也没有启动独立服务器。
 
 **R01.6 仍 IN_PROGRESS。** 明确的能力发现/严格门户契约、完整真实 Fork 父链接入、真实原四 scope OAuth 的跨通道/丢响应/重启/撤权验证及最终整个 R01 联验仍须完成。原有门户内容接口和 stock Gitea 的 NO_GO 不因本基础层自动解除；未 push、合 main、替换实例、部署或生产启用。
+
+后续独立实现：0021 明确能力声明与新默认关闭的 [原生文本门户契约](backend-native-issue-text-portal.md)。以上为 0020 冻结时的边界，不能将后续结果回标为本阶段已验证；最终整个 R01 联验仍需单独完成。
