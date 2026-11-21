@@ -1,9 +1,9 @@
 diff --git a/models/issues/label_catalog.go b/models/issues/label_catalog.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..94b5c0ebccbbe26690378796835b64eb7ff8df22
+index 0000000000000000000000000000000000000000..e1a487a8823f000a1bb5b4c1bac31db7103c692e
 --- /dev/null
 +++ b/models/issues/label_catalog.go
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,31 @@
 +// Copyright 2026 The Gitea Authors. All rights reserved.
 +// SPDX-License-Identifier: MIT
 +
@@ -13,6 +13,7 @@ index 0000000000000000000000000000000000000000..94b5c0ebccbbe26690378796835b64eb
 +	"context"
 +
 +	"gitea.dev/models/db"
++
 +	"xorm.io/builder"
 +)
 +

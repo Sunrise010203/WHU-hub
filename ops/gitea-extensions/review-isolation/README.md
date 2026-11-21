@@ -330,5 +330,5 @@ node scripts/verify-native-review-extension.mjs
 
 ### 0024 repository label catalog (local candidate)
 
-Parent cb4a884; clean candidate a20889c15d76fd23269d8671d2061d7ac1cb6b6d.
+Parent cb4a884; clean final candidate cff8ee50b170c0775687e79c63147701cda50333 (separate from pre-lint a20889c).
 Adds authenticated GET `/repos/{owner}/{repo}/labels/catalog`, gated by current repository Issue read permission. Only this repository's label definitions and, when the actual owner is an organization, that owner's shared definitions are returned. No arbitrary owner/global label ID input; stable ascending IDs, native pagination and X-Total-Count. The envelope proves repository/owner/type and each label's repository_id/organization_id; header `X-Gitea-Label-Catalog: repo-owner-v1`, no-store. Does not broaden old repository definition GET/PATCH/DELETE or organization management. This read contract permits existing external repository collaborators to see labels already usable in their Issues, without granting organization visibility/mutation. No database migration. Independent binary, never deployed over existing instances. Full R02.1 and organizational definition governance remain unaccepted.
