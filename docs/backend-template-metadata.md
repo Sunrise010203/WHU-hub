@@ -4,6 +4,8 @@
 
 F08新增独立入口，为现有Markdown模板和受限表单一次创建普通Issue并应用原生模板的labels、assignees、branch ref。**不是创建后补写，不把原生提示当权限，也不改变旧title/body-only接口。** 无新UI/数据库/依赖/scope，学校SSO排除。
 
+> 当前补齐高级标签仅沿用独立显式metadata开关，不要求开放仓库标签管理；旧title/body-only仍不应用任何提示。完整定义的exclusive/archived变化继续绑定revision，写后变化一律未知，不补写或删除。组织共享标签来源/治理及其余原F08仍待审计，不据仓库来源子集签收全R02.1。
+
 ## 配置、权限及旧接口
 
 严格`WEB_ISSUE_TEMPLATE_METADATA_ENABLED=false`。启用须同时开启templates及form submit、Markdown apply至少一种；form沿旧forms依赖，所选format还须对应旧提交开关开启。不会隐式开启任何旧开关。Demo422；全局Origin/CSRF/维护守卫不变，所有响应private/no-store。仅POST，不新增GET/HEAD目录接口。
@@ -21,9 +23,9 @@ F08新增独立入口，为现有Markdown模板和受限表单一次创建普通
 
 preview revision绑定actor/token/精确grant、仓库id/root、最终内容、完整原生模板proof和两轮候选观察/分支SHA。完整模板proof含未选模板和未展示原生字段；候选标签仅绑定id/name/color/description/exclusive/archived，可分派账号仅绑定id/login，**不声称绑定其所有原生字段**。候选按id排序；template原数组顺序有意义、map key顺序规范化。结果完整envelope≤256KiB，超限不截断。
 
-## 可应用子集与完整有界读取
+## 可应用范围与完整有界读取
 
-- 原生模板labels最多100项、名称100字节；必须无重复，每个精确名称唯一解析到本仓库普通、非归档、非互斥标签，名称不含`/`或`::`。候选完整读取20条/页，最多100条且实际空页结束（最多6页），各页`x-total-count`须有效一致且与完整结果相等，唯一id；不取第一页假装完整。投影name≤1024、description≤16384字节，严格UTF8/控制字符校验，description允许合法多行。
+- 原生模板labels最多100项、名称100字节；必须无重复，每个精确名称唯一解析到本仓库非归档标签。2026-11-21起显式应用支持含`/`、字面`::`及互斥标签，但所选集合不能有两个同原生互斥scope标签。scope仅由exclusive=true且最后一个非首尾`/`前缀确定，大小写敏感，`::`不是scope；普通同前缀标签不互斥。完整集合预览/一次创建，不自动选择“赢家”或丢弃任何标签。归档、同名歧义、缺失、重复或互斥冲突仍422整单拒绝、零派发。候选完整读取20条/页，最多100条且实际空页结束（最多6页），各页`x-total-count`须有效一致且与完整结果相等，唯一id；不取第一页假装完整。投影name≤1024、description≤16384字节，严格UTF8/控制字符校验，description允许合法多行。
 - assignees null为空，否则≤50个ASCII安全账号名；大小写折叠重复拒绝，大小写不敏感唯一解析为canonical id/login。原生`/assignees`在本版**不分页**，`page=2&limit=1`仍返回完整结果；一次读取完整最多100个，唯一id/折叠login，超限整单拒绝，不拿查询窗口假装全量。
 - ref为空或原生哨兵`refs/heads/`明确无分支；否则仅`refs/heads/<name>`，沿现有refs安全名称子集，不支持tag/任意SHA。固定branch GET须返回精确名称和非零40位小写hex SHA，纳入revision。**Issue最终存储可变分支ref，不是将Issue钉在不可变commitSha。**
 - 仅有对应非空提示才读取候选/分支。缺失/未知/重复/歧义/不可分派/不支持ref整单拒绝，不部分应用、不自动创建候选、不回退旧接口。两轮完整观察及最后授权检查不等于原子快照；读取后变化/ABA仍可能发生。

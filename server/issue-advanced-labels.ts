@@ -32,7 +32,7 @@ function edit(input: Record<string, unknown>) {
   return { name: text(input.name, 50), color: input.color.toLowerCase(), description: text(input.description, 200, true), exclusive: input.exclusive, is_archived: input.archived };
 }
 // Native scope is the prefix before the last slash, only for exclusive labels.
-function scope(label: IssueLabel) {
+export function exclusiveLabelScope(label: IssueLabel) {
   const cut = label.name.lastIndexOf('/'); return label.exclusive && cut > 0 && cut < label.name.length - 1 ? label.name.slice(0, cut) : '';
 }
 export async function openAdvancedLabelContext(adapter: GiteaAdapter, id: number, access: MetadataAccess, audit: MetadataAudit) {
@@ -93,9 +93,9 @@ async function binding(context: Context, number: number, labelId: number, operat
   const { c } = context; await c.refresh(true);
   const issue = metadataIssue(await context.read(`/issues/${number}`), number), issueId = metadataNumber(issue.id), label = await definition(context, labelId), labels = rows(await context.read(`/issues/${number}/labels`));
   if (operation === 'add' && label.archived) throw new PortalError(422, 'ISSUE_LABEL_ARCHIVED', '归档标签不能新增绑定，请先明确解除归档。');
-  const present = labels.some(l => l.id === labelId), exclusiveScope = scope(label);
+  const present = labels.some(l => l.id === labelId), exclusiveScope = exclusiveLabelScope(label);
   // Native repeated add returns before exclusive-scope cleanup; never invent that side effect.
-  const removedLabelIds = operation === 'remove' ? labels.filter(l => l.id === labelId).map(l => l.id) : present || !exclusiveScope ? [] : labels.filter(l => scope(l) === exclusiveScope).map(l => l.id);
+  const removedLabelIds = operation === 'remove' ? labels.filter(l => l.id === labelId).map(l => l.id) : present || !exclusiveScope ? [] : labels.filter(l => exclusiveLabelScope(l) === exclusiveScope).map(l => l.id);
   const result = labels.filter(l => !removedLabelIds.includes(l.id)); if (operation === 'add' && !present) result.push(label); result.sort((a, b) => a.id - b.id);
   if (result.length > 200) throw metadataLimit(); await c.refresh(true);
   const preview: IssueLabelChangePreview = { label, labels, operation, removedLabelIds, resultingLabelIds: result.map(l => l.id), revision: hash([c.id, context.repoBinding, context.bound, number, issueId, label, labels, operation]), nonAtomic: true };

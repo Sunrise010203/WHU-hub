@@ -4,6 +4,7 @@ import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataBad, metadataInput, metadataInvalid, metadataLimit, metadataNumber, metadataUsers } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
 import { parseLabel } from './issue-labels';
+import { exclusiveLabelScope } from './issue-advanced-labels';
 import { newName } from './refs';
 import { issueTemplates, type IssueTemplatesProof } from './issue-templates';
 import { previewIssueForm } from './issue-forms';
@@ -61,7 +62,9 @@ class TemplateMetadataContext {
     if (!Array.isArray(names) || names.some(n => typeof n !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(n))) throw unsupported(); if (names.length > 50) throw metadataLimit();
     if (new Set(names.map((n: string) => n.toLowerCase())).size !== names.length || new Set(template.labels).size !== template.labels.length) throw unsupported();
     const labels = template.labels.length ? await this.labels() : [], users = names.length ? userRows((await this.read('/assignees')).data).sort((a, b) => a.id - b.id) : [];
-    const metadata: TemplateIssueMetadata = { labels: template.labels.map(name => { const matches = labels.filter(l => l.name === name); if (matches.length !== 1 || matches[0].exclusive || matches[0].archived || /\/|::/.test(name)) throw unsupported(); return { id: matches[0].id, name }; }), assignees: names.map((name: string) => { const u = users.find(u => u.login.toLowerCase() === name.toLowerCase()); if (!u) throw unsupported(); return u; }), ref: null };
+    const selected = template.labels.map(name => { const matches = labels.filter(l => l.name === name); if (matches.length !== 1 || matches[0].archived) throw unsupported(); return matches[0]; });
+    const scopes = selected.map(exclusiveLabelScope).filter(Boolean); if (new Set(scopes).size !== scopes.length) throw unsupported();
+    const metadata: TemplateIssueMetadata = { labels: selected.map(({ id, name }) => ({ id, name })), assignees: names.map((name: string) => { const u = users.find(u => u.login.toLowerCase() === name.toLowerCase()); if (!u) throw unsupported(); return u; }), ref: null };
     if (template.ref !== '' && template.ref !== 'refs/heads/') {
       if (!template.ref.startsWith('refs/heads/')) throw unsupported(); const name = template.ref.slice(11); try { if (newName(name) !== name) throw unsupported(); } catch { throw unsupported(); }
       const b = (await this.read('/branches/' + encodeURIComponent(name))).data;

@@ -9,16 +9,17 @@ import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
 import { prepareTemplateMetadataFixture } from './verify-template-metadata-gate';
 
-export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity, passwords: Map<string, string>, work: string, crlf = false) {
+export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity, passwords: Map<string, string>, work: string, crlf = false, advanced = false) {
   const f = await prepareTemplateMetadataFixture(adapter, service, owner, member), origin = adapter.config.portalOrigin, api = origin + '/api/portal/v1', repo = '/repos/' + f.repo.id, route = repo + '/issue-template-metadata', dbPath = path.join(work, 'template-metadata-security.sqlite');
   const crlfSource = f.source.replace('about: Fictional Markdown report', 'about: |-\n  First line\n  Second line').replaceAll('\r\n', '\n').replaceAll('\n', '\r\n');
   const replaceMarkdown = async (source: string) => { const file = await f.send('/contents/' + f.fileName + '?ref=main'); await f.send('/contents/' + f.fileName, 'PUT', { branch: 'main', sha: file.sha, message: 'Synthetic CRLF semantic acceptance', content: Buffer.from(source).toString('base64') }); };
   if (crlf) await replaceMarkdown(crlfSource);
-  const checks: string[] = [], errors: string[] = [], writes: any[] = [], sourceReads: string[] = [], evidence: Record<string, any> = {}; let completed = false, phase = 'startup', revokeAfterCreate = false, uncertainIssue = 0, sourceHook: undefined | (() => Promise<void>);
+  const checks: string[] = [], errors: string[] = [], writes: any[] = [], sourceReads: string[] = [], projectionReads: string[] = [], evidence: Record<string, any> = {}; let completed = false, phase = 'startup', revokeAfterCreate = false, uncertainIssue = 0, sourceHook: undefined | (() => Promise<void>);
   const { data: oauth } = await adapter.request<any>('/api/v1/user/applications/oauth2', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Template metadata acceptance', confidential_client: true, redirect_uris: [origin + '/auth/callback'] }) });
-  const open = () => createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: adapter.config.giteaUrl, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, WEB_ISSUE_TEMPLATES_ENABLED: 'true', WEB_ISSUE_FORMS_ENABLED: 'true', WEB_ISSUE_FORM_SUBMIT_ENABLED: 'true', WEB_ISSUE_MARKDOWN_APPLY_ENABLED: 'true', WEB_ISSUE_TEMPLATE_METADATA_ENABLED: 'true', SECURITY_DB_PATH: dbPath, CAMPUS_DB_PATH: path.join(work, 'campus.sqlite'), AGENT_ENABLED: 'false' }, fetch: async (url, init) => {
+  const open = () => createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: adapter.config.giteaUrl, GITEA_CLIENT_ID: oauth.client_id, GITEA_CLIENT_SECRET: oauth.client_secret, WEB_ISSUE_TEMPLATES_ENABLED: 'true', WEB_ISSUE_FORMS_ENABLED: 'true', WEB_ISSUE_FORM_SUBMIT_ENABLED: 'true', WEB_ISSUE_MARKDOWN_APPLY_ENABLED: 'true', WEB_ISSUE_TEMPLATE_METADATA_ENABLED: 'true', WEB_ISSUE_TEMPLATE_SOURCES_ENABLED: String(advanced), WEB_ISSUE_TEMPLATE_PROJECTION_ENABLED: String(advanced), SECURITY_DB_PATH: dbPath, CAMPUS_DB_PATH: path.join(work, 'campus.sqlite'), AGENT_ENABLED: 'false' }, fetch: async (url, init) => {
     const p = new URL(String(url)).pathname, m = init?.method || 'GET', r = await fetch(url, init);
     if (m === 'GET' && p === f.root + '/contents/' + f.fileName) { sourceReads.push(p); if (sourceHook) { const run = sourceHook; sourceHook = undefined; await run(); } }
+    if (advanced && m === 'POST' && p === f.root + '/issue_templates/projection') { assert.equal(r.status, 200); projectionReads.push(p); return r; }
     if (p.startsWith('/api/') && !['GET', 'HEAD'].includes(m)) {
       assert.equal(m, 'POST'); assert.equal(p, f.root + '/issues'); const body = JSON.parse(String(init!.body)); writes.push({ method: m, path: p, keys: Object.keys(body).sort(), status: r.status });
       if (revokeAfterCreate && r.status === 201) { revokeAfterCreate = false; uncertainIssue = (await r.clone().json()).number; await service.setMember(owner, f.repo, member.user.login, null); }
@@ -33,7 +34,7 @@ export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, servic
     const consent = page.getByRole('button', { name: /授权|Authorize/ }); if (await Promise.race([callback.then(() => 'callback'), consent.waitFor({ state: 'visible' }).then(() => 'consent')]) === 'consent') await consent.click(); assert.equal((await callback).status(), 302); await page.waitForURL(origin + '/'); const me = await (await page.request.get(api + '/me')).json(); assert.equal(me.user.id, actor.user.id); return { page, headers: { Origin: origin, 'X-CSRF-Token': me.csrfToken } };
   };
   type Session = Awaited<ReturnType<typeof login>>;
-  const call = async (s: Session, p: string, method = 'GET', body?: any, status = 200) => { const r = await s.page.request.fetch(api + p, { method, headers: s.headers, ...(body === undefined ? {} : { data: body }) }); assert.equal(r.status(), status, (await r.text()).slice(0, 200)); assert.equal(r.headers()['cache-control'], 'no-store, private'); return r.json(); };
+  const call = async (s: Session, p: string, method = 'GET', body?: any, status = 200) => { const r = await s.page.request.fetch(api + p, { method, timeout: 120000, headers: s.headers, ...(body === undefined ? {} : { data: body }) }); assert.equal(r.status(), status, (await r.text()).slice(0, 200)); assert.equal(r.headers()['cache-control'], 'no-store, private'); return r.json(); };
   const input = async (s: Session, format: 'form' | 'markdown' = 'markdown') => { const c = await call(s, repo + (format === 'form' ? '/issue-forms' : '/issue-markdown-templates')); return { format, fileName: format === 'form' ? f.formFileName : f.fileName, templateRevision: c.revision, title: ' Metadata 测试 ', ...(format === 'form' ? { answers: { summary: 'Explicit form answer' } } : { body: 'Explicit **Markdown**\r\n' }) }; };
   const confirmed = async (s: Session, v: any) => { const p = await call(s, route + '/preview', 'POST', v); return { ...v, expectedRevision: p.revision, confirm: true, nonAtomic: true }; };
   const refs = async () => (await f.send('/git/refs')).map((r: any) => [r.ref, r.object.sha]), minimal = (r: any) => ({ id: r.id, number: r.number, title: r.title, body: r.body, labels: r.labels, assignees: r.assignees, ref: r.ref }), preserved = minimal(f.preserved);
@@ -66,6 +67,39 @@ export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, servic
       }
       evidence.bothFormatsApplied = true;
     });
+    if (advanced) {
+      const selected: any[] = [];
+      for (const [name, exclusive] of [['type/bug', true], ['type/triage', false], ['kind/sub/ready', true], ['kind/triage', true], ['type::p1', true], ['literal/both', false]] as const) selected.push(await f.send('/labels', 'POST', { name, exclusive, color: 'abcdef', description: '', is_archived: false }));
+      const conflicting = await f.send('/labels', 'POST', { name: 'type/other', exclusive: true, color: 'abcdef', is_archived: false });
+      const archived = await f.send('/labels', 'POST', { name: 'archived/template', exclusive: false, color: 'abcdef', is_archived: true });
+      const setLabels = async (format: 'markdown' | 'form', names: string[]) => {
+        const name = format === 'markdown' ? f.fileName : f.formFileName, current = await f.send('/contents/' + name + '?ref=main');
+        const source = format === 'markdown' ? (crlf ? crlfSource : f.source).replace(/labels: bug, triage/, 'labels: ' + JSON.stringify(names)) : JSON.stringify({ ...JSON.parse(f.formSource), labels: names });
+        await f.send('/contents/' + name, 'PUT', { branch: 'main', sha: current.sha, message: 'Synthetic explicit advanced template labels', content: Buffer.from(source).toString('base64') }); expectedRefs = await refs();
+      };
+      await step('both projected template formats explicitly create full scoped exclusive and literal-colon sets without silent label loss', async () => {
+        for (const format of ['markdown', 'form'] as const) {
+          await setLabels(format, selected.map(l => l.name)); const v = await input(b, format), p = await call(b, route + '/preview', 'POST', v), n = writes.length;
+          assert.deepEqual(p.metadata.labels.map((l: any) => l.id).sort(), selected.map(l => l.id).sort()); assert.equal(writes.length, n);
+          const r = await call(b, route + '/submit', 'POST', { ...v, expectedRevision: p.revision, confirm: true, nonAtomic: true }, 201), stored = await f.send('/issues/' + r.issue.number);
+          assert.equal(writes.length, n + 1); assert.deepEqual(stored.labels.map((l: any) => l.id).sort(), selected.map(l => l.id).sort()); assert.deepEqual(stored.assignees.map((u: any) => u.login), [owner.user.login]); assert.equal(stored.ref, 'refs/heads/main'); assert.deepEqual(await refs(), expectedRefs);
+        }
+        evidence.advancedBothFormatsApplied = true;
+      });
+      await step('actual selected scope conflict or archived definition is rejected before Issue creation for both formats', async () => {
+        const n = writes.length;
+        for (const format of ['markdown', 'form'] as const) for (const names of [[selected[0].name, conflicting.name], [conflicting.name, selected[0].name], [archived.name]]) {
+          await setLabels(format, names); const v = await input(b, format), r = await call(b, route + '/preview', 'POST', v, 422); assert.equal(r.error.code, 'UNSUPPORTED_TEMPLATE_METADATA');
+        }
+        assert.equal(writes.length, n); evidence.conflictingOrArchivedNotDropped = true;
+      });
+      await step('actual exclusive flag change invalidates a confirmed projected template without metadata repair writes', async () => {
+        await setLabels('markdown', selected.map(l => l.name)); const v = await input(b), s = await confirmed(b, v), n = writes.length;
+        await f.send('/labels/' + selected[2].id, 'PATCH', { exclusive: false, is_archived: false }); await call(b, route + '/submit', 'POST', s, 409); assert.equal(writes.length, n);
+        await f.send('/labels/' + selected[2].id, 'PATCH', { exclusive: true, is_archived: false }); evidence.actualExclusiveChangeBound = true;
+      });
+      await setLabels('markdown', ['bug', 'triage']); await setLabels('form', ['bug', 'triage']); assert.ok(projectionReads.length); evidence.projectionReadPostsAreNotMutations = true;
+    }
     if (crlf) await step('source proof rejects actual in-flight revocation and native header changes without returning partial hints', async () => {
       const before = writes.length; sourceHook = async () => { await service.setMember(owner, f.repo, member.user.login, null); }; const revoked = await call(b, repo + '/issue-markdown-templates', 'GET', undefined, 404); assert.deepEqual(Object.keys(revoked), ['error']); assert.equal(sourceHook, undefined);
       await service.setMember(owner, f.repo, member.user.login, 'write'); sourceHook = async () => { await replaceMarkdown(crlfSource.replace('First line', 'Changed during source proof')); }; const changed = await call(b, repo + '/issue-markdown-templates', 'GET', undefined, 409); assert.deepEqual(Object.keys(changed), ['error']); assert.equal(sourceHook, undefined);
@@ -102,11 +136,11 @@ export async function verifyTemplateMetadataPortal(adapter: GiteaAdapter, servic
       assert.deepEqual(p.metadata.assignees, [{ id: owner.user.id, login: owner.user.login }]); assert.equal(p.metadata.labels.length, 2); assert.equal(p.metadata.ref.name, 'refs/heads/main'); assert.equal((await call(fresh, repo + '/issue-markdown-templates')).templates.find((r: any) => r.fileName === f.fileName).content, f.template.content);
       assert.equal(Buffer.from((await f.send('/contents/' + f.fileName + '?ref=main')).content, 'base64').toString(), crlfSource); evidence.realCrlfRestart = true;
     });
-    assert.deepEqual(minimal(await f.send('/issues/' + f.preserved.number)), preserved); assert.deepEqual(await refs(), expectedRefs); assert.equal(writes.length, 5); assert.equal(writes.filter(w => w.keys.length === 5).length, 4); evidence.preservedIssueAndRefs = true; completed = true;
+    assert.deepEqual(minimal(await f.send('/issues/' + f.preserved.number)), preserved); assert.deepEqual(await refs(), expectedRefs); assert.equal(writes.length, advanced ? 7 : 5); assert.equal(writes.filter(w => w.keys.length === 5).length, advanced ? 6 : 4); evidence.preservedIssueAndRefs = true; completed = true;
   } finally {
     await browser.close(); await app.close();
-    if (completed) { const db = new DatabaseSync(dbPath, { readOnly: true }); try { const rows = db.prepare("SELECT event,detail FROM security_audit WHERE event='issue_template_metadata.submitted' ORDER BY id").all(); assert.equal(rows.length, 3); for (const r of rows) assert.match(String(r.detail), /^\d+:\d+:non-atomic$/); evidence.metadataIdOnlyAudit = rows; } finally { db.close(); } }
-    writeFileSync(path.join(work, 'template-metadata-portal.json'), JSON.stringify({ completed, phase, checks, evidence, errors, productNativeWrites: writes, candidateSourceReads: sourceReads.length, realOAuth: true, exactScopes: OAUTH_SCOPES, crlf, mockedResponses: false, seededBusinessRows: false, newUi: false, productionEnabled: false }, null, 2));
+    if (completed) { const db = new DatabaseSync(dbPath, { readOnly: true }); try { const rows = db.prepare("SELECT event,detail FROM security_audit WHERE event='issue_template_metadata.submitted' ORDER BY id").all(); assert.equal(rows.length, advanced ? 5 : 3); for (const r of rows) assert.match(String(r.detail), /^\d+:\d+:non-atomic$/); evidence.metadataIdOnlyAudit = rows; } finally { db.close(); } }
+    writeFileSync(path.join(work, 'template-metadata-portal.json'), JSON.stringify({ completed, phase, checks, evidence, errors, productNativeWrites: writes, candidateSourceReads: sourceReads.length, projectionReadPosts: projectionReads.length, advanced, realOAuth: true, exactScopes: OAUTH_SCOPES, crlf, mockedResponses: false, seededBusinessRows: false, newUi: false, productionEnabled: false }, null, 2));
   }
   return `Template metadata real OAuth: ${checks.length} groups`;
 }
