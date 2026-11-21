@@ -33,6 +33,19 @@ export async function verifyMilestoneGuardsPortal(adapter: GiteaAdapter, service
       const s = await get(); assert.equal(s.milestone.openIssues, 1); assert.equal((await adapter.repo(writer, repo.id)).permissions.admin, false);
       const changed = await edit('Writer edit'); assert.equal(changed.milestone.title, 'Writer edit'); assert.equal(changed.milestone.dueDate, '2028-06-07'); assert.equal(changed.milestone.openIssues, 1); const cleared = await edit('Writer clear', null); assert.equal(cleared.milestone.dueOn, null); assert.equal((await fixture('/issues/' + issue.number)).milestone.id, milestone.id);
     });
+    await step('old state-only close and reopen preserve the existing native deadline and six-field response', async () => {
+      await fixture('/milestones/' + milestone.id, 'PATCH', { due_on: '2028-06-07T00:00:00Z' });
+      const before = await fixture('/milestones/' + milestone.id); assert.ok(before.due_on);
+      evidence.stateDeadline = { before: before.due_on, observed: [] };
+      for (const state of ['closed', 'open']) {
+        const r = await b.page.request.patch(api + suffix, { headers: b.headers, data: { state } }); assert.equal(r.status(), 200, await r.text());
+        const returned = await r.json(), stored = await fixture('/milestones/' + milestone.id); evidence.stateDeadline.observed.push({ state, dueOn: stored.due_on });
+        assert.equal(stored.due_on, before.due_on); assert.equal(stored.state, state); assert.equal(stored.title, before.title); assert.equal(stored.description, before.description);
+        assert.equal(stored.open_issues, before.open_issues); assert.equal(stored.closed_issues, before.closed_issues);
+        assert.deepEqual(Object.keys(returned).sort(), ['closedIssues', 'description', 'id', 'openIssues', 'state', 'title']);
+      }
+      assert.equal((await fixture('/issues/' + issue.number)).milestone.id, milestone.id);
+    });
     await step('closed milestone editing and old state-only PATCH retain their existing independent contracts', async () => {
       await fixture('/milestones/' + milestone.id, 'PATCH', { state: 'closed' }); assert.equal((await edit('Closed milestone edit')).milestone.state, 'closed');
       const r = await b.page.request.patch(api + suffix, { headers: b.headers, data: { state: 'open' } }); assert.equal(r.status(), 200); assert.equal((await r.json()).state, 'open'); assert.equal((await b.page.request.patch(api + suffix, { headers: b.headers, data: { title: 'not a state' } })).status(), 400);
@@ -52,7 +65,7 @@ export async function verifyMilestoneGuardsPortal(adapter: GiteaAdapter, service
       const s = await get(), body = { expectedRevision: s.revision, title: 'Unauthorized', description: '', dueDate: null, nonAtomic: true, confirm: true }, h = await b.page.request.head(url); assert.equal(h.status(), 200); assert.equal(await h.text(), '');
       for (const method of ['GET', 'HEAD']) assert.equal((await b.page.request.fetch(url, { method, headers: { ...b.headers, 'Content-Type': 'application/json' }, data: {} })).status(), 400);
       assert.equal((await b.page.request.get(url + '?extra=1')).status(), 400); assert.equal((await b.page.request.patch(url, { data: body })).status(), 403); await b.page.request.post(origin + '/auth/logout', { headers: b.headers }); await get(b, 401); await get(a);
-      assert.equal(writes.length, 6); assert.ok(writes.every(w => w.method === 'PATCH' && w.path === root + '/milestones/' + milestone.id && w.status === 200 && (JSON.stringify(w.fields) === JSON.stringify(['description', 'due_on', 'title']) || JSON.stringify(w.fields) === JSON.stringify(['state'])))); assert.deepEqual(errors, []);
+      assert.equal(writes.length, 8); assert.ok(writes.every(w => w.method === 'PATCH' && w.path === root + '/milestones/' + milestone.id && w.status === 200 && (JSON.stringify(w.fields) === JSON.stringify(['description', 'due_on', 'title']) || JSON.stringify(w.fields) === JSON.stringify(['due_on', 'state'])))); assert.deepEqual(errors, []);
     });
     assert.deepEqual(await fixture('/git/refs'), refs); evidence.refsPreserved = true; assert.equal((await fixture('/issues/' + issue.number)).body, 'PRIVATE-ISSUE'); completed = true;
   } finally {

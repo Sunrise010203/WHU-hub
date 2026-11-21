@@ -70,6 +70,18 @@ test('metadata flags strictly default off and inputs do not coerce IDs or permit
   assert.throws(() => metadataInput({ name: 'x', extra: true }, ['name']));
 });
 
+test('state-only milestone close and reopen preserve deadline despite native omission clearing it', async t => {
+  const f = await fixture(t), dueOn = '2028-06-07T23:59:59+08:00', row = f.milestones.get(1); row.due_on = dueOn;
+  f.state.hook = (path, method) => {
+    if (path.endsWith('/milestones/1') && method === 'PATCH') { const body = f.calls.at(-1)!.body; Object.assign(row, { state: body.state, due_on: body.due_on ?? null }); return Response.json(row); }
+  };
+  for (const state of ['closed', 'open']) {
+    const r = await f.send('PATCH', '/milestones/1', { state }); assert.equal(r.statusCode, 200, r.body); assert.equal(row.due_on, dueOn);
+    assert.deepEqual(Object.keys(r.json()).sort(), ['closedIssues', 'description', 'id', 'openIssues', 'state', 'title']); assert.deepEqual(f.writes().at(-1)!.body, { state, due_on: dueOn });
+  }
+  assert.equal(f.writes().length, 2);
+});
+
 test('all five label endpoints work without changing legacy Issue content', async t => {
   const f = await fixture(t);
   assert.equal((await f.send('GET', '/labels')).json().items.length, 3);
