@@ -57,6 +57,11 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid milestone ID');
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/milestones/${id}`, identity, {}, 'json', true);
   }
+  // Only actual404 from this fixed authenticated GET can prove a deleted label absent.
+  async readLabelAfterDelete(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, id: number) {
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid label ID');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/labels/${id}`, identity, {}, 'bytes', true);
+  }
   private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false): Promise<{ data: T; headers: Headers; status: number }> {
     try {
       const headers = new Headers(init.headers);

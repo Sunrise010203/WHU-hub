@@ -9,6 +9,7 @@ import { createMilestone, issueMilestone, listMilestones, milestoneState, setMil
 import { labelSnapshot, mutateLabel } from './label-lifecycle';
 import { milestoneSnapshot, mutateMilestone, openMilestoneContext } from './milestone-lifecycle';
 import { IssueBatch } from './issue-batch';
+import { advancedLabelSnapshot, applyAdvancedLabelChange, createAdvancedLabel, mutateAdvancedLabel, openAdvancedLabelContext, previewAdvancedLabelChange } from './issue-advanced-labels';
 
 export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
@@ -35,6 +36,20 @@ export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter 
   });
   const enabled = { labels: metadataFlag(options.env, 'WEB_ISSUE_LABELS_ENABLED'), lifecycle: metadataFlag(options.env, 'WEB_LABEL_LIFECYCLE_ENABLED'), assignees: metadataFlag(options.env, 'WEB_ISSUE_ASSIGNEES_ENABLED'), milestones: metadataFlag(options.env, 'WEB_ISSUE_MILESTONES_ENABLED') }, root = '/api/portal/v1/repos/:id';
   if (enabled.lifecycle && !enabled.labels) throw new Error('WEB_LABEL_LIFECYCLE_ENABLED requires WEB_ISSUE_LABELS_ENABLED');
+  const advancedLabels = metadataFlag(options.env, 'WEB_ISSUE_ADVANCED_LABELS_ENABLED');
+  if (advancedLabels && !enabled.labels) throw new Error('WEB_ISSUE_ADVANCED_LABELS_ENABLED requires WEB_ISSUE_LABELS_ENABLED');
+  for (const [method, path] of [['POST', '/labels/management'], ['GET', '/labels/:labelId/management'], ['PATCH', '/labels/:labelId/management'], ['POST', '/labels/:labelId/management/delete'], ['POST', '/issues/:number/labels/preview'], ['POST', '/issues/:number/labels/apply']] as const) app.route({ method, url: root + path, bodyLimit: 16 * 1024, handler: async (request, reply) => {
+    await options.requireUser(request);
+    if (!advancedLabels) throw new PortalError(503, 'ISSUE_ADVANCED_LABELS_DISABLED', '当前环境未开放完整Issue标签管理。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_METADATA', '演示环境不模拟真实标签管理。');
+    metadataInput(request.query, []);
+    if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
+    const p = request.params as Record<string, string>, id = metadataId(p.id), labelId = p.labelId === undefined ? undefined : metadataId(p.labelId), number = p.number === undefined ? undefined : metadataId(p.number);
+    const c = await openAdvancedLabelContext(adapter, id, repo => options.access(request, repo), options.audit);
+    if (number !== undefined) return path.endsWith('/preview') ? previewAdvancedLabelChange(c, number, request.body) : applyAdvancedLabelChange(c, number, request.body);
+    if (labelId !== undefined) return method === 'GET' ? advancedLabelSnapshot(c, labelId) : mutateAdvancedLabel(c, labelId, request.body, method === 'POST');
+    return reply.code(201).send(await createAdvancedLabel(c, request.body));
+  } });
   const milestoneLifecycle = metadataFlag(options.env, 'WEB_MILESTONE_LIFECYCLE_ENABLED');
   if (milestoneLifecycle && !enabled.milestones) throw new Error('WEB_MILESTONE_LIFECYCLE_ENABLED requires WEB_ISSUE_MILESTONES_ENABLED');
   type Module = keyof typeof enabled;
