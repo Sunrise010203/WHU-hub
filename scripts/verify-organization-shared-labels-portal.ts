@@ -103,15 +103,19 @@ export async function verifyOrganizationSharedLabelsPortal(adapter: GiteaAdapter
     await step('logout CSRF strict requests and native content history remain intact', async () => {
       const n = writes.length; assert.equal((await w.page.request.post(api + `/issues/${issue.number}/labels/preview`, { data: { labelId: shared.id, operation: 'add' } })).status(), 403);
       await call(w, 'POST', `/issues/${issue.number}/labels/preview?extra=1`, { labelId: shared.id, operation: 'add' }, 400);
-      assert.equal((await w.page.request.post(origin + '/auth/logout', { headers: w.headers })).status(), 200); await preview(shared.id, 'add', 401); assert.equal(writes.length, n); assert.equal((await native('/issues/' + issue.number)).body, 'PRIVATE-UNCHANGED');
+      assert.equal((await w.page.request.post(origin + '/auth/logout', { headers: w.headers })).status(), 200); await preview(shared.id, 'add', 403); await call(w, 'GET', `/labels/${f.local.id}/management`, undefined, 401); assert.equal(writes.length, n); assert.equal((await native('/issues/' + issue.number)).body, 'PRIVATE-UNCHANGED');
       // Template fixture commits precede the app; business operations never change Git refs.
       assert.deepEqual(await native('/git/refs'), refs); assert.deepEqual(errors, []);
     });
     completed = true;
   } finally {
     await browser.close(); await app.close();
+    try {
     if (completed) { const db = new DatabaseSync(dbPath, { readOnly: true }); try { const audit = db.prepare("SELECT event,detail FROM security_audit WHERE event LIKE 'issue_label.advanced_%' OR event='issue_template_metadata.submitted' ORDER BY rowid").all(); assert.equal(audit.length, writes.length - 2); assert.ok(audit.every((r: any) => !/PRIVATE|Synthetic|Changed externally|stage|plain/.test(r.detail))); evidence.audit = audit; } finally { db.close(); } }
+    } catch (error) { completed = false; throw error; }
+    finally {
     writeFileSync(path.join(work, 'organization-shared-labels-portal.json'), JSON.stringify({ completed, phase, checks, evidence, productWrites: writes, projectionReads, errors, realOAuth: true, exactScopes: OAUTH_SCOPES, mockedResponses: false, productionEnabled: false }, null, 2));
+    }
   }
   return { completed, groups: checks.length };
 }
