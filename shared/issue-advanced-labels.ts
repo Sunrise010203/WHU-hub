@@ -14,3 +14,8 @@ export interface IssueLabelChangeInput {
   labelId: number; operation: 'add' | 'remove'; expectedRevision: string; confirm: true; nonAtomic: true;
 }
 export interface IssueLabelChangeResult { labels: IssueLabel[]; nonAtomic: true }
+export interface RepositoryLabelCatalogSnapshot {
+  repositoryId: number; ownerId: number; ownerType: 'User' | 'Organization' | 'Bot';
+  items: { label: IssueLabel; source: { kind: 'repository' | 'organization'; id: number } }[];
+  complete: true; revision: string; nonAtomic: true;
+}

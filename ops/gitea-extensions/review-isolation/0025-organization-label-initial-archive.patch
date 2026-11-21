@@ -1,0 +1,86 @@
+diff --git a/routers/api/v1/org/label.go b/routers/api/v1/org/label.go
+index 0c5c8386996b2ca60d4221a8d27a38704d1e313a..2faf4514fa36629d158cafa85f4ae44aff3d85f8 100644
+--- a/routers/api/v1/org/label.go
++++ b/routers/api/v1/org/label.go
+@@ -56,6 +56,7 @@ func ListLabels(ctx *context.APIContext) {
+ 		return
+ 	}
+ 
++	ctx.RespHeader().Set("X-Gitea-Organization-Label-Create", "flags-v1")
+ 	ctx.SetTotalCountHeader(count)
+ 	ctx.JSON(http.StatusOK, convert.ToLabelList(labels, nil, ctx.Org.Organization.AsUser()))
+ }
+@@ -102,6 +103,7 @@ func CreateLabel(ctx *context.APIContext) {
+ 		OrgID:       ctx.Org.Organization.ID,
+ 		Description: form.Description,
+ 	}
++	label.SetArchived(form.IsArchived)
+ 	if err := issues_model.NewLabel(ctx, label); err != nil {
+ 		ctx.APIErrorInternal(err)
+ 		return
+diff --git a/routers/api/v1/org/label_creation_test.go b/routers/api/v1/org/label_creation_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..a4675cee06d9c03fada32843bf7182e516ab4f51
+--- /dev/null
++++ b/routers/api/v1/org/label_creation_test.go
+@@ -0,0 +1,60 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package org
++
++import (
++	"net/http"
++	"testing"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/organization"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/web"
++	"gitea.dev/services/context"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestMain(m *testing.M) { unittest.MainTest(m) }
++
++func TestCreateOrganizationLabelInitialArchive(t *testing.T) {
++	for _, archived := range []bool{false, true} {
++		t.Run(map[bool]string{false: "active", true: "archived"}[archived], func(t *testing.T) {
++			unittest.PrepareTestEnv(t)
++			org, err := organization.GetOrgByID(t.Context(), 3)
++			require.NoError(t, err)
++			ctx, response := contexttest.MockAPIContext(t, "POST /api/v1/orgs/user3/labels")
++			ctx.Org = &context.APIOrganization{Organization: org}
++			web.SetForm(ctx, &api.CreateLabelOption{Name: "test/initial", Color: "aabbcc", Description: "Multiline\ndescription", Exclusive: true, IsArchived: archived})
++			CreateLabel(ctx)
++			require.Equal(t, http.StatusCreated, response.Code, response.Body.String())
++			var result api.Label
++			require.NoError(t, json.Unmarshal(response.Body.Bytes(), &result))
++			require.Positive(t, result.ID)
++			stored, err := issues_model.GetLabelInOrgByID(t.Context(), org.ID, result.ID)
++			require.NoError(t, err)
++			assert.Equal(t, archived, result.IsArchived)
++			assert.Equal(t, archived, stored.IsArchived())
++			assert.True(t, stored.Exclusive)
++			assert.Equal(t, "test/initial", stored.Name)
++			assert.Equal(t, "Multiline\ndescription", stored.Description)
++			assert.Zero(t, stored.RepoID)
++		})
++	}
++}
++
++func TestOrganizationLabelCreationProof(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	org, err := organization.GetOrgByID(t.Context(), 3)
++	require.NoError(t, err)
++	ctx, response := contexttest.MockAPIContext(t, "GET /api/v1/orgs/user3/labels?page=1&limit=1")
++	ctx.Org = &context.APIOrganization{Organization: org}
++	ListLabels(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	assert.Equal(t, "flags-v1", response.Header().Get("X-Gitea-Organization-Label-Create"))
++}

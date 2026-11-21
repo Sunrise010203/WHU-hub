@@ -4,8 +4,8 @@ import { parseLabel } from './issue-labels';
 
 // This catalog is authorized by the repository, not organization membership.
 // Never fall back to an organization API or treat an inaccessible catalog as empty.
-export async function repositoryLabelCatalog(c: MetadataContext, maximum: number) {
-  const { repo } = await c.refresh(true), labels: ReturnType<typeof parseLabel>[] = [], sources: { id: number; repositoryId: number; organizationId: number }[] = [];
+export async function repositoryLabelCatalog(c: MetadataContext, maximum: number, write = true) {
+  const { repo } = await c.refresh(write), labels: ReturnType<typeof parseLabel>[] = [], sources: { id: number; repositoryId: number; organizationId: number }[] = [];
   let total: number | undefined, ownerType: string | undefined;
   for (let page = 1; page <= Math.floor(maximum / 20) + 1; page++) {
     const response = await c.adapter.request<Buffer>(`${c.root}/labels/catalog?page=${page}&limit=20`, c.identity, {}, 'bytes');
@@ -28,7 +28,7 @@ export async function repositoryLabelCatalog(c: MetadataContext, maximum: number
     });
     for (const label of batch) { if (labels.length && label.id <= labels.at(-1)!.id) throw metadataBad(); labels.push(label); }
     if (labels.length > maximum) throw metadataLimit(); if (labels.length > total) throw metadataBad();
-    await c.refresh(true);
+    await c.refresh(write);
     if (!batch.length) { if (labels.length !== total) throw metadataBad(); return { labels, sources, ownerType }; }
   }
   throw metadataLimit();

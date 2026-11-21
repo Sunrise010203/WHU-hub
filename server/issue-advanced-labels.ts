@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { IssueLabel, RepositoryLabelSnapshot } from '../shared/contracts';
-import type { IssueLabelChangePreview, IssueLabelChangeResult } from '../shared/issue-advanced-labels';
+import type { IssueLabelChangePreview, IssueLabelChangeResult, RepositoryLabelCatalogSnapshot } from '../shared/issue-advanced-labels';
 import { PortalError, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { parseLabel } from './issue-labels';
@@ -36,7 +36,7 @@ function edit(input: Record<string, unknown>) {
 export function exclusiveLabelScope(label: IssueLabel) {
   const cut = label.name.lastIndexOf('/'); return label.exclusive && cut > 0 && cut < label.name.length - 1 ? label.name.slice(0, cut) : '';
 }
-export async function openAdvancedLabelContext(adapter: GiteaAdapter, id: number, access: MetadataAccess, audit: MetadataAudit) {
+export async function openAdvancedLabelContext(adapter: GiteaAdapter, id: number, access: MetadataAccess, audit: MetadataAudit, write = true) {
   const first = await access(id), identity = first.identity;
   const actor = (i: Identity) => { requireManagementGrant(i, 'write:user'); return hash([i.user.id, i.user.login, i.accessToken, [...i.oauthScopes!].sort()]); }, bound = actor(identity);
   const c = await MetadataContext.open(adapter, id, async rid => {
@@ -44,13 +44,19 @@ export async function openAdvancedLabelContext(adapter: GiteaAdapter, id: number
     if (actor(identity) !== bound || actor(current.identity) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化，请重新登录。');
     if (current.repo.issuesEnabled === false) throw new PortalError(422, 'ISSUE_UNIT_DISABLED', '项目未开启Issue单元，不能管理Issue标签。');
     if (current.repo.issuesEnabled !== true) throw metadataBad(); return current;
-  }, audit, true);
+  }, audit, write);
   const repoBinding = hash([first.repo.id, first.repo.ownerId, first.repo.owner, first.repo.name, first.repo.visibility, first.repo.archived, first.repo.issuesEnabled]);
   return { c, bound, repoBinding, identity, async read(suffix: string) {
     const r = await adapter.request<Buffer>(c.root + suffix, identity, {}, 'bytes'); if (r.status !== 200) throw metadataBad(); return decode(r.data);
   } };
 }
 type Context = Awaited<ReturnType<typeof openAdvancedLabelContext>>;
+export async function advancedLabelCatalog(context: Context): Promise<RepositoryLabelCatalogSnapshot> {
+  const first = await repositoryLabelCatalog(context.c, 200, false), latest = await repositoryLabelCatalog(context.c, 200, false);
+  await context.c.refresh(); if (hash(first) !== hash(latest)) throw changed();
+  const { repo } = await context.c.refresh();
+  return { repositoryId: context.c.id, ownerId: repo.ownerId!, ownerType: latest.ownerType as RepositoryLabelCatalogSnapshot['ownerType'], items: latest.labels.map((label, n) => ({ label, source: latest.sources[n].repositoryId ? { kind: 'repository' as const, id: latest.sources[n].repositoryId } : { kind: 'organization' as const, id: latest.sources[n].organizationId } })), complete: true, revision: hash(['repository-label-catalog-v1', context.c.id, context.repoBinding, context.bound, latest]), nonAtomic: true };
+}
 async function definition(context: Context, id: number) {
   const label = rows([await context.read(`/labels/${id}`)])[0]; if (label.id !== id) throw metadataBad(); return label;
 }

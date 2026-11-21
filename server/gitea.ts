@@ -62,6 +62,11 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid label ID');
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/labels/${id}`, identity, {}, 'bytes', true);
   }
+  // Only actual404 from this fixed organization-scoped GET proves absence.
+  async readOrganizationLabelAfterDelete(identity: Identity, login: string, id: number) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(login) || !Number.isSafeInteger(id) || id < 1) throw new Error('Invalid organization label identity');
+    return this.requestUpstream<Buffer>(`/api/v1/orgs/${encodeURIComponent(login)}/labels/${id}`, identity, {}, 'bytes', true);
+  }
   private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false): Promise<{ data: T; headers: Headers; status: number }> {
     try {
       const headers = new Headers(init.headers);
