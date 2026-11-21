@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-21最新：`805edb0`/原生0025 `f698966`已本地补齐repo reader完整来源目录与org owner定义治理；18专项/459相关/3429服务、真实OAuth治理10及旧共享原生5+门户10/标签10/显式metadata10通过。默认四scope不变，组织治理仅既有显式管理profile；多行描述消费缺口仍保留。R02.1仍IN_PROGRESS / NOT_DEPLOYED，45目标9 VERIFIED/1 IN_PROGRESS/35 TODO、历史102/main74不变。无push/合main/部署/生产启用/A UI改动；只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧时点保留。
+
 > 2026-11-21最新：`9805ac6`完整模板门户消费/legacy管理与`38c274b`验证器时序修复已本地验证；R02.1仍IN_PROGRESS，接续完整元数据范围及原F08逐项审计。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧检查点保留历史。无push/合main/部署/生产启用或A前端改动。
 
 > 2026-11-21当前：R02.1仍IN_PROGRESS，`76aaeae`默认兼容真实OAuth管理11组及`ab21dc4`完整legacy来源/原生网页选择矩阵已分别冻结；3341服务/91关联、真实OAuth来源6组、独立原生语义2组通过。实际原生POST可绕过number/regex浏览器校验，不能据schema冒称后端约束；接续隔离规则执行、legacy语义消费/管理及完整元数据。45目标**9 VERIFIED/1 IN_PROGRESS/35 TODO**、历史102/main74不加数，NOT_DEPLOYED；无push/合main/实例替换/生产启用或A前端改动。当前验收只认[R02唯一摘要](evidence/2026-11-20-r02.md)和[执行清单](plans/2026-11-20-r02-issue-template-closure.md)，下方保留历史时点。

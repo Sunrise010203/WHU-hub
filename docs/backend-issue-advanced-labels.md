@@ -39,3 +39,7 @@
 - 高级Issue绑定先走原仓库定义GET；仅404时读取原生0024的仓库上下文完整目录。目录属于当前仓库及其明确所属组织，不调用组织目录、不借owner token；外部仓库写作者不需要加入私有组织或扩大scope。
 - 目录只读，要求`X-Gitea-Label-Catalog: repo-owner-v1`、精确repository_id/owner_id/owner_type及每项repository_id/organization_id，稳定ID分页直至空页，total一致、无重复且最多200。无版本证明422，404/拒绝仍隐藏为404；未知来源/缺失页/坏字节整单拒绝。
 - 组织标签绑定遵循原互斥/归档规则，来源加入确认revision；现有写后unknown、零重试/补偿不变。仓库标签定义管理仍仓库限定，不能修改/删除组织共享定义。组织定义治理尚未签收。
+
+## 2026-11-21 后续治理与 reader 目录
+
+后续 `805edb0` 新增当前 repo reader 的完整来源目录 `GET /labels/catalog`，以及独立组织 owner 定义治理；接口、既有管理 profile、单次创建初始归档证明与跨仓删除影响见[组织标签契约](backend-organization-labels.md)。旧仓库定义管理权限不扩大，默认四 scope 不变。新目录/组织治理接受合法多行描述，**不等于旧高级绑定或模板元数据消费者已接受多行**；该差异明确保留为 R02.1 后续工作。最终验证只认[R02摘要](evidence/2026-11-20-r02.md)，不据本批签收完整 R02.1/F08。
