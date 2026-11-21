@@ -6,6 +6,7 @@ import type { GiteaAdapter } from './gitea';
 import { parseLabel } from './issue-labels';
 import { MetadataContext, metadataBad, metadataBodyId, metadataInput, metadataInvalid, metadataIssue, metadataLimit, metadataNumber, metadataRows, type MetadataAccess, type MetadataAudit } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
+import { repositoryLabelCatalog } from './repository-label-catalog';
 
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const changed = () => new PortalError(409, 'ADVANCED_LABEL_CONTEXT_CHANGED', '标签或绑定已变化，请重新预览并确认。');
@@ -91,14 +92,22 @@ export async function mutateAdvancedLabel(context: Context, id: number, raw: unk
 }
 async function binding(context: Context, number: number, labelId: number, operation: 'add' | 'remove') {
   const { c } = context; await c.refresh(true);
-  const issue = metadataIssue(await context.read(`/issues/${number}`), number), issueId = metadataNumber(issue.id), label = await definition(context, labelId), labels = rows(await context.read(`/issues/${number}/labels`));
+  const issue = metadataIssue(await context.read(`/issues/${number}`), number), issueId = metadataNumber(issue.id);
+  let label: IssueLabel, source: unknown = null;
+  try { label = await definition(context, labelId); }
+  catch (error) {
+    if (!(error instanceof PortalError) || error.status !== 404) throw error;
+    const catalog = await repositoryLabelCatalog(c, 200), found = catalog.labels.find(l => l.id === labelId);
+    if (!found) throw error; label = found; source = catalog.sources.find(s => s.id === labelId);
+  }
+  const labels = rows(await context.read(`/issues/${number}/labels`));
   if (operation === 'add' && label.archived) throw new PortalError(422, 'ISSUE_LABEL_ARCHIVED', '归档标签不能新增绑定，请先明确解除归档。');
   const present = labels.some(l => l.id === labelId), exclusiveScope = exclusiveLabelScope(label);
   // Native repeated add returns before exclusive-scope cleanup; never invent that side effect.
   const removedLabelIds = operation === 'remove' ? labels.filter(l => l.id === labelId).map(l => l.id) : present || !exclusiveScope ? [] : labels.filter(l => exclusiveLabelScope(l) === exclusiveScope).map(l => l.id);
   const result = labels.filter(l => !removedLabelIds.includes(l.id)); if (operation === 'add' && !present) result.push(label); result.sort((a, b) => a.id - b.id);
   if (result.length > 200) throw metadataLimit(); await c.refresh(true);
-  const preview: IssueLabelChangePreview = { label, labels, operation, removedLabelIds, resultingLabelIds: result.map(l => l.id), revision: hash([c.id, context.repoBinding, context.bound, number, issueId, label, labels, operation]), nonAtomic: true };
+  const preview: IssueLabelChangePreview = { label, labels, operation, removedLabelIds, resultingLabelIds: result.map(l => l.id), revision: hash([c.id, context.repoBinding, context.bound, number, issueId, label, labels, operation, source]), nonAtomic: true };
   return { preview, result, issueId };
 }
 function change(raw: unknown, apply: boolean) {

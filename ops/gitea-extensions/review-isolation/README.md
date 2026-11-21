@@ -327,3 +327,8 @@ node scripts/verify-native-review-extension.mjs
 `0023-milestone-state-preservation.patch`接在0022后，独立clean原生`cb4a884a058844260a8779357c825e78bb55f843`，0001–0023独立index顺序重放精确匹配tree。只对精确单键JSON `{state:"open"|"closed"}`选择已有仓库/编号受限的状态专列事务；重读原生结果，保留任意原期限、标题和描述，不提交旧快照字段。不新增API路径、JSON字段或schema，未修改旧通用编辑的日期归一化/显式清空语义。
 
 认证GET里程碑以及成功精确state-only PATCH返回 `X-Gitea-Milestone-State-Only: preserve-v1`，门户必须先证明支持，否则422零派发；不从版本号推断、不回退stock。状态非法422，其他旧PATCH不宣称缺省字段全部保全。状态事务复用原生计数维护，非完整metadata CAS/原子授权。独立新binary不覆盖旧候选、不替换实例/部署/启生产开关。实现和最终验证范围见[元数据契约](../../../docs/backend-issue-metadata.md)与[R02唯一摘要](../../../docs/evidence/2026-11-20-r02.md)，不能以本补丁签收整个R02.1。
+
+### 0024 repository label catalog (local candidate)
+
+Parent cb4a884; clean candidate a20889c15d76fd23269d8671d2061d7ac1cb6b6d.
+Adds authenticated GET `/repos/{owner}/{repo}/labels/catalog`, gated by current repository Issue read permission. Only this repository's label definitions and, when the actual owner is an organization, that owner's shared definitions are returned. No arbitrary owner/global label ID input; stable ascending IDs, native pagination and X-Total-Count. The envelope proves repository/owner/type and each label's repository_id/organization_id; header `X-Gitea-Label-Catalog: repo-owner-v1`, no-store. Does not broaden old repository definition GET/PATCH/DELETE or organization management. This read contract permits existing external repository collaborators to see labels already usable in their Issues, without granting organization visibility/mutation. No database migration. Independent binary, never deployed over existing instances. Full R02.1 and organizational definition governance remain unaccepted.

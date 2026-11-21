@@ -9,11 +9,11 @@ const flags = { WEB_ISSUE_LABELS_ENABLED: 'true', WEB_LABEL_LIFECYCLE_ENABLED: '
 const label = (id: number, name = 'stage/one', extra = {}) => ({ id, name, color: '00aabb', description: 'Private description', exclusive: true, is_archived: false, ...extra });
 async function fixture(t: { after: (fn: () => Promise<void>) => void }, env = flags as NodeJS.ProcessEnv) {
   const repo: any = { id: 10, owner: { id: 1, login: 'owner' }, name: 'target', private: true, archived: false, has_issues: true, permissions: { pull: true, push: true, admin: false } };
-  const state = { labels: [label(1), label(2, 'stage/two'), label(3, 'unrelated', { exclusive: false })], ids: [1, 3], actor: 1, token: 'fixture-token', denied: false, issue: { id: 77, number: 1, title: 'PRIVATE', pull_request: null }, hook: undefined as undefined | ((path: string, method: string) => Response | void), afterWrite: undefined as undefined | (() => void) };
+  const state = { labels: [label(1), label(2, 'stage/two'), label(3, 'unrelated', { exclusive: false })], ids: [1, 3], actor: 1, token: 'fixture-token', denied: false, issue: { id: 77, number: 1, title: 'PRIVATE', pull_request: null }, hook: undefined as undefined | ((path: string, method: string, query: string) => Response | void), afterWrite: undefined as undefined | (() => void) };
   const calls: { path: string; method: string; body: any }[] = []; let fetcher!: typeof fetch;
   const app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: 'http://127.0.0.1:3980', GITEA_CLIENT_ID: 'fixture', GITEA_CLIENT_SECRET: 'fixture', ...env }, staticRoot: false, fetch: fetcher = async (url, init) => {
     const path = new URL(String(url)).pathname, method = init?.method || 'GET', body = init?.body && new Headers(init.headers).get('content-type') === 'application/json' ? JSON.parse(String(init.body)) : undefined;
-    calls.push({ path, method, body }); const override = state.hook?.(path, method); if (override) return override;
+    calls.push({ path, method, body }); const override = state.hook?.(path, method, new URL(String(url)).search); if (override) return override;
     if (path === '/login/oauth/access_token') return Response.json({ access_token: state.token, expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
     if (path === '/api/v1/user') return Response.json({ id: state.actor, login: state.actor === 1 ? 'writer' : 'other', full_name: 'Fixture' });
     if (state.denied) return new Response(null, { status: 404 });
@@ -164,9 +164,9 @@ test('invalid native UTF8, duplicate label IDs and malformed flags fail closed b
 test('shared organization label binding uses repository catalog provenance without widening definition management', async t => {
   const f = await fixture(t); f.repo.owner.type = 'Organization';
   const shared = label(90, 'stage/shared'); f.state.labels.push(shared);
-  f.state.hook = (path, method) => {
+  f.state.hook = (path, method, query) => {
     if (path.endsWith('/labels/90')) return new Response(null, { status: 404 });
-    if (path.endsWith('/labels/catalog')) return Response.json({ repository_id: 10, owner_id: 1, owner_type: 'Organization', labels: [{ label: shared, repository_id: 0, organization_id: 1 }] }, { headers: { 'X-Gitea-Label-Catalog': 'repo-owner-v1', 'X-Total-Count': '1' } });
+    if (path.endsWith('/labels/catalog')) return Response.json({ repository_id: 10, owner_id: 1, owner_type: 'Organization', labels: query.includes('page=1&') ? [{ label: shared, repository_id: 0, organization_id: 1 }] : [] }, { headers: { 'X-Gitea-Label-Catalog': 'repo-owner-v1', 'X-Total-Count': '1' } });
   };
   const p = await f.preview(90); assert.deepEqual(p.removedLabelIds, [1]);
   const r = await f.apply(p); assert.equal(r.statusCode, 200, r.body); assert.deepEqual(r.json().labels.map((l: any) => l.id), [3, 90]);

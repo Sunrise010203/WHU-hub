@@ -14,18 +14,18 @@ const markdown = (): any => ({ file_name: '.gitea/ISSUE_TEMPLATE/bug.md', name: 
 const crlfSource = (sequence = false) => ['---', 'name: Bug', 'about: |-', '  First line', '  Second line', 'title: "[Bug] "', 'labels: ' + (sequence ? '[bug]' : 'bug'), 'assignees: ' + (sequence ? '[owner]' : 'owner'), 'ref: main', 'ignored: no authority', '---', '## Report', 'Keep 测试.', ''].join('\r\n');
 async function fixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = flags) {
   const f = await issueEditingFixture(t, env); f.repo.default_branch = 'main';
-  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/report.yaml', content: '', body: [{ type: 'input', id: 'summary', visible: ['form', 'content'], attributes: { label: 'Summary' }, validations: { required: true } }] }], sources: new Map<string, string>(), labels: [label()], users: [{ id: 1, login: 'owner', full_name: 'Owner', email: 'PRIVATE-EMAIL' }], sha: 'a'.repeat(40), created: [] as any[], hook: undefined as undefined | ((p: string, m: string, q: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
+  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/report.yaml', content: '', body: [{ type: 'input', id: 'summary', visible: ['form', 'content'], attributes: { label: 'Summary' }, validations: { required: true } }] }], sources: new Map<string, string>(), organizationLabels: [] as any[], labels: [label()], users: [{ id: 1, login: 'owner', full_name: 'Owner', email: 'PRIVATE-EMAIL' }], sha: 'a'.repeat(40), created: [] as any[], hook: undefined as undefined | ((p: string, m: string, q: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
   f.state.hook = async (p, m, q) => {
     const override = await state.hook?.(p, m, q); if (override) return override; if (f.state.denied) return;
     if (p.endsWith('/issue_templates')) return Response.json(state.rows);
     const sourceRow = Array.isArray(state.rows) ? state.rows.find(r => r && p.endsWith('/contents/' + r.file_name)) : undefined;
     if (sourceRow && m === 'GET') { const source = state.sources.get(sourceRow.file_name) ?? sourceRow.content, bytes = Buffer.from(source); return Response.json({ type: 'file', path: sourceRow.file_name, encoding: 'base64', content: bytes.toString('base64'), size: bytes.length, sha: createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') }); }
 
-    if (p.endsWith('/labels')) { const page = Number(new URLSearchParams(q).get('page')); return Response.json(state.labels.slice((page - 1) * 20, page * 20), { headers: { 'x-total-count': String(state.labels.length) } }); }
+    if (p.endsWith('/labels/catalog')) { const page = Number(new URLSearchParams(q).get('page')); return Response.json({ repository_id: 10, owner_id: 1, owner_type: f.repo.owner.type || 'User', labels: state.labels.slice((page - 1) * 20, page * 20).map(label => ({ label, repository_id: 10, organization_id: 0 })) }, { headers: { 'x-gitea-label-catalog': 'repo-owner-v1', 'x-total-count': String(state.labels.length) } }); }
     if (p.endsWith('/assignees')) return Response.json(state.users);
     if (p.endsWith('/branches/main')) return Response.json({ name: 'main', commit: { id: state.sha, author: { email: 'PRIVATE-EMAIL' } } });
     if (p.endsWith('/issues') && m === 'POST') {
-      const input = f.calls.at(-1)!.body, labels = (input.labels || []).map((id: number) => state.labels.find(l => l.id === id)), assignees = (input.assignees || []).map((login: string) => state.users.find(u => u.login === login));
+      const input = f.calls.at(-1)!.body, labels = (input.labels || []).map((id: number) => [...state.labels, ...state.organizationLabels].find(l => l.id === id)), assignees = (input.assignees || []).map((login: string) => state.users.find(u => u.login === login));
       const issue = { id: 50 + state.created.length, number: 30 + state.created.length, title: input.title, body: input.body, ref: input.ref || '', labels, assignees: assignees.length ? assignees : null, assignee: assignees[0] || null, state: 'open', user: { id: 2, login: 'member' }, repository: { id: 10, owner: 'owner', name: 'target' }, milestone: null, assets: [], projects: null, pull_request: null, is_locked: false };
       state.created.push(issue); const result = structuredClone(issue); await state.after?.(); return Response.json(result, { status: 201 });
     }
@@ -120,13 +120,22 @@ test('empty template metadata is explicit empty without candidate or branch look
 });
 
 test('complete labels read to actual EOF and cap100, complete unpaginated assignees cap100 and never truncate', async t => {
-  const f = await fixture(t); f.metadata.labels = Array.from({ length: 100 }, (_, i) => label(i + 1, 'label' + i)); f.metadata.rows[0].labels = ['label99']; const v = await f.input(), r = await f.preview(v); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().metadata.labels[0].id, 100); assert.ok(f.calls.some(c => c.path.endsWith('/labels')));
+  const f = await fixture(t); f.metadata.labels = Array.from({ length: 100 }, (_, i) => label(i + 1, 'label' + i)); f.metadata.rows[0].labels = ['label99']; const v = await f.input(), r = await f.preview(v); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().metadata.labels[0].id, 100); assert.ok(f.calls.some(c => c.path.endsWith('/labels/catalog')));
   for (const kind of ['labels', 'users']) { const x = await fixture(t); if (kind === 'labels') x.metadata.labels = Array.from({ length: 101 }, (_, i) => label(i + 1, i ? 'label' + i : 'bug')); else x.metadata.users = Array.from({ length: 101 }, (_, i) => ({ id: i + 1, login: i ? 'u' + i : 'owner', full_name: '', email: 'PRIVATE' })); const r = await x.preview(await x.input()); assert.equal(r.statusCode, 413, kind + r.body); assert.equal(x.writes().length, 0); }
 });
 
 test('bad JSON UTF8 totals pages duplicate IDs or HTTP failures discard the metadata plan', async t => {
-  for (const kind of ['utf8', 'total', 'duplicate', 'short', '403', '429', '500']) { const f = await fixture(t), v = await f.input(); f.metadata.hook = p => { if (!p.endsWith('/labels')) return; if (/^\d/.test(kind)) return new Response(null, { status: Number(kind) }); if (kind === 'utf8') { const b = Buffer.from(JSON.stringify(f.metadata.labels)); b[b.indexOf('bug')] = 255; return new Response(b, { headers: { 'x-total-count': '1' } }); } if (kind === 'total') return Response.json([], { headers: { 'x-total-count': '1' } }); if (kind === 'duplicate') return Response.json([label(), label()], { headers: { 'x-total-count': '2' } }); return Response.json([label()], { headers: { 'x-total-count': '1' } }); };
-    const r = await f.preview(v); assert.equal(r.statusCode, kind === '403' ? 404 : kind === '429' ? 503 : 502, kind + r.body); assert.doesNotMatch(r.body, /PRIVATE|Explicit/); assert.equal(f.writes().length, 0);
+  for (const kind of ['utf8', 'total', 'duplicate', 'short', '403', '404', '429', '500']) {
+    const f = await fixture(t), v = await f.input();
+    f.metadata.hook = p => {
+      if (!p.endsWith('/labels/catalog')) return;
+      if (/^\d/.test(kind)) return new Response(null, { status: Number(kind) });
+      const entry = { label: label(), repository_id: 10, organization_id: 0 }, headers = { 'x-gitea-label-catalog': 'repo-owner-v1', 'x-total-count': kind === 'duplicate' ? '2' : '1' };
+      const value = { repository_id: 10, owner_id: 1, owner_type: 'User', labels: kind === 'total' ? [] : kind === 'duplicate' ? [entry, entry] : [entry] };
+      if (kind === 'utf8') { const b = Buffer.from(JSON.stringify(value)); b[b.indexOf('bug')] = 255; return new Response(b, { headers }); }
+      return Response.json(value, { headers });
+    };
+    const r = await f.preview(v); assert.equal(r.statusCode, ['403', '404'].includes(kind) ? 404 : kind === '429' ? 503 : 502, kind + r.body); assert.doesNotMatch(r.body, /PRIVATE|Explicit/); assert.equal(f.writes().length, 0);
   }
 });
 
@@ -236,4 +245,15 @@ test('CRLF native body cannot be replaced with different current source even if 
 for (const mode of ['revoked', 'unit', 'actor'] as const) test('CRLF source read followed by ' + mode + ' never returns effective hints', async t => {
   const f = await fixture(t); f.metadata.rows[0].content = crlfSource(); f.metadata.hook = p => { if (!p.includes('/contents/')) return; if (mode === 'revoked') f.state.denied = true; if (mode === 'unit') f.repo.has_issues = false; if (mode === 'actor') f.state.actor = 3; };
   const r = await f.send('GET', '/issue-markdown-templates'); assert.equal(r.statusCode, mode === 'revoked' ? 404 : mode === 'unit' ? 422 : 401, r.body); assert.deepEqual(Object.keys(r.json()), ['error']);
+});
+
+// Explicit metadata must resolve the full repository + owner-organization catalog.
+test('template shared labels apply all IDs and reject same-name cross-source ambiguity', async t => {
+  const f = await fixture(t); f.repo.owner.type = 'Organization';
+  const shared = label(90, 'org/bug'); f.metadata.organizationLabels.push(shared); f.metadata.rows[0].labels = ['bug', 'org/bug'];
+  f.metadata.hook = (p, m, q) => p.endsWith('/labels/catalog') ? Response.json({ repository_id: 10, owner_id: 1, owner_type: 'Organization', labels: new URLSearchParams(q).get('page') === '1' ? [{ label: label(), repository_id: 10, organization_id: 0 }, { label: shared, repository_id: 0, organization_id: 1 }] : [] }, { headers: { 'X-Gitea-Label-Catalog': 'repo-owner-v1', 'X-Total-Count': '2' } }) : undefined;
+  const v = await f.input(), p = await f.preview(v); assert.equal(p.statusCode, 200, p.body); assert.deepEqual(p.json().metadata.labels, [{ id: 7, name: 'bug' }, { id: 90, name: 'org/bug' }]);
+  assert.equal(f.writes().length, 0); assert.ok(!f.calls.some(c => c.path.startsWith('/api/v1/orgs/')));
+  const created = await f.submit(await f.confirmed(v)); assert.equal(created.statusCode, 201, created.body); assert.deepEqual(created.json().issue.labels.map((l: any) => l.id), [7, 90]);
+  shared.name = 'bug'; f.metadata.rows[0].labels = ['bug']; assert.equal((await f.preview(await f.input())).statusCode, 422); assert.equal(f.writes().length, 1);
 });
