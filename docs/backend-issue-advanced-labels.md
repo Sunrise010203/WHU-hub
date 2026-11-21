@@ -17,7 +17,7 @@
 
 共享请求/预览类型见`shared/issue-advanced-labels.ts`，定义快照沿用`RepositoryLabelSnapshot`：`{label,revision,nonAtomic:true,deletionDetachesAll:true}`。revision绑定actor、实际凭据/精确支持grant、仓库身份/可见性/状态与完整定义，不能跨操作者、凭据、仓库更名/迁移重放；不包含凭据原文。绑定preview另含普通Issue的实际ID/编号、目标定义、完整当前绑定和操作，返回`label,labels,operation,removedLabelIds,resultingLabelIds,revision,nonAtomic:true`。
 
-创建/编辑全量显式`exclusive/archived`；原生PATCH省略is_archived会解归档，新入口始终发送该字段。name非空trim≤50原始UTF8字节，description必填、可空、trim≤200字节；拒绝无效Unicode及C0/C1控制符。color为六位hex，输出小写。名称允许`/`、`::`，不假设名称唯一。定义编辑不重写现有绑定、不追溯消除历史互斥冲突；删除定义解除全部Issue/PR绑定，包括确认后新增的绑定，不能恢复或列举原子总数。
+创建/编辑全量显式`exclusive/archived`；原生PATCH省略is_archived会解归档，新入口始终发送该字段。name非空trim≤50原始UTF8字节，description必填、可空、原始UTF8≤200字节，保留首尾空白与CR/LF/tab；名称保持单行，其余C0/C1及无效Unicode仍拒绝。color为六位hex，输出小写。名称允许`/`、`::`，不假设名称唯一。定义编辑不重写现有绑定、不追溯消除历史互斥冲突；删除定义解除全部Issue/PR绑定，包括确认后新增的绑定，不能恢复或列举原子总数。
 
 ## 绑定语义与失败
 
@@ -43,3 +43,7 @@
 ## 2026-11-21 后续治理与 reader 目录
 
 后续 `805edb0` 新增当前 repo reader 的完整来源目录 `GET /labels/catalog`，以及独立组织 owner 定义治理；接口、既有管理 profile、单次创建初始归档证明与跨仓删除影响见[组织标签契约](backend-organization-labels.md)。旧仓库定义管理权限不扩大，默认四 scope 不变。新目录/组织治理接受合法多行描述，**不等于旧高级绑定或模板元数据消费者已接受多行**；该差异明确保留为 R02.1 后续工作。最终验证只认[R02摘要](evidence/2026-11-20-r02.md)，不据本批签收完整 R02.1/F08。
+
+### 后续多行描述一致性与结论纠正
+
+高级仓库定义及Issue增删绑定现与目录/组织定义一致接受合法多行描述，并保全首尾空白、CR/LF/tab原文；不把换行归一化，完整描述变化仍使旧确认失效，写后变化仍503未知。旧受限普通标签写接口不变。**上段对模板元数据的缺口推断过宽**：其labelRows及目录解析在修复前已允许合法多行标签描述，新两格式正反回归在RED阶段已通过；本轮无需修改模板产品代码。旧冻结摘要/失败保留，当前覆盖与限制以[R02唯一摘要](evidence/2026-11-20-r02.md)为准。
