@@ -73,7 +73,10 @@ export async function verifyOrganizationSharedLabelsPortal(adapter: GiteaAdapter
     await step('archived shared labels cannot be added but remain explicitly removable', async () => {
       assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: true })).status, 200);
       const n = writes.length; await preview(shared.id, 'add', 422); assert.equal(writes.length, n); await apply(await preview(shared.id, 'remove')); assert.deepEqual(await ids(), [ordinary.id]);
-      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: false })).status, 200);
+      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: false, description: 'Multiline\ndescription' })).status, 200);
+      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture)).data.description, 'Multiline\ndescription');
+      const beforeInvalid = writes.length; await preview(shared.id, 'add', 502); assert.equal(writes.length, beforeInvalid);
+      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: false, description: '' })).status, 200);
     });
     await step('real shared definition changes invalidate confirmed binding before dispatch', async () => {
       const p = await preview(), n = writes.length; assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { description: 'Changed externally' })).status, 200); await apply(p, 409); assert.equal(writes.length, n);

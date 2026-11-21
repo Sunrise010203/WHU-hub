@@ -98,7 +98,7 @@ async function binding(context: Context, number: number, labelId: number, operat
   catch (error) {
     if (!(error instanceof PortalError) || error.status !== 404) throw error;
     const catalog = await repositoryLabelCatalog(c, 200), found = catalog.labels.find(l => l.id === labelId);
-    if (!found) throw error; label = found; source = catalog.sources.find(s => s.id === labelId);
+    if (!found) throw error; label = rows([{ ...found, is_archived: found.archived }])[0]; source = catalog.sources.find(s => s.id === labelId);
   }
   const labels = rows(await context.read(`/issues/${number}/labels`));
   if (operation === 'add' && label.archived) throw new PortalError(422, 'ISSUE_LABEL_ARCHIVED', '归档标签不能新增绑定，请先明确解除归档。');

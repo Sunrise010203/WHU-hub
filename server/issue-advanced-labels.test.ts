@@ -170,6 +170,7 @@ test('shared organization label binding uses repository catalog provenance witho
   };
   const p = await f.preview(90); assert.deepEqual(p.removedLabelIds, [1]);
   const r = await f.apply(p); assert.equal(r.statusCode, 200, r.body); assert.deepEqual(r.json().labels.map((l: any) => l.id), [3, 90]);
+  f.state.ids = [3]; shared.description = 'Multiline\ndescription'; const n = f.writes().length; assert.equal((await f.send('POST', '/issues/1/labels/preview', { labelId: 90, operation: 'add' })).statusCode, 502); assert.equal(f.writes().length, n); shared.description = 'Private description';
   const before = f.writes().length; assert.equal((await f.send('GET', '/labels/90/management')).statusCode, 404); assert.equal(f.writes().length, before);
   assert.ok(!f.calls.some(c => c.path.startsWith('/api/v1/orgs/')));
 });
