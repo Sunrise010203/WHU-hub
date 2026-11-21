@@ -233,6 +233,46 @@ test('removing a no-longer-assignable user preserves others; repeated removal is
   const f = await fixture(t); f.issue.assignees = [user(1), user(2)]; f.state.eligible = [user(1)];
   assert.equal((await f.send('DELETE', '/issues/1/assignees/2')).statusCode, 200); assert.deepEqual(f.issue.assignees.map((r: any) => r.id), [1]); assert.equal((await f.send('DELETE', '/issues/1/assignees/2')).statusCode, 200); assert.equal(f.writes().length, 1);
 });
+
+test('assignee capacity uses the final 50-user set, permitting an existing member but not a 51st', async t => {
+  const f = await fixture(t), users = Array.from({ length: 51 }, (_, i) => ({ id: i + 1, login: `user-${i + 1}`, full_name: '' }));
+  f.state.eligible = users; f.issue.assignees = users.slice(0, 49);
+  assert.equal((await f.send('POST', '/issues/1/assignees', { userId: 50 })).statusCode, 200);
+  assert.equal(f.issue.assignees.length, 50);
+  assert.equal((await f.send('POST', '/issues/1/assignees', { userId: 50 })).statusCode, 200);
+  const n = f.writes().length, refused = await f.send('POST', '/issues/1/assignees', { userId: 51 });
+  assert.equal(refused.statusCode, 413); assert.equal(f.writes().length, n);
+  assert.deepEqual(f.issue.assignees.map((u: any) => u.id), users.slice(0, 50).map(u => u.id));
+});
+
+test('assignee writes reject incomplete or ambiguous candidate snapshots before dispatch', async t => {
+  for (const rows of [Array.from({ length: 501 }, (_, i) => ({ id: i + 1, login: `user-${i + 1}` })), [user(1), { id: 2, login: 'OWNER' }], [user(1), { id: 2, login: 'bad/login' }]]) {
+    const f = await fixture(t); f.state.eligible = rows;
+    assert.ok([413, 502].includes((await f.send('POST', '/issues/1/assignees', { userId: 1 })).statusCode)); assert.equal(f.writes().length, 0);
+  }
+});
+
+test('assignee add detects same-ID login changes after native dispatch instead of reporting confirmed identity', async t => {
+  const f = await fixture(t);
+  f.state.hook = (path, method) => path.endsWith('/issues/1/assignees') && method === 'POST' ? Response.json({ ...f.issue, assignees: [{ ...user(2), login: 'renamed-member' }] }, { status: 201 }) : undefined;
+  const r = await f.send('POST', '/issues/1/assignees', { userId: 2 });
+  assert.equal(r.statusCode, 409, r.body); assert.equal(r.json().error.code, 'METADATA_WRITE_UNCERTAIN'); assert.equal(f.writes().length, 1);
+});
+
+test('assignee post-dispatch transport, lost unrelated member and revocation remain uncertain without retry', async t => {
+  for (const mode of ['network', 'lost-member', 'revoke']) {
+    const f = await fixture(t); f.issue.assignees = [user(1)];
+    f.state.hook = (path, method) => {
+      if (!path.endsWith('/issues/1/assignees') || method !== 'POST') return;
+      if (mode === 'network') throw new Error('PRIVATE-TRANSPORT');
+      f.issue.assignees = mode === 'lost-member' ? [user(2)] : [user(1), user(2)];
+      if (mode === 'revoke') f.state.denied = true;
+      return Response.json(f.issue, { status: 201 });
+    };
+    const r = await f.send('POST', '/issues/1/assignees', { userId: 2 });
+    assert.equal(r.statusCode, 409, r.body); assert.equal(r.json().error.code, 'METADATA_WRITE_UNCERTAIN'); assert.equal(f.writes().length, 1); assert.ok(!r.body.includes('PRIVATE-TRANSPORT'));
+  }
+});
 test('a full label binding set refuses adding another without native writes', async t => {
   const f = await fixture(t); f.issue.labels = Array.from({ length: 200 }, (_, i) => label(i + 1)); f.labels.set(201, label(201)); assert.equal((await f.send('POST', '/issues/1/labels', { labelId: 201 })).statusCode, 413); assert.equal(f.writes().length, 0);
 });
