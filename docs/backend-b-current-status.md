@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-21最新：`9805ac6`完整模板门户消费/legacy管理与`38c274b`验证器时序修复已本地验证；R02.1仍IN_PROGRESS，接续完整元数据范围及原F08逐项审计。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧检查点保留历史。无push/合main/部署/生产启用或A前端改动。
+
 > 2026-11-21当前：R02.1仍IN_PROGRESS，`76aaeae`默认兼容真实OAuth管理11组及`ab21dc4`完整legacy来源/原生网页选择矩阵已分别冻结；3341服务/91关联、真实OAuth来源6组、独立原生语义2组通过。实际原生POST可绕过number/regex浏览器校验，不能据schema冒称后端约束；接续隔离规则执行、legacy语义消费/管理及完整元数据。45目标**9 VERIFIED/1 IN_PROGRESS/35 TODO**、历史102/main74不加数，NOT_DEPLOYED；无push/合main/实例替换/生产启用或A前端改动。当前验收只认[R02唯一摘要](evidence/2026-11-20-r02.md)和[执行清单](plans/2026-11-20-r02-issue-template-closure.md)，下方保留历史时点。
 
 > 2026-11-20最终：R01.6及整个R01的B后端/API已本地VERIFIED / NOT_DEPLOYED：原生`fcef0ea`/0021、门户`2bd236d`、最终联验`46c2c3e`。3334服务/65相关/16新增、真实OAuth最终11组、draft12+相邻44、长历史9及原完整贡献30通过，238制品冻结。45目标现**9 VERIFIED/0 IN_PROGRESS/36 TODO**、历史限定102/main74；不按测试/端点拆计。原6项Windows旧失败保留，本批未重跑20个Go包；旧内容NO_GO、非原子边界及源码/失败细节只认[R01唯一摘要](evidence/2026-11-17-r01.md)。接续R02.1；无push/合main/实例替换/部署/生产启用或A前端改动，不是全B或A/C UI签收。下方保留历史时点。

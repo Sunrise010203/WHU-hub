@@ -4,7 +4,7 @@
 
 在[完整有界源快照](backend-issue-template-sources.md)之上，提供单个 Markdown 模板、受支持 YAML 表单或选择器配置的创建、编辑和删除。不是普通文件编辑接口，不生成 PR，不提供新 UI，不表示完整 F08 或全 B 完成。学校 SSO 排除。
 
-验收、源码冻结及失败记录见[历史回执](evidence/2026-11-16-issue-template-management.md)和[R02当前唯一摘要](evidence/2026-11-20-r02.md)；当前仅默认值兼容检查点，完整R02.1仍IN_PROGRESS。仅本地提交；不 push/main、部署、启用生产，不修改真实配置或业务库。A/C 非作者与生产签收仍待。
+验收、源码冻结及失败记录见[历史回执](evidence/2026-11-16-issue-template-management.md)和[R02当前唯一摘要](evidence/2026-11-20-r02.md)；当前已补完整来源的默认关闭原生投影/legacy生命周期，完整R02.1元数据范围审计仍IN_PROGRESS；新增开关、legacy候选与选择结果见[统一消费契约](backend-native-template-projection.md)。仅本地提交；不 push/main、部署、启用生产，不修改真实配置或业务库。A/C 非作者与生产签收仍待。
 
 ## 开关和 API
 
