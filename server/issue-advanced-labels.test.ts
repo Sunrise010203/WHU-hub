@@ -159,3 +159,17 @@ test('invalid native UTF8, duplicate label IDs and malformed flags fail closed b
     const r = await f.send('POST', '/issues/1/labels/preview', { labelId: 2, operation: 'add' }); assert.equal(r.statusCode, 502); assert.equal(f.writes().length, 0);
   }
 });
+
+// Organization labels are usable in repository Issues even for nonmember collaborators.
+test('shared organization label binding uses repository catalog provenance without widening definition management', async t => {
+  const f = await fixture(t); f.repo.owner.type = 'Organization';
+  const shared = label(90, 'stage/shared'); f.state.labels.push(shared);
+  f.state.hook = (path, method) => {
+    if (path.endsWith('/labels/90')) return new Response(null, { status: 404 });
+    if (path.endsWith('/labels/catalog')) return Response.json({ repository_id: 10, owner_id: 1, owner_type: 'Organization', labels: [{ label: shared, repository_id: 0, organization_id: 1 }] }, { headers: { 'X-Gitea-Label-Catalog': 'repo-owner-v1', 'X-Total-Count': '1' } });
+  };
+  const p = await f.preview(90); assert.deepEqual(p.removedLabelIds, [1]);
+  const r = await f.apply(p); assert.equal(r.statusCode, 200, r.body); assert.deepEqual(r.json().labels.map((l: any) => l.id), [3, 90]);
+  const before = f.writes().length; assert.equal((await f.send('GET', '/labels/90/management')).statusCode, 404); assert.equal(f.writes().length, before);
+  assert.ok(!f.calls.some(c => c.path.startsWith('/api/v1/orgs/')));
+});
