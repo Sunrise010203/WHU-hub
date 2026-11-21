@@ -52,8 +52,10 @@ export async function verifyIssueAdvancedLabelsPortal(adapter: GiteaAdapter, ser
     const apply = (p: any, status = 200, s = w) => call(s, 'POST', `/issues/${issue.number}/labels/apply`, { labelId: p.label.id, operation: p.operation, expectedRevision: p.revision, confirm: true, nonAtomic: true }, status);
     const ids = async () => (await native(`/issues/${issue.number}/labels`)).map((l: any) => l.id).sort((a: number, b: number) => a - b);
     await step('nonadmin writer creates full scoped and ordinary definitions with native stored flags', async () => {
-      assert.equal((await adapter.repo(writer, repo.id)).permissions.admin, false); one = await create('stage/one'); two = await create('stage/two'); ordinary = await create('ordinary', { exclusive: false });
-      for (const label of [one, two, ordinary]) { const stored = await native('/labels/' + label.id); assert.equal(stored.name, label.name); assert.equal(stored.exclusive, label.exclusive); assert.equal(stored.is_archived, false); }
+      const description = ' \r\nSynthetic\tmultiline\n ';
+      assert.equal((await adapter.repo(writer, repo.id)).permissions.admin, false); one = await create('stage/one', { description }); two = await create('stage/two', { description }); ordinary = await create('ordinary', { exclusive: false, description });
+      for (const label of [one, two, ordinary]) { const stored = await native('/labels/' + label.id); assert.equal(stored.name, label.name); assert.equal(stored.exclusive, label.exclusive); assert.equal(stored.is_archived, false); assert.equal(stored.description, description); assert.equal(label.description, description); }
+      evidence.multilineDefinitionsCreated = true;
       issue = await native('/issues', 'POST', { title: 'Synthetic issue', body: 'PRIVATE-UNCHANGED', labels: [one.id, ordinary.id] }); second = await native('/issues', 'POST', { title: 'Second issue', labels: [two.id] });
     });
     await step('preview explicitly lists exclusive detachment and one native POST replaces only that scope', async () => {
@@ -62,7 +64,7 @@ export async function verifyIssueAdvancedLabelsPortal(adapter: GiteaAdapter, ser
       const again = await preview(two.id); assert.deepEqual(again.removedLabelIds, []); await apply(again); assert.equal(writes.length, n + 1);
     });
     await step('archive-preserving edit, archived-add refusal and archived removal then explicit unarchive', async () => {
-      await edit(two.id, 'stage/two', { archived: true }); await edit(two.id, 'stage/two-renamed', { archived: true }); assert.equal((await native('/labels/' + two.id)).is_archived, true);
+      await edit(two.id, 'stage/two', { archived: true, description: ' Edited\r\nmultiline\t ' }); await edit(two.id, 'stage/two-renamed', { archived: true, description: ' Edited\r\nmultiline\t ' }); assert.equal((await native('/labels/' + two.id)).is_archived, true); assert.equal((await native('/labels/' + two.id)).description, ' Edited\r\nmultiline\t '); evidence.multilineDefinitionEdited = true;
       const n = writes.length; await preview(two.id, 'add', 422); assert.equal(writes.length, n); await apply(await preview(two.id, 'remove')); assert.deepEqual(await ids(), [ordinary.id]);
       await edit(two.id, 'stage/two', { archived: false }); await apply(await preview(two.id)); assert.equal((await native('/labels/' + two.id)).is_archived, false);
     });

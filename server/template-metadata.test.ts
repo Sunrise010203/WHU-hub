@@ -194,6 +194,24 @@ test('multiline descriptions in both formats do not change resolved metadata or 
   assert.equal(f.writes().length, 2); for (const w of f.writes()) assert.deepEqual(Object.keys(w.body).sort(), ['assignees', 'body', 'labels', 'ref', 'title']);
 });
 
+test('label multiline descriptions already work in both template formats without rewriting definitions or extra create fields', async t => {
+  for (const format of ['markdown', 'form'] as const) {
+    const f = await fixture(t), description = ' \r\n标签\tdescription\n '; f.metadata.labels[0].description = description;
+    const v = await f.input(format), confirmed = await f.confirmed(v), result = await f.submit(confirmed); assert.equal(result.statusCode, 201, result.body);
+    assert.equal(f.metadata.created[0].labels[0].description, description); assert.equal(f.metadata.labels[0].description, description); assert.equal(f.writes().length, 1); assert.deepEqual(Object.keys(f.writes()[0].body).sort(), ['assignees', 'body', 'labels', 'ref', 'title']);
+  }
+});
+
+test('template label descriptions reject other control bytes and bind exact newline changes before and after dispatch', async t => {
+  for (const format of ['markdown', 'form'] as const) {
+    for (const description of ['bad\0', 'bad\v', 'bad\f', 'bad\u0085', 'bad\ud800']) {
+      const f = await fixture(t); f.metadata.labels[0].description = description; assert.equal((await f.preview(await f.input(format))).statusCode, 502); assert.equal(f.writes().length, 0);
+    }
+    const f = await fixture(t); f.metadata.labels[0].description = 'One\nTwo'; const v = await f.input(format), confirmed = await f.confirmed(v); f.metadata.labels[0].description = 'One\r\nTwo'; assert.equal((await f.submit(confirmed)).statusCode, 409); assert.equal(f.writes().length, 0);
+    const fresh = await f.confirmed(v); f.metadata.after = () => { f.metadata.labels[0].description = 'Changed\nafter201'; }; const result = await f.submit(fresh); assert.equal(result.statusCode, 503); assert.equal(result.json().error.code, 'ISSUE_TEMPLATE_METADATA_UNCERTAIN'); assert.equal(f.writes().length, 1); assert.equal(f.metadata.created.length, 1);
+  }
+});
+
 for (const sequence of [false, true]) test('CRLF compatibility metadata ' + (sequence ? 'sequence' : 'scalar') + ' resolves source hints and explicitly creates once without leaking frontmatter', async t => {
   const f = await fixture(t); f.metadata.rows[0] = { ...markdown(), name: 'bug.md', about: 'native fallback', title: '', labels: null, assignees: null, ref: 'refs/heads/', content: crlfSource(sequence) };
   const catalog = await f.send('GET', '/issue-markdown-templates'); assert.equal(catalog.statusCode, 200, catalog.body); const template = catalog.json().templates[0];

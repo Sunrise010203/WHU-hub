@@ -112,13 +112,14 @@ export async function verifyOrganizationLabelGovernancePortal(adapter: GiteaAdap
     });
     await step('full owner edit explicitly unarchives then cross-repository binding observes the shared definition', async () => {
       const n = writes.length; await call(m, 'POST', api + `/issues/${issue.number}/labels/preview`, { labelId: created.label.id, operation: 'add' }, 422); assert.equal(writes.length, n);
-      // Existing binding consumers still reject multiline descriptions; do not silently strip them.
-      created = await edit(created, { archived: false, description: 'Synthetic single line' }); assert.equal(created.label.archived, false);
+      created = await edit(created, { archived: false }); assert.equal(created.label.archived, false); assert.equal(created.label.description, 'Synthetic\nmultiline');
       for (const [base, number] of [[api, issue.number], [secondApi, other.number]] as const) {
         const p = await call(m, 'POST', base + `/issues/${number}/labels/preview`, { labelId: created.label.id, operation: 'add' });
         await call(m, 'POST', base + `/issues/${number}/labels/apply`, { labelId: created.label.id, operation: 'add', expectedRevision: p.revision, confirm: true, nonAtomic: true });
+        assert.equal(p.label.description, 'Synthetic\nmultiline');
       }
       assert.equal((await native(root + `/issues/${issue.number}/labels`)).length, 2); assert.equal((await native(second + `/issues/${other.number}/labels`))[0].id, created.label.id);
+      assert.equal((await native(second + `/issues/${other.number}/labels`))[0].description, 'Synthetic\nmultiline'); evidence.multilineAcrossRepositories = true;
     });
     await step('one explicit organization deletion detaches the shared ID from both repositories and preserves local definitions', async () => {
       const n = writes.length; await call(a, 'POST', orgApi + `/${created.label.id}/management/delete`, { expectedRevision: created.revision, confirm: true, nonAtomic: true, confirmDetach: true }); assert.equal(writes.length, n + 1);

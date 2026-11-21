@@ -170,7 +170,38 @@ test('shared organization label binding uses repository catalog provenance witho
   };
   const p = await f.preview(90); assert.deepEqual(p.removedLabelIds, [1]);
   const r = await f.apply(p); assert.equal(r.statusCode, 200, r.body); assert.deepEqual(r.json().labels.map((l: any) => l.id), [3, 90]);
-  f.state.ids = [3]; shared.description = 'Multiline\ndescription'; const n = f.writes().length; assert.equal((await f.send('POST', '/issues/1/labels/preview', { labelId: 90, operation: 'add' })).statusCode, 502); assert.equal(f.writes().length, n); shared.description = 'Private description';
+  f.state.ids = [3]; shared.description = ' Multiline\r\ndescription\t '; const n = f.writes().length, multiline = await f.preview(90); assert.equal(multiline.label.description, shared.description); assert.equal(f.writes().length, n);
+  assert.equal((await f.apply(multiline)).statusCode, 200); assert.equal(shared.description, ' Multiline\r\ndescription\t ');
   const before = f.writes().length; assert.equal((await f.send('GET', '/labels/90/management')).statusCode, 404); assert.equal(f.writes().length, before);
   assert.ok(!f.calls.some(c => c.path.startsWith('/api/v1/orgs/')));
+});
+
+test('advanced definition create and full edit preserve multiline description bytes and boundary whitespace', async t => {
+  const f = await fixture(t), description = ' \r\n多行\t<script>text only</script>\n ';
+  const v = { name: ' stage/new ', color: 'AABBCC', description, exclusive: true, archived: false, confirm: true, nonAtomic: true };
+  const created = await f.send('POST', '/labels/management', v); assert.equal(created.statusCode, 201, created.body); assert.equal(created.json().label.name, 'stage/new'); assert.equal(created.json().label.description, description);
+  const edited = await f.send('PATCH', '/labels/100/management', { ...v, description: '\tSecond\rline\n ', archived: true, expectedRevision: created.json().revision }); assert.equal(edited.statusCode, 200, edited.body); assert.equal(edited.json().label.description, '\tSecond\rline\n '); assert.equal(edited.json().label.archived, true);
+  assert.equal(f.writes().length, 2); assert.equal(f.writes()[0].body.description, description); assert.equal(f.writes()[1].body.description, '\tSecond\rline\n ');
+});
+
+test('advanced binding preserves multiline descriptions on current and target labels for add and remove', async t => {
+  const f = await fixture(t); f.state.labels[0].description = 'Current\r\nline'; f.state.labels[1].description = ' Target\tline\n '; f.state.labels[2].description = 'Unrelated\rline';
+  const p = await f.preview(2); assert.deepEqual(p.removedLabelIds, [1]); assert.equal(p.labels[0].description, 'Current\r\nline'); assert.equal(p.label.description, ' Target\tline\n ');
+  const added = await f.apply(p); assert.equal(added.statusCode, 200, added.body); assert.equal(added.json().labels.find((l: any) => l.id === 2).description, p.label.description);
+  const removed = await f.apply(await f.preview(2, 'remove')); assert.equal(removed.statusCode, 200, removed.body); assert.equal(removed.json().labels[0].description, 'Unrelated\rline'); assert.equal(f.writes().length, 2);
+});
+
+test('multiline support does not allow malformed Unicode or other C0 C1 controls in definitions or native labels', async t => {
+  for (const bad of ['\0', '\b', '\v', '\f', '\u000e', '\u001f', '\u007f', '\u0085', '\u009f', '\ud800']) {
+    const f = await fixture(t), snapshot = await f.get();
+    assert.equal((await f.send('PATCH', '/labels/1/management', { ...f.input(snapshot.revision), description: 'bad' + bad })).statusCode, 400);
+    f.state.labels[1].description = 'native' + bad; assert.equal((await f.send('POST', '/issues/1/labels/preview', { labelId: 2, operation: 'add' })).statusCode, 502); assert.equal(f.writes().length, 0);
+  }
+  const f = await fixture(t), snapshot = await f.get(); for (const name of ['bad\nname', 'bad\rname', 'bad\tname']) assert.equal((await f.send('PATCH', '/labels/1/management', { ...f.input(snapshot.revision), name })).statusCode, 400);
+});
+
+test('exact multiline description changes invalidate confirmation and applied changes still become unknown once', async t => {
+  const f = await fixture(t); f.state.labels[1].description = 'One\nTwo'; const p = await f.preview(2); f.state.labels[1].description = 'One\r\nTwo'; assert.equal((await f.apply(p)).statusCode, 409); assert.equal(f.writes().length, 0);
+  const latest = await f.preview(2); f.state.afterWrite = () => { f.state.labels[1].description = 'Changed\nafter native200'; };
+  const result = await f.apply(latest); assert.equal(result.statusCode, 503, result.body); assert.equal(result.json().error.code, 'ADVANCED_LABEL_WRITE_UNCERTAIN'); assert.equal(f.writes().length, 1); assert.ok(f.state.ids.includes(2));
 });

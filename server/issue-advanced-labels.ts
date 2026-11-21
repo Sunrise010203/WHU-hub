@@ -18,12 +18,12 @@ function decode(raw: unknown): any {
 function rows(raw: unknown) {
   return metadataRows(raw, 200, value => {
     const label = parseLabel(value);
-    for (const text of [label.name, label.description]) if (Buffer.from(text).toString('utf8') !== text || /[\x00-\x1f\x7f-\x9f]/.test(text)) throw metadataBad();
+    if (Buffer.from(label.name).toString('utf8') !== label.name || /[\x00-\x1f\x7f-\x9f]/.test(label.name) || Buffer.from(label.description).toString('utf8') !== label.description || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(label.description)) throw metadataBad();
     return label;
   }).sort((a, b) => a.id - b.id);
 }
-function text(raw: unknown, max: number, empty = false) {
-  if (typeof raw !== 'string' || Buffer.byteLength(raw) > max || Buffer.from(raw).toString('utf8') !== raw || /[\x00-\x1f\x7f-\x9f]/.test(raw) || !empty && !raw.trim()) throw metadataInvalid(); return raw.trim();
+function text(raw: unknown, max: number, multiline = false) {
+  if (typeof raw !== 'string' || Buffer.byteLength(raw) > max || Buffer.from(raw).toString('utf8') !== raw || (multiline ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/ : /[\x00-\x1f\x7f-\x9f]/).test(raw) || !multiline && !raw.trim()) throw metadataInvalid(); return multiline ? raw : raw.trim();
 }
 function confirmation(input: Record<string, unknown>, revision = false) {
   if (input.confirm !== true || input.nonAtomic !== true || revision && (typeof input.expectedRevision !== 'string' || !/^[a-f0-9]{64}$/.test(input.expectedRevision))) throw metadataInvalid();

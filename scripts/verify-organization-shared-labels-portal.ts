@@ -73,17 +73,19 @@ export async function verifyOrganizationSharedLabelsPortal(adapter: GiteaAdapter
     await step('archived shared labels cannot be added but remain explicitly removable', async () => {
       assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: true })).status, 200);
       const n = writes.length; await preview(shared.id, 'add', 422); assert.equal(writes.length, n); await apply(await preview(shared.id, 'remove')); assert.deepEqual(await ids(), [ordinary.id]);
-      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: false, description: 'Multiline\ndescription' })).status, 200);
-      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture)).data.description, 'Multiline\ndescription');
-      const beforeInvalid = writes.length; await preview(shared.id, 'add', 502); assert.equal(writes.length, beforeInvalid);
-      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: false, description: '' })).status, 200);
+      const description = ' Multiline\r\ndescription\t ';
+      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { is_archived: false, description })).status, 200);
+      assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture)).data.description, description);
+      const before = writes.length, p = await preview(); assert.equal(p.label.description, description); await apply(p); assert.equal(writes.length, before + 1);
+      assert.equal((await native(`/issues/${issue.number}/labels`)).find((l: any) => l.id === shared.id).description, description);
+      await apply(await preview(shared.id, 'remove')); assert.deepEqual(await ids(), [ordinary.id]); evidence.multilineBindingApplied = true;
     });
     await step('real shared definition changes invalidate confirmed binding before dispatch', async () => {
-      const p = await preview(), n = writes.length; assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { description: 'Changed externally' })).status, 200); await apply(p, 409); assert.equal(writes.length, n);
+      const p = await preview(), n = writes.length; assert.equal((await send(`/api/v1/orgs/${f.org}/labels/${shared.id}`, fixture, 'PATCH', { description: ' Multiline\ndescription\t ' })).status, 200); await apply(p, 409); assert.equal(writes.length, n); evidence.exactNewlineChangeBound = true;
     });
     await step('both projected template formats apply the complete shared and repository label set in one Issue POST each', async () => {
-      for (const format of ['markdown', 'form'] as const) { const n = writes.length, r = await call(w, 'POST', '/issue-template-metadata/submit', await confirmed(await template(format)), 201); assert.deepEqual(r.issue.labels.map((l: any) => l.id), [shared.id, ordinary.id]); assert.equal(writes.length, n + 1); assert.deepEqual(writes.at(-1).keys, ['assignees', 'body', 'labels', 'ref', 'title']); }
-      evidence.bothTemplateFormats = true;
+      for (const format of ['markdown', 'form'] as const) { const n = writes.length, r = await call(w, 'POST', '/issue-template-metadata/submit', await confirmed(await template(format)), 201); assert.deepEqual(r.issue.labels.map((l: any) => l.id), [shared.id, ordinary.id]); assert.equal(writes.length, n + 1); assert.deepEqual(writes.at(-1).keys, ['assignees', 'body', 'labels', 'ref', 'title']); assert.equal((await native(`/issues/${r.issue.number}/labels`)).find((l: any) => l.id === shared.id).description, ' Multiline\ndescription\t '); }
+      evidence.bothTemplateFormats = true; evidence.multilineMetadataApplied = true;
     });
     await step('same-name repository and org candidates reject the whole template instead of selecting a source silently', async () => {
       const duplicate = await send(`/api/v1/orgs/${f.org}/labels`, fixture, 'POST', { name: 'plain', color: 'bbccdd' }); assert.equal(duplicate.status, 201);
