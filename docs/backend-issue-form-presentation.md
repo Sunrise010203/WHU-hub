@@ -43,7 +43,7 @@ defaultIndex只供A提示原生建议。**预览和提交绝不替用户填写�
 
 [验证回执](evidence/2026-11-14-issue-form-presentation.md)。仅本地提交，不push/合main/部署/启用，新增1限定兼容能力，累计61个能力/修复子项，不是61完整包或F08/全B完成。完整表单条件/校验/配置、其它元数据类型/模板管理、CRLF frontmatter、可靠依赖写/子任务/重复/批量/高级治理、A/C新UI/非作者/容量/生产及其它F域继续保留；学校SSO排除。
 
-## R02.1 扩展规则（当前本地开发，尚未完整签收）
+## R02.1 扩展规则（本地B/API已纳入逐项验收）
 
 沿用独立默认关闭的 `WEB_ISSUE_FORM_PRESENTATION_ENABLED`，不自动启用提交、元数据应用或生产。关闭时旧规则拒绝边界不变；没有新属性的响应保持旧形状。A 前端未改动。
 
@@ -55,4 +55,4 @@ defaultIndex只供A提示原生建议。**预览和提交绝不替用户填写�
 - 字段与checkbox选项保留原始下标，额外用`formVisible:false`表达不显示于表单，`includeInBody`控制正文；不通过删除选项重编号。字段空visibility按原生缺省处理；选项空visibility仍form可见、content不可见。隐藏必填字段/原生会拒绝的隐藏必填选项在源校验中拒绝。
 - visibility只是展示/正文控制，不是授权或服务端只读约束。所有非markdown字段仍使用显式答案；value/default只作提示，不替调用者自动填入，包括隐藏字段。保留现有成员权限和title/body-only与显式元数据的分离。
 
-原生真实HTTP矩阵已证实：number/pattern主要是浏览器约束，直接POST可绕过；原生非法pattern被忽略、缺省答案不自动采用源value。上述门户规则是明确的服务端契约，不宣称原生渲染字节或所有HTML隐式校验完全等价。完整R02.1还需legacy语义消费/生命周期与最终审计，不能据这些字段签收全量。
+原生真实HTTP矩阵已证实：number/pattern主要是浏览器约束，直接POST可绕过；原生非法pattern被忽略、缺省答案不自动采用源value。上述门户规则是明确的服务端契约，不宣称原生渲染字节或所有HTML隐式校验完全等价。完整R02.1已在后续legacy语义消费/生命周期及最终原要求审计后本地B/API签收；本节规则本身不是完整签收依据，见[R02唯一摘要](evidence/2026-11-20-r02.md)。

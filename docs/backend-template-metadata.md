@@ -52,4 +52,4 @@ revision不是CAS/一次性票据/持久幂等键。同请求和错误If-Match�
 
 ## 2026-11-21 完整仓库/组织标签候选（本地候选）
 
-显式metadata有label提示时现在必须有原生0024仓库上下文catalog，最多100个仓库与所属组织标签总和，不再把repo-only列表冒充完整来源。目录版本、repo/owner/来源、稳定ID分页、总数、EOF、UTF8及容量都完整校验；来源也绑定双观察/revision。组织与仓库重名不会按优先级静默选择，而是422整单拒绝。旧title/body-only提交、无label提示入口及默认关闭不变，无新增OAuth scope/前端/依赖。缺失catalog端点404、200无版本证明422，均零业务派发，不回退组织API或旧repo-only目录。组织定义治理及完整R02.1仍未签收。
+显式metadata有label提示时现在必须有原生0024仓库上下文catalog，最多100个仓库与所属组织标签总和，不再把repo-only列表冒充完整来源。目录版本、repo/owner/来源、稳定ID分页、总数、EOF、UTF8及容量都完整校验；来源也绑定双观察/revision。组织与仓库重名不会按优先级静默选择，而是422整单拒绝。旧title/body-only提交、无label提示入口及默认关闭不变，无新增OAuth scope/前端/依赖。缺失catalog端点404、200无版本证明422，均零业务派发，不回退组织API或旧repo-only目录。后续组织定义治理和R02.1原要求已本地B/API签收，当前结论见[R02唯一摘要](evidence/2026-11-20-r02.md)，不是A/C或生产签收。

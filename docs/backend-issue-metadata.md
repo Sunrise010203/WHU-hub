@@ -1,5 +1,7 @@
 # B Issue 元数据接口：标签、负责人、基础里程碑
 
+> 2026-11-21当前：R02.1 B/API原要求已按矩阵本地签收，非全F08/部署；现有高级仓库/组织标签及里程碑生命周期不受本页初版子集限制。负责人新增在核对ID集合外，现也核对回包目标canonical login与写前候选一致，同ID改名仍409未知、单次派发无补偿，不声称原生ID事务。54定向/494相关/3439服务与真实OAuth10/完整贡献30见[R02唯一摘要](evidence/2026-11-20-r02.md)。下方初版记录保留其时点。
+
 日期：2026-11-06。范围为F08的基础元数据子集，**不是全部Issue能力、B全量任务或GitHub对齐完成**。
 
 依据：[批准设计](superpowers/specs/2026-11-06-issue-metadata-design.md)、[实施计划](plans/2026-11-06-issue-metadata-backend.md)。标签原分页方案的[NO_GO记录](backend-issue-labels.md)与[边界调查](backend-issue-label-boundaries.md)保留；本批使用明确批准的有界快照契约，不宣称原生Issue分页已经存在。
