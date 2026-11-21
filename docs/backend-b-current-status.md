@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-21更新：R02.2仍IN_PROGRESS / NOT_DEPLOYED；0027/独立原生`8aa20ae`完成任务2a可靠依赖服务/API，263顶层/546通过事件（Swagger包无测试单列）、152门户相关、真实原生6项/8轮混合双进程竞争、原四scope OAuth8组及旧规划兼容8组通过，105制品冻结。门户单项/批量、unknown/restart及其它关系仍待完成，旧依赖写NO_GO保持。45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变；无push/合main/部署/实例替换/生产启用/A UI改动。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方为历史时点。
+
 > 2026-11-21最新：R02.2现IN_PROGRESS / NOT_DEPLOYED；0026/独立原生`b79c36d`完成共同依赖图守卫基础（非完整关系/批量）。255顶层/515通过事件、最终图专项5轮、152门户相关、原生6项/8轮双进程竞争及guard-aware规划真实OAuth8组通过。45目标10 VERIFIED/1 IN_PROGRESS/34 TODO，历史102/main74不变；旧依赖写NO_GO不解除，继续可靠服务/API和门户单项/批量，再子任务/重复/关联。无push/合main/部署/实例替换/生产启用/A UI改动；只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史时点。
 
 > 2026-11-21最新：R02.1按原要求矩阵已本地B后端/API VERIFIED / NOT_DEPLOYED。`31f76ae`补同ID/login变化unknown及负责人/里程碑当前联验；54定向/494相关/3439服务、真实原四scope OAuth10和当前完整贡献30通过。45目标10 VERIFIED/0 IN_PROGRESS/35 TODO，历史限定102/main74不变；接续R02.2子任务/重复/关联/依赖/批量，不代签A/C或全F08。无push/合main/部署/生产启用/A UI改动。当前验收只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧时点保留。
