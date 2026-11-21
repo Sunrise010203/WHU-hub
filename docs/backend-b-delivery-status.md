@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-21最新：`b520634`完整仓库标签/显式互斥绑定已本地验证；17新增/370相关/3391服务、真实OAuth10及旧模板11/里程碑6/标签原生5/完整链30通过，121制品冻结。R02.1仍IN_PROGRESS，45目标9 VERIFIED/1 IN_PROGRESS/35 TODO、历史102/main74不变；接续旧state-only里程碑deadline风险RED及模板高级标签/完整元数据审计。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧检查点保留。无push/合main/部署/生产启用/A UI修改。
+
 > 2026-11-21最新：`9805ac6`完整模板门户消费/legacy管理与`38c274b`验证器时序修复已本地验证；R02.1仍IN_PROGRESS，接续完整元数据范围及原F08逐项审计。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧检查点保留历史。无push/合main/部署/生产启用或A前端改动。
 
 > 2026-11-21当前：R02.1仍IN_PROGRESS；`2a33c4e`规则16/关联128/服务3358及真实OAuth/Git/API5组已冻结，`c075446`/原生`bdc1f40`新增原生解析投影基础，五Go包52顶层/142通过事件、真实原四scope OAuth直接原生API4组通过。后者不是门户消费接入；接续legacy统一语义catalog/selection、管理生命周期和完整元数据/原要求审计。45目标**9 VERIFIED/1 IN_PROGRESS/35 TODO**、历史102/main74不加数，NOT_DEPLOYED；无push/合main/实例替换/生产启用或A前端改动。当前验收只认[R02唯一摘要](evidence/2026-11-20-r02.md)和[执行清单](plans/2026-11-20-r02-issue-template-closure.md)，下方保留历史时点。
