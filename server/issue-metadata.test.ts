@@ -2,16 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request as httpRequest } from 'node:http';
 import { createApp } from './app';
-import { OAUTH_SCOPE_STRING } from './gitea';
-import { metadataFlag, metadataInput, metadataId, metadataPage } from './issue-metadata';
+import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
+import { MetadataContext, metadataFlag, metadataInput, metadataId, metadataPage } from './issue-metadata';
+import { milestoneState } from './issue-milestones';
 
 const origin = 'http://127.0.0.1:4180', root = '/api/portal/v1/repos/10';
 const flags = { WEB_ISSUE_LABELS_ENABLED: 'true', WEB_ISSUE_ASSIGNEES_ENABLED: 'true', WEB_ISSUE_MILESTONES_ENABLED: 'true' };
 const user = (id: number) => ({ id, login: id === 1 ? 'owner' : 'member', full_name: id === 1 ? 'Owner' : 'Member' });
 const label = (id: number, extra = {}) => ({ id, name: `label-${id}`, color: '00aabb', description: '', exclusive: false, is_archived: false, ...extra });
-const milestone = (id: number, extra = {}) => ({ id, title: `Milestone ${id}`, description: '', state: 'open', open_issues: 0, closed_issues: 0, ...extra });
+const milestone = (id: number, extra = {}) => ({ id, title: `Milestone ${id}`, description: '', state: 'open', open_issues: 0, closed_issues: 0, due_on: null, ...extra });
 async function fixture(t: { after: (fn: () => Promise<void>) => void }, env: NodeJS.ProcessEnv = flags) {
-  const repo: any = { id: 10, owner: { id: 1, login: 'owner' }, name: 'target', private: true, archived: false, default_branch: 'main', permissions: { pull: true, push: true, admin: true } };
+  const repo: any = { id: 10, owner: { id: 1, login: 'owner' }, name: 'target', private: true, archived: false, has_issues: true, default_branch: 'main', permissions: { pull: true, push: true, admin: true } };
   const labels = new Map<number, any>([[1, label(1)], [2, label(2, { exclusive: true })], [3, label(3, { is_archived: true })]]), milestones = new Map<number, any>([[1, milestone(1)], [2, milestone(2, { state: 'closed' })]]);
   const issue: any = { number: 1, title: 'PRIVATE-TITLE', body: 'PRIVATE-BODY', state: 'open', labels: [], assignees: [], milestone: null };
   const state = { denied: false, eligible: [user(1), user(2)] as any, hook: undefined as undefined | ((path: string, method: string) => Promise<Response | undefined> | Response | undefined) };
@@ -34,7 +35,7 @@ async function fixture(t: { after: (fn: () => Promise<void>) => void }, env: Nod
     if (/^\/labels\/\d+$/.test(suffix)) return found(labels.get(Number(suffix.split('/').at(-1))));
     if (suffix === '/milestones' && method === 'GET') return Response.json(page([...milestones.values()].filter(m => !u.searchParams.get('state') || u.searchParams.get('state') === 'all' || u.searchParams.get('state') === m.state)));
     if (suffix === '/milestones' && method === 'POST') { const row = milestone(100, body); milestones.set(100, row); return Response.json(row, { status: 201 }); }
-    if (/^\/milestones\/\d+$/.test(suffix)) { const row = milestones.get(Number(suffix.split('/').at(-1))); if (!row) return found(null); if (method === 'PATCH') Object.assign(row, body); return found(row); }
+    if (/^\/milestones\/\d+$/.test(suffix)) { const row = milestones.get(Number(suffix.split('/').at(-1))); if (!row) return found(null); if (method === 'PATCH') Object.assign(row, body); return Response.json(row, { headers: { 'X-Gitea-Milestone-State-Only': 'preserve-v1' } }); }
     if (suffix.startsWith('/issues/2')) return Response.json({ ...issue, number: 2, pull_request: { url: 'do-not-expose' } });
     if (suffix === '/issues/1' && method === 'GET') return Response.json(issue);
     if (suffix === '/issues/1' && method === 'PATCH') { issue.milestone = body.milestone === 0 ? null : milestones.get(body.milestone); return Response.json(issue, { status: 201 }); }
@@ -58,7 +59,7 @@ async function fixture(t: { after: (fn: () => Promise<void>) => void }, env: Nod
   const headers = { cookie, origin, 'x-csrf-token': me.json().csrfToken };
   const send = (method: any, suffix: string, payload?: any) => app.inject({ method, url: root + suffix, headers, ...(payload === undefined ? {} : { payload }) });
   const writes = () => calls.filter(c => c.path.startsWith('/api/v1/repos/') && c.method !== 'GET');
-  return { app, repo, labels, milestones, issue, state, calls, headers, send, writes };
+  return { app, repo, labels, milestones, issue, state, calls, headers, send, writes, fetcher };
 }
 
 test('metadata flags strictly default off and inputs do not coerce IDs or permit unknown keys', () => {
@@ -70,16 +71,71 @@ test('metadata flags strictly default off and inputs do not coerce IDs or permit
   assert.throws(() => metadataInput({ name: 'x', extra: true }, ['name']));
 });
 
-test('state-only milestone close and reopen preserve deadline despite native omission clearing it', async t => {
+test('state-only milestone close and reopen use proven native partial update without resubmitting deadline', async t => {
   const f = await fixture(t), dueOn = '2028-06-07T23:59:59+08:00', row = f.milestones.get(1); row.due_on = dueOn;
   f.state.hook = (path, method) => {
-    if (path.endsWith('/milestones/1') && method === 'PATCH') { const body = f.calls.at(-1)!.body; Object.assign(row, { state: body.state, due_on: body.due_on ?? null }); return Response.json(row); }
+    if (path.endsWith('/milestones/1') && method === 'PATCH') { const body = f.calls.at(-1)!.body; Object.assign(row, { state: body.state }); return Response.json(row, { headers: { 'X-Gitea-Milestone-State-Only': 'preserve-v1' } }); }
   };
   for (const state of ['closed', 'open']) {
     const r = await f.send('PATCH', '/milestones/1', { state }); assert.equal(r.statusCode, 200, r.body); assert.equal(row.due_on, dueOn);
-    assert.deepEqual(Object.keys(r.json()).sort(), ['closedIssues', 'description', 'id', 'openIssues', 'state', 'title']); assert.deepEqual(f.writes().at(-1)!.body, { state, due_on: dueOn });
+    assert.deepEqual(Object.keys(r.json()).sort(), ['closedIssues', 'description', 'id', 'openIssues', 'state', 'title']); assert.deepEqual(f.writes().at(-1)!.body, { state });
   }
   assert.equal(f.writes().length, 2);
+});
+
+test('milestone state rejects unproven native semantics rather than replaying or clearing any deadline', async t => {
+  for (const due_on of [null, '2028-06-07T03:04:05Z']) {
+    const f = await fixture(t); f.milestones.get(1).due_on = due_on;
+    f.state.hook = (path, method) => path.endsWith('/milestones/1') && method === 'GET' ? Response.json(f.milestones.get(1)) : undefined;
+    const r = await f.send('PATCH', '/milestones/1', { state: 'closed' }); assert.equal(r.statusCode, 422, r.body); assert.equal(r.json().error.code, 'MILESTONE_STATE_UNSUPPORTED'); assert.equal(f.writes().length, 0); assert.equal(f.milestones.get(1).due_on, due_on);
+  }
+});
+test('milestone state preserves arbitrary native timestamp as well as null without sending due_on', async t => {
+  for (const due_on of [null, '2028-06-07T03:04:05Z', '2028-06-07T23:59:59+08:00']) {
+    const f = await fixture(t); f.milestones.get(1).due_on = due_on;
+    const r = await f.send('PATCH', '/milestones/1', { state: 'closed' }); assert.equal(r.statusCode, 200, r.body); assert.equal(f.milestones.get(1).due_on, due_on); assert.deepEqual(f.writes()[0].body, { state: 'closed' });
+  }
+});
+test('milestone state preflight refuses disabled or unknown Issue unit, stale deadline and malformed native data', async t => {
+  for (const has_issues of [false, undefined, 'true']) {
+    const f = await fixture(t); f.repo.has_issues = has_issues; const r = await f.send('PATCH', '/milestones/1', { state: 'closed' }); assert.equal(r.statusCode, has_issues === false ? 422 : 502); assert.equal(f.writes().length, 0);
+  }
+  const f = await fixture(t); let reads = 0; f.state.hook = (path, method) => { if (path.endsWith('/milestones/1') && method === 'GET' && ++reads === 2) f.milestones.get(1).due_on = '2028-06-07T03:04:05Z'; };
+  assert.equal((await f.send('PATCH', '/milestones/1', { state: 'closed' })).statusCode, 409); assert.equal(f.writes().length, 0);
+  for (const due_on of [undefined, 12, 'invalid']) { const f = await fixture(t); f.milestones.get(1).due_on = due_on; assert.equal((await f.send('PATCH', '/milestones/1', { state: 'closed' })).statusCode, 502); assert.equal(f.writes().length, 0); }
+  const bad = await fixture(t); bad.state.hook = (path, method) => path.endsWith('/milestones/1') && method === 'GET' ? new Response(Buffer.from([0x7b, 0xff, 0x7d]), { headers: { 'X-Gitea-Milestone-State-Only': 'preserve-v1' } }) : undefined;
+  assert.equal((await bad.send('PATCH', '/milestones/1', { state: 'closed' })).statusCode, 502); assert.equal(bad.writes().length, 0);
+});
+test('milestone state dispatch errors and applied-but-unconfirmed writes are unknown once without leaking details', async t => {
+  for (const kind of ['401', '403', '404', '429', '500', 'lost', 'missing-capability', 'revoke', 'unit', 'deadline', 'stale-readback']) {
+    const f = await fixture(t), row = f.milestones.get(1); row.due_on = '2028-06-07T03:04:05Z'; row.description = 'PRIVATE-MILESTONE';
+    f.state.hook = (path, method) => {
+      if (!path.endsWith('/milestones/1') || method !== 'PATCH') return;
+      if (/^\d+$/.test(kind)) return new Response(null, { status: Number(kind) });
+      row.state = 'closed'; if (kind === 'lost') throw Error('Applied reply lost');
+      if (kind === 'revoke') f.state.denied = true; if (kind === 'unit') f.repo.has_issues = false; if (kind === 'deadline') row.due_on = null;
+      if (kind === 'stale-readback') { const response = structuredClone(row); f.state.hook = (p, m) => p.endsWith('/milestones/1') && m === 'GET' ? Response.json({ ...row, state: 'open' }, { headers: { 'X-Gitea-Milestone-State-Only': 'preserve-v1' } }) : undefined; return Response.json(response, { headers: { 'X-Gitea-Milestone-State-Only': 'preserve-v1' } }); }
+      return Response.json(row, { headers: kind === 'missing-capability' ? {} : { 'X-Gitea-Milestone-State-Only': 'preserve-v1' } });
+    };
+    const r = await f.send('PATCH', '/milestones/1', { state: 'closed' }); assert.equal(r.statusCode, 503, kind + r.body); assert.equal(r.json().error.code, 'MILESTONE_STATE_UNCERTAIN'); assert.equal(f.writes().length, 1); assert.doesNotMatch(r.body, /PRIVATE-MILESTONE|2028/);
+  }
+});
+test('milestone state binds fixed and refreshed credentials/grant before dispatch and ignores only scope order', async t => {
+  for (const kind of ['fixed-token', 'fresh-token', 'fixed-grant', 'fresh-grant', 'unsupported', 'order']) {
+    const f = await fixture(t), identity = { user: { id: 1, login: 'owner', name: 'Owner' }, accessToken: 'fake-metadata-token', oauthScopes: OAUTH_SCOPE_STRING.split(' ') }, refreshed = structuredClone(identity), adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3980', clientId: '', clientSecret: '', portalOrigin: origin }, f.fetcher), repo = await adapter.repo(identity, 10); let access = 0;
+    const c = await MetadataContext.open(adapter, 10, async () => ({ identity: ++access === 1 ? identity : refreshed, repo }), () => {}, true);
+    f.state.hook = (path, method) => { if (path.endsWith('/milestones/1') && method === 'GET') { const target = kind.startsWith('fixed') ? identity : refreshed; if (kind.endsWith('token')) target.accessToken = 'changed'; else if (kind.endsWith('grant')) target.oauthScopes = [...OAUTH_SCOPE_STRING.split(' '), 'read:notification']; else if (kind === 'unsupported') target.oauthScopes = ['admin']; else target.oauthScopes.reverse(); } };
+    if (kind === 'order') assert.equal((await milestoneState(c, 1, { state: 'closed' })).state, 'closed'); else { await assert.rejects(milestoneState(c, 1, { state: 'closed' }), (e: any) => e.status === (kind === 'unsupported' ? 403 : 401)); assert.equal(f.writes().length, 0); }
+  }
+});
+test('milestone state audit failure after application is unknown and contains no body or credentials', async t => {
+  for (const fail of [false, true]) {
+    const f = await fixture(t), identity = { user: { id: 1, login: 'owner', name: 'Owner' }, accessToken: 'fake-metadata-token', oauthScopes: OAUTH_SCOPE_STRING.split(' ') }, adapter = new GiteaAdapter({ giteaUrl: 'http://127.0.0.1:3980', clientId: '', clientSecret: '', portalOrigin: origin }, f.fetcher), events: unknown[][] = [];
+    f.milestones.get(1).description = 'PRIVATE-DESCRIPTION';
+    const c = await MetadataContext.open(adapter, 10, async () => ({ identity: structuredClone(identity), repo: await adapter.repo(identity, 10) }), (...args) => { events.push(args); if (fail) throw Error('audit unavailable'); }, true);
+    if (fail) await assert.rejects(milestoneState(c, 1, { state: 'closed' }), (e: any) => e.code === 'MILESTONE_STATE_UNCERTAIN'); else await milestoneState(c, 1, { state: 'closed' });
+    assert.equal(f.milestones.get(1).state, 'closed'); assert.equal(f.writes().length, 1); assert.equal(events.length, 1); assert.doesNotMatch(JSON.stringify(events), /PRIVATE-DESCRIPTION|fake-metadata-token/);
+  }
 });
 
 test('all five label endpoints work without changing legacy Issue content', async t => {

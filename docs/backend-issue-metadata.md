@@ -29,6 +29,14 @@
 
 `IssueLabel`保留id/name/color/description/exclusive/archived。`IssueMilestone`保留id/title/description/state/openIssues/closedIssues。用户只返回id/login/name。不透传原生URL、令牌或未声明字段。合成示例见[契约示例](contracts/issue-metadata.examples.json)。
 
+## 状态切换期限保全（2026-11-21）
+
+旧 `PATCH /milestones/:milestoneId` 请求仍仅 `{state}`、成功仍为原六字段；基础开关保持默认关闭，不新增 UI/scope。现在要求当前 Issue 单元明确开启，固定派发与刷新 actor/token/精确支持 grant、当前仓库 write/非归档持续一致。
+
+原生 stock/0022 的省略 `due_on` 会清空期限；不能回传旧期限（会归一化任意时刻并覆盖并发修改）。仅接受原生 GET 明确返回 `X-Gitea-Milestone-State-Only: preserve-v1` 的 `0023` 候选；无证明则 422 `MILESTONE_STATE_UNSUPPORTED`、零派发，无不安全 fallback。两次严格 UTF-8 快照核对期限/定义/计数；预检变化 409 `METADATA_CONTEXT_CHANGED`。
+
+只派发一次精确 `{state}` PATCH，由原生专写状态列；不提交期限/标题/描述/计数。回包须有能力 header，且期限/定义及回读一致；成功审计仍仅 `issue_milestone.state` 和 ID。派发后任何错误、失权、单元关闭、并发变化或审计失败统一 503 `MILESTONE_STATE_UNCERTAIN`，不重试、不恢复期限。原生保全未请求字段，不是完整 metadata CAS 或原子授权；未知时只读核对原编号。管理编辑日期仍按独立日历契约归一化，显式清除仍有效。
+
 ## 输入、容量与来源
 
 - URL编号与页码须规范正整数十进制字符串；JSON ID须安全正整数，不隐式转换字符串。未知/重复查询、未知body字段和DELETE正文拒绝。

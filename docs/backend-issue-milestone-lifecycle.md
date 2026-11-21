@@ -1,5 +1,7 @@
 # Issue/PR 内容编辑与里程碑生命周期
 
+> 本页历史说明保留；2026-11-21又为旧state-only入口增加期限保全与严格身份/单元守卫，见下文，不再沿用历史“未改旧state-only”结论。
+
 > 2026-11-14后续守卫修复：[回执](evidence/2026-11-14-draft-milestones.md)。仅既有milestone lifecycle入口使用严格context：对应Issue单元必须当前true（关闭422/缺失畸形502），固定实际派发身份与独立刷新身份的actor/token/精确支持grant持续绑定；快照及PATCH确认严格UTF8 bytes，DELETE204须空字节。不会改基础metadata/旧state-only或共享MetadataContext的行为，不新增能力、开关、scope或UI，累计仍58。派发后关闭单元/失权照旧未知503，无重试回滚，不增加成功审计。原生归档/关闭Issue单元仍可PATCH200，不能以原生状态代替门户守卫；校验仍非原子CAS。原日期日历语义、输出、编辑/删除确认及审计协议不变。
 
 > 2026-11-14另有独立默认关闭的[直接Fork未合并PR标题/正文编辑](backend-fork-content.md)，新fork-content路径，不改变本页原有路径/权限，也不启审核/合并/同步；原生版本并发不是CAS。历史批次范围保留其当时事实。
@@ -19,7 +21,7 @@
 
 写前两次快照和最终授权；PATCH仅三白名单字段，返回及回读核对身份/状态/计数/日期。DELETE需204及仍有write下原生精确GET404，新增固定认证GET保留404但403仍失败；授权失效不能证明删除成功。之后任何回读、网络、状态、身份或审计错误503 `MILESTONE_WRITE_UNCERTAIN`，每请求只有一次派发。预检过期409 `MILESTONE_CONTEXT_CHANGED`，非法400、模块关闭503、无权403/404。
 
-旧PATCH(state)、创建、列表及分配契约不变；新路径query为空、GET/HEAD无body，bodyLimit16KiB。审计仅原编号/操作/非原子标记，不存自由文本。原生外库GET/PATCH/DELETE404、read写403、删除解除Issue/PR绑定且其它字段/refs不变；错误If-Match仍200，不能当CAS。首轮“精确时刻”假设失败与次轮验证器正则转义错误均保留，最终按观察修正规范，不放宽授权或伪造日期保持。
+旧PATCH(state)的请求/成功形状不变，但2026-11-21起须原生0023的明确state-only保全证明；无证明422零派发、派发后失败503未知，详见[元数据契约](backend-issue-metadata.md#状态切换期限保全2026-11-21)。创建、列表及分配不变；新路径query为空、GET/HEAD无body，bodyLimit16KiB。审计仅原编号/操作/非原子标记，不存自由文本。原生外库GET/PATCH/DELETE404、read写403、删除解除Issue/PR绑定且其它字段/refs不变；错误If-Match仍200，不能当CAS。首轮“精确时刻”假设失败与次轮验证器正则转义错误均保留，最终按观察修正规范，不放宽授权或伪造日期保持。
 
 ## Issue/同仓 PR 标题正文编辑
 

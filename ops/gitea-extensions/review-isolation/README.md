@@ -320,3 +320,10 @@ node scripts/verify-native-review-extension.mjs
 0001–0022独立index顺序重放精确匹配tree，旧Swagger paths/已有schema不变。五相邻Go包52顶层/142通过事件、类型/门户构建、fmt/Linux lint/Swagger validate及check通过；独立新binary不覆盖旧8个。全新隔离实例4组原四scope真实OAuth直接原生API通过，含29来源/18legacy、原生fallback/dry-run无写、实际head/默认分支变化拒绝及真实撤权404。该报告明确NATIVE_API_ONLY_NOT_PORTAL_CONSUMER，不据此签收R02.1；原6项Windows旧失败所在包未重跑。
 
 错误历史、SHA索引及范围以[R02唯一摘要](../../../docs/evidence/2026-11-20-r02.md)和[接口边界](../../../docs/backend-native-template-projection.md)为准。继续门户统一语义消费/selection、legacy管理生命周期和最终原要求审计；9 VERIFIED/1 IN_PROGRESS/35 TODO、历史102/main74不变，无push/合main/部署/生产启用/A前端改动。
+
+
+## 0023 精确 JSON 状态切换保全期限（2026-11-21）
+
+`0023-milestone-state-preservation.patch`接在0022后，独立clean原生`cb4a884a058844260a8779357c825e78bb55f843`，0001–0023独立index顺序重放精确匹配tree。只对精确单键JSON `{state:"open"|"closed"}`选择已有仓库/编号受限的状态专列事务；重读原生结果，保留任意原期限、标题和描述，不提交旧快照字段。不新增API路径、JSON字段或schema，未修改旧通用编辑的日期归一化/显式清空语义。
+
+认证GET里程碑以及成功精确state-only PATCH返回 `X-Gitea-Milestone-State-Only: preserve-v1`，门户必须先证明支持，否则422零派发；不从版本号推断、不回退stock。状态非法422，其他旧PATCH不宣称缺省字段全部保全。状态事务复用原生计数维护，非完整metadata CAS/原子授权。独立新binary不覆盖旧候选、不替换实例/部署/启生产开关。实现和最终验证范围见[元数据契约](../../../docs/backend-issue-metadata.md)与[R02唯一摘要](../../../docs/evidence/2026-11-20-r02.md)，不能以本补丁签收整个R02.1。
