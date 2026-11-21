@@ -1,18 +1,12 @@
 import { PortalError } from './domain';
 import { parseNativeReviewJSON } from './native-review-thread-contract';
+import type { DependencyContext, DependencyNode } from '../shared/issue-dependencies';
+export type { DependencyContext, DependencyNode } from '../shared/issue-dependencies';
 
 export interface DependencySelection {
   repositoryId: number; owner: string; repository: string; number: number; kind: 'issue' | 'pull'; dependencyId: number;
 }
 export interface DependencyResponse { status: number; headers: Headers; data: unknown }
-export interface DependencyNode {
-  id: number; repository_id: number; owner: string; repository: string; number: number; kind: 'issue' | 'pull'; title: string; state: 'open' | 'closed';
-}
-export interface DependencyContext {
-  capability: 'issue-dependencies-guarded-v1'; issue: DependencyNode; dependency: DependencyNode;
-  dependencies: DependencyNode[]; blocks: DependencyNode[]; repository_archived: boolean; dependencies_enabled: boolean;
-  cross_repository_enabled: boolean; revision: string; complete: true;
-}
 
 const bad = () => new PortalError(502, 'INVALID_ISSUE_DEPENDENCY_RESPONSE', '代码服务未返回完整且可核对的原生依赖上下文。');
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;

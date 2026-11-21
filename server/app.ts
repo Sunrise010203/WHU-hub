@@ -46,6 +46,7 @@ import { issueMetadataRoutes } from './issue-metadata-routes';
 import { discussionContentRoutes } from './discussion-content-routes';
 import { nativeIssueContentRoutes } from './native-issue-content-routes';
 import { issueGovernanceRoutes } from './issue-governance-routes';
+import { issueDependenciesRoutes } from './issue-dependencies-routes';
 import { socialRoutes } from './social-routes';
 import { issueSearchRoutes } from './issue-search-routes';
 import { projectsManagementRoutes } from './projects-management-routes';
@@ -360,6 +361,8 @@ export async function createApp(options: AppOptions = {}) {
   nativeIssueContentRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   issueGovernanceRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  issueDependenciesRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   issueSearchRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
   projectsManagementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
