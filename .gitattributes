@@ -316,3 +316,5 @@
 /docs/evidence/discussions-reports-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
 /docs/evidence/discussions-reports-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
 /docs/evidence/discussions-reports-20261116/*.py whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/r02-dependency-graph-20261121-artifacts.csv -text

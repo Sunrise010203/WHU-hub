@@ -1,0 +1,596 @@
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 33ba55553497c78948033f543564522f09cc1cb9..ec5423d759d7c352722261df7a381874e3ecc68f 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -439,6 +439,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(360, "Persist explicit review threads and fixed ranges", v29.AddReviewThreads),
+ 		newMigration(361, "Persist structured suggestions and publication intents", v29.AddReviewSuggestions),
+ 		newMigration(362, "Persist independent pull request draft state", v29.AddPullRequestDraftState),
++		newMigration(363, "Serialize issue dependency graph mutations", v29.AddIssueDependencyGraphLock),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v363.go b/modelmigration/v29/v363.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2a6892f106b3b01c0bb3ad42c55dff13f7b45e9
+--- /dev/null
++++ b/modelmigration/v29/v363.go
+@@ -0,0 +1,21 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++
++	"xorm.io/xorm"
++)
++
++func AddIssueDependencyGraphLock(_ context.Context, x base.EngineMigration) error {
++	type issueDependencyGraphLock struct {
++		GroupID  int64 `xorm:"pk"`
++		MaxIndex int64 `xorm:"NOT NULL DEFAULT 0"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(issueDependencyGraphLock))
++	return err
++}
+diff --git a/modelmigration/v29/v363_test.go b/modelmigration/v29/v363_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd6d422e23481298f9c311c2294d4e51ecf49bc5
+--- /dev/null
++++ b/modelmigration/v29/v363_test.go
+@@ -0,0 +1,41 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddIssueDependencyGraphLockPreservesExistingEdgesAndReplay(t *testing.T) {
++	type IssueDependency struct {
++		ID           int64 `xorm:"pk autoincr"`
++		IssueID      int64 `xorm:"UNIQUE(issue_dependency) NOT NULL"`
++		DependencyID int64 `xorm:"UNIQUE(issue_dependency) NOT NULL"`
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(IssueDependency))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	_, err := x.Insert(&IssueDependency{IssueID: 1, DependencyID: 1}, &IssueDependency{IssueID: 2, DependencyID: 3})
++	require.NoError(t, err)
++	before, err := x.SQL("SELECT * FROM issue_dependency ORDER BY id").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddIssueDependencyGraphLock(t.Context(), x))
++	_, err = x.Exec("INSERT INTO issue_dependency_graph_lock (group_id, max_index) VALUES (1, 37)")
++	require.NoError(t, err)
++	require.NoError(t, AddIssueDependencyGraphLock(t.Context(), x))
++	after, err := x.SQL("SELECT * FROM issue_dependency ORDER BY id").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	var index int64
++	_, err = x.SQL("SELECT max_index FROM issue_dependency_graph_lock WHERE group_id = 1").Get(&index)
++	require.NoError(t, err)
++	assert.EqualValues(t, 37, index)
++}
+diff --git a/models/fixtures/issue_dependency_graph_lock.yml b/models/fixtures/issue_dependency_graph_lock.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..bb861bdf6e97b51aa189af66f44fd8986d6ce96c
+--- /dev/null
++++ b/models/fixtures/issue_dependency_graph_lock.yml
+@@ -0,0 +1,3 @@
++-
++  group_id: 1
++  max_index: 0
+diff --git a/models/issues/dependency.go b/models/issues/dependency.go
+index cf76fec2bff56214583b6cd6076bb90758f63495..90ea7d5b91b8ef4cd329075b9ec4a9aa1e2de2a7 100644
+--- a/models/issues/dependency.go
++++ b/models/issues/dependency.go
+@@ -123,6 +123,9 @@ const (
+ // CreateIssueDependency creates a new dependency for an issue
+ func CreateIssueDependency(ctx context.Context, user *user_model.User, issue, dep *Issue) error {
+ 	return db.WithTx(ctx, func(ctx context.Context) error {
++		if err := lockIssueDependencyGraph(ctx); err != nil {
++			return err
++		}
+ 		// Check if it already exists
+ 		exists, err := issueDepExists(ctx, issue.ID, dep.ID)
+ 		if err != nil {
+@@ -131,14 +134,9 @@ func CreateIssueDependency(ctx context.Context, user *user_model.User, issue, de
+ 		if exists {
+ 			return ErrDependencyExists{issue.ID, dep.ID}
+ 		}
+-		// And if it would be circular
+-		circular, err := issueDepExists(ctx, dep.ID, issue.ID)
+-		if err != nil {
++		if err := checkIssueDependencyCycle(ctx, issue.ID, dep.ID); err != nil {
+ 			return err
+ 		}
+-		if circular {
+-			return ErrCircularDependency{issue.ID, dep.ID}
+-		}
+ 
+ 		if err := db.Insert(ctx, &IssueDependency{
+ 			UserID:       user.ID,
+@@ -156,6 +154,9 @@ func CreateIssueDependency(ctx context.Context, user *user_model.User, issue, de
+ // RemoveIssueDependency removes a dependency from an issue
+ func RemoveIssueDependency(ctx context.Context, user *user_model.User, issue, dep *Issue, depType DependencyType) (err error) {
+ 	return db.WithTx(ctx, func(ctx context.Context) error {
++		if err := lockIssueDependencyGraph(ctx); err != nil {
++			return err
++		}
+ 		var issueDepToDelete IssueDependency
+ 
+ 		switch depType {
+diff --git a/models/issues/dependency_graph.go b/models/issues/dependency_graph.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecf2f6971b5db2138ef05f0d11172a18f0d2a3d6
+--- /dev/null
++++ b/models/issues/dependency_graph.go
+@@ -0,0 +1,93 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues
++
++import (
++	"context"
++	"errors"
++
++	"gitea.dev/models/db"
++)
++
++type IssueDependencyGraphLock struct {
++	GroupID  int64 `xorm:"pk"`
++	MaxIndex int64 `xorm:"NOT NULL DEFAULT 0"`
++}
++
++func init() {
++	db.RegisterModel(new(IssueDependencyGraphLock))
++}
++
++var ErrDependencyGraphLimit = errors.New("issue dependency reachability exceeds the complete validation budget")
++
++func lockIssueDependencyGraph(ctx context.Context) error {
++	if !db.InTransaction(ctx) {
++		return errors.New("issue dependency graph lock requires a transaction")
++	}
++	_, err := db.GetNextResourceIndex(ctx, "issue_dependency_graph_lock", 1)
++	return err
++}
++
++func checkIssueDependencyCycle(ctx context.Context, issueID, depID int64) error {
++	if issueID == depID {
++		return ErrCircularDependency{issueID, depID}
++	}
++	const maxNodes, maxEdges, maxQueries = 10000, 50000, 1024
++	seen := map[int64]struct{}{depID: {}}
++	indegree := map[int64]int{depID: 0}
++	adjacent := make(map[int64][]int64)
++	frontier, edgeCount, queryCount := []int64{depID}, 0, 0
++	for len(frontier) > 0 {
++		n := min(len(frontier), 200)
++		batch := frontier[:n]
++		frontier = frontier[n:]
++		queryCount++
++		if queryCount > maxQueries {
++			return ErrDependencyGraphLimit
++		}
++		var rows []IssueDependency
++		if err := db.GetEngine(ctx).In("issue_id", batch).Cols("issue_id", "dependency_id").Limit(maxEdges - edgeCount + 1).Find(&rows); err != nil {
++			return err
++		}
++		edgeCount += len(rows)
++		if edgeCount > maxEdges {
++			return ErrDependencyGraphLimit
++		}
++		for _, row := range rows {
++			if row.DependencyID == issueID {
++				return ErrCircularDependency{issueID, depID}
++			}
++			adjacent[row.IssueID] = append(adjacent[row.IssueID], row.DependencyID)
++			indegree[row.DependencyID]++
++			if _, ok := seen[row.DependencyID]; !ok {
++				seen[row.DependencyID] = struct{}{}
++				if len(seen) > maxNodes {
++					return ErrDependencyGraphLimit
++				}
++				frontier = append(frontier, row.DependencyID)
++			}
++		}
++	}
++	for id := range seen {
++		if indegree[id] == 0 {
++			frontier = append(frontier, id)
++		}
++	}
++	visited := 0
++	for len(frontier) > 0 {
++		id := frontier[0]
++		frontier = frontier[1:]
++		visited++
++		for _, next := range adjacent[id] {
++			indegree[next]--
++			if indegree[next] == 0 {
++				frontier = append(frontier, next)
++			}
++		}
++	}
++	if visited != len(seen) {
++		return ErrCircularDependency{issueID, depID}
++	}
++	return nil
++}
+diff --git a/models/issues/dependency_test.go b/models/issues/dependency_test.go
+index 786a24f146d74b3301554e6a7c69b17aae5928fe..82b7a66f88b900781a947827888619467637bd84 100644
+--- a/models/issues/dependency_test.go
++++ b/models/issues/dependency_test.go
+@@ -4,13 +4,20 @@
+ package issues_test
+ 
+ import (
++	"context"
++	"errors"
++	"fmt"
++	"sync"
+ 	"testing"
+ 
++	"gitea.dev/models/db"
+ 	issues_model "gitea.dev/models/issues"
+ 	"gitea.dev/models/unittest"
+ 	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/setting"
+ 
+ 	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
+ )
+ 
+ func TestCreateIssueDependency(t *testing.T) {
+@@ -70,3 +77,214 @@ func TestCreateIssueDependency(t *testing.T) {
+ 	assert.NoError(t, err)
+ 	assert.False(t, issue2Reopened.IsClosed)
+ }
++
++func TestDependencyGraphLegacyCycleRequiresRemovalBeforeNewAttachment(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.NoError(t, db.Insert(t.Context(), &issues_model.IssueDependency{UserID: user.ID, IssueID: b.ID, DependencyID: b.ID}))
++	err := issues_model.CreateIssueDependency(t.Context(), user, a, b)
++	require.True(t, issues_model.IsErrCircularDependency(err), "legacy cyclic component must not be accepted: %v", err)
++	unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependency{IssueID: b.ID, DependencyID: b.ID})
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: a.ID, DependencyID: b.ID})
++	require.NoError(t, issues_model.RemoveIssueDependency(t.Context(), user, b, b, issues_model.DependencyTypeBlockedBy))
++	require.NoError(t, issues_model.CreateIssueDependency(t.Context(), user, a, b))
++	c := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 3})
++	d := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 4})
++	require.NoError(t, db.Insert(t.Context(), &issues_model.IssueDependency{UserID: user.ID, IssueID: b.ID, DependencyID: c.ID}, &issues_model.IssueDependency{UserID: user.ID, IssueID: c.ID, DependencyID: b.ID}))
++	err = issues_model.CreateIssueDependency(t.Context(), user, d, a)
++	require.True(t, issues_model.IsErrCircularDependency(err), "reachable legacy multi-node cycle must not be accepted: %v", err)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: d.ID, DependencyID: a.ID})
++	require.NoError(t, issues_model.RemoveIssueDependency(t.Context(), user, c, b, issues_model.DependencyTypeBlockedBy))
++	require.NoError(t, issues_model.CreateIssueDependency(t.Context(), user, d, a))
++}
++
++func TestDependencyGraphRollbackIncludesCoordinatorEdgesAndBothComments(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	stop := errors.New("rollback enclosing dependency transaction")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		if err := issues_model.CreateIssueDependency(ctx, user, a, b); err != nil {
++			return err
++		}
++		return stop
++	})
++	require.ErrorIs(t, err, stop)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: a.ID, DependencyID: b.ID})
++	for _, id := range []int64{a.ID, b.ID} {
++		unittest.AssertNotExistsBean(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency, IssueID: id})
++	}
++	lock := unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++	assert.Zero(t, lock.MaxIndex)
++}
++
++func TestDependencyGraphCommentFailureRollsBackFirstCommentAndEdge(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite trigger failure injection")
++	}
++	require.NoError(t, unittest.PrepareTestDatabase())
++	_, err := db.GetEngine(t.Context()).Exec("CREATE TRIGGER dependency_comment_failure BEFORE INSERT ON comment WHEN NEW.issue_id = 2 BEGIN SELECT RAISE(ABORT, 'synthetic second-comment failure'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.WithoutCancel(t.Context())).Exec("DROP TRIGGER dependency_comment_failure")
++		assert.NoError(t, err)
++	})
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.Error(t, issues_model.CreateIssueDependency(t.Context(), user, a, b))
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: a.ID, DependencyID: b.ID})
++	unittest.AssertNotExistsBean(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency, IssueID: a.ID})
++	lock := unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++	assert.Zero(t, lock.MaxIndex)
++}
++
++func TestDependencyGraphCompetingTransactionsCannotCloseLongCycle(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.NoError(t, issues_model.CreateIssueDependency(t.Context(), user, a, b))
++	start, results := make(chan struct{}), make(chan error, 2)
++	var ready sync.WaitGroup
++	ready.Add(2)
++	for _, edge := range [][2]int64{{2, 4}, {4, 1}} {
++		from := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: edge[0]})
++		to := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: edge[1]})
++		go func() {
++			ready.Done()
++			<-start
++			results <- issues_model.CreateIssueDependency(t.Context(), user, from, to)
++		}()
++	}
++	ready.Wait()
++	close(start)
++	first, second := <-results, <-results
++	require.True(t, first == nil && second != nil || second == nil && first != nil, "exactly one transaction must commit: %v / %v", first, second)
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 2)
++	lock := unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++	assert.EqualValues(t, 2, lock.MaxIndex)
++}
++
++func TestDependencyGraphRemovalDirectionAndRollback(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.NoError(t, issues_model.CreateIssueDependency(t.Context(), user, a, b))
++	stop := errors.New("rollback dependency removal")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		if err := issues_model.RemoveIssueDependency(ctx, user, b, a, issues_model.DependencyTypeBlocking); err != nil {
++			return err
++		}
++		return stop
++	})
++	require.ErrorIs(t, err, stop)
++	unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependency{IssueID: a.ID, DependencyID: b.ID})
++	unittest.AssertNotExistsBean(t, &issues_model.Comment{Type: issues_model.CommentTypeRemoveDependency})
++	lock := unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++	assert.EqualValues(t, 1, lock.MaxIndex)
++	require.NoError(t, issues_model.RemoveIssueDependency(t.Context(), user, b, a, issues_model.DependencyTypeBlocking))
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 0)
++	for _, id := range []int64{a.ID, b.ID} {
++		unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{Type: issues_model.CommentTypeRemoveDependency, IssueID: id})
++	}
++	require.True(t, issues_model.IsErrDependencyNotExists(issues_model.RemoveIssueDependency(t.Context(), user, a, b, issues_model.DependencyTypeBlockedBy)))
++	lock = unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++	assert.EqualValues(t, 2, lock.MaxIndex)
++}
++
++func TestDependencyGraphTraversalCannotTreatOverCapacityAsNoCycle(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	for batch := range 10 {
++		rows := make([]*issues_model.IssueDependency, 1000)
++		for i := range rows {
++			rows[i] = &issues_model.IssueDependency{UserID: user.ID, IssueID: b.ID, DependencyID: int64(100 + batch*1000 + i)}
++		}
++		require.NoError(t, db.Insert(t.Context(), rows))
++	}
++	require.ErrorIs(t, issues_model.CreateIssueDependency(t.Context(), user, a, b), issues_model.ErrDependencyGraphLimit)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: a.ID, DependencyID: b.ID})
++	lock := unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++	assert.Zero(t, lock.MaxIndex)
++}
++
++func TestDependencyGraphRejectsDeepAndDenseTraversal(t *testing.T) {
++	for _, kind := range []string{"deep", "dense"} {
++		t.Run(kind, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			rows := make([]*issues_model.IssueDependency, 0, 1000)
++			insert := func(from, to int64) {
++				rows = append(rows, &issues_model.IssueDependency{UserID: 1, IssueID: from, DependencyID: to})
++				if len(rows) == 1000 {
++					require.NoError(t, db.Insert(t.Context(), rows))
++					rows = rows[:0]
++				}
++			}
++			insert(2, 100)
++			for from := int64(100); from < 1125; from++ {
++				if kind == "deep" {
++					insert(from, from+1)
++				} else if from < 419 {
++					for to := from + 1; to < 419; to++ {
++						insert(from, to)
++					}
++				}
++			}
++			if len(rows) > 0 {
++				require.NoError(t, db.Insert(t.Context(), rows))
++			}
++			user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++			a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++			b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++			require.ErrorIs(t, issues_model.CreateIssueDependency(t.Context(), user, a, b), issues_model.ErrDependencyGraphLimit)
++			unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: 1, DependencyID: 2})
++			lock := unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++			assert.Zero(t, lock.MaxIndex)
++		})
++	}
++}
++
++func TestDependencyGraphRejectsSelf(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	err := issues_model.CreateIssueDependency(t.Context(), user, issue, issue)
++	require.True(t, issues_model.IsErrCircularDependency(err), "self dependency must fail: %v", err)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: issue.ID, DependencyID: issue.ID})
++	unittest.AssertNotExistsBean(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency, IssueID: issue.ID})
++}
++
++func TestDependencyGraphRejectsTransitiveCycle(t *testing.T) {
++	for _, ids := range [][3]int64{{1, 2, 3}, {1, 4, 5}} {
++		t.Run(fmt.Sprint(ids), func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++			a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: ids[0]})
++			b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: ids[1]})
++			c := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: ids[2]})
++			require.NoError(t, issues_model.CreateIssueDependency(t.Context(), user, a, b))
++			require.NoError(t, issues_model.CreateIssueDependency(t.Context(), user, b, c))
++			err := issues_model.CreateIssueDependency(t.Context(), user, c, a)
++			require.True(t, issues_model.IsErrCircularDependency(err), "transitive cycle must fail: %v", err)
++			unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: c.ID, DependencyID: a.ID})
++			unittest.AssertNotExistsBean(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency, IssueID: c.ID, DependentIssueID: a.ID})
++		})
++	}
++}
++
++func TestDependencyGraphAllowsDiamondAndSharedPredecessor(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	for _, edge := range [][2]int64{{1, 2}, {1, 3}, {2, 4}, {3, 4}, {3, 2}} {
++		a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: edge[0]})
++		b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: edge[1]})
++		require.NoError(t, issues_model.CreateIssueDependency(t.Context(), user, a, b))
++	}
++}
+diff --git a/routers/api/v1/repo/issue_dependency_test.go b/routers/api/v1/repo/issue_dependency_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b73d06e124a8e40cc6af371b942b06541ced442
+--- /dev/null
++++ b/routers/api/v1/repo/issue_dependency_test.go
+@@ -0,0 +1,58 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"net/http"
++	"strconv"
++	"testing"
++
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/test"
++	"gitea.dev/modules/web"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/require"
++)
++
++func TestIssueDependencyAPIUsesCommonGraphGuard(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	defer test.MockVariableValue(&setting.Service.AllowCrossRepositoryDependencies, true)()
++	for _, repoID := range []int64{1, 2} {
++		u := unittest.AssertExistsAndLoadBean(t, &repo_model.RepoUnit{RepoID: repoID, Type: unit.TypeIssues})
++		u.IssuesConfig().EnableDependencies = true
++		require.NoError(t, repo_model.UpdateRepoUnitConfig(t.Context(), u))
++	}
++	for _, tc := range []struct {
++		from, to int64
++		code     int
++	}{
++		{1, 1, http.StatusInternalServerError},
++		{1, 5, http.StatusCreated},
++		{5, 4, http.StatusCreated},
++		{4, 1, http.StatusInternalServerError},
++		{1, 5, http.StatusInternalServerError},
++	} {
++		a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: tc.from})
++		b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: tc.to})
++		require.NoError(t, b.LoadRepo(t.Context()))
++		require.NoError(t, b.Repo.LoadOwner(t.Context()))
++		ctx, response := contexttest.MockAPIContext(t, "POST /api/v1/repos/user2/repo1/issues/1/dependencies")
++		contexttest.LoadUser(t, ctx, 2)
++		contexttest.LoadRepo(t, ctx, a.RepoID)
++		require.NoError(t, ctx.Repo.Repository.LoadOwner(ctx))
++		ctx.SetPathParam("index", strconv.FormatInt(a.Index, 10))
++		web.SetForm(ctx, &api.IssueMeta{Owner: b.Repo.OwnerName, Name: b.Repo.Name, Index: b.Index})
++		CreateIssueDependency(ctx)
++		require.Equal(t, tc.code, response.Code, response.Body.String())
++	}
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 2)
++	unittest.AssertCount(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency}, 4)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: 4, DependencyID: 1})
++}
+diff --git a/routers/web/repo/issue_dependency_test.go b/routers/web/repo/issue_dependency_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..86fb2843d0743df751b02af34012a8aca8732f79
+--- /dev/null
++++ b/routers/web/repo/issue_dependency_test.go
+@@ -0,0 +1,52 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"net/http"
++	"strconv"
++	"testing"
++
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/require"
++)
++
++func TestIssueDependencyWebUsesCommonGraphGuard(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	defer test.MockVariableValue(&setting.Service.AllowCrossRepositoryDependencies, true)()
++	for _, repoID := range []int64{1, 2} {
++		u := unittest.AssertExistsAndLoadBean(t, &repo_model.RepoUnit{RepoID: repoID, Type: unit.TypeIssues})
++		u.IssuesConfig().EnableDependencies = true
++		require.NoError(t, repo_model.UpdateRepoUnitConfig(t.Context(), u))
++	}
++	for _, tc := range []struct {
++		from, to int64
++		code     int
++	}{
++		{1, 1, http.StatusBadRequest},
++		{1, 5, http.StatusOK},
++		{5, 4, http.StatusOK},
++		{4, 1, http.StatusBadRequest},
++		{1, 5, http.StatusBadRequest},
++	} {
++		a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: tc.from})
++		ctx, response := contexttest.MockContext(t, "POST /user2/repo1/issues/1/dependency/add")
++		contexttest.LoadUser(t, ctx, 2)
++		contexttest.LoadRepo(t, ctx, a.RepoID)
++		ctx.SetPathParam("index", strconv.FormatInt(a.Index, 10))
++		ctx.Req.Form.Set("newDependency", strconv.FormatInt(tc.to, 10))
++		AddDependency(ctx)
++		require.Equal(t, tc.code, response.Code, response.Body.String())
++	}
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 2)
++	unittest.AssertCount(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency}, 4)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: 4, DependencyID: 1})
++}
