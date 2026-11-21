@@ -63,6 +63,37 @@ test('both formats create metadata in exactly one native POST and return matchin
   assert.equal(f.writes().length, 2); for (const w of f.writes()) { assert.equal(w.method, 'POST'); assert.ok(w.path.endsWith('/issues')); assert.deepEqual(Object.keys(w.body).sort(), ['assignees', 'body', 'labels', 'ref', 'title']); assert.deepEqual(w.body.labels, [7]); assert.deepEqual(w.body.assignees, ['owner']); }
 });
 
+test('both template formats explicitly apply scoped literal-colon and nonconflicting exclusive labels without dropping any', async t => {
+  for (const format of ['markdown', 'form'] as const) for (const selected of [
+    [{ ...label(7, 'type/bug'), exclusive: true }, label(8, 'type/triage')],
+    [{ ...label(7, 'type/bug'), exclusive: true }, { ...label(8, 'Type/triage'), exclusive: true }],
+    [{ ...label(7, 'type/sub/bug'), exclusive: true }, { ...label(8, 'type/triage'), exclusive: true }],
+    [{ ...label(7, 'type::bug'), exclusive: true }, { ...label(8, 'type::triage'), exclusive: true }],
+    [{ ...label(7, 'bug'), exclusive: true }, { ...label(8, 'triage'), exclusive: true }],
+    [label(7, 'type/bug'), label(8, 'type/triage')]
+  ]) {
+    const f = await fixture(t), row = f.metadata.rows[format === 'form' ? 1 : 0]; f.metadata.labels = selected; row.labels = selected.map(l => l.name);
+    const v = await f.input(format), p = await f.preview(v); assert.equal(p.statusCode, 200, p.body); const expected = selected.map(({ id, name }) => ({ id, name })); assert.deepEqual(p.json().metadata.labels, expected); assert.equal(f.writes().length, 0);
+    const r = await f.submit({ ...v, expectedRevision: p.json().revision, confirm: true, nonAtomic: true }); assert.equal(r.statusCode, 201, r.body); assert.deepEqual(r.json().issue.labels, expected); assert.equal(f.writes().length, 1); assert.deepEqual(f.writes()[0].body.labels, selected.map(l => l.id)); assert.deepEqual(f.writes()[0].body.assignees, ['owner']); assert.equal(f.writes()[0].body.ref, 'refs/heads/main');
+  }
+});
+
+test('both formats reject conflicting exclusive scopes in either order before any partial Issue creation', async t => {
+  for (const format of ['markdown', 'form'] as const) for (const names of [['type/bug', 'type/triage'], ['type/triage', 'type/bug'], ['type/sub/bug', 'type/sub/triage']]) {
+    const f = await fixture(t); f.metadata.labels = names.map((name, n) => ({ ...label(n + 7, name), exclusive: true })); f.metadata.rows[format === 'form' ? 1 : 0].labels = names;
+    const v = await f.input(format), r = await f.preview(v); assert.equal(r.statusCode, 422, r.body); assert.equal(r.json().error.code, 'UNSUPPORTED_TEMPLATE_METADATA'); assert.equal(f.writes().length, 0); assert.equal(f.metadata.created.length, 0);
+  }
+});
+
+test('exclusive and archived definition changes invalidate confirmed templates and applied creation is never corrected', async t => {
+  for (const kind of ['exclusive', 'archived', 'after-exclusive', 'after-archived']) {
+    const f = await fixture(t); f.metadata.labels = [label(7, 'type/bug')]; f.metadata.rows[0].labels = ['type/bug']; const v = await f.input(), s = await f.confirmed(v);
+    const change = () => { if (kind.endsWith('exclusive')) f.metadata.labels[0].exclusive = true; else f.metadata.labels[0].is_archived = true; };
+    if (kind.startsWith('after-')) f.metadata.after = change; else change();
+    const r = await f.submit(s); assert.equal(r.statusCode, kind.startsWith('after-') ? 503 : kind === 'archived' ? 422 : 409, r.body); assert.equal(f.writes().length, kind.startsWith('after-') ? 1 : 0); assert.equal(f.metadata.created.length, kind.startsWith('after-') ? 1 : 0);
+  }
+});
+
 test('read-only users archive disabled or unknown Issue state cannot preview or dispatch metadata', async t => {
   for (const kind of ['read', 'archive', 'unit', 'unknown']) { const f = await fixture(t), v = await f.input(); if (kind === 'read') f.repo.permissions.push = false; if (kind === 'archive') f.repo.archived = true; if (kind === 'unit') f.repo.has_issues = false; if (kind === 'unknown') delete f.repo.has_issues;
     for (const r of [await f.preview(v), await f.submit({ ...v, expectedRevision: 'a'.repeat(64), confirm: true, nonAtomic: true })]) assert.equal(r.statusCode, kind === 'read' ? 403 : kind === 'archive' ? 409 : kind === 'unit' ? 422 : 502, kind + r.body); assert.equal(f.writes().length, 0);
