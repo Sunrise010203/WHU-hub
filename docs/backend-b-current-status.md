@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-22接续：R02.4已IN_PROGRESS / NOT_DEPLOYED，原递归内核14测试/72相关/3574全服务及类型构建通过，21制品局部冻结；既有872源/32patch/native/binary及前375制品不变。此步无HTTP/flag/UI/写/事件/worker，未跑真实原生/OAuth/Go，不签产品完成；下一步真实四scope自candidate可靠读和完整授权递归HTTP，再自动化/事件/燃尽及原高级范围。45目标12 VERIFIED/1 IN_PROGRESS/32 TODO，历史102/main74不变，全B active。仍仅本地，不push/合main/部署/启生产/A UI，学校SSO排除；只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
+
 > 2026-11-22最终：R02.3全原要求本地B后端/API VERIFIED / NOT_DEPLOYED。可靠HTTP/当前授权/单项与20条原生成员批量/durable UNKNOWN闭环，90成员/3560服务/类型构建，当前原生OAuth10组50/50解码+独立单元4组/门户13组（6真实强停worker）/25旧Project链/完整贡献30通过；独立0032修复旧状态响应，原生434顶层/1037通过事件仍4项Windows旧失败。375新制品冻结，旧45索引/36binary/31patch/409检查点/859源保全；仅3处源有意改动。45目标12 VERIFIED/0 IN_PROGRESS/33 TODO、历史102/main74不加数，接续R02.4；非全B/A/C/生产签收，仅本地，不push/合main/部署/替换实例/启生产/A UI，学校SSO排除。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
 
 > 2026-11-22最新：R02.3独立0031/clean 61775e3补足当前Projects单元write证明（不借Code push），门户严格decoder及当前actor/token/grants/origin/仓库/三单元授权session已验证。21定向/3536服务/类型构建通过；12相关Go包433顶层/1036通过事件，仍4项旧Windows失败。新binary/31补丁重放、原生OAuth10组50/50成功解码与独立单元权限/撤权4组通过；两实例全退出。尚无门户HTTP写/单项批量派发/durable UNKNOWN，继续原清单第4步剩余范围，非全R02.3签收；45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。仅本地，不push/合main/部署/替换旧实例/启生产/A UI，学校SSO排除。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
