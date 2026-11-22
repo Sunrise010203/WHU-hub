@@ -1,5 +1,7 @@
 # B 全量交付重排计划（2026-11-16）
 
+> 2026-11-22更新：R02.2任务3结构化parent/duplicate/related模型基础已局部验证，独立原生deaf9f5/0028、226顶层/415通过事件、fmt/lint/clean构建及旧依赖真实OAuth9组兼容通过，76制品冻结。模型/迁移/删除守卫不等于可靠服务API或门户单项/批量；继续任务3第2–4步。R02.2仍IN_PROGRESS / NOT_DEPLOYED，45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变，无push/合main/部署/生产启用/A UI变更。只认[R02唯一摘要](../evidence/2026-11-20-r02.md)，下方保留历史时点。
+
 > 2026-11-21更新：R02.2任务2（原生+门户可靠依赖）本地B/API已验证，33定向/3472服务/类型构建、真实OAuth9组（含门户实际进程中断与原生重启）及旧规划8/治理6/批量9通过，91制品冻结。单项/批量、durable UNKNOWN、flag-off只读恢复不自动重派；旧通用依赖写NO_GO保持，新guarded入口默认关闭。任务3子任务/重复/关联（含PR）及批量继续，R02.2仍IN_PROGRESS / NOT_DEPLOYED；45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变，无push/合main/部署/生产启用/A UI变更。只认[R02唯一摘要](../evidence/2026-11-20-r02.md)，下方保留历史时点。
 
 > 2026-11-21最新：R02.2现IN_PROGRESS / NOT_DEPLOYED；0026/独立原生`b79c36d`完成共同依赖图守卫基础（非完整关系/批量）。255顶层/515通过事件、最终图专项5轮、152门户相关、原生6项/8轮双进程竞争及guard-aware规划真实OAuth8组通过。45目标10 VERIFIED/1 IN_PROGRESS/34 TODO，历史102/main74不变；旧依赖写NO_GO不解除，继续可靠服务/API和门户单项/批量，再子任务/重复/关联。无push/合main/部署/实例替换/生产启用/A UI改动；只认[R02唯一摘要](../evidence/2026-11-20-r02.md)，下方保留历史时点。

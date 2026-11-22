@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-22更新：R02.2任务3结构化parent/duplicate/related模型基础已局部验证，独立原生deaf9f5/0028、226顶层/415通过事件、fmt/lint/clean构建及旧依赖真实OAuth9组兼容通过，76制品冻结。模型/迁移/删除守卫不等于可靠服务API或门户单项/批量；继续任务3第2–4步。R02.2仍IN_PROGRESS / NOT_DEPLOYED，45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变，无push/合main/部署/生产启用/A UI变更。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史时点。
+
 > 2026-11-21更新：R02.2任务2（原生+门户可靠依赖）本地B/API已验证，33定向/3472服务/类型构建、真实OAuth9组（含门户实际进程中断与原生重启）及旧规划8/治理6/批量9通过，91制品冻结。单项/批量、durable UNKNOWN、flag-off只读恢复不自动重派；旧通用依赖写NO_GO保持，新guarded入口默认关闭。任务3子任务/重复/关联（含PR）及批量继续，R02.2仍IN_PROGRESS / NOT_DEPLOYED；45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变，无push/合main/部署/生产启用/A UI变更。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史时点。
 
 > 2026-11-21更新：R02.2继续IN_PROGRESS / NOT_DEPLOYED；已接续任务2b的严格原生依赖响应decoder，8定向/160相关/类型构建及当前0027真实OAuth8组响应校验通过，23制品冻结；尚无门户授权整合、单项/批量写或durable unknown，旧依赖写NO_GO保持。45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变，无push/合main/部署/生产启用/A UI变更。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方为历史时点。
