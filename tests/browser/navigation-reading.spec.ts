@@ -4,15 +4,17 @@ test.beforeEach(async ({ page }) => { await page.goto('/'); await page.getByRole
 test('one personal-project destination and separate campus catalogue, search and language metadata', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: '主要导航' });
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
-  for (const name of ['首页', '我的项目', '课程作业', '揭榜挂帅', '静态网站', '校内分享', 'Star 排行', '通知收件箱']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(1);
+  for (const name of ['首页', '我的项目', '审核队列', '通知收件箱', '更多']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(1);
+  for (const name of ['课程作业', '揭榜挂帅', '静态网站', '校内分享', 'Star 排行']) await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: '工作台' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '校内分享', exact: true })).toHaveCount(0);
   await expect(page.locator('.repository-card .language').first()).toBeVisible();
   await nav.getByRole('link', { name: '我的项目', exact: true }).click();
   await page.getByRole('searchbox', { name: '搜索项目名称' }).fill('remote-sensing'); await expect(page.locator('.repository-card')).toHaveCount(1);
-  await nav.getByRole('link', { name: '校内分享', exact: true }).click(); await expect(page.getByRole('heading', { name: '校内分享', exact: true })).toBeVisible(); await expect(page.locator('.project-tabs')).toHaveCount(0);
+  await nav.getByRole('link', { name: '更多', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: /校内分享/ }).click(); await expect(page.getByRole('heading', { name: '校内分享', exact: true })).toBeVisible(); await expect(page.locator('.project-tabs')).toHaveCount(0);
   await page.setViewportSize({ width: 375, height: 844 }); await page.getByRole('button', { name: '打开导航', exact: true }).click();
-  await nav.getByRole('link', { name: '校内分享', exact: true }).click(); await expect(page.getByRole('button', { name: '打开导航', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await nav.getByRole('link', { name: '更多', exact: true }).click(); await expect(page.getByRole('button', { name: '打开导航', exact: true })).toHaveAttribute('aria-expanded', 'false');
   expect(await page.locator('.workspace-options').evaluate(e => e.getBoundingClientRect().width)).toBeLessThan(50);
 });
 test('Markdown defaults to rich reading, raw mode and pinned line links remain usable', async ({ page }) => {

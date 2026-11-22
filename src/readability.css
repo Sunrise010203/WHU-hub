@@ -2,7 +2,7 @@
 :root { --muted: #586b5e; }
 .page-heading p, .section-heading p, .repo-card > p, .repo-owner,
 .repo-meta, .list-description, .file-footer, .code-footnote,
-.sidebar-campus, .sidebar-quote > span, .user-meta small,
+.sidebar-campus, .user-meta small,
 .page-footer, .eyebrow, .section-kicker { color: var(--ink-586b5e, #586b5e); }
 .visibility, .environment-badge { color: var(--ink-4e614f, #4e614f); }
 .nav-item, .nav-item svg, .nav-label { color: var(--ink-5c6c5e, #5c6c5e); }
@@ -45,3 +45,12 @@
 .breadcrumb-site > a, .breadcrumb-site > span { flex-shrink: 0; }
 .breadcrumb-site > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand small, .sidebar .brand small, .login-header .brand small { font-size: 10px; letter-spacing: 1.4px; }
+
+.app-layout .sidebar-navigation .nav-item { font-size: 14px; }
+.app-layout .sidebar .nav-label { font-size: 11px; letter-spacing: .04em; }
+.login-page .login-copy > p, .login-page .login-card > p,
+.login-page .demo-note, .login-page .login-assurance { color: var(--ui-muted); }
+.login-page .demo-note { font-size: 13px; line-height: 1.7; align-items: flex-start; }
+.login-page .demo-note svg { flex-shrink: 0; margin-top: 2px; color: var(--ui-accent); }
+.login-page .login-card .login-small { font-size: 12px; line-height: 1.7; text-align: start; }
+.login-page .login-card .login-help { display: inline-flex; align-items: center; min-height: 36px; font-size: 13px; }

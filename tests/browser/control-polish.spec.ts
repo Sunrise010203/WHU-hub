@@ -23,6 +23,7 @@ test('neutral selection preserves mode geometry and the refined vector mark in b
 });
 
 test('version menu supports keyboard cancellation, an honest empty tag state and branch selection',async({page})=>{
+  await page.getByRole('radio',{name:'代码协作',exact:true}).click();
   await page.goto('/repo/1');
   // Wait for the browser's immutable-version canonicalization before focusing
   // a control; the initial unpinned repository surface is replaced on resolve.
@@ -40,6 +41,7 @@ test('version menu supports keyboard cancellation, an honest empty tag state and
 });
 
 test('select popover closes with a retained inert exit and can reopen immediately',async({page})=>{
+  await page.getByRole('radio',{name:'代码协作',exact:true}).click();
   await page.goto('/repo/1');const type=page.getByRole('combobox',{name:'版本类型',exact:true});
   await type.click();await expect(type).toHaveAttribute('aria-expanded','true');
   await page.keyboard.press('Escape');await expect(type).toBeFocused();
@@ -65,7 +67,9 @@ test('mobile appearance choices stay on screen and preserve form data and mode',
 });
 
 test('system reduced motion removes new transitions while selections remain operable',async({page})=>{
-  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/repo/1');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.getByRole('radio',{name:'代码协作',exact:true}).click();
+  await page.goto('/repo/1');
   const type=page.getByRole('combobox',{name:'版本类型',exact:true});await type.click();
   const duration=await type.evaluate(el=>getComputedStyle(el).transitionDuration);expect(duration).toBe('0s');
   await page.keyboard.press('End');await page.keyboard.press('Enter');await expect(type).toHaveText('标签');
@@ -74,6 +78,7 @@ test('system reduced motion removes new transitions while selections remain oper
 });
 
 test('sort menu remains above project cards during every painted entrance frame',async({page},info)=>{
+  await page.getByRole('radio',{name:'代码协作',exact:true}).click();
   await page.goto('/projects');await expect(page.locator('.repository-card').first()).toBeVisible();
   const result=await page.evaluate(async()=>{
     const details=document.querySelector<HTMLDetailsElement>('.repository-search-options')!;

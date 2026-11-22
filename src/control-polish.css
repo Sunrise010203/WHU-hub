@@ -92,7 +92,8 @@ html:root :is(.repository-search-menu,.repository-watch > section,.repo-nav-more
 html:root .repository-search-menu button[aria-checked="true"] { background:var(--control-selected); color:var(--control-ink); }
 /* Opacity temporarily creates a stacking context on ::details-content. Keep
    the entire floating control above cards throughout its entrance and exit. */
-html:root details:is(.repository-search-options,.repository-watch,.repo-nav-more,.notification-read-action) { position:relative; z-index:45; }
+html:root details:is(.repository-search-options,.repository-watch,.notification-read-action) { position:relative; z-index:45; }
+html:root .repository-nav:has(.repo-nav-more[open]) { z-index:45; }
 @keyframes surface-appear { from { opacity:.65; } to { opacity:1; } }
 :is(.state-card,.workflow-success,.collab-notice,.repository-card,[role="alert"]) { animation:surface-appear 180ms ease-out; }
 
