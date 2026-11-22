@@ -2,7 +2,7 @@
 
 **Goal:** 完成真实子任务、重复/关联（含PR）及相应单项/批量，不以正文引用、依赖或操作记录冒充关系真相。
 
-**当前：第1步模型/迁移与删除守卫已实现，局部验证及独立候选旧依赖真实OAuth9组兼容通过。** 原生clean `deaf9f5`/0028，4相关Go包226顶层/415通过事件、fmt/配置Linux lint/独立clean编译通过。没有结构化关系HTTP端点/能力证明或门户写，任务3整体及R02.2仍IN_PROGRESS；未push/合main/部署。[基础层契约](../backend-native-issue-relations.md)。
+**当前：第1步模型与第2步原生可靠服务/API已局部验证。** 独立clean `c4d340b`/0029，6完整Go包254顶层/484通过事件、fmt/配置Linux lint/Swagger稳定生成及校验/clean构建/29补丁顺序重放通过。原四scope真实OAuth11组（前一全新实例同11组）、并发防环/实际原生重启，以及旧依赖9/规划8/治理6/批量9真实兼容、3472服务和类型构建通过。门户typed单项/批量与UNKNOWN未接，任务3整体及R02.2仍IN_PROGRESS；未push/合main/部署。[原生契约](../backend-native-issue-relations.md)。
 
 **Architecture:** 沿已批准独立原生扩展路线，从clean `8aa20ae`创建新候选`r02-structured-relations`，不修改任何旧源码/binary/冻结制品。现有`models/issues/issue_xref.go`来自标题/正文/评论解析并生成引用事件，未发现明确父子/duplicate/related权威模型；新增原生typed关系表是这些新业务的唯一权威，不是门户影子表。门户只消费能力证明、完整上下文与受控写；复用durable dispatch模式，不缓存关系或可重放凭据。
 
@@ -24,7 +24,7 @@
 2. 实现canonical对称边、源唯一目标、完整有向链检查、同数据库图锁下重载端点与写入。补边界、旧异常修复和独立事务竞争测试。
 3. 迁移只加独立typed关系表，重放不改旧依赖/引用/既有新关系；补Issue/仓库删除与并发清理测试，再运行模型/迁移/删除相关回归、fmt及相关lint。
 
-## 2. 原生可靠服务/API
+## 2. 原生可靠服务/API（实现与本地局部验收通过）
 
 新`GET/POST /api/v1/repos/{owner}/{repo}/issues/{index}/relations/reliable`，明确能力`issue-relations-guarded-v1`与新header，不复用依赖能力。GET显式`target_id`，上下文完整覆盖source所有入/出typed边及选择对象；每个节点当前授权/单元/身份独立检查，隐藏/dangling/超限整包拒绝。POST严格`target_id,type,operation,expected_revision`；源当前write，parent/related再要求对端write（影响其层级/对称网络），duplicate目标至少read；归档端点不修改。所有读取/回读遵循相同隐私规则。
 

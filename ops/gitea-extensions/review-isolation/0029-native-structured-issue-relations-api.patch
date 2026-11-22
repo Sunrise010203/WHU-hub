@@ -1,0 +1,1441 @@
+diff --git a/modules/structs/issue_relation.go b/modules/structs/issue_relation.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..7144ceeee4fa5157c5911fd459384d70b5babbd5
+--- /dev/null
++++ b/modules/structs/issue_relation.go
+@@ -0,0 +1,58 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++// IssueRelationEdge is one typed canonical native relation.
++// swagger:model
++type IssueRelationEdge struct {
++	Type   string              `json:"type"`
++	Source IssueDependencyNode `json:"source"`
++	Target IssueDependencyNode `json:"target"`
++}
++
++// IssueRelationChildren describes current direct child states, not completion propagation.
++// swagger:model
++type IssueRelationChildren struct {
++	Open   int `json:"open"`
++	Closed int `json:"closed"`
++	Total  int `json:"total"`
++}
++
++// IssueRelationContext confirms all direct typed relations and a selected target.
++// swagger:model
++type IssueRelationContext struct {
++	Capability               string                `json:"capability"`
++	Issue                    IssueDependencyNode   `json:"issue"`
++	Target                   IssueDependencyNode   `json:"target"`
++	Relations                []IssueRelationEdge   `json:"relations"`
++	Children                 IssueRelationChildren `json:"children"`
++	RepositoryArchived       bool                  `json:"repository_archived"`
++	TargetRepositoryArchived bool                  `json:"target_repository_archived"`
++	Revision                 string                `json:"revision"`
++	Complete                 bool                  `json:"complete"`
++}
++
++// IssueRelationOperation is an explicit edge command.
++// swagger:enum IssueRelationOperation
++type IssueRelationOperation string
++
++const (
++	IssueRelationAdd    IssueRelationOperation = "add"
++	IssueRelationRemove IssueRelationOperation = "remove"
++)
++
++// IssueRelationMutation changes one explicit typed edge against a confirmed context.
++// swagger:model
++type IssueRelationMutation struct {
++	// required: true
++	TargetID int64 `json:"target_id"`
++	// required: true
++	// enum: parent,duplicate,related
++	Type string `json:"type"`
++	// required: true
++	// enum: add,remove
++	Operation IssueRelationOperation `json:"operation"`
++	// required: true
++	ExpectedRevision string `json:"expected_revision"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index 0d1a2a3a0bab9d7f87bb35e366064459dd64f83e..270bd6ea4f9fff3b2ad1e579e27b4d627135c5b6 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1734,6 +1734,9 @@ func Routes() *web.Router {
+ 						m.Combo("/dependencies/reliable").
+ 							Get(reqToken(), repo.GetReliableIssueDependencies).
+ 							Post(reqToken(), repo.MutateReliableIssueDependency)
++						m.Combo("/relations/reliable").
++							Get(reqToken(), repo.GetReliableIssueRelations).
++							Post(reqToken(), repo.MutateReliableIssueRelation)
+ 						m.Combo("/dependencies").
+ 							Get(repo.GetIssueDependencies).
+ 							Post(reqToken(), mustNotBeArchived, bind(api.IssueMeta{}), repo.CreateIssueDependency).
+diff --git a/routers/api/v1/repo/issue_relation_reliable.go b/routers/api/v1/repo/issue_relation_reliable.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e6201302b91df34c428fa4df7e4aa843e1fa3c9
+--- /dev/null
++++ b/routers/api/v1/repo/issue_relation_reliable.go
+@@ -0,0 +1,167 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"mime"
++	"net/http"
++	"net/url"
++	"strconv"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	"gitea.dev/services/context"
++	issue_service "gitea.dev/services/issue"
++)
++
++func issueRelationReliableError(ctx *context.APIContext, err error) {
++	switch {
++	case errors.Is(err, issue_service.ErrRelationOperation), errors.Is(err, issues_model.ErrIssueRelationInvalid):
++		ctx.APIError(http.StatusBadRequest, "invalid structured relation mutation")
++	case errors.Is(err, issue_service.ErrRelationContextUnavailable):
++		ctx.APIErrorNotFound()
++	case errors.Is(err, issues_model.ErrIssueRelationLimit):
++		ctx.APIError(http.StatusRequestEntityTooLarge, "complete structured relation validation limit")
++	case errors.Is(err, issue_service.ErrRelationContextChanged), errors.Is(err, issues_model.ErrIssueRelationConflict), errors.Is(err, issues_model.ErrIssueRelationMissing):
++		ctx.APIError(http.StatusConflict, "structured relation context conflicts")
++	default:
++		ctx.APIErrorInternal(err)
++	}
++}
++
++func GetReliableIssueRelations(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/issues/{index}/relations/reliable issue issueReadReliableRelationContext
++	// ---
++	// summary: Read all authorized direct typed relations and current child states for an issue and target
++	// description: Capability issue-relations-guarded-v1. Rejects hidden or missing endpoints and more than 500 direct edges. Not an authorization transaction or event/ABA version.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: target_id
++	//   in: query
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IssueRelationContext"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	id, err := reliableRelationTarget(ctx.Req)
++	if err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid structured relation context selection")
++		return
++	}
++	value, err := issue_service.ReadIssueRelationContext(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), id)
++	if err != nil {
++		issueRelationReliableError(ctx, err)
++		return
++	}
++	ctx.Resp.Header().Set("X-Gitea-Issue-Relations", "guarded-v1")
++	ctx.JSON(http.StatusOK, value)
++}
++
++func MutateReliableIssueRelation(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/issues/{index}/relations/reliable issue issueMutateReliableRelation
++	// ---
++	// summary: Change one explicit typed relation under the shared graph lock and expected context
++	// description: Requires source write and all returned endpoints read; parent and related additionally require target write. Returns the committed context. No retry or idempotency guarantee; reconcile uncertain outcomes with read-only requests.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/IssueRelationMutation"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IssueRelationContext"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	mediaType, _, err := mime.ParseMediaType(ctx.Req.Header.Get("Content-Type"))
++	if err != nil || mediaType != "application/json" || ctx.Req.URL.RawQuery != "" {
++		ctx.APIError(http.StatusBadRequest, "invalid structured relation mutation payload")
++		return
++	}
++	var opts api.IssueRelationMutation
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 4*1024))
++	if err := decoder.Decode(&opts); err != nil {
++		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
++			ctx.APIError(http.StatusRequestEntityTooLarge, "structured relation payload limit")
++		} else {
++			ctx.APIError(http.StatusBadRequest, "invalid structured relation mutation payload")
++		}
++		return
++	}
++	value, err := issue_service.MutateIssueRelation(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), opts)
++	if err != nil {
++		issueRelationReliableError(ctx, err)
++		return
++	}
++	ctx.Resp.Header().Set("X-Gitea-Issue-Relations", "guarded-v1")
++	ctx.JSON(http.StatusOK, value)
++}
++
++func reliableRelationTarget(req *http.Request) (int64, error) {
++	query, err := url.ParseQuery(req.URL.RawQuery)
++	values := query["target_id"]
++	if err != nil || len(query) != 1 || len(values) != 1 || req.ContentLength != 0 || len(req.TransferEncoding) != 0 {
++		return 0, util.ErrInvalidArgument
++	}
++	id, err := strconv.ParseInt(values[0], 10, 64)
++	if err != nil || id <= 0 || strconv.FormatInt(id, 10) != values[0] {
++		return 0, util.ErrInvalidArgument
++	}
++	return id, nil
++}
+diff --git a/routers/api/v1/repo/issue_relation_reliable_test.go b/routers/api/v1/repo/issue_relation_reliable_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..1137f49358ed82d81cf454d2a9ba8eef641541fc
+--- /dev/null
++++ b/routers/api/v1/repo/issue_relation_reliable_test.go
+@@ -0,0 +1,115 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/require"
++)
++
++func reliableRelationAPIContext(t *testing.T, method, query, body string) (*context.APIContext, *httptest.ResponseRecorder) {
++	t.Helper()
++	ctx, response := contexttest.MockAPIContext(t, method+" /api/v1/repos/user2/repo1/issues/1/relations/reliable")
++	ctx.Req.URL.RawQuery = query
++	contexttest.LoadUser(t, ctx, 2)
++	contexttest.LoadRepo(t, ctx, 1)
++	ctx.SetPathParam("index", "1")
++	ctx.Req.Body = io.NopCloser(strings.NewReader(body))
++	ctx.Req.ContentLength = int64(len(body))
++	ctx.Req.Header.Set("Content-Type", "application/json")
++	return ctx, response
++}
++
++func TestReliableRelationAPIReadMutateAndStrictJSON(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	ctx, response := reliableRelationAPIContext(t, "GET", "target_id=2", "")
++	GetReliableIssueRelations(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Issue-Relations"))
++	require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
++	var before api.IssueRelationContext
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &before))
++	require.True(t, before.Complete)
++	require.Equal(t, "pull", before.Target.Kind)
++	body, err := json.Marshal(api.IssueRelationMutation{TargetID: 2, Type: "parent", Operation: "add", ExpectedRevision: before.Revision})
++	require.NoError(t, err)
++	for _, bad := range []string{string(body[:len(body)-1]) + `,"extra":true}`, string(body[:len(body)-1]) + `,"operation":"remove"}`, string(body) + `{}`} {
++		ctx, response = reliableRelationAPIContext(t, "POST", "", bad)
++		MutateReliableIssueRelation(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, response.Body.String())
++		unittest.AssertCount(t, &issues_model.IssueRelation{}, 0)
++	}
++	ctx, response = reliableRelationAPIContext(t, "POST", "", string(body))
++	MutateReliableIssueRelation(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Issue-Relations"))
++	var after api.IssueRelationContext
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &after))
++	require.Len(t, after.Relations, 1)
++	ctx, response = reliableRelationAPIContext(t, "POST", "", string(body))
++	MutateReliableIssueRelation(ctx)
++	require.Equal(t, http.StatusConflict, response.Code, response.Body.String())
++	unittest.AssertCount(t, &issues_model.IssueRelation{}, 1)
++}
++
++func TestReliableRelationAPIStrictHTTPSelectionAndBodies(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	for _, q := range []string{"", "target_id=0", "target_id=02", "target_id=2&target_id=3", "target_id=2&page=1", "target_id=2&bad=%GG", "target_id=9223372036854775808"} {
++		ctx, response := reliableRelationAPIContext(t, "GET", q, "")
++		GetReliableIssueRelations(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, q)
++		require.Empty(t, response.Header().Get("X-Gitea-Issue-Relations"))
++	}
++	ctx, response := reliableRelationAPIContext(t, "GET", "target_id=2", "{}")
++	GetReliableIssueRelations(ctx)
++	require.Equal(t, http.StatusBadRequest, response.Code)
++	ctx, response = reliableRelationAPIContext(t, "GET", "target_id=2", "")
++	ctx.Req.ContentLength = -1
++	ctx.Req.TransferEncoding = []string{"chunked"}
++	GetReliableIssueRelations(ctx)
++	require.Equal(t, http.StatusBadRequest, response.Code)
++	for _, mode := range []string{"query", "media", "capacity"} {
++		body := `{"target_id":2,"type":"parent","operation":"add","expected_revision":"` + strings.Repeat("0", 64) + `"}`
++		ctx, response = reliableRelationAPIContext(t, "POST", "", body)
++		switch mode {
++		case "query":
++			ctx.Req.URL.RawQuery = "force=true"
++		case "media":
++			ctx.Req.Header.Set("Content-Type", "text/plain")
++		case "capacity":
++			ctx.Req.Body = io.NopCloser(strings.NewReader(strings.Repeat(" ", 4097) + body))
++		}
++		MutateReliableIssueRelation(ctx)
++		expected := http.StatusBadRequest
++		if mode == "capacity" {
++			expected = http.StatusRequestEntityTooLarge
++		}
++		require.Equal(t, expected, response.Code, mode)
++	}
++	unittest.AssertCount(t, &issues_model.IssueRelation{}, 0)
++}
++
++func TestReliableRelationAPINoHiddenPartialOrPrivateDetails(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 2, 1, 6, issues_model.IssueRelationRelated))
++	ctx, response := reliableRelationAPIContext(t, "GET", "target_id=2", "")
++	contexttest.LoadUser(t, ctx, 10)
++	GetReliableIssueRelations(ctx)
++	require.Equal(t, http.StatusNotFound, response.Code)
++	require.NotContains(t, response.Body.String(), "relations")
++	require.NotContains(t, response.Body.String(), "issue6")
++	require.Empty(t, response.Header().Get("X-Gitea-Issue-Relations"))
++}
+diff --git a/routers/api/v1/swagger/issue.go b/routers/api/v1/swagger/issue.go
+index 7e0421d464e3a8ececf309750de7ac1205ed51a1..709fa2bc4e15cb0d38adb8a931c62b51ee2f3273 100644
+--- a/routers/api/v1/swagger/issue.go
++++ b/routers/api/v1/swagger/issue.go
+@@ -28,6 +28,13 @@ type swaggerResponseIssueDependencyContext struct {
+ 	Body api.IssueDependencyContext `json:"body"`
+ }
+ 
++// IssueRelationContext
++// swagger:response IssueRelationContext
++type swaggerResponseIssueRelationContext struct {
++	// in:body
++	Body api.IssueRelationContext `json:"body"`
++}
++
+ // Comment
+ // swagger:response Comment
+ type swaggerResponseComment struct {
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index d3daeadfcd1ad3e6fdeac5efdbc506553d98e45b..ae3371cd1c598308d21aa73e86bb05e1c8a4efde 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -18,6 +18,9 @@ type swaggerParameterBodies struct {
+ 	// in:body
+ 	IssueDependencyMutation api.IssueDependencyMutation
+ 
++	// in:body
++	IssueRelationMutation api.IssueRelationMutation
++
+ 	// in:body
+ 	IssueTemplateProjectionRequest api.IssueTemplateProjectionRequest
+ 	// in:body
+diff --git a/services/issue/relation.go b/services/issue/relation.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9f53ef365ab74e08bcc907cd05b6c927f3f19a7
+--- /dev/null
++++ b/services/issue/relation.go
+@@ -0,0 +1,211 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"cmp"
++	"context"
++	"crypto/sha256"
++	"encoding/hex"
++	"errors"
++	"slices"
++	"strings"
++
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++)
++
++var (
++	ErrRelationContextUnavailable = errors.New("complete structured relation context unavailable")
++	ErrRelationContextChanged     = errors.New("structured relation context changed")
++	ErrRelationOperation          = errors.New("invalid structured relation mutation")
++)
++
++func relationRevision(actorID int64, value api.IssueRelationContext) (string, error) {
++	value.Revision = ""
++	b, err := json.Marshal(struct {
++		ActorID int64                    `json:"actor_id"`
++		Context api.IssueRelationContext `json:"context"`
++	}{actorID, value})
++	if err != nil {
++		return "", err
++	}
++	digest := sha256.Sum256(b)
++	return hex.EncodeToString(digest[:]), nil
++}
++
++func sortRelationEdges(rows []api.IssueRelationEdge) {
++	slices.SortFunc(rows, func(a, b api.IssueRelationEdge) int {
++		if n := cmp.Compare(a.Type, b.Type); n != 0 {
++			return n
++		}
++		if n := cmp.Compare(a.Source.ID, b.Source.ID); n != 0 {
++			return n
++		}
++		return cmp.Compare(a.Target.ID, b.Target.ID)
++	})
++}
++
++func relationChildren(sourceID int64, rows []api.IssueRelationEdge) api.IssueRelationChildren {
++	var result api.IssueRelationChildren
++	for _, row := range rows {
++		if row.Type == "parent" && row.Target.ID == sourceID {
++			result.Total++
++			if row.Source.State == "closed" {
++				result.Closed++
++			} else {
++				result.Open++
++			}
++		}
++	}
++	return result
++}
++
++func relationContext(ctx context.Context, actor *user_model.User, repoID, index, targetID int64, writeKind string) (*api.IssueRelationContext, error) {
++	if actor == nil || actor.ID <= 0 || repoID <= 0 || index <= 0 || targetID <= 0 {
++		return nil, ErrRelationContextUnavailable
++	}
++	doer, err := user_model.GetUserByID(ctx, actor.ID)
++	if err != nil || !doer.IsActive || doer.ProhibitLogin || doer.IsOrganization() {
++		return nil, ErrRelationContextUnavailable
++	}
++	source, err := issues_model.GetIssueByIndex(ctx, repoID, index)
++	if err != nil {
++		return nil, ErrRelationContextUnavailable
++	}
++	nodes := make(map[int64]*issues_model.Issue)
++	repositories := make(map[int64]*repo_model.Repository)
++	permissions := make(map[int64]access_model.Permission)
++	load := func(id int64) (*issues_model.Issue, error) {
++		if n, ok := nodes[id]; ok {
++			return n, nil
++		}
++		n, err := issues_model.GetIssueByID(ctx, id)
++		if err != nil {
++			return nil, ErrRelationContextUnavailable
++		}
++		permission, ok := permissions[n.RepoID]
++		if ok {
++			n.Repo = repositories[n.RepoID]
++		} else {
++			if err := n.LoadRepo(ctx); err != nil {
++				return nil, ErrRelationContextUnavailable
++			}
++			if err := n.Repo.LoadOwner(ctx); err != nil {
++				return nil, ErrRelationContextUnavailable
++			}
++			permission, err = access_model.GetDoerRepoPermission(ctx, n.Repo, doer)
++			if err != nil {
++				return nil, err
++			}
++			repositories[n.RepoID], permissions[n.RepoID] = n.Repo, permission
++		}
++		mustWrite := writeKind != "" && (id == source.ID || id == targetID && writeKind != "duplicate")
++		if !permission.CanReadIssuesOrPulls(n.IsPull) || mustWrite && !permission.CanWriteIssuesOrPulls(n.IsPull) {
++			return nil, ErrRelationContextUnavailable
++		}
++		nodes[id] = n
++		return n, nil
++	}
++	source, err = load(source.ID)
++	if err != nil {
++		return nil, err
++	}
++	target, err := load(targetID)
++	if err != nil {
++		return nil, err
++	}
++	rows, err := issues_model.GetIssueRelations(ctx, source.ID)
++	if err != nil {
++		return nil, err
++	}
++	value := &api.IssueRelationContext{Capability: "issue-relations-guarded-v1", Issue: dependencyNode(source), Target: dependencyNode(target), Relations: []api.IssueRelationEdge{}, RepositoryArchived: source.Repo.IsArchived, TargetRepositoryArchived: target.Repo.IsArchived, Complete: true}
++	for _, row := range rows {
++		if row.Kind != issues_model.IssueRelationParent && row.Kind != issues_model.IssueRelationDuplicate && row.Kind != issues_model.IssueRelationRelated {
++			return nil, ErrRelationContextUnavailable
++		}
++		for _, id := range []int64{row.SourceID, row.TargetID} {
++			if _, err := load(id); err != nil {
++				return nil, err
++			}
++		}
++		value.Relations = append(value.Relations, api.IssueRelationEdge{Type: string(row.Kind), Source: dependencyNode(nodes[row.SourceID]), Target: dependencyNode(nodes[row.TargetID])})
++	}
++	sortRelationEdges(value.Relations)
++	value.Children = relationChildren(source.ID, value.Relations)
++	value.Revision, err = relationRevision(doer.ID, *value)
++	return value, err
++}
++
++func ReadIssueRelationContext(ctx context.Context, actor *user_model.User, repoID, index, targetID int64) (*api.IssueRelationContext, error) {
++	first, err := relationContext(ctx, actor, repoID, index, targetID, "")
++	if err != nil {
++		return nil, err
++	}
++	second, err := relationContext(ctx, actor, repoID, index, targetID, "")
++	if err != nil {
++		return nil, err
++	}
++	if first.Revision != second.Revision {
++		return nil, ErrRelationContextChanged
++	}
++	return second, nil
++}
++
++func MutateIssueRelation(ctx context.Context, actor *user_model.User, repoID, index int64, opts api.IssueRelationMutation) (*api.IssueRelationContext, error) {
++	if opts.TargetID <= 0 || opts.Type != "parent" && opts.Type != "duplicate" && opts.Type != "related" || opts.Operation != "add" && opts.Operation != "remove" || len(opts.ExpectedRevision) != 64 || strings.Trim(opts.ExpectedRevision, "0123456789abcdef") != "" {
++		return nil, ErrRelationOperation
++	}
++	var result *api.IssueRelationContext
++	err := issues_model.WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
++		before, err := relationContext(ctx, actor, repoID, index, opts.TargetID, opts.Type)
++		if err != nil {
++			return err
++		}
++		if before.Revision != opts.ExpectedRevision || before.RepositoryArchived || before.TargetRepositoryArchived {
++			return ErrRelationContextChanged
++		}
++		expected := *before
++		expected.Relations = slices.Clone(before.Relations)
++		edge := api.IssueRelationEdge{Type: opts.Type, Source: before.Issue, Target: before.Target}
++		if opts.Type == "related" && edge.Source.ID > edge.Target.ID {
++			edge.Source, edge.Target = edge.Target, edge.Source
++		}
++		if opts.Operation == "add" {
++			err = issues_model.CreateIssueRelation(ctx, actor.ID, before.Issue.ID, opts.TargetID, issues_model.IssueRelationKind(opts.Type))
++			expected.Relations = append(expected.Relations, edge)
++		} else {
++			err = issues_model.RemoveIssueRelation(ctx, before.Issue.ID, opts.TargetID, issues_model.IssueRelationKind(opts.Type))
++			expected.Relations = slices.DeleteFunc(expected.Relations, func(row api.IssueRelationEdge) bool {
++				return row.Type == edge.Type && row.Source.ID == edge.Source.ID && row.Target.ID == edge.Target.ID
++			})
++		}
++		if err != nil {
++			return err
++		}
++		sortRelationEdges(expected.Relations)
++		expected.Children = relationChildren(before.Issue.ID, expected.Relations)
++		after, err := relationContext(ctx, actor, repoID, index, opts.TargetID, opts.Type)
++		if err != nil {
++			return err
++		}
++		revision, err := relationRevision(actor.ID, expected)
++		if err != nil {
++			return err
++		}
++		if after.Revision != revision {
++			return ErrRelationContextChanged
++		}
++		result = after
++		return nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	return result, nil
++}
+diff --git a/services/issue/relation_test.go b/services/issue/relation_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..03e99210ca9c1d6de6298b7699d88f71ef72ae6a
+--- /dev/null
++++ b/services/issue/relation_test.go
+@@ -0,0 +1,240 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"context"
++	"errors"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	api "gitea.dev/modules/structs"
++
++	"github.com/stretchr/testify/require"
++)
++
++func prepareReliableRelations(t *testing.T) *user_model.User {
++	t.Helper()
++	unittest.PrepareTestEnv(t)
++	return unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++}
++
++func TestReliableRelationServiceRoundTripAndCurrentChildStates(t *testing.T) {
++	actor := prepareReliableRelations(t)
++	for _, kind := range []string{"parent", "duplicate", "related"} {
++		before, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 4)
++		require.NoError(t, err)
++		require.Equal(t, "issue-relations-guarded-v1", before.Capability)
++		require.True(t, before.Complete)
++		after, err := MutateIssueRelation(t.Context(), actor, 1, 1, api.IssueRelationMutation{TargetID: 4, Type: kind, Operation: "add", ExpectedRevision: before.Revision})
++		require.NoError(t, err)
++		require.Len(t, after.Relations, 1)
++		require.Equal(t, kind, after.Relations[0].Type)
++		current, err := ReadIssueRelationContext(t.Context(), actor, 2, 1, 1)
++		require.NoError(t, err)
++		require.Equal(t, after.Relations, current.Relations)
++		if kind == "related" {
++			_, err = MutateIssueRelation(t.Context(), actor, 2, 1, api.IssueRelationMutation{TargetID: 1, Type: kind, Operation: "remove", ExpectedRevision: current.Revision})
++		} else {
++			_, err = MutateIssueRelation(t.Context(), actor, 1, 1, api.IssueRelationMutation{TargetID: 4, Type: kind, Operation: "remove", ExpectedRevision: after.Revision})
++		}
++		require.NoError(t, err)
++	}
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), actor.ID, 4, 1, issues_model.IssueRelationParent))
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), actor.ID, 3, 1, issues_model.IssueRelationParent))
++	current, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 3)
++	require.NoError(t, err)
++	require.Equal(t, "pull", current.Target.Kind)
++	require.Equal(t, api.IssueRelationChildren{Open: 1, Closed: 1, Total: 2}, current.Children)
++}
++
++func TestReliableRelationServiceRejectsChangedConfirmationAndInvalidCommands(t *testing.T) {
++	for _, mode := range []string{"state", "title", "actor", "target", "graph", "archive"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareReliableRelations(t)
++			before, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 2)
++			require.NoError(t, err)
++			target := int64(2)
++			switch mode {
++			case "state":
++				_, err = db.GetEngine(t.Context()).ID(2).Cols("is_closed").Update(&issues_model.Issue{IsClosed: true})
++			case "title":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("name").Update(&issues_model.Issue{Title: "Changed"})
++			case "actor":
++				actor = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++			case "target":
++				target = 3
++			case "graph":
++				err = issues_model.CreateIssueRelation(t.Context(), actor.ID, 1, 3, issues_model.IssueRelationRelated)
++			case "archive":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("is_archived").Update(&repo_model.Repository{IsArchived: true})
++			}
++			require.NoError(t, err)
++			value, err := MutateIssueRelation(t.Context(), actor, 1, 1, api.IssueRelationMutation{TargetID: target, Type: "parent", Operation: "add", ExpectedRevision: before.Revision})
++			require.ErrorIs(t, err, ErrRelationContextChanged)
++			require.Nil(t, value)
++		})
++	}
++	actor := prepareReliableRelations(t)
++	for _, opts := range []api.IssueRelationMutation{{TargetID: 2, Type: "parent", Operation: "add", ExpectedRevision: "bad"}, {TargetID: 2, Type: "text", Operation: "add", ExpectedRevision: strings.Repeat("0", 64)}, {TargetID: 2, Type: "parent", Operation: "set", ExpectedRevision: strings.Repeat("0", 64)}, {TargetID: -1, Type: "parent", Operation: "add", ExpectedRevision: strings.Repeat("0", 64)}} {
++		_, err := MutateIssueRelation(t.Context(), actor, 1, 1, opts)
++		require.ErrorIs(t, err, ErrRelationOperation)
++	}
++}
++
++func TestReliableRelationServiceDeniesReaderWritesAndHiddenExistingEndpoints(t *testing.T) {
++	actor := prepareReliableRelations(t)
++	reader := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 10})
++	visible, err := ReadIssueRelationContext(t.Context(), reader, 1, 1, 2)
++	require.NoError(t, err)
++	_, err = MutateIssueRelation(t.Context(), reader, 1, 1, api.IssueRelationMutation{TargetID: 2, Type: "duplicate", Operation: "add", ExpectedRevision: visible.Revision})
++	require.ErrorIs(t, err, ErrRelationContextUnavailable)
++	for _, id := range []int64{6, 9223372036854775807} {
++		value, err := ReadIssueRelationContext(t.Context(), reader, 1, 1, id)
++		require.ErrorIs(t, err, ErrRelationContextUnavailable)
++		require.Nil(t, value)
++	}
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), actor.ID, 1, 6, issues_model.IssueRelationRelated))
++	value, err := ReadIssueRelationContext(t.Context(), reader, 1, 1, 2)
++	require.ErrorIs(t, err, ErrRelationContextUnavailable)
++	require.Nil(t, value)
++	_, err = db.GetEngine(t.Context()).ID(actor.ID).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++	require.NoError(t, err)
++	_, err = ReadIssueRelationContext(t.Context(), actor, 1, 1, 2)
++	require.ErrorIs(t, err, ErrRelationContextUnavailable)
++}
++
++func TestReliableRelationServiceRequiresTargetWriteForHierarchyAndSymmetricLinks(t *testing.T) {
++	actor := prepareReliableRelations(t)
++	_, err := db.GetEngine(t.Context()).ID(2).Cols("owner_id", "owner_name", "is_private").Update(&repo_model.Repository{OwnerID: 10, OwnerName: "user10", IsPrivate: false})
++	require.NoError(t, err)
++	for _, kind := range []string{"parent", "related", "duplicate"} {
++		before, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 4)
++		require.NoError(t, err)
++		value, err := MutateIssueRelation(t.Context(), actor, 1, 1, api.IssueRelationMutation{TargetID: 4, Type: kind, Operation: "add", ExpectedRevision: before.Revision})
++		if kind == "duplicate" {
++			require.NoError(t, err)
++			require.Len(t, value.Relations, 1)
++		} else {
++			require.ErrorIs(t, err, ErrRelationContextUnavailable)
++			require.Nil(t, value)
++		}
++	}
++}
++
++func TestReliableRelationServiceCurrentUnitsAndArchivedReadPolicy(t *testing.T) {
++	for _, mode := range []string{"source-issues", "target-pulls", "source-archive", "target-archive"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareReliableRelations(t)
++			switch mode {
++			case "source-issues":
++				_, err := db.GetEngine(t.Context()).Where("repo_id = ? AND type = ?", 1, unit.TypeIssues).Delete(new(repo_model.RepoUnit))
++				require.NoError(t, err)
++			case "target-pulls":
++				_, err := db.GetEngine(t.Context()).Where("repo_id = ? AND type = ?", 1, unit.TypePullRequests).Delete(new(repo_model.RepoUnit))
++				require.NoError(t, err)
++			case "source-archive":
++				_, err := db.GetEngine(t.Context()).ID(1).Cols("is_archived").Update(&repo_model.Repository{IsArchived: true})
++				require.NoError(t, err)
++			case "target-archive":
++				_, err := db.GetEngine(t.Context()).ID(2).Cols("is_archived").Update(&repo_model.Repository{IsArchived: true})
++				require.NoError(t, err)
++			}
++			target := int64(2)
++			if mode == "target-archive" {
++				target = 4
++			}
++			value, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, target)
++			if strings.Contains(mode, "archive") {
++				require.NoError(t, err)
++				require.True(t, value.RepositoryArchived || value.TargetRepositoryArchived)
++				_, err = MutateIssueRelation(t.Context(), actor, 1, 1, api.IssueRelationMutation{TargetID: target, Type: "related", Operation: "add", ExpectedRevision: value.Revision})
++				require.ErrorIs(t, err, ErrRelationContextChanged)
++			} else {
++				require.ErrorIs(t, err, ErrRelationContextUnavailable)
++				require.Nil(t, value)
++			}
++		})
++	}
++}
++
++func TestReliableRelationServiceOuterRollbackAndExactPostWriteContext(t *testing.T) {
++	actor := prepareReliableRelations(t)
++	before, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 2)
++	require.NoError(t, err)
++	opts := api.IssueRelationMutation{TargetID: 2, Type: "parent", Operation: "add", ExpectedRevision: before.Revision}
++	stop := errors.New("synthetic outer rollback")
++	err = db.WithTx(t.Context(), func(ctx context.Context) error {
++		if _, err := MutateIssueRelation(ctx, actor, 1, 1, opts); err != nil {
++			return err
++		}
++		return stop
++	})
++	require.ErrorIs(t, err, stop)
++	unittest.AssertCount(t, &issues_model.IssueRelation{}, 0)
++	_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER relation_context_change AFTER INSERT ON issue_relation BEGIN UPDATE issue SET name='Unexpected' WHERE id=1; END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, _ = db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS relation_context_change")
++	})
++	value, err := MutateIssueRelation(t.Context(), actor, 1, 1, opts)
++	require.ErrorIs(t, err, ErrRelationContextChanged)
++	require.Nil(t, value)
++	unittest.AssertCount(t, &issues_model.IssueRelation{}, 0)
++	current, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 2)
++	require.NoError(t, err)
++	require.Equal(t, before, current)
++}
++
++func TestReliableRelationServiceCompleteCapacityRollbackAndLegacyRepair(t *testing.T) {
++	actor := prepareReliableRelations(t)
++	nodes := make([]*issues_model.Issue, 500)
++	edges := make([]*issues_model.IssueRelation, 500)
++	for i := range nodes {
++		id := int64(10000 + i)
++		nodes[i] = &issues_model.Issue{ID: id, RepoID: 1, Index: id, PosterID: actor.ID, Title: "Synthetic child", IsClosed: i%2 == 0}
++		edges[i] = &issues_model.IssueRelation{SourceID: id, TargetID: 1, Kind: issues_model.IssueRelationParent, ActorID: actor.ID}
++	}
++	require.NoError(t, db.Insert(t.Context(), nodes))
++	require.NoError(t, db.Insert(t.Context(), edges))
++	before, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 2)
++	require.NoError(t, err)
++	require.Len(t, before.Relations, 500)
++	require.Equal(t, api.IssueRelationChildren{Open: 250, Closed: 250, Total: 500}, before.Children)
++	value, err := MutateIssueRelation(t.Context(), actor, 1, 1, api.IssueRelationMutation{TargetID: 2, Type: "duplicate", Operation: "add", ExpectedRevision: before.Revision})
++	require.ErrorIs(t, err, issues_model.ErrIssueRelationLimit)
++	require.Nil(t, value)
++	unittest.AssertCount(t, &issues_model.IssueRelation{}, 500)
++	unittest.PrepareTestEnv(t)
++	require.NoError(t, db.Insert(t.Context(), &issues_model.IssueRelation{SourceID: 1, TargetID: 1, Kind: issues_model.IssueRelationParent, ActorID: actor.ID}))
++	before, err = ReadIssueRelationContext(t.Context(), actor, 1, 1, 1)
++	require.NoError(t, err)
++	after, err := MutateIssueRelation(t.Context(), actor, 1, 1, api.IssueRelationMutation{TargetID: 1, Type: "parent", Operation: "remove", ExpectedRevision: before.Revision})
++	require.NoError(t, err)
++	require.Empty(t, after.Relations)
++	require.Zero(t, after.Children.Total)
++}
++
++func TestReliableRelationServiceMalformedStoredKindAndDanglingEndpointFailClosed(t *testing.T) {
++	for _, mode := range []string{"kind", "dangling"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareReliableRelations(t)
++			row := &issues_model.IssueRelation{SourceID: 1, TargetID: 2, Kind: issues_model.IssueRelationKind("text"), ActorID: actor.ID}
++			if mode == "dangling" {
++				row.Kind = issues_model.IssueRelationRelated
++				row.TargetID = 9223372036854775807
++			}
++			require.NoError(t, db.Insert(t.Context(), row))
++			value, err := ReadIssueRelationContext(t.Context(), actor, 1, 1, 2)
++			require.ErrorIs(t, err, ErrRelationContextUnavailable)
++			require.Nil(t, value)
++		})
++	}
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 143f0e65dd57ff3ca091fa1304e225ea0fa94b3c..a1f4cb6b8ec6e1704ee664d5662089be96bbf678 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -690,6 +690,16 @@
+         },
+         "description": "IssueList"
+       },
++      "IssueRelationContext": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/IssueRelationContext"
++            }
++          }
++        },
++        "description": "IssueRelationContext"
++      },
+       "IssueTemplateProjection": {
+         "content": {
+           "application/json": {
+@@ -7736,12 +7746,7 @@
+             "x-go-name": "ExpectedRevision"
+           },
+           "operation": {
+-            "enum": [
+-              "add",
+-              "remove"
+-            ],
+-            "type": "string",
+-            "x-go-name": "Operation"
++            "$ref": "#/components/schemas/IssueRelationOperation"
+           }
+         },
+         "required": [
+@@ -7874,6 +7879,129 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "IssueRelationChildren": {
++        "properties": {
++          "closed": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "Closed"
++          },
++          "open": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "Open"
++          },
++          "total": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "Total"
++          }
++        },
++        "title": "IssueRelationChildren describes current direct child states, not completion propagation.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueRelationContext": {
++        "properties": {
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "children": {
++            "$ref": "#/components/schemas/IssueRelationChildren"
++          },
++          "complete": {
++            "type": "boolean",
++            "x-go-name": "Complete"
++          },
++          "issue": {
++            "$ref": "#/components/schemas/IssueDependencyNode"
++          },
++          "relations": {
++            "items": {
++              "$ref": "#/components/schemas/IssueRelationEdge"
++            },
++            "type": "array",
++            "x-go-name": "Relations"
++          },
++          "repository_archived": {
++            "type": "boolean",
++            "x-go-name": "RepositoryArchived"
++          },
++          "revision": {
++            "type": "string",
++            "x-go-name": "Revision"
++          },
++          "target": {
++            "$ref": "#/components/schemas/IssueDependencyNode"
++          },
++          "target_repository_archived": {
++            "type": "boolean",
++            "x-go-name": "TargetRepositoryArchived"
++          }
++        },
++        "title": "IssueRelationContext confirms all direct typed relations and a selected target.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueRelationEdge": {
++        "properties": {
++          "source": {
++            "$ref": "#/components/schemas/IssueDependencyNode"
++          },
++          "target": {
++            "$ref": "#/components/schemas/IssueDependencyNode"
++          },
++          "type": {
++            "type": "string",
++            "x-go-name": "Type"
++          }
++        },
++        "title": "IssueRelationEdge is one typed canonical native relation.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueRelationMutation": {
++        "properties": {
++          "expected_revision": {
++            "type": "string",
++            "x-go-name": "ExpectedRevision"
++          },
++          "operation": {
++            "$ref": "#/components/schemas/IssueRelationOperation"
++          },
++          "target_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "TargetID"
++          },
++          "type": {
++            "enum": [
++              "parent",
++              "duplicate",
++              "related"
++            ],
++            "type": "string",
++            "x-go-name": "Type"
++          }
++        },
++        "required": [
++          "target_id",
++          "type",
++          "operation",
++          "expected_revision"
++        ],
++        "title": "IssueRelationMutation changes one explicit typed edge against a confirmed context.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueRelationOperation": {
++        "enum": [
++          "add",
++          "remove"
++        ],
++        "type": "string"
++      },
+       "IssueTemplate": {
+         "description": "IssueTemplate represents an issue template for a repository",
+         "properties": {
+@@ -27309,6 +27437,135 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/issues/{index}/relations/reliable": {
++      "get": {
++        "description": "Capability issue-relations-guarded-v1. Rejects hidden or missing endpoints and more than 500 direct edges. Not an authorization transaction or event/ABA version.",
++        "operationId": "issueReadReliableRelationContext",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "target_id",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IssueRelationContext"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Read all authorized direct typed relations and current child states for an issue and target",
++        "tags": [
++          "issue"
++        ]
++      },
++      "post": {
++        "description": "Requires source write and all returned endpoints read; parent and related additionally require target write. Returns the committed context. No retry or idempotency guarantee; reconcile uncertain outcomes with read-only requests.",
++        "operationId": "issueMutateReliableRelation",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/IssueRelationMutation"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IssueRelationContext"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Change one explicit typed relation under the shared graph lock and expected context",
++        "tags": [
++          "issue"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/issues/{index}/stopwatch/delete": {
+       "delete": {
+         "operationId": "issueDeleteStopWatch",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 47daa641b3c0f26314ecd05964c6f39070a3554e..b0b1d024f3fede48e2f8598930412c4786224bb7 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -13961,6 +13961,127 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/issues/{index}/relations/reliable": {
++      "get": {
++        "description": "Capability issue-relations-guarded-v1. Rejects hidden or missing endpoints and more than 500 direct edges. Not an authorization transaction or event/ABA version.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "issue"
++        ],
++        "summary": "Read all authorized direct typed relations and current child states for an issue and target",
++        "operationId": "issueReadReliableRelationContext",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "target_id",
++            "in": "query",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IssueRelationContext"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires source write and all returned endpoints read; parent and related additionally require target write. Returns the committed context. No retry or idempotency guarantee; reconcile uncertain outcomes with read-only requests.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "issue"
++        ],
++        "summary": "Change one explicit typed relation under the shared graph lock and expected context",
++        "operationId": "issueMutateReliableRelation",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/IssueRelationMutation"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IssueRelationContext"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/issues/{index}/stopwatch/delete": {
+       "delete": {
+         "consumes": [
+@@ -32238,6 +32359,127 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "IssueRelationChildren": {
++      "type": "object",
++      "title": "IssueRelationChildren describes current direct child states, not completion propagation.",
++      "properties": {
++        "closed": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "Closed"
++        },
++        "open": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "Open"
++        },
++        "total": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "Total"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueRelationContext": {
++      "type": "object",
++      "title": "IssueRelationContext confirms all direct typed relations and a selected target.",
++      "properties": {
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "children": {
++          "$ref": "#/definitions/IssueRelationChildren"
++        },
++        "complete": {
++          "type": "boolean",
++          "x-go-name": "Complete"
++        },
++        "issue": {
++          "$ref": "#/definitions/IssueDependencyNode"
++        },
++        "relations": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/IssueRelationEdge"
++          },
++          "x-go-name": "Relations"
++        },
++        "repository_archived": {
++          "type": "boolean",
++          "x-go-name": "RepositoryArchived"
++        },
++        "revision": {
++          "type": "string",
++          "x-go-name": "Revision"
++        },
++        "target": {
++          "$ref": "#/definitions/IssueDependencyNode"
++        },
++        "target_repository_archived": {
++          "type": "boolean",
++          "x-go-name": "TargetRepositoryArchived"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueRelationEdge": {
++      "type": "object",
++      "title": "IssueRelationEdge is one typed canonical native relation.",
++      "properties": {
++        "source": {
++          "$ref": "#/definitions/IssueDependencyNode"
++        },
++        "target": {
++          "$ref": "#/definitions/IssueDependencyNode"
++        },
++        "type": {
++          "type": "string",
++          "x-go-name": "Type"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueRelationMutation": {
++      "type": "object",
++      "title": "IssueRelationMutation changes one explicit typed edge against a confirmed context.",
++      "required": [
++        "target_id",
++        "type",
++        "operation",
++        "expected_revision"
++      ],
++      "properties": {
++        "expected_revision": {
++          "type": "string",
++          "x-go-name": "ExpectedRevision"
++        },
++        "operation": {
++          "type": "string",
++          "enum": [
++            "add",
++            "remove"
++          ],
++          "x-go-name": "Operation"
++        },
++        "target_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "TargetID"
++        },
++        "type": {
++          "type": "string",
++          "enum": [
++            "parent",
++            "duplicate",
++            "related"
++          ],
++          "x-go-name": "Type"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "IssueTemplate": {
+       "description": "IssueTemplate represents an issue template for a repository",
+       "type": "object",
+@@ -37061,6 +37303,12 @@
+         }
+       }
+     },
++    "IssueRelationContext": {
++      "description": "IssueRelationContext",
++      "schema": {
++        "$ref": "#/definitions/IssueRelationContext"
++      }
++    },
+     "IssueTemplateProjection": {
+       "description": "",
+       "schema": {
