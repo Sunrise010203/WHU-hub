@@ -1,5 +1,7 @@
 # B 全量交付重排计划（2026-11-16）
 
+> 2026-11-22更新：R02.2任务3门户typed响应decoder已局部验证，9定向/194相关/3481服务、类型构建及0029真实OAuth11组全部109成功上下文校验通过，36制品冻结；没有门户当前授权/HTTP/单项批量或UNKNOWN，继续这些原要求。原生源码/binary/29补丁保持不变。45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变；无push/合main/部署/生产启用/A UI修改。只认[R02唯一摘要](../evidence/2026-11-20-r02.md)，下方保留历史时点。
+
 > 2026-11-22更新：R02.2任务3原生结构化关系可靠服务/API已局部验证，独立clean c4d340b/0029、6完整Go包254顶层/484通过事件、fmt/lint/Swagger/clean构建/29补丁重放通过；真实原四scope OAuth11组、实际并发/原生重启与旧依赖9/规划8/治理6/批量9兼容，3472服务/类型构建通过。门户typed单项/批量与durable UNKNOWN仍继续；R02.2 IN_PROGRESS / NOT_DEPLOYED，45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变。无push/合main/部署/旧实例替换/生产启用/A UI变更。只认[R02唯一摘要](../evidence/2026-11-20-r02.md)，下方保留历史时点。
 
 > 2026-11-22更新：R02.2任务3结构化parent/duplicate/related模型基础已局部验证，独立原生deaf9f5/0028、226顶层/415通过事件、fmt/lint/clean构建及旧依赖真实OAuth9组兼容通过，76制品冻结。模型/迁移/删除守卫不等于可靠服务API或门户单项/批量；继续任务3第2–4步。R02.2仍IN_PROGRESS / NOT_DEPLOYED，45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变，无push/合main/部署/生产启用/A UI变更。只认[R02唯一摘要](../evidence/2026-11-20-r02.md)，下方保留历史时点。
