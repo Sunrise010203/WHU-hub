@@ -1,0 +1,60 @@
+diff --git a/models/project/project.go b/models/project/project.go
+index 1e4958780bccf97dad3867210e62ee27e05b636f..5c9bcfed7e313a6a346e29190ec6163153579337 100644
+--- a/models/project/project.go
++++ b/models/project/project.go
+@@ -407,7 +407,12 @@ func ChangeProjectStatus(ctx context.Context, p *Project, isClosed bool) error {
+ 		if err != nil {
+ 			return err
+ 		}
+-		return changeProjectStatus(ctx, current, isClosed)
++		if err := changeProjectStatus(ctx, current, isClosed); err != nil {
++			return err
++		}
++		p.IsClosed = current.IsClosed
++		p.ClosedDateUnix = current.ClosedDateUnix
++		return nil
+ 	})
+ }
+ 
+diff --git a/services/projects/project_state_test.go b/services/projects/project_state_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..84b4fbc60aa08f18ce2ae20a0460184089872acc
+--- /dev/null
++++ b/services/projects/project_state_test.go
+@@ -0,0 +1,36 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"testing"
++
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/optional"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestProjectUpdateStatusReturnedObjectMatchesDatabase(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	p := unittest.AssertExistsAndLoadBean(t, &project_model.Project{ID: 1})
++	for _, closed := range []bool{true, false} {
++		require.NoError(t, UpdateProject(t.Context(), p, UpdateProjectOptions{
++			Title:       optional.Some("Edited project"),
++			Description: optional.Some("Preserved metadata"),
++			IsClosed:    optional.Some(closed),
++		}))
++		current, err := project_model.GetProjectByID(t.Context(), p.ID)
++		require.NoError(t, err)
++		assert.Equal(t, closed, current.IsClosed)
++		assert.Equal(t, current.IsClosed, p.IsClosed)
++		assert.Equal(t, current.ClosedDateUnix, p.ClosedDateUnix)
++		assert.Equal(t, "Edited project", p.Title)
++		assert.Equal(t, "Preserved metadata", p.Description)
++		assert.Equal(t, current.Title, p.Title)
++		assert.Equal(t, current.Description, p.Description)
++	}
++}

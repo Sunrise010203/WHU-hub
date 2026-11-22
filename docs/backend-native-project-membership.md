@@ -60,3 +60,9 @@
 21定向（10 decoder/11 session）、3536全服务、类型/Vite构建通过。十二相关Go包433顶层/1036通过事件，仍4项旧Windows失败、零测试跳过；fmt/变更三包Linux lint/Swagger validate/check/OpenAPI check通过。两份spec仅可靠GET说明和ProjectMembershipContext的projects_write变化，361个其它路径/其余schema不变。31补丁顺序重放精确tree `2bdb4ccff1176fa13deaae95718aebf234236ef8`；新独立binary SHA256 `f36f982cd920e781ff4797fd9f985766296d9bac3ef42a16768332f3a7815a74`，旧源码/binary不替换。
 
 最终原生10组真实四scope OAuth仍全部50/50成功上下文解码；另4组真实组织自定义team/门户session证明：Code/Issue/Pull只读且Projects写允许Issue及PR原生成员，Code写但Projects只读拒绝，实际单元降权改变revision并拒绝旧确认，成员/正文/state/ref/refs保全。仅owner夹具治理使用write:organization管理profile，产品及两个实际登录者仍原四scope。不是门户HTTP写或UNKNOWN验收；其余完整原目标继续。证据在未冻结`.runtime/r02-project-membership-access-20261122/`，旧目录284制品不改写、不重跑finalizer。
+
+## 旧 Project 状态响应兼容（0032）
+
+旧管理回归发现关闭/重开已提交原生状态，但调用者对象仍持有旧状态，导致响应与数据库不一致。独立服务行为失败测试后，0032仅在模型成功更新后将 `IsClosed` / `ClosedDateUnix` 同步回调用者；不改变迁移、成员协议、权限或两份生成spec。新候选 `651fe3e758b8bba85700e68208fb88caa879e30c`，32补丁顺序重放精确tree `7cc4d12b9223db5f130c8d9cbc56809c1807319d`；独立binary SHA256 `f37b71846b73cd0b34ad06378471796a84186360d251723fbf4e7c1434a3b4f6`，不替换旧源码、binary或实例。
+
+当前门户可靠单项/有序批量与未知结果恢复另见[门户契约](backend-project-membership-reliable.md)；0030/0031段落的“尚无门户”保留其历史检查点含义。最终验收仅认[R02摘要](evidence/2026-11-20-r02.md)，仍仅SQLite本地验证，不代签A/C、生产或全B。

@@ -18,3 +18,13 @@ export interface NativeMembershipContext {
   members: NativeMembershipRow[]; other_memberships: NativeMembershipRow[]; issues: NativeMembershipIssue[];
   target_id: number; revision: string; complete: true;
 }
+
+export type MembershipPosition = { unassigned: true; columnId: 0 } | { unassigned: false; columnId: number };
+export type MembershipEdit =
+  | { operation: 'attach' | 'place'; targetId: number; position: MembershipPosition }
+  | { operation: 'detach'; targetId: number }
+  | { operation: 'reorder'; columnId: number; issueIds: number[] }
+  | { operation: 'delete-column'; columnId: number; position: MembershipPosition }
+  | { operation: 'delete-project' };
+export interface MembershipPreview { edits: MembershipEdit[]; contexts: NativeMembershipContext[]; willChange: boolean[]; revision: string; complete: true; nonAtomic: true }
+export interface MembershipOperation { operationId: string; projectId: number; state: 'completed' | 'stopped' | 'unknown'; steps: Array<{ edit: MembershipEdit; status: 'not_dispatched' | 'verified' | 'unknown' | 'unchanged' }>; createdAt: string }

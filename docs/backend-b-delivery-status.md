@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-22最终：R02.3全原要求本地B后端/API VERIFIED / NOT_DEPLOYED。可靠HTTP/当前授权/单项与20条原生成员批量/durable UNKNOWN闭环，90成员/3560服务/类型构建，当前原生OAuth10组50/50解码+独立单元4组/门户13组（6真实强停worker）/25旧Project链/完整贡献30通过；独立0032修复旧状态响应，原生434顶层/1037通过事件仍4项Windows旧失败。375新制品冻结，旧45索引/36binary/31patch/409检查点/859源保全；仅3处源有意改动。45目标12 VERIFIED/0 IN_PROGRESS/33 TODO、历史102/main74不加数，接续R02.4；非全B/A/C/生产签收，仅本地，不push/合main/部署/替换实例/启生产/A UI，学校SSO排除。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
+
 > 2026-11-22最新：R02.3独立0031/clean 61775e3补足当前Projects单元write证明（不借Code push），门户严格decoder及当前actor/token/grants/origin/仓库/三单元授权session已验证。21定向/3536服务/类型构建通过；12相关Go包433顶层/1036通过事件，仍4项旧Windows失败。新binary/31补丁重放、原生OAuth10组50/50成功解码与独立单元权限/撤权4组通过；两实例全退出。尚无门户HTTP写/单项批量派发/durable UNKNOWN，继续原清单第4步剩余范围，非全R02.3签收；45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。仅本地，不push/合main/部署/替换旧实例/启生产/A UI，学校SSO排除。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
 
 > 2026-11-22最新：R02.3可靠原生API/独立0030及严格门户响应decoder已落地，原生clean 96154a6、30补丁精确tree重放/独立新binary；12相关Go包432顶层/1033通过事件，仍4项旧Windows失败，fmt/lint/Swagger通过。9 decoder/3524服务/类型构建、最终原四scope OAuth10组全部50/50成功响应解码及旧成员目录7/规划8组通过；9新实例全退出，旧45索引/36binary/852源/29patch保全。尚无门户可靠单项/原生成员批量/durable UNKNOWN，继续第4步；R02.3仍IN_PROGRESS/NOT_DEPLOYED，旧NO_GO保持，45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。只认[R02唯一摘要](evidence/2026-11-20-r02.md)；不push/合main/部署/替换旧实例/启生产/A UI，学校SSO排除。下方保留旧时点。
@@ -89,7 +91,7 @@
 | R01.6 | 覆盖非直接 Fork、长历史、来源删除/重写及内容编辑限制 | VERIFIED | 完整父链消费、共同原生文本CAS及默认关闭门户；`fcef0ea`/`2bd236d`/`46c2c3e` | 逐项审计及同一贡献draft→多行反馈→准确建议应用→文本→ready→独立批准→保护合并；3334服务、最终OAuth11+相邻44+长历史9+原完整30；238制品见[R01摘要](evidence/2026-11-17-r01.md) | 本地B后端/API NOT_DEPLOYED；旧入口NO_GO、权限/ref/元数据/通知非原子、正常旧行锚点失效及6项Windows旧失败保留；非A/C UI或全B签收 |
 | R02.1 | 完整约定的模板/表单语义、legacy 源与元数据范围 | VERIFIED | 原生0022–0025与统一消费/治理；`31f76ae`负责人身份核对/最终联验 | 原要求16行矩阵逐项核对；54定向/494相关/3439服务、当前真实OAuth10和完整贡献30通过，旧专项证据保全，[R02摘要](evidence/2026-11-20-r02.md) | 本地B后端/API NOT_DEPLOYED；非A/C UI、生产或全F08签收；原生非原子边界保留 |
 | R02.2 | 子任务、重复/关联、可靠依赖写入与相应批量操作，验证循环、跨仓授权、部分应用和未知结果。 | VERIFIED | 原生0026–0029与门户typed单项/20条批量/durable UNKNOWN | 原要求逐项核对；43 typed/228相关/3515服务、真实typed OAuth12及当前依赖9/规划8/治理6/批量9/完整贡献30，[R02摘要](evidence/2026-11-20-r02.md) | 本地B/API NOT_DEPLOYED；旧通用依赖写NO_GO、非原子/ABA及A/C/生产边界保持 |
-| R02.3 | Project/列删除、卡片排序、真实无列成员与放置/解绑及原生成员批量边界 | IN_PROGRESS | 独立原生clean 174d302；共同事务协调/明确无列/完整排序/显式删列与migration365 | 七包393顶层/950通过事件、4项Windows失败保留；独立事务20轮/fmt/lint通过，见[执行清单](plans/2026-11-22-r02-project-membership-closure.md)及[R02摘要](evidence/2026-11-20-r02.md) | 可靠完整API/门户/新binary与真实完整验收仍待，旧NO_GO保持 |
+| R02.3 | Project/列删除、卡片排序、真实无列成员与放置/解绑及原生成员批量边界 | VERIFIED | 原生0030–0032、可靠门户单项/20条有序批量/durable UNKNOWN | 90成员/3560服务、原生OAuth10组50/50解码+独立单元4组/门户13组/25旧Project链/完整贡献30，375制品见[R02摘要](evidence/2026-11-20-r02.md) | 本地B/API NOT_DEPLOYED；旧通用排序/无列NO_GO保持，新可靠入口默认关闭；非原子/ABA、4项Go Windows旧失败及A/C/生产边界保留 |
 | R02.4 | 自动初始化/分配、燃尽、递归依赖与跨项目规划等原计划高级能力，实际事件与状态变化可核对 | TODO | 未按整体验收 | 未验 | B |
 | R03.1 | Issue/PR/审核/提及事件幂等投递、偏好/忽略、全部约定未读语义，撤权后预览及链接无泄漏 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.2 | 完整主页/贡献、私有活动与所约定关系图/计数，公开窗口不冒充完整历史 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |

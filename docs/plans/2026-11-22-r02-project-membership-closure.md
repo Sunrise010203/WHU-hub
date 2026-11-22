@@ -71,3 +71,15 @@
 - 第4步的当前授权session已完成：原始字节严格消费、三轮完整上下文、跨选择共同Project/重叠端点一致、actor/token/grants/origin/仓库/三单元绑定；可写再观察，不用Code push代替Projects write。旧只读project-membership.ts不改，尚无新业务HTTP入口或写派发。
 - 21定向/3536服务/类型构建通过；12相关Go包433顶层/1036通过事件，仍4项旧Windows失败；fmt/变更三包Linux lint/Swagger/OpenAPI通过。最终原生10组OAuth50/50解码、独立单元授权/撤权/保全4组通过，均真实原四scope；owner管理夹具单独使用write:organization。两新实例及重启进程停止，4796/4996空闲。仅SQLite，不宣称其它DB、原子授权或ABA版本。
 - 接续第4步剩余完整原目标：preview/精确确认及本批预期状态推进、默认关闭HTTP与单项/20条原生成员批量、独立durable dispatch/UNKNOWN、真实丢响应/强停/重启/flag-off只读恢复；再完整旧Project/贡献链与原要求逐项审计及新freeze。不能将当前权限检查点签成R02.3或全B完成；R02.4及其余B/AC/生产不删减。45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74保持，仅本地。
+
+## 2026-11-22 第4步与完整原目标最终验收
+
+原第1–4步已完成，R02.3本地B后端/API **VERIFIED / NOT_DEPLOYED**，最终结论以[R02唯一摘要](../evidence/2026-11-20-r02.md)及[新冻结索引](../evidence/r02-project-membership-portal-20261122-artifacts.csv)为准，前文各检查点保留历史含义。
+
+- 独立默认关闭HTTP、完整当前授权/preview/精确确认与预期推进、单项/1–20有序原生成员批量、独立durable dispatch和UNKNOWN已落地；不是字段库批量或本地影子成员。Project删除后重读原全部端点与其它Project成员。
+- 90成员专项/3560服务、类型与构建通过；原生12包434顶层/1037通过事件，4项既有Windows失败、0跳过；fmt/变更包Linux lint通过。新独立0032修复旧关闭/重开响应对象，32补丁精确tree重放，新binary保留旧源码/实例不替换。
+- 当前候选原四scope原生OAuth10组全部50/50成功上下文解码、独立单元授权4组、门户13组（真正20成员、实际第二步竞争、丢弃实际native200、提交后撤权）通过。真实派发前和实际提交后强停共6worker，原生/门户重启及flag-off恢复均保持UNKNOWN且不重派。
+- 25条旧Project专项（含规划、portfolio、保存路线图）及原完整贡献链30项通过；继承规划夹具和runner均以严格GB18030→UTF8新副本修复编码，与权威原脚本逐段对照未放宽断言。旧失败和原字节保留；既有OSV/模型/验证器模拟仍不是实际CI或模型运行。
+- 逐项原要求见[最终审计矩阵](2026-11-22-r02-project-membership-final-audit.md)。45旧索引3518记录/3516唯一路径、36binary、31旧patch、409前检查点制品与859baseline源核对；仅3处有意修改，其余856旧源不变。三次无正常finally回执的尝试不计通过，保留暂停记录并独立检查命令行/端口退出，不伪造完成回执。
+
+只签收一个原目标：45目标 **12 VERIFIED / 0 IN_PROGRESS / 33 TODO**，历史102/main74不加数。接续R02.4自动初始化/分配、燃尽、递归依赖及跨项目高级规划；其它B、A/C与生产不删减。新入口是默认关闭可靠替代，旧通用排序/无列NO_GO保持；仅SQLite运行时，非整批/跨库/授权原子化，ABA/最终观察窗口和生产容量边界不变。仅本地提交，不push/合main/部署/生产启用/A UI修改，学校SSO排除。
