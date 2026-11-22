@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-22最新：R02.3独立0031/clean 61775e3补足当前Projects单元write证明（不借Code push），门户严格decoder及当前actor/token/grants/origin/仓库/三单元授权session已验证。21定向/3536服务/类型构建通过；12相关Go包433顶层/1036通过事件，仍4项旧Windows失败。新binary/31补丁重放、原生OAuth10组50/50成功解码与独立单元权限/撤权4组通过；两实例全退出。尚无门户HTTP写/单项批量派发/durable UNKNOWN，继续原清单第4步剩余范围，非全R02.3签收；45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。仅本地，不push/合main/部署/替换旧实例/启生产/A UI，学校SSO排除。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
+
 > 2026-11-22最新：R02.3可靠原生API/独立0030及严格门户响应decoder已落地，原生clean 96154a6、30补丁精确tree重放/独立新binary；12相关Go包432顶层/1033通过事件，仍4项旧Windows失败，fmt/lint/Swagger通过。9 decoder/3524服务/类型构建、最终原四scope OAuth10组全部50/50成功响应解码及旧成员目录7/规划8组通过；9新实例全退出，旧45索引/36binary/852源/29patch保全。尚无门户可靠单项/原生成员批量/durable UNKNOWN，继续第4步；R02.3仍IN_PROGRESS/NOT_DEPLOYED，旧NO_GO保持，45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。只认[R02唯一摘要](evidence/2026-11-20-r02.md)；不push/合main/部署/替换旧实例/启生产/A UI，学校SSO排除。下方保留旧时点。
 
 > 2026-11-22最新：R02.3原生共同模型/迁移检查点已落地，独立候选clean 174d302；明确无列、完整卡片顺序、显式删列去向及旧入口共同DB事务协调，migration365升级DB366。相关7包393顶层/950通过事件，仓库包仍4项Windows路径/符号链接失败；独立事务竞争20轮零失败，fmt/Linux七包lint通过。45旧索引3518条目/3516唯一路径、36binary/852门户源/29patch及父clean不变。尚无可靠API/门户/新binary或完整OAuth验收，R02.3仍IN_PROGRESS，旧NO_GO保持；45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。见[R02唯一摘要](evidence/2026-11-20-r02.md)；仅本地，不push/合main/部署/A UI。

@@ -13,7 +13,7 @@ export interface NativeMembershipRow {
 }
 export interface NativeMembershipIssue { issue: DependencyNode; content_sha256: string; updated_unix: number }
 export interface NativeMembershipContext {
-  capability: 'project-membership-guarded-v1'; repository_id: number; owner: string; repository: string; repository_archived: boolean;
+  capability: 'project-membership-guarded-v1'; projects_write: boolean; repository_id: number; owner: string; repository: string; repository_archived: boolean;
   project_id: number; exists: boolean; project: NativeMembershipProject | null; columns: NativeMembershipColumn[];
   members: NativeMembershipRow[]; other_memberships: NativeMembershipRow[]; issues: NativeMembershipIssue[];
   target_id: number; revision: string; complete: true;

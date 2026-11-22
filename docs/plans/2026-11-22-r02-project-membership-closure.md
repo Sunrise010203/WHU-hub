@@ -63,3 +63,11 @@
 - 9新实例及重启进程退出，4990–4998/4790–4798空闲；45旧索引3518条记录/3516唯一路径、36binary、852源、29旧patch和此前freeze保全。新34原生/4门户源、原输出/失败及检查回执位于本批未冻结目录；禁止重跑旧finalizer。
 - **下一步直接执行第4步剩余范围**：当前actor/token/grants/origin和完整仓库/单元授权，预览/精确确认与明确本批变化推进，独立durable dispatch/UNKNOWN和单项/20条原生成员批量，真实丢响应/强停/重启/flag-off只读恢复；之后全部旧Project/贡献链及原要求审计再新freeze。R02.3仍IN_PROGRESS/NOT_DEPLOYED，45目标11 VERIFIED/1 IN_PROGRESS/33 TODO，历史102/main74不加数，其余B和A/C/生产不删减。
 - 门户接线前必须核对权限证明：仓库DTO的`permissions.write`不能未经核实当作原生Projects单元write（可能实际是Code push）。当前原生POST已在锁后检查Projects write，不另要求Issue/Code write；门户不得以扩大scope/额外Code权限或试写探测代替当前Project写资格。现GET上下文不包含显式write资格，先补足可靠证明或明确读取预览边界，再接写入口；不能由read成功推断write。
+
+## 2026-11-22 原生单元证明与门户当前授权检查点
+
+- 已先核实Code push与Projects write不是同一权限：原生Team基础authorize会与单元mode取max，测试需使用真正custom units（authorize none），不能只降低team_unit行冒充独立权限。修正夹具后在未改产品的父96154a6取得字段缺失的真实RED；HTTP缺header也真实RED。
+- 新独立access候选clean61775e3/0031增加projects_write及unit-v1成功header，并绑定进actor revision；不改原生授权政策，不加scope，不借试写探测。31补丁顺序重放精确tree，独立新binary；旧961源码/0030/binary及284旧检查点制品保全。
+- 第4步的当前授权session已完成：原始字节严格消费、三轮完整上下文、跨选择共同Project/重叠端点一致、actor/token/grants/origin/仓库/三单元绑定；可写再观察，不用Code push代替Projects write。旧只读project-membership.ts不改，尚无新业务HTTP入口或写派发。
+- 21定向/3536服务/类型构建通过；12相关Go包433顶层/1036通过事件，仍4项旧Windows失败；fmt/变更三包Linux lint/Swagger/OpenAPI通过。最终原生10组OAuth50/50解码、独立单元授权/撤权/保全4组通过，均真实原四scope；owner管理夹具单独使用write:organization。两新实例及重启进程停止，4796/4996空闲。仅SQLite，不宣称其它DB、原子授权或ABA版本。
+- 接续第4步剩余完整原目标：preview/精确确认及本批预期状态推进、默认关闭HTTP与单项/20条原生成员批量、独立durable dispatch/UNKNOWN、真实丢响应/强停/重启/flag-off只读恢复；再完整旧Project/贡献链与原要求逐项审计及新freeze。不能将当前权限检查点签成R02.3或全B完成；R02.4及其余B/AC/生产不删减。45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74保持，仅本地。

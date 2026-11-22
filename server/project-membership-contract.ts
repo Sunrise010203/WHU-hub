@@ -28,12 +28,12 @@ function member(raw: unknown): NativeMembershipRow {
 
 export function parseMembershipContext(response: MembershipResponse, selection: MembershipSelection): NativeMembershipContext {
   if (response.status !== 200) throw bad();
-  if (response.headers.get('X-Gitea-Project-Membership') !== 'guarded-v1') throw new PortalError(422, 'PROJECT_MEMBERSHIP_UNSUPPORTED', '当前代码服务未证明可靠项目成员能力，不会降级为旧写接口。');
+  if (response.headers.get('X-Gitea-Project-Membership') !== 'guarded-v1' || response.headers.get('X-Gitea-Project-Membership-Access') !== 'unit-v1') throw new PortalError(422, 'PROJECT_MEMBERSHIP_UNSUPPORTED', '当前代码服务未证明可靠项目成员能力，不会降级为旧写接口。');
   if (response.headers.get('Cache-Control') !== 'no-store, private' || !/^application\/json(?:;\s*charset=utf-8)?$/i.test(response.headers.get('Content-Type') || '') || !(response.data instanceof Uint8Array) || response.data.byteLength > 8 * 1024 * 1024) throw bad();
   let decoded: unknown;
   try { decoded = parseNativeReviewJSON(new TextDecoder('utf-8', { fatal: true }).decode(response.data)); } catch { throw bad(); }
-  const v = fields(decoded, ['capability', 'repository_id', 'owner', 'repository', 'repository_archived', 'project_id', 'exists', 'project', 'columns', 'members', 'other_memberships', 'issues', 'target_id', 'revision', 'complete']);
-  if (v.capability !== 'project-membership-guarded-v1' || v.complete !== true || !digest(v.revision) || typeof v.repository_archived !== 'boolean' || typeof v.exists !== 'boolean' || !positive(v.repository_id) || !positive(v.project_id) || !nonnegative(v.target_id)) throw bad();
+  const v = fields(decoded, ['capability', 'projects_write', 'repository_id', 'owner', 'repository', 'repository_archived', 'project_id', 'exists', 'project', 'columns', 'members', 'other_memberships', 'issues', 'target_id', 'revision', 'complete']);
+  if (v.capability !== 'project-membership-guarded-v1' || v.complete !== true || typeof v.projects_write !== 'boolean' || !digest(v.revision) || typeof v.repository_archived !== 'boolean' || typeof v.exists !== 'boolean' || !positive(v.repository_id) || !positive(v.project_id) || !nonnegative(v.target_id)) throw bad();
   if (v.repository_id !== selection.repositoryId || v.owner !== selection.owner || v.repository !== selection.repository || v.project_id !== selection.projectId || v.target_id !== selection.targetId) throw bad();
   const owner = text(v.owner, 100), repository = text(v.repository, 255);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(owner) || !repository || /[\\/?#]/.test(repository) || ['.', '..'].includes(repository)) throw bad();
@@ -71,5 +71,5 @@ export function parseMembershipContext(response: MembershipResponse, selection: 
     text(n.title, 4096); numbers.add(n.number); return e as NativeMembershipIssue;
   }, (a, b) => a.issue.id - b.issue.id);
   if (issues.length !== issueIds.size) throw bad();
-  return { capability: v.capability, repository_id: v.repository_id, owner, repository, repository_archived: v.repository_archived, project_id: v.project_id, exists: v.exists, project, columns, members, other_memberships, issues, target_id: v.target_id, revision: v.revision, complete: true };
+  return { capability: v.capability, projects_write: v.projects_write, repository_id: v.repository_id, owner, repository, repository_archived: v.repository_archived, project_id: v.project_id, exists: v.exists, project, columns, members, other_memberships, issues, target_id: v.target_id, revision: v.revision, complete: true };
 }

@@ -1,6 +1,6 @@
 # 原生可靠 Project 成员与生命周期（本地候选）
 
-状态：R02.3 进行中。当前为原生共同模型、迁移、可靠 API 和门户严格响应 decoder；原生 API/decoder 已做真实 OAuth 验证，但**门户写、批量、durable UNKNOWN 尚未实现/验收**。旧卡片顺序/无列 NO_GO 不因此解除，不部署或启用生产。
+状态：R02.3 进行中。当前为原生共同模型、迁移、可靠 API、明确Projects写权限证明及门户严格decoder/当前授权session；这些已做真实 OAuth 验证，但**门户写、批量、durable UNKNOWN 尚未实现/验收**。旧卡片顺序/无列 NO_GO 不因此解除，不部署或启用生产。
 
 ## 原生权威与能力
 
@@ -50,3 +50,13 @@
 最终独立实例10组原四scope OAuth的全部 **50/50** 成功上下文（包括并发POST赢家与原生重启后的GET）严格解码。没有新增门户业务HTTP入口、能力开关或原生成员派发/持久意图；不能把此decoder当可靠门户写闭环。
 
 接续完整[执行清单](plans/2026-11-22-r02-project-membership-closure.md)与[R02唯一摘要](evidence/2026-11-20-r02.md)。本契约不代签门户、A/C、生产或全B。
+
+## 当前 Projects 单元写权限证明（0031，本地检查点）
+
+独立原生 `61775e3f88950c0f0a667b0c13e47c9f91981a51` 继承0030，新增 `projects_write:boolean`，来自当前actor的 `permission.CanWrite(unit.TypeProjects)`，参与actor内容revision；成功GET/POST另返回 `X-Gitea-Project-Membership-Access: unit-v1`。错误不发此证明。保留原guarded-v1；旧0030没有新证明，当前门户整包拒绝，不回退旧写。`projects_write`不是万能can_mutate：archive、closed、exists仍独立检查。
+
+仓库DTO的 `permissions.write` 映射原生Code push，不能代替Projects write。新 `server/project-membership-reliable.ts` 独立于旧只读成员目录：绑定当前actor ID/login/token/既有明确grants/origin、仓库稳定ID/owner/type/路径/创建时间/可见性/权限及Projects/Issue/Pull三单元；不另要求Code/Issue write。1–20不重复稳定目标选择在await前复制；三轮完整原始字节上下文一致、跨目标共同Project/列/成员和重叠Issue内容/其它Project成员一致。可写校验再作三轮当前观察，和此前完整上下文精确对比，再独立检查Projects write/归档/存在/closed政策。不是授权事务或ABA版本，也不添加业务HTTP入口、默认关闭flag、派发或持久意图。
+
+21定向（10 decoder/11 session）、3536全服务、类型/Vite构建通过。十二相关Go包433顶层/1036通过事件，仍4项旧Windows失败、零测试跳过；fmt/变更三包Linux lint/Swagger validate/check/OpenAPI check通过。两份spec仅可靠GET说明和ProjectMembershipContext的projects_write变化，361个其它路径/其余schema不变。31补丁顺序重放精确tree `2bdb4ccff1176fa13deaae95718aebf234236ef8`；新独立binary SHA256 `f36f982cd920e781ff4797fd9f985766296d9bac3ef42a16768332f3a7815a74`，旧源码/binary不替换。
+
+最终原生10组真实四scope OAuth仍全部50/50成功上下文解码；另4组真实组织自定义team/门户session证明：Code/Issue/Pull只读且Projects写允许Issue及PR原生成员，Code写但Projects只读拒绝，实际单元降权改变revision并拒绝旧确认，成员/正文/state/ref/refs保全。仅owner夹具治理使用write:organization管理profile，产品及两个实际登录者仍原四scope。不是门户HTTP写或UNKNOWN验收；其余完整原目标继续。证据在未冻结`.runtime/r02-project-membership-access-20261122/`，旧目录284制品不改写、不重跑finalizer。

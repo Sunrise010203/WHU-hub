@@ -7,8 +7,8 @@ const selected: MembershipSelection = { repositoryId: 1, owner: 'owner', reposit
 const issue = (id: number) => ({ issue: { id, repository_id: 1, owner: 'owner', repository: 'source', number: id, kind: id === 4 ? 'pull' : 'issue', title: 'PRIVATE-MEMBER-' + id, state: 'open' }, content_sha256: 'b'.repeat(64), updated_unix: 0 });
 const row = (id = 1, issueId = 3, projectId = 2) => ({ id, issue_id: issueId, project_id: projectId, stored_column_id: 0, unassigned: true, column_id: null as number | null, sorting: '0' });
 const column = (id = 5) => ({ id, project_id: 2, creator_id: 0, title: 'PRIVATE-COLUMN', color: '', default: true, sorting: 0, created_unix: 0, updated_unix: 0 });
-const value = () => ({ capability: 'project-membership-guarded-v1', repository_id: 1, owner: 'owner', repository: 'source', repository_archived: false, project_id: 2, exists: true, project: { id: 2, repository_id: 1, creator_id: 0, title: 'PRIVATE-PROJECT', description: 'line1\nline2', is_closed: false, template_type: 0, card_type: 0, created_unix: 0, updated_unix: 0, closed_date_unix: 0 }, columns: [] as any[], members: [row()] as any[], other_memberships: [] as any[], issues: [issue(3), issue(4)] as any[], target_id: 4, revision: 'a'.repeat(64), complete: true });
-const response = (v: unknown = value()): MembershipResponse => ({ status: 200, headers: new Headers({ 'X-Gitea-Project-Membership': 'guarded-v1', 'Cache-Control': 'no-store, private', 'Content-Type': 'application/json; charset=utf-8' }), data: Buffer.from(JSON.stringify(v)) });
+const value = () => ({ capability: 'project-membership-guarded-v1', projects_write: true, repository_id: 1, owner: 'owner', repository: 'source', repository_archived: false, project_id: 2, exists: true, project: { id: 2, repository_id: 1, creator_id: 0, title: 'PRIVATE-PROJECT', description: 'line1\nline2', is_closed: false, template_type: 0, card_type: 0, created_unix: 0, updated_unix: 0, closed_date_unix: 0 }, columns: [] as any[], members: [row()] as any[], other_memberships: [] as any[], issues: [issue(3), issue(4)] as any[], target_id: 4, revision: 'a'.repeat(64), complete: true });
+const response = (v: unknown = value()): MembershipResponse => ({ status: 200, headers: new Headers({ 'X-Gitea-Project-Membership': 'guarded-v1', 'X-Gitea-Project-Membership-Access': 'unit-v1', 'Cache-Control': 'no-store, private', 'Content-Type': 'application/json; charset=utf-8' }), data: Buffer.from(JSON.stringify(v)) });
 function rejected(r: MembershipResponse, selection = selected, code = 'INVALID_PROJECT_MEMBERSHIP_RESPONSE') {
   assert.throws(() => parseMembershipContext(r, selection), e => e instanceof PortalError && e.code === code && !/PRIVATE|owner|source/.test(e.message));
 }
@@ -21,7 +21,7 @@ test('membership decoder preserves true unassigned PR selected endpoint and sign
 test('membership decoder requires independent capability status cache JSON and exact complete schema', () => {
   for (const h of ['X-Gitea-Project-Membership', 'Cache-Control', 'Content-Type']) { const r = response(); r.headers.delete(h); rejected(r, selected, h === 'X-Gitea-Project-Membership' ? 'PROJECT_MEMBERSHIP_UNSUPPORTED' : undefined); }
   for (const status of [201, 204, 302, 404]) rejected({ ...response(), status });
-  for (const [k, raw] of [['capability', 'issue-relations-guarded-v1'], ['complete', false], ['revision', 'A'.repeat(64)], ['repository_archived', null], ['exists', 1], ['extra', true]] as const) rejected(response({ ...value(), [k]: raw }));
+  for (const [k, raw] of [['capability', 'issue-relations-guarded-v1'], ['complete', false], ['revision', 'A'.repeat(64)], ['repository_archived', null], ['exists', 1], ['projects_write', null], ['projects_write', 1], ['extra', true]] as const) rejected(response({ ...value(), [k]: raw }));
   for (const k of Object.keys(value())) { const v: any = value(); delete v[k]; rejected(response(v)); }
 });
 
@@ -79,4 +79,12 @@ test('membership decoder rejects duplicate escaped keys trailing documents inval
   rejected({ ...response(), data: Buffer.concat([Buffer.from(good.slice(0, -1)), Buffer.from([0xff]), Buffer.from('}')]) });
   rejected({ ...response(), data: Buffer.from(' '.repeat(8 * 1024 * 1024) + good) });
   for (const data of [good, value(), undefined]) rejected({ ...response(), data });
+});
+
+test('membership decoder requires explicit Projects unit proof rather than inferring write permission from legacy read capability', () => {
+  const legacy: any = value(); delete legacy.projects_write;
+  const old = response(legacy); old.headers.delete('X-Gitea-Project-Membership-Access');
+  rejected(old, selected, 'PROJECT_MEMBERSHIP_UNSUPPORTED');
+  const readOnly = { ...value(), projects_write: false }; assert.equal(parseMembershipContext(response(readOnly), selected).projects_write, false);
+  const missing = { ...value() } as any; delete missing.projects_write; rejected(response(missing));
 });
