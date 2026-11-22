@@ -62,3 +62,4 @@
 - 当前候选旧成员目录7/guard-aware规划8组OAuth通过；旧无列探针3组及稳定tie-break适配后的排序探针4组仍证明旧接口NO_GO。原历史排序探针的旧非稳定顺序预期失败保留，不改旧源码/结果冒称通过。
 - 9新实例及重启进程退出，4990–4998/4790–4798空闲；45旧索引3518条记录/3516唯一路径、36binary、852源、29旧patch和此前freeze保全。新34原生/4门户源、原输出/失败及检查回执位于本批未冻结目录；禁止重跑旧finalizer。
 - **下一步直接执行第4步剩余范围**：当前actor/token/grants/origin和完整仓库/单元授权，预览/精确确认与明确本批变化推进，独立durable dispatch/UNKNOWN和单项/20条原生成员批量，真实丢响应/强停/重启/flag-off只读恢复；之后全部旧Project/贡献链及原要求审计再新freeze。R02.3仍IN_PROGRESS/NOT_DEPLOYED，45目标11 VERIFIED/1 IN_PROGRESS/33 TODO，历史102/main74不加数，其余B和A/C/生产不删减。
+- 门户接线前必须核对权限证明：仓库DTO的`permissions.write`不能未经核实当作原生Projects单元write（可能实际是Code push）。当前原生POST已在锁后检查Projects write，不另要求Issue/Code write；门户不得以扩大scope/额外Code权限或试写探测代替当前Project写资格。现GET上下文不包含显式write资格，先补足可靠证明或明确读取预览边界，再接写入口；不能由read成功推断write。
