@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-22最新：R02.3可靠原生API/独立0030及严格门户响应decoder已落地，原生clean 96154a6、30补丁精确tree重放/独立新binary；12相关Go包432顶层/1033通过事件，仍4项旧Windows失败，fmt/lint/Swagger通过。9 decoder/3524服务/类型构建、最终原四scope OAuth10组全部50/50成功响应解码及旧成员目录7/规划8组通过；9新实例全退出，旧45索引/36binary/852源/29patch保全。尚无门户可靠单项/原生成员批量/durable UNKNOWN，继续第4步；R02.3仍IN_PROGRESS/NOT_DEPLOYED，旧NO_GO保持，45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。只认[R02唯一摘要](evidence/2026-11-20-r02.md)；不push/合main/部署/替换旧实例/启生产/A UI，学校SSO排除。下方保留旧时点。
+
 > 2026-11-22最新：R02.3原生共同模型/迁移检查点已落地，独立候选clean 174d302；明确无列、完整卡片顺序、显式删列去向及旧入口共同DB事务协调，migration365升级DB366。相关7包393顶层/950通过事件，仓库包仍4项Windows路径/符号链接失败；独立事务竞争20轮零失败，fmt/Linux七包lint通过。45旧索引3518条目/3516唯一路径、36binary/852门户源/29patch及父clean不变。尚无可靠API/门户/新binary或完整OAuth验收，R02.3仍IN_PROGRESS，旧NO_GO保持；45目标11 VERIFIED/1 IN_PROGRESS/33 TODO、历史102/main74不加数。见[R02唯一摘要](evidence/2026-11-20-r02.md)；仅本地，不push/合main/部署/A UI。
 
 > 2026-11-22最终：R02.2全原要求本地B后端/API VERIFIED / NOT_DEPLOYED；门户独立typed开关、当前授权/单项/20条批量与durable UNKNOWN闭环完成，43 typed/228相关/3515服务及类型构建、最终真实typed OAuth12与依赖9/规划8/治理6/批量9/完整贡献30通过，179新制品冻结；原生c4d340b/29补丁/binary未改。45目标11 VERIFIED/0 IN_PROGRESS/34 TODO，历史102/main74不加数。接续R02.3，A/C/UI/生产及其余B不代签；无push/合main/部署/替换实例/生产启用。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧时点保留。

@@ -53,3 +53,12 @@
 - 七个相关包393顶层/950通过事件，仓库包4项Windows路径/符号链接失败未修饰；其它六包通过。独立竞争20轮、fmt/配置Linux七包lint通过；仅SQLite运行时验证，不宣称其它DB、原子授权或ABA版本。
 - 新检查回执/22源快照在未冻结的`.runtime/r02-project-membership-20261122/`；3518是45索引的记录数，去重路径3516，两种口径分开记录并均逐hash保全。
 - 下一批严格从第3步开始：可靠完整有界context、锁后当前身份/授权与内容revision、精确回读及API测试；之后才独立0030/新binary与真实原四scope，再接第4步门户单项/批量/UNKNOWN。仍需完整原目标审计，不能将此模型检查点签成R02.3或全B完成。
+
+## 2026-11-22 可靠原生API及门户decoder检查点
+
+- 第3步原生服务/GET/POST已实现并验证：clean `96154a6`；0001–0030独立index顺序重放精确tree，独立新binary，无旧源码/binary/实例替换。完整上下文、内容revision与当前权限、明确无列/完整排序/显式删列去向/删Project精确回读见[契约](../backend-native-project-membership.md)。
+- 十二相关Go包432顶层/1033通过事件，仍4项旧Windows失败，零测试跳过；可靠写事务竞争20轮、fmt/Linux lint/Swagger/OpenAPI通过，旧361路径不变。原生最终真实四scope OAuth10组通过，含真实并发、原生重启、撤权/归档/三个单元和删除保全；只验证SQLite，不宣称跨DB、授权原子化或ABA版本。
+- 第4步仅严格响应decoder先行：9测试（RED保留1通过/8失败）、3524全服务、类型构建通过；最终实例全部50/50成功上下文（含并发赢家）消费原始字节严格校验。尚无门户业务HTTP入口、当前授权整合、默认关闭写能力、单项/20成员批量、durable UNKNOWN或门户真实中断验收。
+- 当前候选旧成员目录7/guard-aware规划8组OAuth通过；旧无列探针3组及稳定tie-break适配后的排序探针4组仍证明旧接口NO_GO。原历史排序探针的旧非稳定顺序预期失败保留，不改旧源码/结果冒称通过。
+- 9新实例及重启进程退出，4990–4998/4790–4798空闲；45旧索引3518条记录/3516唯一路径、36binary、852源、29旧patch和此前freeze保全。新34原生/4门户源、原输出/失败及检查回执位于本批未冻结目录；禁止重跑旧finalizer。
+- **下一步直接执行第4步剩余范围**：当前actor/token/grants/origin和完整仓库/单元授权，预览/精确确认与明确本批变化推进，独立durable dispatch/UNKNOWN和单项/20条原生成员批量，真实丢响应/强停/重启/flag-off只读恢复；之后全部旧Project/贡献链及原要求审计再新freeze。R02.3仍IN_PROGRESS/NOT_DEPLOYED，45目标11 VERIFIED/1 IN_PROGRESS/33 TODO，历史102/main74不加数，其余B和A/C/生产不删减。

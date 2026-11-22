@@ -1,0 +1,3990 @@
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 0592247cdaff9f37bb642106ca45607c3d546921..8d8e2373495807c3f2219e31fa58f4cd4f7af142 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -441,6 +441,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(362, "Persist independent pull request draft state", v29.AddPullRequestDraftState),
+ 		newMigration(363, "Serialize issue dependency graph mutations", v29.AddIssueDependencyGraphLock),
+ 		newMigration(364, "Persist structured issue parent duplicate and related edges", v29.AddIssueRelations),
++		newMigration(365, "Add explicit project membership position and mutation lock", v29.AddProjectMembershipPosition),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v365.go b/modelmigration/v29/v365.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..068adfee8eec9c95b3f4f36904295eebb6814a1a
+--- /dev/null
++++ b/modelmigration/v29/v365.go
+@@ -0,0 +1,25 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++
++	"xorm.io/xorm"
++)
++
++func AddProjectMembershipPosition(_ context.Context, x base.EngineMigration) error {
++	type projectIssue struct {
++		ID         int64 `xorm:"pk autoincr"`
++		Unassigned bool  `xorm:"NOT NULL DEFAULT false"`
++	}
++	type projectMutationLock struct {
++		GroupID  int64 `xorm:"pk"`
++		MaxIndex int64 `xorm:"NOT NULL DEFAULT 0"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(projectIssue), new(projectMutationLock))
++	return err
++}
+diff --git a/modelmigration/v29/v365_test.go b/modelmigration/v29/v365_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..8fda9299bb5568f521f1e8d65e7219b5d7232307
+--- /dev/null
++++ b/modelmigration/v29/v365_test.go
+@@ -0,0 +1,54 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"math"
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddProjectMembershipPositionPreservesLegacyAndReplay(t *testing.T) {
++	type ProjectIssue struct {
++		ID             int64 `xorm:"pk autoincr"`
++		IssueID        int64 `xorm:"INDEX"`
++		ProjectID      int64 `xorm:"INDEX"`
++		ProjectBoardID int64 `xorm:"INDEX"`
++		Sorting        int64 `xorm:"NOT NULL DEFAULT 0"`
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(ProjectIssue))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	_, err := x.Insert(&ProjectIssue{ID: 7, IssueID: 4, ProjectID: 2, Sorting: math.MaxInt64}, &ProjectIssue{ID: 8, IssueID: 5, ProjectID: 2, ProjectBoardID: 9, Sorting: math.MinInt64})
++	require.NoError(t, err)
++	before, err := x.SQL("SELECT id,issue_id,project_id,project_board_id,sorting FROM project_issue ORDER BY id").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddProjectMembershipPosition(t.Context(), x))
++	var unassigned bool
++	has, err := x.SQL("SELECT unassigned FROM project_issue WHERE id=7").Get(&unassigned)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.False(t, unassigned)
++	_, err = x.Exec("UPDATE project_issue SET unassigned=? WHERE id=8", true)
++	require.NoError(t, err)
++	_, err = x.Exec("INSERT INTO project_mutation_lock (group_id,max_index) VALUES (1,42)")
++	require.NoError(t, err)
++	require.NoError(t, AddProjectMembershipPosition(t.Context(), x))
++	after, err := x.SQL("SELECT id,issue_id,project_id,project_board_id,sorting FROM project_issue ORDER BY id").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	_, err = x.SQL("SELECT unassigned FROM project_issue WHERE id=8").Get(&unassigned)
++	require.NoError(t, err)
++	assert.True(t, unassigned)
++	var index int64
++	_, err = x.SQL("SELECT max_index FROM project_mutation_lock WHERE group_id=1").Get(&index)
++	require.NoError(t, err)
++	assert.EqualValues(t, 42, index)
++}
+diff --git a/models/fixtures/project_mutation_lock.yml b/models/fixtures/project_mutation_lock.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..030f3a3210a0f99a9f632168eafe7069dfd0b8ff
+--- /dev/null
++++ b/models/fixtures/project_mutation_lock.yml
+@@ -0,0 +1 @@
++# Empty by default.
+diff --git a/models/issues/issue_project.go b/models/issues/issue_project.go
+index 59824f613b1dfe650be0a798991813223394ac82..33e6aa99918e1212255e21b94dc59693c4b2983f 100644
+--- a/models/issues/issue_project.go
++++ b/models/issues/issue_project.go
+@@ -5,6 +5,7 @@ package issues
+ 
+ import (
+ 	"context"
++	"slices"
+ 
+ 	"gitea.dev/models/db"
+ 	project_model "gitea.dev/models/project"
+@@ -54,7 +55,7 @@ func LoadProjectIssueColumnMap(ctx context.Context, projectID, defaultColumnID i
+ 	}
+ 	result := make(map[int64]int64, len(issues))
+ 	for _, issue := range issues {
+-		if issue.ProjectColumnID == 0 {
++		if issue.ProjectColumnID == 0 && !issue.Unassigned {
+ 			issue.ProjectColumnID = defaultColumnID
+ 		}
+ 		result[issue.IssueID] = issue.ProjectColumnID
+@@ -68,7 +69,18 @@ func LoadProjectIssueColumnMap(ctx context.Context, projectID, defaultColumnID i
+ // If newProjectIDs is empty, all projects are removed from the issue.
+ // When adding an issue to a project, it is placed in the project's default column.
+ func IssueAssignOrRemoveProject(ctx context.Context, issue *Issue, doer *user_model.User, newProjectIDs []int64) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return issueAssignOrRemoveProject(ctx, issue, doer, newProjectIDs, nil)
++}
++
++func issueAssignOrRemoveProject(ctx context.Context, issue *Issue, doer *user_model.User, newProjectIDs []int64, position *project_model.ProjectIssue) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		issue.isProjectsLoaded = false
++		issue.Projects = nil
++		current, err := GetIssueByID(ctx, issue.ID)
++		if err != nil {
++			return err
++		}
++		issue = current
+ 		if err := issue.LoadRepo(ctx); err != nil {
+ 			return err
+ 		}
+@@ -115,22 +127,27 @@ func IssueAssignOrRemoveProject(ctx context.Context, issue *Issue, doer *user_mo
+ 					return util.NewPermissionDeniedErrorf("issue %d can't be accessed by project %d", issue.ID, newProject.ID)
+ 				}
+ 
+-				defaultColumn, err := newProject.MustDefaultColumn(ctx)
+-				if err != nil {
+-					return err
++				member := &project_model.ProjectIssue{IssueID: issue.ID, ProjectID: projectID}
++				if position != nil && position.ProjectID == projectID {
++					member.ProjectColumnID, member.Unassigned = position.ProjectColumnID, position.Unassigned
+ 				}
+-
+-				newSorting, err := project_model.GetColumnIssueNextSorting(ctx, defaultColumn)
+-				if err != nil {
+-					return err
++				if !member.Unassigned {
++					var column *project_model.Column
++					if member.ProjectColumnID == 0 {
++						column, err = newProject.MustDefaultColumn(ctx)
++					} else {
++						column, err = project_model.GetColumnByIDAndProjectID(ctx, member.ProjectColumnID, projectID)
++					}
++					if err != nil {
++						return err
++					}
++					member.ProjectColumnID = column.ID
++					member.Sorting, err = project_model.GetColumnIssueNextSorting(ctx, column)
++					if err != nil {
++						return err
++					}
+ 				}
+-
+-				err = db.Insert(ctx, &project_model.ProjectIssue{
+-					IssueID:         issue.ID,
+-					ProjectID:       projectID,
+-					ProjectColumnID: defaultColumn.ID,
+-					Sorting:         newSorting,
+-				})
++				err = db.Insert(ctx, member)
+ 				if err != nil {
+ 					return err
+ 				}
+@@ -150,3 +167,22 @@ func IssueAssignOrRemoveProject(ctx context.Context, issue *Issue, doer *user_mo
+ 		return nil
+ 	})
+ }
++
++func IssueAssignProjectPosition(ctx context.Context, issue *Issue, doer *user_model.User, projectID, columnID int64, unassigned bool) error {
++	if (unassigned && columnID != 0) || (!unassigned && columnID <= 0) {
++		return project_model.ErrProjectMembershipConflict
++	}
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetIssueByID(ctx, issue.ID); err != nil {
++			return err
++		}
++		projectIDs, err := issue.ProjectIDs(ctx)
++		if err != nil {
++			return err
++		}
++		if slices.Contains(projectIDs, projectID) {
++			return project_model.SetProjectIssuePosition(ctx, projectID, issue.ID, columnID, unassigned)
++		}
++		return issueAssignOrRemoveProject(ctx, issue, doer, append(projectIDs, projectID), &project_model.ProjectIssue{ProjectID: projectID, ProjectColumnID: columnID, Unassigned: unassigned})
++	})
++}
+diff --git a/models/issues/issue_project_position_test.go b/models/issues/issue_project_position_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..013145e94c7826e59865dd84c706d4f73532e5d6
+--- /dev/null
++++ b/models/issues/issue_project_position_test.go
+@@ -0,0 +1,134 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"context"
++	"errors"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/util"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestIssueProjectPositionCreatesRealUnassignedWithoutDefaultColumn(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 11})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	project := &project_model.Project{Title: "empty project", RepoID: 1, Type: project_model.TypeRepository}
++	require.NoError(t, project_model.NewProject(t.Context(), project))
++	before := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1})
++	require.NoError(t, issues_model.IssueAssignProjectPosition(t.Context(), issue, doer, project.ID, 0, true))
++	row := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ProjectID: project.ID, IssueID: 11})
++	assert.True(t, row.Unassigned)
++	assert.Zero(t, row.ProjectColumnID)
++	count, err := project_model.CountColumns(t.Context(), project.ID)
++	require.NoError(t, err)
++	assert.Zero(t, count)
++	require.NoError(t, issues_model.IssueAssignProjectPosition(t.Context(), issue, doer, project.ID, 0, true))
++	count, err = db.GetEngine(t.Context()).Where("project_id=? AND issue_id=?", project.ID, 11).Count(new(project_model.ProjectIssue))
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++	count, err = db.GetEngine(t.Context()).Where("issue_id=? AND project_id=? AND type=?", 11, project.ID, issues_model.CommentTypeProject).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++	require.NoError(t, issues_model.IssueAssignOrRemoveProject(t.Context(), issue, doer, nil))
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{ID: row.ID})
++	unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 11})
++	assert.Equal(t, *before, *unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1}))
++}
++
++func TestIssueProjectPositionRejectsStaleIssueForeignColumnAndRollsBack(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 11})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	for _, position := range []struct {
++		project, column int64
++		unassigned      bool
++	}{{1, 4, false}, {1, 0, false}, {1, 1, true}, {999, 0, true}, {2, 0, true}} {
++		require.Error(t, issues_model.IssueAssignProjectPosition(t.Context(), issue, doer, position.project, position.column, position.unassigned))
++	}
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{IssueID: 11})
++	sentinel := errors.New("rollback membership and comment")
++	before, err := db.GetEngine(t.Context()).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	require.ErrorIs(t, db.WithTx(t.Context(), func(ctx context.Context) error {
++		if err := issues_model.IssueAssignProjectPosition(ctx, issue, doer, 1, 0, true); err != nil {
++			return err
++		}
++		return sentinel
++	}), sentinel)
++	after, err := db.GetEngine(t.Context()).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{IssueID: 11})
++	_, err = db.GetEngine(t.Context()).ID(11).Delete(new(issues_model.Issue))
++	require.NoError(t, err)
++	require.Error(t, issues_model.IssueAssignOrRemoveProject(t.Context(), issue, doer, []int64{1}))
++	require.Error(t, issues_model.IssueAssignProjectPosition(t.Context(), issue, doer, 1, 0, true))
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{IssueID: 11})
++}
++
++func TestProjectColumnMapKeepsExplicitUnassignedDistinctFromLegacy(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	_, err := db.GetEngine(t.Context()).ID(1).Cols("unassigned", "project_board_id").Update(&project_model.ProjectIssue{Unassigned: true})
++	require.NoError(t, err)
++	positions, err := issues_model.LoadProjectIssueColumnMap(t.Context(), 1, 1)
++	require.NoError(t, err)
++	assert.Zero(t, positions[1])
++	assert.EqualValues(t, 1, positions[2])
++}
++
++func TestProjectIndependentDuplicateBindAndProjectDeletion(t *testing.T) {
++	for _, deleting := range []bool{false, true} {
++		t.Run(map[bool]string{false: "duplicate bind", true: "project deletion"}[deleting], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++			start := make(chan struct{})
++			results := make(chan error, 2)
++			var ready sync.WaitGroup
++			ready.Add(2)
++			for n := range 2 {
++				go func() {
++					ready.Done()
++					<-start
++					if deleting && n == 1 {
++						results <- project_model.DeleteProjectByID(t.Context(), 1)
++						return
++					}
++					results <- issues_model.IssueAssignProjectPosition(t.Context(), &issues_model.Issue{ID: 11}, doer, 1, 0, true)
++				}()
++			}
++			ready.Wait()
++			close(start)
++			for range 2 {
++				err := <-results
++				if deleting && err != nil {
++					require.True(t, errors.Is(err, project_model.ErrProjectMembershipConflict) || project_model.IsErrProjectNotExist(err) || errors.Is(err, util.ErrNotExist), "%v", err)
++				} else {
++					require.NoError(t, err)
++				}
++			}
++			count, err := db.GetEngine(t.Context()).Where("project_id=? AND issue_id=?", 1, 11).Count(new(project_model.ProjectIssue))
++			require.NoError(t, err)
++			if deleting {
++				assert.Zero(t, count)
++			} else {
++				assert.EqualValues(t, 1, count)
++				count, err = db.GetEngine(t.Context()).Where("issue_id=? AND project_id=? AND type=?", 11, 1, issues_model.CommentTypeProject).Count(new(issues_model.Comment))
++				require.NoError(t, err)
++				assert.EqualValues(t, 1, count)
++			}
++			unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 11})
++		})
++	}
++}
+diff --git a/models/issues/issue_search.go b/models/issues/issue_search.go
+index 0c2c3bfc45bcc48780673f13af35cd73463b118b..804bc57be8527af11ac0b16c31b98fe0c57949cd 100644
+--- a/models/issues/issue_search.go
++++ b/models/issues/issue_search.go
+@@ -123,7 +123,7 @@ func applySorts(sess db.Session, sortType string, priorityRepoID int64) {
+ 			Desc("issue.created_unix").
+ 			Desc("issue.id")
+ 	case "project-column-sorting":
+-		sess.Asc("project_issue.sorting").Desc("issue.created_unix").Desc("issue.id")
++		sess.Asc("project_issue.sorting", "project_issue.id")
+ 	default:
+ 		sess.Desc("issue.created_unix").Desc("issue.id")
+ 	}
+diff --git a/models/project/column.go b/models/project/column.go
+index 37802f256fac3571f4fc5cb16bf59f25e939bd98..65e8399431816c60b611841344b5c4eea1448ec8 100644
+--- a/models/project/column.go
++++ b/models/project/column.go
+@@ -70,7 +70,8 @@ func (Column) TableName() string {
+ func (c *Column) GetIssues(ctx context.Context) ([]*ProjectIssue, error) {
+ 	issues := make([]*ProjectIssue, 0, 5)
+ 	if err := db.GetEngine(ctx).Where("project_id=?", c.ProjectID).
+-		And("project_board_id=?", c.ID).
++		And("unassigned=?", false).
++		In("project_board_id", columnIssueIDs(c)).
+ 		OrderBy("sorting, id").
+ 		Find(&issues); err != nil {
+ 		return nil, err
+@@ -106,7 +107,7 @@ func createDefaultColumnsForProject(ctx context.Context, project *Project) error
+ 		return nil
+ 	}
+ 
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		column := Column{
+ 			CreatedUnix: timeutil.TimeStampNow(),
+ 			CreatorID:   project.CreatorID,
+@@ -142,31 +143,37 @@ const maxProjectColumns = 127
+ 
+ // NewColumn adds a new project column to a given project
+ func NewColumn(ctx context.Context, column *Column) error {
+-	if err := validateColumnColor(column.Color); err != nil {
+-		return err
+-	}
+-	column.Title = util.EllipsisDisplayString(column.Title, 255)
+-
+-	res := struct {
+-		MaxSorting  int64
+-		ColumnCount int64
+-	}{}
+-	if _, err := db.GetEngine(ctx).Select("max(sorting) as max_sorting, count(*) as column_count").Table("project_board").
+-		Where("project_id=?", column.ProjectID).Get(&res); err != nil {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, column.ProjectID); err != nil {
++			return err
++		}
++
++		if err := validateColumnColor(column.Color); err != nil {
++			return err
++		}
++		column.Title = util.EllipsisDisplayString(column.Title, 255)
++
++		res := struct {
++			MaxSorting  int64
++			ColumnCount int64
++		}{}
++		if _, err := db.GetEngine(ctx).Select("max(sorting) as max_sorting, count(*) as column_count").Table("project_board").
++			Where("project_id=?", column.ProjectID).Get(&res); err != nil {
++			return err
++		}
++		if res.ColumnCount >= maxProjectColumns {
++			return util.ErrorWrap(util.ErrUnprocessableContent, "maximum number of columns reached")
++		}
++		// MaxInt8+1 would wrap the appended column to the front
++		column.Sorting = int8(min(util.Iif(res.ColumnCount > 0, res.MaxSorting+1, 0), math.MaxInt8))
++		_, err := db.GetEngine(ctx).Insert(column)
+ 		return err
+-	}
+-	if res.ColumnCount >= maxProjectColumns {
+-		return util.ErrorWrap(util.ErrUnprocessableContent, "maximum number of columns reached")
+-	}
+-	// MaxInt8+1 would wrap the appended column to the front
+-	column.Sorting = int8(min(util.Iif(res.ColumnCount > 0, res.MaxSorting+1, 0), math.MaxInt8))
+-	_, err := db.GetEngine(ctx).Insert(column)
+-	return err
++	})
+ }
+ 
+ // DeleteColumnByID removes all issues references to the project column.
+ func DeleteColumnByID(ctx context.Context, columnID int64) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		return deleteColumnByID(ctx, columnID)
+ 	})
+ }
+@@ -242,12 +249,21 @@ func GetColumnByIDAndProjectID(ctx context.Context, columnID, projectID int64) (
+ // UpdateColumn writes the column's title, sorting and color. Callers load the column
+ // first, so every field carries a deliberate value, including a sorting of 0.
+ func UpdateColumn(ctx context.Context, column *Column) error {
+-	if err := validateColumnColor(column.Color); err != nil {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, column.ProjectID); err != nil {
++			return err
++		}
++		if _, err := GetColumnByIDAndProjectID(ctx, column.ID, column.ProjectID); err != nil {
++			return err
++		}
++
++		if err := validateColumnColor(column.Color); err != nil {
++			return err
++		}
++		column.Title = util.EllipsisDisplayString(column.Title, 255)
++		_, err := db.GetEngine(ctx).ID(column.ID).Cols("title", "sorting", "color").Update(column)
+ 		return err
+-	}
+-	column.Title = util.EllipsisDisplayString(column.Title, 255)
+-	_, err := db.GetEngine(ctx).ID(column.ID).Cols("title", "sorting", "color").Update(column)
+-	return err
++	})
+ }
+ 
+ // getDefaultColumnWithFallback return default column if one exists
+@@ -288,6 +304,19 @@ func (p *Project) getDefaultColumnWithFallback(ctx context.Context) (*Column, er
+ // If none exists, the first column will be elevated to the default column of this project
+ // If there is no column, it creates a default column and returns it
+ func (p *Project) MustDefaultColumn(ctx context.Context) (*Column, error) {
++	var column *Column
++	err := WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		current, err := GetProjectByID(ctx, p.ID)
++		if err != nil {
++			return err
++		}
++		column, err = current.mustDefaultColumn(ctx)
++		return err
++	})
++	return column, err
++}
++
++func (p *Project) mustDefaultColumn(ctx context.Context) (*Column, error) {
+ 	c, err := p.getDefaultColumnWithFallback(ctx)
+ 	if err != nil && !IsErrProjectColumnNotExist(err) {
+ 		return nil, err
+@@ -311,8 +340,11 @@ func (p *Project) MustDefaultColumn(ctx context.Context) (*Column, error) {
+ 
+ // SetDefaultColumn represents a column for issues not assigned to one
+ func SetDefaultColumn(ctx context.Context, projectID, columnID int64) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		if _, err := GetColumn(ctx, columnID); err != nil {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, projectID); err != nil {
++			return err
++		}
++		if _, err := GetColumnByIDAndProjectID(ctx, columnID, projectID); err != nil {
+ 			return err
+ 		}
+ 
+@@ -337,7 +369,10 @@ func MoveColumnsOnProject(ctx context.Context, project *Project, sortedColumnIDs
+ 			return util.ErrorWrap(util.ErrUnprocessableContent, "column sorting %d is out of range", sorting)
+ 		}
+ 	}
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, project.ID); err != nil {
++			return err
++		}
+ 		sess := db.GetEngine(ctx)
+ 		columnIDs := util.ValuesOfMap(sortedColumnIDs)
+ 		movedColumns, err := GetColumnsByIDs(ctx, project.ID, columnIDs)
+diff --git a/models/project/column_test.go b/models/project/column_test.go
+index d120930e8256e769b80f4ac2b9825b0cd9ef563b..cc32c86b0a167ce5ebec8ef9d7862f7b07ac21ec 100644
+--- a/models/project/column_test.go
++++ b/models/project/column_test.go
+@@ -53,8 +53,9 @@ func Test_moveIssuesToAnotherColumn(t *testing.T) {
+ 
+ 	issues, err := column1.GetIssues(t.Context())
+ 	assert.NoError(t, err)
+-	assert.Len(t, issues, 1)
++	assert.Len(t, issues, 2)
+ 	assert.EqualValues(t, 1, issues[0].ID)
++	assert.EqualValues(t, 2, issues[1].ID)
+ 
+ 	column2 := unittest.AssertExistsAndLoadBean(t, &Column{ID: 2, ProjectID: 1})
+ 	issues, err = column2.GetIssues(t.Context())
+@@ -71,7 +72,9 @@ func Test_moveIssuesToAnotherColumn(t *testing.T) {
+ 
+ 	issues, err = column2.GetIssues(t.Context())
+ 	assert.NoError(t, err)
+-	assert.Len(t, issues, 2)
++	assert.Len(t, issues, 3)
++	assert.EqualValues(t, 2, issues[2].ID)
++	assert.EqualValues(t, 2, issues[2].Sorting)
+ 	assert.EqualValues(t, 3, issues[0].ID)
+ 	assert.EqualValues(t, 0, issues[0].Sorting)
+ 	assert.EqualValues(t, 1, issues[1].ID)
+diff --git a/models/project/issue.go b/models/project/issue.go
+index 84a8675f2ee543a327dc00d2050e676dc6cc26f7..568517833f98b94e49ba2da2d0f786a88987770d 100644
+--- a/models/project/issue.go
++++ b/models/project/issue.go
+@@ -6,6 +6,7 @@ package project
+ import (
+ 	"context"
+ 	"errors"
++	"math"
+ 
+ 	"gitea.dev/models/db"
+ 	"gitea.dev/modules/util"
+@@ -21,7 +22,8 @@ type ProjectIssue struct { //revive:disable-line:exported
+ 	ProjectColumnID int64 `xorm:"'project_board_id' INDEX"`
+ 
+ 	// the sorting order on the column
+-	Sorting int64 `xorm:"NOT NULL DEFAULT 0"`
++	Sorting    int64 `xorm:"NOT NULL DEFAULT 0"`
++	Unassigned bool  `xorm:"NOT NULL DEFAULT false"`
+ }
+ 
+ func init() {
+@@ -48,6 +50,7 @@ func IsIssueInColumn(ctx context.Context, issueID int64, column *Column) (bool,
+ 	return db.GetEngine(ctx).
+ 		Where("issue_id=?", issueID).
+ 		And("project_id=?", column.ProjectID).
++		And("unassigned=?", false).
+ 		In("project_board_id", columnIssueIDs(column)).
+ 		Exist(new(ProjectIssue))
+ }
+@@ -57,6 +60,7 @@ func GetColumnIssueIDs(ctx context.Context, column *Column) ([]int64, error) {
+ 	issueIDs := make([]int64, 0, 10)
+ 	return issueIDs, db.GetEngine(ctx).Table("project_issue").
+ 		Where("project_id=?", column.ProjectID).
++		And("unassigned=?", false).
+ 		In("project_board_id", columnIssueIDs(column)).
+ 		Cols("issue_id").Find(&issueIDs)
+ }
+@@ -70,10 +74,14 @@ func GetColumnIssueNextSorting(ctx context.Context, column *Column) (int64, erro
+ 	if _, err := db.GetEngine(ctx).Select("max(sorting) AS max_sorting, count(*) AS issue_count").
+ 		Table("project_issue").
+ 		Where("project_id=?", column.ProjectID).
++		And("unassigned=?", false).
+ 		In("project_board_id", columnIssueIDs(column)).
+ 		Get(&res); err != nil {
+ 		return 0, err
+ 	}
++	if res.IssueCount > 0 && res.MaxSorting == math.MaxInt64 {
++		return 0, util.ErrorWrap(util.ErrUnprocessableContent, "project column sorting exhausted")
++	}
+ 	return util.Iif(res.IssueCount > 0, res.MaxSorting+1, 0), nil
+ }
+ 
+@@ -98,6 +106,9 @@ func moveIssuesToAnotherColumn(ctx context.Context, oldColumn, newColumn *Column
+ 	if err != nil {
+ 		return err
+ 	}
++	if nextSorting >= 0 && int64(len(movedIssues)-1) > math.MaxInt64-nextSorting {
++		return util.ErrorWrap(util.ErrUnprocessableContent, "project column sorting exhausted")
++	}
+ 	return db.WithTx(ctx, func(ctx context.Context) error {
+ 		for i, issue := range movedIssues {
+ 			issue.ProjectColumnID = newColumn.ID
+@@ -112,6 +123,8 @@ func moveIssuesToAnotherColumn(ctx context.Context, oldColumn, newColumn *Column
+ 
+ // DeleteAllProjectIssueByIssueIDsAndProjectIDs delete all project's issues by issue's and project's ids
+ func DeleteAllProjectIssueByIssueIDsAndProjectIDs(ctx context.Context, issueIDs, projectIDs []int64) error {
+-	_, err := db.GetEngine(ctx).In("project_id", projectIDs).In("issue_id", issueIDs).Delete(&ProjectIssue{})
+-	return err
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		_, err := db.GetEngine(ctx).In("project_id", projectIDs).In("issue_id", issueIDs).Delete(&ProjectIssue{})
++		return err
++	})
+ }
+diff --git a/models/project/issue_sorting_test.go b/models/project/issue_sorting_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..24d42d126a1282a615301965cbfcee1fb24ee661
+--- /dev/null
++++ b/models/project/issue_sorting_test.go
+@@ -0,0 +1,48 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"math"
++	"testing"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/util"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestColumnIssueNextSortingBoundaries(t *testing.T) {
++	for _, tc := range []struct {
++		name      string
++		rowID     int64
++		rank      int64
++		exhausted bool
++	}{
++		{name: "explicit column exhausted", rowID: 1, rank: math.MaxInt64, exhausted: true},
++		{name: "legacy default alias exhausted", rowID: 2, rank: math.MaxInt64, exhausted: true},
++		{name: "last representable rank", rowID: 1, rank: math.MaxInt64 - 1},
++		{name: "ordinary append", rowID: 1, rank: 17},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			column := unittest.AssertExistsAndLoadBean(t, &Column{ID: 1})
++			require.True(t, column.Default)
++			_, err := db.GetEngine(t.Context()).ID(tc.rowID).Cols("sorting").Update(&ProjectIssue{Sorting: tc.rank})
++			require.NoError(t, err)
++			next, err := GetColumnIssueNextSorting(t.Context(), column)
++			if tc.exhausted {
++				require.ErrorIs(t, err, util.ErrUnprocessableContent, "exhausted rank must reject, not wrap to %d", next)
++				assert.Zero(t, next)
++			} else {
++				require.NoError(t, err)
++				assert.Equal(t, tc.rank+1, next)
++			}
++			row := unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: tc.rowID})
++			assert.Equal(t, tc.rank, row.Sorting, "read must not rewrite existing ranks")
++		})
++	}
++}
+diff --git a/models/project/main_test.go b/models/project/main_test.go
+index f52242c98af70c82da119838e824971bbe06b2ab..92260de3adb071abcf6a37b21ba605531621121d 100644
+--- a/models/project/main_test.go
++++ b/models/project/main_test.go
+@@ -17,6 +17,7 @@ func TestMain(m *testing.M) {
+ 			"project.yml",
+ 			"project_board.yml",
+ 			"project_issue.yml",
++			"project_mutation_lock.yml",
+ 			"repository.yml",
+ 		},
+ 	})
+diff --git a/models/project/mutation.go b/models/project/mutation.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..24133e4de56439f8fe2d62aa7130fa96d1952ade
+--- /dev/null
++++ b/models/project/mutation.go
+@@ -0,0 +1,158 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"errors"
++
++	"gitea.dev/models/db"
++)
++
++type MutationLock struct {
++	GroupID  int64 `xorm:"pk"`
++	MaxIndex int64 `xorm:"NOT NULL DEFAULT 0"`
++}
++
++func (MutationLock) TableName() string { return "project_mutation_lock" }
++
++func init() { db.RegisterModel(new(MutationLock)) }
++
++var ErrProjectMembershipConflict = errors.New("project membership or position conflicts with current state")
++
++type projectMutationLockKey struct{}
++
++func LockProjectMutations(ctx context.Context) (context.Context, error) {
++	if !db.InTransaction(ctx) {
++		return nil, errors.New("project mutation lock requires a transaction")
++	}
++	if ctx.Value(projectMutationLockKey{}) != nil {
++		return ctx, nil
++	}
++	if _, err := db.GetNextResourceIndex(ctx, "project_mutation_lock", 1); err != nil {
++		return nil, err
++	}
++	return context.WithValue(ctx, projectMutationLockKey{}, true), nil
++}
++
++func WithProjectMutationLock(ctx context.Context, f func(context.Context) error) error {
++	return db.WithTx(ctx, func(ctx context.Context) error {
++		ctx, err := LockProjectMutations(ctx)
++		if err != nil {
++			return err
++		}
++		return f(ctx)
++	})
++}
++
++func SetProjectIssuePosition(ctx context.Context, projectID, issueID, columnID int64, unassigned bool) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, projectID); err != nil {
++			return err
++		}
++		if issueID <= 0 || (unassigned && columnID != 0) || (!unassigned && columnID <= 0) {
++			return ErrProjectMembershipConflict
++		}
++		var rows []ProjectIssue
++		if err := db.GetEngine(ctx).Where("project_id=? AND issue_id=?", projectID, issueID).Limit(2).Find(&rows); err != nil {
++			return err
++		}
++		if len(rows) != 1 {
++			return ErrProjectMembershipConflict
++		}
++		row := rows[0]
++		var sorting int64
++		if !unassigned {
++			column, err := GetColumnByIDAndProjectID(ctx, columnID, projectID)
++			if err != nil {
++				return err
++			}
++			if row.ProjectColumnID == columnID && !row.Unassigned {
++				return nil
++			}
++			sorting, err = GetColumnIssueNextSorting(ctx, column)
++			if err != nil {
++				return err
++			}
++		}
++		row.ProjectColumnID, row.Unassigned, row.Sorting = columnID, unassigned, sorting
++		_, err := db.GetEngine(ctx).ID(row.ID).Cols("project_board_id", "unassigned", "sorting").Update(&row)
++		return err
++	})
++}
++
++func ReorderProjectColumnIssues(ctx context.Context, projectID, columnID int64, issueIDs []int64) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, projectID); err != nil {
++			return err
++		}
++		column, err := GetColumnByIDAndProjectID(ctx, columnID, projectID)
++		if err != nil {
++			return err
++		}
++		rows, err := column.GetIssues(ctx)
++		if err != nil {
++			return err
++		}
++		if len(rows) != len(issueIDs) {
++			return ErrProjectMembershipConflict
++		}
++		members := make(map[int64]int64, len(rows))
++		for _, row := range rows {
++			if _, exists := members[row.IssueID]; exists {
++				return ErrProjectMembershipConflict
++			}
++			members[row.IssueID] = row.ID
++		}
++		for sorting, issueID := range issueIDs {
++			id, exists := members[issueID]
++			if !exists {
++				return ErrProjectMembershipConflict
++			}
++			delete(members, issueID)
++			if _, err := db.GetEngine(ctx).ID(id).Cols("sorting").Update(&ProjectIssue{Sorting: int64(sorting)}); err != nil {
++				return err
++			}
++		}
++		return nil
++	})
++}
++
++func DeleteColumnWithDestination(ctx context.Context, projectID, columnID, destinationID int64) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, projectID); err != nil {
++			return err
++		}
++		column, err := GetColumnByIDAndProjectID(ctx, columnID, projectID)
++		if err != nil {
++			return err
++		}
++		if destinationID < 0 || destinationID == columnID {
++			return ErrProjectMembershipConflict
++		}
++		if destinationID == 0 {
++			if _, err := db.GetEngine(ctx).Where("project_id=? AND unassigned=?", projectID, false).
++				In("project_board_id", columnIssueIDs(column)).
++				Cols("project_board_id", "unassigned", "sorting").
++				Update(&ProjectIssue{Unassigned: true}); err != nil {
++				return err
++			}
++		} else {
++			destination, err := GetColumnByIDAndProjectID(ctx, destinationID, projectID)
++			if err != nil {
++				return err
++			}
++			if err := moveIssuesToAnotherColumn(ctx, column, destination); err != nil {
++				return err
++			}
++			if column.Default {
++				if err := SetDefaultColumn(ctx, projectID, destinationID); err != nil {
++					return err
++				}
++			}
++		}
++		_, err = db.GetEngine(ctx).ID(column.ID).Delete(new(Column))
++		return err
++	})
++}
+diff --git a/models/project/mutation_test.go b/models/project/mutation_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d59bbd5b040aa87ec66d21e7cd93580da3f6ec7
+--- /dev/null
++++ b/models/project/mutation_test.go
+@@ -0,0 +1,222 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"errors"
++	"math"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func projectLockIndex(t *testing.T) int64 {
++	t.Helper()
++	var row MutationLock
++	_, err := db.GetEngine(t.Context()).ID(1).Get(&row)
++	require.NoError(t, err)
++	return row.MaxIndex
++}
++
++func TestProjectExplicitUnassignedIsNotLegacyDefault(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	_, err := db.GetEngine(t.Context()).ID(1).Cols("project_board_id", "unassigned", "sorting").Update(&ProjectIssue{Unassigned: true, Sorting: math.MaxInt64})
++	require.NoError(t, err)
++	column := unittest.AssertExistsAndLoadBean(t, &Column{ID: 1})
++	member, err := IsIssueInColumn(t.Context(), 1, column)
++	require.NoError(t, err)
++	assert.False(t, member)
++	ids, err := GetColumnIssueIDs(t.Context(), column)
++	require.NoError(t, err)
++	assert.Equal(t, []int64{2}, ids)
++	next, err := GetColumnIssueNextSorting(t.Context(), column)
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, next)
++	row := unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1})
++	assert.True(t, row.Unassigned)
++	assert.Zero(t, row.ProjectColumnID)
++}
++
++func TestProjectPositionPreservesOtherProjectsAndRejectsForeignColumns(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	control := &ProjectIssue{ProjectID: 4, IssueID: 1, ProjectColumnID: 4, Sorting: 42}
++	require.NoError(t, db.Insert(t.Context(), control))
++	require.NoError(t, SetProjectIssuePosition(t.Context(), 1, 1, 0, true))
++	row := unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1})
++	assert.True(t, row.Unassigned)
++	assert.Zero(t, row.ProjectColumnID)
++	require.NoError(t, SetProjectIssuePosition(t.Context(), 1, 1, 2, false))
++	row = unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1})
++	assert.False(t, row.Unassigned)
++	assert.EqualValues(t, 2, row.ProjectColumnID)
++	assert.EqualValues(t, 1, row.Sorting)
++	before := *row
++	for _, c := range []struct {
++		project, issue, column int64
++		unassigned             bool
++	}{{1, 1, 4, false}, {1, 999, 2, false}, {999, 1, 2, false}, {1, 1, 2, true}, {1, 1, 0, false}} {
++		require.Error(t, SetProjectIssuePosition(t.Context(), c.project, c.issue, c.column, c.unassigned))
++	}
++	assert.Equal(t, before, *unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1}))
++	assert.Equal(t, *control, *unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: control.ID}))
++}
++
++func TestProjectExactColumnOrderIncludesLegacyButNotUnassigned(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	_, err := db.GetEngine(t.Context()).ID(1).Cols("sorting").Update(&ProjectIssue{Sorting: math.MinInt64})
++	require.NoError(t, err)
++	_, err = db.GetEngine(t.Context()).ID(2).Cols("sorting").Update(&ProjectIssue{Sorting: math.MaxInt64})
++	require.NoError(t, err)
++	require.NoError(t, ReorderProjectColumnIssues(t.Context(), 1, 1, []int64{2, 1}))
++	assert.EqualValues(t, 0, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 2}).Sorting)
++	assert.EqualValues(t, 1, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1}).Sorting)
++	for _, ids := range [][]int64{{1}, {1, 1}, {1, 3}, {1, 2, 99}} {
++		require.ErrorIs(t, ReorderProjectColumnIssues(t.Context(), 1, 1, ids), ErrProjectMembershipConflict)
++	}
++	require.NoError(t, SetProjectIssuePosition(t.Context(), 1, 2, 0, true))
++	require.ErrorIs(t, ReorderProjectColumnIssues(t.Context(), 1, 1, []int64{2, 1}), ErrProjectMembershipConflict)
++	require.NoError(t, ReorderProjectColumnIssues(t.Context(), 1, 1, []int64{1}))
++	assert.True(t, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 2}).Unassigned)
++	assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1}).Sorting)
++}
++
++func TestProjectColumnDeletionHasExplicitDestinationAndPreservesMembers(t *testing.T) {
++	for _, destination := range []int64{0, 2} {
++		t.Run(map[bool]string{true: "unassigned", false: "replacement"}[destination == 0], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			require.NoError(t, DeleteColumnWithDestination(t.Context(), 1, 1, destination))
++			_, err := GetColumn(t.Context(), 1)
++			require.Error(t, err)
++			for _, id := range []int64{1, 2} {
++				row := unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: id})
++				assert.Equal(t, destination, row.ProjectColumnID)
++				assert.Equal(t, destination == 0, row.Unassigned)
++			}
++			if destination != 0 {
++				assert.True(t, unittest.AssertExistsAndLoadBean(t, &Column{ID: destination}).Default)
++			}
++			assert.EqualValues(t, 3, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 4}).ProjectColumnID)
++		})
++	}
++}
++
++func TestProjectColumnDeletionFailuresRollBackRanksAndDefault(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	for _, destination := range []int64{1, 4, 999} {
++		require.Error(t, DeleteColumnWithDestination(t.Context(), 1, 1, destination))
++	}
++	_, err := db.GetEngine(t.Context()).ID(3).Cols("sorting").Update(&ProjectIssue{Sorting: math.MaxInt64 - 1})
++	require.NoError(t, err)
++	require.Error(t, DeleteColumnWithDestination(t.Context(), 1, 1, 2))
++	assert.True(t, unittest.AssertExistsAndLoadBean(t, &Column{ID: 1}).Default)
++	assert.False(t, unittest.AssertExistsAndLoadBean(t, &Column{ID: 2}).Default)
++	assert.EqualValues(t, 1, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1}).ProjectColumnID)
++	assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 2}).ProjectColumnID)
++	assert.EqualValues(t, math.MaxInt64-1, unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 3}).Sorting)
++}
++
++func TestProjectMutationLockReentersAndRollsBackWithOuterTransaction(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.NoError(t, WithProjectMutationLock(t.Context(), func(ctx context.Context) error {
++		return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++			return NewColumn(ctx, &Column{ProjectID: 1, Title: "coordinated"})
++		})
++	}))
++	assert.EqualValues(t, 1, projectLockIndex(t))
++	sentinel := errors.New("rollback project mutation")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		if err := WithProjectMutationLock(ctx, func(ctx context.Context) error { return DeleteProjectByID(ctx, 1) }); err != nil {
++			return err
++		}
++		return sentinel
++	})
++	require.ErrorIs(t, err, sentinel)
++	assert.EqualValues(t, 1, projectLockIndex(t))
++	unittest.AssertExistsAndLoadBean(t, &Project{ID: 1})
++	unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1})
++}
++
++func TestProjectLegacyMutatorsUseCommonLock(t *testing.T) {
++	for name, run := range map[string]func(context.Context) error{
++		"create column": func(ctx context.Context) error { return NewColumn(ctx, &Column{ProjectID: 1, Title: "new"}) },
++		"update column": func(ctx context.Context) error {
++			return UpdateColumn(ctx, &Column{ID: 1, ProjectID: 1, Title: "renamed"})
++		},
++		"default column": func(ctx context.Context) error { return SetDefaultColumn(ctx, 1, 2) },
++		"order columns": func(ctx context.Context) error {
++			return MoveColumnsOnProject(ctx, &Project{ID: 1}, map[int64]int64{0: 2, 1: 1, 2: 3})
++		},
++		"close project":  func(ctx context.Context) error { return ChangeProjectStatusByRepoIDAndID(ctx, 1, 1, true) },
++		"update project": func(ctx context.Context) error { return UpdateProject(ctx, &Project{ID: 1, Title: "renamed"}) },
++		"delete column":  func(ctx context.Context) error { return DeleteColumnByID(ctx, 2) },
++		"delete project": func(ctx context.Context) error { return DeleteProjectByID(ctx, 1) },
++		"remove membership": func(ctx context.Context) error {
++			return DeleteAllProjectIssueByIssueIDsAndProjectIDs(ctx, []int64{1}, []int64{1})
++		},
++	} {
++		t.Run(name, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			require.NoError(t, run(t.Context()))
++			assert.EqualValues(t, 1, projectLockIndex(t))
++		})
++	}
++}
++
++func TestProjectLegacyMutatorsRejectDeletedProjectAndForeignDefault(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.Error(t, SetDefaultColumn(t.Context(), 1, 4))
++	assert.True(t, unittest.AssertExistsAndLoadBean(t, &Column{ID: 1}).Default)
++	require.Error(t, NewColumn(t.Context(), &Column{ProjectID: 999, Title: "orphan"}))
++	require.NoError(t, DeleteProjectByID(t.Context(), 1))
++	require.Error(t, SetProjectIssuePosition(t.Context(), 1, 1, 2, false))
++	require.Error(t, MoveColumnsOnProject(t.Context(), &Project{ID: 1}, map[int64]int64{}))
++}
++
++func TestProjectIndependentMoveAndReorderTransactions(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	start := make(chan struct{})
++	results := make(chan error, 2)
++	var ready sync.WaitGroup
++	ready.Add(2)
++	for _, run := range []func() error{
++		func() error { return SetProjectIssuePosition(t.Context(), 1, 2, 2, false) },
++		func() error { return ReorderProjectColumnIssues(t.Context(), 1, 1, []int64{2, 1}) },
++	} {
++		go func() { ready.Done(); <-start; results <- run() }()
++	}
++	ready.Wait()
++	close(start)
++	for range 2 {
++		err := <-results
++		if err != nil {
++			require.ErrorIs(t, err, ErrProjectMembershipConflict)
++		}
++	}
++	rows, err := unittest.AssertExistsAndLoadBean(t, &Column{ID: 1}).GetIssues(t.Context())
++	require.NoError(t, err)
++	require.Len(t, rows, 1)
++	assert.EqualValues(t, 1, rows[0].IssueID)
++	assert.Contains(t, []int64{0, 1}, rows[0].Sorting)
++	row := unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 2})
++	assert.EqualValues(t, 2, row.ProjectColumnID)
++	assert.False(t, row.Unassigned)
++	assert.EqualValues(t, 1, row.Sorting)
++}
++
++func TestProjectPositionRejectsDuplicateMembershipWithoutPartialChange(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	duplicate := &ProjectIssue{ProjectID: 1, IssueID: 1, ProjectColumnID: 1, Sorting: 42}
++	require.NoError(t, db.Insert(t.Context(), duplicate))
++	require.ErrorIs(t, SetProjectIssuePosition(t.Context(), 1, 1, 0, true), ErrProjectMembershipConflict)
++	row := unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: 1})
++	assert.False(t, row.Unassigned)
++	assert.EqualValues(t, 1, row.ProjectColumnID)
++	assert.Equal(t, *duplicate, *unittest.AssertExistsAndLoadBean(t, &ProjectIssue{ID: duplicate.ID}))
++}
+diff --git a/models/project/project.go b/models/project/project.go
+index 97c1bee27a71a461e9efc5fd20b6a511767721bf..1e4958780bccf97dad3867210e62ee27e05b636f 100644
+--- a/models/project/project.go
++++ b/models/project/project.go
+@@ -273,7 +273,7 @@ func NewProject(ctx context.Context, p *Project) error {
+ 
+ 	p.Title = util.EllipsisDisplayString(p.Title, 255)
+ 
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		if err := db.Insert(ctx, p); err != nil {
+ 			return err
+ 		}
+@@ -343,17 +343,23 @@ func GetAllProjectsIDsByOwnerIDAndType(ctx context.Context, ownerID int64, proje
+ 
+ // UpdateProject updates project properties
+ func UpdateProject(ctx context.Context, p *Project) error {
+-	if !IsCardTypeValid(p.CardType) {
+-		p.CardType = CardTypeTextOnly
+-	}
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		if _, err := GetProjectByID(ctx, p.ID); err != nil {
++			return err
++		}
+ 
+-	p.Title = util.EllipsisDisplayString(p.Title, 255)
+-	_, err := db.GetEngine(ctx).ID(p.ID).Cols(
+-		"title",
+-		"description",
+-		"card_type",
+-	).Update(p)
+-	return err
++		if !IsCardTypeValid(p.CardType) {
++			p.CardType = CardTypeTextOnly
++		}
++
++		p.Title = util.EllipsisDisplayString(p.Title, 255)
++		_, err := db.GetEngine(ctx).ID(p.ID).Cols(
++			"title",
++			"description",
++			"card_type",
++		).Update(p)
++		return err
++	})
+ }
+ 
+ func updateRepositoryProjectCount(ctx context.Context, repoID int64) error {
+@@ -380,7 +386,7 @@ func updateRepositoryProjectCount(ctx context.Context, repoID int64) error {
+ 
+ // ChangeProjectStatusByRepoIDAndID toggles a project between opened and closed
+ func ChangeProjectStatusByRepoIDAndID(ctx context.Context, repoID, projectID int64, isClosed bool) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		p := new(Project)
+ 
+ 		has, err := db.GetEngine(ctx).ID(projectID).Where("repo_id = ?", repoID).Get(p)
+@@ -396,8 +402,12 @@ func ChangeProjectStatusByRepoIDAndID(ctx context.Context, repoID, projectID int
+ 
+ // ChangeProjectStatus toggle a project between opened and closed
+ func ChangeProjectStatus(ctx context.Context, p *Project, isClosed bool) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		return changeProjectStatus(ctx, p, isClosed)
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		current, err := GetProjectByID(ctx, p.ID)
++		if err != nil {
++			return err
++		}
++		return changeProjectStatus(ctx, current, isClosed)
+ 	})
+ }
+ 
+@@ -418,7 +428,7 @@ func changeProjectStatus(ctx context.Context, p *Project, isClosed bool) error {
+ // DeleteProjectByID deletes a project from a repository. if it's not in a database
+ // transaction, it will start a new database transaction
+ func DeleteProjectByID(ctx context.Context, id int64) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		p, err := GetProjectByID(ctx, id)
+ 		if err != nil {
+ 			if IsErrProjectNotExist(err) {
+@@ -444,38 +454,40 @@ func DeleteProjectByID(ctx context.Context, id int64) error {
+ }
+ 
+ func DeleteProjectByRepoID(ctx context.Context, repoID int64) error {
+-	switch {
+-	case setting.Database.Type.IsSQLite3():
+-		if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_issue WHERE project_issue.id IN (SELECT project_issue.id FROM project_issue INNER JOIN project WHERE project.id = project_issue.project_id AND project.repo_id = ?)", repoID); err != nil {
+-			return err
+-		}
+-		if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board WHERE project_board.id IN (SELECT project_board.id FROM project_board INNER JOIN project WHERE project.id = project_board.project_id AND project.repo_id = ?)", repoID); err != nil {
+-			return err
+-		}
+-		if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
+-			return err
+-		}
+-	case setting.Database.Type.IsPostgreSQL():
+-		if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_issue USING project WHERE project.id = project_issue.project_id AND project.repo_id = ? ", repoID); err != nil {
+-			return err
+-		}
+-		if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board USING project WHERE project.id = project_board.project_id AND project.repo_id = ? ", repoID); err != nil {
+-			return err
+-		}
+-		if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
+-			return err
+-		}
+-	default:
+-		if _, err := db.GetEngine(ctx).Exec("DELETE project_issue FROM project_issue INNER JOIN project ON project.id = project_issue.project_id WHERE project.repo_id = ? ", repoID); err != nil {
+-			return err
+-		}
+-		if _, err := db.GetEngine(ctx).Exec("DELETE project_board FROM project_board INNER JOIN project ON project.id = project_board.project_id WHERE project.repo_id = ? ", repoID); err != nil {
+-			return err
+-		}
+-		if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
+-			return err
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		switch {
++		case setting.Database.Type.IsSQLite3():
++			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_issue WHERE project_issue.id IN (SELECT project_issue.id FROM project_issue INNER JOIN project WHERE project.id = project_issue.project_id AND project.repo_id = ?)", repoID); err != nil {
++				return err
++			}
++			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board WHERE project_board.id IN (SELECT project_board.id FROM project_board INNER JOIN project WHERE project.id = project_board.project_id AND project.repo_id = ?)", repoID); err != nil {
++				return err
++			}
++			if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++				return err
++			}
++		case setting.Database.Type.IsPostgreSQL():
++			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_issue USING project WHERE project.id = project_issue.project_id AND project.repo_id = ? ", repoID); err != nil {
++				return err
++			}
++			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board USING project WHERE project.id = project_board.project_id AND project.repo_id = ? ", repoID); err != nil {
++				return err
++			}
++			if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++				return err
++			}
++		default:
++			if _, err := db.GetEngine(ctx).Exec("DELETE project_issue FROM project_issue INNER JOIN project ON project.id = project_issue.project_id WHERE project.repo_id = ? ", repoID); err != nil {
++				return err
++			}
++			if _, err := db.GetEngine(ctx).Exec("DELETE project_board FROM project_board INNER JOIN project ON project.id = project_board.project_id WHERE project.repo_id = ? ", repoID); err != nil {
++				return err
++			}
++			if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++				return err
++			}
+ 		}
+-	}
+ 
+-	return updateRepositoryProjectCount(ctx, repoID)
++		return updateRepositoryProjectCount(ctx, repoID)
++	})
+ }
+diff --git a/modules/structs/project_membership.go b/modules/structs/project_membership.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..7b11f7712c96abad903bdaafd1b06bd3fe6a8c85
+--- /dev/null
++++ b/modules/structs/project_membership.go
+@@ -0,0 +1,98 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++// ProjectMembershipProject is the complete mutable repository-project identity.
++// swagger:model
++type ProjectMembershipProject struct {
++	ID             int64  `json:"id"`
++	RepositoryID   int64  `json:"repository_id"`
++	CreatorID      int64  `json:"creator_id"`
++	Title          string `json:"title"`
++	Description    string `json:"description"`
++	IsClosed       bool   `json:"is_closed"`
++	TemplateType   int    `json:"template_type"`
++	CardType       int    `json:"card_type"`
++	CreatedUnix    int64  `json:"created_unix"`
++	UpdatedUnix    int64  `json:"updated_unix"`
++	ClosedDateUnix int64  `json:"closed_date_unix"`
++}
++
++// ProjectMembershipColumn identifies every native column, including its exact order.
++// swagger:model
++type ProjectMembershipColumn struct {
++	ID          int64  `json:"id"`
++	ProjectID   int64  `json:"project_id"`
++	CreatorID   int64  `json:"creator_id"`
++	Title       string `json:"title"`
++	Color       string `json:"color"`
++	Default     bool   `json:"default"`
++	Sorting     int    `json:"sorting"`
++	CreatedUnix int64  `json:"created_unix"`
++	UpdatedUnix int64  `json:"updated_unix"`
++}
++
++// ProjectMembershipRow preserves the native row and lossless signed rank.
++// swagger:model
++type ProjectMembershipRow struct {
++	ID             int64 `json:"id"`
++	IssueID        int64 `json:"issue_id"`
++	ProjectID      int64 `json:"project_id"`
++	StoredColumnID int64 `json:"stored_column_id"`
++	Unassigned     bool  `json:"unassigned"`
++	// Extensions:
++	// ---
++	// x-nullable: true
++	ColumnID *int64 `json:"column_id"`
++	Sorting  string `json:"sorting"`
++}
++
++// ProjectMembershipIssue binds visible content without returning the full body.
++// swagger:model
++type ProjectMembershipIssue struct {
++	Issue         IssueDependencyNode `json:"issue"`
++	ContentSHA256 string              `json:"content_sha256"`
++	UpdatedUnix   int64               `json:"updated_unix"`
++}
++
++// ProjectMembershipContext is complete or refused, never a filtered member list.
++// swagger:model
++type ProjectMembershipContext struct {
++	Capability         string `json:"capability"`
++	RepositoryID       int64  `json:"repository_id"`
++	Owner              string `json:"owner"`
++	Repository         string `json:"repository"`
++	RepositoryArchived bool   `json:"repository_archived"`
++	ProjectID          int64  `json:"project_id"`
++	Exists             bool   `json:"exists"`
++	// Extensions:
++	// ---
++	// x-nullable: true
++	Project          *ProjectMembershipProject `json:"project"`
++	Columns          []ProjectMembershipColumn `json:"columns"`
++	Members          []ProjectMembershipRow    `json:"members"`
++	OtherMemberships []ProjectMembershipRow    `json:"other_memberships"`
++	Issues           []ProjectMembershipIssue  `json:"issues"`
++	TargetID         int64                     `json:"target_id"`
++	Revision         string                    `json:"revision"`
++	Complete         bool                      `json:"complete"`
++}
++
++// ProjectMembershipPosition makes unassigned explicit instead of using a default-column alias.
++// swagger:model
++type ProjectMembershipPosition struct {
++	Unassigned bool  `json:"unassigned"`
++	ColumnID   int64 `json:"column_id"`
++}
++
++// ProjectMembershipMutation is one confirmed native operation, not a retry key.
++// swagger:model
++type ProjectMembershipMutation struct {
++	Operation        string                     `json:"operation"`
++	ExpectedRevision string                     `json:"expected_revision"`
++	TargetID         int64                      `json:"target_id,omitempty"`
++	ColumnID         int64                      `json:"column_id,omitempty"`
++	Position         *ProjectMembershipPosition `json:"position,omitempty"`
++	IssueIDs         []int64                    `json:"issue_ids,omitempty"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index 270bd6ea4f9fff3b2ad1e579e27b4d627135c5b6..bc7b17d007ceeba4302771b9752d13c4af022283 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1774,6 +1774,8 @@ func Routes() *web.Router {
+ 						Delete(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), repo.DeleteMilestone)
+ 				})
+ 				m.Group("/projects", func() {
++					m.Get("/{id}/membership/reliable", reqToken(), shared.GetReliableProjectMembership)
++					m.Post("/{id}/membership/reliable", reqToken(), reqRepoWriter(unit.TypeProjects), mustNotBeArchived, shared.MutateReliableProjectMembership)
+ 					addProjectRoutes(m, reqToken(), reqRepoWriter(unit.TypeProjects), mustNotBeArchived)
+ 				}, reqRepoReader(unit.TypeProjects), mustEnableRepoProjects)
+ 			}, repoAssignment(), checkTokenPublicOnly())
+diff --git a/routers/api/v1/shared/main_test.go b/routers/api/v1/shared/main_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..a4ef3766ddbe392539b51e12fa2eee3f6d03f835
+--- /dev/null
++++ b/routers/api/v1/shared/main_test.go
+@@ -0,0 +1,12 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package shared
++
++import (
++	"testing"
++
++	"gitea.dev/models/unittest"
++)
++
++func TestMain(m *testing.M) { unittest.MainTest(m) }
+diff --git a/routers/api/v1/shared/project_membership.go b/routers/api/v1/shared/project_membership.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..8107e491c421b52a9dd0b3382ef9db8adf95c4a3
+--- /dev/null
++++ b/routers/api/v1/shared/project_membership.go
+@@ -0,0 +1,163 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package shared
++
++import (
++	"errors"
++	"mime"
++	"net/http"
++	"net/url"
++	"strconv"
++
++	project_model "gitea.dev/models/project"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	"gitea.dev/services/context"
++	project_service "gitea.dev/services/projects"
++)
++
++func projectMembershipReliableError(ctx *context.APIContext, err error) {
++	switch {
++	case errors.Is(err, project_service.ErrMembershipOperation):
++		ctx.APIError(http.StatusBadRequest, "invalid project membership mutation")
++	case errors.Is(err, project_service.ErrMembershipContextUnavailable):
++		ctx.APIErrorNotFound()
++	case errors.Is(err, project_service.ErrMembershipContextLimit):
++		ctx.APIError(http.StatusRequestEntityTooLarge, "complete project membership context limit")
++	case errors.Is(err, project_service.ErrMembershipContextChanged), errors.Is(err, project_model.ErrProjectMembershipConflict):
++		ctx.APIError(http.StatusConflict, "project membership context conflicts")
++	case errors.Is(err, util.ErrUnprocessableContent):
++		ctx.APIError(http.StatusUnprocessableEntity, "project membership mutation cannot be represented")
++	default:
++		ctx.APIErrorInternal(err)
++	}
++}
++
++func GetReliableProjectMembership(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/projects/{id}/membership/reliable repository repoReadReliableProjectMembership
++	// ---
++	// summary: Read complete repository-project membership and a selected native issue or pull
++	// description: Capability project-membership-guarded-v1. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: id
++	//   in: path
++	//   type: integer
++	//   required: true
++	//   format: int64
++	// - name: target_id
++	//   in: query
++	//   description: Native stable issue or pull ID, or 0 for project-wide operations
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/ProjectMembershipContext"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	query, err := url.ParseQuery(ctx.Req.URL.RawQuery)
++	targets := query["target_id"]
++	if err != nil || len(query) != 1 || len(targets) != 1 || ctx.Req.ContentLength != 0 || len(ctx.Req.TransferEncoding) != 0 {
++		ctx.APIError(http.StatusBadRequest, "invalid project membership selection")
++		return
++	}
++	target, err := strconv.ParseInt(targets[0], 10, 64)
++	if err != nil || target < 0 || strconv.FormatInt(target, 10) != targets[0] {
++		ctx.APIError(http.StatusBadRequest, "invalid project membership selection")
++		return
++	}
++	value, err := project_service.ReadProjectMembershipContext(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("id"), target)
++	if err != nil {
++		projectMembershipReliableError(ctx, err)
++		return
++	}
++	ctx.Resp.Header().Set("X-Gitea-Project-Membership", "guarded-v1")
++	ctx.JSON(http.StatusOK, value)
++}
++
++func MutateReliableProjectMembership(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/projects/{id}/membership/reliable repository repoMutateReliableProjectMembership
++	// ---
++	// summary: Confirm one native member, complete-order, column deletion or project deletion operation
++	// description: Operations attach, place, detach, reorder, delete-column and delete-project require current Projects write and complete Issue and Pull read access. Position explicitly chooses a real column or unassigned; no implicit default. Closed projects allow only delete-project. One shared model transaction with exact readback. No idempotency or retry guarantee; uncertain outcomes require read-only reconciliation.
++	// produces:
++	// - application/json
++	// consumes:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: id
++	//   in: path
++	//   type: integer
++	//   required: true
++	//   format: int64
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/ProjectMembershipMutation"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/ProjectMembershipContext"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	mediaType, _, err := mime.ParseMediaType(ctx.Req.Header.Get("Content-Type"))
++	if err != nil || mediaType != "application/json" || ctx.Req.URL.RawQuery != "" {
++		ctx.APIError(http.StatusBadRequest, "invalid project membership payload")
++		return
++	}
++	var opts api.ProjectMembershipMutation
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 64*1024))
++	if err := decoder.Decode(&opts); err != nil {
++		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
++			ctx.APIError(http.StatusRequestEntityTooLarge, "project membership payload limit")
++		} else {
++			ctx.APIError(http.StatusBadRequest, "invalid project membership payload")
++		}
++		return
++	}
++	value, err := project_service.MutateProjectMembership(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("id"), opts)
++	if err != nil {
++		projectMembershipReliableError(ctx, err)
++		return
++	}
++	ctx.Resp.Header().Set("X-Gitea-Project-Membership", "guarded-v1")
++	ctx.JSON(http.StatusOK, value)
++}
+diff --git a/routers/api/v1/shared/project_membership_test.go b/routers/api/v1/shared/project_membership_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..47a176e37c3584e7846bbec46d9a47439fd6de82
+--- /dev/null
++++ b/routers/api/v1/shared/project_membership_test.go
+@@ -0,0 +1,142 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package shared
++
++import (
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	project_model "gitea.dev/models/project"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/require"
++)
++
++func membershipAPIContext(t *testing.T, method, query, body string) (*context.APIContext, *httptest.ResponseRecorder) {
++	t.Helper()
++	ctx, response := contexttest.MockAPIContext(t, method+" /api/v1/repos/user2/repo1/projects/1/membership/reliable")
++	contexttest.LoadUser(t, ctx, 2)
++	contexttest.LoadRepo(t, ctx, 1)
++	ctx.SetPathParam("id", "1")
++	ctx.Req.URL.RawQuery = query
++	ctx.Req.Body = io.NopCloser(strings.NewReader(body))
++	ctx.Req.ContentLength = int64(len(body))
++	ctx.Req.Header.Set("Content-Type", "application/json")
++	return ctx, response
++}
++
++func TestReliableProjectMembershipAPIRoundTrip(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	ctx, response := membershipAPIContext(t, "GET", "target_id=11", "")
++	GetReliableProjectMembership(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Project-Membership"))
++	require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
++	var before api.ProjectMembershipContext
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &before))
++	require.Len(t, before.Members, 4)
++	body, err := json.Marshal(api.ProjectMembershipMutation{Operation: "attach", TargetID: 11, Position: &api.ProjectMembershipPosition{Unassigned: true}, ExpectedRevision: before.Revision})
++	require.NoError(t, err)
++	ctx, response = membershipAPIContext(t, "POST", "", string(body))
++	MutateReliableProjectMembership(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Project-Membership"))
++	var after api.ProjectMembershipContext
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &after))
++	require.Len(t, after.Members, 5)
++	row := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ProjectID: 1, IssueID: 11})
++	require.True(t, row.Unassigned)
++	ctx, response = membershipAPIContext(t, "POST", "", string(body))
++	MutateReliableProjectMembership(ctx)
++	require.Equal(t, http.StatusConflict, response.Code, response.Body.String())
++	require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++}
++
++func TestReliableProjectMembershipAPIRejectsInvalidSelectionAndBodies(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	for _, query := range []string{"", "target_id=01", "target_id=-1", "target_id=11&target_id=2", "target_id=11&page=1", "target_id=11&bad=%GG", "target_id=9223372036854775808"} {
++		ctx, response := membershipAPIContext(t, "GET", query, "")
++		GetReliableProjectMembership(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, query)
++		require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++	}
++	for _, mode := range []string{"body", "chunked"} {
++		ctx, response := membershipAPIContext(t, "GET", "target_id=0", "{}")
++		if mode == "chunked" {
++			ctx.Req.ContentLength = -1
++			ctx.Req.TransferEncoding = []string{"chunked"}
++		}
++		GetReliableProjectMembership(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code)
++	}
++	for _, body := range []string{`{}`, `null`, `[]`, `{"operation":"delete-project","extra":true}`, `{"operation":"delete-project","operation":"attach"}`, `{"operation":"delete-project","op\u0065ration":"attach"}`, `{} {}`, `{"operation":"attach","target_id":1.1}`, `{"operation":"attach","position":{"unknown":true}}`} {
++		ctx, response := membershipAPIContext(t, "POST", "", body)
++		MutateReliableProjectMembership(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, body)
++		require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++	}
++	for _, mode := range []string{"query", "media", "large", "invalid utf8"} {
++		ctx, response := membershipAPIContext(t, "POST", "", `{}`)
++		switch mode {
++		case "query":
++			ctx.Req.URL.RawQuery = "force=true"
++		case "media":
++			ctx.Req.Header.Set("Content-Type", "text/plain")
++		case "large":
++			ctx.Req.Body = io.NopCloser(strings.NewReader(strings.Repeat(" ", 64*1024+1)))
++		case "invalid utf8":
++			ctx.Req.Body = io.NopCloser(strings.NewReader("{\"operation\":\"" + string([]byte{0xff}) + "\"}"))
++		}
++		MutateReliableProjectMembership(ctx)
++		status := http.StatusBadRequest
++		if mode == "large" {
++			status = http.StatusRequestEntityTooLarge
++		}
++		require.Equal(t, status, response.Code, mode)
++	}
++	unittest.AssertExistsAndLoadBean(t, &project_model.Project{ID: 1})
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{IssueID: 11})
++}
++
++func TestReliableProjectMembershipAPICurrentAuthorizationAndCapacity(t *testing.T) {
++	for _, mode := range []string{"prohibit login", "unit", "capacity"} {
++		t.Run(mode, func(t *testing.T) {
++			unittest.PrepareTestEnv(t)
++			ctx, response := membershipAPIContext(t, "GET", "target_id=11", "")
++			var err error
++			switch mode {
++			case "prohibit login":
++				_, err = db.GetEngine(t.Context()).ID(2).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++			case "unit":
++				_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, unit.TypePullRequests).Delete(new(repo_model.RepoUnit))
++			case "capacity":
++				rows := make([]*project_model.ProjectIssue, 997)
++				for i := range rows {
++					rows[i] = &project_model.ProjectIssue{ProjectID: 1, IssueID: int64(i + 100), Unassigned: true}
++				}
++				err = db.Insert(t.Context(), rows)
++			}
++			require.NoError(t, err)
++			GetReliableProjectMembership(ctx)
++			expected := http.StatusNotFound
++			if mode == "capacity" {
++				expected = http.StatusRequestEntityTooLarge
++			}
++			require.Equal(t, expected, response.Code, response.Body.String())
++			require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
++			require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++		})
++	}
++}
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index ae3371cd1c598308d21aa73e86bb05e1c8a4efde..25f0644536d6ecd2f882eaac19321c4feee708bd 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -21,6 +21,9 @@ type swaggerParameterBodies struct {
+ 	// in:body
+ 	IssueRelationMutation api.IssueRelationMutation
+ 
++	// in:body
++	ProjectMembershipMutation api.ProjectMembershipMutation
++
+ 	// in:body
+ 	IssueTemplateProjectionRequest api.IssueTemplateProjectionRequest
+ 	// in:body
+diff --git a/routers/api/v1/swagger/project.go b/routers/api/v1/swagger/project.go
+index 6374c850c167a42a14e61241250960fdd81efe07..c0aef1cfee04e5d1d9f1e5dd5693135e59c404e0 100644
+--- a/routers/api/v1/swagger/project.go
++++ b/routers/api/v1/swagger/project.go
+@@ -34,3 +34,10 @@ type swaggerResponseProjectColumnList struct {
+ 	// in:body
+ 	Body []api.ProjectColumn `json:"body"`
+ }
++
++// ProjectMembershipContext
++// swagger:response ProjectMembershipContext
++type swaggerResponseProjectMembershipContext struct {
++	// in:body
++	Body api.ProjectMembershipContext `json:"body"`
++}
+diff --git a/services/issue/issue.go b/services/issue/issue.go
+index 782aebcc5bf3815c02b113582bb339a5f890475b..9189590141e2eb451afe40e70bea5f9c5892e74c 100644
+--- a/services/issue/issue.go
++++ b/services/issue/issue.go
+@@ -37,6 +37,13 @@ func NewIssue(ctx context.Context, repo *repo_model.Repository, issue *issues_mo
+ 	assigneeCommentMap := make(map[int64]*issues_model.Comment)
+ 	assignees := make(map[int64]*user_model.User)
+ 	if err := db.WithTx(ctx, func(ctx context.Context) error {
++		if len(projectIDs) > 0 {
++			var err error
++			ctx, err = project_model.LockProjectMutations(ctx)
++			if err != nil {
++				return err
++			}
++		}
+ 		if err := issues_model.NewIssue(ctx, repo, issue, labelIDs, uuids); err != nil {
+ 			return err
+ 		}
+@@ -184,10 +191,12 @@ func GetRefEndNamesAndURLs(issues []*issues_model.Issue, repoLink string) (map[i
+ // deleteIssue deletes the issue
+ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, error) {
+ 	var attachmentPaths []string
+-	err := issues_model.WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
+-		var err error
+-		attachmentPaths, err = deleteIssueLocked(ctx, issue)
+-		return err
++	err := project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		return issues_model.WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
++			var err error
++			attachmentPaths, err = deleteIssueLocked(ctx, issue)
++			return err
++		})
+ 	})
+ 	return attachmentPaths, err
+ }
+diff --git a/services/issue/project_position_test.go b/services/issue/project_position_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..d46ff65dcd36be12e3491706f0ed6426311d87f2
+--- /dev/null
++++ b/services/issue/project_position_test.go
+@@ -0,0 +1,76 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestProjectMembershipAssignmentAndIssueDeletionUseIndependentTransactions(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	start := make(chan struct{})
++	results := make(chan error, 2)
++	var ready sync.WaitGroup
++	ready.Add(2)
++	go func() {
++		ready.Done()
++		<-start
++		results <- issues_model.IssueAssignProjectPosition(t.Context(), &issues_model.Issue{ID: 11}, doer, 1, 0, true)
++	}()
++	go func() {
++		ready.Done()
++		<-start
++		_, err := deleteIssue(t.Context(), &issues_model.Issue{ID: 11, RepoID: 1})
++		results <- err
++	}()
++	ready.Wait()
++	close(start)
++	for range 2 {
++		err := <-results
++		if err != nil {
++			require.True(t, issues_model.IsErrIssueNotExist(err), "%v", err)
++		}
++	}
++	unittest.AssertNotExistsBean(t, &issues_model.Issue{ID: 11})
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{IssueID: 11})
++	unittest.AssertExistsAndLoadBean(t, &project_model.Project{ID: 1})
++	var lock project_model.MutationLock
++	_, err := db.GetEngine(t.Context()).ID(1).Get(&lock)
++	require.NoError(t, err)
++	assert.Contains(t, []int64{1, 2}, lock.MaxIndex)
++	var graph issues_model.IssueDependencyGraphLock
++	has, err := db.GetEngine(t.Context()).Where("group_id=?", 1).Get(&graph)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.EqualValues(t, 1, graph.MaxIndex)
++}
++
++func TestNewIssueProjectMembershipSharesTransactionAndRollsBack(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	created := &issues_model.Issue{RepoID: 1, PosterID: 2, Title: "project creation transaction"}
++	require.NoError(t, NewIssue(t.Context(), repo, created, nil, nil, nil, []int64{1}))
++	unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ProjectID: 1, IssueID: created.ID})
++	var lock project_model.MutationLock
++	_, err := db.GetEngine(t.Context()).ID(1).Get(&lock)
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, lock.MaxIndex)
++	before := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	invalid := &issues_model.Issue{RepoID: 1, PosterID: 2, Title: "rejected project must not create issue"}
++	require.Error(t, NewIssue(t.Context(), repo, invalid, nil, nil, nil, []int64{999}))
++	unittest.AssertNotExistsBean(t, &issues_model.Issue{ID: invalid.ID})
++	assert.Equal(t, before.NumIssues, unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1}).NumIssues)
++}
+diff --git a/services/projects/issue.go b/services/projects/issue.go
+index d8119460c8dd05d2b719ac9f831b81fb019bdb75..4b66ff6b8360d1aefbfdb87abf3aed9b4faebba8 100644
+--- a/services/projects/issue.go
++++ b/services/projects/issue.go
+@@ -25,7 +25,12 @@ var ErrIssueNotInProject = util.ErrorWrap(util.ErrUnprocessableContent, "all iss
+ // AddIssueToColumn assigns the issue to the column's project if needed, then places it in
+ // the column. One transaction, so a failure cannot strand it in the default column.
+ func AddIssueToColumn(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, column *project_model.Column) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		current, err := project_model.GetColumnByIDAndProjectID(ctx, column.ID, column.ProjectID)
++		if err != nil {
++			return err
++		}
++		column = current
+ 		projectIDs, err := issue.ProjectIDs(ctx)
+ 		if err != nil {
+ 			return err
+@@ -43,7 +48,12 @@ func AddIssueToColumn(ctx context.Context, doer *user_model.User, issue *issues_
+ // MoveIssueToColumn places an issue already in the project into a column, appending it
+ // when sorting is absent.
+ func MoveIssueToColumn(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, column *project_model.Column, sorting optional.Option[int64]) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		current, err := project_model.GetColumnByIDAndProjectID(ctx, column.ID, column.ProjectID)
++		if err != nil {
++			return err
++		}
++		column = current
+ 		position := sorting.Value()
+ 		if !sorting.Has() {
+ 			next, err := project_model.GetColumnIssueNextSorting(ctx, column)
+@@ -59,7 +69,12 @@ func MoveIssueToColumn(ctx context.Context, doer *user_model.User, issue *issues
+ // RemoveIssueFromColumn detaches the issue from the column's project, reporting a
+ // not-exist error when it is not in that column.
+ func RemoveIssueFromColumn(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, column *project_model.Column) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		current, err := project_model.GetColumnByIDAndProjectID(ctx, column.ID, column.ProjectID)
++		if err != nil {
++			return err
++		}
++		column = current
+ 		exists, err := project_model.IsIssueInColumn(ctx, issue.ID, column)
+ 		if err != nil {
+ 			return err
+@@ -78,7 +93,12 @@ func RemoveIssueFromColumn(ctx context.Context, doer *user_model.User, issue *is
+ 
+ // MoveIssuesOnProjectColumn moves or keeps issues in a column and sorts them inside that column
+ func MoveIssuesOnProjectColumn(ctx context.Context, doer *user_model.User, column *project_model.Column, sortedIssueIDs map[int64]int64) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		current, err := project_model.GetColumnByIDAndProjectID(ctx, column.ID, column.ProjectID)
++		if err != nil {
++			return err
++		}
++		column = current
+ 		issueIDs := make([]int64, 0, len(sortedIssueIDs))
+ 		for _, issueID := range sortedIssueIDs {
+ 			issueIDs = append(issueIDs, issueID)
+@@ -98,6 +118,9 @@ func MoveIssuesOnProjectColumn(ctx context.Context, doer *user_model.User, colum
+ 		if err != nil {
+ 			return err
+ 		}
++		if len(issues) != len(issueIDs) {
++			return ErrIssueNotInProject
++		}
+ 		if _, err := issues.LoadRepositories(ctx); err != nil {
+ 			return err
+ 		}
+@@ -114,9 +137,6 @@ func MoveIssuesOnProjectColumn(ctx context.Context, doer *user_model.User, colum
+ 
+ 		for sorting, issueID := range sortedIssueIDs {
+ 			curIssue := issuesMap[issueID]
+-			if curIssue == nil {
+-				continue
+-			}
+ 
+ 			projectColumnMap, err := curIssue.ProjectColumnMap(ctx)
+ 			if err != nil {
+@@ -145,8 +165,8 @@ func MoveIssuesOnProjectColumn(ctx context.Context, doer *user_model.User, colum
+ 			// IMPORTANT: The WHERE clause must include both issue_id AND project_id to ensure
+ 			// that moving an issue's column in one project doesn't affect its column in other
+ 			// projects when the issue is assigned to multiple projects.
+-			_, err = db.Exec(ctx, "UPDATE `project_issue` SET project_board_id=?, sorting=? WHERE issue_id=? AND project_id=?",
+-				column.ID, sorting, issueID, column.ProjectID)
++			_, err = db.Exec(ctx, "UPDATE `project_issue` SET project_board_id=?, sorting=?, unassigned=? WHERE issue_id=? AND project_id=?",
++				column.ID, sorting, false, issueID, column.ProjectID)
+ 			if err != nil {
+ 				return err
+ 			}
+diff --git a/services/projects/membership.go b/services/projects/membership.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..990ee6c18121b56f99da50c0d84f27b83016a8ed
+--- /dev/null
++++ b/services/projects/membership.go
+@@ -0,0 +1,253 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"crypto/sha256"
++	"encoding/hex"
++	"errors"
++	"slices"
++	"strconv"
++	"unicode/utf8"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	project_model "gitea.dev/models/project"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++)
++
++var (
++	ErrMembershipContextUnavailable = errors.New("complete project membership context unavailable")
++	ErrMembershipContextChanged     = errors.New("project membership context changed")
++	ErrMembershipContextLimit       = errors.New("complete project membership context limit")
++	ErrMembershipOperation          = errors.New("invalid project membership operation")
++)
++
++const maxMembershipContextMembers, maxMembershipContextRows, maxMembershipContextProjects = 1000, 10000, 100
++
++func membershipDigest(value any) (string, error) {
++	b, err := json.Marshal(value)
++	if err != nil {
++		return "", err
++	}
++	digest := sha256.Sum256(b)
++	return hex.EncodeToString(digest[:]), nil
++}
++
++func membershipRevision(actorID int64, value api.ProjectMembershipContext) (string, error) {
++	value.Revision = ""
++	return membershipDigest(struct {
++		ActorID int64                        `json:"actor_id"`
++		Context api.ProjectMembershipContext `json:"context"`
++	}{actorID, value})
++}
++
++func projectMembershipContext(ctx context.Context, actor *user_model.User, repoID, projectID, targetID int64, write bool) (*api.ProjectMembershipContext, error) {
++	if actor == nil || actor.ID <= 0 || repoID <= 0 || projectID <= 0 || targetID < 0 {
++		return nil, ErrMembershipContextUnavailable
++	}
++	doer, err := user_model.GetUserByID(ctx, actor.ID)
++	if err != nil || !doer.IsActive || doer.ProhibitLogin || doer.IsOrganization() {
++		return nil, ErrMembershipContextUnavailable
++	}
++	repo, err := repo_model.GetRepositoryByID(ctx, repoID)
++	if err != nil {
++		return nil, ErrMembershipContextUnavailable
++	}
++	if err := repo.LoadOwner(ctx); err != nil {
++		return nil, ErrMembershipContextUnavailable
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, repo, doer)
++	if err != nil {
++		return nil, err
++	}
++	if !permission.CanRead(unit.TypeProjects) || !permission.CanReadIssuesOrPulls(false) || !permission.CanReadIssuesOrPulls(true) || write && !permission.CanWrite(unit.TypeProjects) {
++		return nil, ErrMembershipContextUnavailable
++	}
++	projectUnit, err := repo.GetUnit(ctx, unit.TypeProjects)
++	if err != nil || !projectUnit.ProjectsConfig().IsProjectsAllowed(repo_model.ProjectsModeRepo) {
++		return nil, ErrMembershipContextUnavailable
++	}
++	if !utf8.ValidString(repo.Name) || !utf8.ValidString(repo.Owner.Name) {
++		return nil, ErrMembershipContextUnavailable
++	}
++	value := &api.ProjectMembershipContext{Capability: "project-membership-guarded-v1", RepositoryID: repoID, Owner: repo.Owner.Name, Repository: repo.Name, RepositoryArchived: repo.IsArchived, ProjectID: projectID, TargetID: targetID, Columns: []api.ProjectMembershipColumn{}, Members: []api.ProjectMembershipRow{}, OtherMemberships: []api.ProjectMembershipRow{}, Issues: []api.ProjectMembershipIssue{}, Complete: true}
++	project, err := project_model.GetProjectByID(ctx, projectID)
++	if err != nil && !project_model.IsErrProjectNotExist(err) {
++		return nil, err
++	}
++	if err == nil {
++		if project.Type != project_model.TypeRepository || project.RepoID != repoID || project.OwnerID != 0 || !project_model.IsTemplateTypeValid(project.TemplateType) || !project_model.IsCardTypeValid(project.CardType) || !utf8.ValidString(project.Title) || !utf8.ValidString(project.Description) {
++			return nil, ErrMembershipContextUnavailable
++		}
++		value.Exists = true
++		value.Project = &api.ProjectMembershipProject{ID: project.ID, RepositoryID: repoID, CreatorID: project.CreatorID, Title: project.Title, Description: project.Description, IsClosed: project.IsClosed, TemplateType: int(project.TemplateType), CardType: int(project.CardType), CreatedUnix: int64(project.CreatedUnix), UpdatedUnix: int64(project.UpdatedUnix), ClosedDateUnix: int64(project.ClosedDateUnix)}
++	}
++	var primary []project_model.ProjectIssue
++	if err := db.GetEngine(ctx).Where("project_id=?", projectID).OrderBy("id").Limit(maxMembershipContextMembers + 1).Find(&primary); err != nil {
++		return nil, err
++	}
++	if len(primary) > maxMembershipContextMembers {
++		return nil, ErrMembershipContextLimit
++	}
++	issueIDs := make([]int64, 0, len(primary)+1)
++	expectedPrimary := make(map[int64]project_model.ProjectIssue, len(primary))
++	seenIssue := make(map[int64]bool, len(primary)+1)
++	for _, row := range primary {
++		if row.ID <= 0 || row.IssueID <= 0 || seenIssue[row.IssueID] {
++			return nil, ErrMembershipContextUnavailable
++		}
++		seenIssue[row.IssueID] = true
++		issueIDs = append(issueIDs, row.IssueID)
++		expectedPrimary[row.ID] = row
++	}
++	if targetID > 0 && !seenIssue[targetID] {
++		issueIDs = append(issueIDs, targetID)
++	}
++	slices.Sort(issueIDs)
++	for _, id := range issueIDs {
++		issue, err := issues_model.GetIssueByID(ctx, id)
++		if err != nil || issue.RepoID != repoID || issue.Index <= 0 || !utf8.ValidString(issue.Title) || !utf8.ValidString(issue.Content) {
++			return nil, ErrMembershipContextUnavailable
++		}
++		if len(issue.Content) > 256*1024 {
++			return nil, ErrMembershipContextLimit
++		}
++		kind, state := "issue", "open"
++		if issue.IsPull {
++			kind = "pull"
++		}
++		if issue.IsClosed {
++			state = "closed"
++		}
++		content, err := membershipDigest([]any{issue.Title, issue.Content, issue.ContentVersion, issue.Ref})
++		if err != nil {
++			return nil, err
++		}
++		value.Issues = append(value.Issues, api.ProjectMembershipIssue{Issue: api.IssueDependencyNode{ID: id, RepositoryID: repoID, Owner: repo.Owner.Name, Repository: repo.Name, Number: issue.Index, Kind: kind, Title: issue.Title, State: state}, ContentSHA256: content, UpdatedUnix: int64(issue.UpdatedUnix)})
++	}
++	rows := make([]project_model.ProjectIssue, 0)
++	if len(issueIDs) > 0 {
++		if err := db.GetEngine(ctx).In("issue_id", issueIDs).OrderBy("id").Limit(maxMembershipContextRows + 1).Find(&rows); err != nil {
++			return nil, err
++		}
++	}
++	if len(rows) > maxMembershipContextRows {
++		return nil, ErrMembershipContextLimit
++	}
++	projectIDs := []int64{projectID}
++	seenProject := map[int64]bool{projectID: true}
++	for _, row := range rows {
++		if row.ProjectID <= 0 {
++			return nil, ErrMembershipContextUnavailable
++		}
++		if !seenProject[row.ProjectID] {
++			seenProject[row.ProjectID] = true
++			projectIDs = append(projectIDs, row.ProjectID)
++		}
++	}
++	if len(projectIDs) > maxMembershipContextProjects {
++		return nil, ErrMembershipContextLimit
++	}
++	projects, err := project_model.GetProjectsMapByIDs(ctx, projectIDs)
++	if err != nil {
++		return nil, err
++	}
++	columns := make(map[int64]*project_model.Column)
++	defaults := make(map[int64]int64)
++	for _, id := range projectIDs {
++		p := projects[id]
++		if p == nil && id == projectID && !value.Exists {
++			count, err := project_model.CountColumns(ctx, id)
++			if err != nil {
++				return nil, err
++			}
++			if count != 0 || len(primary) != 0 {
++				return nil, ErrMembershipContextUnavailable
++			}
++			continue
++		}
++		if p == nil || p.Type != project_model.TypeRepository || p.RepoID != repoID || p.OwnerID != 0 {
++			return nil, ErrMembershipContextUnavailable
++		}
++		var cols []*project_model.Column
++		if err := db.GetEngine(ctx).Where("project_id=?", id).OrderBy("sorting, id").Limit(128).Find(&cols); err != nil {
++			return nil, err
++		}
++		if len(cols) > 127 {
++			return nil, ErrMembershipContextLimit
++		}
++		for _, col := range cols {
++			if col.ID <= 0 || !utf8.ValidString(col.Title) || !utf8.ValidString(col.Color) || col.Color != "" && !project_model.ColumnColorPattern.MatchString(col.Color) {
++				return nil, ErrMembershipContextUnavailable
++			}
++			columns[col.ID] = col
++			if col.Default {
++				if defaults[id] != 0 {
++					return nil, ErrMembershipContextUnavailable
++				}
++				defaults[id] = col.ID
++			}
++			if id == projectID {
++				value.Columns = append(value.Columns, api.ProjectMembershipColumn{ID: col.ID, ProjectID: id, CreatorID: col.CreatorID, Title: col.Title, Color: col.Color, Default: col.Default, Sorting: int(col.Sorting), CreatedUnix: int64(col.CreatedUnix), UpdatedUnix: int64(col.UpdatedUnix)})
++			}
++		}
++	}
++	seenMembership := make(map[[2]int64]bool, len(rows))
++	for _, row := range rows {
++		key := [2]int64{row.ProjectID, row.IssueID}
++		if row.ID <= 0 || seenMembership[key] || row.ProjectColumnID < 0 || row.Unassigned && row.ProjectColumnID != 0 {
++			return nil, ErrMembershipContextUnavailable
++		}
++		seenMembership[key] = true
++		member := api.ProjectMembershipRow{ID: row.ID, IssueID: row.IssueID, ProjectID: row.ProjectID, StoredColumnID: row.ProjectColumnID, Unassigned: row.Unassigned, Sorting: strconv.FormatInt(row.Sorting, 10)}
++		if !row.Unassigned {
++			columnID := row.ProjectColumnID
++			if columnID == 0 {
++				columnID = defaults[row.ProjectID]
++			}
++			col := columns[columnID]
++			if col == nil || col.ProjectID != row.ProjectID {
++				return nil, ErrMembershipContextUnavailable
++			}
++			member.ColumnID = &columnID
++		}
++		if row.ProjectID == projectID {
++			original, exists := expectedPrimary[row.ID]
++			if !exists || original != row {
++				return nil, ErrMembershipContextChanged
++			}
++			delete(expectedPrimary, row.ID)
++			value.Members = append(value.Members, member)
++		} else {
++			value.OtherMemberships = append(value.OtherMemberships, member)
++		}
++	}
++	if len(expectedPrimary) != 0 {
++		return nil, ErrMembershipContextChanged
++	}
++	value.Revision, err = membershipRevision(doer.ID, *value)
++	return value, err
++}
++
++func ReadProjectMembershipContext(ctx context.Context, actor *user_model.User, repoID, projectID, targetID int64) (*api.ProjectMembershipContext, error) {
++	first, err := projectMembershipContext(ctx, actor, repoID, projectID, targetID, false)
++	if err != nil {
++		return nil, err
++	}
++	second, err := projectMembershipContext(ctx, actor, repoID, projectID, targetID, false)
++	if err != nil {
++		return nil, err
++	}
++	if first.Revision != second.Revision {
++		return nil, ErrMembershipContextChanged
++	}
++	return second, nil
++}
+diff --git a/services/projects/membership_mutation.go b/services/projects/membership_mutation.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..cca94b106d02f6d1427ebde6a484578314bd8f9e
+--- /dev/null
++++ b/services/projects/membership_mutation.go
+@@ -0,0 +1,351 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"cmp"
++	"context"
++	"math"
++	"slices"
++	"strconv"
++	"strings"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/optional"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++)
++
++func validMembershipMutation(v api.ProjectMembershipMutation) bool {
++	if len(v.ExpectedRevision) != 64 || strings.Trim(v.ExpectedRevision, "0123456789abcdef") != "" {
++		return false
++	}
++	validPosition := v.Position != nil && (v.Position.Unassigned && v.Position.ColumnID == 0 || !v.Position.Unassigned && v.Position.ColumnID > 0)
++	switch v.Operation {
++	case "attach", "place":
++		return v.TargetID > 0 && v.ColumnID == 0 && len(v.IssueIDs) == 0 && validPosition
++	case "detach":
++		return v.TargetID > 0 && v.ColumnID == 0 && len(v.IssueIDs) == 0 && v.Position == nil
++	case "reorder":
++		return v.TargetID == 0 && v.ColumnID > 0 && len(v.IssueIDs) <= maxMembershipContextMembers && v.Position == nil
++	case "delete-column":
++		return v.TargetID == 0 && v.ColumnID > 0 && len(v.IssueIDs) == 0 && validPosition
++	case "delete-project":
++		return v.TargetID == 0 && v.ColumnID == 0 && len(v.IssueIDs) == 0 && v.Position == nil
++	default:
++		return false
++	}
++}
++
++func membershipAppendRank(rows []api.ProjectMembershipRow, columnID int64) (int64, error) {
++	count := 0
++	var rank int64
++	for _, row := range rows {
++		if row.ColumnID == nil || *row.ColumnID != columnID {
++			continue
++		}
++		n, err := strconv.ParseInt(row.Sorting, 10, 64)
++		if err != nil {
++			return 0, ErrMembershipContextUnavailable
++		}
++		if count == 0 || n > rank {
++			rank = n
++		}
++		count++
++	}
++	if count == 0 {
++		return 0, nil
++	}
++	if rank == math.MaxInt64 {
++		return 0, util.ErrUnprocessableContent
++	}
++	return rank + 1, nil
++}
++
++func expectedMembershipMutation(before *api.ProjectMembershipContext, v api.ProjectMembershipMutation) (*api.ProjectMembershipContext, error) {
++	expected := *before
++	expected.Members = slices.Clone(before.Members)
++	expected.Columns = slices.Clone(before.Columns)
++	expected.Issues = slices.Clone(before.Issues)
++	memberIndex := slices.IndexFunc(before.Members, func(row api.ProjectMembershipRow) bool { return row.IssueID == v.TargetID })
++	if v.Position != nil && !v.Position.Unassigned && !slices.ContainsFunc(before.Columns, func(col api.ProjectMembershipColumn) bool { return col.ID == v.Position.ColumnID }) {
++		return nil, project_model.ErrProjectMembershipConflict
++	}
++	switch v.Operation {
++	case "attach", "place":
++		if v.Operation == "attach" && memberIndex >= 0 || v.Operation == "place" && memberIndex < 0 {
++			return nil, project_model.ErrProjectMembershipConflict
++		}
++		row := api.ProjectMembershipRow{IssueID: v.TargetID, ProjectID: before.ProjectID, Unassigned: v.Position.Unassigned, Sorting: "0"}
++		if memberIndex >= 0 {
++			row.ID = before.Members[memberIndex].ID
++		}
++		if !v.Position.Unassigned {
++			columnID := v.Position.ColumnID
++			row.StoredColumnID = columnID
++			row.ColumnID = &columnID
++			rank, err := membershipAppendRank(before.Members, columnID)
++			if err != nil {
++				return nil, err
++			}
++			row.Sorting = strconv.FormatInt(rank, 10)
++		}
++		if memberIndex >= 0 {
++			old := before.Members[memberIndex]
++			if old.Unassigned == row.Unassigned && old.StoredColumnID == row.StoredColumnID {
++				return nil, project_model.ErrProjectMembershipConflict
++			}
++			expected.Members[memberIndex] = row
++		} else {
++			if len(before.Members) >= maxMembershipContextMembers {
++				return nil, ErrMembershipContextLimit
++			}
++			expected.Members = append(expected.Members, row)
++		}
++	case "detach":
++		if memberIndex < 0 {
++			return nil, project_model.ErrProjectMembershipConflict
++		}
++		expected.Members = slices.Delete(expected.Members, memberIndex, memberIndex+1)
++	case "reorder":
++		if !slices.ContainsFunc(before.Columns, func(col api.ProjectMembershipColumn) bool { return col.ID == v.ColumnID }) {
++			return nil, project_model.ErrProjectMembershipConflict
++		}
++		indexes := make(map[int64]int)
++		for i, row := range before.Members {
++			if row.ColumnID != nil && *row.ColumnID == v.ColumnID {
++				indexes[row.IssueID] = i
++			}
++		}
++		if len(indexes) != len(v.IssueIDs) {
++			return nil, project_model.ErrProjectMembershipConflict
++		}
++		for sorting, id := range v.IssueIDs {
++			i, ok := indexes[id]
++			if !ok {
++				return nil, project_model.ErrProjectMembershipConflict
++			}
++			delete(indexes, id)
++			expected.Members[i].Sorting = strconv.Itoa(sorting)
++		}
++	case "delete-column":
++		colIndex := slices.IndexFunc(before.Columns, func(col api.ProjectMembershipColumn) bool { return col.ID == v.ColumnID })
++		if colIndex < 0 || v.Position.ColumnID == v.ColumnID {
++			return nil, project_model.ErrProjectMembershipConflict
++		}
++		oldColumn := before.Columns[colIndex]
++		expected.Columns = slices.Delete(expected.Columns, colIndex, colIndex+1)
++		moved := make([]api.ProjectMembershipRow, 0)
++		for _, row := range before.Members {
++			if row.ColumnID != nil && *row.ColumnID == v.ColumnID {
++				moved = append(moved, row)
++			}
++		}
++		slices.SortFunc(moved, func(a, b api.ProjectMembershipRow) int {
++			x, _ := strconv.ParseInt(a.Sorting, 10, 64)
++			y, _ := strconv.ParseInt(b.Sorting, 10, 64)
++			if n := cmp.Compare(x, y); n != 0 {
++				return n
++			}
++			return cmp.Compare(a.ID, b.ID)
++		})
++		var next int64
++		if !v.Position.Unassigned && len(moved) > 0 {
++			var err error
++			next, err = membershipAppendRank(before.Members, v.Position.ColumnID)
++			if err != nil {
++				return nil, err
++			}
++			if next >= 0 && int64(len(moved)-1) > math.MaxInt64-next {
++				return nil, util.ErrUnprocessableContent
++			}
++		}
++		for sorting, row := range moved {
++			i := slices.IndexFunc(expected.Members, func(r api.ProjectMembershipRow) bool { return r.ID == row.ID })
++			row.StoredColumnID = v.Position.ColumnID
++			row.Unassigned = v.Position.Unassigned
++			row.ColumnID = nil
++			row.Sorting = "0"
++			if !row.Unassigned {
++				columnID := v.Position.ColumnID
++				row.ColumnID = &columnID
++				row.Sorting = strconv.FormatInt(next+int64(sorting), 10)
++			}
++			expected.Members[i] = row
++		}
++		if oldColumn.Default && !v.Position.Unassigned {
++			for i := range expected.Columns {
++				expected.Columns[i].Default = expected.Columns[i].ID == v.Position.ColumnID
++			}
++		}
++	case "delete-project":
++		expected.Exists = false
++		expected.Project = nil
++		expected.Columns = []api.ProjectMembershipColumn{}
++		expected.Members = []api.ProjectMembershipRow{}
++		expected.Issues = []api.ProjectMembershipIssue{}
++		expected.OtherMemberships = []api.ProjectMembershipRow{}
++	}
++	return &expected, nil
++}
++
++func preserveMembershipEndpoints(ctx context.Context, before *api.ProjectMembershipContext, allowTargetTime bool) error {
++	ids := make([]int64, 0, len(before.Issues))
++	for _, old := range before.Issues {
++		ids = append(ids, old.Issue.ID)
++		issue, err := issues_model.GetIssueByID(ctx, old.Issue.ID)
++		if err != nil {
++			return ErrMembershipContextChanged
++		}
++		content, err := membershipDigest([]any{issue.Title, issue.Content, issue.ContentVersion, issue.Ref})
++		if err != nil {
++			return err
++		}
++		state, kind := "open", "issue"
++		if issue.IsClosed {
++			state = "closed"
++		}
++		if issue.IsPull {
++			kind = "pull"
++		}
++		if issue.RepoID != old.Issue.RepositoryID || issue.Index != old.Issue.Number || kind != old.Issue.Kind || state != old.Issue.State || content != old.ContentSHA256 || (!allowTargetTime || old.Issue.ID != before.TargetID) && int64(issue.UpdatedUnix) != old.UpdatedUnix {
++			return ErrMembershipContextChanged
++		}
++	}
++	rows := make([]project_model.ProjectIssue, 0)
++	if len(ids) > 0 {
++		if err := db.GetEngine(ctx).In("issue_id", ids).And("project_id<>?", before.ProjectID).OrderBy("id").Limit(maxMembershipContextRows + 1).Find(&rows); err != nil {
++			return err
++		}
++	}
++	if len(rows) != len(before.OtherMemberships) {
++		return ErrMembershipContextChanged
++	}
++	for i, row := range rows {
++		old := before.OtherMemberships[i]
++		if row.ID != old.ID || row.IssueID != old.IssueID || row.ProjectID != old.ProjectID || row.ProjectColumnID != old.StoredColumnID || row.Unassigned != old.Unassigned || strconv.FormatInt(row.Sorting, 10) != old.Sorting {
++			return ErrMembershipContextChanged
++		}
++	}
++	return nil
++}
++
++func applyMembershipMutation(ctx context.Context, actor *user_model.User, projectID int64, v api.ProjectMembershipMutation) error {
++	switch v.Operation {
++	case "attach":
++		return issues_model.IssueAssignProjectPosition(ctx, &issues_model.Issue{ID: v.TargetID}, actor, projectID, v.Position.ColumnID, v.Position.Unassigned)
++	case "place":
++		if v.Position.Unassigned {
++			return project_model.SetProjectIssuePosition(ctx, projectID, v.TargetID, 0, true)
++		}
++		column, err := project_model.GetColumnByIDAndProjectID(ctx, v.Position.ColumnID, projectID)
++		if err != nil {
++			return err
++		}
++		return MoveIssueToColumn(ctx, actor, &issues_model.Issue{ID: v.TargetID}, column, optional.None[int64]())
++	case "detach":
++		issue := &issues_model.Issue{ID: v.TargetID}
++		ids, err := issue.ProjectIDs(ctx)
++		if err != nil {
++			return err
++		}
++		ids = slices.DeleteFunc(ids, func(id int64) bool { return id == projectID })
++		return issues_model.IssueAssignOrRemoveProject(ctx, issue, actor, ids)
++	case "reorder":
++		return project_model.ReorderProjectColumnIssues(ctx, projectID, v.ColumnID, v.IssueIDs)
++	case "delete-column":
++		return project_model.DeleteColumnWithDestination(ctx, projectID, v.ColumnID, v.Position.ColumnID)
++	case "delete-project":
++		return project_model.DeleteProjectByID(ctx, projectID)
++	default:
++		return ErrMembershipOperation
++	}
++}
++
++func MutateProjectMembership(ctx context.Context, actor *user_model.User, repoID, projectID int64, opts api.ProjectMembershipMutation) (*api.ProjectMembershipContext, error) {
++	if !validMembershipMutation(opts) {
++		return nil, ErrMembershipOperation
++	}
++	var result *api.ProjectMembershipContext
++	err := project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		before, err := projectMembershipContext(ctx, actor, repoID, projectID, opts.TargetID, true)
++		if err != nil {
++			return err
++		}
++		if before.Revision != opts.ExpectedRevision || !before.Exists || before.RepositoryArchived || before.Project.IsClosed && opts.Operation != "delete-project" {
++			return ErrMembershipContextChanged
++		}
++		expected, err := expectedMembershipMutation(before, opts)
++		if err != nil {
++			return err
++		}
++		if err := applyMembershipMutation(ctx, actor, projectID, opts); err != nil {
++			return err
++		}
++		after, err := projectMembershipContext(ctx, actor, repoID, projectID, opts.TargetID, true)
++		if err != nil {
++			return err
++		}
++		commentChanged := opts.Operation == "attach" || opts.Operation == "detach" || opts.Operation == "place" && !opts.Position.Unassigned
++		if err := preserveMembershipEndpoints(ctx, before, commentChanged); err != nil {
++			return err
++		}
++		if opts.Operation == "attach" {
++			for i := range expected.Members {
++				if expected.Members[i].ID != 0 {
++					continue
++				}
++				row := slices.IndexFunc(after.Members, func(row api.ProjectMembershipRow) bool { return row.IssueID == opts.TargetID })
++				if row < 0 {
++					return ErrMembershipContextChanged
++				}
++				expected.Members[i].ID = after.Members[row].ID
++			}
++			slices.SortFunc(expected.Members, func(a, b api.ProjectMembershipRow) int { return cmp.Compare(a.ID, b.ID) })
++		}
++		if commentChanged {
++			for i := range expected.Issues {
++				if expected.Issues[i].Issue.ID != opts.TargetID {
++					continue
++				}
++				j := slices.IndexFunc(after.Issues, func(row api.ProjectMembershipIssue) bool { return row.Issue.ID == opts.TargetID })
++				if j < 0 {
++					return ErrMembershipContextChanged
++				}
++				expected.Issues[i].UpdatedUnix = after.Issues[j].UpdatedUnix
++			}
++		}
++		if opts.Operation == "delete-column" && !opts.Position.Unassigned {
++			for i := range expected.Columns {
++				if expected.Columns[i].ID != opts.Position.ColumnID {
++					continue
++				}
++				for _, col := range after.Columns {
++					if col.ID == opts.Position.ColumnID {
++						expected.Columns[i].UpdatedUnix = col.UpdatedUnix
++					}
++				}
++			}
++		}
++		revision, err := membershipRevision(actor.ID, *expected)
++		if err != nil {
++			return err
++		}
++		if revision != after.Revision {
++			return ErrMembershipContextChanged
++		}
++		if before.Revision == after.Revision {
++			return project_model.ErrProjectMembershipConflict
++		}
++		result = after
++		return nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	return result, nil
++}
+diff --git a/services/projects/membership_test.go b/services/projects/membership_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..3cc82e86de4dbf1bbddf512d0adb33f66456bf58
+--- /dev/null
++++ b/services/projects/membership_test.go
+@@ -0,0 +1,375 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"errors"
++	"math"
++	"strconv"
++	"strings"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	api "gitea.dev/modules/structs"
++
++	"github.com/stretchr/testify/require"
++)
++
++func prepareMembership(t *testing.T) *user_model.User {
++	t.Helper()
++	require.NoError(t, unittest.PrepareTestDatabase())
++	return unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++}
++
++func TestReliableProjectContextDistinguishesLegacyUnassignedAndLosslessRank(t *testing.T) {
++	actor := prepareMembership(t)
++	_, err := db.GetEngine(t.Context()).ID(1).Cols("sorting").Update(&project_model.ProjectIssue{Sorting: math.MaxInt64})
++	require.NoError(t, err)
++	require.NoError(t, project_model.SetProjectIssuePosition(t.Context(), 1, 5, 0, true))
++	value, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++	require.NoError(t, err)
++	require.Equal(t, "project-membership-guarded-v1", value.Capability)
++	require.True(t, value.Complete)
++	require.True(t, value.Exists)
++	require.NotNil(t, value.Project)
++	require.Len(t, value.Columns, 3)
++	require.Len(t, value.Members, 4)
++	require.Len(t, value.Issues, 5)
++	require.Equal(t, strconv.FormatInt(math.MaxInt64, 10), value.Members[0].Sorting)
++	require.EqualValues(t, 0, value.Members[1].StoredColumnID)
++	require.NotNil(t, value.Members[1].ColumnID)
++	require.EqualValues(t, 1, *value.Members[1].ColumnID)
++	require.True(t, value.Members[3].Unassigned)
++	require.Nil(t, value.Members[3].ColumnID)
++	require.Len(t, value.Revision, 64)
++	second, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++	require.NoError(t, err)
++	require.Equal(t, value, second)
++	otherActor := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	other, err := ReadProjectMembershipContext(t.Context(), otherActor, 1, 1, 11)
++	require.NoError(t, err)
++	require.NotEqual(t, value.Revision, other.Revision)
++}
++
++func TestReliableProjectContextEmptyAndMissingAreReadOnly(t *testing.T) {
++	actor := prepareMembership(t)
++	p := &project_model.Project{RepoID: 1, Type: project_model.TypeRepository, Title: "empty"}
++	require.NoError(t, project_model.NewProject(t.Context(), p))
++	require.NoError(t, issues_model.IssueAssignProjectPosition(t.Context(), &issues_model.Issue{ID: 11}, actor, p.ID, 0, true))
++	value, err := ReadProjectMembershipContext(t.Context(), actor, 1, p.ID, 11)
++	require.NoError(t, err)
++	require.Empty(t, value.Columns)
++	require.Len(t, value.Members, 1)
++	count, err := project_model.CountColumns(t.Context(), p.ID)
++	require.NoError(t, err)
++	require.Zero(t, count)
++	var before project_model.MutationLock
++	_, err = db.GetEngine(t.Context()).ID(1).Get(&before)
++	require.NoError(t, err)
++	require.NoError(t, project_model.DeleteProjectByID(t.Context(), p.ID))
++	value, err = ReadProjectMembershipContext(t.Context(), actor, 1, p.ID, 11)
++	require.NoError(t, err)
++	require.False(t, value.Exists)
++	require.Nil(t, value.Project)
++	require.Empty(t, value.Columns)
++	require.Empty(t, value.Members)
++	require.Len(t, value.Issues, 1)
++	var after project_model.MutationLock
++	_, err = db.GetEngine(t.Context()).ID(1).Get(&after)
++	require.NoError(t, err)
++	require.Equal(t, before.MaxIndex+1, after.MaxIndex)
++}
++
++func TestReliableProjectContextRejectsHiddenDisabledCorruptOrOverCapacity(t *testing.T) {
++	for _, mode := range []string{"actor", "repo", "project unit", "issues unit", "pull unit", "owner boards only", "foreign issue", "dangling issue", "duplicate member", "foreign column", "unassigned column", "ambiguous default", "over capacity"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareMembership(t)
++			var err error
++			switch mode {
++			case "actor":
++				_, err = db.GetEngine(t.Context()).ID(actor.ID).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++			case "repo":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("is_private").Update(&repo_model.Repository{IsPrivate: true})
++				actor = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 10})
++			case "project unit", "issues unit", "pull unit":
++				kind := map[string]unit.Type{"project unit": unit.TypeProjects, "issues unit": unit.TypeIssues, "pull unit": unit.TypePullRequests}[mode]
++				_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, kind).Delete(new(repo_model.RepoUnit))
++			case "owner boards only":
++				_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, unit.TypeProjects).Cols("config").Update(&repo_model.RepoUnit{Config: &repo_model.ProjectsConfig{ProjectsMode: repo_model.ProjectsModeOwner}})
++			case "foreign issue":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("issue_id").Update(&project_model.ProjectIssue{IssueID: 6})
++			case "dangling issue":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("issue_id").Update(&project_model.ProjectIssue{IssueID: 99999})
++			case "duplicate member":
++				err = db.Insert(t.Context(), &project_model.ProjectIssue{IssueID: 1, ProjectID: 1, ProjectColumnID: 1})
++			case "foreign column":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("project_board_id").Update(&project_model.ProjectIssue{ProjectColumnID: 4})
++			case "unassigned column":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("unassigned").Update(&project_model.ProjectIssue{Unassigned: true})
++			case "ambiguous default":
++				_, err = db.GetEngine(t.Context()).ID(2).Cols("`default`").Update(&project_model.Column{Default: true})
++			case "over capacity":
++				rows := make([]*project_model.ProjectIssue, 997)
++				for i := range rows {
++					rows[i] = &project_model.ProjectIssue{IssueID: int64(i + 100), ProjectID: 1, Unassigned: true}
++				}
++				err = db.Insert(t.Context(), rows)
++			}
++			require.NoError(t, err)
++			value, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++			if mode == "over capacity" {
++				require.ErrorIs(t, err, ErrMembershipContextLimit)
++			} else {
++				require.ErrorIs(t, err, ErrMembershipContextUnavailable)
++			}
++			require.Nil(t, value)
++		})
++	}
++}
++
++func TestReliableProjectContextIncludesOtherRepositoryProjectMemberships(t *testing.T) {
++	actor := prepareMembership(t)
++	p := &project_model.Project{RepoID: 1, Type: project_model.TypeRepository, Title: "control"}
++	require.NoError(t, project_model.NewProject(t.Context(), p))
++	require.NoError(t, issues_model.IssueAssignProjectPosition(t.Context(), &issues_model.Issue{ID: 1}, actor, p.ID, 0, true))
++	value, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 0)
++	require.NoError(t, err)
++	require.Len(t, value.OtherMemberships, 1)
++	require.Equal(t, p.ID, value.OtherMemberships[0].ProjectID)
++	require.True(t, value.OtherMemberships[0].Unassigned)
++	before := value.Revision
++	require.NoError(t, project_model.NewColumn(t.Context(), &project_model.Column{ProjectID: 1, Title: "new"}))
++	value, err = ReadProjectMembershipContext(t.Context(), actor, 1, 1, 0)
++	require.NoError(t, err)
++	require.NotEqual(t, before, value.Revision)
++}
++
++func TestReliableProjectMutationRejectsStaleRevisionBeforeWriting(t *testing.T) {
++	actor := prepareMembership(t)
++	_, err := MutateProjectMembership(t.Context(), actor, 1, 1, api.ProjectMembershipMutation{Operation: "delete-project", ExpectedRevision: "bad"})
++	require.ErrorIs(t, err, ErrMembershipOperation)
++	value, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++	require.NoError(t, err)
++	require.NoError(t, project_model.SetProjectIssuePosition(t.Context(), 1, 1, 0, true))
++	_, err = MutateProjectMembership(t.Context(), actor, 1, 1, api.ProjectMembershipMutation{Operation: "attach", TargetID: 11, Position: &api.ProjectMembershipPosition{Unassigned: true}, ExpectedRevision: value.Revision})
++	require.ErrorIs(t, err, ErrMembershipContextChanged)
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{IssueID: 11})
++}
++
++func TestReliableProjectMemberWritesPreserveOtherMembershipAndIssueContent(t *testing.T) {
++	actor := prepareMembership(t)
++	control := &project_model.Project{RepoID: 1, Type: project_model.TypeRepository, Title: "control"}
++	require.NoError(t, project_model.NewProject(t.Context(), control))
++	require.NoError(t, issues_model.IssueAssignProjectPosition(t.Context(), &issues_model.Issue{ID: 11}, actor, control.ID, 0, true))
++	other := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ProjectID: control.ID, IssueID: 11})
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 11})
++	before, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++	require.NoError(t, err)
++	for _, step := range []struct {
++		operation string
++		position  *api.ProjectMembershipPosition
++	}{{"attach", &api.ProjectMembershipPosition{Unassigned: true}}, {"place", &api.ProjectMembershipPosition{ColumnID: 2}}, {"place", &api.ProjectMembershipPosition{Unassigned: true}}, {"detach", nil}} {
++		after, err := MutateProjectMembership(t.Context(), actor, 1, 1, api.ProjectMembershipMutation{Operation: step.operation, TargetID: 11, Position: step.position, ExpectedRevision: before.Revision})
++		require.NoError(t, err)
++		require.NotNil(t, after)
++		require.NotEqual(t, before.Revision, after.Revision)
++		current, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++		require.NoError(t, err)
++		require.Equal(t, after, current)
++		require.Equal(t, *other, *unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: other.ID}))
++		stored := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 11})
++		require.Equal(t, issue.Title, stored.Title)
++		require.Equal(t, issue.Content, stored.Content)
++		require.Equal(t, issue.ContentVersion, stored.ContentVersion)
++		before = after
++	}
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{ProjectID: 1, IssueID: 11})
++}
++
++func TestReliableProjectOrderAndExplicitColumnDeletion(t *testing.T) {
++	for _, unassigned := range []bool{true, false} {
++		t.Run(strconv.FormatBool(unassigned), func(t *testing.T) {
++			actor := prepareMembership(t)
++			before, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 0)
++			require.NoError(t, err)
++			after, err := MutateProjectMembership(t.Context(), actor, 1, 1, api.ProjectMembershipMutation{Operation: "reorder", ColumnID: 1, IssueIDs: []int64{2, 1}, ExpectedRevision: before.Revision})
++			require.NoError(t, err)
++			require.NotNil(t, after)
++			require.Equal(t, "1", after.Members[0].Sorting)
++			require.Equal(t, "0", after.Members[1].Sorting)
++			position := &api.ProjectMembershipPosition{Unassigned: unassigned}
++			if !unassigned {
++				position.ColumnID = 2
++			}
++			after, err = MutateProjectMembership(t.Context(), actor, 1, 1, api.ProjectMembershipMutation{Operation: "delete-column", ColumnID: 1, Position: position, ExpectedRevision: after.Revision})
++			require.NoError(t, err)
++			require.NotNil(t, after)
++			require.Len(t, after.Columns, 2)
++			require.Len(t, after.Members, 4)
++			for _, member := range after.Members[:2] {
++				require.Equal(t, unassigned, member.Unassigned)
++				if unassigned {
++					require.Nil(t, member.ColumnID)
++				} else {
++					require.EqualValues(t, 2, *member.ColumnID)
++				}
++			}
++			current, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 0)
++			require.NoError(t, err)
++			require.Equal(t, after, current)
++		})
++	}
++}
++
++func TestReliableProjectDeleteClosedProjectPreservesIssuesAndOtherProject(t *testing.T) {
++	actor := prepareMembership(t)
++	control := &project_model.Project{RepoID: 1, Type: project_model.TypeRepository, Title: "control"}
++	require.NoError(t, project_model.NewProject(t.Context(), control))
++	require.NoError(t, issues_model.IssueAssignProjectPosition(t.Context(), &issues_model.Issue{ID: 1}, actor, control.ID, 0, true))
++	other := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ProjectID: control.ID, IssueID: 1})
++	require.NoError(t, project_model.ChangeProjectStatusByRepoIDAndID(t.Context(), 1, 1, true))
++	before, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 0)
++	require.NoError(t, err)
++	after, err := MutateProjectMembership(t.Context(), actor, 1, 1, api.ProjectMembershipMutation{Operation: "delete-project", ExpectedRevision: before.Revision})
++	require.NoError(t, err)
++	require.NotNil(t, after)
++	require.False(t, after.Exists)
++	require.Empty(t, after.Members)
++	require.Empty(t, after.Columns)
++	for _, id := range []int64{1, 2, 3, 5} {
++		unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: id})
++	}
++	require.Equal(t, *other, *unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: other.ID}))
++	current, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 0)
++	require.NoError(t, err)
++	require.Equal(t, after, current)
++}
++
++func TestReliableProjectWritesRejectCurrentRevocationAndContentChanges(t *testing.T) {
++	for _, mode := range []string{"actor", "archive", "closed", "project mode", "project unit", "pull unit", "rank", "body", "title", "ref", "target"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareMembership(t)
++			before, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++			require.NoError(t, err)
++			target := int64(11)
++			switch mode {
++			case "actor":
++				actor = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 10})
++			case "archive":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("is_archived").Update(&repo_model.Repository{IsArchived: true})
++			case "closed":
++				err = project_model.ChangeProjectStatusByRepoIDAndID(t.Context(), 1, 1, true)
++			case "project mode":
++				_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, unit.TypeProjects).Cols("config").Update(&repo_model.RepoUnit{Config: &repo_model.ProjectsConfig{ProjectsMode: repo_model.ProjectsModeNone}})
++			case "project unit", "pull unit":
++				kind := unit.TypeProjects
++				if mode == "pull unit" {
++					kind = unit.TypePullRequests
++				}
++				_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, kind).Delete(new(repo_model.RepoUnit))
++			case "rank":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("sorting").Update(&project_model.ProjectIssue{Sorting: 27})
++			case "body":
++				_, err = db.GetEngine(t.Context()).ID(11).Cols("content").Update(&issues_model.Issue{Content: "changed body at same timestamp"})
++			case "title":
++				_, err = db.GetEngine(t.Context()).ID(11).Cols("name").Update(&issues_model.Issue{Title: "changed title"})
++			case "ref":
++				_, err = db.GetEngine(t.Context()).ID(11).Cols("ref").Update(&issues_model.Issue{Ref: "refs/heads/changed"})
++			case "target":
++				target = 2
++			}
++			require.NoError(t, err)
++			after, err := MutateProjectMembership(t.Context(), actor, 1, 1, api.ProjectMembershipMutation{Operation: "attach", TargetID: target, Position: &api.ProjectMembershipPosition{Unassigned: true}, ExpectedRevision: before.Revision})
++			require.Error(t, err)
++			require.Nil(t, after)
++			unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{ProjectID: 1, IssueID: 11})
++		})
++	}
++}
++
++func TestReliableProjectMutationOuterRollbackAndTwoWriters(t *testing.T) {
++	actor := prepareMembership(t)
++	before, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++	require.NoError(t, err)
++	opts := api.ProjectMembershipMutation{Operation: "attach", TargetID: 11, Position: &api.ProjectMembershipPosition{Unassigned: true}, ExpectedRevision: before.Revision}
++	sentinel := errors.New("rollback reliable membership")
++	require.ErrorIs(t, db.WithTx(t.Context(), func(ctx context.Context) error {
++		if _, err := MutateProjectMembership(ctx, actor, 1, 1, opts); err != nil {
++			return err
++		}
++		return sentinel
++	}), sentinel)
++	unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{ProjectID: 1, IssueID: 11})
++	start := make(chan struct{})
++	results := make(chan error, 2)
++	var ready sync.WaitGroup
++	ready.Add(2)
++	for range 2 {
++		go func() {
++			ready.Done()
++			<-start
++			_, err := MutateProjectMembership(t.Context(), actor, 1, 1, opts)
++			results <- err
++		}()
++	}
++	ready.Wait()
++	close(start)
++	successes := 0
++	for range 2 {
++		err := <-results
++		if err == nil {
++			successes++
++		} else {
++			require.ErrorIs(t, err, ErrMembershipContextChanged)
++		}
++	}
++	require.Equal(t, 1, successes)
++}
++
++func TestReliableProjectMutationRejectsInvalidShape(t *testing.T) {
++	actor := prepareMembership(t)
++	for _, opts := range []api.ProjectMembershipMutation{
++		{Operation: "force"},
++		{Operation: "attach", TargetID: 11},
++		{Operation: "attach", TargetID: 11, Position: &api.ProjectMembershipPosition{}},
++		{Operation: "attach", TargetID: 11, Position: &api.ProjectMembershipPosition{ColumnID: 2, Unassigned: true}},
++		{Operation: "reorder", ColumnID: 1, TargetID: 1, IssueIDs: []int64{1, 2}},
++		{Operation: "delete-project", Position: &api.ProjectMembershipPosition{Unassigned: true}},
++	} {
++		opts.ExpectedRevision = strings.Repeat("0", 64)
++		_, err := MutateProjectMembership(t.Context(), actor, 1, 1, opts)
++		require.ErrorIs(t, err, ErrMembershipOperation)
++	}
++}
++
++func TestReliableProjectContextAcceptsCompleteCapacityAndRejectsNextMember(t *testing.T) {
++	actor := prepareMembership(t)
++	for offset := 0; offset < 996; offset += 100 {
++		issues := make([]*issues_model.Issue, 0, 100)
++		rows := make([]*project_model.ProjectIssue, 0, 100)
++		for i := offset; i < min(offset+100, 996); i++ {
++			id := int64(10000 + i)
++			issues = append(issues, &issues_model.Issue{ID: id, RepoID: 1, Index: id, PosterID: 2, Title: "bounded member"})
++			rows = append(rows, &project_model.ProjectIssue{IssueID: id, ProjectID: 1, Unassigned: true})
++		}
++		require.NoError(t, db.Insert(t.Context(), issues))
++		require.NoError(t, db.Insert(t.Context(), rows))
++	}
++	value, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++	require.NoError(t, err)
++	require.Len(t, value.Members, 1000)
++	require.Len(t, value.Issues, 1001)
++	require.NoError(t, db.Insert(t.Context(), &project_model.ProjectIssue{IssueID: 20000, ProjectID: 1, Unassigned: true}))
++	value, err = ReadProjectMembershipContext(t.Context(), actor, 1, 1, 11)
++	require.ErrorIs(t, err, ErrMembershipContextLimit)
++	require.Nil(t, value)
++}
+diff --git a/services/projects/position_test.go b/services/projects/position_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..a3799241793ff9521408c6b9ecf750aed43255a2
+--- /dev/null
++++ b/services/projects/position_test.go
+@@ -0,0 +1,70 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/optional"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestLegacyProjectMoveClearsUnassignedAndRejectsStaleColumn(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	column := unittest.AssertExistsAndLoadBean(t, &project_model.Column{ID: 2})
++	require.NoError(t, project_model.SetProjectIssuePosition(t.Context(), 1, 1, 0, true))
++	require.NoError(t, MoveIssueToColumn(t.Context(), doer, issue, column, optional.None[int64]()))
++	row := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1})
++	assert.False(t, row.Unassigned)
++	assert.EqualValues(t, 2, row.ProjectColumnID)
++	var lock project_model.MutationLock
++	_, err := db.GetEngine(t.Context()).ID(1).Get(&lock)
++	require.NoError(t, err)
++	assert.EqualValues(t, 2, lock.MaxIndex)
++	require.NoError(t, project_model.DeleteColumnByID(t.Context(), 2))
++	require.Error(t, MoveIssueToColumn(t.Context(), doer, issue, column, optional.None[int64]()))
++	assert.EqualValues(t, 1, unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1}).ProjectColumnID)
++}
++
++func TestProjectCardReadMatchesStableMembershipOrder(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	project := unittest.AssertExistsAndLoadBean(t, &project_model.Project{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	initial, err := LoadIssuesFromProject(t.Context(), project, &issues_model.IssuesOptions{Doer: doer, RepoIDs: []int64{1}})
++	require.NoError(t, err)
++	require.Len(t, initial[1], 2)
++	assert.EqualValues(t, 1, initial[1][0].ID)
++	assert.EqualValues(t, 2, initial[1][1].ID)
++	require.NoError(t, project_model.ReorderProjectColumnIssues(t.Context(), 1, 1, []int64{2, 1}))
++	results, err := LoadIssuesFromProject(t.Context(), project, &issues_model.IssuesOptions{Doer: doer, RepoIDs: []int64{1}})
++	require.NoError(t, err)
++	require.Len(t, results[1], 2)
++	assert.EqualValues(t, 2, results[1][0].ID)
++	assert.EqualValues(t, 1, results[1][1].ID)
++	require.NoError(t, project_model.SetProjectIssuePosition(t.Context(), 1, 1, 0, true))
++	results, err = LoadIssuesFromProject(t.Context(), project, &issues_model.IssuesOptions{Doer: doer, RepoIDs: []int64{1}})
++	require.NoError(t, err)
++	require.Len(t, results[1], 1)
++	require.Len(t, results[0], 1)
++	assert.EqualValues(t, 1, results[0][0].ID)
++}
++
++func TestLegacyProjectMoveRejectsDanglingIssue(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	column := unittest.AssertExistsAndLoadBean(t, &project_model.Column{ID: 2})
++	_, err := db.GetEngine(t.Context()).ID(1).Delete(new(issues_model.Issue))
++	require.NoError(t, err)
++	require.Error(t, MoveIssuesOnProjectColumn(t.Context(), doer, column, map[int64]int64{7: 1}))
++	assert.EqualValues(t, 1, unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1}).ProjectColumnID)
++}
+diff --git a/services/pull/pull.go b/services/pull/pull.go
+index 33e28bd0eb57cb5e9a3e44225dc14f5f082fbe29..c50eab6aadd97b07bec2a21637e12db681b5d1be 100644
+--- a/services/pull/pull.go
++++ b/services/pull/pull.go
+@@ -20,6 +20,7 @@ import (
+ 	issues_model "gitea.dev/models/issues"
+ 	"gitea.dev/models/organization"
+ 	access_model "gitea.dev/models/perm/access"
++	project_model "gitea.dev/models/project"
+ 	repo_model "gitea.dev/models/repo"
+ 	"gitea.dev/models/unit"
+ 	user_model "gitea.dev/models/user"
+@@ -114,6 +115,13 @@ func NewPullRequest(ctx context.Context, opts *NewPullRequestOptions) error {
+ 	assignees := make(map[int64]*user_model.User)
+ 	var reviewNotifiers []*issue_service.ReviewRequestNotifier
+ 	err := db.WithTx(ctx, func(ctx context.Context) error {
++		if len(opts.ProjectIDs) > 0 && canAssignProject {
++			var err error
++			ctx, err = project_model.LockProjectMutations(ctx)
++			if err != nil {
++				return err
++			}
++		}
+ 		if pr.IsDraft {
+ 			current, err := checkNewPullRequestDraft(ctx, opts)
+ 			if err != nil {
+diff --git a/services/repository/delete.go b/services/repository/delete.go
+index 54758eb07b52c605684158480165f77c94350270..c62c5a0d3bacb0c49efb3fff53983e1e57b63cdd 100644
+--- a/services/repository/delete.go
++++ b/services/repository/delete.go
+@@ -59,6 +59,10 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams
+ 		return err
+ 	}
+ 	defer committer.Close()
++	ctx, err = project_model.LockProjectMutations(ctx)
++	if err != nil {
++		return err
++	}
+ 	sess := db.GetEngine(ctx)
+ 	if err := issues_model.LockReviewSuggestionDeletion(ctx, 0, repoID); err != nil {
+ 		return err
+diff --git a/services/repository/transfer.go b/services/repository/transfer.go
+index 5c58d326e7efc5e695b4c2eeb6664e5b4b354077..b48ae628d9ae8e640abfe3d65d716b661ab3ad9d 100644
+--- a/services/repository/transfer.go
++++ b/services/repository/transfer.go
+@@ -146,6 +146,10 @@ func transferOwnership(ctx context.Context, doer *user_model.User, newOwnerName
+ 		return err
+ 	}
+ 	defer committer.Close()
++	ctx, err = project_model.LockProjectMutations(ctx)
++	if err != nil {
++		return err
++	}
+ 
+ 	sess := db.GetEngine(ctx)
+ 
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index a1f4cb6b8ec6e1704ee664d5662089be96bbf678..2802884334cabd1c797d7f25979abfe2287034c6 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -1076,6 +1076,16 @@
+         },
+         "description": "ProjectList"
+       },
++      "ProjectMembershipContext": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/ProjectMembershipContext"
++            }
++          }
++        },
++        "description": "ProjectMembershipContext"
++      },
+       "PublicKey": {
+         "content": {
+           "application/json": {
+@@ -9403,6 +9413,313 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "ProjectMembershipColumn": {
++        "properties": {
++          "color": {
++            "type": "string",
++            "x-go-name": "Color"
++          },
++          "created_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CreatedUnix"
++          },
++          "creator_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CreatorID"
++          },
++          "default": {
++            "type": "boolean",
++            "x-go-name": "Default"
++          },
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "project_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ProjectID"
++          },
++          "sorting": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "Sorting"
++          },
++          "title": {
++            "type": "string",
++            "x-go-name": "Title"
++          },
++          "updated_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "UpdatedUnix"
++          }
++        },
++        "title": "ProjectMembershipColumn identifies every native column, including its exact order.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectMembershipContext": {
++        "properties": {
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "columns": {
++            "items": {
++              "$ref": "#/components/schemas/ProjectMembershipColumn"
++            },
++            "type": "array",
++            "x-go-name": "Columns"
++          },
++          "complete": {
++            "type": "boolean",
++            "x-go-name": "Complete"
++          },
++          "exists": {
++            "type": "boolean",
++            "x-go-name": "Exists"
++          },
++          "issues": {
++            "items": {
++              "$ref": "#/components/schemas/ProjectMembershipIssue"
++            },
++            "type": "array",
++            "x-go-name": "Issues"
++          },
++          "members": {
++            "items": {
++              "$ref": "#/components/schemas/ProjectMembershipRow"
++            },
++            "type": "array",
++            "x-go-name": "Members"
++          },
++          "other_memberships": {
++            "items": {
++              "$ref": "#/components/schemas/ProjectMembershipRow"
++            },
++            "type": "array",
++            "x-go-name": "OtherMemberships"
++          },
++          "owner": {
++            "type": "string",
++            "x-go-name": "Owner"
++          },
++          "project": {
++            "allOf": [
++              {
++                "$ref": "#/components/schemas/ProjectMembershipProject"
++              }
++            ],
++            "nullable": true,
++            "x-go-name": "Project"
++          },
++          "project_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ProjectID"
++          },
++          "repository": {
++            "type": "string",
++            "x-go-name": "Repository"
++          },
++          "repository_archived": {
++            "type": "boolean",
++            "x-go-name": "RepositoryArchived"
++          },
++          "repository_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "RepositoryID"
++          },
++          "revision": {
++            "type": "string",
++            "x-go-name": "Revision"
++          },
++          "target_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "TargetID"
++          }
++        },
++        "title": "ProjectMembershipContext is complete or refused, never a filtered member list.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectMembershipIssue": {
++        "properties": {
++          "content_sha256": {
++            "type": "string",
++            "x-go-name": "ContentSHA256"
++          },
++          "issue": {
++            "$ref": "#/components/schemas/IssueDependencyNode"
++          },
++          "updated_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "UpdatedUnix"
++          }
++        },
++        "title": "ProjectMembershipIssue binds visible content without returning the full body.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectMembershipMutation": {
++        "properties": {
++          "column_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ColumnID"
++          },
++          "expected_revision": {
++            "type": "string",
++            "x-go-name": "ExpectedRevision"
++          },
++          "issue_ids": {
++            "items": {
++              "format": "int64",
++              "type": "integer"
++            },
++            "type": "array",
++            "x-go-name": "IssueIDs"
++          },
++          "operation": {
++            "type": "string",
++            "x-go-name": "Operation"
++          },
++          "position": {
++            "$ref": "#/components/schemas/ProjectMembershipPosition"
++          },
++          "target_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "TargetID"
++          }
++        },
++        "title": "ProjectMembershipMutation is one confirmed native operation, not a retry key.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectMembershipPosition": {
++        "properties": {
++          "column_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ColumnID"
++          },
++          "unassigned": {
++            "type": "boolean",
++            "x-go-name": "Unassigned"
++          }
++        },
++        "title": "ProjectMembershipPosition makes unassigned explicit instead of using a default-column alias.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectMembershipProject": {
++        "properties": {
++          "card_type": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CardType"
++          },
++          "closed_date_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ClosedDateUnix"
++          },
++          "created_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CreatedUnix"
++          },
++          "creator_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CreatorID"
++          },
++          "description": {
++            "type": "string",
++            "x-go-name": "Description"
++          },
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "is_closed": {
++            "type": "boolean",
++            "x-go-name": "IsClosed"
++          },
++          "repository_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "RepositoryID"
++          },
++          "template_type": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "TemplateType"
++          },
++          "title": {
++            "type": "string",
++            "x-go-name": "Title"
++          },
++          "updated_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "UpdatedUnix"
++          }
++        },
++        "title": "ProjectMembershipProject is the complete mutable repository-project identity.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectMembershipRow": {
++        "properties": {
++          "column_id": {
++            "format": "int64",
++            "nullable": true,
++            "type": "integer",
++            "x-go-name": "ColumnID"
++          },
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "issue_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "IssueID"
++          },
++          "project_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ProjectID"
++          },
++          "sorting": {
++            "type": "string",
++            "x-go-name": "Sorting"
++          },
++          "stored_column_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "StoredColumnID"
++          },
++          "unassigned": {
++            "type": "boolean",
++            "x-go-name": "Unassigned"
++          }
++        },
++        "title": "ProjectMembershipRow preserves the native row and lossless signed rank.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "PublicKey": {
+         "description": "PublicKey publickey is a user key to push code to repository",
+         "properties": {
+@@ -30536,6 +30853,139 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/projects/{id}/membership/reliable": {
++      "get": {
++        "description": "Capability project-membership-guarded-v1. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.",
++        "operationId": "repoReadReliableProjectMembership",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "id",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "description": "Native stable issue or pull ID, or 0 for project-wide operations",
++            "in": "query",
++            "name": "target_id",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/ProjectMembershipContext"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Read complete repository-project membership and a selected native issue or pull",
++        "tags": [
++          "repository"
++        ]
++      },
++      "post": {
++        "description": "Operations attach, place, detach, reorder, delete-column and delete-project require current Projects write and complete Issue and Pull read access. Position explicitly chooses a real column or unassigned; no implicit default. Closed projects allow only delete-project. One shared model transaction with exact readback. No idempotency or retry guarantee; uncertain outcomes require read-only reconciliation.",
++        "operationId": "repoMutateReliableProjectMembership",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "id",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/ProjectMembershipMutation"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/ProjectMembershipContext"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Confirm one native member, complete-order, column deletion or project deletion operation",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls": {
+       "get": {
+         "operationId": "repoListPullRequests",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index b0b1d024f3fede48e2f8598930412c4786224bb7..1eb72f35d561e4e756e38b7853cb133ba5056c96 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -16823,6 +16823,131 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/projects/{id}/membership/reliable": {
++      "get": {
++        "description": "Capability project-membership-guarded-v1. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Read complete repository-project membership and a selected native issue or pull",
++        "operationId": "repoReadReliableProjectMembership",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "id",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "description": "Native stable issue or pull ID, or 0 for project-wide operations",
++            "name": "target_id",
++            "in": "query",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/ProjectMembershipContext"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      },
++      "post": {
++        "description": "Operations attach, place, detach, reorder, delete-column and delete-project require current Projects write and complete Issue and Pull read access. Position explicitly chooses a real column or unassigned; no implicit default. Closed projects allow only delete-project. One shared model transaction with exact readback. No idempotency or retry guarantee; uncertain outcomes require read-only reconciliation.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Confirm one native member, complete-order, column deletion or project deletion operation",
++        "operationId": "repoMutateReliableProjectMembership",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "id",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/ProjectMembershipMutation"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/ProjectMembershipContext"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/pulls": {
+       "get": {
+         "produces": [
+@@ -33869,6 +33994,313 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "ProjectMembershipColumn": {
++      "type": "object",
++      "title": "ProjectMembershipColumn identifies every native column, including its exact order.",
++      "properties": {
++        "color": {
++          "type": "string",
++          "x-go-name": "Color"
++        },
++        "created_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CreatedUnix"
++        },
++        "creator_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CreatorID"
++        },
++        "default": {
++          "type": "boolean",
++          "x-go-name": "Default"
++        },
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "project_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ProjectID"
++        },
++        "sorting": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "Sorting"
++        },
++        "title": {
++          "type": "string",
++          "x-go-name": "Title"
++        },
++        "updated_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "UpdatedUnix"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectMembershipContext": {
++      "type": "object",
++      "title": "ProjectMembershipContext is complete or refused, never a filtered member list.",
++      "properties": {
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "columns": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/ProjectMembershipColumn"
++          },
++          "x-go-name": "Columns"
++        },
++        "complete": {
++          "type": "boolean",
++          "x-go-name": "Complete"
++        },
++        "exists": {
++          "type": "boolean",
++          "x-go-name": "Exists"
++        },
++        "issues": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/ProjectMembershipIssue"
++          },
++          "x-go-name": "Issues"
++        },
++        "members": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/ProjectMembershipRow"
++          },
++          "x-go-name": "Members"
++        },
++        "other_memberships": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/ProjectMembershipRow"
++          },
++          "x-go-name": "OtherMemberships"
++        },
++        "owner": {
++          "type": "string",
++          "x-go-name": "Owner"
++        },
++        "project": {
++          "allOf": [
++            {
++              "$ref": "#/definitions/ProjectMembershipProject"
++            }
++          ],
++          "x-go-name": "Project",
++          "x-nullable": true
++        },
++        "project_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ProjectID"
++        },
++        "repository": {
++          "type": "string",
++          "x-go-name": "Repository"
++        },
++        "repository_archived": {
++          "type": "boolean",
++          "x-go-name": "RepositoryArchived"
++        },
++        "repository_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "RepositoryID"
++        },
++        "revision": {
++          "type": "string",
++          "x-go-name": "Revision"
++        },
++        "target_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "TargetID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectMembershipIssue": {
++      "type": "object",
++      "title": "ProjectMembershipIssue binds visible content without returning the full body.",
++      "properties": {
++        "content_sha256": {
++          "type": "string",
++          "x-go-name": "ContentSHA256"
++        },
++        "issue": {
++          "$ref": "#/definitions/IssueDependencyNode"
++        },
++        "updated_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "UpdatedUnix"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectMembershipMutation": {
++      "type": "object",
++      "title": "ProjectMembershipMutation is one confirmed native operation, not a retry key.",
++      "properties": {
++        "column_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ColumnID"
++        },
++        "expected_revision": {
++          "type": "string",
++          "x-go-name": "ExpectedRevision"
++        },
++        "issue_ids": {
++          "type": "array",
++          "items": {
++            "type": "integer",
++            "format": "int64"
++          },
++          "x-go-name": "IssueIDs"
++        },
++        "operation": {
++          "type": "string",
++          "x-go-name": "Operation"
++        },
++        "position": {
++          "$ref": "#/definitions/ProjectMembershipPosition"
++        },
++        "target_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "TargetID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectMembershipPosition": {
++      "type": "object",
++      "title": "ProjectMembershipPosition makes unassigned explicit instead of using a default-column alias.",
++      "properties": {
++        "column_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ColumnID"
++        },
++        "unassigned": {
++          "type": "boolean",
++          "x-go-name": "Unassigned"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectMembershipProject": {
++      "type": "object",
++      "title": "ProjectMembershipProject is the complete mutable repository-project identity.",
++      "properties": {
++        "card_type": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CardType"
++        },
++        "closed_date_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ClosedDateUnix"
++        },
++        "created_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CreatedUnix"
++        },
++        "creator_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CreatorID"
++        },
++        "description": {
++          "type": "string",
++          "x-go-name": "Description"
++        },
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "is_closed": {
++          "type": "boolean",
++          "x-go-name": "IsClosed"
++        },
++        "repository_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "RepositoryID"
++        },
++        "template_type": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "TemplateType"
++        },
++        "title": {
++          "type": "string",
++          "x-go-name": "Title"
++        },
++        "updated_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "UpdatedUnix"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectMembershipRow": {
++      "type": "object",
++      "title": "ProjectMembershipRow preserves the native row and lossless signed rank.",
++      "properties": {
++        "column_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ColumnID",
++          "x-nullable": true
++        },
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "issue_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "IssueID"
++        },
++        "project_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ProjectID"
++        },
++        "sorting": {
++          "type": "string",
++          "x-go-name": "Sorting"
++        },
++        "stored_column_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "StoredColumnID"
++        },
++        "unassigned": {
++          "type": "boolean",
++          "x-go-name": "Unassigned"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "PublicKey": {
+       "description": "PublicKey publickey is a user key to push code to repository",
+       "type": "object",
+@@ -37553,6 +37985,12 @@
+         }
+       }
+     },
++    "ProjectMembershipContext": {
++      "description": "ProjectMembershipContext",
++      "schema": {
++        "$ref": "#/definitions/ProjectMembershipContext"
++      }
++    },
+     "PublicKey": {
+       "description": "PublicKey",
+       "schema": {
