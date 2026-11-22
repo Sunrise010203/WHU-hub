@@ -1,5 +1,7 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-22最终：R02.2全原要求本地B后端/API VERIFIED / NOT_DEPLOYED；门户独立typed开关、当前授权/单项/20条批量与durable UNKNOWN闭环完成，43 typed/228相关/3515服务及类型构建、最终真实typed OAuth12与依赖9/规划8/治理6/批量9/完整贡献30通过，179新制品冻结；原生c4d340b/29补丁/binary未改。45目标11 VERIFIED/0 IN_PROGRESS/34 TODO，历史102/main74不加数。接续R02.3，A/C/UI/生产及其余B不代签；无push/合main/部署/替换实例/生产启用。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方旧时点保留。
+
 > 2026-11-22更新：R02.2任务3门户typed响应decoder已局部验证，9定向/194相关/3481服务、类型构建及0029真实OAuth11组全部109成功上下文校验通过，36制品冻结；没有门户当前授权/HTTP/单项批量或UNKNOWN，继续这些原要求。原生源码/binary/29补丁保持不变。45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变；无push/合main/部署/生产启用/A UI修改。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史时点。
 
 > 2026-11-22更新：R02.2任务3原生结构化关系可靠服务/API已局部验证，独立clean c4d340b/0029、6完整Go包254顶层/484通过事件、fmt/lint/Swagger/clean构建/29补丁重放通过；真实原四scope OAuth11组、实际并发/原生重启与旧依赖9/规划8/治理6/批量9兼容，3472服务/类型构建通过。门户typed单项/批量与durable UNKNOWN仍继续；R02.2 IN_PROGRESS / NOT_DEPLOYED，45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变。无push/合main/部署/旧实例替换/生产启用/A UI变更。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史时点。

@@ -2,7 +2,7 @@
 
 **Goal:** 完成真实子任务、重复/关联（含PR）及相应单项/批量，不以正文引用、依赖或操作记录冒充关系真相。
 
-**当前：第1步模型与第2步原生可靠服务/API已局部验证。** 独立clean `c4d340b`/0029，6完整Go包254顶层/484通过事件、fmt/配置Linux lint/Swagger稳定生成及校验/clean构建/29补丁顺序重放通过。原四scope真实OAuth11组（前一全新实例同11组）、并发防环/实际原生重启，以及旧依赖9/规划8/治理6/批量9真实兼容、3472服务和类型构建通过。门户严格decoder另已通过9定向/194相关/3481服务和真实OAuth11组109成功上下文校验；[接续门户当前授权及可靠写](2026-11-22-r02-relations-portal.md)。门户typed单项/批量与UNKNOWN未接，任务3整体及R02.2仍IN_PROGRESS；未push/合main/部署。[原生契约](../backend-native-issue-relations.md)。
+**当前：第1–4步已本地B/API验证；R02.2完整原目标核对通过，NOT_DEPLOYED。** 原生clean `c4d340b`/0029及29补丁、6完整Go包254顶层/484事件、真实原生OAuth11组冻结不变，本批未重跑Go。门户43 typed/228相关/3515服务及类型构建、最终真实typed OAuth12组与旧依赖9/规划8/治理6/批量9/完整贡献30通过；当前授权/HTTP/单项/20条批量及durable UNKNOWN已接，包含实际中断/重启与零重派。详见[门户清单](2026-11-22-r02-relations-portal.md)、[全原要求核对](2026-11-22-r02-relations-final-audit.md)与[R02摘要](../evidence/2026-11-20-r02.md)。45目标11 VERIFIED/0 IN_PROGRESS/34 TODO、历史102/main74不加数。旧NO_GO、默认关闭及不push/合main/部署保持；下方阶段过程保留。
 
 **Architecture:** 沿已批准独立原生扩展路线，从clean `8aa20ae`创建新候选`r02-structured-relations`，不修改任何旧源码/binary/冻结制品。现有`models/issues/issue_xref.go`来自标题/正文/评论解析并生成引用事件，未发现明确父子/duplicate/related权威模型；新增原生typed关系表是这些新业务的唯一权威，不是门户影子表。门户只消费能力证明、完整上下文与受控写；复用durable dispatch模式，不缓存关系或可重放凭据。
 

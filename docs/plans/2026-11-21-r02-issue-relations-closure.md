@@ -1,6 +1,6 @@
 # R02.2 子任务、重复/关联、依赖及批量闭环
 
-**当前：R02.2 IN_PROGRESS / NOT_DEPLOYED。** 任务1/2依赖原生与门户本地验证保持；任务3现完成模型与原生可靠服务/API局部验证：独立clean `c4d340b`/0029，254顶层/484Go通过事件、原四scope真实OAuth11组（含真实并发/原生重启）及旧依赖9/规划8/治理6/批量9通过，3472服务/类型构建通过。尚无门户typed消费者/单项/批量或UNKNOWN，不能签收完整R02.2。旧通用依赖写NO_GO保持，45目标10 VERIFIED/1 IN_PROGRESS/34 TODO、历史102/main74不变；无push/合main/部署/旧源码或实例替换。唯一记录见[R02摘要](../evidence/2026-11-20-r02.md)。
+**当前：R02.2 本地B后端/API VERIFIED / NOT_DEPLOYED。** 任务1/2共同依赖守卫、原生可靠能力与门户单项/批量保持；任务3结构化parent/duplicate/related原生模型/API、门户当前授权/单项/20条批量及durable UNKNOWN完整实现并逐项核对。43 typed/228相关/3515服务、类型构建、最终typed真实OAuth12组、当前依赖9/规划8/治理6/批量9及完整贡献30通过。原生c4d340b/0029未改；旧通用依赖写NO_GO保持。45目标11 VERIFIED/0 IN_PROGRESS/34 TODO，历史102/main74不加数，无push/合main/部署/替换源码或实例/A UI。见[全原要求矩阵](2026-11-22-r02-relations-final-audit.md)与[R02唯一摘要](../evidence/2026-11-20-r02.md)。下方各阶段范围/失败历史保留。
 
 **Goal:** 按原目标完成真实关系写入和对应批量，覆盖循环、跨仓授权、并发、部分应用与未知结果；不是已有只读关系或普通metadata批量的重新签收。
 
