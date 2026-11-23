@@ -133,3 +133,13 @@
 - 仅6个必要旧源码修改，其余892旧源/37patch、前批115制品及所有前序冻结/native源码/binary逐hash保全；[独立冻结索引](../evidence/r02-project-assignee-worker-20261123-artifacts.csv)。三个隔离实例均停止，5100/4900空闲；不push/合main/部署/替换旧实例/改A UI。
 
 **直接继续任务3剩余及任务4**：通用自动规则、公共配置HTTP/A消费和执行actor治理、SQL字段完整事实历史/覆盖与实际燃尽、其它原高级规划及最终原要求联验尚未完成。此步不是全R02.4签收，不按10个检查组增加业务目标数。45目标仍 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74，全B active，学校SSO排除。
+
+## 2026-11-23 任务3第九段：配置/状态/只读确认HTTP与A共享契约
+
+- 新独立默认关闭配置开关及3个注册HTTP入口，复用原自动规则、当前身份/全部权限证明和持久字段/事件库；严格4KiB字节JSON、明确confirm/actorId/规则和字段revision，CSRF/全局写开关及双CAS。只允许当前登录者绑定策略，仓库owner也不能接管另一个actor或提前消费其feed。共享类型可供A接线，未改A界面。
+- HTTP仅配置/当前观察/确认，不接受凭据或启动worker；状态GET/HEAD不推进feed、不改字段/规则或派发。原独立worker真实消费HTTP配置的同一持久库。暂停保留位置，关闭/归档仍能停用；配置提交后撤权/注销明确返回可能保存，不补偿或自动重试。当前只读确认保留原intent/proof/priorStatus及originalAuthorizationCertified:false。
+- 先5个可编译HTTP行为RED，初版全部通过后，追加“最后await撤权”复现测试确实暴露新代码在权限终检后又单读user而返回旧policy；失败保留。删除该多余异步读取，最终权限检查本身包含当前会话和仓库，专项真实拒绝且无后续user-only await。补真实最终repo请求时协作者降级验收，不以仅user身份复核代替仓库权限。无效Windows盘根也明确拒绝，不在路径解析中无限循环。
+- 最终57专项/3679全服务、类型及构建通过，0失败/skip；14项新HTTP测试包含私有路径/实际junction别名、输入/CSRF、CAS/并发、撤权/注销、只读确认与默认关闭。全新实例真实原四scope OAuth配置7组通过，旧负责人10组/字段6组/consumer4组/nativefeed6组10成功页全部重跑。首实例6组通过后安全专项新发现使其仅为中间结果；最终第二实例7组。未重跑Go，未改变0037、37patch或binary。
+- 6个必要旧源码修改（含.env示例和app注册），其余896旧源及前80制品/所有前序冻结/native源码/binary保全；[独立冻结索引](../evidence/r02-project-automation-http-20261123-artifacts.csv)。两实例和嵌套HTTP app均退出，5110/4910/4911空闲。仅本地，不push/合main/部署/替换旧实例/A UI。
+
+**直接继续任务3剩余/任务4**：通用自动规则、执行actor迁移/治理、SQL完整事实历史/覆盖与实际燃尽、资源日历/其它原高级规划及最终原目标联验；公共配置HTTP本步已接线，不再重复当缺能力，A真实界面及独立验收仍未完成。45目标仍 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74，全B active，学校SSO排除。

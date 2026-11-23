@@ -2,6 +2,8 @@
 
 承接[字段自动规则](backend-project-automation.md)和[0037原生空集合条件写](backend-project-assignee-conditional.md)，不改旧原生源码/补丁/binary，不push/合main/部署/替换实例/改A UI。学校SSO排除。
 
+后续已增加独立默认关闭的[配置/状态/只读确认HTTP](backend-project-automation-http.md)，可供A消费，仍不托管凭据或启动worker。下方CLI专有描述保留原负责人worker检查点；通用规则、actor迁移和实际历史/燃尽仍未完成。
+
 ## 配置和触发
 
 - 沿用默认关闭的自动化开关、原四scope、明确actor/repository/Project/stream/epoch及配置revision。配置只在操作员CLI中建立，没有公共HTTP、应用启动隐式worker或GET副作用。

@@ -29,7 +29,7 @@ export class ProjectAutomation {
     const c = await MetadataContext.open(this.adapter, this.repository, guardedAccess, () => {}, !disabling), scope = await projectFieldScope(c, this.project), current = await s.fresh();
     return { s, native, c, scope, stream: projectEventStream(this.adapter.config.giteaUrl, current, s.identity.user.id) };
   }
-  async configure(revision: number, defaults: boolean, iterations: string[], enabled: boolean, assignee?: ProjectAssignee) {
+  async configure(revision: number, defaults: boolean, iterations: string[], enabled: boolean, assignee?: ProjectAssignee, expectedFieldRevision?: number) {
     if (!this.features.enabled || enabled && defaults && !this.features.defaults) throw new PortalError(503, 'PROJECT_AUTOMATION_DISABLED', '当前环境未开放此自动规则。');
     const { s, native, c, scope, stream } = await this.session(!enabled), old = this.fields.automation(scope);
     if (enabled) {
@@ -42,7 +42,7 @@ export class ProjectAutomation {
     for (const id of enabled ? iterations : []) { const field = this.fields.get(scope).fields.find(f => f.id === id); if (!field || field.type === 'iteration' && !this.features.iterations || field.type === 'recurring_iteration' && !this.features.recurring) throw new PortalError(503, 'PROJECT_AUTOMATION_DISABLED', '当前环境未开放此迭代规则。'); }
     if (assignee !== undefined) { assignee = projectAssignee(assignee); if (enabled && !metadataUsers(await c.read('/assignees'), 500).some(user => user.id === assignee!.id && user.login === assignee!.login)) throw new PortalError(422, 'PROJECT_AUTOMATION_ASSIGNEE_UNAVAILABLE', '当前目标不可分配。'); }
     await c.refresh(enabled);
-    return this.fields.configureAutomation(scope, revision, this.fields.revision(scope), { ...tip, actor: s.identity.user.id, stream: stream.id, defaults, iterations, enabled, ...(assignee ? { assignee } : {}) });
+    return this.fields.configureAutomation(scope, revision, expectedFieldRevision ?? this.fields.revision(scope), { ...tip, actor: s.identity.user.id, stream: stream.id, defaults, iterations, enabled, ...(assignee ? { assignee } : {}) });
   }
   async status() {
     const { scope, s, stream } = await this.session(true), policy = this.fields.automation(scope);

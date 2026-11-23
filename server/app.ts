@@ -1,4 +1,5 @@
 import { independentDiscussionRoutes } from './independent-discussion-routes';
+import { projectAutomationRoutes } from './project-automation-routes';
 import { projectCustomFieldRoutes } from './project-custom-field-routes';
 import { projectRoadmapRoutes } from './project-roadmap-routes';
 import { projectPortfolioRoutes } from './project-portfolio-routes';
@@ -377,6 +378,8 @@ export async function createApp(options: AppOptions = {}) {
   projectColumnsRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectCardPlacementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  projectAutomationRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   const customProjectView = projectCustomFieldRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

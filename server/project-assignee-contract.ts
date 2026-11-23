@@ -4,10 +4,8 @@ import { parseNativeReviewJSON } from './native-review-thread-contract';
 import { membershipHash } from './project-membership-reliable';
 import { PortalError } from './domain';
 import { metadataUsers } from './issue-metadata';
-export interface ProjectAssignee { id: number; login: string }
-export interface ProjectAssigneeIntent { expected_revision: string; member_id: number; target_id: number; assignee_id: number; assignee_login: string; number: number; kind: 'issue' | 'pull' }
-export interface ProjectAssigneeProof { applied: boolean; assigneeIds: number[]; nativeRevision: string }
-export interface ProjectAssigneeObservation { assigneeIds: number[]; memberPresent: boolean }
+import type { ProjectAssignee, ProjectAssigneeIntent, ProjectAssigneeObservation } from '../shared/project-automation';
+export type { ProjectAssignee, ProjectAssigneeIntent, ProjectAssigneeProof, ProjectAssigneeObservation } from '../shared/project-automation';
 export function projectAssigneeObservation(raw: any, intent: ProjectAssigneeIntent, context: NativeMembershipContext): ProjectAssigneeObservation {
   const endpoint = context.issues.find(i => i.issue.id === intent.target_id)?.issue, pull = raw?.pull_request;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.id !== intent.target_id || raw.number !== intent.number || endpoint?.number !== intent.number || endpoint.kind !== intent.kind || (intent.kind === 'pull' ? !pull || typeof pull !== 'object' || Array.isArray(pull) : pull !== undefined && pull !== null)) throw new PortalError(409, 'PROJECT_AUTOMATION_MEMBER_CHANGED', '待核对的原始目标身份已变化。');

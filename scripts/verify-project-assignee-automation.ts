@@ -13,7 +13,7 @@ import { ProjectEventStore } from '../server/project-event-store';
 import { ProjectAutomation, projectAutomationFeatures, runProjectAutomation } from '../server/project-automation';
 import { verifyProjectAutomation } from './verify-project-automation';
 
-export async function verifyProjectAssigneeAutomation(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectAssigneeAutomation(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterAssignee?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = [], states: string[] = []; let completed = false, phase = 'existing field rule regression';
   try {
     const previous = await verifyProjectAutomation(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
@@ -86,6 +86,7 @@ export async function verifyProjectAssigneeAutomation(adapter: GiteaAdapter, ser
         const unassigned = await issue(); await join(unassigned.id); await drain(); assert.deepEqual(await ids(unassigned.number), []); assert.equal(fields.get(scope).cards[unassigned.id].values[points], 5);
         checks.push('actual Pull pre-POST process crash is resolved through GET-only CLI without dispatch; removing assignee configuration retains working field-only automation');
       } finally { db.close(); fields.close(); events.close(); }
+      await afterAssignee?.(identity, repository);
     });
     completed = true; return previous + `; automatic conditional assignee ${checks.length} groups`;
   } finally { writeFileSync(path.join(work, 'project-assignee-automation.json'), JSON.stringify({ completed, phase, checks, states, realOAuth: true, actualNativeMembershipTriggers: true, realChildCrashAfterIntentBeforeHTTP: true, nativeAssigneeWorkerImplemented: true, durableDispatchIntent: true, seededBusinessRows: false, credentialPersistence: false, scope: 'NEW_MEMBERSHIP_DEFAULT_ITERATION_AND_EXPLICIT_SINGLE_ASSIGNEE_RULES_NOT_GENERAL_AUTOMATION_HISTORY_OR_BURNDOWN', fullR02_4: false, deployed: false }, null, 2)); }

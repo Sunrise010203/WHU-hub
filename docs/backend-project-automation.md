@@ -2,6 +2,8 @@
 
 默认补缺和手动/循环迭代规则已扩展可选的明确单负责人；负责人接线与恢复详见[条件派发契约](backend-project-assignee-automation.md)。不是通用自动化、燃尽或全R02.4验收。学校SSO排除；未push/合main/部署/替换旧实例/改A UI。继续[完整执行清单](plans/2026-11-23-r02-project-automation.md)。
 
+后续新增独立默认关闭的[配置/状态/只读确认HTTP及A共享契约](backend-project-automation-http.md)，不托管凭据或启动worker。下方“没有公共HTTP”等描述保留原CLI/worker检查点范围，不代表后续配置入口不存在；通用规则和actor迁移治理未完成。
+
 ## 触发与效果
 
 - 一个仓库Project配置一个明确执行actor的字段策略，包含defaults和显式iteration字段ID。仅处理已授权原生feed中的`membership.created`；安装基线不自动回填。初次启用先完整消费到检查点，最多100页原始journal（每页100行），未追平整拒配置，已消费位置保留；以后从该检查点之后处理。
