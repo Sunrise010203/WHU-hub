@@ -10,7 +10,7 @@
 - 内部读取固定上界分页、整页连续性检查和有界输入；不是已授权 HTTP feed。版本 1 的成员快照保留原始列、真实 unassigned、排序及已知 Issue/PR 身份、closed 和原生 estimate。缺失 Issue 明确 unknown，不能伪造归属或完成历史。
 - Project 描述仅保存 SHA256 而非全文；描述修改仍可识别，不因事件大小上限阻断既有大描述的编辑/关闭。单事件 before+after 上限 64KiB，内部页上限 100 条。
 - 成员行及下述0034 Issue写点共用既有 Project 公共事务锁。成员载荷附带的 Issue 元数据仍只是实际观察；原始成员行没变时不因元数据变化伪造成员事件。新增 Issue 事件是独立事实，不复制为每个 Project 的成员/状态影子库。
-- 不补造安装前历史。目前尚未证明全写点覆盖，也没有历史覆盖起点/完整性证书；自动化、燃尽必须等后续覆盖协议及真实消费验收。
+- 不补造安装前历史。0035新增显式内部覆盖起点及不可变基线，但尚无启动接线/授权消费；自动化、燃尽必须等后续协议及真实消费验收。
 
 ## 基于原生 651fe3e 的写入路径清单
 
@@ -33,11 +33,11 @@
 | 用户删除清理 | `services/user/delete.go` → DeleteIssueAssignees | 0034已接线；全部相关Issue逐个实际before/after，事件失败保留用户/分配行 |
 | 初始创建/导入 | NewIssueWithIndex、NewPullRequest、InsertIssues、InsertPullRequests；uploader共用后两者 | 0034已接线；`issue.created/imported`只声明本次初始观察；覆盖起点/缺口仍待 |
 | Issue/PR及仓库清理 | `services/issue/issue.go` deleteIssue → deleteIssueLocked | 0034新增Issue tombstone；先前成员tombstone仍保留，身份和负责人在级联前读取 |
-| 列配置/默认列变化 | `column.go` createDefault、MustDefault fallback、新建/编辑/default/reorder/delete | **尚非独立列配置事件**；本批只记录实际成员行变化，不把 legacy 默认列解释变化冒称行更新 |
+| 列配置/默认列变化 | `column.go` createDefault、MustDefault fallback、新建/编辑/default/reorder/delete | 0035接入独立列事实；默认列解释变化不冒充成员行更新，Project/仓库级联也记录列tombstone |
 
 ## 尚待交付
 
-覆盖起点/缺口、列配置等剩余写点及删除授权、原四 scope 当前授权 feed、规则执行身份和权限、默认补缺/迭代归属/负责人自动分配、有类型字段 CAS 与显式清空语义、停用/撤权/积压恢复、原生提交后未知不盲重试，以及实际事件燃尽。底座已用两个独立测试进程验证持久化/外层回滚后重启续号，但不是原生 HTTP/worker 的重启签收。原资源日历、约束和自动排程等高级规划要求仍在原计划内。
+覆盖的显式安装/启动接线、当前授权和删除授权、原四 scope 有界 feed、规则执行身份和权限、默认补缺/迭代归属/负责人自动分配、有类型字段 CAS 与显式清空语义、停用/撤权/积压恢复、原生提交后未知不盲重试，以及实际事件燃尽。底座与基线的进程测试不是原生 HTTP/worker 的重启签收。原资源日历、约束和自动排程等高级规划要求仍在原计划内。
 
 ## 0034 Issue事实扩展（2026-11-23，本地开发检查点）
 
@@ -48,3 +48,13 @@
 - 单事件64KiB限制继续整事务拒绝，不截断负责人列表或写入部分事件。没有覆盖epoch、安装前基线和缺口证书；不能把本批写点测试推成“安装后所有历史完整”，更不能据当前快照倒推燃尽。
 - 5个顶层行为RED后，16个新增顶层测试、两种真实并发各20轮通过；16相关Go包527顶层通过/1195通过事件。6个Windows既有失败保留（4个旧repository失败，新增检查范围内2个migration路径失败在独立0033基线均重现）；1个原有外网migration测试跳过。**不称原生全绿**。门户3614、类型/构建、固定版本fmt/范围Linux lint、34补丁精确重放及clean独立构建通过。
 - 原始失败和工具链修复留存于本批[制品索引](evidence/r02-project-issue-events-20261123-artifacts.csv)。不部署、不替换旧实例、不push/合main；未运行原四scope真实HTTP，本批不签自动化、燃尽、R02.4或全B。
+
+## 0035 列事实与内部覆盖基线（2026-11-23，本地开发检查点）
+
+- 独立候选 `70ef63005a85120e2c710b36cdeb86d987c5d595`，承接0034；schema-only迁移367（数据库版本368）仅建覆盖头/基线表，**不在迁移、GET或正常启动中创建基线**。尚无HTTP/feed/新scope/开关或门户消费端。
+- `column.created/updated/deleted`记录原生ID、Project/仓库、标题、默认标记、排序、颜色和创建者；模板建列、空Project fallback、旧删除及明确去向删除、Project/仓库级联共用事务锁。嵌套调用只记录最终实际列变化；事件失败撤销列、成员和父Project操作。创建先记录Project，删除先记录成员/列，再记录Project tombstone。
+- 唯一完整捕获入口为内部 `services/projects.StartEventCoverage`：持有既有Project公共事务锁，捕获全部原生Project/Column/Membership/Issue事实并锚定当前journal head。基线保存当时观察，不随当前状态变化更新；已有有效基线返回同一epoch，不能因损坏而重建。底层storage函数要求调用者已经在该锁内完成捕获，不是用户入口。
+- 格式版本1、随机epoch、起始序号、UTC观察秒、行数及全部有序内容共同绑定SHA256。哈希是存储一致性检查，不是签名或备份恢复。缺行、残留行却缺头、额外头、起点/时间/内容变化及head回退均拒绝。既有cursor必须核对epoch；不隐式重新开始。
+- 上限10000基线行、编码后16MiB、每行64KiB；超限整体失败，不截断，不留部分头/行。基线前事件不保证完整；基线后内部固定上界分页仍检查每个序号，缺行返回错误。此基线只覆盖已枚举原生事实，不包含门户SQL字段/自动化配置或安装前历史，不能直接公开全实例数据。
+- 新增21顶层测试通过；两个实际并发场景各20轮通过。三个独立测试进程核对epoch/基线持久化、续读及删除日志行后的拒绝；不是产品HTTP/worker恢复验收。17相关Go包549顶层/1240通过事件，仍6项既有Windows失败及1原有外网skip。门户3614、类型/构建、固定版本fmt/范围Linux lint、35补丁精确重放/clean独立构建通过。
+- [本批制品索引](evidence/r02-project-event-coverage-20261123-artifacts.csv)保留最初列事件RED、metadata完整性RED及独立重现、SQL hash列映射/迁移nil夹具/容量fixture/旧计数断言和lint失败；没有放宽产品边界。全部旧冻结保全，仅本地，不push/合main/部署/替换旧实例/改A UI，不签R02.4或全B。
