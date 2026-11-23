@@ -4,8 +4,8 @@ import { PortalError } from './domain';
 import type { ProjectCustomState, ProjectFieldCard } from '../shared/project-custom-fields';
 
 export interface ProjectFieldScope { key: string; projectId: number }
-export type ProjectFieldHistoryOperation = 'field.create' | 'field.update' | 'field.archive' | 'field.restore' | 'required' | 'default' | 'initialize-defaults' | 'values' | 'values-batch' | 'automation.values';
-export interface ProjectFieldHistorySource { actor: number; ruleRevision: number; eventKey: string; eventOrdinal: number; nativeRevision: string }
+export type ProjectFieldHistoryOperation = 'field.create' | 'field.update' | 'field.archive' | 'field.restore' | 'required' | 'default' | 'initialize-defaults' | 'values' | 'values-batch' | 'automation.values' | 'automation.rules';
+export interface ProjectFieldHistorySource { actor: number; ruleRevision: number; eventKey: string; eventOrdinal: number; nativeRevision: string; ruleIds?: string[] }
 export interface ProjectFieldDelta {
   fields?: { before: ProjectCustomState['fields']; after: ProjectCustomState['fields'] };
   cards: Array<{ id: number; before: ProjectFieldCard | null; after: ProjectFieldCard | null }>;
@@ -27,7 +27,7 @@ const empty = (): ProjectCustomState => ({ revision: 0, fields: [], cards: {} })
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const revision = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n < Number.MAX_SAFE_INTEGER;
 const observed = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
-const operations: readonly string[] = ['field.create', 'field.update', 'field.archive', 'field.restore', 'required', 'default', 'initialize-defaults', 'values', 'values-batch', 'automation.values'];
+const operations: readonly string[] = ['field.create', 'field.update', 'field.archive', 'field.restore', 'required', 'default', 'initialize-defaults', 'values', 'values-batch', 'automation.values', 'automation.rules'];
 function state(raw: unknown): ProjectCustomState {
   try {
     const v = JSON.parse(String(raw));

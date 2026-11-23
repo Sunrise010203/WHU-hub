@@ -8,6 +8,12 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
+## 最新接续点：2026-11-23通用事件字段规则内核
+
+按[通用规则分批计划](2026-11-23-r02-project-field-rules.md)完成第一检查点：严格有类型fill-missing/from→to、同前状态冲突拒绝、schema3新旧引擎及pending互斥、同事务字段/历史/receipt/位置、暂停/UNKNOWN/只读ack。33新增、252专项、3802全服务及类型/build通过；独立双进程CAS与commit前后退出恢复真实验证，旧89及全部旧冻结/37patch/native逐hash保全。
+
+本批无新worker/CLI/HTTP/开关/UI，未重跑OAuth/Go，不代签R02.4；[内部契约](../backend-project-field-rules-core.md)。直接继续当前授权worker/CLI，完整history证明触发时成员行和当前稳定身份/状态，积压/移出重加/撤权/暂停/UNKNOWN及真实四scope验收，再公共配置、原生动作、actor治理、资源日历和其它原高级规划。业务计数保持12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active。
+
 ## 已核对事实与成功标准
 
 - 起点`a30f7f3`；R02.3已冻结375制品，当前45目标12 VERIFIED/0 IN_PROGRESS/33 TODO。启动本项后12 VERIFIED/1 IN_PROGRESS/32 TODO，不按内部步骤/测试加业务数。
