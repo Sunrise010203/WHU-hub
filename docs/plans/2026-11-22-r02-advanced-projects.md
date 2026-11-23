@@ -89,3 +89,9 @@
 - 21新增顶层及两类并发各20轮通过，三个独立进程验证同epoch续读/缺口拒绝。17相关Go包549顶层/1240通过事件，保留6既有Windows失败/1外网skip；门户3614/类型/构建、fmt/范围Linux lint、35补丁精确重放/clean独立构建通过。旧882源/34patch、前批126制品及更旧冻结保全；[独立索引](../evidence/r02-project-event-coverage-20261123-artifacts.csv)留存全部失败。
 
 **直接继续任务3**：显式安装/启动接线和原四scope当前授权有界feed（包含删除授权），不得把全实例基线/journal直接暴露；再实际接入默认补缺、迭代归属和负责人规则、字段CAS/显式清空、执行身份和撤权/停用/失败/积压恢复。任务4燃尽/其它原高级要求、任务5最终联验及其余32目标继续。未运行真实OAuth/worker，不push/合main/部署/替换旧实例/改A UI。45目标 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74，全B active。
+
+## 2026-11-23 任务3第四段：显式CLI与当前授权原生feed
+
+独立0036 / `8a103ab` 完成显式安装和原四scope授权feed；不自动安装，不公开全局位置，删除必须证明历史归属。13新顶层、18包592顶层/1359通过事件、6旧失败/1外网skip；门户3614/最终类型/构建与原生fmt/lint/spec/36patch重放/clean构建通过。真实只读OAuth6组、10/10成功页含实际状态/删除、撤权恢复及native重启续读通过；不是门户worker/自动规则验收。见[完整契约和限制](../backend-project-events.md)及[独立索引](../evidence/r02-project-event-feed-20261123-artifacts.csv)。
+
+**直接继续任务3**门户typed decoder/当前授权消费、持久cursor和执行身份，默认补缺/迭代归属/负责人规则、SQL CAS/显式清空及停用撤权失败积压恢复。key轮换/未知提交不得盲重播；任务4实际燃尽/其它原高级规划、任务5原要求联验及其余32目标不变。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；本地独立候选，不push/合main/部署/替换旧实例/A UI。

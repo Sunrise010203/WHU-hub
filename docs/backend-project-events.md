@@ -1,6 +1,6 @@
 # R02.4 原生 Project 事实事件（开发检查点）
 
-本项仍在开发，**不是可供门户消费的完整事件协议，也不是自动化或燃尽验收**。仅本地独立候选，不部署、不替换旧实例；学校 SSO 排除。
+本项仍在开发，**已有当前授权原生feed，但门户消费、自动化及燃尽尚未验收**。仅本地独立候选，不部署、不替换旧实例；学校 SSO 排除。
 
 ## 事务底座的范围
 
@@ -58,3 +58,16 @@
 - 上限10000基线行、编码后16MiB、每行64KiB；超限整体失败，不截断，不留部分头/行。基线前事件不保证完整；基线后内部固定上界分页仍检查每个序号，缺行返回错误。此基线只覆盖已枚举原生事实，不包含门户SQL字段/自动化配置或安装前历史，不能直接公开全实例数据。
 - 新增21顶层测试通过；两个实际并发场景各20轮通过。三个独立测试进程核对epoch/基线持久化、续读及删除日志行后的拒绝；不是产品HTTP/worker恢复验收。17相关Go包549顶层/1240通过事件，仍6项既有Windows失败及1原有外网skip。门户3614、类型/构建、固定版本fmt/范围Linux lint、35补丁精确重放/clean独立构建通过。
 - [本批制品索引](evidence/r02-project-event-coverage-20261123-artifacts.csv)保留最初列事件RED、metadata完整性RED及独立重现、SQL hash列映射/迁移nil夹具/容量fixture/旧计数断言和lint失败；没有放宽产品边界。全部旧冻结保全，仅本地，不push/合main/部署/替换旧实例/改A UI，不签R02.4或全B。
+
+## 0036 显式安装与当前授权原生事件 feed（2026-11-23，本地检查点）
+
+- 独立原生 `8a103ab55067132f3b568672dcba87b2477a3b3c` / 0036；操作员只能通过 `gitea admin project-events start --confirm` 显式安装，已有有效覆盖保持 epoch；无 reset，不自动 migrate。正常启动、GET 均不建立基线，沿用0035 schema，不新增 OAuth scope。
+- 认证 GET `/repos/{owner}/{repo}/projects/events/reliable`，成功必须同时有 `X-Gitea-Project-Events: guarded-v1`、`Cache-Control: no-store, private`。当前 active actor、仓库/owner、Projects 和 Issue/PR 三单元的可读授权逐次重读，末段重新核验；禁止嵌套事务快照充当当前授权。不授权返回404，坏cursor400，未安装/损坏/缺口409，容量413；middleware提前拒绝没有handler成功证明或事件数据，不承诺其错误cache header。
+- 只投影本仓 repository Projects；排除个人/组织Project及其它仓库。归属须由不可变安装基线或覆盖后唯一创建事实证明；删除Project/Issue可返回有据tombstone，未知身份/归属整页拒绝，不能按当前行缺失静默丢弃。首次返回本仓完整基线，后续只允许单个cursor参数，不接受body、未知或重复query。
+- AES-GCM随机nonce加密认证cursor绑定actor/repository/epoch；opaque稳定事件和基线key使用域分离HMAC，不向用户公开全局序号/head/hash。使用已有长度至少32字节的SECRET_KEY；轮换将使旧cursor失效且key变化，后续consumer必须阻断，不能盲重播或声称恰好一次。
+- 每页最多100条原始journal记录，过滤后可能零事件但尚未追平，必须按 `caught_up` 和 `next_cursor` 继续。积压固定上界，只有追平后的下一读扩到新head。基线10000行/16MiB是内部整拒边界，HTTP字符串二次转义可能更大；未签生产容量。权限终检仍存在最后窗口/ABA，非授权原子事务。
+- 新增13顶层测试通过；最初授权脚手架6顶层中5行为失败/1通过，源码和RED留存。18相关Go包592顶层/1359通过事件，仍6既有Windows失败/1原外网skip；门户3614/最终类型/构建、fmt/固定v2.14.0范围Linux lint、Swagger生成/检查/校验通过。旧362 paths和全部旧schemas严格相同，仅增1 route/3 schemas；input/go.mod/go.sum不变。36补丁精确重放tree `2eea06cbbb5d24042717cd7060522f9dd1457858`，独立clean binary，不替换旧实例。
+- 全新隔离实例真实原四scope非admin只读OAuth6组通过，10/10成功页核验；实际Issue close/reopen/assignee、PR merge、Project/列/成员/级联与Issue删除、隐藏仓变动、cursor篡改/替换actor/仓库、成员/单元撤权恢复及真实native重启续读/稳定key重放。两个自有实例均退出，5050/4850无监听。runner通用report误标COMPLETE_INTEGRATION，实际仅原生feed，不是门户worker或全量集成签收。
+- 首OAuth在3组后因verifier误要求middleware404拥有handler cache header失败；仅修验证器的错误预期，成功响应仍严格no-store，错误无feed数据/成功证明。spec比较曾误用CP936读UTF8，最终显式UTF8严格比较，不允许旧描述变化；历史全部保留。[本批制品索引](evidence/r02-project-event-feed-20261123-artifacts.csv)另行冻结；旧882源、35patch、前批98制品及所有更旧冻结/binary保全。
+
+**剩余**：门户typed decoder、当前授权HTTP消费及持久cursor/恢复尚未接线；默认补缺、迭代归属/负责人自动规则、SQL字段CAS/显式清空和真实停用/撤权/失败/积压恢复仍缺。原生与门户非分布式原子，未知提交不自动重试/补偿；SQL历史、真实事件燃尽、其它完整高级规划和原目标联验继续。R02.4 IN_PROGRESS / NOT_DEPLOYED；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，历史102/main74，全B active。仅本地，无push/合main/部署/实例替换/A UI，学校SSO排除。
