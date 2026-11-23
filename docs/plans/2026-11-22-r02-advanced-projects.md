@@ -95,3 +95,9 @@
 独立0036 / `8a103ab` 完成显式安装和原四scope授权feed；不自动安装，不公开全局位置，删除必须证明历史归属。13新顶层、18包592顶层/1359通过事件、6旧失败/1外网skip；门户3614/最终类型/构建与原生fmt/lint/spec/36patch重放/clean构建通过。真实只读OAuth6组、10/10成功页含实际状态/删除、撤权恢复及native重启续读通过；不是门户worker/自动规则验收。见[完整契约和限制](../backend-project-events.md)及[独立索引](../evidence/r02-project-event-feed-20261123-artifacts.csv)。
 
 **直接继续任务3**门户typed decoder/当前授权消费、持久cursor和执行身份，默认补缺/迭代归属/负责人规则、SQL CAS/显式清空及停用撤权失败积压恢复。key轮换/未知提交不得盲重播；任务4实际燃尽/其它原高级规划、任务5原要求联验及其余32目标不变。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；本地独立候选，不push/合main/部署/替换旧实例/A UI。
+
+## 2026-11-23 任务3第五段：内部当前授权持久消费
+
+新增严格typed byte decoder、当前身份/凭据/仓库授权前后及终检的单页GET消费、SQLite不可变baseline/inbox/cursor原子CAS。完整int64 rank/estimate保留原token字符串，空页按caught_up续读；坏cursor/epoch/撤权/错误不推进、不重新基线或盲重播。18专项/3632服务及最终类型/构建通过；真实原native6组的10/10成功页走产品decoder，追加内部消费4检查含实际状态变化、三单元/成员撤权恢复、真实native重启及独立Node消费进程续读。只读内部消费不是已接HTTP/后台worker或自动规则；原生与36patch/binary不变，未重跑Go。[完整边界与历史](../backend-project-events.md)、[独立索引](../evidence/r02-project-event-consumer-20261123-artifacts.csv)。
+
+**直接继续任务3实际规则**：配置/停用/执行身份/当前写权限、默认补缺/迭代归属/负责人自动分配、字段CAS/显式清空、写后UNKNOWN与失败/积压恢复；再任务4SQL实际历史/燃尽及其它原高级范围和任务5联验。不得把本次只读cursor恢复当自动写恢复。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，学校SSO排除，仅本地独立候选，不push/合main/部署/替换旧实例/改A UI。

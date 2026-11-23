@@ -1,6 +1,6 @@
 # R02.4 原生 Project 事实事件（开发检查点）
 
-本项仍在开发，**已有当前授权原生feed，但门户消费、自动化及燃尽尚未验收**。仅本地独立候选，不部署、不替换旧实例；学校 SSO 排除。
+本项仍在开发，**已有原生feed及内部持久消费检查点，但产品worker、自动化及燃尽尚未验收**。仅本地独立候选，不部署、不替换旧实例；学校 SSO 排除。
 
 ## 事务底座的范围
 
@@ -71,3 +71,15 @@
 - 首OAuth在3组后因verifier误要求middleware404拥有handler cache header失败；仅修验证器的错误预期，成功响应仍严格no-store，错误无feed数据/成功证明。spec比较曾误用CP936读UTF8，最终显式UTF8严格比较，不允许旧描述变化；历史全部保留。[本批制品索引](evidence/r02-project-event-feed-20261123-artifacts.csv)另行冻结；旧882源、35patch、前批98制品及所有更旧冻结/binary保全。
 
 **剩余**：门户typed decoder、当前授权HTTP消费及持久cursor/恢复尚未接线；默认补缺、迭代归属/负责人自动规则、SQL字段CAS/显式清空和真实停用/撤权/失败/积压恢复仍缺。原生与门户非分布式原子，未知提交不自动重试/补偿；SQL历史、真实事件燃尽、其它完整高级规划和原目标联验继续。R02.4 IN_PROGRESS / NOT_DEPLOYED；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，历史102/main74，全B active。仅本地，无push/合main/部署/实例替换/A UI，学校SSO排除。
+
+## 门户内部持久消费检查点（2026-11-23，承接0036）
+
+- 新增严格byte decoder、`consumeProjectEventPage`和独立SQLite inbox；**仅内部显式调用，未接产品HTTP、应用启动、定时worker或自动规则**。不新增flag、OAuth scope、原生patch/迁移/binary或A UI。原生仍clean `8a103ab`，本批未重跑Go，不覆盖上批6项Windows旧失败/1外网skip。
+- decoder同时核对成功证明/no-store、actor/repository、epoch/覆盖时间、首次基线与续读、精确字段/种类/transition/身份、完整基线关联、重复key/字段、UTF8/JSON有界完整输入。成员sorting与原生time_estimate直接从JSON原始整数token保留为signed-int64十进制字符串，拒绝溢出、引号伪装、小数/指数及舍入身份，不经JS浮点回转。Issue/PR未知pull_known保留unknown，不编造历史。
+- 当前执行身份、实际token/grants/origin、仓库身份/可见性/归档/权限与全部三单元在读取前后和提交前复核；nativefeed还执行自己的当前授权。只发GET，不派发原生写。单次读取一页，空events不会结束积压；以caught_up为准。403/404/坏cursor/未安装/损坏/epoch变化及任意失败均不推进，不回退首次读/重建基线。HTTP沿用既有adapter的**4MiB完整body限制**，decoder另有32MiB上限，并不扩大HTTP容量；未签生产容量。
+- 基线、唯一稳定事件key及其精确原始事实、checkpoint在一个 `BEGIN IMMEDIATE` 事务提交。actor/repo/origin隔离的stream及不可变仓库身份绑定，版本CAS保证同页并发只一赢家；已存事件重复必须内容完全相同，冲突整回滚。cursor与事实不能分开前移，首次安装失败连同基线回滚；恢复继续旧epoch/cursor，不记录token。inbox是不可变消费证据，不替代原生当前成员/Issue库，也不是规则写入的恰好一次证明。SQLite文件是可信本地存储，不承诺任意文件篡改检测、保留/清理或生产加密运维。
+- decoder8项真实行为RED后通过；初始store4失败保留（前两同时有测试清理hook先于关闭SQLite的Windows EPERM），修正hook顺序后通过。最终18专项及3632服务、最终类型/Vite构建全部通过，0失败/skip。首consumer fixture误期望token前缀而实际adapter使用Bearer，只修夹具。真实实例首次选5060遇Node fetch禁止SIP端口，身份启动失败，bad-port诊断及退出回执保留；改用5070，不改产品。
+- 最终全新隔离实例重跑原native6组，10/10成功页通过**产品decoder**，再内部消费4检查：真实只读OAuth抓取/持久化；真实创建/关闭/重开分别保留；成员及Projects/Issue/PR三单元撤权不推进、恢复后继续；真实native重启后另一个Node消费进程从旧SQLite cursor处理新事实。该子进程凭据仅经stdin，不落盘或打印，不伪造native业务行/portal checkpoint。不是已接门户HTTP/后台daemon或自动规则验收。runner通用scope仍过宽，原native专项标签不能单独涵盖追加内部消费；以独立consumer报告分类。
+- 三个自有实例及消费子进程已退出，5060/5070/4860无监听；没有停止他人进程。883旧源中882不变，1个native验证器按本批接入产品decoder/消费回调；36patch/全部原生源码和binary、上一批117及所有更旧冻结逐hash保全。[本批索引](evidence/r02-project-event-consumer-20261123-artifacts.csv)另行冻结，raw请求/DB/凭据不进Git。
+
+**直接继续任务3**：配置/执行身份/停用与实际自动默认补缺、迭代归属和负责人规则、原生写入UNKNOWN边界、SQL字段CAS/显式清空及失败积压恢复。必须独立验证规则派发与原生/SQL非原子边界，不能拿只读inbox续读代签。任务4实际SQL历史/燃尽、其它原高级规划与任务5原要求联验及其余32目标继续；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO、历史102/main74、全B active，仅本地不push/合main/部署/替换旧实例/改A UI，学校SSO排除。

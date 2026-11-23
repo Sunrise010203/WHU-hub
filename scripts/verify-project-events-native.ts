@@ -6,8 +6,10 @@ import { createApp } from '../server/app';
 import { OAUTH_SCOPES, type GiteaAdapter } from '../server/gitea';
 import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
+import type { Repository } from '../shared/contracts';
+import { parseProjectEventPage } from '../server/project-event-contract';
 
-export async function verifyProjectEventsNative(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectEventsNative(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, consume?: (identity: Identity, repository: Repository) => Promise<void>) {
   const origin = adapter.config.portalOrigin, native = adapter.config.giteaUrl;
   const source = await service.create(owner, { name: 'project-events-source', description: '', visibility: 'private' });
   const peer = await service.create(owner, { name: 'project-events-hidden', description: '', visibility: 'private' });
@@ -39,6 +41,7 @@ export async function verifyProjectEventsNative(adapter: GiteaAdapter, service: 
     if (status !== 200) { assert.equal(response.headers.get('x-gitea-project-events'), null); for (const key of ['capability', 'baseline', 'events', 'next_cursor', 'epoch']) assert.ok(!Object.hasOwn(JSON.parse(raw), key)); return undefined; }
     assert.equal(response.headers.get('cache-control'), 'no-store, private');
     successes++; assert.equal(response.headers.get('x-gitea-project-events'), 'guarded-v1');
+    parseProjectEventPage({ status: response.status, headers: response.headers, data: Buffer.from(raw) }, { actorId: reader.user.id, repositoryId: source.id, ...(cursor === undefined ? {} : { cursor, epoch: first.epoch, coverageObservedUnix: first.coverage_observed_unix }) });
     const value = JSON.parse(raw);
     assert.deepEqual(Object.keys(value).sort(), ['actor_id', 'baseline', 'baseline_present', 'capability', 'caught_up', 'coverage_observed_unix', 'epoch', 'events', 'next_cursor', 'repository_id'].sort());
     assert.equal(value.capability, 'project-events-guarded-v1'); assert.equal(value.actor_id, reader.user.id); assert.equal(value.repository_id, source.id); assert.match(value.epoch, /^[A-Z2-7]{26,64}$/i);
@@ -109,6 +112,9 @@ export async function verifyProjectEventsNative(adapter: GiteaAdapter, service: 
       await fixture(root, '/issues/' + a.number, 'PATCH', { state: 'closed' }); const saved = cursor; lastEvents = await drain(); assert.ok(lastEvents.length > 0);
       await restartNative(); assert.equal((await read(saved)).epoch, first.epoch); assert.deepEqual((await read(saved)).events, lastEvents); assert.deepEqual((await read()).baseline, first.baseline);
       assert.match(startCoverage(), new RegExp('epoch=' + first.epoch)); assert.equal((await fixture(root, '/issues/' + a.number)).body, a.body); assert.equal((await fixture(root, '/pulls/' + pr.number)).merged, true); assert.deepEqual(errors, []); assert.equal(successes, decoded);
+    });
+    if (consume) await step('internal durable consumer uses current OAuth authorization and resumes after revocation and restart', async () => {
+      assert.match(authorization!, /^Bearer /); await consume({ ...reader, accessToken: authorization!.slice(7), oauthScopes: [...OAUTH_SCOPES] }, source);
     });
     completed = true; return `Project events native OAuth: ${checks.length} groups`;
   } finally {
