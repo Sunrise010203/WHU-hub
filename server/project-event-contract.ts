@@ -71,6 +71,23 @@ function eventRecord(raw: unknown, repositoryId: number): EventRecord {
 export function storedProjectEvent(raw: string, repositoryId: number): EventRecord {
   try { text(raw, 512 * 1024); return eventRecord(json(raw), repositoryId); } catch { throw bad(); }
 }
+function baselineRecord(raw: unknown, repositoryId: number): EventBaseline {
+  const b = fields(raw, ['key', 'kind', 'entity_id', 'project_id', 'issue_id', 'data']);
+  if (!digest(b.key) || !['project', 'column', 'membership', 'issue'].includes(b.kind) || !positive(b.entity_id)) throw bad();
+  const f = fact(b.data, b.kind, repositoryId, b.project_id, b.issue_id); if (f.id !== b.entity_id) throw bad();
+  return { ...b, fact: f } as EventBaseline;
+}
+export function storedProjectBaseline(raw: string, repositoryId: number): EventBaseline {
+  try { text(raw, 512 * 1024); return baselineRecord(json(raw), repositoryId); } catch { throw bad(); }
+}
+export function projectEventBaselineRelations(baseline: EventBaseline[]) {
+  const projects = new Set(baseline.filter(b => b.kind === 'project').map(b => b.entity_id)), columns = new Map(baseline.filter(b => b.kind === 'column').map(b => [b.entity_id, b.project_id])), issues = new Map(baseline.filter(b => b.kind === 'issue').map(b => [b.entity_id, b.fact as IssueFact])), pairs = new Set<string>(), entities = new Set<string>();
+  for (const b of baseline) {
+    const entity = b.kind + ':' + b.entity_id; if (entities.has(entity)) throw bad(); entities.add(entity);
+    if (b.kind !== 'issue' && !projects.has(b.project_id)) throw bad();
+    if (b.kind === 'membership') { const m = b.fact as MemberFact, i = issues.get(m.issue_id), pair = `${m.project_id}:${m.issue_id}`; if (!i || i.index !== m.issue_index || i.is_pull !== m.is_pull || m.column_id > 0 && columns.get(m.column_id) !== m.project_id || pairs.has(pair)) throw bad(); pairs.add(pair); }
+  }
+}
 export function parseProjectEventPage(response: { status: number; headers: Headers; data: unknown }, selection: EventSelection): ProjectEventPage {
   try {
     if (response.status !== 200 || response.headers.get('x-gitea-project-events') !== 'guarded-v1' || response.headers.get('cache-control') !== 'no-store, private' || !(response.data instanceof Uint8Array) || response.data.byteLength > 32 * 1024 * 1024 || !positive(selection.actorId) || !positive(selection.repositoryId)) throw bad();
@@ -81,17 +98,10 @@ export function parseProjectEventPage(response: { status: number; headers: Heade
     const keys = new Set<string>(), entities = new Set<string>(); let baselineBytes = 0;
     const key = (k: unknown) => { if (!digest(k) || keys.has(k)) throw bad(); keys.add(k); };
     const baseline: EventBaseline[] = v.baseline.map((raw: unknown) => {
-      const b = fields(raw, ['key', 'kind', 'entity_id', 'project_id', 'issue_id', 'data']); key(b.key);
-      if (!['project', 'column', 'membership', 'issue'].includes(b.kind) || !positive(b.entity_id)) throw bad();
-      const f = fact(b.data, b.kind, v.repository_id, b.project_id, b.issue_id), entity = b.kind + ':' + b.entity_id;
-      if (f.id !== b.entity_id || entities.has(entity)) throw bad(); entities.add(entity); baselineBytes += Buffer.byteLength(b.data); if (baselineBytes > 16 * 1024 * 1024) throw bad();
-      return { ...b, fact: f } as EventBaseline;
+      const b = baselineRecord(raw, v.repository_id); key(b.key); const entity = b.kind + ':' + b.entity_id;
+      if (entities.has(entity)) throw bad(); entities.add(entity); baselineBytes += Buffer.byteLength(b.data); if (baselineBytes > 16 * 1024 * 1024) throw bad(); return b;
     });
-    const projects = new Set(baseline.filter(b => b.kind === 'project').map(b => b.entity_id)), columns = new Map(baseline.filter(b => b.kind === 'column').map(b => [b.entity_id, b.project_id])), issues = new Map(baseline.filter(b => b.kind === 'issue').map(b => [b.entity_id, b.fact as IssueFact])), pairs = new Set<string>();
-    for (const b of baseline) {
-      if (b.kind !== 'issue' && !projects.has(b.project_id)) throw bad();
-      if (b.kind === 'membership') { const m = b.fact as MemberFact, i = issues.get(m.issue_id), pair = `${m.project_id}:${m.issue_id}`; if (!i || i.index !== m.issue_index || i.is_pull !== m.is_pull || m.column_id > 0 && columns.get(m.column_id) !== m.project_id || pairs.has(pair)) throw bad(); pairs.add(pair); }
-    }
+    projectEventBaselineRelations(baseline);
     const events = v.events.map((raw: unknown) => { const e = eventRecord(raw, v.repository_id); key(e.key); return e; });
     return { ...v, baseline, events } as ProjectEventPage;
   } catch { throw bad(); }

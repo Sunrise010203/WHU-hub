@@ -9,10 +9,10 @@ import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
 import { verifyProjectAutomationHTTP } from './verify-project-automation-http';
 
-export async function verifyProjectFieldHistory(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectFieldHistory(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterHistory?: (fields: import('../server/project-custom-fields').ProjectCustomFields, scope: { key: string; projectId: number }, identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, facts: unknown;
   try {
-    const result = await verifyProjectAutomationHTTP(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (fields, scope) => {
+    const result = await verifyProjectAutomationHTTP(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (fields, scope, identity, repository) => {
       const h = fields.history(scope); assert.deepEqual(h.state, fields.get(scope)); assert.equal(h.coverage.fromRevision, 0); assert.equal(h.coverage.prehistoryCertified, false); assert.deepEqual(h.baseline.state.cards, {});
       assert.equal(h.events.filter(e => e.operation === 'field.create').length, 1); assert.equal(h.events.filter(e => e.operation === 'default').length, 1);
       assert.ok(h.events.filter(e => e.operation === 'automation.values').length >= 3); assert.equal(h.events.length, h.head.revision);
@@ -37,6 +37,7 @@ export async function verifyProjectFieldHistory(adapter: GiteaAdapter, service: 
       assert.deepEqual(restarted, { epoch: h.epoch, coverage: h.coverage, head: h.head, events: h.events.length, stateMatches: true });
       checks.push('independent credential-free Node process opens the same real SQL file and verifies unchanged epoch, baseline, complete hash-chain head and current state after the OAuth/worker/restart chain');
       facts = { epoch: h.epoch, coverage: h.coverage, head: h.head, eventCount: h.events.length, automaticEventCount: h.events.filter(e => e.operation === 'automation.values').length };
+      await afterHistory?.(fields, scope, identity, repository);
     });
     completed = true; return result + `; internal SQL field history ${checks.length} groups`;
   } finally {

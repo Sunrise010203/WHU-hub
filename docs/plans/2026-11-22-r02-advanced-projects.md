@@ -153,3 +153,13 @@
 - 905旧源不变、3必要修改/3新增源，前90及全部更旧冻结/native源码/binary保全；[本批索引](../evidence/r02-project-field-history-20261123-artifacts.csv)。三个实例全部停止，5120/4920/4921无监听；仅本地，不push/合main/部署/替换旧实例/A UI。
 
 **直接继续任务4真实消费/燃尽与任务3剩余**：SQL内部history已完成，不重复当缺能力；当前授权历史消费及跨库覆盖/不确定性、关闭/重开/PR完成/成员迁移/估算变化的实际燃尽仍待。通用自动规则、actor治理、资源日历/其它原高级规划、任务5原要求联验和其余32目标不变。45目标 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74，全B active，学校SSO排除。
+
+## 2026-11-23 任务4第二段：完整原生历史与真实燃尽计算（内部）
+
+- 原生基线/事件/cursor同事务增加完整manifest与hash链，单SQLite快照完整读取仅接受已追平指定version；完整原始基线、关联、连续ordinal/全部payload/checkpoint核对。旧无manifest stream继续旧消费但不追认完整历史；缺口/残留head拒绝，不从当前值重基线。实际10001已提交事件及16MiB载荷整拒，不截断。
+- 内核按独立源真实顺序推进UTC日末：成员加入/移出/重加、Issue/PR闭合/重开、原生秒估算及SQL实际number/formula变化真实重放。原生int64/自定义十进制求和精确，公式使用每一天当时定义/值；不以今日默认值补缺。完成明确closed不冒称merged；覆盖最大起点、partial首日/今日、倒退/未来/缺估算拒绝，不冒称跨库原子或单事件总序。[契约](../backend-project-burndown-core.md)。
+- 42新测试、最终3744全服务、类型及构建通过，175扩展专项详见冻结收据，0失败/skip。最终第三全新原四scope OAuth真实燃尽5组通过：实际关闭/重开/跨Project迁移/merged PR、实际浏览器web表单1h/2h→3600/7200秒、撤权checkpoint保留、5次native重启/无凭据独立进程重放。旧history3/HTTP7/负责人10/字段6/consumer4/nativefeed6组10成功页同实例重跑通过。
+- 初始history7/engine5可编译RED及残留head/未合并PR时间戳RED保留。首真实原生before不匹配发现未合并PR的merged_unix自动更新，不是合并时间；补RED后仅此非合并时间比较例外，原始载荷及其它事实不放宽。第二实例前三组通过后因验证器寻找旧_csrf超时，按当前原生Go同源保护/实际FormData/fetch协议修夹具，未禁用保护、改timeout或写库造估算。早期类型/工具编排错误均保留。
+- 907旧源不变、4必要修改/5新增源，前102及全部旧冻结/37patch/clean原生源码/binary逐hash保全；未重跑Go。[本批索引](../evidence/r02-project-burndown-core-20261123-artifacts.csv)。三实例停止，5130/4930/4931无监听；仅本地，不push/合main/部署/替换旧实例/A UI。
+
+**直接继续任务4公共消费及任务3/其它原剩余要求**：计算内核本批已完成，仍缺默认关闭的公共当前授权燃尽HTTP、当前原生成员/状态/估算可靠终检、字段feature gates及真实撤权/竞争。普通REST不暴露原生estimate，不能只凭closed/member当前核对冒称估算实时；需沿既有可靠上下文做正确证明。通用自动规则/actor迁移治理、资源日历/其它高级规划与原目标联验及其余32目标继续。45目标 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74、全B active，学校SSO排除；不以内部组数签R02.4。
