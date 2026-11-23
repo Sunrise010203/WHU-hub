@@ -1,5 +1,7 @@
 # 跨项目原生依赖图与计划关键路径
 
+> 本文保留旧direct-only入口契约；新独立[完整递归入口](backend-project-recursive-planning.md)不改变该scope或开关。本文历史“仍未交付”不替代当前R02阶段摘要。
+
 ## 范围与开关
 
 `WEB_PROJECTS_PLANNING_ENABLED=false` 独立默认关闭，启用依赖 `WEB_PROJECTS_PORTFOLIO_ENABLED=true` 及其既有依赖。仅 Gitea；不增加 scope、数据库、关系/结果缓存、原生产品写或 UI。学校统一登录排除。

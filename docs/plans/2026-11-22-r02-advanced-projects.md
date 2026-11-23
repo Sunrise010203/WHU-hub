@@ -55,3 +55,12 @@
 - 检查点原件位于`.runtime/r02-advanced-projects-20261122/`，见[小批冻结索引](../evidence/r02-advanced-projects-core-20261122-artifacts.csv)，冻结后不再修改；后续另建新目录。
 
 **下一步直接任务2**：先真实四scope OAuth证明可靠read允许源自身candidate（含PR和隐藏端点/单元），再独立默认关闭递归HTTP/完整当前授权、多轮闭包观察/Project成员/字段终检及跨项目日程分析；尚未接线，不得把内核签成递归规划产品。任务3自动化/可靠事件、任务4燃尽与其它原高级范围、任务5最终原目标审计继续。45目标 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74不变，全B仍active。
+
+## 2026-11-23 任务2递归HTTP消费检查点（不是R02.4全量签收）
+
+- 独立默认关闭的递归入口已接线，旧direct-only/portfolio/保存路线图契约不变；[消费契约](../backend-project-recursive-planning.md)。所有明确仓库预授权、完整未筛成员、多轮可靠自candidate闭包、全部Project可靠成员上下文和原字段同步终检贯通。末段加入无边成员同样整拒；不靠仅重读已发现节点冒称完整。
+- 40专项/3614全服务、类型及构建通过；真实原四scope原生只读5组，25/25成功上下文解码；门户8组通过。旧规划8组、portfolio6组、保存路线图8组在独立新实例通过。未重跑Go，不改变4项留存Windows失败。
+- 所有RED/初次断言、夹具超时、旧默认列删除拒绝、误关闭仍有前置的Issue、重登录改变嵌入creator.last_login、启动CLI失败及用户暂停导致的未完成记录保留。只修独立夹具，不放宽产品门禁。最后保全比较仅排除真实登录必然变化的creator.last_login，其余Project成员/身份/正文/state/ref仍精确核对。
+- 此步骤不新增原生patch/binary/事件/worker或A UI，不部署/推送/合main。完整原生与SQL仍非原子，ABA、最后观察窗口、请求放大和未签生产容量不变。
+
+**直接继续任务3**：先完整枚举原生旧/新成员、Issue/PR状态/负责人、Project生命周期及删除级联写入口，在独立新候选验证共同事务事件的回滚/去重/重启，再接自动初始化/分配及恢复。任务4实际燃尽和其余原高级规划、任务5原要求联验继续，不能用本步骤代签。45目标仍 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，全B目标active。
