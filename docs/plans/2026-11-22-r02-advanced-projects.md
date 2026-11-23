@@ -143,3 +143,13 @@
 - 6个必要旧源码修改（含.env示例和app注册），其余896旧源及前80制品/所有前序冻结/native源码/binary保全；[独立冻结索引](../evidence/r02-project-automation-http-20261123-artifacts.csv)。两实例和嵌套HTTP app均退出，5110/4910/4911空闲。仅本地，不push/合main/部署/替换旧实例/A UI。
 
 **直接继续任务3剩余/任务4**：通用自动规则、执行actor迁移/治理、SQL完整事实历史/覆盖与实际燃尽、资源日历/其它原高级规划及最终原目标联验；公共配置HTTP本步已接线，不再重复当缺能力，A真实界面及独立验收仍未完成。45目标仍 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74，全B active，学校SSO排除。
+
+
+## 2026-11-23 任务4首段：字段真实事务历史（内部前置）
+
+- 原字段共同写点已接同SQLite事务差量journal；schema 2安装当下基线，旧revision和值/clear保留，不伪造安装前历史。schema版本拒绝旧新开连接，SQLite门禁还拒绝升级前已打开/预编译旧SQL的无journal写者。原生与SQL不宣称原子总序；手动actor未知，自动source仅沿已有规则/事件绑定。[内部契约](../backend-project-field-history.md)。
+- 完整有界内部history在单读快照重放/核对before-after、连续revision/链hash与当前文档；缺口/损坏拒绝不重基线。10000事件/16MiB完整门禁，实际10001事务和16MiB验证不截断；clock倒退保留、本scope revision才是顺序。不公开HTTP或计算燃尽，不签管理员不可篡改或生产容量。
+- 23新测试、125专项/3702全服务/最终类型构建通过，0失败/skip。初始6能力RED、真正预打开旧写者RED及首全量旧schema夹具失败保留；修夹具至不支持的3，没有放宽产品。双独立进程CAS、journal+document执行后未commit实际exit整回滚及独立恢复通过。真实原四scope最终第三实例history3/旧HTTP7/负责人10/字段6/consumer4/nativefeed6组10成功页通过，4次native重启；第二实例首仓库创建502未到验收，保留UNKNOWN不重试该实例。未重跑Go，原生与37patch/binary不变。
+- 905旧源不变、3必要修改/3新增源，前90及全部更旧冻结/native源码/binary保全；[本批索引](../evidence/r02-project-field-history-20261123-artifacts.csv)。三个实例全部停止，5120/4920/4921无监听；仅本地，不push/合main/部署/替换旧实例/A UI。
+
+**直接继续任务4真实消费/燃尽与任务3剩余**：SQL内部history已完成，不重复当缺能力；当前授权历史消费及跨库覆盖/不确定性、关闭/重开/PR完成/成员迁移/估算变化的实际燃尽仍待。通用自动规则、actor治理、资源日历/其它原高级规划、任务5原要求联验和其余32目标不变。45目标 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74，全B active，学校SSO排除。

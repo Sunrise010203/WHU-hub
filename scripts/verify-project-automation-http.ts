@@ -15,7 +15,7 @@ import { ProjectEventStore } from '../server/project-event-store';
 import { ProjectAutomation, projectAutomationFeatures } from '../server/project-automation';
 import { verifyProjectAssigneeAutomation } from './verify-project-assignee-automation';
 
-export async function verifyProjectAutomationHTTP(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectAutomationHTTP(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterHTTP?: (fields: ProjectCustomFields, scope: { key: string; projectId: number }) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'assignee worker regression';
   try {
     const previous = await verifyProjectAssigneeAutomation(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
@@ -79,6 +79,7 @@ export async function verifyProjectAutomationHTTP(adapter: GiteaAdapter, service
         const pending: ProjectAutomationStatus = await api(page, 'GET', '/automation'), beforeFields = fields.get(scope), receipt: ProjectAutomationAcknowledgement = await api(page, 'POST', '/automation/acknowledge', { actorId: reader.user.id, confirm: true, eventKey: pending.pending!.key, fieldRevision: pending.currentFieldRevision, ruleRevision: pending.policy!.revision });
         assert.equal(receipt.repeatsEffect, false); assert.equal(receipt.receipt.resolution!.priorStatus, 'unknown'); assert.equal(receipt.originalAuthorizationCertified, false); assert.deepEqual(receipt.receipt.resolution!.assignment!.assigneeIds, [owner.user.id]); assert.deepEqual(fields.get(scope), beforeFields); assert.equal(posts, 1); assert.equal(appNativePosts, 0); assert.equal(fields.pendingAutomation(scope), undefined); assert.equal((await fixture('/issues/' + lost.number)).body, 'PRIVATE-HTTP-AUTOMATION-BODY');
         checks.push('actual native commit with lost result is blocked across independent worker restart; registered HTTP acknowledgement only observes current assignment and retains UNKNOWN history without second native POST or field change');
+        await afterHTTP?.(fields, scope);
       } finally { await browser.close(); await app.close(); db.close(); fields.close(); events.close(); }
     });
     completed = true; return previous + `; public automation configuration ${checks.length} groups`;

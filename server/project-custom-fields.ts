@@ -1,3 +1,4 @@
+import { ProjectFieldHistoryStore, type ProjectFieldHistoryOperation, type ProjectFieldHistorySource } from './project-field-history';
 import { projectAssignee, validProjectAssigneeIntent, validProjectAssigneeIDs, type ProjectAssigneeIntent, type ProjectAssigneeProof, type ProjectAssigneeObservation } from './project-assignee-contract';
 import { projectRequiredValues } from './project-required';
 import { DatabaseSync } from 'node:sqlite';
@@ -103,28 +104,33 @@ export function projectFieldBody(raw: unknown, action: 'create' | 'update' | 'ar
 type Scope = { key: string; projectId: number };
 export class ProjectCustomFields {
   private db: DatabaseSync;
+  private historyStore: ProjectFieldHistoryStore;
   constructor(file: string, origin: string) {
     this.db = new DatabaseSync(file); let transaction = false;
     try {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;'); this.db.exec('BEGIN IMMEDIATE'); transaction = true;
       this.db.exec('CREATE TABLE IF NOT EXISTS project_field_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS project_field_documents(scope TEXT NOT NULL,project INTEGER NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project));');
       this.db.exec('CREATE TABLE IF NOT EXISTS project_field_automations(scope TEXT NOT NULL,project INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project)); CREATE TABLE IF NOT EXISTS project_field_automation_receipts(scope TEXT NOT NULL,project INTEGER NOT NULL,key TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,key));');
-      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
-      this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin); this.db.exec('COMMIT');
+      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || (row.version !== 1 && row.version !== 2))) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
+      this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin);
+      this.historyStore = new ProjectFieldHistoryStore(this.db, !row || row.version === 1); this.db.exec('COMMIT');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
   }
   close() { this.db.close(); }
   get(scope: Scope): ProjectCustomState { const row = this.db.prepare('SELECT data FROM project_field_documents WHERE scope=? AND project=?').get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : { revision: 0, fields: [], cards: {} }; }
   revision(scope: Scope): number { return Number(this.db.prepare('SELECT revision FROM project_field_documents WHERE scope=? AND project=?').get(scope.key, scope.projectId)?.revision ?? 0); }
-  private mutate(scope: Scope, revision: number, change: (state: ProjectCustomState) => void | boolean, validate?: (state: ProjectCustomState) => void) {
+  history(scope: Scope) { return this.historyStore.read(scope); }
+  private mutate(scope: Scope, revision: number, change: (state: ProjectCustomState) => void | boolean, validate: ((state: ProjectCustomState) => void) | undefined, operation: ProjectFieldHistoryOperation, source?: ProjectFieldHistorySource) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged();
+      this.historyStore.assertHead(scope, state); const before = structuredClone(state);
       if (change(state) === false) { this.db.exec('COMMIT'); return state; } projectFormulaGraph(state.fields);
       for (const field of state.fields) if (!field.archived && field.defaultValue !== undefined) projectFieldValue(field, field.defaultValue, true);
       state.revision++; validate?.(state);
       if (state.fields.length > 20 || Object.keys(state.cards).length > 1000) throw projectFieldLimit();
       const raw = JSON.stringify(state); if (Buffer.byteLength(raw) > 4 * 1024 * 1024) throw projectFieldLimit();
+      this.historyStore.append(scope, before, state, operation, source);
       if (revision === 0) this.db.prepare('INSERT INTO project_field_documents VALUES(?,?,?,?)').run(scope.key, scope.projectId, state.revision, raw);
       else if (!this.db.prepare('UPDATE project_field_documents SET revision=?,data=? WHERE scope=? AND project=? AND revision=?').run(state.revision, raw, scope.key, scope.projectId, revision).changes) throw projectFieldChanged();
       this.db.exec('COMMIT'); return state;
@@ -158,21 +164,21 @@ export class ProjectCustomFields {
         validateIterations(periods); old!.iterations = periods;
       }
       old!.name = input.name;
-    }, validate);
+    }, validate, 'field.' + action as ProjectFieldHistoryOperation);
   }
   required(scope: Scope, id: string, revision: number, required: boolean, validate: (state: ProjectCustomState) => void) {
     return this.mutate(scope, revision, state => {
       const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived && required) throw projectFieldChanged();
       if (field.type === 'formula') throw projectFormulaReadOnly();
       if (required) field.required = true; else delete field.required;
-    }, validate);
+    }, validate, 'required');
   }
   default(scope: Scope, id: string, revision: number, value: unknown, validate: (state: ProjectCustomState) => void) {
     return this.mutate(scope, revision, state => {
       const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged();
       if (field.type === 'formula') throw projectFormulaReadOnly();
       if (value === null) delete field.defaultValue; else field.defaultValue = projectFieldValue(field, value, true);
-    }, validate);
+    }, validate, 'default');
   }
   initializeDefaults(scope: Scope, revision: number, card: Omit<ProjectFieldCard, 'values'>, validate: (state: ProjectCustomState) => void) {
     return this.mutate(scope, revision, state => {
@@ -183,7 +189,7 @@ export class ProjectCustomFields {
       for (const id of cleared) if (values[id] !== undefined) cleared.delete(id);
       projectRequiredValues(state.fields, values);
       state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values, cleared: [...cleared].sort() };
-    }, validate);
+    }, validate, 'initialize-defaults');
   }
   private uniqueOptions(options?: ProjectFieldOption[]) { if (options && (new Set(options.map(o => o.id)).size !== options.length || new Set(options.map(o => o.name.toLowerCase())).size !== options.length)) throw projectFieldInvalid(); }
   private applyValues(state: ProjectCustomState, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>) {
@@ -195,11 +201,11 @@ export class ProjectCustomFields {
     state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values, cleared: [...cleared].sort() };
   }
   values(scope: Scope, revision: number, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>, validate?: (state: ProjectCustomState) => void) {
-    return this.mutate(scope, revision, state => this.applyValues(state, card, patch), validate);
+    return this.mutate(scope, revision, state => this.applyValues(state, card, patch), validate, 'values');
   }
   valuesBatch(scope: Scope, revision: number, changes: Array<{ card: Omit<ProjectFieldCard, 'values'>; values: Record<string, unknown> }>, validate?: (state: ProjectCustomState) => void) {
     if (!changes.length || changes.length > 20 || new Set(changes.map(c => c.card.id)).size !== changes.length || new Set(changes.map(c => c.card.number)).size !== changes.length) throw projectFieldInvalid();
-    return this.mutate(scope, revision, state => { for (const change of changes) this.applyValues(state, change.card, change.values); }, validate);
+    return this.mutate(scope, revision, state => { for (const change of changes) this.applyValues(state, change.card, change.values); }, validate, 'values-batch');
   }
   automation(scope: Scope): ProjectAutomationPolicy | undefined {
     const row = this.db.prepare('SELECT data FROM project_field_automations WHERE scope=? AND project=?').get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : undefined;
@@ -232,7 +238,7 @@ export class ProjectCustomFields {
       this.db.prepare('INSERT INTO project_field_automation_receipts VALUES(?,?,?,?,?)').run(scope.key, scope.projectId, event.key, receipt.status, JSON.stringify(receipt));
       this.db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?').run(JSON.stringify({ ...rule, after: event.ordinal }), scope.key, scope.projectId);
       return changed;
-    }, validate);
+    }, validate, 'automation.values', { actor: expected.actor, ruleRevision: expected.revision, eventKey: event.key, eventOrdinal: event.ordinal, nativeRevision: event.nativeRevision });
     return { state, receipt };
   }
   finishAutomation(scope: Scope, receipt: ProjectAutomationReceipt, verified: boolean, assignmentResult?: ProjectAssigneeProof) {
