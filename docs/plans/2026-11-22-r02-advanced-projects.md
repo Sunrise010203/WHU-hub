@@ -163,3 +163,13 @@
 - 907旧源不变、4必要修改/5新增源，前102及全部旧冻结/37patch/clean原生源码/binary逐hash保全；未重跑Go。[本批索引](../evidence/r02-project-burndown-core-20261123-artifacts.csv)。三实例停止，5130/4930/4931无监听；仅本地，不push/合main/部署/替换旧实例/A UI。
 
 **直接继续任务4公共消费及任务3/其它原剩余要求**：计算内核本批已完成，仍缺默认关闭的公共当前授权燃尽HTTP、当前原生成员/状态/估算可靠终检、字段feature gates及真实撤权/竞争。普通REST不暴露原生estimate，不能只凭closed/member当前核对冒称估算实时；需沿既有可靠上下文做正确证明。通用自动规则/actor迁移治理、资源日历/其它高级规划与原目标联验及其余32目标继续。45目标 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74、全B active，学校SSO排除；不以内部组数签R02.4。
+
+## 2026-11-23 任务4第三段：公共当前授权燃尽预览
+
+- 独立默认关闭POST预览/共享返回类型接线，原同源CSRF、4KiB严格字节JSON、明确UTC范围及metric；WEB_WRITE关闭仍读，不提供GET/HEAD消费。独立明确私有持久库与所有DB/static真实路径分离，不派发规则/原生写或更改字段；公共只给chart及明确非原子观察证明，不暴露原始历史/current事实/cursor。[契约](../backend-project-burndown-http.md)。
+- 原生既有可靠feed在caught-up游标再读时打开当前head新上界，故先追平旧+新、计算后再新上界追平并核对完整head，不用普通REST猜原生estimate，无须新原生补丁。guarded membership核对全部当前成员/Project/Issue身份状态，最后完整权限await之后同步field revision/指定version的完整history核对，无后续user-only await。真实估算变化/关闭重开ABA/本地消费CAS等整拒，不静默用旧图。仍非分布式/授权原子，最后观察后的窗口不被消除。
+- 字段history基线及各真实定义状态复用全部既有feature gates，不因今天归档绕过；count/native不读SQL历史。25新测试、200专项通过；3769全服务、最终类型及构建通过，0失败/skip。初始10可编译RED、实际primitive metric500追加RED与修复、夹具feed计数/缺options/Windows清理失败全部保留，不改旧证据或放宽产品。
+- 最终第二全新原四scope公共燃尽6组通过：真实count/native/SQL及原门户字段5→8/真实formula36，native close/reopen/跨Project双方迁移/merged PR、真实web估算最终上界竞争拒旧值、实际feed前/最后repo await撤权、native+portal app重启后重新OAuth恢复。旧core5/history3/HTTP7/负责人10/字段6/consumer4/nativefeed6组10成功页同实例重跑，6次native重启；第一5组只作中间结果。
+- 982其余登记旧源/37patch、前120及全部更旧冻结/原生clean源码/binary保全，未重跑Go。[本批索引](../evidence/r02-project-burndown-http-20261123-artifacts.csv)。两实例及嵌套app停止，5140/4940/4941/4942无监听；不push/合main/部署/替换旧实例/A UI。
+
+**直接继续任务3通用自动规则/actor治理及任务4其它原规划**：燃尽公共消费不再列为未接线；通用触发/动作规则、actor迁移/治理、资源日历/其它约定约束与高级规划、任务5原目标联验及其余32目标继续。45目标 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74、全B active，学校SSO排除；不得以本公共预览/检查组签全R02.4或全B。

@@ -10,3 +10,4 @@ export interface ProjectBurndown {
   coverage: { native: { epoch: string; observedUnixMs: number }; fields?: { epoch: string; observedUnixMs: number; fromRevision: number }; startsObservedUnixMs: number; prehistoryCertified: false };
   points: ProjectBurndownPoint[]; completeWithinCoverage: true; nonAtomic: true;
 }
+export interface ProjectBurndownPreview { chart: ProjectBurndown; currentObservation: { native: 'fresh-caught-up-feed-and-guarded-membership'; fieldRevision?: number; nonAtomic: true } }

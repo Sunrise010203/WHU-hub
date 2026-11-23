@@ -12,7 +12,7 @@ import { consumeProjectEventPage, projectEventStream } from '../server/project-e
 import { calculateProjectBurndown } from '../server/project-burndown';
 import { verifyProjectFieldHistory } from './verify-project-field-history';
 
-export async function verifyProjectBurndownCore(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectBurndownCore(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterCore?: (fields: import('../server/project-custom-fields').ProjectCustomFields, scope: { key: string; projectId: number }, identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'prior SQL history chain';
   try {
     const prior = await verifyProjectFieldHistory(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (fields, scope, identity, repository) => {
@@ -59,6 +59,7 @@ export async function verifyProjectBurndownCore(adapter: GiteaAdapter, service: 
         const module = (name: string) => JSON.stringify(pathToFileURL(path.resolve('server', name + '.ts')).href), code = `import {readFileSync} from 'node:fs';import {ProjectEventStore} from ${module('project-event-store')};import {calculateProjectBurndown} from ${module('project-burndown')};const i=JSON.parse(readFileSync(0,'utf8')),e=new ProjectEventStore(i.file);try{const h=e.history(i.stream,e.checkpoint(i.stream).version),r=calculateProjectBurndown(h,i.project,i.request);process.stdout.write(JSON.stringify({head:h.head,remaining:r.chart.points[0].remaining}));}finally{e.close();}`;
         const child = JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', code], { input: JSON.stringify({ file, stream, project: scope.projectId, request }), encoding: 'utf8', windowsHide: true, timeout: 30000 })); assert.deepEqual(child, { head: savedHead, remaining: '3' });
         checks.push('actual read revocation cannot advance complete history; restored OAuth and real native restart preserve the full head; a credential-free independent process replays the same durable count chart without consuming or writing business facts');
+        await afterCore?.(fields, scope, identity, repository);
       } finally { events.close(); }
     });
     completed = true; return prior + `; internal actual burndown ${checks.length} groups`;
