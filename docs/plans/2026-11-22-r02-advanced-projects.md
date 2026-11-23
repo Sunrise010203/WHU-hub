@@ -8,11 +8,13 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-23通用事件字段规则内核
+## 最新接续点：2026-11-23通用事件字段规则公共配置
 
-按[通用规则分批计划](2026-11-23-r02-project-field-rules.md)完成第一检查点：严格有类型fill-missing/from→to、同前状态冲突拒绝、schema3新旧引擎及pending互斥、同事务字段/历史/receipt/位置、暂停/UNKNOWN/只读ack。33新增、252专项、3802全服务及类型/build通过；独立双进程CAS与commit前后退出恢复真实验证，旧89及全部旧冻结/37patch/native逐hash保全。
+按[通用规则分批计划](2026-11-23-r02-project-field-rules.md)先完成内核和当前授权独立 worker/CLI（本地 `0900328`、`53eee46`）：typed 补缺/条件转换、同前状态冲突、schema3 双引擎/pending 互斥、同事务字段/历史/receipt/位置、事件时成员证明、暂停和 UNKNOWN 只读确认均已验证。不是只剩 pure/core 的状态。
 
-本批无新worker/CLI/HTTP/开关/UI，未重跑OAuth/Go，不代签R02.4；[内部契约](../backend-project-field-rules-core.md)。直接继续当前授权worker/CLI，完整history证明触发时成员行和当前稳定身份/状态，积压/移出重加/撤权/暂停/UNKNOWN及真实四scope验收，再公共配置、原生动作、actor治理、资源日历和其它原高级规划。业务计数保持12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active。
+再按[公共配置检查点](2026-11-23-r02-project-field-rules-http.md)接线独立默认关闭 HTTP/共享类型，当前 actor 和双 CAS、完整权限/严格输入、关闭归档停用、明确可能保存与公共只读确认。19 新/96 专项/3851 全服务和类型/build 通过，最终第二实例 8 组真实原四 scope OAuth 及全部旧链回归通过，各 8 次 native 重启并停止。第一轮 7 组仅中间结果；[公共契约](../backend-project-field-rule-http.md)。未改 A UI/原生/37patch/binary，未重跑 Go，不 push/合 main/部署。
+
+直接继续原生条件动作规则、actor 迁移/治理、资源日历和其它原高级规划及任务5原目标联验；不重复把公共配置/实际燃尽列为完全缺失。业务计数保持12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，学校SSO排除。
 
 ## 已核对事实与成功标准
 

@@ -15,7 +15,7 @@ import { ProjectFieldRuleWorker, projectFieldRuleFeatures } from '../server/proj
 import { runProjectAutomation } from '../server/project-automation';
 import { verifyProjectBurndownHTTP } from './verify-project-burndown-http';
 
-export async function verifyProjectFieldRuleWorker(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectFieldRuleWorker(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterRules?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'old burndown/automation/history regressions'; const transitions: string[] = [];
   try {
     const prior = await verifyProjectBurndownHTTP(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
@@ -66,6 +66,7 @@ export async function verifyProjectFieldRuleWorker(adapter: GiteaAdapter, servic
         const status = cli('--status'), h = fields.history(scope); const ack = cli('--acknowledge', { eventKey: status.pending.key, fieldRevision: status.currentFieldRevision, ruleRevision: status.policy.revision, confirm: true }); assert.equal(ack.status, 'acknowledged'); assert.equal(ack.originalAuthorizationCertified, false); assert.deepEqual(fields.history(scope), h); assert.equal(fields.pendingFieldRule(scope), undefined); assert.equal((await fixture('/issues/' + uncertain.number)).body, 'PRIVATE-FIELD-RULE-BODY'); assert.equal(workerNativePosts, 0); await fixture('', 'PATCH', { archived: false });
         checks.push('actual post-SQL-commit write revocation persists UNKNOWN, restored writer never replays; paused policy remains disabled in closed Project/archived repo and current-authorized CLI acknowledges read-only without field/native effect or original authorization certification; instrumented in-process worker native business writes remain zero');
       } finally { await halt(); db.close(); fields.close(); events.close(); }
+      await afterRules?.(identity, repository);
     });
     completed = true; return prior + `; generic typed event-field rules ${checks.length} groups`;
   } finally { writeFileSync(path.join(work, 'project-field-rule-worker.json'), JSON.stringify({ completed, phase, checks, realOAuth: true, actualPollingLoop: true, actualCloseReopenAndMerged: true, nativeBusinessRowsSeeded: false, consumerPositionsSeeded: false, fieldDefinitionsViaExistingStoreAPI: true, credentialPersistence: false, publicConfigurationConnected: false, nativeActionsOrActorGovernanceCompleted: false, fullR02_4: false, deployed: false, transitions: Object.fromEntries([...new Set(transitions)].map(s => [s, transitions.filter(x => x === s).length])) }, null, 2)); }

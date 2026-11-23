@@ -9,3 +9,7 @@ export interface ProjectFieldRuleReceipt {
   ruleRevision: number; fieldRevision: number; nativeRevision: string; ruleIds: string[];
   resolution?: { priorStatus: 'applied' | 'unknown'; fieldRevision: number; nativeRevision: string; actor: number; originalAuthorizationCertified: false };
 }
+export interface ProjectFieldRuleConfiguration { revision: number; fieldRevision: number; actorId: number; confirm: true; rules: ProjectFieldRule[]; enabled: boolean }
+export interface ProjectFieldRuleAcknowledgementInput { eventKey: string; fieldRevision: number; ruleRevision: number; actorId: number; confirm: true }
+export interface ProjectFieldRuleStatus { actorId: number; policy?: ProjectFieldRulePolicy; pending?: ProjectFieldRuleReceipt; currentFieldRevision: number; workerManagedExternally: true }
+export interface ProjectFieldRuleAcknowledgement { receipt: ProjectFieldRuleReceipt; repeatsEffect: false; originalAuthorizationCertified: false }
