@@ -15,7 +15,7 @@ import { ProjectEventStore } from '../server/project-event-store';
 import { ProjectFieldRuleWorker, projectFieldRuleFeatures } from '../server/project-field-rule-worker';
 import { verifyProjectFieldRuleWorker } from './verify-project-field-rule-worker';
 
-export async function verifyProjectFieldRuleHTTP(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectFieldRuleHTTP(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterHTTP?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'generic worker and old chain regressions';
   try {
     const prior = await verifyProjectFieldRuleWorker(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
@@ -88,6 +88,7 @@ export async function verifyProjectFieldRuleHTTP(adapter: GiteaAdapter, service:
         phase = 'native and registered app restart persistence'; const beforeRestart = cli('--status'); await restartNative(); await app.close(); app = await makeApp(); await app.listen({ host: '127.0.0.1', port: Number(url.port) }); await page.close(); page = await login(reader); const restored = await api(page, 'GET', '/field-rules'); assert.deepEqual(restored.policy, beforeRestart.policy); assert.equal(restored.pending, undefined); assert.equal(restored.currentFieldRevision, beforeRestart.currentFieldRevision); assert.equal((await fixture('/issues/' + lost.number)).body, 'PRIVATE-RULE-HTTP-BODY'); assert.equal(nativeWrites, 0);
         checks.push('native plus registered portal app restart requires new browser OAuth and retains policy/field revision/acknowledged state, independent CLI agrees; instrumented HTTP native business writes are zero');
       } finally { await browser.close(); await app.close(); db.close(); fields.close(); events.close(); }
+      await afterHTTP?.(identity, repository);
     });
     completed = true; return prior + `; public typed rule configuration ${checks.length} groups`;
   } finally { writeFileSync(path.join(work, 'project-field-rule-http.json'), JSON.stringify({ completed, phase, checks, realOAuth: true, nativeBusinessRowsSeeded: false, consumerPositionsSeeded: false, nativeChanged: false, publicConfigurationConnected: true, independentNodeWorker: true, originalScopes: true, nativeActionsOrActorGovernanceCompleted: false, fullR02_4: false, deployed: false }, null, 2)); }

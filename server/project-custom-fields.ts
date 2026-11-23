@@ -11,6 +11,7 @@ import type { ProjectAutomationPolicy, ProjectAutomationReceipt } from './projec
 import type { ProjectFieldRulePolicy, ProjectFieldRuleReceipt, ProjectFieldRuleTrigger } from '../shared/project-field-rules';
 import { automaticProjectRulePatch, projectFieldRules } from './project-field-rules';
 import { installProjectFieldRules } from './project-field-rules-schema';
+import { installProjectRuleNativeActions } from './project-rule-native-schema';
 
 export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
 export const projectDefaultsDisabled = () => new PortalError(503, 'PROJECT_DEFAULTS_DISABLED', '当前环境未开放Projects默认值配置或显式初始化。');
@@ -113,11 +114,12 @@ export class ProjectCustomFields {
     try {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;'); this.db.exec('BEGIN IMMEDIATE'); transaction = true;
       this.db.exec('CREATE TABLE IF NOT EXISTS project_field_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS project_field_documents(scope TEXT NOT NULL,project INTEGER NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project));');
-      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
-      if (!row || row.version !== 3) this.db.exec('CREATE TABLE IF NOT EXISTS project_field_automations(scope TEXT NOT NULL,project INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project)); CREATE TABLE IF NOT EXISTS project_field_automation_receipts(scope TEXT NOT NULL,project INTEGER NOT NULL,key TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,key));');
+      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3 && row.version !== 4)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
+      if (!row || Number(row.version) < 3) this.db.exec('CREATE TABLE IF NOT EXISTS project_field_automations(scope TEXT NOT NULL,project INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project)); CREATE TABLE IF NOT EXISTS project_field_automation_receipts(scope TEXT NOT NULL,project INTEGER NOT NULL,key TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,key));');
       this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin);
       this.historyStore = new ProjectFieldHistoryStore(this.db, !row || row.version === 1);
-      installProjectFieldRules(this.db, !row || row.version !== 3); this.db.exec('COMMIT');
+      installProjectFieldRules(this.db, !row || Number(row.version) < 3);
+      installProjectRuleNativeActions(this.db, !row || Number(row.version) < 4); this.db.exec('COMMIT');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
   }
   close() { this.db.close(); }
@@ -140,37 +142,40 @@ export class ProjectCustomFields {
     const row = this.db.prepare("SELECT data FROM project_field_rule_receipts WHERE scope=? AND project=? AND status IN ('applied','unknown') LIMIT 1").get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : undefined;
   }
   // Internal primitive: caller must prove current authorization and event-time/current membership.
-  applyFieldRuleEvent(scope: Scope, expected: ProjectFieldRulePolicy, revision: number, event: { key: string; ordinal: number; nativeRevision: string }, target: Omit<ProjectFieldCard, 'values'> | 'ignored' | 'stale', trigger: ProjectFieldRuleTrigger | ProjectFieldRuleTrigger[], validate: (state: ProjectCustomState) => void): { state: ProjectCustomState; receipt: ProjectFieldRuleReceipt } {
+  applyFieldRuleEvent(scope: Scope, expected: ProjectFieldRulePolicy, revision: number, event: { key: string; ordinal: number; nativeRevision: string; assignment?: ProjectAssigneeIntent }, target: Omit<ProjectFieldCard, 'values'> | 'ignored' | 'stale', trigger: ProjectFieldRuleTrigger | ProjectFieldRuleTrigger[], validate: (state: ProjectCustomState) => void): { state: ProjectCustomState; receipt: ProjectFieldRuleReceipt } {
     let receipt!: ProjectFieldRuleReceipt;
     const source: ProjectFieldHistorySource = { actor: expected.actor, ruleRevision: expected.revision, eventKey: event.key, eventOrdinal: event.ordinal, nativeRevision: event.nativeRevision, ruleIds: [] };
     const state = this.mutate(scope, revision, state => {
       const policy = this.fieldRulePolicy(scope);
       if (!policy?.enabled || JSON.stringify(policy) !== JSON.stringify(expected) || this.pendingFieldRule(scope) || !Number.isSafeInteger(event.ordinal) || event.ordinal >= Number.MAX_SAFE_INTEGER || event.ordinal !== policy.after + 1 || typeof event.key !== 'string' || !/^[a-f0-9]{64}$/.test(event.key) || typeof event.nativeRevision !== 'string' || !/^[a-f0-9]{64}$/.test(event.nativeRevision)) throw projectFieldChanged();
-      const result = typeof target === 'string' ? { values: {}, ruleIds: [] } : automaticProjectRulePatch(state, target, policy.rules, trigger), changed = Object.keys(result.values).length > 0;
+      const result = typeof target === 'string' ? { values: {}, ruleIds: [], assignee: undefined } : automaticProjectRulePatch(state, target, policy.rules, trigger), changed = Object.keys(result.values).length > 0;
+      if (!!result.assignee !== !!event.assignment || event.assignment && (typeof target === 'string' || !validProjectAssigneeIntent(event.assignment, result.assignee!, target))) throw projectFieldChanged();
       if (typeof target !== 'string' && changed) this.applyValues(state, target, result.values);
       source.ruleIds = result.ruleIds;
-      receipt = { key: event.key, ordinal: event.ordinal, status: typeof target === 'string' ? target : changed ? 'applied' : 'unchanged', ruleRevision: policy.revision, fieldRevision: state.revision + (changed ? 1 : 0), nativeRevision: event.nativeRevision, ruleIds: result.ruleIds };
+      receipt = { key: event.key, ordinal: event.ordinal, status: typeof target === 'string' ? target : changed || event.assignment ? 'applied' : 'unchanged', ruleRevision: policy.revision, fieldRevision: state.revision + (changed ? 1 : 0), nativeRevision: event.nativeRevision, ruleIds: result.ruleIds, ...(event.assignment ? { assignment: event.assignment } : {}) };
       this.db.prepare('INSERT INTO project_field_rule_receipts VALUES(?,?,?,?,?)').run(scope.key, scope.projectId, event.key, receipt.status, JSON.stringify(receipt));
       this.db.prepare('UPDATE project_field_rule_policies SET data=? WHERE scope=? AND project=?').run(JSON.stringify({ ...policy, after: event.ordinal }), scope.key, scope.projectId);
       return changed;
     }, validate, 'automation.rules', source);
     return { state, receipt };
   }
-  finishFieldRule(scope: Scope, receipt: ProjectFieldRuleReceipt, verified: boolean): void {
+  finishFieldRule(scope: Scope, receipt: ProjectFieldRuleReceipt, verified: boolean, assignmentResult?: ProjectAssigneeProof): void {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const row = this.db.prepare('SELECT data FROM project_field_rule_receipts WHERE scope=? AND project=? AND key=?').get(scope.key, scope.projectId, receipt.key), policy = this.fieldRulePolicy(scope);
       if (!row || String(row.data) !== JSON.stringify(receipt) || receipt.status !== 'applied' || typeof verified !== 'boolean' || verified && (!policy?.enabled || policy.revision !== receipt.ruleRevision || this.revision(scope) !== receipt.fieldRevision)) throw projectFieldChanged();
-      const next: ProjectFieldRuleReceipt = { ...receipt, status: verified ? 'verified' : 'unknown' };
+      if (assignmentResult && (!receipt.assignment || typeof assignmentResult.applied !== 'boolean' || !validProjectAssigneeIDs(assignmentResult.assigneeIds) || !/^[a-f0-9]{64}$/.test(assignmentResult.nativeRevision) || assignmentResult.applied && (assignmentResult.assigneeIds.length !== 1 || assignmentResult.assigneeIds[0] !== receipt.assignment.assignee_id)) || verified && receipt.assignment && !assignmentResult) throw projectFieldChanged();
+      const next: ProjectFieldRuleReceipt = { ...receipt, status: verified ? 'verified' : 'unknown', ...(assignmentResult ? { assignmentResult } : {}) };
       this.db.prepare('UPDATE project_field_rule_receipts SET status=?,data=? WHERE scope=? AND project=? AND key=?').run(next.status, JSON.stringify(next), scope.key, scope.projectId, receipt.key); this.db.exec('COMMIT');
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
-  acknowledgeFieldRule(scope: Scope, key: string, fieldRevision: number, ruleRevision: number, nativeRevision: string): ProjectFieldRuleReceipt {
+  acknowledgeFieldRule(scope: Scope, key: string, fieldRevision: number, ruleRevision: number, nativeRevision: string, assignment?: ProjectAssigneeObservation): ProjectFieldRuleReceipt {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const receipt = this.pendingFieldRule(scope), policy = this.fieldRulePolicy(scope);
       if (!receipt || receipt.key !== key || !policy || policy.revision !== ruleRevision || this.revision(scope) !== fieldRevision || typeof nativeRevision !== 'string' || !/^[a-f0-9]{64}$/.test(nativeRevision)) throw projectFieldChanged();
-      const next: ProjectFieldRuleReceipt = { ...receipt, status: 'acknowledged', resolution: { priorStatus: receipt.status as 'applied' | 'unknown', fieldRevision, nativeRevision, actor: policy.actor, originalAuthorizationCertified: false } };
+      if (receipt.assignment && (!assignment || typeof assignment.memberPresent !== 'boolean' || !validProjectAssigneeIDs(assignment.assigneeIds, true)) || !receipt.assignment && assignment) throw projectFieldChanged();
+      const next: ProjectFieldRuleReceipt = { ...receipt, status: 'acknowledged', resolution: { priorStatus: receipt.status as 'applied' | 'unknown', fieldRevision, nativeRevision, actor: policy.actor, originalAuthorizationCertified: false, ...(assignment ? { assignment } : {}) } };
       this.db.prepare("UPDATE project_field_rule_receipts SET status='acknowledged',data=? WHERE scope=? AND project=? AND key=?").run(JSON.stringify(next), scope.key, scope.projectId, key); this.db.exec('COMMIT'); return next;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }

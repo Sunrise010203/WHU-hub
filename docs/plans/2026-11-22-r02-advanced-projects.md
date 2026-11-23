@@ -8,7 +8,15 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-23通用事件字段规则公共配置
+## 最新接续点：2026-11-23通用触发下的原生条件负责人
+
+按[本批计划](2026-11-23-r02-project-rule-native-actions.md)接入原生空集合条件负责人，沿既有公共配置和独立 worker/CLI；显式 assignee、独立默认关闭门禁、同事务精确 intent/字段效果/receipt/位置、单派发、完整 feed 只允许精确本次指派事实、人工集合保护、UNKNOWN 不重试、schema4 旧写者保护和当前只读核对全部接线。不是任意原生写或 actor 迁移治理。
+
+44新/158专项/最终3895全服务和类型/build通过；全新原四scopeOAuth9组及全部旧链回归通过，9次native重启后全部停止。保留各RED、首全量3893及并行实机时一项旧表单门禁失败，独立16与最终3895回归通过，未放宽限制。[执行契约](../backend-project-rule-native-actions.md)、[证据摘要](../evidence/2026-11-20-r02.md)。原生37patch/binary未改、不重跑Go、不push/合main/部署/改A UI。
+
+继续执行身份迁移治理、其它约定原生动作、资源日历和其它原高级规划、任务5逐原目标联验；业务12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，学校SSO排除。
+
+## 前一接续点：2026-11-23通用事件字段规则公共配置
 
 按[通用规则分批计划](2026-11-23-r02-project-field-rules.md)先完成内核和当前授权独立 worker/CLI（本地 `0900328`、`53eee46`）：typed 补缺/条件转换、同前状态冲突、schema3 双引擎/pending 互斥、同事务字段/历史/receipt/位置、事件时成员证明、暂停和 UNKNOWN 只读确认均已验证。不是只剩 pure/core 的状态。
 

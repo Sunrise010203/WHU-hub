@@ -18,19 +18,20 @@ export function fieldRuleWorkerFixture(t: { after(fn: () => void): void }) {
   const raw = projectEventPageFixture(); raw.events = []; raw.baseline[0].data = JSON.stringify({ ...JSON.parse(raw.baseline[0].data), description_sha256: createHash('sha256').update('').digest('hex') });
   const identity: Identity = { user: { id: 4, login: 'writer', name: 'Writer' }, accessToken: 'PRIVATE-CREDENTIAL', oauthScopes: [...OAUTH_SCOPES] };
   const repo = { id: 1, owner: { id: 2, login: 'owner', type: 'Organization' }, name: 'source', private: true, archived: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', has_projects: true, has_issues: true, has_pull_requests: true, permissions: { pull: true, push: true, admin: false }, default_branch: 'main' };
-  const state = { denied: false, feeds: 0, hook: undefined as undefined | ((p: string) => void), page: undefined as undefined | ((p: ReturnType<typeof projectEventPageFixture>) => unknown), requests: [] as string[] };
+  const state = { denied: false, feeds: 0, hook: undefined as undefined | ((p: string) => void), page: undefined as undefined | ((p: ReturnType<typeof projectEventPageFixture>) => unknown), respond: undefined as undefined | ((u: URL, init?: RequestInit) => Response | undefined), row: undefined as undefined | ((r: any) => unknown), requests: [] as string[] };
   const fetcher: typeof fetch = async (url, init) => {
     const u = new URL(String(url)), p = u.pathname; state.requests.push((init?.method || 'GET') + ' ' + p); state.hook?.(p);
     if (p === '/api/v1/user') return Response.json({ id: identity.user.id, login: identity.user.login, full_name: 'Writer' });
     if (state.denied) return new Response(null, { status: 404 });
+    const response = state.respond?.(u, init); if (response) return response;
     if (p === '/api/v1/repositories/1') return Response.json(repo);
     if (p.endsWith('/membership/reliable')) return Response.json(native, { headers: { 'X-Gitea-Project-Membership': 'guarded-v1', 'X-Gitea-Project-Membership-Access': 'unit-v1', 'Cache-Control': 'no-store, private' } });
     if (p.endsWith('/events/reliable')) { state.feeds++; const page = { ...raw, baseline_present: !u.searchParams.has('cursor'), baseline: u.searchParams.has('cursor') ? [] : raw.baseline }; return Response.json(state.page?.(page) ?? page, { headers: eventHeaders() }); }
     const row = { id: 10, number: 3, repository: { id: 1, owner: 'owner', name: 'source' }, title: 'PRIVATE-CARD', state: native.issues[0]?.issue.state || 'open', html_url: origin + '/owner/source/issues/3', url: origin + '/api/v1/repos/owner/source/issues/3', updated_at: '2026-01-01T00:00:00Z', pull_request: null, labels: [], assignees: [], milestone: null, projects: native.members.length ? [{ id: 2, type: 'repository', repo_id: 1 }] : [] };
     if (p.endsWith('/projects/2')) return Response.json({ id: 2, repo_id: 1, type: 'repository', title: 'PRIVATE-PROJECT', description: '', state: native.project!.is_closed ? 'closed' : 'open' });
     if (p.endsWith('/projects/2/columns')) return Response.json([]);
-    if (p.endsWith('/issues')) return Response.json(u.searchParams.get('page') === '2' ? [] : [row]);
-    if (p.endsWith('/issues/3')) return Response.json(row);
+    if (p.endsWith('/issues')) return Response.json(u.searchParams.get('page') === '2' ? [] : [state.row?.(row) ?? row]);
+    if (p.endsWith('/issues/3')) return Response.json(state.row?.(row) ?? row);
     throw Error('Unexpected worker fixture path ' + p);
   };
   const adapter = new GiteaAdapter({ giteaUrl: origin, clientId: '', clientSecret: '', portalOrigin: '' }, fetcher), events = new ProjectEventStore(files.events), fields = new ProjectCustomFields(files.fields, origin), scope = { key: JSON.stringify([1, 2, 'owner', 'source']), projectId: 2 };
