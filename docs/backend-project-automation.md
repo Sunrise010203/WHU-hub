@@ -1,6 +1,6 @@
-# R02.4 新成员字段自动规则（本地候选）
+# R02.4 新成员字段与负责人自动规则（本地候选）
 
-仅完成默认补缺和手动/循环迭代的事件规则，不是负责人、通用自动化、燃尽或全R02.4验收。学校SSO排除；未push/合main/部署/替换旧实例/改A UI。继续[完整执行清单](plans/2026-11-23-r02-project-automation.md)。
+默认补缺和手动/循环迭代规则已扩展可选的明确单负责人；负责人接线与恢复详见[条件派发契约](backend-project-assignee-automation.md)。不是通用自动化、燃尽或全R02.4验收。学校SSO排除；未push/合main/部署/替换旧实例/改A UI。继续[完整执行清单](plans/2026-11-23-r02-project-automation.md)。
 
 ## 触发与效果
 
@@ -37,7 +37,7 @@
 
 SQLite文件是可信本地存储，不声称任意文件篡改检测、加密/保留/容量运维已验收；HTTP仍有既有4MiB完整body上限，原生基线和worker放大未签生产容量。没有整体请求deadline、授权原子性或ABA版本。SECRET_KEY轮换/坏cursor/epoch变化整拒，不能自动重新基线。
 
-负责人规则需要原生事务内条件写，不用先GET再POST伪装未分配时原子添加；通用自动规则、配置公共HTTP/A消费、执行actor迁移治理、SQL字段完整事实历史、实际燃尽和其余高级规划/全B原要求仍需继续。当前45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，历史102/main74，全B active。
+负责人规则已使用独立0037原生事务内条件写，不用先GET再普通POST伪装未分配时原子添加；通用自动规则、配置公共HTTP/A消费、执行actor迁移治理、SQL字段完整事实历史、实际燃尽和其余高级规划/全B原要求仍需继续。当前45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，历史102/main74，全B active。
 
 ## 本地验证检查点（2026-11-23）
 

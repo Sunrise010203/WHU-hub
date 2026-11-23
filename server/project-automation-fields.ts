@@ -1,9 +1,10 @@
+import type { ProjectAssignee, ProjectAssigneeIntent, ProjectAssigneeProof, ProjectAssigneeObservation } from './project-assignee-contract';
 import type { ProjectCustomState, ProjectFieldCard, ProjectFieldValue } from '../shared/project-custom-fields';
 import { projectFieldChanged, projectFieldInvalid, projectFieldValue } from './project-custom-fields';
 import { projectRecurringCalendar } from './project-recurring';
 import { projectRequiredValues } from './project-required';
-export interface ProjectAutomationPolicy { revision: number; actor: number; stream: string; epoch: string; after: number; enabled: boolean; defaults: boolean; iterations: string[] }
-export interface ProjectAutomationReceipt { key: string; ordinal: number; status: 'applied' | 'verified' | 'unknown' | 'acknowledged' | 'unchanged' | 'ignored' | 'stale'; ruleRevision: number; fieldRevision: number; nativeRevision: string; resolution?: { priorStatus: 'applied' | 'unknown'; fieldRevision: number; nativeRevision: string; actor: number; originalAuthorizationCertified: false } }
+export interface ProjectAutomationPolicy { revision: number; actor: number; stream: string; epoch: string; after: number; enabled: boolean; defaults: boolean; iterations: string[]; assignee?: ProjectAssignee }
+export interface ProjectAutomationReceipt { key: string; ordinal: number; status: 'applied' | 'verified' | 'unknown' | 'acknowledged' | 'unchanged' | 'ignored' | 'stale'; ruleRevision: number; fieldRevision: number; nativeRevision: string; assignment?: ProjectAssigneeIntent; assignmentResult?: ProjectAssigneeProof; resolution?: { priorStatus: 'applied' | 'unknown'; fieldRevision: number; nativeRevision: string; actor: number; originalAuthorizationCertified: false; assignment?: ProjectAssigneeObservation } }
 export function automaticProjectFieldPatch(state: ProjectCustomState, card: Omit<ProjectFieldCard, 'values'>, defaults: boolean, iterations: string[], observedUnix: number): Record<string, ProjectFieldValue> {
   if (typeof defaults !== 'boolean' || !Number.isSafeInteger(observedUnix) || observedUnix <= 0 || new Set(iterations).size !== iterations.length || iterations.length > 20) throw projectFieldInvalid();
   const on = new Date(observedUnix * 1000).toISOString().slice(0, 10); if (!/^[0-9]{4}-/.test(on)) throw projectFieldInvalid();

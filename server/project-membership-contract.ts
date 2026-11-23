@@ -32,6 +32,9 @@ export function parseMembershipContext(response: MembershipResponse, selection: 
   if (response.headers.get('Cache-Control') !== 'no-store, private' || !/^application\/json(?:;\s*charset=utf-8)?$/i.test(response.headers.get('Content-Type') || '') || !(response.data instanceof Uint8Array) || response.data.byteLength > 8 * 1024 * 1024) throw bad();
   let decoded: unknown;
   try { decoded = parseNativeReviewJSON(new TextDecoder('utf-8', { fatal: true }).decode(response.data)); } catch { throw bad(); }
+  return decodeMembershipContext(decoded, selection);
+}
+export function decodeMembershipContext(decoded: unknown, selection: MembershipSelection): NativeMembershipContext {
   const v = fields(decoded, ['capability', 'projects_write', 'repository_id', 'owner', 'repository', 'repository_archived', 'project_id', 'exists', 'project', 'columns', 'members', 'other_memberships', 'issues', 'target_id', 'revision', 'complete']);
   if (v.capability !== 'project-membership-guarded-v1' || v.complete !== true || typeof v.projects_write !== 'boolean' || !digest(v.revision) || typeof v.repository_archived !== 'boolean' || typeof v.exists !== 'boolean' || !positive(v.repository_id) || !positive(v.project_id) || !nonnegative(v.target_id)) throw bad();
   if (v.repository_id !== selection.repositoryId || v.owner !== selection.owner || v.repository !== selection.repository || v.project_id !== selection.projectId || v.target_id !== selection.targetId) throw bad();

@@ -13,7 +13,7 @@ import { ProjectEventStore } from '../server/project-event-store';
 import { ProjectAutomation, projectAutomationFeatures, runProjectAutomation } from '../server/project-automation';
 import { verifyProjectEventsConsumer } from './verify-project-events-consumer';
 
-export async function verifyProjectAutomation(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectAutomation(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterAutomation?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'event prerequisites'; const transitions: string[] = [];
   try {
     const result = await verifyProjectEventsConsumer(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
@@ -63,6 +63,7 @@ export async function verifyProjectAutomation(adapter: GiteaAdapter, service: Gi
         phase = 'explicit read-only acknowledgement'; const status = cli('--status'); await assert.rejects(worker.acknowledge(status.pending!.key, status.currentFieldRevision, status.policy!.revision, false));
         const acknowledged = cli('--acknowledge', { eventKey: status.pending!.key, fieldRevision: status.currentFieldRevision, ruleRevision: status.policy!.revision, confirm: true }); assert.equal(acknowledged.status, 'acknowledged'); assert.equal(acknowledged.originalAuthorizationCertified, false); const saved = JSON.parse(String(db.prepare("SELECT data FROM project_field_automation_receipts WHERE status='acknowledged'").get()!.data)); assert.equal(saved.resolution.priorStatus, 'unknown'); assert.equal(fields.revision(scope), revision); assert.equal(fields.pendingAutomation(scope), undefined); checks.push('explicit current-authorized operator CLI read-only acknowledgement retains prior UNKNOWN, does not certify original authorization or repeat field effect');
       } finally { await halt(); db.close(); fields.close(); events.close(); }
+      await afterAutomation?.(identity, repository);
     });
     completed = true; return result + `; automatic field rules ${checks.length} groups`;
   } finally { writeFileSync(path.join(work, 'project-automation.json'), JSON.stringify({ completed, phase, checks, transitionCounts: Object.fromEntries([...new Set(transitions)].map(s => [s, transitions.filter(x => x === s).length])), realOAuth: true, actualPollingLoop: true, actualNativeMembershipTriggers: true, fieldDefinitionsCreatedViaExistingStoreAPI: true, seededNativeBusinessRows: false, seededConsumerPositions: false, credentialPersistence: false, scope: 'AUTOMATIC_DEFAULTS_AND_ITERATION_FIELDS_ONLY_NOT_ASSIGNEE_RULES_GENERAL_AUTOMATION_OR_BURNDOWN', publicConfigurationHTTPConnected: false, unresolvedUnknownRequiresExplicitReadOnlyResolution: true, fullR02_4: false, deployed: false }, null, 2)); }

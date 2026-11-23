@@ -11,7 +11,9 @@ import { projectFieldScope, projectCustomView } from './project-custom-view';
 import { projectViewBudget, projectViewQuery } from './project-view';
 import { attachProjectFields } from './project-field-projection';
 import { automaticProjectFieldPatch } from './project-automation-fields';
-import { metadataFlag } from './issue-metadata';
+import { metadataFlag, metadataUsers } from './issue-metadata';
+import { parseProjectAssigneeResult, projectAssignee, projectAssigneeObservation, type ProjectAssignee, type ProjectAssigneeIntent, type ProjectAssigneeObservation, type ProjectAssigneeProof } from './project-assignee-contract';
+import type { NativeMembershipContext } from '../shared/project-membership';
 export function projectAutomationFeatures(env: NodeJS.ProcessEnv) {
   const enabled = metadataFlag(env, 'WEB_PROJECTS_AUTOMATION_ENABLED');
   if (enabled && ['READ', 'VIEW', 'VIEW_LOGIC', 'CUSTOM_FIELDS', 'MEMBERSHIP'].some(key => env['WEB_PROJECTS_' + key + '_ENABLED'] !== 'true')) throw Error('WEB_PROJECTS_AUTOMATION_ENABLED requires Projects read/view/logic/custom fields/membership');
@@ -27,7 +29,7 @@ export class ProjectAutomation {
     const c = await MetadataContext.open(this.adapter, this.repository, guardedAccess, () => {}, !disabling), scope = await projectFieldScope(c, this.project), current = await s.fresh();
     return { s, native, c, scope, stream: projectEventStream(this.adapter.config.giteaUrl, current, s.identity.user.id) };
   }
-  async configure(revision: number, defaults: boolean, iterations: string[], enabled: boolean) {
+  async configure(revision: number, defaults: boolean, iterations: string[], enabled: boolean, assignee?: ProjectAssignee) {
     if (!this.features.enabled || enabled && defaults && !this.features.defaults) throw new PortalError(503, 'PROJECT_AUTOMATION_DISABLED', '当前环境未开放此自动规则。');
     const { s, native, c, scope, stream } = await this.session(!enabled), old = this.fields.automation(scope);
     if (enabled) {
@@ -38,8 +40,9 @@ export class ProjectAutomation {
     }
     const tip = old ? { epoch: old.epoch, after: old.after } : this.events.tip(stream);
     for (const id of enabled ? iterations : []) { const field = this.fields.get(scope).fields.find(f => f.id === id); if (!field || field.type === 'iteration' && !this.features.iterations || field.type === 'recurring_iteration' && !this.features.recurring) throw new PortalError(503, 'PROJECT_AUTOMATION_DISABLED', '当前环境未开放此迭代规则。'); }
+    if (assignee !== undefined) { assignee = projectAssignee(assignee); if (enabled && !metadataUsers(await c.read('/assignees'), 500).some(user => user.id === assignee!.id && user.login === assignee!.login)) throw new PortalError(422, 'PROJECT_AUTOMATION_ASSIGNEE_UNAVAILABLE', '当前目标不可分配。'); }
     await c.refresh(enabled);
-    return this.fields.configureAutomation(scope, revision, this.fields.revision(scope), { ...tip, actor: s.identity.user.id, stream: stream.id, defaults, iterations, enabled });
+    return this.fields.configureAutomation(scope, revision, this.fields.revision(scope), { ...tip, actor: s.identity.user.id, stream: stream.id, defaults, iterations, enabled, ...(assignee ? { assignee } : {}) });
   }
   async status() {
     const { scope, s, stream } = await this.session(true), policy = this.fields.automation(scope);
@@ -51,8 +54,13 @@ export class ProjectAutomation {
     const { scope, native, s, c, stream } = await this.session(), policy = this.fields.automation(scope);
     if (!policy || policy.actor !== s.identity.user.id || policy.stream !== stream.id) throw new PortalError(409, 'PROJECT_AUTOMATION_BINDING_CHANGED', '自动规则身份不匹配。');
     await projectCustomView(this.fields, false, true, this.features.multiSelect, this.features.iterations, this.features.recurring, this.features.formulas, this.features.required)(c, this.project, { ...projectViewQuery({}), includeUnassigned: true });
-    await s.writable([native], 'attach'); await c.refresh(true);
-    return this.fields.acknowledgeAutomation(scope, eventKey, fieldRevision, ruleRevision, native.revision);
+    const pending = this.fields.pendingAutomation(scope); let context = native, assignment: ProjectAssigneeObservation | undefined;
+    if (pending?.assignment) {
+      context = (await s.observe([pending.assignment.target_id])).contexts[0];
+      assignment = projectAssigneeObservation(await c.read('/issues/' + pending.assignment.number), pending.assignment, context);
+    }
+    await s.writable([context], 'attach'); await c.refresh(true);
+    return this.fields.acknowledgeAutomation(scope, eventKey, fieldRevision, ruleRevision, context.revision, assignment);
   }
   async tick() {
     if (!this.features.enabled) return { state: 'disabled' as const };
@@ -71,11 +79,35 @@ export class ProjectAutomation {
     }
     const view = await projectCustomView(this.fields, false, true, this.features.multiSelect, this.features.iterations, this.features.recurring, this.features.formulas, this.features.required)(c, this.project, { ...projectViewQuery({}), includeUnassigned: true });
     if (typeof target !== 'string' && !view.cards.some(card => card.id === target.id && card.number === target.number && card.kind === target.kind)) throw new PortalError(409, 'PROJECT_AUTOMATION_MEMBER_CHANGED', '成员观察已变化。');
+    let assignment: ProjectAssigneeIntent | undefined, assignmentContext: NativeMembershipContext | undefined;
+    if (rule.assignee && typeof target !== 'string') {
+      const assignee = projectAssignee(rule.assignee);
+      if (!metadataUsers(await c.read('/assignees'), 500).some(u => u.id === assignee.id && u.login === assignee.login)) throw new PortalError(422, 'PROJECT_AUTOMATION_ASSIGNEE_UNAVAILABLE', '当前目标不可分配。');
+      assignmentContext = (await s.observe([target.id])).contexts[0];
+      const member = assignmentContext.members.find(m => m.issue_id === target.id);
+      if (!member || member.id !== (event.after as MemberFact).id) throw new PortalError(409, 'PROJECT_AUTOMATION_MEMBER_CHANGED', '原始触发成员已变化。');
+      assignment = { expected_revision: assignmentContext.revision, member_id: member.id, target_id: target.id, assignee_id: assignee.id, assignee_login: assignee.login, number: target.number, kind: target.kind };
+    }
     await s.writable([native], 'attach'); await c.refresh(true);
-    const selected = target, result = this.fields.applyAutomationEvent(scope, rule, view.customFields!.revision, { ...row, nativeRevision: native.revision }, target, state => typeof selected === 'string' ? {} : automaticProjectFieldPatch(state, selected, rule.defaults, rule.iterations, event.observed_unix), state => { const candidate = structuredClone(view); attachProjectFields(candidate, state); projectViewBudget(candidate); });
+    const selected = target, result = this.fields.applyAutomationEvent(scope, rule, view.customFields!.revision, { ...row, nativeRevision: native.revision, ...(assignment ? { assignment } : {}) }, target, state => typeof selected === 'string' ? {} : automaticProjectFieldPatch(state, selected, rule.defaults, rule.iterations, event.observed_unix), state => { const candidate = structuredClone(view); attachProjectFields(candidate, state); projectViewBudget(candidate); });
     if (result.receipt.status === 'applied') {
-      try { await s.writable([native], 'attach'); await c.refresh(true); this.fields.finishAutomation(scope, result.receipt, true); }
-      catch { this.fields.finishAutomation(scope, result.receipt, false); return { state: 'unknown' as const, eventKey: event.key }; }
+      let proof: ProjectAssigneeProof | undefined;
+      try {
+        if (assignment && assignmentContext) {
+          await s.writable([assignmentContext], 'attach'); await c.refresh(true);
+          if (JSON.stringify(this.fields.automation(scope)) !== JSON.stringify({ ...rule, after: row.ordinal }) || this.fields.revision(scope) !== result.receipt.fieldRevision) throw new PortalError(409, 'PROJECT_AUTOMATION_POLICY_CHANGED', '派发意图建立后配置或字段已变化。');
+          const { number, kind, ...request } = assignment, repo = await s.fresh();
+          const response = await this.adapter.request(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/projects/${this.project}/assignee/reliable`, s.identity, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) }, 'bytes');
+          const value = parseProjectAssigneeResult(response, assignmentContext, assignment);
+          proof = { applied: value.applied, assigneeIds: value.assignee_ids, nativeRevision: value.membership.revision };
+          await s.writable([value.membership], 'attach');
+          const current = projectAssigneeObservation(await c.read('/issues/' + number), assignment, value.membership);
+          if (JSON.stringify(current.assigneeIds) !== JSON.stringify(value.assignee_ids)) throw new PortalError(409, 'PROJECT_AUTOMATION_ASSIGNMENT_CHANGED', '原生分配后的当前观察已变化。');
+          await s.writable([value.membership], 'attach');
+        } else await s.writable([native], 'attach');
+        await c.refresh(true); this.fields.finishAutomation(scope, result.receipt, true, proof);
+      }
+      catch { this.fields.finishAutomation(scope, result.receipt, false, proof); return { state: 'unknown' as const, eventKey: event.key }; }
     }
     return { state: 'processed' as const, eventKey: event.key, effect: result.receipt.status === 'applied' ? 'verified' : result.receipt.status };
   }

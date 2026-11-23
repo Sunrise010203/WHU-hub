@@ -123,3 +123,13 @@
 - 本批3650全服务、最终类型/构建通过，0失败/skip。897旧门户源/36patch及上一批100/消费70/feed117/覆盖98/Issue126/底座67/递归125/内核21/成员375、更旧45索引/3516路径/36binary+3build及0033–0036实际exe/clean源码逐hash保全。仅增加1原生验收脚本（现898门户源），未改A前端/旧产品源。新binary不替换旧路径，未push/合main/部署。证据见[独立冻结索引](../evidence/r02-project-assignee-conditional-20261123-artifacts.csv)。
 
 **继续负责人自动worker**：派发前持久intent、配置版本/身份、条件端点严格decoder、写后UNKNOWN和崩溃阻断、只读核对不盲重试/补偿及真实独立进程恢复尚待接线；不是因为原生条件端点通过就签自动分配。通用规则/公共配置HTTP/A消费、执行actor治理、SQL完整实际历史/燃尽、其余高级规划与原目标联验及32 TODO继续。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，历史102/main74，全B active，学校SSO排除。
+
+## 2026-11-23 任务3第八段：负责人自动worker及只读恢复
+
+- 可选明确单负责人ID/login已接入原有配置及真实新成员事件；当前可分配列表、执行actor和全部原权限检查保留。仅负责人且没有字段变化仍在同一SQLite事务提交精确条件intent/规则位置，不凭字段unchanged跳过。只有刚提交者可派发一次；第二worker和重启看见applied/unknown均阻断。派发前配置/字段终检失败不POST，仍保留UNKNOWN，不自动重放。
+- 新strict byte decoder复用纯membership结构decoder，不伪造HTTP headers，精确保全成员/Project/内容/状态及其它Project关系；原生条件结果和实际Issue/Pull GET集合核对后再终检。UNKNOWN保留已解码proof；显式CLI只读确认记录当前集合/原成员是否存在、旧intent/proof/priorStatus及originalAuthorizationCertified:false，不重派、不补偿。
+- 初始8行为测试5个RED/3个通过；另有Issue/Pull及login核对2个真实RED，最终43专项/3665全服务及类型/构建通过，0失败/skip。全新原四scopeOAuth最终10组负责人自动规则验收通过，包含实际轮询/Issue与merged PR/人工分配保留、暂停积压、仅负责人和双worker、目标撤权、独立进程重启与两种目标实际中断、提交后writer撤权、实际commit后丢响应及intent后CLI暂停。原nativefeed6组/10成功页、内部consumer4组、原字段规则6组同实例重跑通过；不冒称Go重跑或原生幂等/通知exactly-once。
+- 首轮真实实例因产品误用Issue-only读取导致PR已赋值后UNKNOWN，保留失败且不回写收据；专门补行为RED并修Issue/Pull核对，第二实例8组通过，第三最终实例10组通过。早期类型错误和保全脚本LF/CRLF假设失败均留存；只修实际产品/验证器，不改旧冻结或原生候选。
+- 仅6个必要旧源码修改，其余892旧源/37patch、前批115制品及所有前序冻结/native源码/binary逐hash保全；[独立冻结索引](../evidence/r02-project-assignee-worker-20261123-artifacts.csv)。三个隔离实例均停止，5100/4900空闲；不push/合main/部署/替换旧实例/改A UI。
+
+**直接继续任务3剩余及任务4**：通用自动规则、公共配置HTTP/A消费和执行actor治理、SQL字段完整事实历史/覆盖与实际燃尽、其它原高级规划及最终原要求联验尚未完成。此步不是全R02.4签收，不按10个检查组增加业务目标数。45目标仍 **12 VERIFIED / 1 IN_PROGRESS / 32 TODO**，历史102/main74，全B active，学校SSO排除。

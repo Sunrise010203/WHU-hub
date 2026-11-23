@@ -1,3 +1,4 @@
+import { projectAssignee, validProjectAssigneeIntent, validProjectAssigneeIDs, type ProjectAssigneeIntent, type ProjectAssigneeProof, type ProjectAssigneeObservation } from './project-assignee-contract';
 import { projectRequiredValues } from './project-required';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -208,7 +209,8 @@ export class ProjectCustomFields {
     try {
       const old = this.automation(scope), state = this.get(scope);
       if ((old?.revision || 0) !== revision || state.revision !== fieldRevision || old && (old.actor !== input.actor || old.stream !== input.stream || old.epoch !== input.epoch)) throw projectFieldChanged();
-      if (!Number.isSafeInteger(input.actor) || input.actor <= 0 || !/^[a-f0-9]{64}$/.test(input.stream) || !/^[A-Z2-7]{26}$/.test(input.epoch) || !Number.isSafeInteger(input.after) || input.after < 0 || typeof input.enabled !== 'boolean' || typeof input.defaults !== 'boolean' || !Array.isArray(input.iterations) || input.iterations.length > 20 || new Set(input.iterations).size !== input.iterations.length || !input.defaults && !input.iterations.length) throw projectFieldInvalid();
+      if (!Number.isSafeInteger(input.actor) || input.actor <= 0 || !/^[a-f0-9]{64}$/.test(input.stream) || !/^[A-Z2-7]{26}$/.test(input.epoch) || !Number.isSafeInteger(input.after) || input.after < 0 || typeof input.enabled !== 'boolean' || typeof input.defaults !== 'boolean' || !Array.isArray(input.iterations) || input.iterations.length > 20 || new Set(input.iterations).size !== input.iterations.length || !input.defaults && !input.iterations.length && !input.assignee) throw projectFieldInvalid();
+      if (input.assignee !== undefined) projectAssignee(input.assignee);
       for (const id of input.iterations) { projectFieldId(id); const field = state.fields.find(f => f.id === id); if (!field || field.archived || !['iteration', 'recurring_iteration'].includes(field.type)) throw projectFieldInvalid(); }
       const next = { ...input, after: old?.after ?? input.after, revision: revision + 1 };
       this.db.prepare('INSERT INTO project_field_automations VALUES(?,?,?) ON CONFLICT(scope,project) DO UPDATE SET data=excluded.data').run(scope.key, scope.projectId, JSON.stringify(next)); this.db.exec('COMMIT'); return next;
@@ -217,35 +219,39 @@ export class ProjectCustomFields {
   pendingAutomation(scope: Scope): ProjectAutomationReceipt | undefined {
     const row = this.db.prepare("SELECT data FROM project_field_automation_receipts WHERE scope=? AND project=? AND status IN ('applied','unknown') LIMIT 1").get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : undefined;
   }
-  applyAutomationEvent(scope: Scope, expected: ProjectAutomationPolicy, revision: number, event: { key: string; ordinal: number; nativeRevision: string }, target: Omit<ProjectFieldCard, 'values'> | 'ignored' | 'stale', patch: (state: ProjectCustomState) => Record<string, unknown>, validate: (state: ProjectCustomState) => void) {
+  applyAutomationEvent(scope: Scope, expected: ProjectAutomationPolicy, revision: number, event: { key: string; ordinal: number; nativeRevision: string; assignment?: ProjectAssigneeIntent }, target: Omit<ProjectFieldCard, 'values'> | 'ignored' | 'stale', patch: (state: ProjectCustomState) => Record<string, unknown>, validate: (state: ProjectCustomState) => void) {
     let receipt!: ProjectAutomationReceipt;
     const state = this.mutate(scope, revision, state => {
       const rule = this.automation(scope);
       if (!rule?.enabled || JSON.stringify(rule) !== JSON.stringify(expected) || this.pendingAutomation(scope) || event.ordinal !== rule.after + 1 || !/^[a-f0-9]{64}$/.test(event.key) || !/^[a-f0-9]{64}$/.test(event.nativeRevision)) throw projectFieldChanged();
+      const needsAssignment = !!rule.assignee && typeof target !== 'string';
+      if (needsAssignment !== !!event.assignment || event.assignment && (typeof target === 'string' || !validProjectAssigneeIntent(event.assignment, rule.assignee!, target))) throw projectFieldChanged();
       const values = typeof target === 'string' ? {} : patch(state), changed = Object.keys(values).length > 0;
       if (typeof target !== 'string' && changed) this.applyValues(state, target, values);
-      receipt = { key: event.key, ordinal: event.ordinal, status: typeof target === 'string' ? target : changed ? 'applied' : 'unchanged', ruleRevision: rule.revision, fieldRevision: state.revision + (changed ? 1 : 0), nativeRevision: event.nativeRevision };
+      receipt = { key: event.key, ordinal: event.ordinal, status: typeof target === 'string' ? target : changed || needsAssignment ? 'applied' : 'unchanged', ruleRevision: rule.revision, fieldRevision: state.revision + (changed ? 1 : 0), nativeRevision: event.nativeRevision, ...(event.assignment ? { assignment: event.assignment } : {}) };
       this.db.prepare('INSERT INTO project_field_automation_receipts VALUES(?,?,?,?,?)').run(scope.key, scope.projectId, event.key, receipt.status, JSON.stringify(receipt));
       this.db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?').run(JSON.stringify({ ...rule, after: event.ordinal }), scope.key, scope.projectId);
       return changed;
     }, validate);
     return { state, receipt };
   }
-  finishAutomation(scope: Scope, receipt: ProjectAutomationReceipt, verified: boolean) {
+  finishAutomation(scope: Scope, receipt: ProjectAutomationReceipt, verified: boolean, assignmentResult?: ProjectAssigneeProof) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const row = this.db.prepare('SELECT data FROM project_field_automation_receipts WHERE scope=? AND project=? AND key=?').get(scope.key, scope.projectId, receipt.key), rule = this.automation(scope);
       if (!row || String(row.data) !== JSON.stringify(receipt) || receipt.status !== 'applied' || verified && (!rule?.enabled || rule.revision !== receipt.ruleRevision || this.revision(scope) !== receipt.fieldRevision)) throw projectFieldChanged();
-      const next = { ...receipt, status: verified ? 'verified' : 'unknown' };
+      if (verified && receipt.assignment && (!assignmentResult || typeof assignmentResult.applied !== 'boolean' || !validProjectAssigneeIDs(assignmentResult.assigneeIds) || !/^[a-f0-9]{64}$/.test(assignmentResult.nativeRevision) || assignmentResult.applied && (assignmentResult.assigneeIds.length !== 1 || assignmentResult.assigneeIds[0] !== receipt.assignment.assignee_id))) throw projectFieldChanged();
+      const next = { ...receipt, status: verified ? 'verified' : 'unknown', ...(assignmentResult ? { assignmentResult } : {}) };
       this.db.prepare('UPDATE project_field_automation_receipts SET status=?,data=? WHERE scope=? AND project=? AND key=?').run(next.status, JSON.stringify(next), scope.key, scope.projectId, receipt.key); this.db.exec('COMMIT');
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
-  acknowledgeAutomation(scope: Scope, key: string, fieldRevision: number, ruleRevision: number, nativeRevision: string) {
+  acknowledgeAutomation(scope: Scope, key: string, fieldRevision: number, ruleRevision: number, nativeRevision: string, assignment?: ProjectAssigneeObservation) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const receipt = this.pendingAutomation(scope), rule = this.automation(scope);
       if (!receipt || receipt.key !== key || !rule || rule.revision !== ruleRevision || this.revision(scope) !== fieldRevision || !/^[a-f0-9]{64}$/.test(nativeRevision)) throw projectFieldChanged();
-      const next: ProjectAutomationReceipt = { ...receipt, status: 'acknowledged', resolution: { priorStatus: receipt.status as 'applied' | 'unknown', fieldRevision, nativeRevision, actor: rule.actor, originalAuthorizationCertified: false } };
+      if (receipt.assignment && (!assignment || typeof assignment.memberPresent !== 'boolean' || !validProjectAssigneeIDs(assignment.assigneeIds, true))) throw projectFieldChanged();
+      const next: ProjectAutomationReceipt = { ...receipt, status: 'acknowledged', resolution: { priorStatus: receipt.status as 'applied' | 'unknown', fieldRevision, nativeRevision, actor: rule.actor, originalAuthorizationCertified: false, ...(assignment ? { assignment } : {}) } };
       this.db.prepare("UPDATE project_field_automation_receipts SET status='acknowledged',data=? WHERE scope=? AND project=? AND key=?").run(JSON.stringify(next), scope.key, scope.projectId, key); this.db.exec('COMMIT'); return next;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }

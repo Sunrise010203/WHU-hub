@@ -5,6 +5,7 @@ import type { Identity } from '../server/domain';
 import { ProjectCustomFields, projectFieldId, projectFieldRevision } from '../server/project-custom-fields';
 import { ProjectEventStore } from '../server/project-event-store';
 import { ProjectAutomation, projectAutomationFeatures, runProjectAutomation } from '../server/project-automation';
+import { projectAssignee } from '../server/project-assignee-contract';
 import { metadataInput } from '../server/issue-metadata';
 import { parseNativeReviewJSON } from '../server/native-review-thread-contract';
 
@@ -24,9 +25,9 @@ async function main() {
   try {
     if (process.argv.slice(2).join(' ') === '--configure') {
       const raw = readFileSync(0, 'utf8'); if (Buffer.byteLength(raw) > 4096) throw Error('Configuration too large');
-      const input = metadataInput(parseNativeReviewJSON(raw), ['revision', 'defaults', 'iterations', 'enabled']);
+      const input = metadataInput(parseNativeReviewJSON(raw), ['revision', 'defaults', 'iterations', 'enabled', 'assignee']);
       if (typeof input.defaults !== 'boolean' || typeof input.enabled !== 'boolean' || !Array.isArray(input.iterations)) throw Error('Invalid configuration');
-      const result = await worker.configure(projectFieldRevision(input.revision), input.defaults, input.iterations.map(projectFieldId), input.enabled); process.stdout.write(JSON.stringify({ revision: result.revision, enabled: result.enabled }) + '\n'); return;
+      const result = await worker.configure(projectFieldRevision(input.revision), input.defaults, input.iterations.map(projectFieldId), input.enabled, input.assignee === undefined ? undefined : projectAssignee(input.assignee)); process.stdout.write(JSON.stringify({ revision: result.revision, enabled: result.enabled }) + '\n'); return;
     }
     if (process.argv.slice(2).join(' ') === '--status') { process.stdout.write(JSON.stringify(await worker.status()) + '\n'); return; }
     if (process.argv.slice(2).join(' ') === '--acknowledge') {
