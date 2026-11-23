@@ -102,3 +102,10 @@ test('a matched same-value transition still conflicts with a different result on
   assert.throws(() => patch(s, [a, b]), (e: any) => e.code === 'PROJECT_FIELD_RULE_CONFLICT');
   assert.throws(() => patch(s, [b, a]), (e: any) => e.code === 'PROJECT_FIELD_RULE_CONFLICT');
 });
+
+test('simultaneous closed and merged triggers share one prestate and reject cross-trigger conflicts', () => {
+  const s = state(), id = s.fields[0].id, closed = { ...fill(s), trigger: 'closed' as const }, merged = { ...fill(s, 6), trigger: 'merged' as const, kind: 'pull' as const }, pull = { ...card, kind: 'pull' as const };
+  assert.throws(() => automaticProjectRulePatch(s, pull, [closed, merged], ['closed', 'merged']), (e: any) => e.code === 'PROJECT_FIELD_RULE_CONFLICT');
+  merged.actions = structuredClone(closed.actions); assert.deepEqual(automaticProjectRulePatch(s, pull, [closed, merged], ['closed', 'merged']), { values: { [id]: 5 }, ruleIds: [closed.id, merged.id] });
+  assert.throws(() => automaticProjectRulePatch(s, pull, [closed], ['closed', 'closed'])); assert.throws(() => automaticProjectRulePatch(s, pull, [closed], []));
+});

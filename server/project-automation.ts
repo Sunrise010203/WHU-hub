@@ -20,15 +20,17 @@ export function projectAutomationFeatures(env: NodeJS.ProcessEnv) {
   return { enabled, defaults: metadataFlag(env, 'WEB_PROJECTS_DEFAULTS_ENABLED'), multiSelect: metadataFlag(env, 'WEB_PROJECTS_MULTI_SELECT_ENABLED'), iterations: metadataFlag(env, 'WEB_PROJECTS_ITERATIONS_ENABLED'), recurring: metadataFlag(env, 'WEB_PROJECTS_RECURRING_ENABLED'), formulas: metadataFlag(env, 'WEB_PROJECTS_FORMULAS_ENABLED'), required: metadataFlag(env, 'WEB_PROJECTS_REQUIRED_ENABLED') };
 }
 
+export async function openProjectAutomationSession(adapter: GiteaAdapter, repository: number, project: number, access: ProjectEventAccess, disabling = false) {
+    const s = await openMembershipSession(adapter, repository, project, access), native = (await s.observe([0])).contexts[0];
+    if (!native.projects_write || !native.exists || !disabling && (native.repository_archived || native.project!.is_closed)) throw new PortalError(409, 'PROJECT_AUTOMATION_NOT_WRITABLE', '自动规则需要当前开放项目及Projects写权限。');
+    const guardedAccess: ProjectEventAccess = async id => { await s.fresh(); const current = await access(id); if (!current.repo.permissions.write || !disabling && current.repo.archived) throw new PortalError(403, 'PROJECT_AUTOMATION_NOT_WRITABLE', '自动字段规则需要当前字段写入权限。'); return current; };
+    const c = await MetadataContext.open(adapter, repository, guardedAccess, () => {}, !disabling), scope = await projectFieldScope(c, project), current = await s.fresh();
+    return { s, native, c, scope, stream: projectEventStream(adapter.config.giteaUrl, current, s.identity.user.id) };
+  }
+
 export class ProjectAutomation {
   constructor(private adapter: GiteaAdapter, private events: ProjectEventStore, private fields: ProjectCustomFields, private repository: number, private project: number, private access: ProjectEventAccess, private features: ReturnType<typeof projectAutomationFeatures>) { this.features = Object.freeze({ ...features }); }
-  private async session(disabling = false) {
-    const s = await openMembershipSession(this.adapter, this.repository, this.project, this.access), native = (await s.observe([0])).contexts[0];
-    if (!native.projects_write || !native.exists || !disabling && (native.repository_archived || native.project!.is_closed)) throw new PortalError(409, 'PROJECT_AUTOMATION_NOT_WRITABLE', '自动规则需要当前开放项目及Projects写权限。');
-    const guardedAccess: ProjectEventAccess = async id => { await s.fresh(); const current = await this.access(id); if (!current.repo.permissions.write || !disabling && current.repo.archived) throw new PortalError(403, 'PROJECT_AUTOMATION_NOT_WRITABLE', '自动字段规则需要当前字段写入权限。'); return current; };
-    const c = await MetadataContext.open(this.adapter, this.repository, guardedAccess, () => {}, !disabling), scope = await projectFieldScope(c, this.project), current = await s.fresh();
-    return { s, native, c, scope, stream: projectEventStream(this.adapter.config.giteaUrl, current, s.identity.user.id) };
-  }
+  private session(disabling = false) { return openProjectAutomationSession(this.adapter, this.repository, this.project, this.access, disabling); }
   async configure(revision: number, defaults: boolean, iterations: string[], enabled: boolean, assignee?: ProjectAssignee, expectedFieldRevision?: number) {
     if (!this.features.enabled || enabled && defaults && !this.features.defaults) throw new PortalError(503, 'PROJECT_AUTOMATION_DISABLED', '当前环境未开放此自动规则。');
     const { s, native, c, scope, stream } = await this.session(!enabled), old = this.fields.automation(scope);

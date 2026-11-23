@@ -140,7 +140,7 @@ export class ProjectCustomFields {
     const row = this.db.prepare("SELECT data FROM project_field_rule_receipts WHERE scope=? AND project=? AND status IN ('applied','unknown') LIMIT 1").get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : undefined;
   }
   // Internal primitive: caller must prove current authorization and event-time/current membership.
-  applyFieldRuleEvent(scope: Scope, expected: ProjectFieldRulePolicy, revision: number, event: { key: string; ordinal: number; nativeRevision: string }, target: Omit<ProjectFieldCard, 'values'> | 'ignored' | 'stale', trigger: ProjectFieldRuleTrigger, validate: (state: ProjectCustomState) => void): { state: ProjectCustomState; receipt: ProjectFieldRuleReceipt } {
+  applyFieldRuleEvent(scope: Scope, expected: ProjectFieldRulePolicy, revision: number, event: { key: string; ordinal: number; nativeRevision: string }, target: Omit<ProjectFieldCard, 'values'> | 'ignored' | 'stale', trigger: ProjectFieldRuleTrigger | ProjectFieldRuleTrigger[], validate: (state: ProjectCustomState) => void): { state: ProjectCustomState; receipt: ProjectFieldRuleReceipt } {
     let receipt!: ProjectFieldRuleReceipt;
     const source: ProjectFieldHistorySource = { actor: expected.actor, ruleRevision: expected.revision, eventKey: event.key, eventOrdinal: event.ordinal, nativeRevision: event.nativeRevision, ruleIds: [] };
     const state = this.mutate(scope, revision, state => {

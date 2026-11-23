@@ -9,7 +9,7 @@ import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
 import { verifyProjectBurndownCore } from './verify-project-burndown-core';
 
-export async function verifyProjectBurndownHTTP(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectBurndownHTTP(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterBurndown?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'burndown core regression';
   try {
     const prior = await verifyProjectBurndownCore(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (fields, scope, identity, repository) => {
@@ -55,6 +55,7 @@ export async function verifyProjectBurndownHTTP(adapter: GiteaAdapter, service: 
         phase = 'native and portal app restart restore complete history without credential persistence'; r = await api(weighted); const head = db.prepare('SELECT stream,ordinal,hash FROM project_event_history_heads ORDER BY stream').all(); await restartNative(); await app.close(); app = await makeApp(); await app.listen({ host: '127.0.0.1', port: Number(new URL(origin).port) }); await page.close(); page = await login(origin); assert.deepEqual((await api(weighted)).chart.points.map((p: any) => [p.total, p.remaining]), r.chart.points.map((p: any) => [p.total, p.remaining])); assert.deepEqual(db.prepare('SELECT stream,ordinal,hash FROM project_event_history_heads ORDER BY stream').all(), head); assert.equal(nativePosts, 0);
         checks.push('actual native restart plus closed/reopened registered portal app requires fresh OAuth and returns the same weighted chart and durable complete head; local storage contains no replay credential and no automation dispatch occurs');
       } finally { await browser.close(); await app.close(); db.close(); }
+      await afterBurndown?.(identity, repository);
     });
     completed = true; return prior + `; public current-authorized burndown ${checks.length} groups`;
   } finally { writeFileSync(path.join(work, 'project-burndown-http.json'), JSON.stringify({ completed, phase, checks, realOAuth: true, nativeBusinessRowsSeeded: false, SQLBusinessRowsSeeded: false, nativePatchChanged: false, publicBurndownHTTP: true, currentEstimateEvidence: 'unchanged fresh caught-up feed horizon, not ordinary REST', atomicAuthorization: false, distributedAtomicity: false, fullR02_4: false, deployed: false }, null, 2)); }

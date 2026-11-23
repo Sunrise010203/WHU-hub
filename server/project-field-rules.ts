@@ -25,13 +25,14 @@ export function projectFieldRules(raw: unknown, state: ProjectCustomState): Proj
     return result;
   });
 }
-export function automaticProjectRulePatch(state: ProjectCustomState, card: Omit<ProjectFieldCard, 'values'>, raw: ProjectFieldRule[], trigger: ProjectFieldRuleTrigger): { values: Record<string, ProjectFieldValue>; ruleIds: string[] } {
-  if (!['member-added', 'closed', 'reopened', 'merged'].includes(trigger)) throw projectFieldInvalid();
+export function automaticProjectRulePatch(state: ProjectCustomState, card: Omit<ProjectFieldCard, 'values'>, raw: ProjectFieldRule[], trigger: ProjectFieldRuleTrigger | ProjectFieldRuleTrigger[]): { values: Record<string, ProjectFieldValue>; ruleIds: string[] } {
+  const triggers = Array.isArray(trigger) ? trigger : [trigger];
+  if (!triggers.length || triggers.length > 4 || new Set(triggers).size !== triggers.length || triggers.some(t => !['member-added', 'closed', 'reopened', 'merged'].includes(t))) throw projectFieldInvalid();
   const rules = projectFieldRules(raw, state), old = state.cards[card.id];
   if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
   const values: Record<string, ProjectFieldValue> = {}, ruleIds: string[] = [];
   for (const rule of rules) {
-    if (rule.trigger !== trigger || rule.kind !== 'any' && rule.kind !== card.kind || trigger === 'merged' && card.kind !== 'pull') continue;
+    if (!triggers.includes(rule.trigger) || rule.kind !== 'any' && rule.kind !== card.kind || rule.trigger === 'merged' && card.kind !== 'pull') continue;
     ruleIds.push(rule.id);
     for (const action of rule.actions) {
       const before = old?.values[action.fieldId]; let next: ProjectFieldValue;
