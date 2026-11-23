@@ -101,3 +101,14 @@
 新增严格typed byte decoder、当前身份/凭据/仓库授权前后及终检的单页GET消费、SQLite不可变baseline/inbox/cursor原子CAS。完整int64 rank/estimate保留原token字符串，空页按caught_up续读；坏cursor/epoch/撤权/错误不推进、不重新基线或盲重播。18专项/3632服务及最终类型/构建通过；真实原native6组的10/10成功页走产品decoder，追加内部消费4检查含实际状态变化、三单元/成员撤权恢复、真实native重启及独立Node消费进程续读。只读内部消费不是已接HTTP/后台worker或自动规则；原生与36patch/binary不变，未重跑Go。[完整边界与历史](../backend-project-events.md)、[独立索引](../evidence/r02-project-event-consumer-20261123-artifacts.csv)。
 
 **直接继续任务3实际规则**：配置/停用/执行身份/当前写权限、默认补缺/迭代归属/负责人自动分配、字段CAS/显式清空、写后UNKNOWN与失败/积压恢复；再任务4SQL实际历史/燃尽及其它原高级范围和任务5联验。不得把本次只读cursor恢复当自动写恢复。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，学校SSO排除，仅本地独立候选，不push/合main/部署/替换旧实例/改A UI。
+
+
+## 2026-11-23 任务3第六段：实际默认补缺与迭代规则
+
+- 已实现独立默认关闭的配置/串行轮询worker及操作员CLI，不用GET副作用或手动按钮冒称自动执行。首次启用先追平；只处理之后真实新成员，核对原成员行及Issue/PR稳定身份。默认补缺保留已有值、显式清空和来源未知旧卡；按事件观察UTC日选择手动/循环迭代，暂停恢复不改成恢复当天。详见[自动规则契约](../backend-project-automation.md)。
+- 字段效果、策略位置及收据在同一SQLite事务内，字段/配置CAS、完整投影预算及既有typed/required校验不绕过。写后真实撤权或确认前崩溃留UNKNOWN/applied并阻止再派发；显式当前只读CLI确认保留旧状态，不重放、不认证原提交授权。原生/门户仍非分布式或授权原子。
+- 7行为RED保留，最终36专项（原18事件+新18规则）及3650全服务、类型/构建通过，0失败/skip。真实原四scope原native6组及内部消费4组重跑，新增6自动规则检查通过：真实循环、默认/两种迭代、清空/移回、关闭/归档停用、暂停积压、撤权恢复/旧成员stale、native重启后独立worker恢复、真实SQL提交后降为read造成UNKNOWN、CLI只读确认不重放。最终实例3次native重启，全部退出，5080/4880空闲。
+- 首实例在前置Git建branch时adapter超时UNKNOWN，未进入规则验收且不重放；首类型检查未收窄CLI输入失败和一次正常写前并发观察变化均保留。未重跑Go、不新增patch/binary、不改6项既有Windows失败/1原外网skip。旧891源中884不变，7个预期修改及6新源；36patch、上一批70/前批117/98/126/67/125/21/375及更旧索引/制品保全。本批另补强逐hash检查0033–0036实际exe及clean原生HEAD，不修改旧证据或追认旧脚本曾做此检查。
+- [本批冻结索引](../evidence/r02-project-automation-fields-20261123-artifacts.csv)仅收无凭据证据和源码快照；DB/WAL/SHM/app.ini/token不进Git或索引。未push/合main/部署/替换旧实例/A UI。
+
+**直接继续负责人原生条件写**：现有普通assignee POST不是未分配条件原子写，不能复用先读后写冒充。通用规则、公共配置HTTP/A消费、执行actor迁移治理、SQL完整事实历史/真实燃尽、其余高级规划和原目标联验仍缺。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，历史102/main74，全B active，学校SSO排除。

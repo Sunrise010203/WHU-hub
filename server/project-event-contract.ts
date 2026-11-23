@@ -60,6 +60,17 @@ function sameIdentity(a: EventFact, b: EventFact, kind: FactKind) {
   const keys = kind === 'membership' ? ['id', 'project_id', 'issue_id', 'repo_id', 'issue_index', 'is_pull'] : kind === 'column' ? ['id', 'project_id', 'repo_id'] : kind === 'issue' ? ['id', 'repo_id', 'index', 'is_pull'] : ['id', 'repo_id', 'owner_id', 'type'];
   if (keys.some(k => (a as any)[k] !== (b as any)[k])) throw bad();
 }
+function eventRecord(raw: unknown, repositoryId: number): EventRecord {
+      const e = fields(raw, ['key', 'kind', 'project_id', 'issue_id', 'before_data', 'after_data', 'observed_unix']); if (!digest(e.key)) throw bad();
+      if (typeof e.kind !== 'string' || !/^(project|column|membership|issue)\.(created|updated|deleted)$|^issue\.imported$/.test(e.kind) || !positive(e.observed_unix)) throw bad();
+      text(e.before_data, 64 * 1024); text(e.after_data, 64 * 1024); if (Buffer.byteLength(e.before_data) + Buffer.byteLength(e.after_data) > 64 * 1024) throw bad();
+      const [kind, action] = e.kind.split('.') as [FactKind, string], before = e.before_data === 'null' ? null : fact(e.before_data, kind, repositoryId, e.project_id, e.issue_id), after = e.after_data === 'null' ? null : fact(e.after_data, kind, repositoryId, e.project_id, e.issue_id);
+      if (action === 'created' || action === 'imported' ? before !== null || after === null : action === 'deleted' ? before === null || after !== null : before === null || after === null || e.before_data === e.after_data) throw bad();
+      if (before && after) sameIdentity(before, after, kind); return { ...e, before, after } as EventRecord;
+}
+export function storedProjectEvent(raw: string, repositoryId: number): EventRecord {
+  try { text(raw, 512 * 1024); return eventRecord(json(raw), repositoryId); } catch { throw bad(); }
+}
 export function parseProjectEventPage(response: { status: number; headers: Headers; data: unknown }, selection: EventSelection): ProjectEventPage {
   try {
     if (response.status !== 200 || response.headers.get('x-gitea-project-events') !== 'guarded-v1' || response.headers.get('cache-control') !== 'no-store, private' || !(response.data instanceof Uint8Array) || response.data.byteLength > 32 * 1024 * 1024 || !positive(selection.actorId) || !positive(selection.repositoryId)) throw bad();
@@ -81,14 +92,7 @@ export function parseProjectEventPage(response: { status: number; headers: Heade
       if (b.kind !== 'issue' && !projects.has(b.project_id)) throw bad();
       if (b.kind === 'membership') { const m = b.fact as MemberFact, i = issues.get(m.issue_id), pair = `${m.project_id}:${m.issue_id}`; if (!i || i.index !== m.issue_index || i.is_pull !== m.is_pull || m.column_id > 0 && columns.get(m.column_id) !== m.project_id || pairs.has(pair)) throw bad(); pairs.add(pair); }
     }
-    const events: EventRecord[] = v.events.map((raw: unknown) => {
-      const e = fields(raw, ['key', 'kind', 'project_id', 'issue_id', 'before_data', 'after_data', 'observed_unix']); key(e.key);
-      if (typeof e.kind !== 'string' || !/^(project|column|membership|issue)\.(created|updated|deleted)$|^issue\.imported$/.test(e.kind) || !positive(e.observed_unix)) throw bad();
-      text(e.before_data, 64 * 1024); text(e.after_data, 64 * 1024); if (Buffer.byteLength(e.before_data) + Buffer.byteLength(e.after_data) > 64 * 1024) throw bad();
-      const [kind, action] = e.kind.split('.') as [FactKind, string], before = e.before_data === 'null' ? null : fact(e.before_data, kind, v.repository_id, e.project_id, e.issue_id), after = e.after_data === 'null' ? null : fact(e.after_data, kind, v.repository_id, e.project_id, e.issue_id);
-      if (action === 'created' || action === 'imported' ? before !== null || after === null : action === 'deleted' ? before === null || after !== null : before === null || after === null || e.before_data === e.after_data) throw bad();
-      if (before && after) sameIdentity(before, after, kind); return { ...e, before, after } as EventRecord;
-    });
+    const events = v.events.map((raw: unknown) => { const e = eventRecord(raw, v.repository_id); key(e.key); return e; });
     return { ...v, baseline, events } as ProjectEventPage;
   } catch { throw bad(); }
 }

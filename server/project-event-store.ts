@@ -20,6 +20,15 @@ export class ProjectEventStore {
     if (row.binding !== stream.binding || row.actor !== stream.actor || row.repo !== stream.repository) throw conflict();
     return { version: Number(row.version), epoch: String(row.epoch), coverageObservedUnix: Number(row.observed), cursor: String(row.cursor), caughtUp: row.caught === 1 };
   }
+  tip(stream: EventStream) {
+    const checkpoint = this.checkpoint(stream); if (!checkpoint?.caughtUp) throw conflict();
+    return { epoch: checkpoint.epoch, after: Number(this.db.prepare('SELECT coalesce(max(ordinal),0) AS n FROM project_event_inbox WHERE stream=?').get(stream.id)!.n) };
+  }
+  next(stream: EventStream, epoch: string, after: number) {
+    const checkpoint = this.checkpoint(stream); if (!checkpoint || checkpoint.epoch !== epoch || !Number.isSafeInteger(after) || after < 0) throw conflict();
+    const row = this.db.prepare('SELECT ordinal,key,payload FROM project_event_inbox WHERE stream=? AND ordinal>? ORDER BY ordinal LIMIT 1').get(stream.id, after);
+    if (row) { if (row.ordinal !== after + 1) throw conflict(); return { ordinal: Number(row.ordinal), key: String(row.key), payload: String(row.payload) }; }
+  }
   commit(stream: EventStream, expectedVersion: number, page: ProjectEventPage) {
     this.db.exec('BEGIN IMMEDIATE');
     try {

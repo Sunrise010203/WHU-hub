@@ -10,8 +10,9 @@ import type { Identity } from '../server/domain';
 import { consumeProjectEventPage } from '../server/project-event-consumer';
 import { ProjectEventStore } from '../server/project-event-store';
 import { verifyProjectEventsNative } from './verify-project-events-native';
+import type { Repository } from '../shared/contracts';
 
-export async function verifyProjectEventsConsumer(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectEventsConsumer(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, automate?: (identity: Identity, repository: Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false;
   try {
     const result = await verifyProjectEventsNative(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
@@ -48,6 +49,7 @@ export async function verifyProjectEventsConsumer(adapter: GiteaAdapter, service
         store = new ProjectEventStore(file); assert.equal(checkpoint()!.epoch, epoch); assert.equal(count('project_event_baselines'), baselineCount); assert.ok(count('project_event_inbox') > afterCount); assert.equal((await fixture('/issues/' + issue.number)).body, 'PRIVATE-CONSUMER-BODY');
         checks.push('independent consumer process and real native restart resume old durable cursor and actual new fact; OAuth credential only on child stdin');
       } finally { store?.close(); db.close(); }
+      await automate?.(identity, repository);
     });
     completed = true; return result + `; durable consumer ${checks.length} groups`;
   } finally {

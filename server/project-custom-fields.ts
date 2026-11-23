@@ -5,6 +5,7 @@ import type { ProjectCustomField, ProjectCustomState, ProjectFieldCard, ProjectF
 import { missing, PortalError } from './domain';
 import { metadataInput } from './issue-metadata';
 import { parseProjectFormula, projectFormulaGraph, projectFormulaReadOnly } from './project-formulas';
+import type { ProjectAutomationPolicy, ProjectAutomationReceipt } from './project-automation-fields';
 
 export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
 export const projectDefaultsDisabled = () => new PortalError(503, 'PROJECT_DEFAULTS_DISABLED', '当前环境未开放Projects默认值配置或显式初始化。');
@@ -106,6 +107,7 @@ export class ProjectCustomFields {
     try {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;'); this.db.exec('BEGIN IMMEDIATE'); transaction = true;
       this.db.exec('CREATE TABLE IF NOT EXISTS project_field_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS project_field_documents(scope TEXT NOT NULL,project INTEGER NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project));');
+      this.db.exec('CREATE TABLE IF NOT EXISTS project_field_automations(scope TEXT NOT NULL,project INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project)); CREATE TABLE IF NOT EXISTS project_field_automation_receipts(scope TEXT NOT NULL,project INTEGER NOT NULL,key TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,key));');
       const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
       this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin); this.db.exec('COMMIT');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
@@ -113,10 +115,11 @@ export class ProjectCustomFields {
   close() { this.db.close(); }
   get(scope: Scope): ProjectCustomState { const row = this.db.prepare('SELECT data FROM project_field_documents WHERE scope=? AND project=?').get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : { revision: 0, fields: [], cards: {} }; }
   revision(scope: Scope): number { return Number(this.db.prepare('SELECT revision FROM project_field_documents WHERE scope=? AND project=?').get(scope.key, scope.projectId)?.revision ?? 0); }
-  private mutate(scope: Scope, revision: number, change: (state: ProjectCustomState) => void, validate?: (state: ProjectCustomState) => void) {
+  private mutate(scope: Scope, revision: number, change: (state: ProjectCustomState) => void | boolean, validate?: (state: ProjectCustomState) => void) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged(); change(state); projectFormulaGraph(state.fields);
+      const state = this.get(scope); if (state.revision !== revision) throw projectFieldChanged();
+      if (change(state) === false) { this.db.exec('COMMIT'); return state; } projectFormulaGraph(state.fields);
       for (const field of state.fields) if (!field.archived && field.defaultValue !== undefined) projectFieldValue(field, field.defaultValue, true);
       state.revision++; validate?.(state);
       if (state.fields.length > 20 || Object.keys(state.cards).length > 1000) throw projectFieldLimit();
@@ -174,18 +177,21 @@ export class ProjectCustomFields {
     return this.mutate(scope, revision, state => {
       const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
       const values = { ...old?.values };
+      const cleared = new Set(old?.cleared ?? (old ? state.fields.filter(f => values[f.id] === undefined).map(f => f.id) : []));
       for (const field of state.fields) if (!field.archived && field.defaultValue !== undefined && values[field.id] === undefined) values[field.id] = projectFieldValue(field, field.defaultValue, true);
+      for (const id of cleared) if (values[id] !== undefined) cleared.delete(id);
       projectRequiredValues(state.fields, values);
-      state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
+      state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values, cleared: [...cleared].sort() };
     }, validate);
   }
   private uniqueOptions(options?: ProjectFieldOption[]) { if (options && (new Set(options.map(o => o.id)).size !== options.length || new Set(options.map(o => o.name.toLowerCase())).size !== options.length)) throw projectFieldInvalid(); }
   private applyValues(state: ProjectCustomState, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>) {
     const old = state.cards[card.id]; if (old && (old.number !== card.number || old.kind !== card.kind)) throw projectFieldChanged();
     const values = { ...old?.values };
-    for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (field.type === 'formula') throw projectFormulaReadOnly(); if (value === null || field.type === 'multi_select' && Array.isArray(value) && !value.length) delete values[id]; else values[id] = projectFieldValue(field, value, true); }
+    const cleared = new Set(old?.cleared ?? (old ? state.fields.filter(f => values[f.id] === undefined).map(f => f.id) : []));
+    for (const [id, value] of Object.entries(patch)) { const field = state.fields.find(f => f.id === id); if (!field) throw missing(); if (field.archived) throw projectFieldChanged(); if (field.type === 'formula') throw projectFormulaReadOnly(); if (value === null || field.type === 'multi_select' && Array.isArray(value) && !value.length) { delete values[id]; cleared.add(id); } else { values[id] = projectFieldValue(field, value, true); cleared.delete(id); } }
     projectRequiredValues(state.fields, values);
-    state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values };
+    state.cards[card.id] = { id: card.id, number: card.number, kind: card.kind, values, cleared: [...cleared].sort() };
   }
   values(scope: Scope, revision: number, card: Omit<ProjectFieldCard, 'values'>, patch: Record<string, unknown>, validate?: (state: ProjectCustomState) => void) {
     return this.mutate(scope, revision, state => this.applyValues(state, card, patch), validate);
@@ -193,5 +199,54 @@ export class ProjectCustomFields {
   valuesBatch(scope: Scope, revision: number, changes: Array<{ card: Omit<ProjectFieldCard, 'values'>; values: Record<string, unknown> }>, validate?: (state: ProjectCustomState) => void) {
     if (!changes.length || changes.length > 20 || new Set(changes.map(c => c.card.id)).size !== changes.length || new Set(changes.map(c => c.card.number)).size !== changes.length) throw projectFieldInvalid();
     return this.mutate(scope, revision, state => { for (const change of changes) this.applyValues(state, change.card, change.values); }, validate);
+  }
+  automation(scope: Scope): ProjectAutomationPolicy | undefined {
+    const row = this.db.prepare('SELECT data FROM project_field_automations WHERE scope=? AND project=?').get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : undefined;
+  }
+  configureAutomation(scope: Scope, revision: number, fieldRevision: number, input: Omit<ProjectAutomationPolicy, 'revision'>) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const old = this.automation(scope), state = this.get(scope);
+      if ((old?.revision || 0) !== revision || state.revision !== fieldRevision || old && (old.actor !== input.actor || old.stream !== input.stream || old.epoch !== input.epoch)) throw projectFieldChanged();
+      if (!Number.isSafeInteger(input.actor) || input.actor <= 0 || !/^[a-f0-9]{64}$/.test(input.stream) || !/^[A-Z2-7]{26}$/.test(input.epoch) || !Number.isSafeInteger(input.after) || input.after < 0 || typeof input.enabled !== 'boolean' || typeof input.defaults !== 'boolean' || !Array.isArray(input.iterations) || input.iterations.length > 20 || new Set(input.iterations).size !== input.iterations.length || !input.defaults && !input.iterations.length) throw projectFieldInvalid();
+      for (const id of input.iterations) { projectFieldId(id); const field = state.fields.find(f => f.id === id); if (!field || field.archived || !['iteration', 'recurring_iteration'].includes(field.type)) throw projectFieldInvalid(); }
+      const next = { ...input, after: old?.after ?? input.after, revision: revision + 1 };
+      this.db.prepare('INSERT INTO project_field_automations VALUES(?,?,?) ON CONFLICT(scope,project) DO UPDATE SET data=excluded.data').run(scope.key, scope.projectId, JSON.stringify(next)); this.db.exec('COMMIT'); return next;
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  pendingAutomation(scope: Scope): ProjectAutomationReceipt | undefined {
+    const row = this.db.prepare("SELECT data FROM project_field_automation_receipts WHERE scope=? AND project=? AND status IN ('applied','unknown') LIMIT 1").get(scope.key, scope.projectId); return row ? JSON.parse(String(row.data)) : undefined;
+  }
+  applyAutomationEvent(scope: Scope, expected: ProjectAutomationPolicy, revision: number, event: { key: string; ordinal: number; nativeRevision: string }, target: Omit<ProjectFieldCard, 'values'> | 'ignored' | 'stale', patch: (state: ProjectCustomState) => Record<string, unknown>, validate: (state: ProjectCustomState) => void) {
+    let receipt!: ProjectAutomationReceipt;
+    const state = this.mutate(scope, revision, state => {
+      const rule = this.automation(scope);
+      if (!rule?.enabled || JSON.stringify(rule) !== JSON.stringify(expected) || this.pendingAutomation(scope) || event.ordinal !== rule.after + 1 || !/^[a-f0-9]{64}$/.test(event.key) || !/^[a-f0-9]{64}$/.test(event.nativeRevision)) throw projectFieldChanged();
+      const values = typeof target === 'string' ? {} : patch(state), changed = Object.keys(values).length > 0;
+      if (typeof target !== 'string' && changed) this.applyValues(state, target, values);
+      receipt = { key: event.key, ordinal: event.ordinal, status: typeof target === 'string' ? target : changed ? 'applied' : 'unchanged', ruleRevision: rule.revision, fieldRevision: state.revision + (changed ? 1 : 0), nativeRevision: event.nativeRevision };
+      this.db.prepare('INSERT INTO project_field_automation_receipts VALUES(?,?,?,?,?)').run(scope.key, scope.projectId, event.key, receipt.status, JSON.stringify(receipt));
+      this.db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?').run(JSON.stringify({ ...rule, after: event.ordinal }), scope.key, scope.projectId);
+      return changed;
+    }, validate);
+    return { state, receipt };
+  }
+  finishAutomation(scope: Scope, receipt: ProjectAutomationReceipt, verified: boolean) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const row = this.db.prepare('SELECT data FROM project_field_automation_receipts WHERE scope=? AND project=? AND key=?').get(scope.key, scope.projectId, receipt.key), rule = this.automation(scope);
+      if (!row || String(row.data) !== JSON.stringify(receipt) || receipt.status !== 'applied' || verified && (!rule?.enabled || rule.revision !== receipt.ruleRevision || this.revision(scope) !== receipt.fieldRevision)) throw projectFieldChanged();
+      const next = { ...receipt, status: verified ? 'verified' : 'unknown' };
+      this.db.prepare('UPDATE project_field_automation_receipts SET status=?,data=? WHERE scope=? AND project=? AND key=?').run(next.status, JSON.stringify(next), scope.key, scope.projectId, receipt.key); this.db.exec('COMMIT');
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  acknowledgeAutomation(scope: Scope, key: string, fieldRevision: number, ruleRevision: number, nativeRevision: string) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const receipt = this.pendingAutomation(scope), rule = this.automation(scope);
+      if (!receipt || receipt.key !== key || !rule || rule.revision !== ruleRevision || this.revision(scope) !== fieldRevision || !/^[a-f0-9]{64}$/.test(nativeRevision)) throw projectFieldChanged();
+      const next: ProjectAutomationReceipt = { ...receipt, status: 'acknowledged', resolution: { priorStatus: receipt.status as 'applied' | 'unknown', fieldRevision, nativeRevision, actor: rule.actor, originalAuthorizationCertified: false } };
+      this.db.prepare("UPDATE project_field_automation_receipts SET status='acknowledged',data=? WHERE scope=? AND project=? AND key=?").run(JSON.stringify(next), scope.key, scope.projectId, key); this.db.exec('COMMIT'); return next;
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
 }

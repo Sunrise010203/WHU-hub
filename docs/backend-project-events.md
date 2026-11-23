@@ -83,3 +83,7 @@
 - 三个自有实例及消费子进程已退出，5060/5070/4860无监听；没有停止他人进程。883旧源中882不变，1个native验证器按本批接入产品decoder/消费回调；36patch/全部原生源码和binary、上一批117及所有更旧冻结逐hash保全。[本批索引](evidence/r02-project-event-consumer-20261123-artifacts.csv)另行冻结，raw请求/DB/凭据不进Git。
 
 **直接继续任务3**：配置/执行身份/停用与实际自动默认补缺、迭代归属和负责人规则、原生写入UNKNOWN边界、SQL字段CAS/显式清空及失败积压恢复。必须独立验证规则派发与原生/SQL非原子边界，不能拿只读inbox续读代签。任务4实际SQL历史/燃尽、其它原高级规划与任务5原要求联验及其余32目标继续；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO、历史102/main74、全B active，仅本地不push/合main/部署/替换旧实例/改A UI，学校SSO排除。
+
+## 后续消费更新（2026-11-23）
+
+内部inbox已供[默认补缺/迭代规则worker](backend-project-automation.md)消费；按连续本地ordinal/epoch读取，规则位置/字段效果/收据在字段库内原子CAS，不改变原nativefeed协议。不新增公共配置HTTP/A界面，仍未实现负责人条件写、通用自动化、SQL完整字段历史或燃尽。早先“无worker”描述是第五段冻结边界，不代表当前默认字段规则仍缺。
