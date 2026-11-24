@@ -11,7 +11,7 @@ import { ProjectCustomFields } from './project-custom-fields';
 
 const origin = 'https://handoff.invalid', scope = { key: 'repo:1', projectId: 2 }, from = { id: 4, login: 'source' }, to = { id: 8, login: 'target' }, nativeRevision = 'c'.repeat(64), epoch = 'A'.repeat(26), stream = 'b'.repeat(64), next = { stream: 'd'.repeat(64), epoch, after: 40, nativeRevision };
 function schema4(db: DatabaseSync) {
-  for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_automation_handoff_%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
+  for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_automation_handoff_%' OR name LIKE 'project_automation_recovery_%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
   for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_rule_handoff_%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
   db.exec('UPDATE project_field_origin SET version=4');
 }
@@ -75,9 +75,9 @@ test('manual field change requires fresh acceptance CAS and cannot hide invalid 
 
 test('schema4 upgrade preserves history and current schema missing gate refuses repair', t => {
   const f = fixture(t), db = new DatabaseSync(f.file), h = f.fields.history(scope);
-  try { assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 7);
+  try { assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 8);
     schema4(db);
-    f.reopen(); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 7); assert.deepEqual(f.fields.history(scope), h);
+    f.reopen(); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 8); assert.deepEqual(f.fields.history(scope), h);
     db.exec('DROP TRIGGER project_rule_handoff_policy_update'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_RULE_HANDOFF_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='project_rule_handoff_policy_update'").get(), undefined);
   } finally { db.close(); }
 });
@@ -93,7 +93,7 @@ test('partial schema4 installation rolls back without repairing existing objects
 for (const object of ['project_rule_handoff_open', 'project_rule_handoff_update']) test(`upgraded schema altered ${object} refuses startup without self healing`, t => {
   const f = fixture(t), db = new DatabaseSync(f.file);
   try { db.exec(object.endsWith('open') ? `DROP INDEX ${object}; CREATE INDEX ${object} ON project_rule_handoff_records(scope)` : `DROP TRIGGER ${object}; CREATE TRIGGER ${object} BEFORE UPDATE ON project_rule_handoff_records BEGIN SELECT 1; END`);
-    assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_RULE_HANDOFF_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 7);
+    assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_RULE_HANDOFF_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 8);
   } finally { db.close(); }
 });
 

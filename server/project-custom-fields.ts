@@ -18,6 +18,8 @@ import { installProjectRuleHandoff } from './project-rule-handoff-schema';
 import type { ProjectAutomationHandoff } from '../shared/project-automation-handoff';
 import { installProjectAutomationHandoff } from './project-automation-handoff-schema';
 import { installProjectAutomationHandoffBinding } from './project-automation-handoff-binding-schema';
+import type { ProjectAutomationRecovery } from '../shared/project-automation-recovery';
+import { installProjectAutomationRecovery } from './project-automation-recovery-schema';
 
 export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
 export const projectDefaultsDisabled = () => new PortalError(503, 'PROJECT_DEFAULTS_DISABLED', '当前环境未开放Projects默认值配置或显式初始化。');
@@ -120,7 +122,7 @@ export class ProjectCustomFields {
     try {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;'); this.db.exec('BEGIN IMMEDIATE'); transaction = true;
       this.db.exec('CREATE TABLE IF NOT EXISTS project_field_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS project_field_documents(scope TEXT NOT NULL,project INTEGER NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project));');
-      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3 && row.version !== 4 && row.version !== 5 && row.version !== 6 && row.version !== 7)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
+      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3 && row.version !== 4 && row.version !== 5 && row.version !== 6 && row.version !== 7 && row.version !== 8)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
       if (!row || Number(row.version) < 3) this.db.exec('CREATE TABLE IF NOT EXISTS project_field_automations(scope TEXT NOT NULL,project INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project)); CREATE TABLE IF NOT EXISTS project_field_automation_receipts(scope TEXT NOT NULL,project INTEGER NOT NULL,key TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,key));');
       this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin);
       this.historyStore = new ProjectFieldHistoryStore(this.db, !row || row.version === 1);
@@ -128,10 +130,38 @@ export class ProjectCustomFields {
       installProjectRuleNativeActions(this.db, !row || Number(row.version) < 4);
       installProjectRuleHandoff(this.db, !row || Number(row.version) < 5);
       installProjectAutomationHandoff(this.db, !row || Number(row.version) < 6);
-      installProjectAutomationHandoffBinding(this.db, !row || Number(row.version) < 7); this.db.exec('COMMIT');
+      installProjectAutomationHandoffBinding(this.db, !row || Number(row.version) < 7);
+      installProjectAutomationRecovery(this.db, !row || Number(row.version) < 8); this.db.exec('COMMIT');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
   }
   close() { this.db.close(); }
+  automationRecovery(scope: Scope, id: string): ProjectAutomationRecovery | undefined {
+    projectFieldId(id); const r = this.db.prepare('SELECT data FROM project_automation_recovery_records WHERE scope=? AND project=? AND id=?').get(scope.key, scope.projectId, id); return r ? JSON.parse(String(r.data)) : undefined;
+  }
+  // Internal only: caller must prove current repository-admin authority and native observations.
+  prepareAutomationRecovery(scope: Scope, fixedRevision: number, genericRevision: number, fieldRevision: number, admin: ProjectAssignee, target: ProjectAssignee, reason: string, nativeRevision: string): ProjectAutomationRecovery {
+    [fixedRevision, genericRevision, fieldRevision].forEach(projectFieldRevision); admin = projectAssignee(admin); target = projectAssignee(target); reason = projectFieldText(reason, 500); this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const fixed = this.automation(scope) ?? null, generic = this.fieldRulePolicy(scope) ?? null;
+      if ((!fixed && !generic) || (fixed?.revision ?? 0) !== fixedRevision || (generic?.revision ?? 0) !== genericRevision || this.revision(scope) !== fieldRevision || ![fixed, generic].some(p => p && p.actor !== target.id) || !/^[a-f0-9]{64}$/.test(nativeRevision)) throw projectFieldChanged();
+      const pause = <T extends ProjectAutomationPolicy | ProjectFieldRulePolicy>(p: T | null): T | null => { if (!p?.enabled) return p; projectFieldRevision(p.revision + 1); return { ...p, revision: p.revision + 1, enabled: false }; };
+      const rows = <T>(table: string, pending: boolean): T[] => this.db.prepare(`SELECT data FROM ${table} WHERE scope=? AND project=? AND ${pending ? "status IN ('applied','unknown') ORDER BY key" : "status='offered' ORDER BY id"}`).all(scope.key, scope.projectId).map(r => JSON.parse(String(r.data)));
+      const r: ProjectAutomationRecovery = { id: randomUUID(), revision: 1, status: 'prepared', admin, target, reason, fieldRevision, nativeRevision, originalAuthorizationCertified: false, policies: { fixed, generic }, pausedPolicies: { fixed: pause(fixed), generic: pause(generic) }, pending: { fixed: rows('project_field_automation_receipts', true), generic: rows('project_field_rule_receipts', true) }, handoffs: { fixed: rows('project_automation_handoff_records', false), generic: rows('project_rule_handoff_records', false) } };
+      this.db.prepare('INSERT INTO project_automation_recovery_records VALUES(?,?,?,?,?)').run(scope.key, scope.projectId, r.id, r.status, JSON.stringify(r));
+      if (fixed?.enabled) this.db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?').run(JSON.stringify(r.pausedPolicies.fixed), scope.key, scope.projectId);
+      if (generic?.enabled) this.db.prepare('UPDATE project_field_rule_policies SET data=? WHERE scope=? AND project=?').run(JSON.stringify(r.pausedPolicies.generic), scope.key, scope.projectId);
+      this.db.exec('COMMIT'); return r;
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  cancelAutomationRecovery(scope: Scope, id: string, revision: number, fieldRevision: number, actor: ProjectAssignee, nativeRevision: string): ProjectAutomationRecovery {
+    projectFieldRevision(revision); projectFieldRevision(fieldRevision); actor = projectAssignee(actor); this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const old = this.automationRecovery(scope, id);
+      if (!old || old.status !== 'prepared' || old.revision !== revision || JSON.stringify(old.admin) !== JSON.stringify(actor) || this.revision(scope) !== fieldRevision || !/^[a-f0-9]{64}$/.test(nativeRevision)) throw projectFieldChanged();
+      const r: ProjectAutomationRecovery = { ...old, revision: 2, status: 'cancelled', resolution: { actor, fieldRevision, nativeRevision, remainsPaused: true, originalAuthorizationCertified: false } };
+      this.db.prepare('UPDATE project_automation_recovery_records SET status=?,data=? WHERE scope=? AND project=? AND id=?').run(r.status, JSON.stringify(r), scope.key, scope.projectId, id); this.db.exec('COMMIT'); return r;
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
   automationHandoff(scope: Scope, id: string): ProjectAutomationHandoff | undefined {
     projectFieldId(id); const row = this.db.prepare('SELECT data FROM project_automation_handoff_records WHERE scope=? AND project=? AND id=?').get(scope.key, scope.projectId, id); return row ? JSON.parse(String(row.data)) : undefined;
   }
