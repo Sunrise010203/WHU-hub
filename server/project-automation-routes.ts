@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import type { ProjectAutomationHandoffStatus } from '../shared/project-automation-handoff';
 import type { ProjectAutomationStatus, ProjectAutomationAcknowledgement } from '../shared/project-automation';
 import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
@@ -11,7 +12,7 @@ import { parseNativeReviewJSON } from './native-review-thread-contract';
 import { ProjectAutomation, projectAutomationFeatures } from './project-automation';
 import { ProjectCustomFields, projectFieldChanged } from './project-custom-fields';
 import { ProjectEventStore } from './project-event-store';
-import { projectAutomationConfiguration, projectAutomationAcknowledgement } from './project-automation-input';
+import { projectAutomationConfiguration, projectAutomationAcknowledgement, projectAutomationHandoffInput } from './project-automation-input';
 function resolved(file: string): string {
   const absolute = path.resolve(file); let parent = absolute;
   while (!existsSync(parent)) { const next = path.dirname(parent); if (next === parent) throw Error('Cannot resolve automation database path'); parent = next; }
@@ -36,11 +37,11 @@ export function projectAutomationRoutes(app: FastifyInstance, adapter: GiteaAdap
     }
   }
   app.register(async scope => {
-    scope.removeContentTypeParser('application/json'); scope.addContentTypeParser('application/json', { parseAs: 'buffer', bodyLimit: 4096 }, (_r, body, done) => {
+    scope.removeContentTypeParser('application/json'); scope.addContentTypeParser('application/json', { parseAs: 'buffer', bodyLimit: 32768 }, (_r, body, done) => {
       try { done(null, parseNativeReviewJSON(new TextDecoder('utf-8', { fatal: true }).decode(body as Buffer))); } catch { done(metadataInvalid()); }
     });
     const root = '/api/portal/v1/repos/:id/projects/:projectId/automation';
-    for (const [method, suffix] of [['GET', ''], ['POST', '/configure'], ['POST', '/acknowledge']] as const) scope.route({ method, url: root + suffix, bodyLimit: 4096, handler: async r => {
+    for (const [method, suffix] of [['GET', ''], ['POST', '/configure'], ['POST', '/acknowledge'], ['POST', '/handoffs/offer'], ['GET', '/handoffs/:handoffId'], ['POST', '/handoffs/:handoffId/cancel'], ['POST', '/handoffs/:handoffId/accept']] as const) scope.route({ method, url: root + suffix, bodyLimit: suffix.startsWith('/handoffs/') ? 32768 : 4096, handler: async r => {
       const identity = await options.current(r), bound = projectsActor(identity);
       if (!enabled) throw new PortalError(503, 'PROJECT_AUTOMATION_CONFIG_DISABLED', '当前环境未开放自动规则配置入口。');
       if (!(adapter instanceof GiteaAdapter) || !fields || !events) throw new PortalError(422, 'UNSUPPORTED_PROJECT', '演示环境不模拟自动规则执行。');
@@ -50,6 +51,23 @@ export function projectAutomationRoutes(app: FastifyInstance, adapter: GiteaAdap
       const p = r.params as Record<string, string>, id = metadataId(p.id), project = metadataId(p.projectId), input = suffix === '/configure' ? projectAutomationConfiguration(r.body, identity.user.id) : undefined, ack = suffix === '/acknowledge' ? projectAutomationAcknowledgement(r.body, identity.user.id) : undefined;
       const check = (current: Identity) => { if (projectsActor(identity) !== bound || projectsActor(current) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。'); };
       const worker = new ProjectAutomation(adapter, events, fields, id, project, async repo => { check(identity); const current = await options.access(r, repo); check(current.identity); return current; }, features);
+      if (suffix.startsWith('/handoffs/')) {
+        if (!features.handoff) throw new PortalError(503, 'PROJECT_AUTOMATION_HANDOFF_DISABLED', '当前环境未开放规则执行身份双确认交接。');
+        const action = suffix === '/handoffs/offer' ? 'offer' : suffix.endsWith('/cancel') ? 'cancel' : suffix.endsWith('/accept') ? 'accept' : undefined;
+        const input = action ? projectAutomationHandoffInput(r.body, identity.user.id, action) : undefined;
+        if (!input) { const value = await worker.handoffStatus(p.handoffId); check(identity); return { actorId: identity.user.id, ...value, workerManagedExternally: true } satisfies ProjectAutomationHandoffStatus; }
+        let committed = false;
+        try {
+          const handoff = input.action === 'offer' ? await worker.offerHandoff(input.revision, input.fieldRevision, input.to, input.confirm) : input.action === 'cancel' ? await worker.cancelHandoff(p.handoffId, input.revision, input.fieldRevision, input.confirm) : await worker.acceptHandoff(p.handoffId, input.revision, input.fieldRevision, input.confirm, input.skipBacklog); committed = true;
+          options.audit('projects.automation.handoff.' + input.action, id, identity.user.id, JSON.stringify({ projectId: project, handoffId: handoff.id, revision: handoff.revision, status: handoff.status, originalAuthorizationCertified: false }));
+          const after = await worker.handoffStatus(handoff.id); check(identity); if (after.handoff.revision !== handoff.revision || after.handoff.status !== handoff.status) throw projectFieldChanged();
+          return { actorId: identity.user.id, ...after, workerManagedExternally: true } satisfies ProjectAutomationHandoffStatus;
+        } catch (error) {
+          if (committed) throw new PortalError(409, 'PROJECT_AUTOMATION_HANDOFF_UNCERTAIN', '交接操作可能已保存，请由明确的原执行者或目标执行者重新读取当前交接记录；不会回滚或自动重试。');
+          if (error instanceof Error && error.message === 'project automation handoff changed') throw projectFieldChanged();
+          throw error;
+        }
+      }
       const before = await worker.status(); check(identity);
       const status = (value: typeof before): ProjectAutomationStatus => ({ actorId: identity.user.id, ...value, workerManagedExternally: true });
       if (!input && !ack) return status(before);
@@ -64,7 +82,7 @@ export function projectAutomationRoutes(app: FastifyInstance, adapter: GiteaAdap
         const receipt = await worker.acknowledge(ack!.eventKey, ack!.fieldRevision, ack!.ruleRevision, ack!.confirm); committed = true;
         options.audit('projects.automation.acknowledge', id, identity.user.id, JSON.stringify({ projectId: project, key: receipt.key, originalAuthorizationCertified: false }));
         await worker.status(); check(identity); return { receipt, repeatsEffect: false, originalAuthorizationCertified: false } satisfies ProjectAutomationAcknowledgement;
-      } catch (error) { if (committed) throw new PortalError(409, 'PROJECT_AUTOMATION_CONFIG_UNCERTAIN', '配置或只读确认可能已经保存，请读取当前状态核对版本；不会重放规则效果。'); throw error; }
+      } catch (error) { if (committed) throw new PortalError(409, 'PROJECT_AUTOMATION_CONFIG_UNCERTAIN', '配置或只读确认可能已经保存，请读取当前状态核对版本；不会重放规则效果。'); if (error instanceof Error && ['project automation handoff changed', 'project field rule handoff changed', 'project field automation engines conflict'].includes(error.message)) throw projectFieldChanged(); throw error; }
     } });
   });
 }

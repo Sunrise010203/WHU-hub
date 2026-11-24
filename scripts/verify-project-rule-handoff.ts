@@ -13,7 +13,7 @@ import { ProjectCustomFields } from '../server/project-custom-fields';
 import type { ProjectFieldRule } from '../shared/project-field-rules';
 import { verifyProjectRuleNativeActions } from './verify-project-rule-native-actions';
 
-export async function verifyProjectRuleHandoff(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectRuleHandoff(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterHandoff?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'native actions and all old chains';
   try {
     const prior = await verifyProjectRuleNativeActions(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (_identity, repository) => {
@@ -78,6 +78,7 @@ export async function verifyProjectRuleHandoff(adapter: GiteaAdapter, service: G
         assert.deepEqual((await api(a, 'GET', '/field-rules')).policy, saved); assert.deepEqual(fields.history(scope), history); assert.deepEqual(db.prepare('SELECT * FROM project_rule_handoff_records ORDER BY rowid').all(), records); await api(b, 'GET', '/field-rules', undefined, 409); assert.equal(writes, 0);
         checks.push('closed/archived current source can cancel without dispatch; actual native and app restart with renewed dual OAuth preserves every terminal offer, exact paused binding, receipts/history and old actor rejection; public endpoints do zero native business writes');
       } finally { await browser.close(); await app.close(); db.close(); fields.close(); credentials.clear(); }
+      await afterHandoff?.(_identity, repository);
     });
     completed = true; return prior + `; explicit dual-actor handoff ${checks.length} groups`;
   } finally { writeFileSync(path.join(work, 'project-rule-handoff.json'), JSON.stringify({ completed, phase, checks, realOAuth: true, originalScopes: true, independentTargetWorker: true, nativeBusinessRowsSeeded: false, consumerPositionsSeeded: false, nativeChanged: false, fullActorGovernance: false, fullR02_4: false, fullB: false, deployed: false }, null, 2)); }

@@ -35,3 +35,11 @@
 任务1已实现16个新增持久测试与98个相关回归，最终3963全服务、类型/build通过；初始可编译8失败/2通过RED、额外SQL typed-defaults/stream RED和自有测试类型失败均保留。固定策略语义原样交接，保留真实verified收据/完整历史、动态默认值/手动和循环事件日迭代，双方引擎无pending后才交接，仍停用接受；schema6旧预编译写者/终态/部分安装保护与独立进程竞争及commit前后退出均已验证。前76索引/6997旧制品、37patch、1071未改旧源与native clean源码/binary保全。[内核契约与未接线边界](../backend-project-automation-handoff.md)。
 
 **直接继续任务2**：独立默认关闭当前授权worker和公共HTTP/CLI，目标自身完整同epoch历史/当前投影和末段权限/head/字段证明；再任务3全新原四scope双身份真实联验和旧链。不要把内核caller断言当作当前授权证明；普通actor绑定、原生动作和互斥不放宽。全B仍active，业务计数不变。
+
+## 任务2–3完成：当前授权接线、原要求复核与真实联验
+
+当前已接默认关闭固定handoff worker及HTTP/CLI，通用规则复用的完整事实对照提取为同一个纯比较函数，原字段/成员/Issue比较没有减少。新增原要求行为RED发现schema6仅阻止旧actor经另一引擎启用，不能阻止新fixed actor在另一份策略仍旧绑定时启用；新增schema7四条精确SQL门禁、旧schema6预编译写者与缺失/篡改/部分安装测试修复，保留已冻结schema6及失败历史。不得以“旧actor已挡住”代替计划要求的“两份策略分别明确交接一致后才启用”。
+
+任务2–3已验证：49新增/313专项/最终4012全服务及类型/build通过，0失败/跳过。两轮全新原四scope双身份OAuth分别8/9组，最终9组包含真实独立进程commit后POST前退出及未解applied拒绝交接；动态默认5→9、事件日迭代、原生负责人、双引擎各自交接、真实撤权/uncertain和重启恢复通过。每轮全部旧链同轮通过，各11次native重启并全部退出；5190/4990–4996空闲。失败原件保留，前77索引/7045制品、37patch、1064未改旧源与native源码/binary保全。[冻结索引](../evidence/r02-project-automation-handoff-http-20261124-artifacts.csv)、[公共入口与范围](../backend-project-automation-handoff.md)。
+
+下一批直接继续原执行者无当前授权时的明确管理员恢复，不用双方当前授权交接代签离职恢复；其余原生动作/资源日历/高级规划和原目标联验继续，全B active、业务计数不变，仅本地提交。

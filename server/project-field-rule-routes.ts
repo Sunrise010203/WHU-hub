@@ -65,7 +65,7 @@ export function projectFieldRuleRoutes(app: FastifyInstance, adapter: GiteaAdapt
           return { actorId: identity.user.id, ...after, workerManagedExternally: true } satisfies ProjectRuleHandoffStatus;
         } catch (error) {
           if (committed) throw new PortalError(409, 'PROJECT_RULE_HANDOFF_UNCERTAIN', '交接操作可能已保存，请由明确的原执行者或目标执行者重新读取当前交接记录；不会回滚或自动重试。');
-          if (error instanceof Error && error.message === 'project field rule handoff changed') throw projectFieldChanged();
+          if (error instanceof Error && ['project field rule handoff changed', 'project automation handoff changed'].includes(error.message)) throw projectFieldChanged();
           throw error;
         }
       }
@@ -86,7 +86,7 @@ export function projectFieldRuleRoutes(app: FastifyInstance, adapter: GiteaAdapt
       } catch (error) {
         if (committed) throw new PortalError(409, 'PROJECT_FIELD_RULE_CONFIG_UNCERTAIN', '配置或只读确认可能已经保存，请读取当前状态核对版本；不会重放规则效果。');
         if (error instanceof Error && error.message === 'project field automation engines conflict') throw new PortalError(409, 'PROJECT_FIELD_RULE_ENGINE_CONFLICT', '原自动规则仍启用或有未确认结果；不能切换执行引擎。');
-        if (error instanceof Error && error.message === 'project field rule handoff changed') throw projectFieldChanged();
+        if (error instanceof Error && ['project field rule handoff changed', 'project automation handoff changed'].includes(error.message)) throw projectFieldChanged();
         throw error;
       }
     } });

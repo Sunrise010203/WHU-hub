@@ -17,6 +17,7 @@ import type { ProjectAssignee } from './project-assignee-contract';
 import { installProjectRuleHandoff } from './project-rule-handoff-schema';
 import type { ProjectAutomationHandoff } from '../shared/project-automation-handoff';
 import { installProjectAutomationHandoff } from './project-automation-handoff-schema';
+import { installProjectAutomationHandoffBinding } from './project-automation-handoff-binding-schema';
 
 export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
 export const projectDefaultsDisabled = () => new PortalError(503, 'PROJECT_DEFAULTS_DISABLED', '当前环境未开放Projects默认值配置或显式初始化。');
@@ -119,14 +120,15 @@ export class ProjectCustomFields {
     try {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;'); this.db.exec('BEGIN IMMEDIATE'); transaction = true;
       this.db.exec('CREATE TABLE IF NOT EXISTS project_field_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS project_field_documents(scope TEXT NOT NULL,project INTEGER NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project));');
-      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3 && row.version !== 4 && row.version !== 5 && row.version !== 6)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
+      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3 && row.version !== 4 && row.version !== 5 && row.version !== 6 && row.version !== 7)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
       if (!row || Number(row.version) < 3) this.db.exec('CREATE TABLE IF NOT EXISTS project_field_automations(scope TEXT NOT NULL,project INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project)); CREATE TABLE IF NOT EXISTS project_field_automation_receipts(scope TEXT NOT NULL,project INTEGER NOT NULL,key TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,key));');
       this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin);
       this.historyStore = new ProjectFieldHistoryStore(this.db, !row || row.version === 1);
       installProjectFieldRules(this.db, !row || Number(row.version) < 3);
       installProjectRuleNativeActions(this.db, !row || Number(row.version) < 4);
       installProjectRuleHandoff(this.db, !row || Number(row.version) < 5);
-      installProjectAutomationHandoff(this.db, !row || Number(row.version) < 6); this.db.exec('COMMIT');
+      installProjectAutomationHandoff(this.db, !row || Number(row.version) < 6);
+      installProjectAutomationHandoffBinding(this.db, !row || Number(row.version) < 7); this.db.exec('COMMIT');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
   }
   close() { this.db.close(); }

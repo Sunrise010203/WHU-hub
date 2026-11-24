@@ -13,7 +13,7 @@ import { projectCustomView } from './project-custom-view';
 import { projectViewBudget, projectViewQuery } from './project-view';
 import { attachProjectFields } from './project-field-projection';
 import { isDeepStrictEqual } from 'node:util';
-import { createHash } from 'node:crypto';
+import { projectRuleCurrentMatches } from './project-rule-current';
 import type { NativeMembershipContext } from '../shared/project-membership';
 import { PortalError } from './domain';
 import { automaticProjectRulePatch, projectFieldRules } from './project-field-rules';
@@ -29,14 +29,12 @@ export function projectFieldRuleFeatures(env: NodeJS.ProcessEnv) {
   if (handoff && !enabled) throw Error('WEB_PROJECTS_FIELD_RULE_HANDOFF_ENABLED requires FIELD_RULES');
   if (nativeActions && !enabled) throw Error('WEB_PROJECTS_FIELD_RULE_NATIVE_ACTIONS_ENABLED requires FIELD_RULES');
   if (enabled && ['READ', 'VIEW', 'VIEW_LOGIC', 'CUSTOM_FIELDS', 'MEMBERSHIP'].some(k => env['WEB_PROJECTS_' + k + '_ENABLED'] !== 'true')) throw Error('WEB_PROJECTS_FIELD_RULES_ENABLED requires Projects read/view/logic/custom fields/membership');
-  return { ...projectAutomationFeatures({ ...env, WEB_PROJECTS_AUTOMATION_ENABLED: 'false' }), enabled, nativeActions, handoff };
+  return { ...projectAutomationFeatures({ ...env, WEB_PROJECTS_AUTOMATION_ENABLED: 'false', WEB_PROJECTS_AUTOMATION_HANDOFF_ENABLED: 'false' }), enabled, nativeActions, handoff };
 }
 const changed = () => new PortalError(409, 'PROJECT_FIELD_RULE_OBSERVATION_CHANGED', '字段规则的原生事实、成员、执行身份或消费位置已变化；不会派发旧效果。');
 const disabled = () => new PortalError(503, 'PROJECT_FIELD_RULES_DISABLED', '当前环境未开放通用事件字段规则。');
-function currentMatches(current: ProjectRuleEventObservation['current'], native: NativeMembershipContext) {
-  const p = current.project, n = native.project;
-  if (!p || !n || !native.exists || !isDeepStrictEqual([p.id, p.repo_id, p.title, p.description_sha256, p.creator_id, p.is_closed, p.template_type, p.card_type], [n.id, n.repository_id, n.title, createHash('sha256').update(n.description).digest('hex'), n.creator_id, n.is_closed, n.template_type, n.card_type]) || !isDeepStrictEqual(current.members.map(m => [m.id, m.issue_id, m.project_id, m.column_id, m.sorting, m.unassigned]), native.members.map(m => [m.id, m.issue_id, m.project_id, m.stored_column_id, m.sorting, m.unassigned])) || !isDeepStrictEqual(current.issues.map(i => [i.id, i.index, i.is_pull, i.is_closed]), native.issues.map(i => [i.issue.id, i.issue.number, i.issue.kind === 'pull', i.issue.state === 'closed']))) throw changed();
-}
+function currentMatches(current: ProjectRuleEventObservation['current'], native: NativeMembershipContext) { if (!projectRuleCurrentMatches(current, native)) throw changed(); }
+
 export class ProjectFieldRuleWorker {
   constructor(private adapter: GiteaAdapter, private events: ProjectEventStore, private fields: ProjectCustomFields, private repository: number, private project: number, private access: ProjectEventAccess, private features: ReturnType<typeof projectFieldRuleFeatures>) { this.features = Object.freeze({ ...features }); }
   private session(disabling = false) { return openProjectAutomationSession(this.adapter, this.repository, this.project, this.access, disabling); }

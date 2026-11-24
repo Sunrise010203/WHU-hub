@@ -46,14 +46,14 @@ test('schema3 upgrade retains all history and an already prepared old writer can
   try {
     for (const row of old.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_rule_handoff_%' OR name LIKE 'project_automation_handoff_%' ORDER BY type DESC").all()) old.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
     for (const row of old.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'project_field_rule_native_%'").all()) old.exec('DROP TRIGGER ' + row.name); old.exec('UPDATE project_field_origin SET version=3');
-    const update = old.prepare('UPDATE project_field_rule_receipts SET status=?,data=? WHERE scope=? AND project=? AND key=?'); f.reopen(); assert.equal(old.prepare('SELECT version FROM project_field_origin').get()!.version, 6); assert.deepEqual(f.fields.history(scope), history);
+    const update = old.prepare('UPDATE project_field_rule_receipts SET status=?,data=? WHERE scope=? AND project=? AND key=?'); f.reopen(); assert.equal(old.prepare('SELECT version FROM project_field_origin').get()!.version, 7); assert.deepEqual(f.fields.history(scope), history);
     const r = f.fields.applyFieldRuleEvent(scope, f.policy, 1, f.event, target, 'closed', noop); assert.equal(r.receipt.status, 'applied');
     assert.throws(() => update.run('verified', JSON.stringify({ ...r.receipt, status: 'verified' }), scope.key, scope.projectId, r.receipt.key), /native rule observation required/);
     const resolution = { priorStatus: 'applied', fieldRevision: 1, nativeRevision, actor: 4, originalAuthorizationCertified: false }; assert.throws(() => update.run('acknowledged', JSON.stringify({ ...r.receipt, status: 'acknowledged', resolution }), scope.key, scope.projectId, r.receipt.key), /native rule observation required/); assert.equal(f.fields.pendingFieldRule(scope)!.status, 'applied');
   } finally { old.close(); }
 });
 test('schema4 missing native receipt guard refuses startup instead of self-healing', t => {
-  const f = fixture(t), db = new DatabaseSync(f.file); try { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name='project_field_rule_native_update'").get()); db.exec('DROP TRIGGER project_field_rule_native_update'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_FIELD_RULE_NATIVE_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 6); } finally { db.close(); }
+  const f = fixture(t), db = new DatabaseSync(f.file); try { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name='project_field_rule_native_update'").get()); db.exec('DROP TRIGGER project_field_rule_native_update'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_FIELD_RULE_NATIVE_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 7); } finally { db.close(); }
 });
 
 test('native SQL guards reject partial boolean proof or observation, blank revision and removed intent', t => {

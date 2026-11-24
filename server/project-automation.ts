@@ -2,7 +2,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { PortalError } from './domain';
 import type { GiteaAdapter } from './gitea';
 import type { ProjectCustomFields } from './project-custom-fields';
-import type { ProjectEventStore } from './project-event-store';
+import type { ProjectEventStore, EventStream } from './project-event-store';
+import { observeProjectRuleCurrent } from './project-field-rule-events';
+import { projectRuleCurrentMatches } from './project-rule-current';
+import { isDeepStrictEqual } from 'node:util';
 import { consumeProjectEventPage, projectEventStream, type ProjectEventAccess } from './project-event-consumer';
 import { storedProjectEvent, type MemberFact } from './project-event-contract';
 import { openMembershipSession } from './project-membership-reliable';
@@ -14,10 +17,12 @@ import { automaticProjectFieldPatch } from './project-automation-fields';
 import { metadataFlag, metadataUsers } from './issue-metadata';
 import { parseProjectAssigneeResult, projectAssignee, projectAssigneeObservation, type ProjectAssignee, type ProjectAssigneeIntent, type ProjectAssigneeObservation, type ProjectAssigneeProof } from './project-assignee-contract';
 import type { NativeMembershipContext } from '../shared/project-membership';
+import type { ProjectAutomationHandoff } from '../shared/project-automation-handoff';
 export function projectAutomationFeatures(env: NodeJS.ProcessEnv) {
-  const enabled = metadataFlag(env, 'WEB_PROJECTS_AUTOMATION_ENABLED');
+  const enabled = metadataFlag(env, 'WEB_PROJECTS_AUTOMATION_ENABLED'), handoff = metadataFlag(env, 'WEB_PROJECTS_AUTOMATION_HANDOFF_ENABLED');
+  if (handoff && !enabled) throw Error('WEB_PROJECTS_AUTOMATION_HANDOFF_ENABLED requires AUTOMATION');
   if (enabled && ['READ', 'VIEW', 'VIEW_LOGIC', 'CUSTOM_FIELDS', 'MEMBERSHIP'].some(key => env['WEB_PROJECTS_' + key + '_ENABLED'] !== 'true')) throw Error('WEB_PROJECTS_AUTOMATION_ENABLED requires Projects read/view/logic/custom fields/membership');
-  return { enabled, defaults: metadataFlag(env, 'WEB_PROJECTS_DEFAULTS_ENABLED'), multiSelect: metadataFlag(env, 'WEB_PROJECTS_MULTI_SELECT_ENABLED'), iterations: metadataFlag(env, 'WEB_PROJECTS_ITERATIONS_ENABLED'), recurring: metadataFlag(env, 'WEB_PROJECTS_RECURRING_ENABLED'), formulas: metadataFlag(env, 'WEB_PROJECTS_FORMULAS_ENABLED'), required: metadataFlag(env, 'WEB_PROJECTS_REQUIRED_ENABLED') };
+  return { enabled, handoff, defaults: metadataFlag(env, 'WEB_PROJECTS_DEFAULTS_ENABLED'), multiSelect: metadataFlag(env, 'WEB_PROJECTS_MULTI_SELECT_ENABLED'), iterations: metadataFlag(env, 'WEB_PROJECTS_ITERATIONS_ENABLED'), recurring: metadataFlag(env, 'WEB_PROJECTS_RECURRING_ENABLED'), formulas: metadataFlag(env, 'WEB_PROJECTS_FORMULAS_ENABLED'), required: metadataFlag(env, 'WEB_PROJECTS_REQUIRED_ENABLED') };
 }
 
 export async function openProjectAutomationSession(adapter: GiteaAdapter, repository: number, project: number, access: ProjectEventAccess, disabling = false) {
@@ -28,9 +33,51 @@ export async function openProjectAutomationSession(adapter: GiteaAdapter, reposi
     return { s, native, c, scope, stream: projectEventStream(adapter.config.giteaUrl, current, s.identity.user.id) };
   }
 
+const handoffChanged = () => new PortalError(409, 'PROJECT_AUTOMATION_HANDOFF_CHANGED', '固定规则交接的身份、事实、权限或版本已变化，不交接旧观察。');
 export class ProjectAutomation {
   constructor(private adapter: GiteaAdapter, private events: ProjectEventStore, private fields: ProjectCustomFields, private repository: number, private project: number, private access: ProjectEventAccess, private features: ReturnType<typeof projectAutomationFeatures>) { this.features = Object.freeze({ ...features }); }
   private session(disabling = false) { return openProjectAutomationSession(this.adapter, this.repository, this.project, this.access, disabling); }
+  private binding(policy: ReturnType<ProjectCustomFields['automation']>, stream: EventStream) { if (policy && (policy.actor !== stream.actor || policy.stream !== stream.id)) throw handoffChanged(); }
+  private async drain(stream: EventStream) {
+    for (let page = 0; page < 100; page++) { const next = await consumeProjectEventPage(this.adapter, this.repository, this.access, this.events); if (next.caughtUp) return this.events.history(stream, next.version); }
+    throw new PortalError(413, 'PROJECT_AUTOMATION_CATCHUP_LIMIT', '固定规则尚未完整追平，不交接部分历史或重新基线。');
+  }
+  private view(c: Awaited<ReturnType<ProjectAutomation['session']>>['c']) { return projectCustomView(this.fields, false, true, this.features.multiSelect, this.features.iterations, this.features.recurring, this.features.formulas, this.features.required)(c, this.project, { ...projectViewQuery({}), includeUnassigned: true }); }
+  private handoffEnabled() { if (!this.features.enabled || !this.features.handoff) throw new PortalError(503, 'PROJECT_AUTOMATION_HANDOFF_DISABLED', '当前环境未开放规则执行身份双确认交接。'); }
+  private handoffConfirm(confirm: boolean) { if (confirm !== true) throw new PortalError(400, 'PROJECT_AUTOMATION_HANDOFF_CONFIRM_REQUIRED', '必须明确确认本次交接操作；接受时需另行确认跳过旧积压。'); }
+  private async handoffObservation(session: Awaited<ReturnType<ProjectAutomation['session']>>) {
+    const current = (await session.s.observe([0])).contexts[0]; if (!isDeepStrictEqual(current, session.native) || !current.projects_write) throw handoffChanged(); await session.c.refresh(); return current;
+  }
+  async handoffStatus(id: string): Promise<{ handoff: ProjectAutomationHandoff; currentFieldRevision: number }> {
+    this.handoffEnabled(); const session = await this.session(true), handoff = this.fields.automationHandoff(session.scope, id), actor = projectAssignee({ id: session.s.identity.user.id, login: session.s.identity.user.login });
+    if (!handoff || ![handoff.from, handoff.to].some(a => isDeepStrictEqual(a, actor))) throw handoffChanged();
+    await this.handoffObservation(session); if (!isDeepStrictEqual(this.fields.automationHandoff(session.scope, id), handoff)) throw handoffChanged(); return { handoff, currentFieldRevision: this.fields.revision(session.scope) };
+  }
+  async offerHandoff(revision: number, fieldRevision: number, to: ProjectAssignee, confirm: boolean): Promise<ProjectAutomationHandoff> {
+    this.handoffEnabled(); this.handoffConfirm(confirm); to = projectAssignee(to);
+    const session = await this.session(), { s, scope, stream } = session, policy = this.fields.automation(scope); this.binding(policy, stream);
+    const response = await this.adapter.request<any>('/api/v1/users/' + encodeURIComponent(to.login), s.identity);
+    if (response.status !== 200 || response.data?.id !== to.id || response.data?.login !== to.login) throw handoffChanged();
+    const native = await this.handoffObservation(session); await session.c.refresh(true);
+    return this.fields.offerAutomationHandoff(scope, revision, fieldRevision, { id: s.identity.user.id, login: s.identity.user.login }, to, native.revision);
+  }
+  async cancelHandoff(id: string, revision: number, fieldRevision: number, confirm: boolean): Promise<ProjectAutomationHandoff> {
+    this.handoffEnabled(); this.handoffConfirm(confirm); const session = await this.session(true), { s, scope, stream } = session; this.binding(this.fields.automation(scope), stream);
+    const native = await this.handoffObservation(session);
+    return this.fields.cancelAutomationHandoff(scope, id, revision, fieldRevision, { id: s.identity.user.id, login: s.identity.user.login }, native.revision);
+  }
+  async acceptHandoff(id: string, revision: number, fieldRevision: number, confirm: boolean, skipBacklog: boolean): Promise<ProjectAutomationHandoff> {
+    this.handoffEnabled(); this.handoffConfirm(confirm); this.handoffConfirm(skipBacklog);
+    const session = await this.session(), { s, c, scope, stream, native } = session, handoff = this.fields.automationHandoff(scope, id), actor = projectAssignee({ id: s.identity.user.id, login: s.identity.user.login });
+    if (!handoff || handoff.status !== 'offered' || handoff.revision !== revision || !isDeepStrictEqual(handoff.to, actor) || !isDeepStrictEqual(this.fields.automation(scope), handoff.sourcePolicy) || this.fields.revision(scope) !== fieldRevision) throw handoffChanged();
+    if (handoff.sourcePolicy.defaults && !this.features.defaults) throw new PortalError(503, 'PROJECT_AUTOMATION_DISABLED', '当前环境未开放默认补缺。');
+    if (handoff.sourcePolicy.assignee && !metadataUsers(await c.read('/assignees'), 500).some(u => u.id === handoff.sourcePolicy.assignee!.id && u.login === handoff.sourcePolicy.assignee!.login)) throw new PortalError(422, 'PROJECT_AUTOMATION_ASSIGNEE_UNAVAILABLE', '当前目标不可分配。');
+    await this.drain(stream); const history = await this.drain(stream); if (handoff.sourcePolicy.epoch !== history.checkpoint.epoch) throw handoffChanged(); if (!projectRuleCurrentMatches(observeProjectRuleCurrent(history, this.project), native)) throw handoffChanged();
+    await this.view(c); const final = await this.drain(stream); if (!isDeepStrictEqual(final.head, history.head)) throw handoffChanged();
+    await s.writable([native], 'attach'); await c.refresh(true);
+    if (!isDeepStrictEqual(this.events.history(stream, final.checkpoint.version).head, history.head)) throw handoffChanged();
+    return this.fields.acceptAutomationHandoff(scope, id, revision, fieldRevision, actor, { stream: stream.id, epoch: history.checkpoint.epoch, after: history.head.ordinal, nativeRevision: native.revision });
+  }
   async configure(revision: number, defaults: boolean, iterations: string[], enabled: boolean, assignee?: ProjectAssignee, expectedFieldRevision?: number) {
     if (!this.features.enabled || enabled && defaults && !this.features.defaults) throw new PortalError(503, 'PROJECT_AUTOMATION_DISABLED', '当前环境未开放此自动规则。');
     const { s, native, c, scope, stream } = await this.session(!enabled), old = this.fields.automation(scope);
