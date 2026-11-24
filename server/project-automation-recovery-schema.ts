@@ -11,7 +11,7 @@ const currentPolicy = (table: string) => `(SELECT p.data FROM ${table} p WHERE p
 const snapshot = (table: string, pending: boolean) => `(SELECT json_group_array(json(data)) FROM (SELECT data FROM ${table} WHERE scope=NEW.scope AND project=NEW.project AND ${pending ? "status IN ('applied','unknown') ORDER BY key" : "status='offered' ORDER BY id"}))`;
 const native = (p: string) => `(json_type(NEW.data,'${p}') IS 'text' AND length(json_extract(NEW.data,'${p}'))=64 AND json_extract(NEW.data,'${p}') NOT GLOB '*[^a-f0-9]*')`;
 const identity = (p: string) => `(json_type(NEW.data,'${p}.id') IS 'integer' AND json_extract(NEW.data,'${p}.id')>0 AND json_extract(NEW.data,'${p}.id')<9007199254740991 AND json_type(NEW.data,'${p}.login') IS 'text' AND length(json_extract(NEW.data,'${p}.login'))>0)`;
-const objects = [
+export const projectAutomationRecoverySchemaObjects = [
   { name: 'project_automation_recovery_records', type: 'table', sql: 'CREATE TABLE project_automation_recovery_records(scope TEXT NOT NULL,project INTEGER NOT NULL,id TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,id))' },
   { name: 'project_automation_recovery_open', type: 'index', sql: "CREATE UNIQUE INDEX project_automation_recovery_open ON project_automation_recovery_records(scope,project) WHERE status='prepared'" },
   ...policies.flatMap(([engine, table]) => (['INSERT', 'UPDATE', 'DELETE'] as const).map(action => ({ name: `project_automation_recovery_${engine}_${action.toLowerCase()}`, type: 'trigger', sql: `CREATE TRIGGER project_automation_recovery_${engine}_${action.toLowerCase()} BEFORE ${action} ON ${table} WHEN ${action === 'DELETE' ? prepared('OLD') : action === 'INSERT' ? prepared('NEW') : `(${prepared('OLD')} OR ${prepared('NEW')}) AND NOT (NEW.scope IS OLD.scope AND NEW.project IS OLD.project AND EXISTS(SELECT 1 FROM project_automation_recovery_records r WHERE r.scope=NEW.scope AND r.project=NEW.project AND r.status='prepared' AND json_extract(r.data,'$.policies.${engine}') IS OLD.data AND json_extract(r.data,'$.pausedPolicies.${engine}') IS NEW.data AND NEW.data IS NOT OLD.data))`} BEGIN ${changed} END` }))),
@@ -35,13 +35,14 @@ const objects = [
     BEGIN ${changed} END` },
   { name: 'project_automation_recovery_delete', type: 'trigger', sql: `CREATE TRIGGER project_automation_recovery_delete BEFORE DELETE ON project_automation_recovery_records BEGIN ${changed} END` }
 ];
+const objects = projectAutomationRecoverySchemaObjects;
 const normalized = (sql: string) => sql.replace(/\s+/g, ' ').trim();
 // Installed and validated in the field owner's existing installation transaction.
-export function installProjectAutomationRecovery(db: DatabaseSync, upgrade: boolean) {
+export function installProjectAutomationRecovery(db: DatabaseSync, upgrade: boolean, replacements?: ReadonlyMap<string, string>) {
   if (upgrade) {
     if (objects.some(o => db.prepare('SELECT name FROM sqlite_master WHERE name=?').get(o.name))) throw unavailable();
     for (const o of objects) db.exec(o.sql);
     db.exec('UPDATE project_field_origin SET version=8 WHERE id=1');
   }
-  for (const o of objects) { const r = db.prepare('SELECT type,sql FROM sqlite_master WHERE name=?').get(o.name); if (!r || r.type !== o.type || normalized(String(r.sql)) !== normalized(o.sql)) throw unavailable(); }
+  for (const o of objects) { const r = db.prepare('SELECT type,sql FROM sqlite_master WHERE name=?').get(o.name); if (!r || r.type !== o.type || normalized(String(r.sql)) !== normalized(replacements?.get(o.name) ?? o.sql)) throw unavailable(); }
 }

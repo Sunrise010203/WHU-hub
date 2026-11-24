@@ -1,3 +1,4 @@
+import { removeRecoveryAcceptanceForLegacyFixture } from './project-automation-recovery-acceptance.test-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -44,16 +45,16 @@ test('native read-only acknowledgement requires complete current assignee observ
 test('schema3 upgrade retains all history and an already prepared old writer cannot falsely verify or acknowledge native result', t => {
   const f = fixture(t), old = new DatabaseSync(f.file), history = f.fields.history(scope);
   try {
-    for (const row of old.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_rule_handoff_%' OR name LIKE 'project_automation_handoff_%' OR name LIKE 'project_automation_recovery_%' ORDER BY type DESC").all()) old.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
+    removeRecoveryAcceptanceForLegacyFixture(old); for (const row of old.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_rule_handoff_%' OR name LIKE 'project_automation_handoff_%' OR name LIKE 'project_automation_recovery_%' ORDER BY type DESC").all()) old.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
     for (const row of old.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'project_field_rule_native_%'").all()) old.exec('DROP TRIGGER ' + row.name); old.exec('UPDATE project_field_origin SET version=3');
-    const update = old.prepare('UPDATE project_field_rule_receipts SET status=?,data=? WHERE scope=? AND project=? AND key=?'); f.reopen(); assert.equal(old.prepare('SELECT version FROM project_field_origin').get()!.version, 10); assert.deepEqual(f.fields.history(scope), history);
+    const update = old.prepare('UPDATE project_field_rule_receipts SET status=?,data=? WHERE scope=? AND project=? AND key=?'); f.reopen(); assert.equal(old.prepare('SELECT version FROM project_field_origin').get()!.version, 11); assert.deepEqual(f.fields.history(scope), history);
     const r = f.fields.applyFieldRuleEvent(scope, f.policy, 1, f.event, target, 'closed', noop); assert.equal(r.receipt.status, 'applied');
     assert.throws(() => update.run('verified', JSON.stringify({ ...r.receipt, status: 'verified' }), scope.key, scope.projectId, r.receipt.key), /native rule observation required/);
     const resolution = { priorStatus: 'applied', fieldRevision: 1, nativeRevision, actor: 4, originalAuthorizationCertified: false }; assert.throws(() => update.run('acknowledged', JSON.stringify({ ...r.receipt, status: 'acknowledged', resolution }), scope.key, scope.projectId, r.receipt.key), /native rule observation required/); assert.equal(f.fields.pendingFieldRule(scope)!.status, 'applied');
   } finally { old.close(); }
 });
 test('schema4 missing native receipt guard refuses startup instead of self-healing', t => {
-  const f = fixture(t), db = new DatabaseSync(f.file); try { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name='project_field_rule_native_update'").get()); db.exec('DROP TRIGGER project_field_rule_native_update'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_FIELD_RULE_NATIVE_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 10); } finally { db.close(); }
+  const f = fixture(t), db = new DatabaseSync(f.file); try { assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name='project_field_rule_native_update'").get()); db.exec('DROP TRIGGER project_field_rule_native_update'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_FIELD_RULE_NATIVE_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 11); } finally { db.close(); }
 });
 
 test('native SQL guards reject partial boolean proof or observation, blank revision and removed intent', t => {
@@ -70,7 +71,7 @@ test('native SQL guards reject partial boolean proof or observation, blank revis
 test('partial schema3 native installation rolls back without changing history or stamp', t => {
   const f = fixture(t), db = new DatabaseSync(f.file), history = f.fields.history(scope);
   try {
-    for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_rule_handoff_%' OR name LIKE 'project_automation_handoff_%' OR name LIKE 'project_automation_recovery_%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
+    removeRecoveryAcceptanceForLegacyFixture(db); for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_rule_handoff_%' OR name LIKE 'project_automation_handoff_%' OR name LIKE 'project_automation_recovery_%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
     db.exec('DROP TRIGGER project_field_rule_native_insert; DROP TRIGGER project_field_rule_native_update; UPDATE project_field_origin SET version=3; CREATE TABLE project_field_rule_native_update(partial TEXT)');
     assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_FIELD_RULE_NATIVE_SCHEMA_UNAVAILABLE');
     assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 3); assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='project_field_rule_native_insert'").get(), undefined); assert.deepEqual(f.fields.history(scope), history);

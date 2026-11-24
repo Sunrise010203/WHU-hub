@@ -1,3 +1,4 @@
+import { removeRecoveryAcceptanceForLegacyFixture } from './project-automation-recovery-acceptance.test-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -60,7 +61,7 @@ test('SQL protects resolution UPDATE/DELETE/REPLACE/scope movement, exact review
 
 for (const damage of ['missing', 'altered', 'partial'] as const) test(`schema10 resolution ${damage} fails closed, without repairing recovery audit`, async t => {
   const f = await fixture(t), db = new DatabaseSync(f.files.fields);
-  try { if (damage === 'partial') { for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_automation_recovery_resolution%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=9; CREATE TABLE project_automation_recovery_resolutions(partial TEXT)'); } else { db.exec('DROP TRIGGER project_automation_recovery_resolution_insert'); if (damage === 'altered') db.exec('CREATE TRIGGER project_automation_recovery_resolution_insert BEFORE INSERT ON project_automation_recovery_resolutions BEGIN SELECT 1; END'); }
+  try { if (damage === 'partial') { removeRecoveryAcceptanceForLegacyFixture(db); for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_automation_recovery_resolution%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=9; CREATE TABLE project_automation_recovery_resolutions(partial TEXT)'); } else { db.exec('DROP TRIGGER project_automation_recovery_resolution_insert'); if (damage === 'altered') db.exec('CREATE TRIGGER project_automation_recovery_resolution_insert BEFORE INSERT ON project_automation_recovery_resolutions BEGIN SELECT 1; END'); }
     assert.throws(() => new ProjectCustomFields(f.files.fields, f.adapter.config.giteaUrl), (e: any) => e.code === 'PROJECT_AUTOMATION_RECOVERY_RESOLUTION_SCHEMA_UNAVAILABLE'); assert.deepEqual(f.fields.automationRecovery(f.scope, f.recovery.id), f.recovery);
   } finally { db.close(); }
 });
@@ -145,8 +146,8 @@ test('resolve strict default-off, explicit confirmation and closed/archived read
 
 test('schema9 prepared/open writer upgrade is atomic, preserves full audits and already-prepared SQL still cannot unfreeze policies', async t => {
   const f = await fixture(t), db = new DatabaseSync(f.files.fields), h = f.fields.history(f.scope);
-  try { for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_automation_recovery_resolution%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=9'); const update = db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?'), upgraded = new ProjectCustomFields(f.files.fields, f.adapter.config.giteaUrl);
-    try { assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 10); assert.deepEqual(upgraded.latestAutomationRecoveryReview(f.scope, f.recovery.id), f.review); assert.deepEqual(upgraded.automationRecovery(f.scope, f.recovery.id), f.recovery); assert.deepEqual(upgraded.history(f.scope), h); assert.throws(() => update.run(JSON.stringify({ ...f.recovery.pausedPolicies.fixed, enabled: true }), f.scope.key, 2), /recovery/); assert.ok(upgraded.saveAutomationRecoveryResolution(f.scope, f.input).id); } finally { upgraded.close(); }
+  try { removeRecoveryAcceptanceForLegacyFixture(db); for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_automation_recovery_resolution%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=9'); const update = db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?'), upgraded = new ProjectCustomFields(f.files.fields, f.adapter.config.giteaUrl);
+    try { assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 11); assert.deepEqual(upgraded.latestAutomationRecoveryReview(f.scope, f.recovery.id), f.review); assert.deepEqual(upgraded.automationRecovery(f.scope, f.recovery.id), f.recovery); assert.deepEqual(upgraded.history(f.scope), h); assert.throws(() => update.run(JSON.stringify({ ...f.recovery.pausedPolicies.fixed, enabled: true }), f.scope.key, 2), /recovery/); assert.ok(upgraded.saveAutomationRecoveryResolution(f.scope, f.input).id); } finally { upgraded.close(); }
   } finally { db.close(); }
 });
 

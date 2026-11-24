@@ -4,9 +4,9 @@
 
 **Goal:** 当前仓库管理员在原执行者不可用时显式冻结自动化并恢复到指定当前授权目标；不伪造旧actor取消、确认或换绑，不丢弃UNKNOWN。
 
-**Architecture:** 独立恢复记录，不复用源签名handoff。先原子暂停并冻结两引擎，保存精确原策略/暂停策略/未决收据/未结束旧交接，再逐项处理明确恢复事实、指定目标独立追平与接受。拒绝静默接管、删改旧终态或自动重放。当前已完成暂停持久内核、当前管理员worker/不可变review及逐项处理/旧offer独立恢复关联；caller传入admin不是当前授权证明，不新增公共入口，继续实际目标接受和有效supersession。
+**Architecture:** 独立恢复记录，不复用源签名handoff。先原子暂停并冻结两引擎，保存精确原策略/暂停策略/未决收据/未结束旧交接，再逐项处理明确恢复事实、指定目标独立追平与接受。拒绝静默接管、删改旧终态或自动重放。当前已完成暂停持久内核、当前管理员worker/review、逐项处理及schema11原子停用接受持久内核；caller传入admin/target/head不是当前授权与独立追平证明，不新增公共入口，继续实际目标授权worker与完整恢复接线。
 
-**Tech Stack:** 现有TypeScript/node:sqlite/node:test；字段库同事务schema8/9/10升级，不新依赖、不改原生。
+**Tech Stack:** 现有TypeScript/node:sqlite/node:test；字段库同事务schema8/9/10/11升级，不新依赖、不改原生。
 
 ## 1. 管理员恢复的暂停与保全内核
 
@@ -30,6 +30,12 @@
 
 - 精确目标自身完整同epoch历史双轮追平及完整当前投影、功能门禁/可分配性和末段head/权限/字段/恢复CAS；两份原策略语义保留，仍停用、明确skipBacklog，不复用旧凭据或位置。单独启用不重放，旧actor与另一引擎不能绕回。
 - 公共HTTP/CLI严格输入/原CSRF/WEB_WRITE/双确认/审计，原接口语义不放宽；全新真实原四scopeOAuth至少当前admin/离职旧actor/目标三身份、真实撤权/UNKNOWN/竞争/重启及全部旧链。只有验证过的部分可签收。
+
+### 任务3当前批：原子接受持久内核
+
+1. 先可编译行为RED，覆盖精确目标/最新review与resolution/完整history/新同epoch位置及两份停用策略语义。独立不可变acceptance引用明确管理员处理，接受仍停用且skipBacklog；caller的目标与head参数不是当前授权或完整追平证明，公共路径仍不可调用。
+2. schema11在原安装事务先校验旧原始结构，再安装精确派生的保护定义。只允许完整acceptance对应的prepared→accepted、旧offered→superseded和精确paused→target策略变更；原UNKNOWN/intent/proof永久保留且禁止改写。普通pending查询及双引擎互斥仅排除accepted恢复逐key且原始data完全相同的收据；取消/旧resolution不排除。以后prepare使用相同定义。接管后缺失引擎创建、DELETE/REPLACE/移动不能绕回旧actor，后续合法显式handoff不被历史target永久锁死。
+3. 先内核SQL/旧schema10预编译连接/原子升级与篡改拒绝/全事务退出点及accept-cancel单赢家，再专项/全服务/类型/build与旧冻结保全。其后继续目标当前授权worker同epoch双轮独立追平及默认关闭HTTP/CLI、真实三身份恢复；内核通过不冒称这些已完成。
 
 ## 范围
 
@@ -59,3 +65,11 @@
 39新增、202专项、4111全服务及类型/build通过；独立INSERT exit81回滚、commit exit82持久、同review单赢家和resolve/cancel串行竞争通过。额外真实RED修复最终同步身份边界、保存后恢复取消/新review竞争和合法空Project虚拟history0；原UNKNOWN/intent/proof和旧offered不改，旧schema8/9模块SQL保持。最终第三新实例三身份原四scopeOAuth11组及全部旧链通过，13次native重启后停止；前两实机失败（混合源码、验证器跨Project快照时点）与全部夹具/类型失败保留。前80索引/7311制品、37patch、1101未改源及native源码/binary保全，[当前冻结索引](../evidence/r02-project-automation-recovery-resolution-20261124-artifacts.csv)。
 
 任务2的当前事实与逐项明确处理/独立旧offer恢复关联已实现；关联尚不改变旧offered或解除UNKNOWN阻塞，取消后只是历史。直接执行任务3的指定目标独立追平/实际暂停接受、精确有效pending排除和旧offer supersede，再公共HTTP/CLI及完整三身份恢复联验。不签完整恢复/全R02.4/全B，业务计数不变，不另开审批。
+
+## 任务3原子接受持久内核检查点完成
+
+31新增/316专项含完整history/4142全服务与类型/build通过。schema11独立不可变acceptance，同事务旧offer精确superseded、恢复accepted和两份原语义停用迁移到指定目标新head；原UNKNOWN/intent/proof逐字保留且永久不可改，执行pending只排除已accepted精确原快照，下次prepare不重新计入这些历史项。已有目标自有另一stream可保留身份并前进，缺失另一引擎不能用旧actor/stream/epoch创建；以后合法显式handoff不受历史target永久锁定。旧SQL定义保留，精确派生guards在验证旧保护后同安装事务替代，schema11重开严格验证。
+
+六个事务窗口exit83回滚、commit exit84停用持久、双accept/accept-cancel单赢家、安装exit85回滚原schema10及旧预编译连接通过。初始8失败/3通过可编译RED、缺失引擎stream/epoch两项与目标已拥有另一引擎额外真实RED保留，自有SQL/夹具失败保留。前81索引/7463制品、37patch、1098未改源及native保全，[冻结索引](../evidence/r02-project-automation-recovery-acceptance-20261124-artifacts.csv)。
+
+只有内部接受事务，不代表传入target/stream/head已通过当前授权与完整追平；本批无新真实OAuth/Go。不新增公共接受入口。直接继续目标当前四scope授权、完整同epoch独立双轮追平、当前native/字段投影/功能门禁与末段CAS、默认关闭HTTP/CLI及完整三身份恢复联验；全R02.4/全B不签，业务计数不变。

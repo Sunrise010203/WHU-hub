@@ -4,7 +4,7 @@ import { PortalError } from './domain';
 const unavailable = () => new PortalError(409, 'PROJECT_RULE_HANDOFF_SCHEMA_UNAVAILABLE', '规则交接持久保护不完整；不会重建或接管执行身份。');
 const open = "EXISTS(SELECT 1 FROM project_rule_handoff_records h WHERE h.scope=NEW.scope AND h.project=NEW.project AND h.status='offered')";
 const changed = "SELECT RAISE(ABORT,'project field rule handoff changed');";
-const objects = [
+export const projectRuleHandoffSchemaObjects = [
   { name: 'project_rule_handoff_records', type: 'table', sql: 'CREATE TABLE project_rule_handoff_records(scope TEXT NOT NULL,project INTEGER NOT NULL,id TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,id))' },
   { name: 'project_rule_handoff_open', type: 'index', sql: "CREATE UNIQUE INDEX project_rule_handoff_open ON project_rule_handoff_records(scope,project) WHERE status='offered'" },
   { name: 'project_rule_handoff_policy_update', type: 'trigger', sql: `CREATE TRIGGER project_rule_handoff_policy_update BEFORE UPDATE ON project_field_rule_policies WHEN NEW.scope IS NOT OLD.scope OR NEW.project IS NOT OLD.project OR ${open} OR ((json_extract(NEW.data,'$.actor') IS NOT json_extract(OLD.data,'$.actor') OR json_extract(NEW.data,'$.stream') IS NOT json_extract(OLD.data,'$.stream') OR json_extract(NEW.data,'$.epoch') IS NOT json_extract(OLD.data,'$.epoch')) AND NOT EXISTS(SELECT 1 FROM project_rule_handoff_records h WHERE h.scope=NEW.scope AND h.project=NEW.project AND h.status='accepted' AND json_extract(h.data,'$.sourcePolicy') IS OLD.data AND json_extract(h.data,'$.resolution.targetPolicy') IS NEW.data)) BEGIN ${changed} END` },
@@ -15,12 +15,13 @@ const objects = [
   { name: 'project_rule_handoff_update', type: 'trigger', sql: `CREATE TRIGGER project_rule_handoff_update BEFORE UPDATE ON project_rule_handoff_records WHEN OLD.status IS NOT 'offered' OR NEW.scope IS NOT OLD.scope OR NEW.project IS NOT OLD.project OR NEW.id IS NOT OLD.id OR NEW.status NOT IN ('accepted','cancelled') OR json_extract(NEW.data,'$.status') IS NOT NEW.status OR json_extract(NEW.data,'$.revision') IS NOT 2 OR json_extract(NEW.data,'$.id') IS NOT NEW.id OR json_extract(NEW.data,'$.sourcePolicy') IS NOT json_extract(OLD.data,'$.sourcePolicy') OR json_extract(NEW.data,'$.from') IS NOT json_extract(OLD.data,'$.from') OR json_extract(NEW.data,'$.to') IS NOT json_extract(OLD.data,'$.to') OR json_extract(NEW.data,'$.fieldRevision') IS NOT json_extract(OLD.data,'$.fieldRevision') OR json_extract(NEW.data,'$.nativeRevision') IS NOT json_extract(OLD.data,'$.nativeRevision') OR json_type(NEW.data,'$.resolution') IS NOT 'object' OR json_type(NEW.data,'$.resolution.originalAuthorizationCertified') IS NOT 'false' OR (NEW.status='cancelled' AND json_extract(NEW.data,'$.resolution.actor') IS NOT json_extract(OLD.data,'$.from')) OR (NEW.status='accepted' AND (json_extract(NEW.data,'$.resolution.actor') IS NOT json_extract(OLD.data,'$.to') OR json_type(NEW.data,'$.resolution.skipBacklog') IS NOT 'true' OR json_type(NEW.data,'$.resolution.targetPolicy.enabled') IS NOT 'false' OR json_extract(NEW.data,'$.resolution.targetPolicy.actor') IS NOT json_extract(OLD.data,'$.to.id') OR json_extract(NEW.data,'$.resolution.targetPolicy.epoch') IS NOT json_extract(OLD.data,'$.sourcePolicy.epoch') OR json_extract(NEW.data,'$.resolution.targetPolicy.rules') IS NOT json_extract(OLD.data,'$.sourcePolicy.rules') OR json_extract(NEW.data,'$.resolution.targetPolicy.revision') IS NOT json_extract(OLD.data,'$.sourcePolicy.revision')+1)) BEGIN ${changed} END` },
   { name: 'project_rule_handoff_delete', type: 'trigger', sql: `CREATE TRIGGER project_rule_handoff_delete BEFORE DELETE ON project_rule_handoff_records BEGIN ${changed} END` }
 ];
+const objects = projectRuleHandoffSchemaObjects;
 const normalized = (sql: string) => sql.replace(/\s+/g, ' ').trim();
-export function installProjectRuleHandoff(db: DatabaseSync, upgrade: boolean) {
+export function installProjectRuleHandoff(db: DatabaseSync, upgrade: boolean, replacements?: ReadonlyMap<string, string>) {
   if (upgrade) {
     if (objects.some(o => db.prepare('SELECT name FROM sqlite_master WHERE name=?').get(o.name))) throw unavailable();
     for (const o of objects) db.exec(o.sql);
     db.exec('UPDATE project_field_origin SET version=5 WHERE id=1');
   }
-  for (const o of objects) { const r = db.prepare('SELECT type,sql FROM sqlite_master WHERE name=?').get(o.name); if (!r || r.type !== o.type || normalized(String(r.sql)) !== normalized(o.sql)) throw unavailable(); }
+  for (const o of objects) { const r = db.prepare('SELECT type,sql FROM sqlite_master WHERE name=?').get(o.name); if (!r || r.type !== o.type || normalized(String(r.sql)) !== normalized(replacements?.get(o.name) ?? o.sql)) throw unavailable(); }
 }

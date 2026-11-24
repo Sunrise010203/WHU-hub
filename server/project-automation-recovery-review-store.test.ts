@@ -1,3 +1,4 @@
+import { removeRecoveryAcceptanceForLegacyFixture } from './project-automation-recovery-acceptance.test-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -48,18 +49,18 @@ test('SQL cannot rewrite/delete/replace/relabel review or bypass exact admin, or
 test('schema8 upgrade preserves prepared recovery and already-open policy writer freeze; review installation is atomic', t => {
   const f = fixture(t), db = new DatabaseSync(f.files.fields), h = f.fields.history(f.scope);
   try {
-    for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE (name LIKE 'project_automation_recovery_review%' OR name LIKE 'project_automation_recovery_resolution%') ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=8');
+    removeRecoveryAcceptanceForLegacyFixture(db); for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE (name LIKE 'project_automation_recovery_review%' OR name LIKE 'project_automation_recovery_resolution%') ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=8');
     const update = db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?'), upgraded = new ProjectCustomFields(f.files.fields, f.adapter.config.giteaUrl);
-    try { assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 10); assert.deepEqual(upgraded.automationRecovery(f.scope, f.r.id), f.r); assert.deepEqual(upgraded.history(f.scope), h); assert.throws(() => update.run(JSON.stringify({ ...f.r.pausedPolicies.fixed, enabled: true }), f.scope.key, 2), /recovery/); assert.equal(upgraded.latestAutomationRecoveryReview(f.scope, f.r.id), undefined); } finally { upgraded.close(); }
+    try { assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 11); assert.deepEqual(upgraded.automationRecovery(f.scope, f.r.id), f.r); assert.deepEqual(upgraded.history(f.scope), h); assert.throws(() => update.run(JSON.stringify({ ...f.r.pausedPolicies.fixed, enabled: true }), f.scope.key, 2), /recovery/); assert.equal(upgraded.latestAutomationRecoveryReview(f.scope, f.r.id), undefined); } finally { upgraded.close(); }
   } finally { db.close(); }
 });
 
 for (const damage of ['missing', 'altered', 'partial'] as const) test(`review schema ${damage} rejects startup without changing recovery/history or self-healing`, t => {
   const f = fixture(t), db = new DatabaseSync(f.files.fields), h = f.fields.history(f.scope);
   try {
-    if (damage === 'partial') { for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE (name LIKE 'project_automation_recovery_review%' OR name LIKE 'project_automation_recovery_resolution%') ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=8; CREATE TABLE project_automation_recovery_reviews(partial TEXT)'); }
+    if (damage === 'partial') { removeRecoveryAcceptanceForLegacyFixture(db); for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE (name LIKE 'project_automation_recovery_review%' OR name LIKE 'project_automation_recovery_resolution%') ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=8; CREATE TABLE project_automation_recovery_reviews(partial TEXT)'); }
     else { db.exec('DROP TRIGGER project_automation_recovery_review_insert'); if (damage === 'altered') db.exec('CREATE TRIGGER project_automation_recovery_review_insert BEFORE INSERT ON project_automation_recovery_reviews BEGIN SELECT 1; END'); }
-    assert.throws(() => new ProjectCustomFields(f.files.fields, f.adapter.config.giteaUrl), (e: any) => e.code === 'PROJECT_AUTOMATION_RECOVERY_REVIEW_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, damage === 'partial' ? 8 : 10); assert.deepEqual(f.fields.automationRecovery(f.scope, f.r.id), f.r); assert.deepEqual(f.fields.history(f.scope), h);
+    assert.throws(() => new ProjectCustomFields(f.files.fields, f.adapter.config.giteaUrl), (e: any) => e.code === 'PROJECT_AUTOMATION_RECOVERY_REVIEW_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, damage === 'partial' ? 8 : 11); assert.deepEqual(f.fields.automationRecovery(f.scope, f.r.id), f.r); assert.deepEqual(f.fields.history(f.scope), h);
   } finally { db.close(); }
 });
 

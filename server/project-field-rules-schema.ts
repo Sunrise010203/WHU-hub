@@ -18,9 +18,11 @@ const triggers = (['old', 'rules'] as const).flatMap(engine => (['INSERT', 'UPDA
 }));
 const normalized = (sql: string) => sql.replace(/\s+/g, ' ').trim();
 
+export const projectFieldRuleSchemaObjects = [...names.map((name, i) => ({ name, sql: tables[i], type: 'table' })), ...triggers.map(t => ({ ...t, type: 'trigger' }))];
+
 // Called only within the field owner's installation transaction. Never repair schema 3.
-export function installProjectFieldRules(db: DatabaseSync, upgrade: boolean) {
-  const objects = [...names.map((name, i) => ({ name, sql: tables[i], type: 'table' })), ...triggers.map(t => ({ ...t, type: 'trigger' }))];
+export function installProjectFieldRules(db: DatabaseSync, upgrade: boolean, replacements?: ReadonlyMap<string, string>) {
+  const objects = projectFieldRuleSchemaObjects;
   if (upgrade) {
     if (objects.some(o => db.prepare('SELECT name FROM sqlite_master WHERE name=?').get(o.name))) throw unavailable();
     for (const object of objects) db.exec(object.sql);
@@ -28,7 +30,7 @@ export function installProjectFieldRules(db: DatabaseSync, upgrade: boolean) {
   }
   for (const object of objects) {
     const row = db.prepare('SELECT type,sql FROM sqlite_master WHERE name=?').get(object.name);
-    if (!row || row.type !== object.type || normalized(String(row.sql)) !== normalized(object.sql)) throw unavailable();
+    if (!row || row.type !== object.type || normalized(String(row.sql)) !== normalized(replacements?.get(object.name) ?? object.sql)) throw unavailable();
   }
   for (const name of ['project_field_automations', 'project_field_automation_receipts']) if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name)) throw unavailable();
 }

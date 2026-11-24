@@ -8,7 +8,13 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24管理员逐项恢复处理与旧offer恢复关联
+## 最新接续点：2026-11-24原子停用接受持久内核
+
+按[恢复计划任务3](2026-11-24-r02-project-automation-recovery.md)完成schema11不可变acceptance、同事务两策略原语义停用迁移、旧offered精确superseded及已接受原pending精确排除；原UNKNOWN/intent/proof永久不改。31新增/316专项含完整history/4142全服务与类型/build通过，六个事务退出回滚/commit持久/双接受与取消竞争及安装中断回滚通过；旧schema10连接保全、缺失引擎actor/stream/epoch绕回拒绝和以后合法再次handoff通过。前81索引/7463制品、37patch、1098未改源及native保全，全部RED/夹具失败保留。
+
+这是内部接受事务，不是已验证的当前目标授权或独立追平；无新真实OAuth/Go或公共接受入口。直接继续目标当前授权worker、同epoch完整双轮独立追平与默认关闭HTTP/CLI/三身份完整恢复，再其它原生动作、资源日历和高级规划。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地不push/合main/部署/A UI，学校SSO排除。
+
+## 前一接续点：2026-11-24管理员逐项恢复处理与旧offer恢复关联
 
 按[恢复计划任务2后续](2026-11-24-r02-project-automation-recovery.md)完成schema10不可变resolution、原发起当前repo-admin对每条pending/旧offer的明确保留当前不重放/恢复关联、最新review与重新完整当前事实/字段history/权限CAS。39新增/202专项/4111全服务及类型/build通过；最终第三实例原四scope三身份OAuth11组与全部旧链通过，13次native重启后全部停止。第一混合源码实机和第二验证器跨Project快照失败及全部RED/夹具失败保留，前80索引/7311制品、37patch、1101未改源与native源码/binary保全。[契约与未接受边界](../backend-project-automation-recovery.md)。
 

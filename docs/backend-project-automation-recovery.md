@@ -1,6 +1,6 @@
 # 自动化执行者不可用：管理员恢复与当前事实核对
 
-当前已完成暂停保全内核、独立默认关闭的当前管理员worker、不可变当前事实review，以及逐项明确处理/旧offer恢复关联记录；**没有公共HTTP/CLI、实际恢复接受、解除pending阻塞或接受后有效supersede**。内部持久方法的`admin`参数仍不是权限证明，必须经当前授权worker，不能直接接作公共接管路径。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续完整恢复；现有双方当前授权handoff不改。
+当前已完成暂停保全、当前管理员worker/review、逐项明确处理，以及原子停用接受持久内核；**接受尚未接入指定目标当前授权worker、完整同epoch双轮独立追平或公共HTTP/CLI**。内部持久方法的`admin`/`target`/stream/head参数不是当前授权与完整追平证明，不能直接接作公共接管路径。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续完整恢复；现有双方当前授权handoff不改。
 
 ## 当前内核
 
@@ -46,3 +46,16 @@
 保留全部行为RED与失败：初始可编译11失败/10通过；抽取观察后的最终同步身份检查、保存后恢复取消/最新review漂移、合法空Project虚拟history0均有额外真实RED并修复。第一实机运行中改schema导致旧parent/新child精确SQL不一致，正确拒绝，不能用于验收；第二10组时验证器在新增第二Project前抓全表快照，重启后多出合法review导致比较失败，仅修为先验证原Project再抓完整全表pre-restart快照，最终第三完整通过。旧journal拒绝的不可能revision0 document夹具不算产品RED；初始GBK脚本/自身DROP顺序失败保留，不弱化保护。
 
 下一步直接执行目标独立同epoch追平、实际原子暂停接受与有效pending排除/旧offer supersede，再默认关闭HTTP/CLI及完整恢复联验。当前只有明确处理和恢复关联，不能签实际接受、全actor治理、全R02.4或全B。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地，不push/合main/部署/改A UI，学校SSO排除。
+
+## 原子停用接受持久内核（schema11）
+
+`acceptAutomationRecovery(scope,input)`是内部同库事务原语，不是已授权的产品接受入口。精确绑定指定目标、prepared恢复版本、最新review及逐项resolution、当前字段revision与完整journal head、原review项目native revision、目标stream/epoch/head和明确`skipBacklog:true`。caller必须另行证明该目标的当前四scope身份、当前权限、完整事实和独立追平；目前这些接受接线尚未实现。
+
+- 独立不可变acceptance审计→每个原offered精确`superseded`→恢复`accepted`→所有原paused策略精确迁到目标新head，同一BEGIN IMMEDIATE事务。保留默认值/迭代/指派/通用rules语义；两引擎均disabled，缺失引擎不制造。已有另一策略本来就属于目标时允许它继续使用自己的确定性stream，但仍移到新head；不同actor不能重用源stream，所有已有策略须同epoch。
+- superseded是独立恢复终态和精确review/resolution/admin/target/acceptance关联，不伪造source取消。原offered完整快照仍在恢复记录，原accepted/cancelled终态不变；释放原offered唯一索引后可继续合法双方交接，不被历史恢复target永久锁死。
+- 原applied/UNKNOWN、intent/proof原始行永久保留并禁止UPDATE/DELETE/REPLACE/移动。普通pending查询、双引擎互斥及下次prepare仅排除已accepted恢复中相同scope/project/engine/key且原始data完全相同的行。prepared/cancelled/仅有旧resolution不排除；新key和其它Project仍阻塞。不是source ack、追认原授权或重放。
+- 旧schema3/5/6/8原SQL定义不改，只导出原定义并支持精确派生的schema11预期校验。升级前校验所有旧原始对象，在原owner安装事务安装新审计和精确替代guards；重开只接受完整预期结构，缺失/篡改/部分安装不自愈。旧预编译写者同受新保护；原schema4/7/9/10模块不改。接受后缺失引擎新建绑定当前另一策略的actor/stream/epoch，不允许旧actor或旧stream/epoch借另一引擎绕回。
+
+31新增/316专项（含完整history）/4142全服务及类型/build通过。独立进程在六个事务内窗口exit83全部回滚、commit后exit84持久停用、双accept及accept/cancel单赢家；schema安装替代guards后exit85全部回滚到原schema10。可编译初始8失败/3通过RED、缺失引擎错误stream/epoch两项真实RED与“目标已拥有另一停用引擎”真实RED保留。初版SQL派生WHEN换行/自身缺括号、自有新事件缺intent和旧降级夹具未还原新guards/版本断言失败均保留，只修自身，未放宽旧保护。
+
+前81索引/7463制品、37patch、1098未改旧源和native源码/binary保全；[当前冻结索引](evidence/r02-project-automation-recovery-acceptance-20261124-artifacts.csv)。本批无新的真实OAuth或native联验，不把单测冒称当前目标授权、追平证明或完整恢复。直接继续接受worker/默认关闭HTTP与CLI/全新三身份完整恢复；原生与portal非分布式事务，旧授权、未观察ABA和在途POST不可撤销边界保持。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；不push/合main/部署/替换旧实例/A UI/Go，学校SSO排除。

@@ -6,14 +6,14 @@ import type { ProjectAssigneeObservation } from './project-automation';
 import type { NativeMembershipContext } from './project-membership';
 
 export interface ProjectAutomationRecovery {
-  id: string; revision: number; status: 'prepared' | 'cancelled';
+  id: string; revision: number; status: 'prepared' | 'cancelled' | 'accepted';
   admin: ProjectAssignee; target: ProjectAssignee; reason: string;
   fieldRevision: number; nativeRevision: string; originalAuthorizationCertified: false;
   policies: { fixed: ProjectAutomationPolicy | null; generic: ProjectFieldRulePolicy | null };
   pausedPolicies: ProjectAutomationRecovery['policies'];
   pending: { fixed: ProjectAutomationReceipt[]; generic: ProjectFieldRuleReceipt[] };
   handoffs: { fixed: ProjectAutomationHandoff[]; generic: ProjectRuleHandoff[] };
-  resolution?: { actor: ProjectAssignee; fieldRevision: number; nativeRevision: string; remainsPaused: true; originalAuthorizationCertified: false };
+  resolution?: { actor: ProjectAssignee; fieldRevision: number; nativeRevision: string; remainsPaused: true; originalAuthorizationCertified: false; acceptanceId?: string };
 }
 
 export interface ProjectAutomationRecoveryReview {
@@ -30,4 +30,18 @@ export interface ProjectAutomationRecoveryResolution {
   pending: Array<{ engine: 'fixed' | 'generic'; key: string; action: 'preserve-current-no-replay' }>;
   handoffs: Array<{ engine: 'fixed' | 'generic'; id: string; revision: number; action: 'supersede-for-recovery' }>;
   remainsPaused: true; originalAuthorizationCertified: false; repeatsEffect: false;
+}
+
+export interface ProjectAutomationRecoveryAcceptance {
+  id: string; recoveryId: string; recoveryRevision: number; reviewId: string; resolutionId: string;
+  target: ProjectAssignee; fieldRevision: number; fieldHead: ProjectAutomationRecoveryReview['fieldHead'];
+  stream: string; epoch: string; after: number; nativeRevision: string;
+  targetPolicies: ProjectAutomationRecovery['policies'];
+  skipBacklog: true; remainsPaused: true; originalAuthorizationCertified: false; repeatsEffect: false;
+}
+export type ProjectAutomationRecoveryAcceptanceInput = Omit<ProjectAutomationRecoveryAcceptance, 'id' | 'targetPolicies' | 'remainsPaused' | 'originalAuthorizationCertified' | 'repeatsEffect'>;
+
+export interface ProjectAutomationRecoverySupersession {
+  recoveryId: string; acceptanceId: string; reviewId: string; resolutionId: string;
+  admin: ProjectAssignee; target: ProjectAssignee; originalAuthorizationCertified: false;
 }
