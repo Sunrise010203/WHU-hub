@@ -1,0 +1,568 @@
+From 5632581cfca24fa5b364e2dd929bbb85b4d70410 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Wed, 25 Nov 2026 01:49:49 +0800
+Subject: [PATCH] feat(auth): enforce persistent user session proofs
+
+Assisted-by: Codex:GPT-6
+---
+ custom/conf/app.example.ini                  |   2 +
+ modelmigration/migrations.go                 |   1 +
+ modelmigration/v29/v369.go                   |  23 ++++
+ modelmigration/v29/v369_test.go              |  41 ++++++
+ models/auth/user_session_enforcement.go      |  67 ++++++++++
+ models/auth/user_session_enforcement_test.go |  51 +++++++
+ modules/session/key.go                       |   4 +-
+ modules/setting/session.go                   |   6 +-
+ modules/setting/session_test.go              |  15 +++
+ routers/init.go                              |   1 +
+ services/auth/session.go                     |  11 ++
+ services/auth/user_session.go                |  47 +++++++
+ services/auth/user_session_test.go           | 134 +++++++++++++++++++
+ 13 files changed, 400 insertions(+), 3 deletions(-)
+ create mode 100644 modelmigration/v29/v369.go
+ create mode 100644 modelmigration/v29/v369_test.go
+ create mode 100644 models/auth/user_session_enforcement.go
+ create mode 100644 models/auth/user_session_enforcement_test.go
+ create mode 100644 services/auth/user_session.go
+ create mode 100644 services/auth/user_session_test.go
+
+diff --git a/custom/conf/app.example.ini b/custom/conf/app.example.ini
+index 43c40c0..087a795 100644
+--- a/custom/conf/app.example.ini
++++ b/custom/conf/app.example.ini
+@@ -2039,6 +2039,8 @@ LEVEL = Info
+ ;;
+ ;; Session life time in seconds, default is 86400 (1 day)
+ ;SESSION_LIFE_TIME = 86400
++;; Requires coordinated cutover and fresh logins; cannot be disabled after activation.
++;ENFORCE_USER_SESSIONS = false
+ ;;
+ ;; SameSite settings. Either "none", "lax", or "strict"
+ ;SAME_SITE=lax
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 5d84d32..06a89b1 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -445,6 +445,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(366, "Persist transactional project facts", v29.AddProjectEvents),
+ 		newMigration(367, "Add native project event coverage baselines", v29.AddProjectEventCoverage),
+ 		newMigration(368, "Persist revocable user session families", v29.AddUserSessions),
++		newMigration(369, "Persist monotonic user session enforcement", v29.AddUserSessionEnforcement),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v369.go b/modelmigration/v29/v369.go
+new file mode 100644
+index 0000000..f2c0b5e
+--- /dev/null
++++ b/modelmigration/v29/v369.go
+@@ -0,0 +1,23 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++	"gitea.dev/modules/timeutil"
++
++	"xorm.io/xorm"
++)
++
++func AddUserSessionEnforcement(_ context.Context, x base.EngineMigration) error {
++	type userSessionEnforcement struct {
++		ID          int64 `xorm:"pk"`
++		Version     int
++		EnabledUnix timeutil.TimeStamp
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(userSessionEnforcement))
++	return err
++}
+diff --git a/modelmigration/v29/v369_test.go b/modelmigration/v29/v369_test.go
+new file mode 100644
+index 0000000..022f5d3
+--- /dev/null
++++ b/modelmigration/v29/v369_test.go
+@@ -0,0 +1,41 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddUserSessionEnforcementDoesNotEnableOrReset(t *testing.T) {
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0)
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	require.NoError(t, AddUserSessions(t.Context(), x))
++	_, err := x.Exec("INSERT INTO user_session (management_id,user_id,sid_hash,generation,mutation_version,created_unix,session_expires_unix,remember_expires_unix,revoked_unix) VALUES (?,1,?,1,0,10,100,0,20)", "abcdefghijklmnopqrstuvwxABCDEFGH", "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef")
++	require.NoError(t, err)
++	before, err := x.SQL("SELECT * FROM user_session").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddUserSessionEnforcement(t.Context(), x))
++	markers, err := x.SQL("SELECT * FROM user_session_enforcement").QueryString()
++	require.NoError(t, err)
++	assert.Empty(t, markers)
++	_, err = x.Exec("INSERT INTO user_session_enforcement (id,version,enabled_unix) VALUES (1,1,12345)")
++	require.NoError(t, err)
++	require.NoError(t, AddUserSessionEnforcement(t.Context(), x))
++	markers, err = x.SQL("SELECT * FROM user_session_enforcement").QueryString()
++	require.NoError(t, err)
++	require.Len(t, markers, 1)
++	assert.Equal(t, "1", markers[0]["version"])
++	assert.Equal(t, "12345", markers[0]["enabled_unix"])
++	after, err := x.SQL("SELECT * FROM user_session").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++}
+diff --git a/models/auth/user_session_enforcement.go b/models/auth/user_session_enforcement.go
+new file mode 100644
+index 0000000..a322399
+--- /dev/null
++++ b/models/auth/user_session_enforcement.go
+@@ -0,0 +1,67 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth
++
++import (
++	"context"
++
++	"gitea.dev/models/db"
++	"gitea.dev/modules/timeutil"
++	"gitea.dev/modules/util"
++)
++
++var ErrUserSessionEnforcement = util.NewInvalidArgumentErrorf("user session enforcement state is incompatible")
++
++type UserSessionEnforcement struct {
++	ID          int64 `xorm:"pk"`
++	Version     int
++	EnabledUnix timeutil.TimeStamp
++}
++
++func init() {
++	db.RegisterModel(new(UserSessionEnforcement))
++}
++
++func InitUserSessionEnforcement(ctx context.Context, enabled bool) error {
++	persisted, err := userSessionEnforcementState(ctx)
++	if err != nil {
++		return err
++	}
++	if persisted {
++		if !enabled {
++			return ErrUserSessionEnforcement
++		}
++		return nil
++	}
++	if !enabled {
++		return nil
++	}
++	_, err = db.GetEngine(ctx).Insert(&UserSessionEnforcement{ID: 1, Version: 1, EnabledUnix: timeutil.TimeStampNow()})
++	return err
++}
++
++func CheckUserSessionEnforcement(ctx context.Context) error {
++	enabled, err := userSessionEnforcementState(ctx)
++	if err != nil {
++		return err
++	}
++	if !enabled {
++		return ErrUserSessionEnforcement
++	}
++	return nil
++}
++
++func userSessionEnforcementState(ctx context.Context) (bool, error) {
++	var rows []UserSessionEnforcement
++	if err := db.GetEngine(ctx).Find(&rows); err != nil {
++		return false, err
++	}
++	if len(rows) == 0 {
++		return false, nil
++	}
++	if len(rows) != 1 || rows[0].ID != 1 || rows[0].Version != 1 || rows[0].EnabledUnix <= 0 {
++		return false, ErrUserSessionEnforcement
++	}
++	return true, nil
++}
+diff --git a/models/auth/user_session_enforcement_test.go b/models/auth/user_session_enforcement_test.go
+new file mode 100644
+index 0000000..2072dd8
+--- /dev/null
++++ b/models/auth/user_session_enforcement_test.go
+@@ -0,0 +1,51 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth_test
++
++import (
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestUserSessionEnforcementMonotonic(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.NoError(t, auth_model.InitUserSessionEnforcement(t.Context(), false))
++	count, err := db.GetEngine(t.Context()).Count(new(auth_model.UserSessionEnforcement))
++	require.NoError(t, err)
++	assert.Zero(t, count)
++	assert.ErrorIs(t, auth_model.CheckUserSessionEnforcement(t.Context()), auth_model.ErrUserSessionEnforcement)
++	require.NoError(t, auth_model.InitUserSessionEnforcement(t.Context(), true))
++	first := unittest.AssertExistsAndLoadBean(t, &auth_model.UserSessionEnforcement{ID: 1})
++	assert.Equal(t, 1, first.Version)
++	assert.Positive(t, first.EnabledUnix)
++	require.NoError(t, auth_model.CheckUserSessionEnforcement(t.Context()))
++	require.NoError(t, auth_model.InitUserSessionEnforcement(t.Context(), true))
++	assert.ErrorIs(t, auth_model.InitUserSessionEnforcement(t.Context(), false), auth_model.ErrUserSessionEnforcement)
++	second := unittest.AssertExistsAndLoadBean(t, &auth_model.UserSessionEnforcement{ID: 1})
++	assert.Equal(t, first, second)
++}
++
++func TestUserSessionEnforcementRejectsIncompatible(t *testing.T) {
++	for _, row := range []auth_model.UserSessionEnforcement{
++		{ID: 1, Version: 2, EnabledUnix: 1},
++		{ID: 1, Version: 1, EnabledUnix: 0},
++		{ID: 2, Version: 1, EnabledUnix: 1},
++	} {
++		require.NoError(t, unittest.PrepareTestDatabase())
++		_, err := db.GetEngine(t.Context()).Insert(&row)
++		require.NoError(t, err)
++		for _, enabled := range []bool{true, false} {
++			assert.ErrorIs(t, auth_model.InitUserSessionEnforcement(t.Context(), enabled), auth_model.ErrUserSessionEnforcement)
++		}
++		assert.ErrorIs(t, auth_model.CheckUserSessionEnforcement(t.Context()), auth_model.ErrUserSessionEnforcement)
++		saved := unittest.AssertExistsAndLoadBean(t, &auth_model.UserSessionEnforcement{ID: row.ID})
++		assert.Equal(t, row, *saved)
++	}
++}
+diff --git a/modules/session/key.go b/modules/session/key.go
+index 7734a62..ad61870 100644
+--- a/modules/session/key.go
++++ b/modules/session/key.go
+@@ -4,7 +4,9 @@
+ package session
+ 
+ const (
+-	KeyUID = "uid"
++	KeyUID                   = "uid"
++	KeyUserSessionID         = "userSessionID"
++	KeyUserSessionGeneration = "userSessionGeneration"
+ 
+ 	KeyImpersonatorData = "impersonatorData"
+ 
+diff --git a/modules/setting/session.go b/modules/setting/session.go
+index 67f1b7c..213a815 100644
+--- a/modules/setting/session.go
++++ b/modules/setting/session.go
+@@ -15,8 +15,9 @@ import (
+ 
+ // SessionConfig defines Session settings
+ var SessionConfig = struct {
+-	OriginalProvider string
+-	Provider         string
++	EnforceUserSessions bool
++	OriginalProvider    string
++	Provider            string
+ 	// Provider configuration, it's corresponding to provider.
+ 	ProviderConfig string
+ 	// Cookie name to save session ID. Default is "MacaronSession".
+@@ -42,6 +43,7 @@ var SessionConfig = struct {
+ 
+ func loadSessionFrom(rootCfg ConfigProvider) {
+ 	sec := rootCfg.Section("session")
++	SessionConfig.EnforceUserSessions = sec.Key("ENFORCE_USER_SESSIONS").MustBool(false)
+ 	SessionConfig.Provider = sec.Key("PROVIDER").In("file", []string{"memory", "file", "redis", "mysql", "postgres", "couchbase", "memcache", "db"})
+ 
+ 	switch SessionConfig.Provider {
+diff --git a/modules/setting/session_test.go b/modules/setting/session_test.go
+index 0549ea1..5a2636b 100644
+--- a/modules/setting/session_test.go
++++ b/modules/setting/session_test.go
+@@ -9,8 +9,23 @@ import (
+ 	"gitea.dev/modules/test"
+ 
+ 	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
+ )
+ 
++func TestSessionEnforcementConfig(t *testing.T) {
++	t.Cleanup(test.MockVariableValue(&SessionConfig))
++	for _, enabled := range []bool{false, true, false} {
++		value := ""
++		if enabled {
++			value = "[session]\nENFORCE_USER_SESSIONS = true\n"
++		}
++		cfg, err := NewConfigProviderFromData(value)
++		require.NoError(t, err)
++		loadSessionFrom(cfg)
++		assert.Equal(t, enabled, SessionConfig.EnforceUserSessions)
++	}
++}
++
+ func TestSessionRedisSharedConnFallback(t *testing.T) {
+ 	tests := []struct {
+ 		name        string
+diff --git a/routers/init.go b/routers/init.go
+index 7770243..1c9249d 100644
+--- a/routers/init.go
++++ b/routers/init.go
+@@ -135,6 +135,7 @@ func InitWebInstalled(ctx context.Context) {
+ 	markup.Init(markup_service.FormalRenderHelperFuncs())
+ 
+ 	mustInitCtx(ctx, common.InitDBEngine)
++	mustInitCtx(ctx, auth.InitUserSessions)
+ 	log.Info("ORM engine initialization successful!")
+ 	mustInit(system.Init)
+ 	mustInitCtx(ctx, oauth2.Init)
+diff --git a/services/auth/session.go b/services/auth/session.go
+index 8cb83df..f0a6e38 100644
+--- a/services/auth/session.go
++++ b/services/auth/session.go
+@@ -4,11 +4,14 @@
+ package auth
+ 
+ import (
++	"errors"
+ 	"net/http"
+ 
++	auth_model "gitea.dev/models/auth"
+ 	user_model "gitea.dev/models/user"
+ 	"gitea.dev/modules/log"
+ 	"gitea.dev/modules/session"
++	"gitea.dev/modules/setting"
+ )
+ 
+ // Ensure the struct implements the interface.
+@@ -38,6 +41,14 @@ func (s *Session) Verify(req *http.Request, w http.ResponseWriter, store DataSto
+ 	if !ok {
+ 		return nil, nil //nolint:nilnil // the auth method is not applicable
+ 	}
++	if setting.SessionConfig.EnforceUserSessions {
++		if err := CheckSessionUser(req.Context(), sess); err != nil {
++			if errors.Is(err, auth_model.ErrUserSessionInvalid) {
++				return nil, nil //nolint:nilnil // invalid session needs a fresh independent login
++			}
++			return nil, err
++		}
++	}
+ 
+ 	// Get user object
+ 	user, err := user_model.GetUserByID(req.Context(), uid)
+diff --git a/services/auth/user_session.go b/services/auth/user_session.go
+new file mode 100644
+index 0000000..a82c7cf
+--- /dev/null
++++ b/services/auth/user_session.go
+@@ -0,0 +1,47 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth
++
++import (
++	"context"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/modules/session"
++	"gitea.dev/modules/setting"
++)
++
++func InitUserSessions(ctx context.Context) error {
++	return auth_model.InitUserSessionEnforcement(ctx, setting.SessionConfig.EnforceUserSessions)
++}
++
++func CheckSessionUser(ctx context.Context, sess SessionStore) error {
++	if err := auth_model.CheckUserSessionEnforcement(ctx); err != nil {
++		return err
++	}
++	proof, err := SessionUserProof(sess)
++	if err != nil {
++		return err
++	}
++	return auth_model.CheckUserSession(ctx, proof)
++}
++
++func SessionUserProof(sess SessionStore) (auth_model.UserSessionProof, error) {
++	if sess == nil {
++		return auth_model.UserSessionProof{}, auth_model.ErrUserSessionInvalid
++	}
++	uid, _ := sess.Get(session.KeyUID).(int64)
++	if data := sess.Get(session.KeyImpersonatorData); data != nil {
++		backup, ok := data.(map[string]any)
++		if !ok {
++			return auth_model.UserSessionProof{}, auth_model.ErrUserSessionInvalid
++		}
++		uid, _ = backup[session.KeyUID].(int64)
++	}
++	managementID, _ := sess.Get(session.KeyUserSessionID).(string)
++	generation, _ := sess.Get(session.KeyUserSessionGeneration).(int64)
++	if uid <= 0 || managementID == "" || generation <= 0 {
++		return auth_model.UserSessionProof{}, auth_model.ErrUserSessionInvalid
++	}
++	return auth_model.UserSessionProof{UserID: uid, ManagementID: managementID, Generation: generation, SID: sess.ID()}, nil
++}
+diff --git a/services/auth/user_session_test.go b/services/auth/user_session_test.go
+new file mode 100644
+index 0000000..6f33fd4
+--- /dev/null
++++ b/services/auth/user_session_test.go
+@@ -0,0 +1,134 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth
++
++import (
++	"context"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/session"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func prepareEnforcedSession(t *testing.T) (session.Store, auth_model.UserSessionProof) {
++	t.Helper()
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	_, err := db.GetEngine(t.Context()).Insert(&auth_model.UserSessionEnforcement{ID: 1, Version: 1, EnabledUnix: timeutil.TimeStampNow()})
++	require.NoError(t, err)
++	sid := strings.Repeat("s", 32)
++	row, err := auth_model.CreateUserSession(t.Context(), 2, sid, timeutil.TimeStampNow()+3600)
++	require.NoError(t, err)
++	sess := session.NewMockMemStore(sid)
++	require.NoError(t, sess.Set(session.KeyUID, int64(2)))
++	require.NoError(t, sess.Set(session.KeyUserSessionID, row.ManagementID))
++	require.NoError(t, sess.Set(session.KeyUserSessionGeneration, row.Generation))
++	return sess, auth_model.UserSessionProof{UserID: 2, ManagementID: row.ManagementID, Generation: row.Generation, SID: sid}
++}
++
++func TestSessionEnforcementLegacyAndRevocation(t *testing.T) {
++	sess, proof := prepareEnforcedSession(t)
++	req := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(t.Context())
++	u, err := (&Session{}).Verify(req, nil, nil, sess)
++	require.NoError(t, err)
++	require.NotNil(t, u)
++	assert.EqualValues(t, 2, u.ID)
++	legacy := session.NewMockMemStore(strings.Repeat("l", 32))
++	require.NoError(t, legacy.Set(session.KeyUID, int64(2)))
++	u, err = (&Session{}).Verify(req, nil, nil, legacy)
++	require.NoError(t, err)
++	assert.Nil(t, u)
++	count, err := db.GetEngine(t.Context()).Count(new(auth_model.UserSession))
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++	_, err = auth_model.RevokeUserSessions(t.Context(), proof, proof.ManagementID, false)
++	require.NoError(t, err)
++	u, err = (&Session{}).Verify(req, nil, nil, sess)
++	require.NoError(t, err)
++	assert.Nil(t, u)
++}
++
++func TestSessionEnforcementProofAndActualSubject(t *testing.T) {
++	sess, proof := prepareEnforcedSession(t)
++	require.NoError(t, CheckSessionUser(t.Context(), sess))
++	require.NoError(t, sess.Set(session.KeyUserSessionGeneration, proof.Generation+1))
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++	require.NoError(t, sess.Set(session.KeyUserSessionGeneration, proof.Generation))
++	require.NoError(t, sess.Set(session.KeyUID, int64(3)))
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++	require.NoError(t, sess.Set(session.KeyImpersonatorData, map[string]any{session.KeyUID: int64(2)}))
++	require.NoError(t, CheckSessionUser(t.Context(), sess))
++	require.NoError(t, sess.Set(session.KeyImpersonatorData, map[string]any{session.KeyUID: "2"}))
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++	require.NoError(t, sess.Set(session.KeyImpersonatorData, "malformed"))
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++	require.NoError(t, sess.Delete(session.KeyImpersonatorData))
++	require.NoError(t, sess.Set(session.KeyUID, int64(2)))
++	_, err := auth_model.RevokeUserSessions(t.Context(), proof, proof.ManagementID, false)
++	require.NoError(t, err)
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++}
++
++func TestSessionEnforcementFailsClosed(t *testing.T) {
++	sess, proof := prepareEnforcedSession(t)
++	wrongSID := session.NewMockMemStore(strings.Repeat("x", 32))
++	for _, key := range []string{session.KeyUID, session.KeyUserSessionID, session.KeyUserSessionGeneration} {
++		require.NoError(t, wrongSID.Set(key, sess.Get(key)))
++	}
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), wrongSID), auth_model.ErrUserSessionInvalid)
++	_, err := db.GetEngine(t.Context()).Where("management_id = ?", proof.ManagementID).
++		Cols("session_expires_unix").Update(&auth_model.UserSession{SessionExpiresUnix: timeutil.TimeStampNow()})
++	require.NoError(t, err)
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++	_, err = db.GetEngine(t.Context()).Delete(&auth_model.UserSessionEnforcement{ID: 1})
++	require.NoError(t, err)
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionEnforcement)
++	req := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(t.Context())
++	u, err := (&Session{}).Verify(req, nil, nil, sess)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionEnforcement)
++	assert.Nil(t, u)
++	canceled, cancel := context.WithCancel(t.Context())
++	cancel()
++	assert.Error(t, CheckSessionUser(canceled, sess))
++	u, err = (&Session{}).Verify(req.WithContext(canceled), nil, nil, sess)
++	assert.Error(t, err)
++	assert.Nil(t, u)
++}
++
++func TestSessionEnforcementImpersonationExit(t *testing.T) {
++	sess, proof := prepareEnforcedSession(t)
++	target := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 3})
++	require.NoError(t, ImpersonateUser(sess, target))
++	require.NoError(t, CheckSessionUser(t.Context(), sess))
++	_, err := auth_model.RevokeUserSessions(t.Context(), proof, proof.ManagementID, false)
++	require.NoError(t, err)
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++	exited, err := ExitImpersonatedUser(sess)
++	require.NoError(t, err)
++	assert.True(t, exited)
++	assert.EqualValues(t, 2, sess.Get(session.KeyUID))
++	assert.ErrorIs(t, CheckSessionUser(t.Context(), sess), auth_model.ErrUserSessionInvalid)
++}
++
++func TestSessionEnforcementStartupGuard(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, false))
++	require.NoError(t, InitUserSessions(t.Context()))
++	setting.SessionConfig.EnforceUserSessions = true
++	require.NoError(t, InitUserSessions(t.Context()))
++	setting.SessionConfig.EnforceUserSessions = false
++	assert.ErrorIs(t, InitUserSessions(t.Context()), auth_model.ErrUserSessionEnforcement)
++}
+-- 
+2.53.0.windows.1
+

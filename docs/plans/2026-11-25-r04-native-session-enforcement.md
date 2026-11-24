@@ -1,0 +1,80 @@
+# R04 原生会话认证接线实施计划
+
+> **For Codex:** 使用 @executing-plans，沿用用户已批准设计和独立r04候选；单代理当前聊天，无需再次确认，不push中间内核。
+
+**Goal:** 将已冻结会话族内核接入真实原生认证，消除仅凭provider uid、旧remember或关闭配置绕过终态的路径。
+
+**Architecture:** 原生DB目录为认证权威，provider仍存opaque session。默认关闭，首次启用持久单调标记；启用后旧session/remember不收养，目录缺失或故障失败关闭。只有完整独立登录可建新family，remember恢复必须原token与family同事务CAS。
+
+**Tech Stack:** 当前Gitea/Go1.27.4、XORM、既有SQLite和provider；不新增依赖/运行资源，不改旧a8bf候选或0038冻结证据。
+
+---
+
+## Task 1：单调启用标记与cookie证明门禁
+
+**Create:** `models/auth/user_session_enforcement.go`及测试、`modelmigration/v29/v369.go`及测试；`services/auth/user_session.go`及测试。
+**Modify:** `modelmigration/migrations.go`、`modules/setting/session.go`及测试、`modules/session/key.go`、`services/auth/session.go`、`routers/init.go`。
+
+1. 基线为native5353f1d（DB369）；新独立ignored运行目录 `r04-native-session-enforcement-20261125`，不覆盖既有日志或源码快照。
+2. 注册小型singleton标记表，字段ID=1、Version=1、EnabledUnix。先可执行拒绝型stub；测试disabled不落表行、首次enabled持久登记、重启enabled幂等、随后disabled拒绝、未知版本拒绝且不改写。
+3. 最小实现迁移369，仅Sync新表不启用、不改旧数据。初始化在DB迁移后、Web开始接请求前验证配置与标记；配置默认false，不能因关闭flag恢复旧认证。
+4. `Session.Verify`启用时验证marker、实际认证主体、公开ID/generation及provider SID；旧uid-only会话不自动登记。impersonation使用备份实际主体，畸形备份拒绝，不能借目标uid冒领family。
+5. 行为RED：现存Verify对旧session、错误SID/gen、撤销终态、过期、目录异常和impersonation边界必须从失败变绿；合法session/原disabled行为保留。
+6. 通过相关完整包和lint；此时仍未允许产品启用，不把测试手写proof当完整登录。记局部检查点后直接Task2。
+
+示例断言（真实SQLite，provider store只作opaque载体）：
+
+```go
+require.NoError(t, auth_model.InitUserSessionEnforcement(ctx, true))
+require.Error(t, auth_model.InitUserSessionEnforcement(ctx, false))
+require.ErrorIs(t, CheckSessionUser(ctx, uidOnlyStore), auth_model.ErrUserSessionInvalid)
+u, err := (&Session{}).Verify(req, nil, nil, uidOnlyStore)
+require.NoError(t, err) // invalid proof becomes anonymous; DB faults remain errors
+require.Nil(t, u)
+```
+
+## Task 2：完整登录与轮换
+
+**Modify:** `services/auth/auth.go`、`reverseproxy.go`、`sspi.go`、`routers/web/auth/auth.go`、`oauth.go`、相关测试。
+
+1. 梳理所有KeyUID和session.RegenerateSession调用；完整密码/MFA/WebAuthn/OAuth/激活/可信非交互路径分别标记，不在pending MFA登记，不扩大既有认证能力。
+2. 统一小型完成登录入口：实际Regenerate后使用新SID创建family、保存管理ID/gen，失败不交付uid；provider保存失败不承诺两库原子。
+3. 已认证普通regenerate走旧proof的DB CAS，不在读/撤销/旧证明失败时建新family；退出impersonation保留且重新证明原主体family。
+4. 明确SessionStore切换与ctx.Session实际引用，不能错误对旧store保存新SID。日志不得包含SID/hash/token。
+5. 测试完整登录成功/部分MFA无注册、旧proof/迟到provider写不能鉴权、轮换竞争、provider失败以及所有覆盖路径。
+
+## Task 3：remember同事务恢复与退出
+
+**Modify:** `models/auth/user_session.go`、`models/auth/auth_token.go`、`services/auth/auth_token.go`、`routers/web/auth/auth.go`及测试。
+
+1. 完整登录remember凭据仅绑定当前family；旧未绑定remember在启用时拒绝，不在Check时收养。
+2. 增加最小模型事务：token ID/owner/hash/期限/绑定匹配与family未撤销/remember期限共同锁定，CAS token与新SID/generation/期限同事务；即使cookie期限已过但remember有效也可恢复同family，不新建。
+3. 撤销先提交则remember刷新失败；刷新先提交则撤销使新cookie与token都失效。过期/错误owner/hash和双并发单赢家有真实DB断言，审计/COMMIT未知不盲重放。
+4. 普通logout终结当前family并删关联remember；impersonation退出不冒充注销原账号。无关family/PAT/grant/key不受影响。
+
+## Task 4：本人页面与真实provider
+
+**Create:** `routers/web/user/setting/security/sessions.go`、`templates/user/settings/security/sessions.tmpl`和相关测试。
+**Modify:** 既有web路由、英文locale及必要入口。
+
+1. 本人分页列表/只读状态、POST单个/其它撤销；同源CSRF/确认/管理ID，禁止impersonation代办，他人/不存在统一404。
+2. 实际file与db provider迟到写/轮换/重启、旧会话强制登录和未知结果只读核对；无额外provider资源，不宣称所有组合通过。
+3. 原生完整相关包、fmt/lint/模板、独立构建和连续补丁精确重放；冻结原件和失败，交接下一门户共享目录小批。
+
+## 验证命令与出口
+
+从门户根用新runner保存原命令/退出码，不force-add runtime；工具网络不可达时可使用已有本机module cache的file GOPROXY，不跳过lint。
+
+```text
+go test -json -tags "sqlite sqlite_unlock_notify" ./models/auth ./services/auth ./modelmigration/v29 ./modelmigration ./modules/setting -count=1
+make fmt
+go run ./tools/lint-go-all.go ./models/auth ./services/auth ./modelmigration/v29 ./modelmigration ./modules/setting
+```
+
+每任务先有效可执行RED再最小实现；完整真实A5/A6门禁不能由模型/服务测试代替。补丁每局部提交按顺序导出，保全0038和原37patch。
+本计划仅R04.1原生小批，不取消门户共享/PAT/MFA/WebAuthn/grant联验及A1–A12。45目标仍12 VERIFIED/2 IN_PROGRESS/31 TODO，全B active；完整阶段验收后才正常同步main，生产另批。
+
+## 执行状态
+
+- Task1局部完成：5632581/0039、39补丁精确tree重放；持久标记、默认关闭配置、启动hook和Session.Verify证明消费端已实现。四完整auth/迁移包81顶层/202通过事件、fmt/七相关包Linux lint与router编译通过；扩展setting完整包15失败与5353f1d包源/测试overlay基线完全相同，命令退出1保留，非全绿。见[局部证据](../evidence/2026-11-25-r04-native-session-enforcement.md)。
+- Task2–4待实施；不以Task1局部通过代替真实撤销或R04.1完成。

@@ -1,6 +1,6 @@
 # B 重排交付状态与依赖（2026-11-17）
 
-> 2026-11-25 R04.1已开始实施：用户批准完整账户撤销设计；独立原生会话族内核5353f1d/0038及38补丁精确tree重放、四完整Go包73顶层/194含子测试pass事件、fmt/相关Linux lint通过。有效RED、首实现清理失败、lint及工具网络失败均保留；仍未接真实认证/remember/页面/门户共享目录，无新binary/生产启用，不把内核计目标完成。[局部证据](evidence/2026-11-24-r04-native-session-core.md)。45目标现12 VERIFIED / 2 IN_PROGRESS / 31 TODO（R02.4、R04.1进行中）；完整阶段验收后按授权同步main，本片段不push。下方旧状态保留为历史。
+> 2026-11-25 R04.1进行中：已批准设计，原生5353f1d/0038内核及5632581/0039持久启用标记、默认关闭配置、启动防降级和Session.Verify证明门禁已局部实现。39补丁精确tree重放、四完整auth/迁移Go包81顶层/202通过事件、fmt/七相关包Linux lint与router编译通过；扩展setting完整包15失败与未改包源/测试overlay基线相同，命令退出1，非全绿。[内核证据](evidence/2026-11-24-r04-native-session-core.md)、[认证门禁证据](evidence/2026-11-25-r04-native-session-enforcement.md)。仍缺完整登录/remember/页面、真实provider及门户共享/账户全链，无新binary或启用，不计目标完成。45目标12 VERIFIED / 2 IN_PROGRESS / 31 TODO（R02.4、R04.1）；完整阶段验收后同步main，本片段不push。下方旧状态保留为历史。
 
 > 2026-11-24 P0/main集成验收：本地候选0271e66与远端ba0f4f9已保留双方功能/生产保护完成集成；标准全量4440/4440、浏览器43/43、类型/build及最后真实原四scope配置10组/旧预览11组与重启均通过。按用户授权非强制同步main，最终引用以远端Git及对话回执为准，非生产部署/启用。详见[集成最终证据](evidence/2026-11-24-p0-main-integration.md)。接续R04.1，45目标仍12 VERIFIED/1 IN_PROGRESS/32 TODO，全B active；下方保留各历史候选时点。
 
@@ -114,7 +114,7 @@
 | R03.2 | 完整主页/贡献、私有活动与所约定关系图/计数，公开窗口不冒充完整历史 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.3 | Discussions 跨仓检索/组织及举报保留、擦除、配额恢复，全站/跨通道通知与现有私有语义兼容。 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.4 | Wiki 安全更名、删除页恢复、附件和容量边界 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
-| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准完整设计；独立原生会话族持久内核5353f1d/0038 | 四完整Go包、fmt/Linux lint、38patch tree通过；[局部证据](evidence/2026-11-24-r04-native-session-core.md)，非真实撤销验收 | 接真实认证/remember/页面、门户共享目录及A1–A11完整联验；A12交接及最终独立签收保留，未部署 |
+| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；会话族内核和持久启用/Session.Verify门禁5632581/0039 | 四完整auth/迁移包、fmt/Linux lint、39patch tree通过；setting完整包15旧基线失败保留，[局部证据](evidence/2026-11-25-r04-native-session-enforcement.md)，非真实撤销验收 | 继续完整登录/remember/页面、门户共享目录及A1–A11完整联验；A12交接及最终独立签收保留，未部署 |
 | R04.2 | 普通成员自退出、角色继承/自定义角色、团队权限冲突与组织仓库外转等剩余治理 | TODO | 未按整体验收 | 未验 | B |
 | R04.3 | 非学校企业身份与停用治理按最小权限落实 | TODO | 未按整体验收 | 未验 | B |
 | R05.1 | 全站/大仓/跨 ref 代码与讨论索引，覆盖范围、更新与删除一致性清晰，返回前按当前授权过滤。 | TODO | 未按整体验收 | 未验 | B/C 索引与 Blame 隔离资源 |
