@@ -1,6 +1,6 @@
 # 自动化执行者不可用：管理员恢复与当前事实核对
 
-当前已完成暂停保全内核，以及独立默认关闭的当前管理员worker和不可变当前事实review；**没有公共HTTP/CLI、旧offer supersede、未决处理完成态或目标接受入口**。内部持久方法的`admin`参数仍不是权限证明，必须经当前授权worker，不能直接接作公共接管路径。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续完整恢复；现有双方当前授权handoff不改。
+当前已完成暂停保全内核、独立默认关闭的当前管理员worker、不可变当前事实review，以及逐项明确处理/旧offer恢复关联记录；**没有公共HTTP/CLI、实际恢复接受、解除pending阻塞或接受后有效supersede**。内部持久方法的`admin`参数仍不是权限证明，必须经当前授权worker，不能直接接作公共接管路径。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续完整恢复；现有双方当前授权handoff不改。
 
 ## 当前内核
 
@@ -30,3 +30,19 @@
 41新测试（worker31/store10）、163专项（含完整history回归）、4072全服务及类型/build通过。独立进程INSERT后exit77全回滚、commit后exit78持久、review/cancel串行竞争；全新实例三身份原四scopeOAuth6组通过（撤权前/保存后、真实pending intent、关闭归档、重启），worker业务写0/feed读0，12次native重启及旧链通过并全部停止。真实OAuth验证的是当前worker/review，不是完整恢复接受。前79索引/7222制品、37patch、1095未改旧源及native源码/binary保全；失败记录和[当前冻结索引](evidence/r02-project-automation-recovery-review-20261124-artifacts.csv)保留，不重跑Go或改变旧冻结。
 
 下一步：显式不可变UNKNOWN恢复处理、旧offered关联supersede、指定目标完整同epoch独立追平并暂停接受、公共HTTP/CLI和完整三身份恢复联验。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地，不push/合main/部署/改A UI，学校SSO排除。
+
+## 逐项处理与旧offer恢复关联（schema10）
+
+`resolve(id,revision,fieldRevision,reviewId,pending,handoffs,reason,confirm)`只限原恢复发起者且仍为真实当前repo-admin。必须明确列出每一条原pending的`engine/key/action:"preserve-current-no-replay"`，以及每一个旧offered的`engine/id/revision/action:"supersede-for-recovery"`。不能遗漏、重复、换引擎、换ID/版本或增加其它动作；共享明确原因最多500 UTF-8字节。不因存在旧review自动确认任何一项。
+
+- 先按原完整review算法重新读取所有当前事实，但不另生成review；当前完整contexts、两轮负责人观察、完整field history head、字段投影及feature gates必须与精确最新review一致。最后authority await之后同步binding和恢复/字段/完整journal/latest-review CAS。原review或事实变化必须重新核对和明确处理，不能继续用旧决策接受。
+- 独立不可变resolution引用原prepared恢复、最新review、发起admin和完整字段journal head，明确`remainsPaused:true/originalAuthorizationCertified:false/repeatsEffect:false`。同安装事务schema1–9→10；不改schema8/9模块SQL或已有记录。一个review最多一个resolution，SQL INSERT精确完整覆盖与唯一性保护、UPDATE/DELETE/REPLACE/作用域移动拒绝；缺失/篡改/部分安装拒绝，不重建。最大16MiB整拒。
+- 保存复验完整journal，不仅末head。合法无自定义字段Project使用真实虚拟revision0/head，不为通过恢复而制造字段基线/事件/值；必须确实无document/baseline/events。已存在baseline时必须匹配其精确revision/hash；完整owner history校验保持。
+- `supersede-for-recovery`是**该prepared恢复内的独立明确关联**，不冒名source取消或改写旧offer；后续实际接受才可使其成为有效supersession并解除旧offer阻塞。取消恢复后该resolution仍作为历史保存，旧offered仍原样，不影响旧source以后明确处理。原applied/UNKNOWN、intent/proof、两策略和普通执行路径的pending阻塞全部不改；没有隐式重放、feed消费、native业务写或启用。
+- status只向原发起当前admin/指定目标当前writer返回最新resolution及原review引用；它可能已成为历史，不是授权票据。保存后恢复被取消、字段/最新resolution变化、resolution所引review不再最新，或当前授权/身份失效，明确UNCERTAIN、可能已保存，不假回滚/重试。当前观察不能认证原授权、未观察窗口ABA或保证在途native请求绝不会晚到。
+
+本批39新增/202专项/4111全服务及类型/build通过。独立进程INSERT后exit81全回滚、commit后exit82持久、同review并发单赢家及resolve/cancel串行竞争通过。最终第三新实例原四scope三身份OAuth11组和全部旧链通过、13次native重启后三实例均停止，5220及5020–5028空闲；恢复worker业务写0/feed读0。前80索引/7311制品、37patch、1101未改源及native源码/binary逐hash保全。[本批冻结索引](evidence/r02-project-automation-recovery-resolution-20261124-artifacts.csv)。
+
+保留全部行为RED与失败：初始可编译11失败/10通过；抽取观察后的最终同步身份检查、保存后恢复取消/最新review漂移、合法空Project虚拟history0均有额外真实RED并修复。第一实机运行中改schema导致旧parent/新child精确SQL不一致，正确拒绝，不能用于验收；第二10组时验证器在新增第二Project前抓全表快照，重启后多出合法review导致比较失败，仅修为先验证原Project再抓完整全表pre-restart快照，最终第三完整通过。旧journal拒绝的不可能revision0 document夹具不算产品RED；初始GBK脚本/自身DROP顺序失败保留，不弱化保护。
+
+下一步直接执行目标独立同epoch追平、实际原子暂停接受与有效pending排除/旧offer supersede，再默认关闭HTTP/CLI及完整恢复联验。当前只有明确处理和恢复关联，不能签实际接受、全actor治理、全R02.4或全B。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地，不push/合main/部署/改A UI，学校SSO排除。

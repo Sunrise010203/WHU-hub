@@ -23,3 +23,11 @@ export interface ProjectAutomationRecoveryReview {
   assignments: Array<{ engine: 'fixed' | 'generic'; key: string; observation: ProjectAssigneeObservation }>;
   originalAuthorizationCertified: false; repeatsEffect: false;
 }
+
+export interface ProjectAutomationRecoveryResolution {
+  id: string; recoveryId: string; recoveryRevision: number; reviewId: string; admin: ProjectAssignee;
+  fieldRevision: number; fieldHead: ProjectAutomationRecoveryReview['fieldHead']; reason: string;
+  pending: Array<{ engine: 'fixed' | 'generic'; key: string; action: 'preserve-current-no-replay' }>;
+  handoffs: Array<{ engine: 'fixed' | 'generic'; id: string; revision: number; action: 'supersede-for-recovery' }>;
+  remainsPaused: true; originalAuthorizationCertified: false; repeatsEffect: false;
+}

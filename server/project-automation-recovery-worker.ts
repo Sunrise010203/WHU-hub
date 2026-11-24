@@ -1,9 +1,8 @@
 import type { GiteaAdapter } from './gitea';
 import type { ProjectCustomFields } from './project-custom-fields';
 import type { ProjectEventAccess } from './project-event-consumer';
-import type { ProjectAutomationRecovery, ProjectAutomationRecoveryReview } from '../shared/project-automation-recovery';
+import type { ProjectAutomationRecovery, ProjectAutomationRecoveryReview, ProjectAutomationRecoveryResolution } from '../shared/project-automation-recovery';
 import type { ProjectAssignee } from '../shared/project-automation';
-import type { NativeMembershipContext } from '../shared/project-membership';
 import { PortalError } from './domain';
 import { metadataFlag } from './issue-metadata';
 import { openProjectAutomationSession } from './project-automation';
@@ -33,33 +32,33 @@ export class ProjectAutomationRecoveryWorker {
     if (!isDeepStrictEqual(final, contexts) || final.some(c => !c.projects_write)) throw changed();
     await session.c.refresh(); session.s.binding();
   }
-  private async committed<T extends ProjectAutomationRecovery | ProjectAutomationRecoveryReview>(save: () => T, fieldRevision: number): Promise<T> {
+  private async committed<T extends ProjectAutomationRecovery | ProjectAutomationRecoveryReview | ProjectAutomationRecoveryResolution>(save: () => T, fieldRevision: number): Promise<T> {
     let saved: T | undefined;
     try {
-      saved = save(); const after = await this.status('recoveryId' in saved ? saved.recoveryId : saved.id), review = 'recoveryId' in saved;
-      if (after.currentFieldRevision !== fieldRevision || !isDeepStrictEqual(review ? after.latestReview : after.recovery, saved)) throw changed(); return saved;
+      saved = save(); const after = await this.status('recoveryId' in saved ? saved.recoveryId : saved.id), review = 'recoveryId' in saved, resolution = 'reviewId' in saved;
+      if (after.currentFieldRevision !== fieldRevision || !isDeepStrictEqual(resolution ? after.latestResolution : review ? after.latestReview : after.recovery, saved) || 'recoveryId' in saved && (after.recovery.status !== 'prepared' || after.recovery.revision !== saved.recoveryRevision) || 'reviewId' in saved && after.latestReview?.id !== saved.reviewId) throw changed(); return saved;
     } catch (error) {
       if (saved) throw new PortalError(409, 'PROJECT_AUTOMATION_RECOVERY_UNCERTAIN', '恢复操作可能已保存，请恢复当前授权后读取状态核对；不会假回滚或自动重试。');
-      if (error instanceof Error && ['project automation recovery changed', 'project automation recovery review changed'].includes(error.message)) throw changed(); throw error;
+      if (error instanceof Error && ['project automation recovery changed', 'project automation recovery review changed', 'project automation recovery resolution changed'].includes(error.message)) throw changed(); throw error;
     }
   }
-  async status(id: string): Promise<{ recovery: ProjectAutomationRecovery; currentFieldRevision: number; latestReview?: ProjectAutomationRecoveryReview }> {
+  async status(id: string): Promise<{ recovery: ProjectAutomationRecovery; currentFieldRevision: number; latestReview?: ProjectAutomationRecoveryReview; latestResolution?: ProjectAutomationRecoveryResolution }> {
     const session = await this.session(false); projectFieldId(id); const { scope, s } = session, recovery = this.fields.automationRecovery(scope, id), actor = projectAssignee({ id: s.identity.user.id, login: s.identity.user.login }), repo = await s.fresh();
     if (!recovery || !isDeepStrictEqual(actor, recovery.target) && (!isDeepStrictEqual(actor, recovery.admin) || !repo.permissions.admin)) throw adminRequired();
-    const currentFieldRevision = this.fields.revision(scope), latestReview = this.fields.latestAutomationRecoveryReview(scope, id); await this.current(session);
-    if (this.fields.revision(scope) !== currentFieldRevision || !isDeepStrictEqual(this.fields.automationRecovery(scope, id), recovery) || !isDeepStrictEqual(this.fields.latestAutomationRecoveryReview(scope, id), latestReview)) throw changed(); return { recovery, currentFieldRevision, ...(latestReview ? { latestReview } : {}) };
+    const currentFieldRevision = this.fields.revision(scope), latestReview = this.fields.latestAutomationRecoveryReview(scope, id), latestResolution = this.fields.latestAutomationRecoveryResolution(scope, id); await this.current(session); session.s.binding();
+    if (this.fields.revision(scope) !== currentFieldRevision || !isDeepStrictEqual(this.fields.automationRecovery(scope, id), recovery) || !isDeepStrictEqual(this.fields.latestAutomationRecoveryReview(scope, id), latestReview) || !isDeepStrictEqual(this.fields.latestAutomationRecoveryResolution(scope, id), latestResolution)) throw changed(); return { recovery, currentFieldRevision, ...(latestReview ? { latestReview } : {}), ...(latestResolution ? { latestResolution } : {}) };
   }
   async prepare(fixedRevision: number, genericRevision: number, fieldRevision: number, target: ProjectAssignee, reason: string, confirm: boolean): Promise<ProjectAutomationRecovery> {
     const session = await this.session(); this.confirm(confirm); target = projectAssignee(target); const response = await this.adapter.request<any>('/api/v1/users/' + encodeURIComponent(target.login), session.s.identity);
-    if (response.status !== 200 || response.data?.id !== target.id || response.data?.login !== target.login) throw changed(); await this.current(session);
+    if (response.status !== 200 || response.data?.id !== target.id || response.data?.login !== target.login) throw changed(); await this.current(session); session.s.binding();
     return this.committed(() => this.fields.prepareAutomationRecovery(session.scope, fixedRevision, genericRevision, fieldRevision, { id: session.s.identity.user.id, login: session.s.identity.user.login }, target, reason, session.native.revision), fieldRevision);
   }
   async cancel(id: string, revision: number, fieldRevision: number, confirm: boolean): Promise<ProjectAutomationRecovery> {
-    const session = await this.session(); this.confirm(confirm); await this.current(session);
+    const session = await this.session(); this.confirm(confirm); await this.current(session); session.s.binding();
     return this.committed(() => this.fields.cancelAutomationRecovery(session.scope, id, revision, fieldRevision, { id: session.s.identity.user.id, login: session.s.identity.user.login }, session.native.revision), fieldRevision);
   }
-  async review(id: string, revision: number, fieldRevision: number, confirm: boolean): Promise<ProjectAutomationRecoveryReview> {
-    const session = await this.session(); this.confirm(confirm); const { scope, s, c } = session, recovery = this.fields.automationRecovery(scope, id), actor = projectAssignee({ id: s.identity.user.id, login: s.identity.user.login });
+  private async observation(session: Awaited<ReturnType<ProjectAutomationRecoveryWorker['session']>>, id: string, revision: number, fieldRevision: number): Promise<Omit<ProjectAutomationRecoveryReview, 'id' | 'originalAuthorizationCertified' | 'repeatsEffect'>> {
+    const { scope, s, c } = session, recovery = this.fields.automationRecovery(scope, id), actor = projectAssignee({ id: s.identity.user.id, login: s.identity.user.login });
     if (!recovery || recovery.status !== 'prepared' || recovery.revision !== revision || !isDeepStrictEqual(actor, recovery.admin) || this.fields.revision(scope) !== fieldRevision) throw changed(); const fieldHead = this.fields.history(scope).head;
     const pending = (['fixed', 'generic'] as const).flatMap(engine => recovery.pending[engine].filter(r => r.assignment).map(receipt => ({ engine, receipt }))), targets = [0, ...new Set(pending.map(p => p.receipt.assignment!.target_id))].sort((a, b) => a - b), contexts = (await s.observe(targets)).contexts;
     if (!isDeepStrictEqual(contexts[0], session.native)) throw changed();
@@ -68,6 +67,16 @@ export class ProjectAutomationRecoveryWorker {
     if (view.cards.length !== session.native.members.length || view.cards.some(card => !session.native.members.some(m => m.issue_id === card.id) || !session.native.issues.some(i => i.issue.id === card.id && i.issue.number === card.number && i.issue.kind === card.kind && i.issue.state === card.state))) throw changed();
     await this.current(session, contexts); const after = await assignments(); if (!isDeepStrictEqual(before, after)) throw changed(); await this.current(session, contexts);
     if (!isDeepStrictEqual(this.fields.history(scope).head, fieldHead) || !isDeepStrictEqual(this.fields.automationRecovery(scope, id), recovery)) throw changed();
-    return this.committed(() => this.fields.saveAutomationRecoveryReview(scope, { recoveryId: id, recoveryRevision: revision, admin: actor, fieldRevision, fieldHead, contexts, assignments: after }), fieldRevision);
+    return { recoveryId: id, recoveryRevision: revision, admin: actor, fieldRevision, fieldHead, contexts, assignments: after };
+  }
+  async review(id: string, revision: number, fieldRevision: number, confirm: boolean): Promise<ProjectAutomationRecoveryReview> {
+    const session = await this.session(); this.confirm(confirm); const input = await this.observation(session, id, revision, fieldRevision); session.s.binding();
+    return this.committed(() => this.fields.saveAutomationRecoveryReview(session.scope, input), fieldRevision);
+  }
+  async resolve(id: string, revision: number, fieldRevision: number, reviewId: string, pending: ProjectAutomationRecoveryResolution['pending'], handoffs: ProjectAutomationRecoveryResolution['handoffs'], reason: string, confirm: boolean): Promise<ProjectAutomationRecoveryResolution> {
+    const session = await this.session(); this.confirm(confirm); projectFieldId(reviewId); const review = this.fields.latestAutomationRecoveryReview(session.scope, id); if (!review || review.id !== reviewId) throw changed();
+    const current = await this.observation(session, id, revision, fieldRevision), { id: _id, originalAuthorizationCertified: _auth, repeatsEffect: _repeat, ...observed } = review;
+    session.s.binding(); if (!isDeepStrictEqual(current, observed)) throw changed();
+    return this.committed(() => this.fields.saveAutomationRecoveryResolution(session.scope, { recoveryId: id, recoveryRevision: revision, reviewId, admin: current.admin, fieldRevision, fieldHead: current.fieldHead, pending, handoffs, reason }), fieldRevision);
   }
 }

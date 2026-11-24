@@ -118,7 +118,7 @@ test('generic engine cannot silently resume old actor after fixed handoff; indep
 test('schema5 upgrade preserves field history and schema6 altered or partial protection is never repaired', t => {
   const f = fixture(t), db = new DatabaseSync(f.file), h = f.fields.history(scope);
   try {
-    assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 9); schema5(db); f.reopen(); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 9); assert.deepEqual(f.fields.history(scope), h);
+    assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 10); schema5(db); f.reopen(); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 10); assert.deepEqual(f.fields.history(scope), h);
     db.exec('DROP TRIGGER project_automation_handoff_policy_update'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_AUTOMATION_HANDOFF_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='project_automation_handoff_policy_update'").get(), undefined);
     schema5(db); db.exec('CREATE TABLE project_automation_handoff_update(partial TEXT)'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_AUTOMATION_HANDOFF_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 5); assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='project_automation_handoff_records'").get(), undefined); assert.deepEqual(f.fields.history(scope), h);
   } finally { db.close(); }
@@ -128,7 +128,7 @@ for (const object of ['project_automation_handoff_open', 'project_automation_han
   const f = fixture(t), db = new DatabaseSync(f.file);
   try {
     db.exec(object.endsWith('open') ? `DROP INDEX ${object}; CREATE INDEX ${object} ON project_automation_handoff_records(scope)` : `DROP TRIGGER ${object}; CREATE TRIGGER ${object} BEFORE UPDATE ON project_automation_handoff_records BEGIN SELECT 1; END`);
-    assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_AUTOMATION_HANDOFF_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 9);
+    assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_AUTOMATION_HANDOFF_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 10);
   } finally { db.close(); }
 });
 
@@ -159,7 +159,7 @@ for (const first of ['fixed', 'generic'] as const) test(`schema6 already-prepare
   try {
     for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE (name LIKE 'project_automation_handoff_binding_%' OR name LIKE 'project_automation_recovery_%') ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec('UPDATE project_field_origin SET version=6');
     const fixedUpdate = db.prepare('UPDATE project_field_automations SET data=? WHERE scope=? AND project=?'), genericUpdate = db.prepare('UPDATE project_field_rule_policies SET data=? WHERE scope=? AND project=?'); f.reopen();
-    assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 9); assert.deepEqual(f.fields.history(scope), h);
+    assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 10); assert.deepEqual(f.fields.history(scope), h);
     assert.throws(() => fixedUpdate.run(JSON.stringify({ ...f.fields.automation(scope), enabled: true }), scope.key, scope.projectId), /handoff/); assert.throws(() => genericUpdate.run(JSON.stringify({ ...f.fields.fieldRulePolicy(scope), enabled: true }), scope.key, scope.projectId), /handoff/);
     if (first === 'fixed') { const offer = f.fields.offerFieldRuleHandoff(scope, generic.revision, 2, from, to, nativeRevision); f.fields.acceptFieldRuleHandoff(scope, offer.id, 1, 2, to, next); }
     else { const offer = f.fields.offerAutomationHandoff(scope, 1, 2, from, to, nativeRevision); f.fields.acceptAutomationHandoff(scope, offer.id, 1, 2, to, next); }
@@ -172,7 +172,7 @@ for (const damage of ['missing', 'altered', 'partial'] as const) test(`schema7 $
   try {
     if (damage === 'partial') { for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE (name LIKE 'project_automation_handoff_binding_%' OR name LIKE 'project_automation_recovery_%') ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`); db.exec(`UPDATE project_field_origin SET version=6; CREATE TABLE ${name}(partial TEXT)`); }
     else { db.exec('DROP TRIGGER ' + name); if (damage === 'altered') db.exec(`CREATE TRIGGER ${name} BEFORE UPDATE ON project_field_automations BEGIN SELECT 1; END`); }
-    assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_AUTOMATION_HANDOFF_BINDING_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, damage === 'partial' ? 6 : 9); assert.deepEqual(f.fields.history(scope), h);
+    assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_AUTOMATION_HANDOFF_BINDING_SCHEMA_UNAVAILABLE'); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, damage === 'partial' ? 6 : 10); assert.deepEqual(f.fields.history(scope), h);
   } finally { db.close(); }
 });
 
