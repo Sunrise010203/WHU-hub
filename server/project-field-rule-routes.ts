@@ -12,6 +12,8 @@ import { ProjectFieldRuleWorker, projectFieldRuleFeatures } from './project-fiel
 import { ProjectCustomFields, projectFieldChanged } from './project-custom-fields';
 import { ProjectEventStore } from './project-event-store';
 import { projectFieldRuleConfiguration, projectFieldRuleAcknowledgement } from './project-field-rule-input';
+import { projectRuleHandoffInput } from './project-rule-handoff-input';
+import type { ProjectRuleHandoffStatus } from '../shared/project-rule-handoff';
 function resolved(file: string): string {
   const absolute = path.resolve(file); let parent = absolute;
   while (!existsSync(parent)) { const next = path.dirname(parent); if (next === parent) throw Error('Cannot resolve field rule database path'); parent = next; }
@@ -40,7 +42,7 @@ export function projectFieldRuleRoutes(app: FastifyInstance, adapter: GiteaAdapt
       try { done(null, parseNativeReviewJSON(new TextDecoder('utf-8', { fatal: true }).decode(body as Buffer))); } catch { done(metadataInvalid()); }
     });
     const root = '/api/portal/v1/repos/:id/projects/:projectId/field-rules';
-    for (const [method, suffix] of [['GET', ''], ['POST', '/configure'], ['POST', '/acknowledge']] as const) scope.route({ method, url: root + suffix, bodyLimit: 32768, handler: async r => {
+    for (const [method, suffix] of [['GET', ''], ['POST', '/configure'], ['POST', '/acknowledge'], ['POST', '/handoffs/offer'], ['GET', '/handoffs/:handoffId'], ['POST', '/handoffs/:handoffId/cancel'], ['POST', '/handoffs/:handoffId/accept']] as const) scope.route({ method, url: root + suffix, bodyLimit: 32768, handler: async r => {
       const identity = await options.current(r), bound = projectsActor(identity);
       if (!enabled) throw new PortalError(503, 'PROJECT_FIELD_RULE_CONFIG_DISABLED', '当前环境未开放通用字段规则配置入口。');
       if (!(adapter instanceof GiteaAdapter) || !fields || !events) throw new PortalError(422, 'UNSUPPORTED_PROJECT', '演示环境不模拟通用字段规则执行。');
@@ -50,6 +52,23 @@ export function projectFieldRuleRoutes(app: FastifyInstance, adapter: GiteaAdapt
       const p = r.params as Record<string, string>, id = metadataId(p.id), project = metadataId(p.projectId), input = suffix === '/configure' ? projectFieldRuleConfiguration(r.body, identity.user.id) : undefined, ack = suffix === '/acknowledge' ? projectFieldRuleAcknowledgement(r.body, identity.user.id) : undefined;
       const check = (current: Identity) => { if (projectsActor(identity) !== bound || projectsActor(current) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。'); };
       const worker = new ProjectFieldRuleWorker(adapter, events, fields, id, project, async repo => { check(identity); const current = await options.access(r, repo); check(current.identity); return current; }, features);
+      if (suffix.startsWith('/handoffs/')) {
+        if (!features.handoff) throw new PortalError(503, 'PROJECT_RULE_HANDOFF_DISABLED', '当前环境未开放规则执行身份双确认交接。');
+        const action = suffix === '/handoffs/offer' ? 'offer' : suffix.endsWith('/cancel') ? 'cancel' : suffix.endsWith('/accept') ? 'accept' : undefined;
+        const input = action ? projectRuleHandoffInput(r.body, identity.user.id, action) : undefined;
+        if (!input) { const value = await worker.handoffStatus(p.handoffId); check(identity); return { actorId: identity.user.id, ...value, workerManagedExternally: true } satisfies ProjectRuleHandoffStatus; }
+        let committed = false;
+        try {
+          const handoff = input.action === 'offer' ? await worker.offerHandoff(input.revision, input.fieldRevision, input.to, input.confirm) : input.action === 'cancel' ? await worker.cancelHandoff(p.handoffId, input.revision, input.fieldRevision, input.confirm) : await worker.acceptHandoff(p.handoffId, input.revision, input.fieldRevision, input.confirm, input.skipBacklog); committed = true;
+          options.audit('projects.field-rules.handoff.' + input.action, id, identity.user.id, JSON.stringify({ projectId: project, handoffId: handoff.id, revision: handoff.revision, status: handoff.status, originalAuthorizationCertified: false }));
+          const after = await worker.handoffStatus(handoff.id); check(identity); if (after.handoff.revision !== handoff.revision || after.handoff.status !== handoff.status) throw projectFieldChanged();
+          return { actorId: identity.user.id, ...after, workerManagedExternally: true } satisfies ProjectRuleHandoffStatus;
+        } catch (error) {
+          if (committed) throw new PortalError(409, 'PROJECT_RULE_HANDOFF_UNCERTAIN', '交接操作可能已保存，请由明确的原执行者或目标执行者重新读取当前交接记录；不会回滚或自动重试。');
+          if (error instanceof Error && error.message === 'project field rule handoff changed') throw projectFieldChanged();
+          throw error;
+        }
+      }
       const before = await worker.status(); check(identity);
       const status = (value: typeof before): ProjectFieldRuleStatus => ({ actorId: identity.user.id, ...value, workerManagedExternally: true });
       if (!input && !ack) return status(before);
@@ -67,6 +86,7 @@ export function projectFieldRuleRoutes(app: FastifyInstance, adapter: GiteaAdapt
       } catch (error) {
         if (committed) throw new PortalError(409, 'PROJECT_FIELD_RULE_CONFIG_UNCERTAIN', '配置或只读确认可能已经保存，请读取当前状态核对版本；不会重放规则效果。');
         if (error instanceof Error && error.message === 'project field automation engines conflict') throw new PortalError(409, 'PROJECT_FIELD_RULE_ENGINE_CONFLICT', '原自动规则仍启用或有未确认结果；不能切换执行引擎。');
+        if (error instanceof Error && error.message === 'project field rule handoff changed') throw projectFieldChanged();
         throw error;
       }
     } });

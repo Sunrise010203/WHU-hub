@@ -8,7 +8,7 @@ import type { ProjectFieldRulePolicy, ProjectFieldRuleReceipt } from '../shared/
 import type { ProjectAutomation } from './project-automation';
 import { consumeProjectEventPage } from './project-event-consumer';
 import type { EventStream } from './project-event-store';
-import { observeProjectRuleEvent, type ProjectRuleEventObservation } from './project-field-rule-events';
+import { observeProjectRuleEvent, observeProjectRuleCurrent, type ProjectRuleEventObservation } from './project-field-rule-events';
 import { projectCustomView } from './project-custom-view';
 import { projectViewBudget, projectViewQuery } from './project-view';
 import { attachProjectFields } from './project-field-projection';
@@ -17,15 +17,19 @@ import { createHash } from 'node:crypto';
 import type { NativeMembershipContext } from '../shared/project-membership';
 import { PortalError } from './domain';
 import { automaticProjectRulePatch, projectFieldRules } from './project-field-rules';
-import { parseProjectAssigneeResult, projectAssigneeObservation, type ProjectAssigneeIntent, type ProjectAssigneeProof, type ProjectAssigneeObservation } from './project-assignee-contract';
+import { parseProjectAssigneeResult, projectAssignee, projectAssigneeObservation, type ProjectAssigneeIntent, type ProjectAssigneeProof, type ProjectAssigneeObservation } from './project-assignee-contract';
 import { proveProjectRuleAssignmentHistory } from './project-rule-native-history';
+import type { ProjectAssignee } from '../shared/project-automation';
+import type { ProjectRuleHandoff } from '../shared/project-rule-handoff';
 
 export function projectFieldRuleFeatures(env: NodeJS.ProcessEnv) {
   const enabled = metadataFlag(env, 'WEB_PROJECTS_FIELD_RULES_ENABLED');
   const nativeActions = metadataFlag(env, 'WEB_PROJECTS_FIELD_RULE_NATIVE_ACTIONS_ENABLED');
+  const handoff = metadataFlag(env, 'WEB_PROJECTS_FIELD_RULE_HANDOFF_ENABLED');
+  if (handoff && !enabled) throw Error('WEB_PROJECTS_FIELD_RULE_HANDOFF_ENABLED requires FIELD_RULES');
   if (nativeActions && !enabled) throw Error('WEB_PROJECTS_FIELD_RULE_NATIVE_ACTIONS_ENABLED requires FIELD_RULES');
   if (enabled && ['READ', 'VIEW', 'VIEW_LOGIC', 'CUSTOM_FIELDS', 'MEMBERSHIP'].some(k => env['WEB_PROJECTS_' + k + '_ENABLED'] !== 'true')) throw Error('WEB_PROJECTS_FIELD_RULES_ENABLED requires Projects read/view/logic/custom fields/membership');
-  return { ...projectAutomationFeatures({ ...env, WEB_PROJECTS_AUTOMATION_ENABLED: 'false' }), enabled, nativeActions };
+  return { ...projectAutomationFeatures({ ...env, WEB_PROJECTS_AUTOMATION_ENABLED: 'false' }), enabled, nativeActions, handoff };
 }
 const changed = () => new PortalError(409, 'PROJECT_FIELD_RULE_OBSERVATION_CHANGED', '字段规则的原生事实、成员、执行身份或消费位置已变化；不会派发旧效果。');
 const disabled = () => new PortalError(503, 'PROJECT_FIELD_RULES_DISABLED', '当前环境未开放通用事件字段规则。');
@@ -43,6 +47,40 @@ export class ProjectFieldRuleWorker {
     throw new PortalError(413, 'PROJECT_FIELD_RULE_CATCHUP_LIMIT', '规则尚未完整追平，未派发部分历史或重新基线。');
   }
   private view(c: Awaited<ReturnType<ProjectFieldRuleWorker['session']>>['c']) { return projectCustomView(this.fields, false, true, this.features.multiSelect, this.features.iterations, this.features.recurring, this.features.formulas, this.features.required)(c, this.project, { ...projectViewQuery({}), includeUnassigned: true }); }
+  private handoffEnabled() { if (!this.features.enabled || !this.features.handoff) throw new PortalError(503, 'PROJECT_RULE_HANDOFF_DISABLED', '当前环境未开放规则执行身份双确认交接。'); }
+  private handoffConfirm(confirm: boolean) { if (confirm !== true) throw new PortalError(400, 'PROJECT_RULE_HANDOFF_CONFIRM_REQUIRED', '必须明确确认本次交接操作；接受时需另行确认跳过旧积压。'); }
+  private async handoffObservation(session: Awaited<ReturnType<ProjectFieldRuleWorker['session']>>) {
+    const current = (await session.s.observe([0])).contexts[0]; if (!isDeepStrictEqual(current, session.native) || !current.projects_write) throw changed(); await session.c.refresh(); return current;
+  }
+  async handoffStatus(id: string): Promise<{ handoff: ProjectRuleHandoff; currentFieldRevision: number }> {
+    this.handoffEnabled(); const session = await this.session(true), handoff = this.fields.fieldRuleHandoff(session.scope, id), actor = projectAssignee({ id: session.s.identity.user.id, login: session.s.identity.user.login });
+    if (!handoff || ![handoff.from, handoff.to].some(a => isDeepStrictEqual(a, actor))) throw changed();
+    await this.handoffObservation(session); if (!isDeepStrictEqual(this.fields.fieldRuleHandoff(session.scope, id), handoff)) throw changed(); return { handoff, currentFieldRevision: this.fields.revision(session.scope) };
+  }
+  async offerHandoff(revision: number, fieldRevision: number, to: ProjectAssignee, confirm: boolean): Promise<ProjectRuleHandoff> {
+    this.handoffEnabled(); this.handoffConfirm(confirm); to = projectAssignee(to);
+    const session = await this.session(), { s, scope, stream } = session, policy = this.fields.fieldRulePolicy(scope); this.binding(policy, stream);
+    const response = await this.adapter.request<any>('/api/v1/users/' + encodeURIComponent(to.login), s.identity);
+    if (response.status !== 200 || response.data?.id !== to.id || response.data?.login !== to.login) throw changed();
+    const native = await this.handoffObservation(session); await session.c.refresh(true);
+    return this.fields.offerFieldRuleHandoff(scope, revision, fieldRevision, { id: s.identity.user.id, login: s.identity.user.login }, to, native.revision);
+  }
+  async cancelHandoff(id: string, revision: number, fieldRevision: number, confirm: boolean): Promise<ProjectRuleHandoff> {
+    this.handoffEnabled(); this.handoffConfirm(confirm); const session = await this.session(true), { s, scope, stream } = session; this.binding(this.fields.fieldRulePolicy(scope), stream);
+    const native = await this.handoffObservation(session);
+    return this.fields.cancelFieldRuleHandoff(scope, id, revision, fieldRevision, { id: s.identity.user.id, login: s.identity.user.login }, native.revision);
+  }
+  async acceptHandoff(id: string, revision: number, fieldRevision: number, confirm: boolean, skipBacklog: boolean): Promise<ProjectRuleHandoff> {
+    this.handoffEnabled(); this.handoffConfirm(confirm); this.handoffConfirm(skipBacklog);
+    const session = await this.session(), { s, c, scope, stream, native } = session, handoff = this.fields.fieldRuleHandoff(scope, id), actor = projectAssignee({ id: s.identity.user.id, login: s.identity.user.login });
+    if (!handoff || handoff.status !== 'offered' || handoff.revision !== revision || !isDeepStrictEqual(handoff.to, actor) || !isDeepStrictEqual(this.fields.fieldRulePolicy(scope), handoff.sourcePolicy) || this.fields.revision(scope) !== fieldRevision) throw changed();
+    this.nativeRules(projectFieldRules(handoff.sourcePolicy.rules, this.fields.get(scope)));
+    await this.drain(stream); const history = await this.drain(stream); if (handoff.sourcePolicy.epoch !== history.checkpoint.epoch) throw changed(); currentMatches(observeProjectRuleCurrent(history, this.project), native);
+    await this.view(c); const final = await this.drain(stream); if (!isDeepStrictEqual(final.head, history.head)) throw changed();
+    await s.writable([native], 'attach'); await c.refresh(true);
+    if (!isDeepStrictEqual(this.events.history(stream, final.checkpoint.version).head, history.head)) throw changed();
+    return this.fields.acceptFieldRuleHandoff(scope, id, revision, fieldRevision, actor, { stream: stream.id, epoch: history.checkpoint.epoch, after: history.head.ordinal, nativeRevision: native.revision });
+  }
   async configure(revision: number, fieldRevision: number, rules: unknown, enabled: boolean): Promise<ProjectFieldRulePolicy> {
     if (!this.features.enabled) throw disabled(); if (typeof enabled !== 'boolean') throw changed();
     const { s, native, c, scope, stream } = await this.session(!enabled), old = this.fields.fieldRulePolicy(scope); this.binding(old, stream);

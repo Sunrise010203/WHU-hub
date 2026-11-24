@@ -2,12 +2,14 @@ import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { GiteaAdapter, OAUTH_SCOPE_STRING, OAUTH_SCOPES } from '../server/gitea';
 import type { Identity } from '../server/domain';
-import { ProjectCustomFields, projectFieldRevision } from '../server/project-custom-fields';
+import { ProjectCustomFields, projectFieldRevision, projectFieldId } from '../server/project-custom-fields';
 import { ProjectEventStore } from '../server/project-event-store';
 import { ProjectFieldRuleWorker, projectFieldRuleFeatures } from '../server/project-field-rule-worker';
 import { runProjectAutomation } from '../server/project-automation';
 import { metadataInput } from '../server/issue-metadata';
 import { parseNativeReviewJSON } from '../server/native-review-thread-contract';
+import { projectRuleHandoffInput } from '../server/project-rule-handoff-input';
+import { PortalError } from '../server/domain';
 
 function resolved(file: string) {
   const absolute = path.resolve(file); let parent = absolute;
@@ -16,7 +18,8 @@ function resolved(file: string) {
 }
 async function main() {
   const env = process.env, features = projectFieldRuleFeatures(env), args = process.argv.slice(2);
-  if (!features.enabled || args.length > 1 || args.length === 1 && !['--configure', '--status', '--acknowledge'].includes(args[0])) throw Error('Unsupported worker invocation');
+  if (!features.enabled || args.length > 1 || args.length === 1 && !['--configure', '--status', '--acknowledge', '--handoff-status', '--handoff-offer', '--handoff-cancel', '--handoff-accept'].includes(args[0])) throw Error('Unsupported worker invocation');
+  if (args[0]?.startsWith('--handoff-') && !features.handoff) throw Error('Handoff disabled');
   const id = (name: string) => { const raw = env[name]; if (!raw || !/^[1-9][0-9]*$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw Error('Invalid worker identity'); return Number(raw); };
   const repository = id('PROJECT_FIELD_RULE_REPOSITORY_ID'), project = id('PROJECT_FIELD_RULE_PROJECT_ID'), actor = id('PROJECT_FIELD_RULE_ACTOR_ID');
   const files = ['PROJECT_EVENT_DB_PATH', 'PROJECT_FIELDS_DB_PATH'].map(key => {
@@ -35,6 +38,17 @@ async function main() {
   try {
     fields = new ProjectCustomFields(files[1], adapter.config.giteaUrl); const worker = new ProjectFieldRuleWorker(adapter, events, fields, repository, project, access, features);
     const input = (keys: string[]) => { const raw = readFileSync(0); if (raw.byteLength > 32768) throw Error('Input too large'); return metadataInput(parseNativeReviewJSON(new TextDecoder('utf-8', { fatal: true }).decode(raw)), keys); };
+    if (args[0]?.startsWith('--handoff-')) {
+      if (args[0] === '--handoff-status') { const v = input(['handoffId']); process.stdout.write(JSON.stringify({ actorId: actor, ...await worker.handoffStatus(projectFieldId(v.handoffId)), workerManagedExternally: true }) + '\n'); return; }
+      const action = args[0] === '--handoff-offer' ? 'offer' : args[0] === '--handoff-cancel' ? 'cancel' : 'accept';
+      const v = input(['revision', 'fieldRevision', 'actorId', 'confirm', ...(action === 'offer' ? ['to'] : ['handoffId']), ...(action === 'accept' ? ['skipBacklog'] : [])]);
+      const { handoffId, ...body } = v, id = action === 'offer' ? undefined : projectFieldId(handoffId), confirmation = projectRuleHandoffInput(body, actor, action); let committed = false;
+      try {
+        const handoff = confirmation.action === 'offer' ? await worker.offerHandoff(confirmation.revision, confirmation.fieldRevision, confirmation.to, confirmation.confirm) : confirmation.action === 'cancel' ? await worker.cancelHandoff(id!, confirmation.revision, confirmation.fieldRevision, confirmation.confirm) : await worker.acceptHandoff(id!, confirmation.revision, confirmation.fieldRevision, confirmation.confirm, confirmation.skipBacklog); committed = true;
+        const after = await worker.handoffStatus(handoff.id); if (after.handoff.revision !== handoff.revision || after.handoff.status !== handoff.status) throw Error('Handoff changed');
+        process.stdout.write(JSON.stringify({ actorId: actor, ...after, workerManagedExternally: true }) + '\n'); return;
+      } catch (error) { if (committed) throw new PortalError(409, 'PROJECT_RULE_HANDOFF_UNCERTAIN', 'Handoff may already be saved'); throw error; }
+    }
     if (args[0] === '--configure') {
       const v = input(['revision', 'fieldRevision', 'rules', 'enabled', 'confirm']); if (v.confirm !== true || typeof v.enabled !== 'boolean') throw Error('Explicit configuration confirmation required');
       const p = await worker.configure(projectFieldRevision(v.revision), projectFieldRevision(v.fieldRevision), v.rules, v.enabled); process.stdout.write(JSON.stringify({ revision: p.revision, enabled: p.enabled }) + '\n'); return;
@@ -49,4 +63,4 @@ async function main() {
     finally { process.removeListener('SIGINT', shutdown); process.removeListener('SIGTERM', shutdown); }
   } finally { fields?.close(); events.close(); identity.accessToken = undefined; }
 }
-main().catch(() => { process.stderr.write('Field rule worker stopped: invalid configuration, current authorization or persistence unavailable.\n'); process.exitCode = 1; });
+main().catch(error => { process.stderr.write(error instanceof PortalError && error.code === 'PROJECT_RULE_HANDOFF_UNCERTAIN' ? 'Field rule handoff may already be saved: reread its current status; no automatic retry.\n' : 'Field rule worker stopped: invalid configuration, current authorization or persistence unavailable.\n'); process.exitCode = 1; });

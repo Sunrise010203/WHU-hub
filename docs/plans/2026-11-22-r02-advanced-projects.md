@@ -8,7 +8,15 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-23通用触发下的原生条件负责人
+## 最新接续点：2026-11-24通用规则双当前授权执行身份交接
+
+按[交接计划](2026-11-23-r02-project-rule-handoff.md)完成 schema5 持久保护、双方当前授权 offer/cancel/accept、目标独立同 epoch stream 追平并显式跳过积压、仍停用接收及公共 HTTP/CLI；普通规则 actor 绑定不放宽，不存 token、不追认原授权。status 末段同步复核和保存后 uncertain 已覆盖。[执行契约](../backend-project-rule-handoff.md)。
+
+52新/193专项/最终3947全服务和类型/build通过；最终第三新实例原四scope双身份OAuth7组及全部旧链通过，10次native重启后全部停止。两轮实机验证器失败及全部RED保留；前75索引/6856制品、37patch、1056未改旧源及native clean源码/binary保全。未改原生、不重跑Go、不push/合main/部署/改A UI；[证据摘要](../evidence/2026-11-20-r02.md)。
+
+直接继续旧固定引擎身份迁移、离职执行者的明确恢复治理、其它约定原生动作、资源日历/其它高级规划及任务5原目标联验。不得静默把动态 defaults/迭代规则转成静态通用规则。本批不是全actor治理或全R02.4；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，学校SSO排除。
+
+## 前一接续点：2026-11-23通用触发下的原生条件负责人
 
 按[本批计划](2026-11-23-r02-project-rule-native-actions.md)接入原生空集合条件负责人，沿既有公共配置和独立 worker/CLI；显式 assignee、独立默认关闭门禁、同事务精确 intent/字段效果/receipt/位置、单派发、完整 feed 只允许精确本次指派事实、人工集合保护、UNKNOWN 不重试、schema4 旧写者保护和当前只读核对全部接线。不是任意原生写或 actor 迁移治理。
 

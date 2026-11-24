@@ -12,8 +12,8 @@ import { ProjectFieldRuleWorker, projectFieldRuleFeatures } from './project-fiel
 import type { ProjectFieldRule } from '../shared/project-field-rules';
 
 export const fieldRuleFlags = Object.fromEntries(['READ', 'VIEW', 'VIEW_LOGIC', 'CUSTOM_FIELDS', 'MEMBERSHIP', 'FIELD_RULES'].map(k => ['WEB_PROJECTS_' + k + '_ENABLED', 'true']));
-export function fieldRuleWorkerFixture(t: { after(fn: () => void): void }) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'field-rule-worker-')), files = { events: path.join(dir, 'events.sqlite'), fields: path.join(dir, 'fields.sqlite') }, origin = 'http://127.0.0.1:9999';
+export function fieldRuleWorkerFixture(t: { after(fn: () => void): void }, origin = 'http://127.0.0.1:9999') {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'field-rule-worker-')), files = { events: path.join(dir, 'events.sqlite'), fields: path.join(dir, 'fields.sqlite') };
   const native = membershipContextFixture(0); native.columns = []; native.members = [membershipRowFixture(7, 10, null)]; native.issues = native.issues.filter(i => i.issue.id === 10); native.issues[0].issue.number = 3;
   const raw = projectEventPageFixture(); raw.events = []; raw.baseline[0].data = JSON.stringify({ ...JSON.parse(raw.baseline[0].data), description_sha256: createHash('sha256').update('').digest('hex') });
   const identity: Identity = { user: { id: 4, login: 'writer', name: 'Writer' }, accessToken: 'PRIVATE-CREDENTIAL', oauthScopes: [...OAUTH_SCOPES] };
@@ -40,5 +40,5 @@ export function fieldRuleWorkerFixture(t: { after(fn: () => void): void }) {
   const id = fields.field(scope, undefined, 'create', { revision: 0, name: 'Points', type: 'number' }).fields[0].id;
   const rules: ProjectFieldRule[] = [{ id: randomUUID(), name: 'Close weight', trigger: 'closed', kind: 'issue', actions: [{ fieldId: id, mode: 'fill-missing', value: 5 }] }];
   const close = () => { const before = issueEventFact(), after = { ...before, is_closed: true, closed_unix: 101 }; native.issues[0].issue.state = 'closed'; raw.events = [{ key: 'd'.repeat(64), kind: 'issue.updated', project_id: 0, issue_id: 10, before_data: JSON.stringify(before), after_data: JSON.stringify(after), observed_unix: 101 }]; };
-  return { dir, files, native, raw, identity, repo, state, fields, events, scope, adapter, access, features, worker, id, rules, close };
+  return { dir, files, native, raw, identity, repo, state, fields, events, scope, adapter, access, features, worker, id, rules, close, fetcher };
 }

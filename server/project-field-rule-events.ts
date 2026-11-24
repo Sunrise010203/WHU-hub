@@ -27,7 +27,11 @@ function triggers(event: EventRecord): ProjectFieldRuleTrigger[] {
 }
 // Input must come from ProjectEventStore.history: this validates replay semantics, not its manifest hash.
 export function observeProjectRuleEvent(history: ProjectEventHistory, project: number, ordinal: number): ProjectRuleEventObservation {
-  if (!Number.isSafeInteger(project) || project <= 0 || !Number.isSafeInteger(ordinal) || ordinal < 1 || ordinal > history.head.ordinal || !history.checkpoint.caughtUp || history.events.length !== history.head.ordinal || history.events.length > 10000 || history.baseline.length > 10000 || Buffer.byteLength(JSON.stringify(history)) > 16 * 1024 * 1024) throw unavailable();
+  if (ordinal < 1) throw unavailable(); return observeProjectRuleHistory(history, project, ordinal);
+}
+export function observeProjectRuleCurrent(history: ProjectEventHistory, project: number): ProjectRuleEventObservation['current'] { return observeProjectRuleHistory(history, project, 0).current; }
+function observeProjectRuleHistory(history: ProjectEventHistory, project: number, ordinal: number): ProjectRuleEventObservation {
+  if (!Number.isSafeInteger(project) || project <= 0 || !Number.isSafeInteger(ordinal) || ordinal < 0 || ordinal > history.head.ordinal || !history.checkpoint.caughtUp || history.events.length !== history.head.ordinal || history.events.length > 10000 || history.baseline.length > 10000 || Buffer.byteLength(JSON.stringify(history)) > 16 * 1024 * 1024) throw unavailable();
   const maps: Record<FactKind, Map<number, EventFact>> = { project: new Map(), column: new Map(), membership: new Map(), issue: new Map() }, seen = new Set<string>(), keys = new Set<string>();
   for (const b of history.baseline) { const id = b.kind + ':' + b.entity_id; if (seen.has(id) || keys.has(b.key) || b.fact.id !== b.entity_id) throw unavailable(); seen.add(id); keys.add(b.key); maps[b.kind].set(b.entity_id, b.fact); }
   const snapshot = () => {

@@ -15,7 +15,7 @@ import { ProjectEventStore } from '../server/project-event-store';
 import { ProjectFieldRuleWorker, projectFieldRuleFeatures } from '../server/project-field-rule-worker';
 import { verifyProjectFieldRuleHTTP } from './verify-project-field-rule-http';
 
-export async function verifyProjectRuleNativeActions(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string) {
+export async function verifyProjectRuleNativeActions(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterNativeActions?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
   const checks: string[] = []; let completed = false, phase = 'prior public configuration and complete old chains';
   try {
     const prior = await verifyProjectFieldRuleHTTP(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
@@ -78,6 +78,7 @@ export async function verifyProjectRuleNativeActions(adapter: GiteaAdapter, serv
         checks.push('actual write revocation after intent commit prevents any native POST, retains UNKNOWN and cannot auto-replay after restoration; current authorized ack records no assignment');
         phase = 'native and registered app restart'; const state = fields.fieldRulePolicy(scope), history = fields.history(scope), saved = receipts(); await restartNative(); await restartApp(true); const status = await api('GET', '/field-rules'); assert.deepEqual(status.policy, state); assert.equal(status.pending, undefined); assert.deepEqual(fields.history(scope), history); assert.deepEqual(receipts(), saved); assert.deepEqual(await ids(first.number), [owner.user.id]); assert.equal(appWrites, 0);
         checks.push('actual native and portal restart with fresh original-scope OAuth preserves verified/UNKNOWN resolutions, policy cursor and exact history; public configuration/ack make zero native business writes');
+        await afterNativeActions?.(identity, repository);
       } finally { await browser.close(); await app.close(); db.close(); fields.close(); events.close(); }
     });
     completed = true; return prior + `; generic native rule actions ${checks.length} groups`;
