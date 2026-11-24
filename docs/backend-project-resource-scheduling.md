@@ -1,6 +1,6 @@
 # 资源日历与约束排程内核
 
-本批仅内部纯计算 `projectResourceScheduling(nodes, edges, input)`，无 HTTP、持久配置、worker 或日期写回。旧 direct-only CPM 与递归入口的契约/结果不变；不能由本内核签收资源规划产品、自动排程应用、R02.4 或全 B。
+内核是内部纯计算 `projectResourceScheduling(nodes, edges, input)`，本身无持久配置、worker 或日期写回；新独立[当前授权公共预览](backend-project-resource-scheduling-preview.md)复用它，旧 direct-only CPM 与递归入口的契约/结果不变。不能由本内核签收完整资源规划产品、自动排程应用、R02.4 或全 B。
 
 ## 输入与事实边界
 
@@ -35,4 +35,4 @@
 
 ## 后续仍须完成
 
-默认关闭公共 preview、工作量/日历/资源持久版本和当前授权接线、跨Project配置一致性、显式版本绑定/CAS排程应用及提交未知治理，必须继续实现。真实OAuth/权限/字段竞争与全原目标联验仍缺；本批没有新OAuth/Go/部署验收，不复用前批结果冒称重跑。不新增UI、scope、原生patch或binary；不push/合main/部署/替换实例。学校SSO排除，全B仍active。
+默认关闭公共 preview及其当前授权接线另见新预览契约/当前R02摘要，不再由本内核历史范围判定缺失。工作量/日历/资源持久版本、跨Project配置一致性、显式版本绑定/CAS排程应用及提交未知治理，必须继续实现。本内核原批没有新OAuth/Go/部署验收，不复用前批结果冒称重跑；新预览真实OAuth另有独立证据。不新增UI、scope、原生patch或binary；不push/合main/部署/替换实例。学校SSO排除，全B仍active。

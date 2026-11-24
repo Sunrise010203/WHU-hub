@@ -20,7 +20,7 @@ const limit = () => new PortalError(413, 'PROJECT_PLANNING_LIMIT', '完整递归
 const keyOf = (repo: number, issue: number) => `${repo}:${issue}`;
 type Groups = ProjectPortfolio['groups'];
 
-export async function projectRecursivePlanning(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess): Promise<ProjectRecursivePlanning> {
+export async function projectRecursivePlanning(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess, observe?: (portfolio: ProjectPortfolio, value: Pick<ProjectRecursivePlanning, 'graph' | 'analysis'>) => void): Promise<ProjectRecursivePlanning> {
   const identity = await current(), actor = projectsActor(identity), origin = adapter.config.giteaUrl, repositories = [...new Set(targets.map(t => t.repositoryId))];
   const bindings = new Map<number, string>(), contexts = new Map<number, MetadataContext>();
   const checkActor = () => { if (projectsActor(identity) !== actor) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。'); if (adapter.config.giteaUrl !== origin) throw changed(); };
@@ -87,7 +87,7 @@ export async function projectRecursivePlanning(adapter: GiteaAdapter, targets: R
     return { value: { graph, analysis: projectPlanningAnalysis(nodes, edges) }, proof: { contexts: closure.contexts, membership, details: [...details].sort((a, b) => a[0] - b[0]) }, verify };
   };
   let latest: Awaited<ReturnType<typeof scan>> | undefined, full: Groups | undefined, filtered: Groups | undefined;
-  const budget = (portfolio: ProjectPortfolio, value: NonNullable<typeof latest>['value']) => { if (Buffer.byteLength(JSON.stringify({ portfolio, ...value, complete: true, nonAtomic: true })) > 256 * 1024) throw limit(); };
+  const budget = (portfolio: ProjectPortfolio, value: NonNullable<typeof latest>['value']) => { if (Buffer.byteLength(JSON.stringify({ portfolio, ...value, complete: true, nonAtomic: true })) > 256 * 1024) throw limit(); observe?.(portfolio, value); };
   const portfolio = await projectPortfolio(adapter, targets, customView, current, authority, {
     observe: async (all, selected) => {
       const next = await scan(all, selected); if (latest && (!isDeepStrictEqual(latest.value, next.value) || !isDeepStrictEqual(latest.proof, next.proof))) throw changed();

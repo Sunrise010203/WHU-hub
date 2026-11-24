@@ -8,7 +8,17 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24资源日历/容量/明确约束排程内核
+## 最新接续点：2026-11-24默认关闭公共资源排程预览
+
+按[排程清单3a](2026-11-24-r02-resource-scheduling.md)完成独立默认关闭公共只读preview、共享响应与真实验证器。临时明确工作量/日历/容量/约束，复用完整递归当前授权及最后同步字段证明；旧递归仅加可选同步观察预算回调，原四scope/Origin/CSRF、32KiB严格字节、完整未筛planning+schedule共256KiB，不接客户端边，不写回/缓存。[公共契约](../backend-project-resource-scheduling-preview.md)。
+
+38新增/212相关/4324全服务及类型/build通过，0失败/跳过；初始可编译31行为RED保留。最终第二全新实例双身份原四scopeOAuth11组、真实容量/日历/固定开始/截止、撤权/单元/终点关系/SQL/成员变化、独立native重启及portal开关重启通过，原生业务写0，两个实例均停止且5230/5035空闲。第一实例因夹具保留已不在图中的task正确422、增强预算夹具先命中旧title门禁均保留；只修夹具，不放宽产品门禁。
+
+85旧索引/7831制品、1125未改源与5交付存档、37patch/native逐hash保全；仅4个旧源码必要接线修改。[本批冻结索引](../evidence/r02-project-resource-scheduling-preview-20261124-artifacts.csv)。
+
+**直接继续清单3b**：持久工作量/资源/日历版本及跨Project一致性、保存后当前授权重算，再显式CAS排程应用与UNKNOWN提交治理、其它约定动作和原目标完整联验。公共preview不再列缺失；仍不签持久资源规划/自动排程应用/R02.4/全B。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；无新Go/patch/binary，不push/合main/部署/替换实例/A UI，学校SSO排除。
+
+## 前一接续点：2026-11-24资源日历/容量/明确约束排程内核
 
 按[排程实施清单](2026-11-24-r02-resource-scheduling.md)实现纯内核：显式UTC工作日历/例外、全部资源日历交集、整数容量/多资源同时占用、FS/原计划release/not-before/start-on/finish-by，跨Project同Issue只占一次且完整计划必须一致。固定字典序拓扑串行生成建议，明确optimal:false；容量冲突不可假装假期，搜索失败不是全局不可行证明，不返回部分建议。[内核契约](../backend-project-resource-scheduling.md)。
 

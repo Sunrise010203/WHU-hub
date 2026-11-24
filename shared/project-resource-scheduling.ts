@@ -1,4 +1,5 @@
 import type { ProjectPlanningAnalysis } from './project-planning';
+import type { ProjectRecursivePlanning } from './project-recursive-planning';
 
 export interface ProjectWorkCalendar {
   id: string;
@@ -31,3 +32,10 @@ export type ProjectResourceSchedule =
     horizonStart: string; horizonEnd: string; finishDate: string;
     tasks: Array<{ key: string; startDate: string; finishDate: string; workDates: string[] }>;
   };
+
+export interface ProjectResourceSchedulingPreview {
+  planning: ProjectRecursivePlanning;
+  schedule: ProjectResourceSchedule;
+  complete: true;
+  nonAtomic: true;
+}

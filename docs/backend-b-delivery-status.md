@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-24最新：R02.4资源约束公共只读preview已接线，38新增/212相关/4324全服务及类型/build通过；第二全新实例双身份原四scopeOAuth11组、真实容量/日历/固定开始与deadline/撤权/字段变化、native重启与portal开关重启通过，业务写0，两个实例停止。31初始可编译RED及两处夹具失败保留，保护不放宽。85旧索引/7831制品、1125未改源/5交付存档、37patch/native保全。[公共契约](backend-project-resource-scheduling-preview.md)、[R02唯一摘要](evidence/2026-11-20-r02.md)。直接继续持久工作量/日历/资源版本和跨Project一致性、当前授权重算、CAS排程应用/UNKNOWN治理及原目标联验。预览不再列缺失，不签持久资源配置/自动写回/R02.4/全B；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，不push/合main/部署/替换实例/A UI/Go，学校SSO排除。下方保留历史。
+
 > 2026-11-24最新：R02.4资源日历/容量/明确约束排程纯内核已实现，70新增/174相关/4286全服务及类型/build通过，56项初始可编译行为RED保留。84旧索引/7804制品、1126旧源与5交付存档、37patch/native保全。不改旧CPM/递归，不写日期；固定key串行建议明确非最优/非全局不可行证明。直接继续默认关闭preview、持久工作量/日历/资源版本、当前授权/字段终检、CAS排程应用及UNKNOWN治理与真实联验；其它约定动作/原目标矩阵仍缺。[内核契约](backend-project-resource-scheduling.md)、[R02唯一摘要](evidence/2026-11-20-r02.md)。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；本批无HTTP/持久配置/worker/新OAuth/Go，不签资源产品/R02.4/全B，不push/合main/部署/替换实例/A UI，学校SSO排除。下方保留历史。
 
 > 2026-11-22接续：R02.4已IN_PROGRESS / NOT_DEPLOYED，原递归内核14测试/72相关/3574全服务及类型构建通过，21制品局部冻结；既有872源/32patch/native/binary及前375制品不变。此步无HTTP/flag/UI/写/事件/worker，未跑真实原生/OAuth/Go，不签产品完成；下一步真实四scope自candidate可靠读和完整授权递归HTTP，再自动化/事件/燃尽及原高级范围。45目标12 VERIFIED/1 IN_PROGRESS/32 TODO，历史102/main74不变，全B active。仍仅本地，不push/合main/部署/启生产/A UI，学校SSO排除；只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。

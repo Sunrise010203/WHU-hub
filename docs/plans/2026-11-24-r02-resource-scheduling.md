@@ -23,9 +23,16 @@
 - 新基线逐hash检查所有旧源、84旧索引及其唯一制品、37patch和native clean commit/binary；旧冻结目录不写。
 - 新独立证据目录冻结、本地提交；业务计数不加数。
 
-## 3. 本批之后的产品接线（仍必须完成）
+## 3a. 公共当前授权只读预览（接续实施）
 
-- 严格有界默认关闭 preview HTTP：复用完整未筛递归图、当前四scope/会话/仓库授权与字段同步终检；不能让客户端提供关系或冒充事实。
+- 新独立默认关闭 `WEB_PROJECTS_RESOURCE_SCHEDULING_ENABLED`，依赖既有递归入口；`POST /api/portal/v1/projects/planning/resource-preview` 正文仅 `{planning,scheduling}`，planning复用旧完整portfolio输入，scheduling为明确临时工作量/日历/容量/约束，不提供边、native身份或权限。
+- 32KiB原始字节、严格UTF8/重复JSON键/未知键、Origin/CSRF和原四scope沿旧机制；不需要开启业务写。新源码仅preview服务/routes/tests和真实验证器，共享响应类型；旧递归仅加可选同步observer预算钩子，不改旧响应。
+- 完整未筛portfolio、递归图及schedule一起256KiB。完整观察轮内计算并检查预算，最后返回前同步重算；所有新增计算都不引入字段最终同步证明之后的异步权限空窗。不返回部分结果。
+- 先可编译HTTP行为RED，再实现；验证零展示命中/多Project同Issue、当前普通reader/归档可读、两轮和末轮实际权限/关系/成员/SQL变化、字节门禁与旧递归保留，真实原四scope双身份OAuth及独立native重启。
+- 新批单独基线/日志/冻结，旧冻结不写；专项/全服务/类型/build、逐hash旧85索引及其制品和37patch/native。失败原件保留，不以原先容量夹具在旧门禁失败冒称新组合预算已验证。
+
+## 3b. 预览之后的完整产品接线（仍必须完成）
+
 - 明确工作量/资源和日历配置的持久版本、跨Project一致性，以及保存后当前授权重算，不缓存私有结果。
 - 独立显式、版本绑定/CAS 的自动排程应用与提交未知治理，真实多身份/OAuth、字段变化和竞争联验；资源日历不是对真实用户可用性/请假的自动推断。
 - 原任务3其它约定动作及任务5原目标完整矩阵/联验不省略。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO；学校SSO排除，全B active。
