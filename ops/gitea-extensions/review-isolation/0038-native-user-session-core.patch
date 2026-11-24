@@ -1,0 +1,741 @@
+From 5353f1dfd3fbc82dc1d19197848b1f38fd036f4b Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Wed, 25 Nov 2026 01:37:36 +0800
+Subject: [PATCH] feat(auth): add persistent revocable user session core
+
+Assisted-by: Codex:GPT-6
+---
+ modelmigration/migrations.go     |   1 +
+ modelmigration/v29/v368.go       |  42 +++++
+ modelmigration/v29/v368_test.go  |  68 ++++++++
+ models/auth/auth_token.go        |   9 +-
+ models/auth/user_session.go      | 285 +++++++++++++++++++++++++++++++
+ models/auth/user_session_test.go | 268 +++++++++++++++++++++++++++++
+ 6 files changed, 669 insertions(+), 4 deletions(-)
+ create mode 100644 modelmigration/v29/v368.go
+ create mode 100644 modelmigration/v29/v368_test.go
+ create mode 100644 models/auth/user_session.go
+ create mode 100644 models/auth/user_session_test.go
+
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 7dbe22d..5d84d32 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -444,6 +444,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(365, "Add explicit project membership position and mutation lock", v29.AddProjectMembershipPosition),
+ 		newMigration(366, "Persist transactional project facts", v29.AddProjectEvents),
+ 		newMigration(367, "Add native project event coverage baselines", v29.AddProjectEventCoverage),
++		newMigration(368, "Persist revocable user session families", v29.AddUserSessions),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v368.go b/modelmigration/v29/v368.go
+new file mode 100644
+index 0000000..308d5a1
+--- /dev/null
++++ b/modelmigration/v29/v368.go
+@@ -0,0 +1,42 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++	"gitea.dev/modules/timeutil"
++
++	"xorm.io/xorm"
++)
++
++func AddUserSessions(_ context.Context, x base.EngineMigration) error {
++	type userSession struct {
++		ID                  int64  `xorm:"pk autoincr"`
++		ManagementID        string `xorm:"VARCHAR(32) UNIQUE NOT NULL"`
++		UserID              int64  `xorm:"INDEX NOT NULL"`
++		SIDHash             string `xorm:"'sid_hash' CHAR(64) NOT NULL"`
++		Generation          int64
++		MutationVersion     int64
++		CreatedUnix         timeutil.TimeStamp
++		SessionExpiresUnix  timeutil.TimeStamp
++		RememberExpiresUnix timeutil.TimeStamp
++		RevokedUnix         timeutil.TimeStamp
++	}
++	type userSessionEvent struct {
++		ID           int64  `xorm:"pk autoincr"`
++		UserID       int64  `xorm:"INDEX NOT NULL"`
++		ManagementID string `xorm:"VARCHAR(32) NOT NULL"`
++		Operation    string `xorm:"VARCHAR(16) NOT NULL"`
++		Count        int64
++		CreatedUnix  timeutil.TimeStamp
++	}
++	type authToken struct {
++		ID            string `xorm:"pk"`
++		UserSessionID int64  `xorm:"INDEX NOT NULL DEFAULT 0"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(userSession), new(userSessionEvent), new(authToken))
++	return err
++}
+diff --git a/modelmigration/v29/v368_test.go b/modelmigration/v29/v368_test.go
+new file mode 100644
+index 0000000..2425df0
+--- /dev/null
++++ b/modelmigration/v29/v368_test.go
+@@ -0,0 +1,68 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddUserSessionsPreservesCredentialsAndIsIdempotent(t *testing.T) {
++	type AuthToken struct {
++		ID          string `xorm:"pk"`
++		TokenHash   string
++		UserID      int64 `xorm:"INDEX"`
++		ExpiresUnix int64 `xorm:"INDEX"`
++	}
++	type Session struct {
++		Key    string `xorm:"pk CHAR(16)"`
++		Data   []byte `xorm:"BLOB"`
++		Expiry int64
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(AuthToken), new(Session))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	_, err := x.Insert(&AuthToken{ID: "legacy0001", TokenHash: "untouched-fixture-hash", UserID: 1, ExpiresUnix: 12345})
++	require.NoError(t, err)
++	_, err = x.Insert(&Session{Key: "1234567890abcdef", Data: []byte("opaque-session-fixture"), Expiry: 12345})
++	require.NoError(t, err)
++	oldTokens, err := x.SQL("SELECT id, token_hash, user_id, expires_unix FROM auth_token").QueryString()
++	require.NoError(t, err)
++	oldSessions, err := x.SQL("SELECT * FROM session").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddUserSessions(t.Context(), x))
++	families, err := x.SQL("SELECT * FROM user_session").QueryString()
++	require.NoError(t, err)
++	assert.Empty(t, families)
++	events, err := x.SQL("SELECT * FROM user_session_event").QueryString()
++	require.NoError(t, err)
++	assert.Empty(t, events)
++	afterTokens, err := x.SQL("SELECT id, token_hash, user_id, expires_unix FROM auth_token").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, oldTokens, afterTokens)
++	afterSessions, err := x.SQL("SELECT * FROM session").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, oldSessions, afterSessions)
++	binding, err := x.SQL("SELECT user_session_id FROM auth_token").QueryString()
++	require.NoError(t, err)
++	require.Len(t, binding, 1)
++	assert.Equal(t, "0", binding[0]["user_session_id"])
++	_, err = x.Exec("INSERT INTO user_session (management_id,user_id,sid_hash,generation,mutation_version,created_unix,session_expires_unix,remember_expires_unix,revoked_unix) VALUES (?,1,?,1,0,10,100,0,20)", "abcdefghijklmnopqrstuvwxABCDEFGH", "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef")
++	require.NoError(t, err)
++	before, err := x.SQL("SELECT * FROM user_session").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddUserSessions(t.Context(), x))
++	after, err := x.SQL("SELECT * FROM user_session").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	afterTokens, err = x.SQL("SELECT id, token_hash, user_id, expires_unix FROM auth_token").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, oldTokens, afterTokens)
++}
+diff --git a/models/auth/auth_token.go b/models/auth/auth_token.go
+index 757ed97..447fe26 100644
+--- a/models/auth/auth_token.go
++++ b/models/auth/auth_token.go
+@@ -16,10 +16,11 @@ import (
+ var ErrAuthTokenNotExist = util.NewNotExistErrorf("auth token does not exist")
+ 
+ type AuthToken struct { //nolint:revive // export stutter
+-	ID          string `xorm:"pk"`
+-	TokenHash   string
+-	UserID      int64              `xorm:"INDEX"`
+-	ExpiresUnix timeutil.TimeStamp `xorm:"INDEX"`
++	UserSessionID int64  `xorm:"INDEX NOT NULL DEFAULT 0"`
++	ID            string `xorm:"pk"`
++	TokenHash     string
++	UserID        int64              `xorm:"INDEX"`
++	ExpiresUnix   timeutil.TimeStamp `xorm:"INDEX"`
+ }
+ 
+ func init() {
+diff --git a/models/auth/user_session.go b/models/auth/user_session.go
+new file mode 100644
+index 0000000..3206150
+--- /dev/null
++++ b/models/auth/user_session.go
+@@ -0,0 +1,285 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth
++
++import (
++	"context"
++	"crypto/sha256"
++	"encoding/base64"
++	"encoding/hex"
++
++	"gitea.dev/models/db"
++	"gitea.dev/modules/timeutil"
++	"gitea.dev/modules/util"
++
++	"xorm.io/builder"
++)
++
++var (
++	ErrUserSessionInvalid  = util.NewInvalidArgumentErrorf("user session proof is invalid")
++	ErrUserSessionNotFound = util.NewNotExistErrorf("user session is not available")
++)
++
++type UserSession struct {
++	ID                  int64  `xorm:"pk autoincr"`
++	ManagementID        string `xorm:"VARCHAR(32) UNIQUE NOT NULL"`
++	UserID              int64  `xorm:"INDEX NOT NULL"`
++	SIDHash             string `xorm:"'sid_hash' CHAR(64) NOT NULL" json:"-"`
++	Generation          int64
++	MutationVersion     int64
++	CreatedUnix         timeutil.TimeStamp
++	SessionExpiresUnix  timeutil.TimeStamp
++	RememberExpiresUnix timeutil.TimeStamp
++	RevokedUnix         timeutil.TimeStamp
++}
++
++type UserSessionEvent struct {
++	ID           int64  `xorm:"pk autoincr"`
++	UserID       int64  `xorm:"INDEX NOT NULL"`
++	ManagementID string `xorm:"VARCHAR(32) NOT NULL"`
++	Operation    string `xorm:"VARCHAR(16) NOT NULL"`
++	Count        int64
++	CreatedUnix  timeutil.TimeStamp
++}
++
++type UserSessionProof struct {
++	UserID       int64
++	ManagementID string
++	Generation   int64
++	SID          string `json:"-"`
++}
++
++func init() {
++	db.RegisterModel(new(UserSession))
++	db.RegisterModel(new(UserSessionEvent))
++}
++
++func validUserSessionID(sid string) bool {
++	if len(sid) < 16 || len(sid) > 256 {
++		return false
++	}
++	for _, c := range []byte(sid) {
++		if c < 33 || c > 126 {
++			return false
++		}
++	}
++	return true
++}
++
++func userSessionSIDHash(sid string) string {
++	digest := sha256.Sum256([]byte(sid))
++	return hex.EncodeToString(digest[:])
++}
++
++func validUserSessionManagementID(id string) bool {
++	if len(id) != 32 {
++		return false
++	}
++	decoded, err := base64.RawURLEncoding.DecodeString(id)
++	return err == nil && len(decoded) == 24
++}
++
++func validUserSessionProof(proof UserSessionProof) bool {
++	return proof.UserID > 0 && proof.Generation > 0 && validUserSessionManagementID(proof.ManagementID) && validUserSessionID(proof.SID)
++}
++
++func userSessionProofCondition(proof UserSessionProof) builder.Cond {
++	return builder.And(builder.Eq{
++		"user_id": proof.UserID, "management_id": proof.ManagementID,
++		"generation": proof.Generation, "sid_hash": userSessionSIDHash(proof.SID), "revoked_unix": 0,
++	}, builder.Gt{"session_expires_unix": timeutil.TimeStampNow()})
++}
++
++func CreateUserSession(ctx context.Context, userID int64, sid string, expires timeutil.TimeStamp) (*UserSession, error) {
++	now := timeutil.TimeStampNow()
++	if userID <= 0 || !validUserSessionID(sid) || expires <= now {
++		return nil, ErrUserSessionInvalid
++	}
++	row := &UserSession{
++		ManagementID: base64.RawURLEncoding.EncodeToString(util.CryptoRandomBytes(24)),
++		UserID:       userID, SIDHash: userSessionSIDHash(sid), Generation: 1,
++		CreatedUnix: now, SessionExpiresUnix: expires,
++	}
++	if _, err := db.GetEngine(ctx).Insert(row); err != nil {
++		return nil, err
++	}
++	return row, nil
++}
++
++func CheckUserSession(ctx context.Context, proof UserSessionProof) error {
++	if !validUserSessionProof(proof) {
++		return ErrUserSessionInvalid
++	}
++	exists, err := db.GetEngine(ctx).Where(userSessionProofCondition(proof)).Exist(new(UserSession))
++	if err != nil {
++		return err
++	}
++	if !exists {
++		return ErrUserSessionInvalid
++	}
++	return nil
++}
++
++func RotateUserSession(ctx context.Context, proof UserSessionProof, nextSID string, expires timeutil.TimeStamp) (*UserSession, error) {
++	if !validUserSessionProof(proof) || !validUserSessionID(nextSID) || proof.SID == nextSID || expires <= timeutil.TimeStampNow() || proof.Generation == 1<<63-1 {
++		return nil, ErrUserSessionInvalid
++	}
++	row, err := db.WithTx2(ctx, func(ctx context.Context) (*UserSession, error) {
++		changed, err := db.GetEngine(ctx).Where(userSessionProofCondition(proof)).
++			Cols("sid_hash", "generation", "session_expires_unix").Update(&UserSession{
++			SIDHash: userSessionSIDHash(nextSID), Generation: proof.Generation + 1, SessionExpiresUnix: expires,
++		})
++		if err != nil {
++			return nil, err
++		}
++		if changed != 1 {
++			return nil, ErrUserSessionInvalid
++		}
++		return GetUserSessionForUser(ctx, proof.UserID, proof.ManagementID)
++	})
++	if err != nil {
++		return nil, err
++	}
++	return row, nil
++}
++
++func lockUserSession(ctx context.Context, proof UserSessionProof) (*UserSession, error) {
++	if !validUserSessionProof(proof) {
++		return nil, ErrUserSessionInvalid
++	}
++	changed, err := db.GetEngine(ctx).Where(userSessionProofCondition(proof)).Incr("mutation_version").Update(new(UserSession))
++	if err != nil {
++		return nil, err
++	}
++	if changed != 1 {
++		return nil, ErrUserSessionInvalid
++	}
++	return GetUserSessionForUser(ctx, proof.UserID, proof.ManagementID)
++}
++
++func BindUserSessionRemember(ctx context.Context, proof UserSessionProof, tokenID string) error {
++	return db.WithTx(ctx, func(ctx context.Context) error {
++		row, err := lockUserSession(ctx, proof)
++		if err != nil {
++			return err
++		}
++		if row.RememberExpiresUnix != 0 {
++			return ErrUserSessionInvalid
++		}
++		token, err := GetAuthTokenByID(ctx, tokenID)
++		if err != nil {
++			return err
++		}
++		if token.UserID != proof.UserID || token.UserSessionID != 0 || token.ExpiresUnix <= timeutil.TimeStampNow() {
++			return ErrUserSessionInvalid
++		}
++		changed, err := db.GetEngine(ctx).Where(builder.Eq{
++			"id": tokenID, "user_id": proof.UserID, "user_session_id": 0,
++			"token_hash": token.TokenHash, "expires_unix": token.ExpiresUnix,
++		}).Cols("user_session_id").Update(&AuthToken{UserSessionID: row.ID})
++		if err != nil {
++			return err
++		}
++		if changed != 1 {
++			return ErrUserSessionInvalid
++		}
++		_, err = db.GetEngine(ctx).ID(row.ID).Cols("remember_expires_unix").Update(&UserSession{RememberExpiresUnix: token.ExpiresUnix})
++		return err
++	})
++}
++
++func RevokeUserSessions(ctx context.Context, proof UserSessionProof, targetManagementID string, others bool) (int64, error) {
++	if others && targetManagementID != "" || !others && !validUserSessionManagementID(targetManagementID) {
++		return 0, ErrUserSessionInvalid
++	}
++	var count int64
++	err := db.WithTx(ctx, func(ctx context.Context) error {
++		if _, err := lockUserSession(ctx, proof); err != nil {
++			return err
++		}
++		now := timeutil.TimeStampNow()
++		cond := builder.And(builder.Eq{"user_id": proof.UserID, "revoked_unix": 0}, builder.Or(
++			builder.Gt{"session_expires_unix": now}, builder.Gt{"remember_expires_unix": now},
++		))
++		if others {
++			cond = cond.And(builder.Neq{"management_id": proof.ManagementID})
++		} else {
++			if _, err := GetUserSessionForUser(ctx, proof.UserID, targetManagementID); err != nil {
++				return err
++			}
++			cond = cond.And(builder.Eq{"management_id": targetManagementID})
++		}
++		var targets []*UserSession
++		if err := db.GetEngine(ctx).Where(cond).OrderBy("id").Find(&targets); err != nil {
++			return err
++		}
++		if len(targets) == 0 {
++			return nil
++		}
++		ids := make([]int64, len(targets))
++		for i, row := range targets {
++			ids[i] = row.ID
++		}
++		changed, err := db.GetEngine(ctx).Where(builder.Eq{"user_id": proof.UserID, "revoked_unix": 0}).In("id", ids).
++			Cols("revoked_unix").Update(&UserSession{RevokedUnix: now})
++		if err != nil {
++			return err
++		}
++		if changed != int64(len(targets)) {
++			return ErrUserSessionInvalid
++		}
++		if _, err = db.GetEngine(ctx).Where(builder.Eq{"user_id": proof.UserID}).In("user_session_id", ids).Delete(new(AuthToken)); err != nil {
++			return err
++		}
++		managementID := targetManagementID
++		if others {
++			managementID = proof.ManagementID
++		}
++		if _, err = db.GetEngine(ctx).Insert(&UserSessionEvent{
++			UserID: proof.UserID, ManagementID: managementID, Operation: "revoked", Count: changed, CreatedUnix: now,
++		}); err != nil {
++			return err
++		}
++		count = changed
++		return nil
++	})
++	if err != nil {
++		return 0, err
++	}
++	return count, nil
++}
++
++func GetUserSessionForUser(ctx context.Context, userID int64, managementID string) (*UserSession, error) {
++	if userID <= 0 || !validUserSessionManagementID(managementID) {
++		return nil, ErrUserSessionNotFound
++	}
++	var row UserSession
++	exists, err := db.GetEngine(ctx).Where(builder.Eq{"user_id": userID, "management_id": managementID}).Get(&row)
++	if err != nil {
++		return nil, err
++	}
++	if !exists {
++		return nil, ErrUserSessionNotFound
++	}
++	return &row, nil
++}
++
++func ListUserSessions(ctx context.Context, userID int64, page int) ([]*UserSession, bool, error) {
++	if userID <= 0 || page < 1 || page > 10000 {
++		return nil, false, ErrUserSessionInvalid
++	}
++	now := timeutil.TimeStampNow()
++	rows := make([]*UserSession, 0, 21)
++	err := db.GetEngine(ctx).Where(builder.And(builder.Eq{"user_id": userID, "revoked_unix": 0}, builder.Or(
++		builder.Gt{"session_expires_unix": now}, builder.Gt{"remember_expires_unix": now},
++	))).OrderBy("created_unix DESC, management_id ASC").Limit(21, (page-1)*20).Find(&rows)
++	if err != nil {
++		return nil, false, err
++	}
++	more := len(rows) > 20
++	if more {
++		rows = rows[:20]
++	}
++	return rows, more, nil
++}
+diff --git a/models/auth/user_session_test.go b/models/auth/user_session_test.go
+new file mode 100644
+index 0000000..82e0e4e
+--- /dev/null
++++ b/models/auth/user_session_test.go
+@@ -0,0 +1,268 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth_test
++
++import (
++	"context"
++	"slices"
++	"strings"
++	"testing"
++	"time"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func prepareUserSessions(t *testing.T) {
++	t.Helper()
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(timeutil.MockSet(time.Unix(1_800_000_000, 0)))
++	_, err := db.GetEngine(t.Context()).Exec("DELETE FROM user_session")
++	require.NoError(t, err)
++	_, err = db.GetEngine(t.Context()).Exec("DELETE FROM user_session_event")
++	require.NoError(t, err)
++}
++
++func createUserSession(t *testing.T, userID int64) (*auth_model.UserSession, auth_model.UserSessionProof) {
++	t.Helper()
++	sid := strings.Repeat("s", 32)
++	row, err := auth_model.CreateUserSession(t.Context(), userID, sid, timeutil.TimeStampNow()+3600)
++	require.NoError(t, err)
++	return row, auth_model.UserSessionProof{UserID: userID, ManagementID: row.ManagementID, Generation: row.Generation, SID: sid}
++}
++
++func rememberForSession(t *testing.T, owner int64, id string) *auth_model.AuthToken {
++	t.Helper()
++	token := &auth_model.AuthToken{ID: id, UserID: owner, TokenHash: "fixture-hash", ExpiresUnix: timeutil.TimeStampNow() + 7200}
++	require.NoError(t, auth_model.InsertAuthToken(t.Context(), token))
++	return token
++}
++
++func TestUserSessionProofAndProjection(t *testing.T) {
++	prepareUserSessions(t)
++	row, proof := createUserSession(t, 1)
++	second, _ := createUserSession(t, 1)
++	assert.Len(t, row.ManagementID, 32)
++	assert.NotEqual(t, row.ManagementID, second.ManagementID)
++	assert.NotEqual(t, row.ManagementID, proof.SID)
++	assert.Len(t, row.SIDHash, 64)
++	assert.NotEqual(t, proof.SID, row.SIDHash)
++	assert.EqualValues(t, 1, row.Generation)
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), proof))
++	for _, changed := range []auth_model.UserSessionProof{
++		{UserID: 2, ManagementID: proof.ManagementID, Generation: 1, SID: proof.SID},
++		{UserID: 1, ManagementID: proof.ManagementID, Generation: 2, SID: proof.SID},
++		{UserID: 1, ManagementID: proof.ManagementID, Generation: 1, SID: strings.Repeat("x", 32)},
++	} {
++		assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), changed), auth_model.ErrUserSessionInvalid)
++	}
++	data, err := json.Marshal(row)
++	require.NoError(t, err)
++	assert.NotContains(t, string(data), proof.SID)
++	assert.NotContains(t, string(data), row.SIDHash)
++	_, err = auth_model.GetUserSessionForUser(t.Context(), 2, row.ManagementID)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionNotFound)
++}
++
++func TestUserSessionRotationTerminal(t *testing.T) {
++	prepareUserSessions(t)
++	_, proof := createUserSession(t, 1)
++	nextSID := strings.Repeat("n", 32)
++	next, err := auth_model.RotateUserSession(t.Context(), proof, nextSID, timeutil.TimeStampNow()+3600)
++	require.NoError(t, err)
++	assert.EqualValues(t, 2, next.Generation)
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), proof), auth_model.ErrUserSessionInvalid)
++	_, err = auth_model.RotateUserSession(t.Context(), proof, strings.Repeat("z", 32), timeutil.TimeStampNow()+3600)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	current := auth_model.UserSessionProof{UserID: 1, ManagementID: next.ManagementID, Generation: next.Generation, SID: nextSID}
++	count, err := auth_model.RevokeUserSessions(t.Context(), current, current.ManagementID, false)
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), current), auth_model.ErrUserSessionInvalid)
++	_, err = auth_model.RotateUserSession(t.Context(), current, proof.SID, timeutil.TimeStampNow()+3600)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	assert.ErrorIs(t, auth_model.BindUserSessionRemember(t.Context(), current, "new-token"), auth_model.ErrUserSessionInvalid)
++}
++
++func TestUserSessionRememberOwnership(t *testing.T) {
++	prepareUserSessions(t)
++	row, proof := createUserSession(t, 1)
++	own := rememberForSession(t, 1, "own0000001")
++	foreign := rememberForSession(t, 2, "foreign001")
++	assert.ErrorIs(t, auth_model.BindUserSessionRemember(t.Context(), proof, foreign.ID), auth_model.ErrUserSessionInvalid)
++	require.NoError(t, auth_model.BindUserSessionRemember(t.Context(), proof, own.ID))
++	saved, err := auth_model.GetAuthTokenByID(t.Context(), own.ID)
++	require.NoError(t, err)
++	assert.Equal(t, row.ID, saved.UserSessionID)
++	second := rememberForSession(t, 1, "own0000002")
++	assert.ErrorIs(t, auth_model.BindUserSessionRemember(t.Context(), proof, second.ID), auth_model.ErrUserSessionInvalid)
++	saved, err = auth_model.GetAuthTokenByID(t.Context(), second.ID)
++	require.NoError(t, err)
++	assert.Zero(t, saved.UserSessionID)
++	count, err := auth_model.RevokeUserSessions(t.Context(), proof, proof.ManagementID, false)
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++	_, err = auth_model.GetAuthTokenByID(t.Context(), own.ID)
++	assert.ErrorIs(t, err, auth_model.ErrAuthTokenNotExist)
++	_, err = auth_model.GetAuthTokenByID(t.Context(), foreign.ID)
++	assert.NoError(t, err)
++}
++
++func TestUserSessionRevocationSelection(t *testing.T) {
++	prepareUserSessions(t)
++	_, current := createUserSession(t, 1)
++	other, otherProof := createUserSession(t, 1)
++	foreign, foreignProof := createUserSession(t, 2)
++	_, err := auth_model.RevokeUserSessions(t.Context(), current, foreign.ManagementID, false)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionNotFound)
++	count, err := auth_model.RevokeUserSessions(t.Context(), current, "", true)
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), current))
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), foreignProof))
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), otherProof), auth_model.ErrUserSessionInvalid)
++	revoked, err := auth_model.GetUserSessionForUser(t.Context(), 1, other.ManagementID)
++	require.NoError(t, err)
++	assert.NotZero(t, revoked.RevokedUnix)
++	_, err = auth_model.RevokeUserSessions(t.Context(), otherProof, current.ManagementID, false)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	count, err = auth_model.RevokeUserSessions(t.Context(), current, other.ManagementID, false)
++	require.NoError(t, err)
++	assert.Zero(t, count)
++	events, err := db.GetEngine(t.Context()).Count(new(auth_model.UserSessionEvent))
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, events)
++}
++
++func TestUserSessionAuditRollback(t *testing.T) {
++	prepareUserSessions(t)
++	_, current := createUserSession(t, 1)
++	_, target := createUserSession(t, 1)
++	token := rememberForSession(t, 1, "rollback01")
++	require.NoError(t, auth_model.BindUserSessionRemember(t.Context(), target, token.ID))
++	_, err := db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_user_session_event BEFORE INSERT ON user_session_event BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, dropErr := db.GetEngine(context.WithoutCancel(t.Context())).Exec("DROP TRIGGER fail_user_session_event")
++		require.NoError(t, dropErr)
++	})
++	count, err := auth_model.RevokeUserSessions(t.Context(), current, target.ManagementID, false)
++	require.Error(t, err)
++	assert.Zero(t, count)
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), target))
++	_, err = auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	assert.NoError(t, err)
++}
++
++func TestUserSessionExpiryAndValidation(t *testing.T) {
++	prepareUserSessions(t)
++	_, proof := createUserSession(t, 1)
++	for _, owner := range []int64{0, -1} {
++		_, err := auth_model.CreateUserSession(t.Context(), owner, proof.SID, timeutil.TimeStampNow()+3600)
++		assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	}
++	_, err := auth_model.CreateUserSession(t.Context(), 1, "", timeutil.TimeStampNow()+3600)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	_, err = auth_model.CreateUserSession(t.Context(), 1, proof.SID, timeutil.TimeStampNow())
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	token := rememberForSession(t, 1, "expired001")
++	require.NoError(t, auth_model.BindUserSessionRemember(t.Context(), proof, token.ID))
++	restore := timeutil.MockSet(time.Unix(1_800_003_600, 0))
++	defer restore()
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), proof), auth_model.ErrUserSessionInvalid)
++	_, err = auth_model.RotateUserSession(t.Context(), proof, strings.Repeat("r", 32), timeutil.TimeStampNow()+100)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	items, _, err := auth_model.ListUserSessions(t.Context(), 1, 1)
++	require.NoError(t, err)
++	assert.Len(t, items, 1) // remember is still valid
++}
++
++func TestUserSessionPagination(t *testing.T) {
++	prepareUserSessions(t)
++	_, proof := createUserSession(t, 1)
++	for range 25 {
++		createUserSession(t, 1)
++	}
++	createUserSession(t, 2)
++	first, more, err := auth_model.ListUserSessions(t.Context(), 1, 1)
++	require.NoError(t, err)
++	assert.Len(t, first, 20)
++	assert.True(t, more)
++	second, more, err := auth_model.ListUserSessions(t.Context(), 1, 2)
++	require.NoError(t, err)
++	assert.Len(t, second, 6)
++	assert.False(t, more)
++	combined := slices.Concat(first, second)
++	for i, item := range combined {
++		assert.EqualValues(t, 1, item.UserID)
++		if i > 0 {
++			assert.Less(t, combined[i-1].ManagementID, item.ManagementID)
++		}
++	}
++	count, err := auth_model.RevokeUserSessions(t.Context(), proof, "", true)
++	require.NoError(t, err)
++	assert.EqualValues(t, 25, count)
++	remaining, _, err := auth_model.ListUserSessions(t.Context(), 1, 1)
++	require.NoError(t, err)
++	assert.Len(t, remaining, 1)
++	_, _, err = auth_model.ListUserSessions(t.Context(), 1, 0)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++}
++
++func TestUserSessionConcurrentRotationAndLateRevoke(t *testing.T) {
++	prepareUserSessions(t)
++	type result struct {
++		row *auth_model.UserSession
++		err error
++		sid string
++	}
++	for range 12 {
++		_, proof := createUserSession(t, 1)
++		start := make(chan struct{})
++		replies := make(chan result, 2)
++		for _, sid := range []string{strings.Repeat("a", 32), strings.Repeat("b", 32)} {
++			go func() {
++				<-start
++				row, err := auth_model.RotateUserSession(t.Context(), proof, sid, timeutil.TimeStampNow()+3600)
++				replies <- result{row: row, err: err, sid: sid}
++			}()
++		}
++		close(start)
++		first, second := <-replies, <-replies
++		winner, loser := first, second
++		if winner.err != nil {
++			winner, loser = loser, winner
++		}
++		require.NoError(t, winner.err)
++		require.ErrorIs(t, loser.err, auth_model.ErrUserSessionInvalid)
++		assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), proof), auth_model.ErrUserSessionInvalid)
++		current := auth_model.UserSessionProof{UserID: 1, ManagementID: winner.row.ManagementID, Generation: winner.row.Generation, SID: winner.sid}
++		count, err := auth_model.RevokeUserSessions(t.Context(), current, current.ManagementID, false)
++		require.NoError(t, err)
++		assert.EqualValues(t, 1, count)
++		_, err = auth_model.RotateUserSession(t.Context(), current, strings.Repeat("c", 32), timeutil.TimeStampNow()+3600)
++		assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	}
++}
++
++func TestUserSessionInvalidRememberBinding(t *testing.T) {
++	prepareUserSessions(t)
++	_, proof := createUserSession(t, 1)
++	token := rememberForSession(t, 1, "oldtoken01")
++	_, err := db.GetEngine(t.Context()).ID(token.ID).Cols("expires_unix").Update(&auth_model.AuthToken{ExpiresUnix: timeutil.TimeStampNow()})
++	require.NoError(t, err)
++	assert.ErrorIs(t, auth_model.BindUserSessionRemember(t.Context(), proof, token.ID), auth_model.ErrUserSessionInvalid)
++	current, err := auth_model.GetUserSessionForUser(t.Context(), 1, proof.ManagementID)
++	require.NoError(t, err)
++	assert.Zero(t, current.RememberExpiresUnix)
++	token, err = auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	require.NoError(t, err)
++	assert.Zero(t, token.UserSessionID)
++}
+-- 
+2.53.0.windows.1
+
