@@ -36,8 +36,8 @@ test('production refuses implicit relative or memory config database',async t=>{
  for(const file of [undefined,':memory:','relative.sqlite'])await assert.rejects(fixture(t,{NODE_ENV:'production',PROJECT_FIELDS_DB_PATH:file}),/absolute persistent PROJECT_FIELDS_DB_PATH/);
 });
 test('unsupported database schema fails closed without rewriting origin version',async()=>{
- const folder=mkdtempSync(path.join(tmpdir(),'custom-schema-')),file=path.join(folder,'views.sqlite');const db=new DatabaseSync(file);db.exec("CREATE TABLE project_field_origin(id INTEGER PRIMARY KEY,origin TEXT,version INTEGER);INSERT INTO project_field_origin VALUES(1,'http://127.0.0.1:3980',6)");db.close();
- try{const {ProjectCustomFields}=await import('./project-custom-fields');assert.throws(()=>new ProjectCustomFields(file,'http://127.0.0.1:3980'),/unsupported schema/);const read=new DatabaseSync(file);try{assert.equal(read.prepare('SELECT version FROM project_field_origin').get()!.version,6);}finally{read.close();}}finally{rmSync(folder,{recursive:true,force:true});}
+ const folder=mkdtempSync(path.join(tmpdir(),'custom-schema-')),file=path.join(folder,'views.sqlite');const db=new DatabaseSync(file);db.exec("CREATE TABLE project_field_origin(id INTEGER PRIMARY KEY,origin TEXT,version INTEGER);INSERT INTO project_field_origin VALUES(1,'http://127.0.0.1:3980',7)");db.close();
+ try{const {ProjectCustomFields}=await import('./project-custom-fields');assert.throws(()=>new ProjectCustomFields(file,'http://127.0.0.1:3980'),/unsupported schema/);const read=new DatabaseSync(file);try{assert.equal(read.prepare('SELECT version FROM project_field_origin').get()!.version,7);}finally{read.close();}}finally{rmSync(folder,{recursive:true,force:true});}
 });
 
 for(const drift of ['actual','refresh','grant'])test('view scope lookup cannot rebind initial credential during first await '+drift,async()=>{

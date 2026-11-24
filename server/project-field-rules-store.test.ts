@@ -20,15 +20,16 @@ function fixture(t: { after(fn: () => void): void }) {
   return { file, id, input, get store() { return store; }, restart() { store.close(); store = new ProjectCustomFields(file, origin); } };
 }
 function schema2(db: DatabaseSync) {
+  for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_automation_handoff_%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
   for (const row of db.prepare("SELECT name,type FROM sqlite_master WHERE name LIKE 'project_rule_handoff_%' ORDER BY type DESC").all()) db.exec(`DROP ${row.type} IF EXISTS ${row.name}`);
   for (const row of db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'project_field_rule_%'").all()) db.exec('DROP TRIGGER ' + row.name);
   db.exec('DROP TABLE IF EXISTS project_field_rule_policies; DROP TABLE IF EXISTS project_field_rule_receipts; UPDATE project_field_origin SET version=2');
 }
 const oldInput = { actor: 7, stream: 'a'.repeat(64), epoch: 'A'.repeat(26), after: 0, defaults: true, iterations: [], enabled: true };
 
-test('new field database is schema5, reads create no policy or receipt and history is unchanged', t => {
+test('new field database is schema6, reads create no policy or receipt and history is unchanged', t => {
   const f = fixture(t), db = new DatabaseSync(f.file);
-  try { const h = f.store.history(scope); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 5); assert.equal(f.store.fieldRulePolicy(scope), undefined); assert.equal(f.store.pendingFieldRule(scope), undefined); f.restart(); assert.deepEqual(f.store.history(scope), h); } finally { db.close(); }
+  try { const h = f.store.history(scope); assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 6); assert.equal(f.store.fieldRulePolicy(scope), undefined); assert.equal(f.store.pendingFieldRule(scope), undefined); f.restart(); assert.deepEqual(f.store.history(scope), h); } finally { db.close(); }
 });
 
 test('schema2 migrates with actual old history/head retained, already open old insert/update cannot enable conflicting engine', t => {
@@ -38,7 +39,7 @@ test('schema2 migrates with actual old history/head retained, already open old i
     f.restart(); assert.deepEqual(f.store.history(scope), h); f.store.configureFieldRules(scope, 0, 1, f.input);
     assert.throws(() => insert.run(scope.key, scope.projectId, JSON.stringify(oldInput)), /engines conflict/);
     insert.run(scope.key, scope.projectId, JSON.stringify({ ...oldInput, enabled: false })); assert.throws(() => update.run(JSON.stringify(oldInput), scope.key, scope.projectId), /engines conflict/);
-    assert.equal(old.prepare('SELECT version FROM project_field_origin').get()!.version, 5); assert.deepEqual(f.store.history(scope), h);
+    assert.equal(old.prepare('SELECT version FROM project_field_origin').get()!.version, 6); assert.deepEqual(f.store.history(scope), h);
   } finally { old.close(); }
 });
 
@@ -49,7 +50,7 @@ test('schema5 missing or altered rule table/trigger fails closed instead of repa
     db.exec('DROP TRIGGER project_field_rule_old_insert'); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_FIELD_RULE_SCHEMA_UNAVAILABLE');
     db.exec("CREATE TRIGGER project_field_rule_old_insert BEFORE INSERT ON project_field_automations BEGIN SELECT 1; END"); assert.throws(() => new ProjectCustomFields(f.file, origin), (e: any) => e.code === 'PROJECT_FIELD_RULE_SCHEMA_UNAVAILABLE');
     db.exec('DROP TABLE project_field_rule_receipts'); assert.throws(() => new ProjectCustomFields(f.file, origin));
-    assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 5); assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='project_field_rule_receipts'").get(), undefined);
+    assert.equal(db.prepare('SELECT version FROM project_field_origin').get()!.version, 6); assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='project_field_rule_receipts'").get(), undefined);
   } finally { db.close(); }
 });
 

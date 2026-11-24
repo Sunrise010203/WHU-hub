@@ -8,7 +8,13 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24通用规则双当前授权执行身份交接
+## 最新接续点：2026-11-24固定自动规则身份交接内核（非产品签收）
+
+按[固定引擎交接计划](2026-11-24-r02-project-automation-handoff.md)完成 schema6 原子交接和旧 schema5 预编译写者保护，16新增/98相关持久回归/3963全服务及类型/build通过。保留动态 defaults、手动/循环迭代及负责人原语义、真实历史/收据/旧stream；目标接收仍暂停，两个引擎需各自明确交接一致后再启用，不自动更改另一策略。前76索引/6997旧制品、37patch、1071未改旧源及native源码/binary保全。[内核契约与范围](../backend-project-automation-handoff.md)。
+
+直接继续该计划任务2当前授权worker/默认关闭HTTP及CLI，任务3双身份原四scope真实联验；当前只有内部方法，未新增公共入口、worker功能或真实OAuth运行，不用传入binding冒充当前权限。离职actor恢复治理、其它约定原生动作/资源日历/其它高级规划及原目标联验继续。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，学校SSO排除。
+
+## 前一接续点：2026-11-24通用规则双当前授权执行身份交接
 
 按[交接计划](2026-11-23-r02-project-rule-handoff.md)完成 schema5 持久保护、双方当前授权 offer/cancel/accept、目标独立同 epoch stream 追平并显式跳过积压、仍停用接收及公共 HTTP/CLI；普通规则 actor 绑定不放宽，不存 token、不追认原授权。status 末段同步复核和保存后 uncertain 已覆盖。[执行契约](../backend-project-rule-handoff.md)。
 
