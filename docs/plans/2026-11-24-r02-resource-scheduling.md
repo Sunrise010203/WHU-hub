@@ -33,6 +33,10 @@
 
 ## 3b. 预览之后的完整产品接线（仍必须完成）
 
+- 持久配置作为一个明确多Project场景统一保存日历/资源/工作量，不是每Project各复制一份；同Issue仍唯一，不在独立场景之间虚称全局资源预订。
+- 独立私有 `PROJECT_SCHEDULING_DB_PATH`，schema1元信息绑定精确Gitea origin，配置不可变revision与head指针同事务CAS。旧schema/字段库/视图库不改；actor和完整目标稳定绑定，无凭据/私有图/结果缓存。最多每anchor100配置、每配置100不可变版本（含归档）。
+- 客户端先明确UUID，按该IDcreate/update/archive/restore/get/preview，无隐式覆盖/幂等重播；create提交未知也能按原ID核对，不能因丢响应盲重建。双写单赢家、事务中断/进程重启保全、不可变历史、源/数据库误用拒绝先行为RED。
+- 公共独立默认关闭，写需WEB_WRITE、当前actor双确认及全部旧/新目标可靠Projects单元writer；读取需全部目标当前read和三单元。冻结repo stable identity与原scope；字段/目标变化不静默换绑。保存前完整当前预览，保存后再次当前核对/审计，已保存后失败明确UNCERTAIN，不假回滚。GET可修复陈旧任务配置，preview仅当前完整图重算；不缓存结果。
 - 明确工作量/资源和日历配置的持久版本、跨Project一致性，以及保存后当前授权重算，不缓存私有结果。
 - 独立显式、版本绑定/CAS 的自动排程应用与提交未知治理，真实多身份/OAuth、字段变化和竞争联验；资源日历不是对真实用户可用性/请假的自动推断。
 - 原任务3其它约定动作及任务5原目标完整矩阵/联验不省略。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO；学校SSO排除，全B active。

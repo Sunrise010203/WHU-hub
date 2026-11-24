@@ -22,8 +22,7 @@ function array(value: unknown, max: number): asserts value is unknown[] {
   if (!Array.isArray(value)) throw invalid(); if (value.length > max) throw limit();
 }
 
-export function projectResourceScheduling(nodes: ProjectPlanningNode[], edges: ProjectPlanningEdge[], input: ProjectResourceSchedulingInput): ProjectResourceSchedule {
-  array(nodes, 200); array(edges, 1000);
+function schedulingContext(input: ProjectResourceSchedulingInput) {
   object(input, ['horizonStart', 'horizonEnd', 'calendars', 'resources', 'tasks']);
   const start = date(input.horizonStart), end = date(input.horizonEnd), days = end - start;
   if (days < 1) throw invalid(); if (days > 3660) throw limit();
@@ -48,10 +47,10 @@ export function projectResourceScheduling(nodes: ProjectPlanningNode[], edges: P
     resources.set(resource.id, { capacity: integer(resource.capacity, 1000000), calendar, used: Array(days).fill(0) });
   }
   const tasks = new Map<string, { input: ProjectResourceSchedulingInput['tasks'][number]; release?: number; fixed?: number; deadline?: number }>();
-  const nodeKeys = new Set(nodes.map(n => n.key)); let workDays = 0;
+  let workDays = 0;
   for (const task of input.tasks) {
     object(task, ['key', 'calendarId', 'workDays', 'demands'], ['notBefore', 'startOn', 'finishBy']); id(task.key); id(task.calendarId);
-    if (tasks.has(task.key) || !nodeKeys.has(task.key) || !calendars.has(task.calendarId)) throw invalid();
+    if (tasks.has(task.key) || !calendars.has(task.calendarId)) throw invalid();
     workDays += integer(task.workDays, 3660); array(task.demands, 20); const seen = new Set<string>();
     for (const demand of task.demands) {
       object(demand, ['resourceId', 'units']); id(demand.resourceId);
@@ -65,7 +64,18 @@ export function projectResourceScheduling(nodes: ProjectPlanningNode[], edges: P
       deadline: Object.hasOwn(task, 'finishBy') ? date(task.finishBy!) : undefined,
     });
   }
-  if (workDays > 10000) throw limit(); if (tasks.size !== nodeKeys.size) throw invalid();
+  if (workDays > 10000) throw limit(); return { start, days, calendars, resources, tasks };
+}
+
+export function projectResourceSchedulingDefinition(raw: unknown): ProjectResourceSchedulingInput {
+  schedulingContext(raw as ProjectResourceSchedulingInput);
+  return structuredClone(raw as ProjectResourceSchedulingInput);
+}
+
+export function projectResourceScheduling(nodes: ProjectPlanningNode[], edges: ProjectPlanningEdge[], input: ProjectResourceSchedulingInput): ProjectResourceSchedule {
+  array(nodes, 200); array(edges, 1000);
+  const { start, days, calendars, resources, tasks } = schedulingContext(input), nodeKeys = new Set(nodes.map(n => n.key));
+  if (tasks.size !== nodeKeys.size || [...tasks.keys()].some(k => !nodeKeys.has(k))) throw invalid();
   // Reuse the complete graph's structural/schedule validation and real SCCs,
   // not its elapsed-day estimates: explicit working effort has different dates.
   const graph = projectPlanningAnalysis(nodes, edges);

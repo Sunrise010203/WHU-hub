@@ -8,7 +8,17 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24默认关闭公共资源排程预览
+## 最新接续点：2026-11-24持久排程配置事务内核（公共未接线）
+
+按[排程清单3b](2026-11-24-r02-resource-scheduling.md)完成独立schema1内核：精确origin、完整repo/Project出生绑定、单一多Project场景共享日历/资源/工作量、客户端预知UUID、不可变1..N历史与head同事务CAS及归档/恢复；不存图/凭据/结果。每次事务验证全部schema/meta，已打开旧连接拒绝版本变化或同名弱化trigger。真实COMMIT后丢确认而无法证明回滚明确UNCERTAIN，按原ID核对，不盲重建。[内部契约](../backend-project-scheduling-config.md)。
+
+39新增/251相关/4363全服务及类型/build通过，0失败/跳过；初始30项可编译行为28失败/2通过、两项schema RED和两项COMMIT确认RED均保留。四种独立进程COMMIT前/后退出、三轮双进程同revision单赢家、100配置/100版本边界和SQL不可变保护通过。校验从原内核独立提取，无假图验证；现有公共预览双身份原四scope真实回归11组、native重启1次及portal重启通过，**不是持久配置当前授权验收**。
+
+原选5240/5040被占用，未启动/干预其它进程；首次OAuth回归误选浏览器禁用5060端口，实际ERR_UNSAFE_PORT诊断保留。仅改独立夹具端口5270/5070后成功，两个自己的native实例均停止、5260/5060/5270/5070空闲；不改产品/原生或超时门禁。86旧索引/7887制品、1132未改源及5交付存档、37patch/native逐hash保全，[本批冻结索引](../evidence/r02-project-scheduling-config-store-20261124-artifacts.csv)。
+
+**直接继续3b公共当前授权worker/HTTP**：独立默认关闭与私有真实路径/DB别名，当前actor确认、原四scope/CSRF/WEB_WRITE、全部旧/新目标可靠Projects writer、保存前完整预览与保存后审计/权限/版本核对及UNCERTAIN；GET允许读取陈旧配置修复，preview只当前完整重算。再CAS排程应用/UNKNOWN、其它约定动作及原目标联验。本步无公共持久配置/写回/A UI/Go，不签持久资源产品/R02.4/全B。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，不push/合main/部署/替换实例，学校SSO排除。
+
+## 前一接续点：2026-11-24默认关闭公共资源排程预览
 
 按[排程清单3a](2026-11-24-r02-resource-scheduling.md)完成独立默认关闭公共只读preview、共享响应与真实验证器。临时明确工作量/日历/容量/约束，复用完整递归当前授权及最后同步字段证明；旧递归仅加可选同步观察预算回调，原四scope/Origin/CSRF、32KiB严格字节、完整未筛planning+schedule共256KiB，不接客户端边，不写回/缓存。[公共契约](../backend-project-resource-scheduling-preview.md)。
 

@@ -37,4 +37,6 @@ schedule可为ready/empty/unavailable。搜索受限、无可用日、硬日期�
 
 预览只做GET原生读取，不修改字段文档、Git refs、Issue/PR正文、状态、负责人、Project或成员；临时参数改变仅重算本次结果，不落盘，不缓存私有图。独立新实例/原四scope真实OAuth、native与portal重启验收见R02阶段摘要，原始失败和证据位于独立冻结索引。
 
-**持久日历/资源/工作量版本和跨Project一致性、保存后当前授权、CAS排程应用与UNKNOWN提交治理、其它约定自动动作及原目标完整联验仍缺。** 当前只是公共只读预览，不签自动排程应用、全R02.4或全B。仅本地，不push/合main/部署/替换旧实例/改A UI；学校SSO排除。
+新[持久配置事务内核](backend-project-scheduling-config.md)已实现独立版本与多Project单一定义，但尚无公共当前授权worker/HTTP，不能从可保存参数推导用户已有访问权限。
+
+**持久配置公共当前授权、保存前后权限/版本核对、CAS排程应用与UNKNOWN提交治理、其它约定自动动作及原目标完整联验仍缺。** 当前只是公共只读预览，不签自动排程应用、全R02.4或全B。仅本地，不push/合main/部署/替换旧实例/改A UI；学校SSO排除。
