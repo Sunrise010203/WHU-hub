@@ -8,7 +8,15 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24原子停用接受持久内核
+## 最新接续点：2026-11-24指定目标当前授权停用接受worker
+
+按[恢复计划任务3](2026-11-24-r02-project-automation-recovery.md)完成指定目标精确当前四scope授权、完整同epoch独立双轮追平、完整native/字段/history/策略语义及最后同步身份CAS；接受仍disabled、不重放、不发native业务写，保存后漂移明确UNCERTAIN。50新增/339专项/4192全服务及类型/build通过；最终全新实例三身份原四scopeOAuth9组/6次登录和全部旧链通过，14次native重启后全停止。真实source intent后exit79、目标接受前/提交后实际撤权、source位置与收据字节保全、旧offer有效superseded及合法再交接、显式启用后仅新成员产生默认值和一次条件分配、8表审计重启保全均通过。
+
+实机发现原生revision含actor，先补可编译RED后仅跨身份比较完整事实而非签名；目标自身签名终检不放宽，acceptance仍绑定原admin review签名。全部失败保留。前82索引/7555制品、37patch、1116未改源及native保全；[契约](../backend-project-automation-recovery.md)、[冻结索引](../evidence/r02-project-automation-recovery-target-20261124-artifacts.csv)。
+
+直接继续默认关闭公共恢复HTTP/CLI及其真实联验，再其它原生动作、资源日历与高级规划；当前目标worker不再列未实现，但不是公共产品、全actor治理/全R02.4/全B。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地不push/合main/部署/替换旧实例/A UI/Go，学校SSO排除。
+
+## 前一接续点：2026-11-24原子停用接受持久内核
 
 按[恢复计划任务3](2026-11-24-r02-project-automation-recovery.md)完成schema11不可变acceptance、同事务两策略原语义停用迁移、旧offered精确superseded及已接受原pending精确排除；原UNKNOWN/intent/proof永久不改。31新增/316专项含完整history/4142全服务与类型/build通过，六个事务退出回滚/commit持久/双接受与取消竞争及安装中断回滚通过；旧schema10连接保全、缺失引擎actor/stream/epoch绕回拒绝和以后合法再次handoff通过。前81索引/7463制品、37patch、1098未改源及native保全，全部RED/夹具失败保留。
 

@@ -4,7 +4,7 @@
 
 **Goal:** 当前仓库管理员在原执行者不可用时显式冻结自动化并恢复到指定当前授权目标；不伪造旧actor取消、确认或换绑，不丢弃UNKNOWN。
 
-**Architecture:** 独立恢复记录，不复用源签名handoff。先原子暂停并冻结两引擎，保存精确原策略/暂停策略/未决收据/未结束旧交接，再逐项处理明确恢复事实、指定目标独立追平与接受。拒绝静默接管、删改旧终态或自动重放。当前已完成暂停持久内核、当前管理员worker/review、逐项处理及schema11原子停用接受持久内核；caller传入admin/target/head不是当前授权与独立追平证明，不新增公共入口，继续实际目标授权worker与完整恢复接线。
+**Architecture:** 独立恢复记录，不复用源签名handoff。先原子暂停并冻结两引擎，保存精确原策略/暂停策略/未决收据/未结束旧交接，再逐项处理明确恢复事实、指定目标独立追平与接受。拒绝静默接管、删改旧终态或自动重放。当前已完成暂停持久内核、当前管理员worker/review、逐项处理、schema11原子接受及指定目标当前授权/完整独立追平worker；caller传入admin/target/head本身不是这些证明，继续默认关闭公共HTTP/CLI及真实恢复接线。
 
 **Tech Stack:** 现有TypeScript/node:sqlite/node:test；字段库同事务schema8/9/10/11升级，不新依赖、不改原生。
 
@@ -36,6 +36,12 @@
 1. 先可编译行为RED，覆盖精确目标/最新review与resolution/完整history/新同epoch位置及两份停用策略语义。独立不可变acceptance引用明确管理员处理，接受仍停用且skipBacklog；caller的目标与head参数不是当前授权或完整追平证明，公共路径仍不可调用。
 2. schema11在原安装事务先校验旧原始结构，再安装精确派生的保护定义。只允许完整acceptance对应的prepared→accepted、旧offered→superseded和精确paused→target策略变更；原UNKNOWN/intent/proof永久保留且禁止改写。普通pending查询及双引擎互斥仅排除accepted恢复逐key且原始data完全相同的收据；取消/旧resolution不排除。以后prepare使用相同定义。接管后缺失引擎创建、DELETE/REPLACE/移动不能绕回旧actor，后续合法显式handoff不被历史target永久锁死。
 3. 先内核SQL/旧schema10预编译连接/原子升级与篡改拒绝/全事务退出点及accept-cancel单赢家，再专项/全服务/类型/build与旧冻结保全。其后继续目标当前授权worker同epoch双轮独立追平及默认关闭HTTP/CLI、真实三身份恢复；内核通过不冒称这些已完成。
+
+### 任务3后续：指定目标当前授权接受worker
+
+1. 先可编译行为RED。接受只限指定目标自己的当前四scope会话/仓库writer/Projects写权限，明确confirm与skipBacklog；关闭/归档拒绝。默认关闭恢复门禁、显式注入event store，不隐式新建库；管理员review/resolve仍只限原发起当前admin，继续允许关闭/归档只读核对与取消。
+2. 目标独立完整同epoch事件history双轮追平与重放语义/当前native匹配，完整字段投影、两轮负责人、现行策略语义/默认值及原生动作门禁、可分配性检查，与精确最新admin review/resolution相同。最后writable/refresh之后同步binding、event head/字段完整history/恢复/决策CAS。接受不发native业务写、不启用或回放旧事件；status只读不消费feed，返回并同步复核不可变acceptance。
+3. 保存后失权/注销、事实/字段/审计或策略漂移明确UNCERTAIN，不假回滚或自动重试。补最后await/同步尾部竞争、双接受及启用后无积压/新事件真实效果测试。专项/全服务/类型/build与旧证据保全后，新实例原四scope三身份真实OAuth恢复和重启；再继续默认关闭HTTP/CLI，不以worker测试替代公共入口或全B验收。
 
 ## 范围
 
@@ -73,3 +79,17 @@
 六个事务窗口exit83回滚、commit exit84停用持久、双accept/accept-cancel单赢家、安装exit85回滚原schema10及旧预编译连接通过。初始8失败/3通过可编译RED、缺失引擎stream/epoch两项与目标已拥有另一引擎额外真实RED保留，自有SQL/夹具失败保留。前81索引/7463制品、37patch、1098未改源及native保全，[冻结索引](../evidence/r02-project-automation-recovery-acceptance-20261124-artifacts.csv)。
 
 只有内部接受事务，不代表传入target/stream/head已通过当前授权与完整追平；本批无新真实OAuth/Go。不新增公共接受入口。直接继续目标当前四scope授权、完整同epoch独立双轮追平、当前native/字段投影/功能门禁与末段CAS、默认关闭HTTP/CLI及完整三身份恢复联验；全R02.4/全B不签，业务计数不变。
+
+## 任务3目标当前授权接受worker检查点完成
+
+50新增/339专项含完整history/4192全服务及类型/build通过。指定目标精确当前四scope授权、双确认、当前writer/Projects写、完整同epoch独立双轮追平/重放、完整native/字段/history/策略语义及末段同步binding贯通；status只读返回acceptance。接受仍停用，不发native业务写或重放；保存后失权/事实/字段/策略/审计漂移明确UNCERTAIN。
+
+首次实机/完整诊断确认原生revision绑定actor，先补可编译RED后仅跨身份比较全部事实而非签名；目标自身签名终检不放宽，acceptance仍引用原admin review签名，不改schema11。短诊断配置冲突、旧feed fixture502、验证器空负责人null断言及全部失败保留。最终全新实例三身份原四scopeOAuth9组/6次登录及全部旧链通过，14次native重启后全停止；真实接受前/提交后撤权、intent/source位置保全、旧offer有效superseded及合法再offer/cancel、显式启用无积压/新事件唯一条件分配、8表审计重启保全通过。恢复worker业务写0/feed读7，唯一业务写1仅新事件效果。
+
+前82索引/7555制品、37patch、1116未改旧源及native保全，[本批冻结索引](../evidence/r02-project-automation-recovery-target-20261124-artifacts.csv)。目标worker已完成，不重复当缺口；公共HTTP/CLI未完成，不签全R02.4/全B，业务计数不变，直接继续。
+
+### 任务3下一批：默认关闭公共恢复HTTP/CLI
+
+1. 先可编译行为RED。独立恢复routes不依赖旧效果/配置开关，严格32KiB字节UTF-8/JSON、重复/未知键/凭据拒绝；仅精确ID status GET/HEAD，拒绝query/body/列表。prepare/review/resolve/cancel/accept均须当前actorId/confirm，accept另需skipBacklog；沿原CSRF、WEB_WRITE、明确私有独立库/真实路径保护，不新增后台worker或凭据托管。
+2. 复用完整恢复worker和共享严格输入/返回类型。公共动作审计只记录稳定ID/版本/状态，不记凭据或完整事实；保存后审计失败/注销/撤权/决策漂移明确UNCERTAIN，不自动重试。独立外部CLI沿原token/四scope/身份/私有持久路径约束，不因旧效果关闭阻止显式暂停与核对；没有默认隐式操作或tick。
+3. 覆盖全部动作角色、严格字节/版本/CAS/双确认/默认关闭/CSRF/WEB_WRITE、junction/DB路径重用、提交后审计失败及末段权限变化；全量/类型/build与旧证据保全后新实例公共三身份原四scope完整恢复/撤权/竞争/重启及旧链。只签实际通过部分，继续其余高级规划，不新增审批或签全B。

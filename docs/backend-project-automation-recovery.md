@@ -1,6 +1,6 @@
 # 自动化执行者不可用：管理员恢复与当前事实核对
 
-当前已完成暂停保全、当前管理员worker/review、逐项明确处理，以及原子停用接受持久内核；**接受尚未接入指定目标当前授权worker、完整同epoch双轮独立追平或公共HTTP/CLI**。内部持久方法的`admin`/`target`/stream/head参数不是当前授权与完整追平证明，不能直接接作公共接管路径。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续完整恢复；现有双方当前授权handoff不改。
+当前已完成暂停保全、当前管理员worker/review、逐项明确处理、原子停用接受内核，以及指定目标当前授权接受worker/完整同epoch双轮独立追平；**公共恢复HTTP/CLI仍未接线**。内部持久方法的`admin`/`target`/stream/head参数本身不是当前授权与完整追平证明，不能绕过worker直接公开。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续公共入口；现有双方当前授权handoff不改。下文先前检查点的未实现边界保留为当时记录。
 
 ## 当前内核
 
@@ -59,3 +59,17 @@
 31新增/316专项（含完整history）/4142全服务及类型/build通过。独立进程在六个事务内窗口exit83全部回滚、commit后exit84持久停用、双accept及accept/cancel单赢家；schema安装替代guards后exit85全部回滚到原schema10。可编译初始8失败/3通过RED、缺失引擎错误stream/epoch两项真实RED与“目标已拥有另一停用引擎”真实RED保留。初版SQL派生WHEN换行/自身缺括号、自有新事件缺intent和旧降级夹具未还原新guards/版本断言失败均保留，只修自身，未放宽旧保护。
 
 前81索引/7463制品、37patch、1098未改旧源和native源码/binary保全；[当前冻结索引](evidence/r02-project-automation-recovery-acceptance-20261124-artifacts.csv)。本批无新的真实OAuth或native联验，不把单测冒称当前目标授权、追平证明或完整恢复。直接继续接受worker/默认关闭HTTP与CLI/全新三身份完整恢复；原生与portal非分布式事务，旧授权、未观察ABA和在途POST不可撤销边界保持。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；不push/合main/部署/替换旧实例/A UI/Go，学校SSO排除。
+
+## 指定目标当前授权接受worker
+
+`accept(id,revision,fieldRevision,reviewId,resolutionId,confirm,skipBacklog)`只限指定目标的精确稳定ID/login、当前原四scope凭据/会话、仓库及Projects writer；关闭/归档拒绝。恢复门禁默认关闭，必须显式注入可靠事件库，双确认缺一不可。接受时须满足原defaults/迭代/通用rules及原生动作门禁和当前可分配性；暂停/review/resolve/取消不依赖旧效果开关，不丢弃原策略动作。
+
+- 目标使用自己的确定性stream完整同epoch双轮追平，校验完整manifest/hash/history重放与当前原生投影；所有原策略epoch一致。完整字段投影/journal、两轮负责人及全部pending目标可靠contexts，须匹配最新管理员review/resolution。末轮新head及全部当前原生权限await后，同步复验完整event/field history、最新决策和原会话binding，才调用schema11接受；原source stream/head不变。
+- 原生membership revision包含观察者actor，相同事实在admin与target下签名不同。**仅跨身份核对**比较除该revision外的全部精确事实和完整review字段；目标自身所有轮次及保存后复核仍精确比较revision。acceptance的`nativeRevision`继续引用原不可变admin review签名，遵循schema11原契约，不冒充目标的原生POST签名，不改旧schema或审计。
+- 接受不派发原生业务写、不启用、不重放。原applied/UNKNOWN、intent/proof字节不变；仅已accepted精确原快照排除执行阻塞，旧offered转独立恢复superseded，原策略语义迁到目标新head且仍disabled。status只读返回latestAcceptance、不消费feed。保存后失权/注销、完整事实/字段/事件history、最新决策或目标策略漂移明确UNCERTAIN，不假回滚或自动重试。
+
+50新增/339专项含完整history/4192全服务及类型/build通过，0失败/跳过。最终全新实例三身份原四scope真实OAuth9组、6次登录和全部前序链通过，14次native重启后全停止，5220及5020–5029空闲。真实source独立exit79在intent提交后/POST前退出；非owner目标接受前实际撤权拒绝，提交后撤权明确UNCERTAIN；原字段journal/收据/source位置保持，两个旧offer有效superseded且可再合法offer/cancel。显式启用旧积压idle，新真实Issue成员才补默认值并仅一次条件分配；重启重新OAuth后8张审计表完整保全。恢复worker业务写0/feed读7，场景唯一业务写1来自明确启用后的新事件，不把fixture写算worker写。
+
+首次实机暴露跨actor签名错误拒绝，完整诊断确认只有revision不同；先补可编译RED再修，完整事实漂移/目标末轮仅revision漂移仍拒绝。短诊断配置冲突、旧feed fixture上游502、接受成功后的验证器空负责人null/[]断言、类型/自身事件夹具失败均保留，不弱化原生decoder、timeout或保护。前82索引/7555旧制品、37patch、1116未改旧源及native clean源码/binary逐hash保全；[本批冻结索引](evidence/r02-project-automation-recovery-target-20261124-artifacts.csv)。
+
+继续默认关闭公共恢复HTTP/CLI及其真实三身份联验，再其余高级规划；不是公共入口、全actor治理/全R02.4/全B签收。原生与portal非分布式事务，不认证原授权、未观察ABA或可撤销在途旧POST。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地不push/合main/部署/替换旧实例/A UI/Go，学校SSO排除。
