@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-24最新：R02.4资源日历/容量/明确约束排程纯内核已实现，70新增/174相关/4286全服务及类型/build通过，56项初始可编译行为RED保留。84旧索引/7804制品、1126旧源与5交付存档、37patch/native保全。不改旧CPM/递归，不写日期；固定key串行建议明确非最优/非全局不可行证明。直接继续默认关闭preview、持久工作量/日历/资源版本、当前授权/字段终检、CAS排程应用及UNKNOWN治理与真实联验；其它约定动作/原目标矩阵仍缺。[内核契约](backend-project-resource-scheduling.md)、[R02唯一摘要](evidence/2026-11-20-r02.md)。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；本批无HTTP/持久配置/worker/新OAuth/Go，不签资源产品/R02.4/全B，不push/合main/部署/替换实例/A UI，学校SSO排除。下方保留历史。
+
 > 2026-11-22接续：R02.4已IN_PROGRESS / NOT_DEPLOYED，原递归内核14测试/72相关/3574全服务及类型构建通过，21制品局部冻结；既有872源/32patch/native/binary及前375制品不变。此步无HTTP/flag/UI/写/事件/worker，未跑真实原生/OAuth/Go，不签产品完成；下一步真实四scope自candidate可靠读和完整授权递归HTTP，再自动化/事件/燃尽及原高级范围。45目标12 VERIFIED/1 IN_PROGRESS/32 TODO，历史102/main74不变，全B active。仍仅本地，不push/合main/部署/启生产/A UI，学校SSO排除；只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
 
 > 2026-11-22最终：R02.3全原要求本地B后端/API VERIFIED / NOT_DEPLOYED。可靠HTTP/当前授权/单项与20条原生成员批量/durable UNKNOWN闭环，90成员/3560服务/类型构建，当前原生OAuth10组50/50解码+独立单元4组/门户13组（6真实强停worker）/25旧Project链/完整贡献30通过；独立0032修复旧状态响应，原生434顶层/1037通过事件仍4项Windows旧失败。375新制品冻结，旧45索引/36binary/31patch/409检查点/859源保全；仅3处源有意改动。45目标12 VERIFIED/0 IN_PROGRESS/33 TODO、历史102/main74不加数，接续R02.4；非全B/A/C/生产签收，仅本地，不push/合main/部署/替换实例/启生产/A UI，学校SSO排除。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。

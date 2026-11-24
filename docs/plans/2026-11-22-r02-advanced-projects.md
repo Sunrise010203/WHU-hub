@@ -8,7 +8,15 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24公共管理员恢复HTTP与独立CLI
+## 最新接续点：2026-11-24资源日历/容量/明确约束排程内核
+
+按[排程实施清单](2026-11-24-r02-resource-scheduling.md)实现纯内核：显式UTC工作日历/例外、全部资源日历交集、整数容量/多资源同时占用、FS/原计划release/not-before/start-on/finish-by，跨Project同Issue只占一次且完整计划必须一致。固定字典序拓扑串行生成建议，明确optimal:false；容量冲突不可假装假期，搜索失败不是全局不可行证明，不返回部分建议。[内核契约](../backend-project-resource-scheduling.md)。
+
+70新增/174相关/4286全服务及类型/build通过，0失败/跳过；初始可编译空实现56项真实行为RED保留，30固定种子网络独立核验及完整200节点/100资源/50日历/10000工作日边界通过。84旧索引/7804制品、1126未改源及5个交付存档文件、37patch和native clean源码/binary逐hash保全，[独立冻结索引](../evidence/r02-project-resource-scheduling-core-20261124-artifacts.csv)。
+
+**直接继续该清单任务3产品接线**：严格默认关闭preview、持久工作量/资源/日历版本及跨Project一致性，当前授权递归图/字段终检、显式CAS排程应用与未知提交治理、真实OAuth/竞争及原目标联验；其它约定原生动作仍需逐原要求核对。此步无HTTP/worker/持久配置/写回，不签资源产品/自动排程应用/R02.4/全B。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active。未跑新OAuth/Go，不push/合main/部署/替换实例/A UI，学校SSO排除。
+
+## 前一接续点：2026-11-24公共管理员恢复HTTP与独立CLI
 
 [恢复计划任务3](2026-11-24-r02-project-automation-recovery.md)的默认关闭公共HTTP/共享契约/独立操作员CLI已接线，原CSRF/WEB_WRITE、严格32KiB字节JSON/逐项决策/双确认、私有真实路径及提交后审计失败/撤权UNCERTAIN贯通；原四scope/旧接口/actor隔离不放宽、不启动tick。24新增/363专项/4216全服务及类型/build通过，首个全新实例真实公共三身份OAuth10组/6次登录、8次独立CLI和全部旧链通过，15次native重启后全停止。前83索引/7722制品、37patch、1116未改源及native保全；全部初始类型/断言/工具失败保留，不把初始未编译RED冒称可编译RED。[契约](../backend-project-automation-recovery.md)、[冻结索引](../evidence/r02-project-automation-recovery-http-cli-20261124-artifacts.csv)。
 
