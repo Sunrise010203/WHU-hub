@@ -60,7 +60,7 @@ export async function verifyA04UI(page: Page, portal: string, adapter: GiteaAdap
   await page.getByRole('button', { name: '提交 PR', exact: true }).click();
   await page.waitForURL(/\/pulls\/\d+$/);
   checks.push('professional success link preselects the real source branch and creates native PR through the existing review form');
-  await page.getByRole('radio', { name: '轻量模式' }).click();
+  await page.getByRole('radio', { name: '文档协作' }).click();
   await page.goto(`${portal}/repo/${id}/upload`);
   await upload([{ name: 'light.txt', content: 'first\n' }], 'A04 light first upload');
   await confirm().check();

@@ -9,11 +9,19 @@ import { createApp } from '../server/app';
 import { OAUTH_SCOPES, type GiteaAdapter } from '../server/gitea';
 import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
-import { prepareIssueBatchFixture } from './verify-issue-batch-gate';
 import { planDiscussionRetention, applyDiscussionRetention, verifyDiscussionRetention } from './discussions-notification-retention';
 
 export async function verifyDiscussionsReportsPortal(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, member: Identity, peer: Identity, passwords: Map<string, string>, work: string) {
-  const f = await prepareIssueBatchFixture(adapter, service, owner, member), origin = adapter.config.portalOrigin, api = origin + '/api/portal/v1', route = '/repos/' + f.repo.id + '/discussions';
+  const repo = await service.create(owner, { name: 'discussion-reports-fixture', description: 'Isolated reports verification', visibility: 'private' });
+  const nativeRoot = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
+  const send = async (suffix: string, method = 'GET', body?: unknown) => (await adapter.request<any>(nativeRoot + suffix, owner, {
+    method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  })).data;
+  const issues = [await send('/issues', 'POST', { title: 'Unrelated native issue', body: 'Fixture only', assignees: [owner.user.login] })];
+  await send('/branches', 'POST', { old_branch_name: 'main', new_branch_name: 'native-fixture' });
+  await send('/contents/FIXTURE.txt', 'POST', { branch: 'native-fixture', message: 'Fixture PR content', content: Buffer.from('Fixture only\n').toString('base64') });
+  const pull = await send('/pulls', 'POST', { base: 'main', head: 'native-fixture', title: 'Unrelated native PR' });
+  const f = { repo, send, issues, pull }, origin = adapter.config.portalOrigin, api = origin + '/api/portal/v1', route = '/repos/' + f.repo.id + '/discussions';
   const checks: string[] = [], errors: string[] = [], nativeApiRequests: any[] = [], evidence: Record<string, any> = {}; let completed = false, phase = 'startup', repoReads = 0, revokeAt = 0, mutateAt = 0; let mutation: undefined | (() => Promise<void>);
   const { data: oauth } = await adapter.request<any>('/api/v1/user/applications/oauth2', owner, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Discussions reports acceptance', confidential_client: true, redirect_uris: [origin + '/auth/callback'] }) });
   const file = path.join(work, 'discussions-reports.sqlite'), auditFile = path.join(work, 'discussions-reports-security.sqlite');
@@ -45,7 +53,7 @@ export async function verifyDiscussionsReportsPortal(adapter: GiteaAdapter, serv
   const step = async (label: string, run: () => Promise<void>) => { phase = label; await run(); checks.push(label); console.log('PASS Discussions reports OAuth: ' + label); };
   const listen = () => app.listen({ host: '127.0.0.1', port: Number(new URL(origin).port) });
   const stableIssue = (r: any) => ({ id: r.id, number: r.number, title: r.title, body: r.body, state: r.state, labels: r.labels, assignees: r.assignees.map((u: any) => u.id), milestone: r.milestone, ref: r.ref, is_locked: r.is_locked, projects: r.projects, assets: r.assets }), stablePull = (r: any) => ({ id: r.id, number: r.number, title: r.title, body: r.body, state: r.state, head: [r.head.repo.id, r.head.ref, r.head.sha], base: [r.base.repo.id, r.base.ref, r.base.sha], merged: r.merged });
-  const refs = await f.send('/git/refs'), issues = await Promise.all(f.issues.map(i => f.send('/issues/' + i.number).then(stableIssue))), pull = stablePull(await f.send('/pulls/' + f.pull.number));
+  const refs = await f.send('/git/refs'), originalIssues = await Promise.all(f.issues.map(i => f.send('/issues/' + i.number).then(stableIssue))), originalPull = stablePull(await f.send('/pulls/' + f.pull.number));
   let revision = 0, categoryId = '', topicId = '', rootId = '', childId = '';
   const rows = (target: string) => { const db = new DatabaseSync(target, { readOnly: true }); try { return Object.fromEntries(['spaces', 'categories', 'topics', 'replies', 'answers', 'history', 'tags', 'topic_tags', 'subscriptions', 'notifications'].map(t => [t, db.prepare('SELECT * FROM discussion_' + t + ' ORDER BY rowid').all()])); } finally { db.close(); } };
   const reportRows = (target: string) => { const db = new DatabaseSync(target, { readOnly: true }); try { return Object.fromEntries(['reports', 'report_events'].map(t => [t, db.prepare('SELECT * FROM discussion_' + t + ' ORDER BY rowid').all()])); } finally { db.close(); } };
@@ -169,7 +177,7 @@ export async function verifyDiscussionsReportsPortal(adapter: GiteaAdapter, serv
       await call(b, 'POST', base() + '/reports', { revision, reason: 'spam', detail: 'PRIVATE-FORGED', reporterId: owner.user.id }, 400);
       await f.send('', 'PATCH', { archived: true }); await call(b, 'POST', base() + '/reports', { revision, reason: 'spam', detail: 'PRIVATE-ARCHIVED' }, 409); await f.send('', 'PATCH', { archived: false });
       const head = await b.page.request.head(api + route + '/reports'); assert.equal(head.status(), 200); assert.equal(await head.text(), ''); await b.page.request.post(origin + '/auth/logout', { headers: b.headers }); await call(b, 'GET', '/reports', undefined, 401);
-      await f.send('', 'PATCH', { has_issues: true, has_pull_requests: true }); assert.deepEqual(await Promise.all(f.issues.map(i => f.send('/issues/' + i.number).then(stableIssue))), issues); assert.deepEqual(stablePull(await f.send('/pulls/' + f.pull.number)), pull); assert.deepEqual(await f.send('/git/refs'), refs); assert.deepEqual(errors, []);
+      await f.send('', 'PATCH', { has_issues: true, has_pull_requests: true }); assert.deepEqual(await Promise.all(f.issues.map(i => f.send('/issues/' + i.number).then(stableIssue))), originalIssues); assert.deepEqual(stablePull(await f.send('/pulls/' + f.pull.number)), originalPull); assert.deepEqual(await f.send('/git/refs'), refs); assert.deepEqual(errors, []);
       const db = new DatabaseSync(auditFile, { readOnly: true }); try {
         const audit = db.prepare("SELECT event,repo,actor,detail FROM security_audit WHERE event IN('discussions.report-create','discussions.report-state') ORDER BY id").all(); assert.ok(audit.length > 80);
         for (const r of audit) { assert.equal(r.repo, f.repo.id); assert.doesNotMatch(String(r.detail), /PRIVATE|reason|detail|note|body|title|login|accessToken/); const detail = JSON.parse(String(r.detail)); assert.ok(Object.keys(detail).every(k => ['revision', 'reportId', 'reportStatus', 'action', 'topicId'].includes(k))); }

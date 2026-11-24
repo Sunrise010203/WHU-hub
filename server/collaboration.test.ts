@@ -6,6 +6,7 @@ import { DemoAdapter } from './demo';
 import { GiteaAdapter, OAUTH_SCOPE_STRING, validateScopes } from './gitea';
 import { GiteaCollaboration } from './collaboration';
 import { PortalError } from './domain';
+import { fixedCommit, fixedTreeFixture } from './fixed-tree-test-support';
 
 const origin = 'http://127.0.0.1:4180';
 const env = { MODE: 'demo', PORTAL_ORIGIN: origin, NODE_ENV: 'test' };
@@ -97,6 +98,93 @@ const identity = { user: { id: 1, login: 'lin', name: '林' }, accessToken: 'use
 const repo = { id: 1, owner: 'lin', name: 'repo', description: '', visibility: 'private' as const, language: '', updatedAt: '', stars: 0, defaultBranch: 'main', htmlUrl: '', topics: [], permissions: { read: true, write: true, admin: true } };
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
 const upstreamPull = { number: 1, title: 'PR', body: '', state: 'open', user: { id: 1, login: 'lin' }, created_at: '', updated_at: '', head: { ref: 'develop', sha: head, repo: { id: 1 } }, base: { ref: 'main', sha: base, repo: { id: 1 } }, merged: false, mergeable: true };
+test('pinned PR validates both branches before writing and never sends expected SHAs as Gitea fields', async t => {
+  const fixture = await fixedTreeFixture(); t.after(() => fixture.app.close());
+  const url = '/api/portal/v1/repos/1/pulls';
+  const payload = { title: 'Review report', base: 'main', head: 'report/v2', baseSha: base, headSha: head };
+  const submit = (data: object, suffix = '') => fixture.app.inject({ method: 'POST', url: url + suffix, headers: fixture.headers, payload: data });
+  for (const data of [{ ...payload, baseSha: undefined }, { ...payload, headSha: 'latest' }, { ...payload, head: 'owner:report' }, { ...payload, headSha: base }]) {
+    assert.equal((await submit(data)).statusCode, 400);
+  }
+  assert.equal((await submit(payload, '?force=true')).statusCode, 400);
+
+  const calls: string[] = [];
+  let currentHead = 'c'.repeat(40), mismatch = false;
+  const pull = { ...upstreamPull, title: payload.title, user: { id: 1, login: 'owner' }, head: { ...upstreamPull.head, ref: payload.head } };
+  fixture.state.hook = async (upstream, init) => {
+    if (upstream.pathname.includes('/branches/')) {
+      const name = decodeURIComponent(upstream.pathname.split('/branches/')[1]); calls.push(name);
+      return Response.json({ name, commit: { id: name === 'main' ? base : currentHead } });
+    }
+    if (upstream.pathname.endsWith('/pulls') && init?.method === 'POST') {
+      calls.push('POST');
+      assert.deepEqual(JSON.parse(String(init.body)), { title: payload.title, body: '', base: payload.base, head: payload.head });
+      return Response.json(mismatch ? { ...pull, head: { ...pull.head, sha: 'c'.repeat(40) } } : pull, { status: 201 });
+    }
+  };
+  const stale = await submit(payload);
+  assert.equal(stale.statusCode, 409); assert.equal(stale.json().error.code, 'STALE_PULL');
+  assert.deepEqual(calls, ['main', 'report/v2']);
+  currentHead = head;
+  const good = await submit(payload);
+  assert.equal(good.statusCode, 200, good.body); assert.equal(good.json().headSha, head);
+  mismatch = true;
+  const uncertain = await submit(payload);
+  assert.equal(uncertain.statusCode, 503); assert.equal(uncertain.json().error.code, 'PULL_CREATE_OUTCOME_UNKNOWN');
+  assert.equal(calls.filter(call => call === 'POST').length, 2);
+});
+test('file history forwards only a fixed SHA and literal path, and returns only commit metadata', async t => {
+  const fixture = await fixedTreeFixture(); t.after(() => fixture.app.close());
+  const path = '报告/课程 报告.pdf', root = '/api/portal/v1/repos/1/file-history?';
+  const query = new URLSearchParams({ commit: fixedCommit, path });
+  let calls = 0;
+  fixture.state.hook = async url => {
+    if (!url.pathname.endsWith('/commits')) return;
+    calls++;
+    assert.deepEqual(Object.fromEntries(url.searchParams), { sha: fixedCommit, path, page: '1', stat: 'false', verification: 'false', files: 'false' });
+    return Response.json([{ sha: base, commit: { message: '报告初版', author: { name: '学生', date: '2026-11-20T00:00:00Z', email: 'private@example.invalid' } } }]);
+  };
+  const valid = await fixture.app.inject({ url: root + query, headers: fixture.headers });
+  assert.equal(valid.statusCode, 200, valid.body);
+  assert.deepEqual(valid.json(), { commitSha: fixedCommit, path, items: [{ sha: base, message: '报告初版', author: '学生', createdAt: '2026-11-20T00:00:00Z' }] });
+  for (const invalidQuery of [query + '&page=2', query + '&path=elsewhere', 'commit=main&path=report.pdf', ...['', '../report.pdf', '*.pdf', ':(glob)report.pdf', 'report[1].pdf'].map(path => new URLSearchParams({ commit: fixedCommit, path }).toString())]) {
+    assert.equal((await fixture.app.inject({ url: root + invalidQuery, headers: fixture.headers })).statusCode, 400);
+  }
+  assert.equal(calls, 1);
+  fixture.state.revoked = true;
+  assert.equal((await fixture.app.inject({ url: root + query, headers: fixture.headers })).statusCode, 404);
+  assert.equal(calls, 1);
+});
+test('file history fails closed for malformed results or revocation during the upstream read', async t => {
+  const fixture = await fixedTreeFixture(); t.after(() => fixture.app.close());
+  const url = '/api/portal/v1/repos/1/file-history?commit=' + fixedCommit + '&path=report.pdf';
+  const row = { sha: base, commit: { message: 'Report update', author: { name: 'Student', date: '2026-11-20T00:00:00Z' } } };
+  for (const data of [{}, [{ ...row, sha: 'main' }], [row, row], Array.from({ length: 101 }, () => row)]) {
+    fixture.state.hook = async upstream => upstream.pathname.endsWith('/commits') ? Response.json(data) : undefined;
+    assert.equal((await fixture.app.inject({ url, headers: fixture.headers })).statusCode, 502);
+  }
+  fixture.state.hook = async upstream => {
+    if (!upstream.pathname.endsWith('/commits')) return;
+    fixture.state.revoked = true;
+    return Response.json([row]);
+  };
+  assert.equal((await fixture.app.inject({ url, headers: fixture.headers })).statusCode, 404);
+});
+test('file history does not disclose results if the session ends during the final repository check', async t => {
+  const fixture = await fixedTreeFixture(); t.after(() => fixture.app.close());
+  let readHistory = false;
+  fixture.state.hook = async upstream => {
+    if (upstream.pathname.endsWith('/commits')) {
+      readHistory = true;
+      return Response.json([{ sha: base, commit: { message: 'Report update', author: { name: 'Student', date: '2026-11-20T00:00:00Z' } } }]);
+    }
+    if (readHistory && upstream.pathname === '/api/v1/repositories/1') {
+      await fixture.app.inject({ method: 'POST', url: '/auth/logout', headers: fixture.headers });
+    }
+  };
+  const result = await fixture.app.inject({ url: '/api/portal/v1/repos/1/file-history?commit=' + fixedCommit + '&path=report.pdf', headers: fixture.headers });
+  assert.equal(result.statusCode, 401);
+});
 test('Gitea same-repo review submissions are blocked for every event without publishing native drafts', async () => {
   const calls: string[] = [];
   const service = new GiteaCollaboration(new GiteaAdapter(config, async (_url, init) => { calls.push(init?.method || 'GET'); return Response.json(upstreamPull); }));

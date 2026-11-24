@@ -134,9 +134,10 @@ test('strict input query CSRF Origin response headers and method safety remain a
 });
 
 test('strict feature flag and persistent path requirements reject startup misconfiguration', async () => {
-  const env = { MODE: 'gitea', NODE_ENV: 'production', PORTAL_ORIGIN: 'https://portal.example.invalid', GITEA_URL: 'https://git.example.invalid', GITEA_CLIENT_ID: 'fixture', GITEA_CLIENT_SECRET: 'fixture', CAMPUS_DB_PATH: ':memory:', SECURITY_DB_PATH: ':memory:' };
+  const env = { MODE: 'gitea', NODE_ENV: 'development', PORTAL_ORIGIN: 'https://portal.example.invalid', GITEA_URL: 'https://git.example.invalid', GITEA_CLIENT_ID: 'fixture', GITEA_CLIENT_SECRET: 'fixture', CAMPUS_DB_PATH: ':memory:', SECURITY_DB_PATH: ':memory:' };
   await assert.rejects(createApp({ env: { ...env, WEB_INDEPENDENT_DISCUSSIONS_ENABLED: 'yes' }, staticRoot: false }), /WEB_INDEPENDENT_DISCUSSIONS_ENABLED/);
   for (const file of [undefined, ':memory:', 'relative.sqlite']) await assert.rejects(createApp({ env: { ...env, WEB_INDEPENDENT_DISCUSSIONS_ENABLED: 'true', DISCUSSIONS_DB_PATH: file }, staticRoot: false }), /absolute persistent DISCUSSIONS_DB_PATH/);
+  await assert.rejects(createApp({ env: { ...env, NODE_ENV: 'production', WEB_INDEPENDENT_DISCUSSIONS_ENABLED: 'true', DISCUSSIONS_DB_PATH: path.resolve('.runtime/production-discussions.sqlite') }, staticRoot: false }), /not approved for production/);
 });
 
 test('dedicated discussion database cannot be served as static content or alias a configured future store', async t => {

@@ -57,6 +57,8 @@ import { issueDependenciesRoutes } from './issue-dependencies-routes';
 import { issueRelationsRoutes } from './issue-relations-routes';
 import { projectMembershipRoutes } from './project-membership-routes';
 import { socialRoutes } from './social-routes';
+import { publicContributionRoutes } from './public-contributions';
+import { projectReportRoutes } from './project-reports';
 import { issueSearchRoutes } from './issue-search-routes';
 import { projectsManagementRoutes } from './projects-management-routes';
 import { projectColumnsRoutes } from './project-columns-routes';
@@ -318,7 +320,10 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   campusRoutes(app, adapter, campusStore, { env: options.env ?? process.env, mode: config.mode, requireUser: currentUser, access: securityAccess });
   await pagesRoutes(app, adapter, campusStore, { env: options.env ?? process.env, portalOrigin: config.portalOrigin, production: config.production, listen: options.pagesListen, requireUser: currentUser, access: securityAccess });
-  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); });
+  const observeContribution = publicContributionRoutes(app, adapter, { env: options.env ?? process.env, staticRoot: options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)), current: currentUser });
+  projectReportRoutes(app, adapter, { env: options.env ?? process.env, staticRoot: options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)), current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); }, observeContribution);
   workspaceRoutes(app, adapter, collaboration, { requireUser: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');

@@ -1,5 +1,7 @@
 # Discussions 私有举报与处理工作流
 
+> Main integration: discussion reports remain a separate historical candidate from project reports; production stays prohibited.
+
 冻结源码与失败保全见[本批回执](evidence/2026-11-16-discussions-reports.md)。本批仅1个集成限定能力，94→95子项；非95完整包或全B。
 
 
@@ -8,6 +10,13 @@
 本能力只提供独立讨论的成员举报、本人查询、管理员明确私有队列及处理历史，不是完整 Discussions、全站通知或全 B。学校统一登录不在范围内；没有新 UI、生产部署、真实配置或业务库操作。A/C 非作者和生产签收仍待。
 
 - `WEB_INDEPENDENT_DISCUSSIONS_REPORTS_ENABLED=false`，独立严格布尔，依赖独立讨论及 governance 开关；不依赖 tags、notifications API 开关，不扩张既有生产批准清单。
+> 历史候选：用户后续要求已将本轮 B2 改为[整个项目举报](backend-project-reports.md)。下文仅保留原讨论举报的实现说明与历史验收，不是本轮启用入口；开关保持关闭，不自动转换或迁移旧记录。
+
+## 范围与启用
+
+本能力只提供独立讨论的成员举报、本人查询、管理员私有队列及处理历史，不支持项目、文件、Issue 或 PR 举报。B2 开发工作区基于 `a14e440`，复用本地候选 `9e33594` 的独立讨论与举报依赖；没有新 UI、生产部署、真实配置或业务库操作。
+
+- `WEB_INDEPENDENT_DISCUSSIONS_REPORTS_ENABLED=false`，独立严格布尔；只在隔离开发或验收环境与 `WEB_INDEPENDENT_DISCUSSIONS_ENABLED`、`WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED` 一起显式开启，不依赖 tags、notifications API 开关。候选禁止生产环境开启独立讨论，不扩张生产批准清单。
 - 原四个精确 OAuth scopes、当前原生仓库 read 权限和仓库 incarnation 仍是权威。管理员处理必须当前 admin；普通 write 不够。Demo 不模拟。
 - 使用同一个专用 Discussions SQLite 的 schema5；新增 `discussion_reports`、`discussion_report_events`。不是 Gitea 举报 API，不写原生 Issue/PR/ref。
 - 现有 schema1–4 必须先停止所有写者、取得一致离线全库备份，再显式设置 `DISCUSSIONS_SCHEMA_UPGRADE_ENABLED=true` 升级。按需经过2/3/4再到5，DDL 整事务，不支持旧二进制滚动混跑或只改版本号。
@@ -62,3 +71,14 @@
 ## 尚未解除的边界
 
 本能力为 API-only；新举报 UI、全站通知、私有数据保留/擦除和外部处理系统未实现。容量 fixture 不是生产容量签收，字段/事务预算也不是整体 HTTP deadline 或全局限流。仍需非作者隐私评审、真实部署资源/ACL/备份密钥/运维及生产批准。学校 SSO、其它 F13 与其它 B 缺口继续按台账推进，不以测试或迁移单独增加完成计数。
+
+## A/C 接入交接
+
+- A：从当前讨论读取 `revision`，明确提交目标与原因；普通用户只展示本人记录和状态。管理员处理页必须使用 `/moderation/reports`，不得把私有备注混入本人回执。409 时重读，不自动二次提交；503 不确定时只读核对本人队列或处理历史，不重发。
+- C：确认有实际受理人及替补，限当前仓库 `admin`，不要仅为接单给普通成员赋管理员。确认终态后重报政策（候选允许主动重报）、私有库访问和备份 ACL、停止写者后的升级/回退及发布复查，再决定是否开放测试入口。
+- 复验使用 `node --import tsx scripts/verify-collaboration.ts --discussions-reports-portal`，只允许新建隔离 Gitea 和虚构数据，不使用既有业务库。B 本轮开发、B1 的 5 人试用、C 的独立签收和测试发布分别记录。
+
+## 2026-11-20 隔离复验
+
+- 在 B1 基线加本候选上，真实 Gitea 28.2.0、三个虚构用户、本人 OAuth 的 11 组验收通过：三类讨论目标、本人/管理员视图隔离、私有受理历史、并发与重复拒绝、管理员降权和成员撤权、schema4→5 升级、关闭开关保留及离线恢复。原生 Issue/PR/refs 不变，举报链路不写原生服务。
+- 本机证据：`.runtime/phase2-isolated-1795178625918/discussions-reports-portal.json`。日志和测试库只保留在隔离工作目录，不能当作 C 的独立验收或正式运营审批。

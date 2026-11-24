@@ -3,7 +3,7 @@ import { appearance } from './ui-helpers';
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
 }
 
 test('button press compresses and release rebounds without moving the mode control layout', async ({ page }, info) => {
@@ -89,7 +89,7 @@ test('rapid selections cancel old rebounds and pointer resizing follows the hand
     expect(geometry.moving).toBe(0); expect(geometry.maps).toBe(0);
   }
   await page.mouse.up();
-  await expect(page.getByRole('radio', { name: '轻量模式', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: '文档协作', exact: true })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('small popovers retain a silent exit, reopen safely and keep keyboard dismissal', async ({ page }) => {
@@ -102,9 +102,9 @@ test('small popovers retain a silent exit, reopen safely and keep keyboard dismi
   await expect(panel).toHaveAttribute('data-state', 'open'); await page.waitForTimeout(240);
   await expect(panel).toBeVisible(); await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('heading', { level: 1 }).click(); await expect(page.locator('.workspace-options')).not.toHaveAttribute('open', '');
-  await page.getByLabel('Git 术语对照', { exact: true }).click();
+  await page.getByLabel('文档协作说明', { exact: true }).click();
   await expect(page.locator('.git-terms-content')).toHaveAttribute('data-state', 'open');
-  await page.keyboard.press('Escape'); await expect(page.getByLabel('Git 术语对照', { exact: true })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(page.getByLabel('文档协作说明', { exact: true })).toBeFocused();
   await expect(page.locator('.git-terms')).not.toHaveAttribute('open', '');
 });
 
@@ -113,7 +113,7 @@ for (const system of [false, true]) test(`${system ? 'system' : 'saved'} reduced
   else await page.addInitScript(() => localStorage.setItem('luojia:reduce-motion', 'on'));
   await login(page); await page.goto('/projects/new');
   await page.getByLabel('项目名称', { exact: true }).fill('keep-name-with-reduced-motion');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.locator('[data-elastic-moving="true"]')).toHaveCount(0);
   await expect(page.getByLabel('项目名称', { exact: true })).toHaveValue('keep-name-with-reduced-motion');
   const trigger = page.locator('.workspace-options summary'); await trigger.hover(); await page.mouse.down();

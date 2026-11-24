@@ -1,12 +1,18 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { LuojiaMark } from './LuojiaMark';
+import { usePageMotion } from './usePageMotion';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Clipboard, Code2, ExternalLink, File, FileCode2, Files, Folder, GitBranch, GitCommitHorizontal, GitPullRequest, Globe2, Home, LibraryBig, Link2, LoaderCircle, LockKeyhole, LogOut, Menu, Palette, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import type { FileResponse, MeResponse, RepoPage, Repository, RepositoryRef, TreeEntry, TreeResponse } from '../shared/contracts';
 const FileViewer = lazy(() => import('./FileViewer'));
 import RepositoryDownload from './RepositoryDownload';
+import LightProjectFiles from './LightProjectFiles';
+import DocumentVersionComparison from './DocumentVersionComparison';
+import { documentKind } from './document-types';
 import { RepositoryVersionPicker } from './RepositoryRefs';
 import Workbench from './Workbench';
+import DocumentWorkspace, { type RecentDocument } from './DocumentWorkspace';
 import RepositorySearch, { useRepositoryQuery } from './RepositorySearch';
 const StarLeaderboard = lazy(() => import('./StarLeaderboard'));
 import { Bell, Trophy } from 'lucide-react';
@@ -44,7 +50,7 @@ const localGitea = (me: MeResponse) => me.mode === 'gitea' && /^https?:\/\/(127\
 function useMe() { return useQuery({ queryKey: ['me'], queryFn: ({ signal }) => request<MeResponse>(`${API}/me`, signal) }); }
 const sizeLabel = (size: number) => size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 
-function Brand({ small = false }: { small?: boolean }) { return <Link to="/" className={`brand ${small ? 'small' : ''}`} aria-label="珞珈代码首页"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none"><path d="m8 17 13-9 13 9M6 20h30M10 23v10m7-10v10m8-10v10m7-10v10M6 35h30M15 15v-3m12 3v-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M16 26 13 29l3 3m10-6 3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg></span><span><strong>珞珈代码<span className="brand-dot">.</span></strong><small>LUOJIA CODE</small></span></Link>; }
+function Brand({ small = false }: { small?: boolean }) { return <Link to="/" className={`brand ${small ? 'small' : ''}`} aria-label="珞珈代码首页"><span className="brand-mark" aria-hidden="true"><LuojiaMark /></span><span><strong>珞珈代码<span className="brand-dot">.</span></strong><small>LUOJIA CODE</small></span></Link>; }
 function Tag({ visibility }: { visibility: Repository['visibility'] }) { return <Visibility value={visibility} />; }
 function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) { const message = error instanceof Error ? error.message : '暂时无法读取内容。'; return <div className="state-card" role="alert"><ShieldCheck size={30} /><h3>{error instanceof ApiFailure && error.status === 404 ? '项目或内容不可访问' : '暂时无法加载'}</h3><p>{message}</p>{retry && <button className="button secondary" onClick={retry}>重新尝试</button>}<Link className="text-link" to="/projects">返回项目列表 <ArrowRight size={14} /></Link></div>; }
 function Loading({ text = '正在读取内容…' }: { text?: string }) { return <div className="loading" role="status"><LoaderCircle className="spin" size={20} />{text}</div>; }
@@ -65,13 +71,20 @@ function Empty({ title = '这里还没有项目', description = '创建一个项
 function Login({ me }: { me: MeResponse }) {
   const client = useQueryClient();
   const login = useMutation({ mutationFn: (login: string) => request('/auth/demo', undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ login }) }), onSuccess: async () => { client.removeQueries({ predicate: q => q.queryKey[0] !== 'me' }); await client.invalidateQueries({ queryKey: ['me'] }); } });
-  return <main className="login-page"><header className="login-header"><Brand /><AppearancePicker /><span className="environment-badge">{me.mode === 'demo' ? '示例环境 · 非正式服务' : localGitea(me) ? '本机协作测试 · 非正式服务' : '武汉大学师生代码协作平台'}</span></header><section className="login-layout"><div className="login-copy"><div className="eyebrow"><span /> 让知识相遇，让想法生长</div><h1>每一行代码，<br />都可以成为<br /><em>新的起点。</em></h1><p>在珞珈，共同探索代码的可能。<br />记录灵感，分享知识，让教学与科研在协作中向前。</p><div className="login-caption"><span className="caption-line" /> 求知 · 创造 · 共享</div></div><div className="login-card"><span className="section-kicker">WELCOME TO LUOJIA CODE</span><h2>从这里，开启协作</h2><p>属于武汉大学师生的代码空间。</p>{me.mode === 'demo' ? <><div className="demo-note"><Sparkles size={18} /><span>本次使用虚构数据，不会创建真实 Git 提交。学校统一登录尚未接入。</span></div><button className="button primary full-width" disabled={login.isPending} onClick={() => login.mutate('lin')}>{login.isPending ? <LoaderCircle className="spin" size={17} /> : <>进入示例工作台 <ArrowRight size={17} /></>}</button><div className="demo-accounts"><span>也可以其他身份进入</span><button aria-label="周老师" disabled={login.isPending} onClick={() => login.mutate('zhou')}><span className="demo-avatar" aria-hidden="true">周</span><span><strong>周老师</strong><small>教师示例账号</small></span></button><button aria-label="陈同学" disabled={login.isPending} onClick={() => login.mutate('chen')}><span className="demo-avatar" aria-hidden="true">陈</span><span><strong>陈同学</strong><small>学生示例账号</small></span></button></div><p className="login-small">默认以林同学进入；不同示例身份拥有各自的项目权限。</p></> : <><a className="button primary full-width" href="/auth/login">登录代码平台 <ArrowRight size={17} /></a><p className="login-small">通过代码服务授权访问。学校账号接入情况以学校正式配置为准。</p>{localGitea(me) && <div className="local-mode-note">这里可以创建并保存真实项目。请双击项目文件夹中的“查看本机测试账号.cmd”获取测试账号，再点击上方登录。学校统一登录尚未接入。</div>}</>}{login.error && <p role="alert" className="inline-error">{login.error.message}</p>}<Link className="text-link login-help" to="/help?topic=access">登录与使用帮助</Link><div className="login-assurance"><LockKeyhole size={14} /><span>项目默认仅对成员开放</span></div></div></section><img className="login-landscape" src="/luojia-landscape.svg" alt="自创校园建筑与山水线描" /><footer className="login-footer">珞珈代码 <span>让创造在校园里发生</span><a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">学校视觉标识参考 <ArrowUpRight size={13} /></a></footer></main>;
+  return <main className="login-page"><header className="login-header"><Brand /><AppearancePicker /><span className="environment-badge">{me.mode === 'demo' ? '示例环境 · 非正式服务' : localGitea(me) ? '本机协作测试 · 非正式服务' : '武汉大学师生代码协作平台'}</span></header><section className="login-layout"><div className="login-copy"><div className="eyebrow"><span /> 让知识相遇，让想法生长</div><h1>在珞珈，<br />一起完成<em>你的项目。</em></h1><p>从小组报告到代码项目，把资料、版本和讨论留在一起。</p><div className="login-caption"><span className="caption-line" /> 求知 · 创造 · 共享</div></div><div className="login-card"><span className="section-kicker">WELCOME TO LUOJIA CODE</span><h2>从这里，开启协作</h2><p>支持文档协作和代码协作，登录后可随时切换。</p>{me.mode === 'demo' ? <><div className="demo-note"><Sparkles size={18} /><span>本次使用虚构数据，不会创建真实 Git 提交。学校统一登录尚未接入。</span></div><button className="button primary full-width" disabled={login.isPending} onClick={() => login.mutate('lin')}>{login.isPending ? <LoaderCircle className="spin" size={17} /> : <>进入示例工作台 <ArrowRight size={17} /></>}</button><div className="demo-accounts"><span>也可以其他身份进入</span><button aria-label="周老师" disabled={login.isPending} onClick={() => login.mutate('zhou')}><span className="demo-avatar" aria-hidden="true">周</span><span><strong>周老师</strong><small>教师示例账号</small></span></button><button aria-label="陈同学" disabled={login.isPending} onClick={() => login.mutate('chen')}><span className="demo-avatar" aria-hidden="true">陈</span><span><strong>陈同学</strong><small>学生示例账号</small></span></button></div><p className="login-small">默认以林同学进入；不同示例身份拥有各自的项目权限。</p></> : <><a className="button primary full-width" href="/auth/login">登录协作平台 <ArrowRight size={17} /></a><p className="login-small">通过代码服务授权访问。学校账号接入情况以学校正式配置为准。</p>{localGitea(me) && <div className="local-mode-note">这里可以创建并保存真实项目。请双击项目文件夹中的“查看本机测试账号.cmd”获取测试账号，再点击上方登录。学校统一登录尚未接入。</div>}</>}{login.error && <p role="alert" className="inline-error">{login.error.message}</p>}<Link className="text-link login-help" to="/help?topic=access">登录与使用帮助</Link><div className="login-assurance"><LockKeyhole size={14} /><span>项目默认仅对成员开放</span></div></div></section><img className="login-landscape" src="/luojia-landscape.svg" alt="自创校园建筑与山水线描" /><footer className="login-footer">珞珈代码 <span>让创造在校园里发生</span><a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">学校视觉标识参考 <ArrowUpRight size={13} /></a></footer></main>;
 }
 
 function Shell({ me }: { me: MeResponse }) {
   const { mode } = useDisplayMode();
+  const [recentDocuments, setRecentDocuments] = useState<RecentDocument[]>([]);
+  const rememberDocument = useCallback((item: RecentDocument) => {
+    setRecentDocuments(items => items[0]?.repoId === item.repoId && items[0].path === item.path ? items
+      : [item, ...items.filter(existing => existing.repoId !== item.repoId || existing.path !== item.path)].slice(0, 8));
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const pageSurface = useRef<HTMLElement>(null);
   const location = useLocation();
+  usePageMotion(pageSurface, `${location.pathname}:${mode}`);
   const client = useQueryClient();
   const navigate = useNavigate();
   const navigation = useRef<HTMLDivElement>(null);
@@ -96,7 +109,7 @@ function Shell({ me }: { me: MeResponse }) {
       navigate('/', { replace: true });
     },
   });
-  const links = [
+  const codeLinks = [
     { to: '/', icon: Home, text: '首页', end: true },
     { to: '/projects', icon: Folder, text: '我的项目', end: false },
     { to: '/teaching', icon: BookOpen, text: '课程作业', end: false },
@@ -107,8 +120,15 @@ function Shell({ me }: { me: MeResponse }) {
     { to: '/notifications', icon: Bell, text: '通知收件箱', end: false },
     { to: '/organizations', icon: Users, text: '组织与团队', end: false },
   ];
+  const links = mode === 'professional' ? codeLinks : [
+    { to: '/', icon: Home, text: '工作台', end: true },
+    { to: '/projects', icon: Folder, text: '我的项目', end: false },
+    { to: '/reviews', icon: GitPullRequest, text: '小组审核', end: false },
+    ...codeLinks.filter(item => ['/teaching', '/notifications', '/explore', '/organizations'].includes(item.to))
+      .sort((a, b) => ['/teaching', '/notifications', '/explore', '/organizations'].indexOf(a.to) - ['/teaching', '/notifications', '/explore', '/organizations'].indexOf(b.to)),
+  ];
   const sectionNames: Record<string, string> = {
-    '/': '首页', '/projects': '我的项目', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/project-tools': '项目工具', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站',
+    '/': mode === 'light' ? '文档工作台' : '首页', '/projects': '我的项目', '/reviews': '小组审核', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/project-tools': '项目工具', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站',
   };
   const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
 
@@ -160,10 +180,12 @@ function Shell({ me }: { me: MeResponse }) {
             {!TRIAL_SITE && (me.mode === 'demo' || localGitea(me)) && <span className="environment-badge" data-short={me.mode === 'demo' ? '示例环境' : '本机测试'}><span />{me.mode === 'demo' ? '示例环境 · 非正式服务' : '本机协作测试 · 非正式服务'}</span>}
           </div>
         </header>
-        <main id="main-content" className={location.pathname.startsWith('/repo') ? 'page-content repo-page-content' : 'page-content'}>
+        <main ref={pageSurface} id="main-content" className={location.pathname.startsWith('/repo') ? 'page-content repo-page-content' : 'page-content'}>
           <Suspense key={location.pathname} fallback={<PagePending />}><Routes><Route path="/projects/new" element={<CreateRepository me={me} />} /><Route path="/repo/:id/:section/*" element={<CollaborationPage me={me} />} />
-            <Route path="/" element={<><Workbench me={me} overview />{!TRIAL_SITE && <HomeAssistant key={me.user!.id} me={me} />}</>} />
-            <Route path="/projects" element={<Workbench me={me} />} />
+            <Route path="/" element={mode === 'light' ? <DocumentWorkspace me={me} view="home" recent={recentDocuments} />
+              : <><Workbench me={me} overview />{!TRIAL_SITE && <HomeAssistant key={me.user!.id} me={me} />}</>} />
+            <Route path="/projects" element={mode === 'light' ? <DocumentWorkspace me={me} view="projects" /> : <Workbench me={me} />} />
+            <Route path="/reviews" element={<DocumentWorkspace me={me} view="reviews" />} />
             <Route path="/teaching/*" element={TRIAL_SITE ? <TrialCapabilities path="/teaching" /> : <CampusPage key={`teaching:${me.user!.id}`} me={me} kind="assignment" />} />
             <Route path="/challenges/*" element={TRIAL_SITE ? <TrialCapabilities path="/challenges" /> : <CampusPage key={`challenges:${me.user!.id}`} me={me} kind="challenge" />} />
             <Route path="/sites" element={TRIAL_SITE ? <TrialCapabilities path="/sites" /> : <StaticSites key={me.user!.id} me={me} />} />
@@ -171,7 +193,7 @@ function Shell({ me }: { me: MeResponse }) {
             <Route path="/leaderboard" element={<StarLeaderboard me={me} />} />
             <Route path="/notifications" element={<Notifications key={me.user!.id} me={me} />} />
             <Route path="/project-tools" element={<ProjectTools key={me.user!.id} me={me} />} /><Route path="/organizations" element={<OrganizationMemberships key={me.user!.id} me={me} />} />
-            <Route path="/repo/:id" element={<RepoPageView me={me} />} />
+            <Route path="/repo/:id" element={<RepoPageView me={me} onDocumentRead={rememberDocument} />} />
             <Route path="/help" element={<HelpPage key={me.user!.id} me={me} />} />
             <Route path="/design" element={<DesignPage />} />
             <Route path="*" element={<Empty title="这一页还不存在" description="换个入口，继续探索。" action={<Link className="button primary" to="/">返回工作台</Link>} />} />
@@ -202,21 +224,35 @@ function TreeFolder({ entry, repoId, commit, selected, expanded, toggle, openFil
   const children = useQuery({ queryKey: ['tree', userId, repoId, commit, entry.path], queryFn: ({ signal }) => request<TreeResponse>(`${API}/repos/${repoId}/tree?${new URLSearchParams({ ref: commit, path: entry.path })}`, signal), enabled: isFolder && isOpen });
   return <li><button className={`tree-item ${selected === entry.path ? 'selected' : ''}`} style={{ paddingLeft: `${12 + depth * 15}px` }} onClick={() => isFolder ? toggle(entry.path) : openFile(entry.path)} aria-expanded={isFolder ? isOpen : undefined} title={entry.path}>{isFolder ? <><ChevronRight className={isOpen ? 'expanded-arrow' : ''} size={12} /><Folder size={15} /></> : <><span className="tree-spacer" /><FileCode2 size={15} /></>}<span>{entry.name}</span></button>{isFolder && isOpen && <ul className="tree-list">{children.isPending ? <li className="tree-loading">正在加载…</li> : children.error ? <li className="tree-loading"><button className="text-link" onClick={() => children.refetch()}>加载失败，重试</button></li> : children.data.entries.map(child => <TreeFolder key={child.path} entry={child} repoId={repoId} commit={commit} selected={selected} expanded={expanded} toggle={toggle} openFile={openFile} depth={depth + 1} userId={userId} />)}</ul>}</li>;
 }
-function RepoPageView({ me }: { me: MeResponse }) {
+function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: (item: RecentDocument) => void }) {
+  const light = useDisplayMode().mode === 'light';
   const codePanel = useElementWidth<HTMLDivElement>();
   const treePanel = usePanelWidth(TREE_SIZE_KEY, 240, 180, Math.max(180, Math.min(560, Math.floor((codePanel.width || 900) - 380))));
-  const { id = '' } = useParams(); const [params, setParams] = useSearchParams(); const ref = params.get('ref') || ''; const path = params.get('path') || ''; const branch = params.get('branch') || ''; const [treeOpen, setTreeOpen] = useState(() => window.innerWidth >= 900); const [linkCopied, setLinkCopied] = useState(false); const [linkError, setLinkError] = useState(false);
+  const { id = '' } = useParams(); const [params, setParams] = useSearchParams(); const ref = params.get('ref') || ''; const explicitPath = params.get('path') || ''; const branch = params.get('branch') || ''; const [treeOpen, setTreeOpen] = useState(() => window.innerWidth >= 900); const [linkCopied, setLinkCopied] = useState(false); const [linkError, setLinkError] = useState(false);
   useEffect(() => { const collapse = () => setTreeOpen(false); window.addEventListener(COLLAPSE_TREE_EVENT, collapse); return () => window.removeEventListener(COLLAPSE_TREE_EVENT, collapse); }, []);
   const repo = useQuery({ queryKey: ['repo', me.user!.id, id], queryFn: ({ signal }) => request<Repository>(`${API}/repos/${id}`, signal) });
   const requestedRef = ref || repo.data?.defaultBranch || '';
   const root = useQuery({ queryKey: ['tree', me.user!.id, id, requestedRef, ''], queryFn: ({ signal }) => request<TreeResponse>(`${API}/repos/${id}/tree?${new URLSearchParams({ ref: requestedRef, path: '' })}`, signal), enabled: !!repo.data && !repo.data.empty });
   const commit = root.data?.commitSha || '';
+  const folder = light ? (explicitPath ? explicitPath.split('/').slice(0, -1).join('/') : params.get('folder') || '') : '';
+  const readme = root.data?.entries.find(entry => entry.type === 'file' && entry.name.toLowerCase() === 'readme.md')?.path;
+  const firstDocument = root.data?.entries.find(entry => entry.type === 'file' && /\.(docx?|pdf|odt|xlsx?|pptx?)$/i.test(entry.name))?.path
+    || root.data?.entries.find(entry => entry.type === 'file' && /\.(txt|csv|tsv)$/i.test(entry.name))?.path
+    || root.data?.entries.find(entry => entry.type === 'file' && !!documentKind(entry.path))?.path;
+  const browseOnly = params.get('browse') === '1';
+  const path = explicitPath || (light && !folder && !browseOnly ? firstDocument || '' : '');
   const storageKey = `tree-expanded:${me.user!.id}:${id}:${commit}`;
   const [expandedState, setExpandedState] = useState<{ key: string; paths: string[] }>({ key: '', paths: [] });
   const expanded = expandedState.key === storageKey ? expandedState.paths : readStoredExpansion(storageKey);
   const setExpanded = (paths: string[]) => { setExpandedState({ key: storageKey, paths }); try { sessionStorage.setItem(storageKey, JSON.stringify(paths)); } catch {} };
-  useEffect(() => { if (!root.data || !commit) return; const next = new URLSearchParams(params); let changed = false; if (ref !== commit) { next.set('ref', commit); if (!branch) next.set('branch', requestedRef); changed = true; } if (!path) { const readme = root.data.entries.find(entry => entry.type === 'file' && entry.name.toLowerCase() === 'readme.md'); if (readme) { next.set('path', readme.path); changed = true; } } if (changed) setParams(next, { replace: true }); }, [root.data, commit, ref, path, branch, requestedRef, params, setParams]);
+  useEffect(() => { if (light || !root.data || !commit) return; const next = new URLSearchParams(params); let changed = false; if (ref !== commit) { next.set('ref', commit); if (!branch) next.set('branch', requestedRef); changed = true; } if (!path && readme) { next.set('path', readme); changed = true; } if (changed) setParams(next, { replace: true }); }, [light, root.data, commit, ref, path, readme, branch, requestedRef, params, setParams]);
   const file = useQuery({ queryKey: ['file', me.user!.id, id, commit, path], queryFn: ({ signal }) => request<FileResponse>(`${API}/repos/${id}/file?${new URLSearchParams({ commit, path })}`, signal), enabled: !!commit && !!path });
+  const comparing = !!params.get('compare');
+  useEffect(() => {
+    if (light && !ref && !comparing && !repo.error && !file.error && file.data && file.data.commitSha === commit && file.data.path === path && documentKind(path)) {
+      onDocumentRead({ repoId: Number(id), path });
+    }
+  }, [light, ref, comparing, repo.error, file.data, file.error, id, commit, path, onDocumentRead]);
   const openFile = (nextPath: string) => { const next = new URLSearchParams(params); next.set('ref', commit); next.set('path', nextPath); setParams(next); if (window.innerWidth < 900) setTreeOpen(false); };
   const switchVersion = (value: RepositoryRef) => { setParams({ ref: value.commitSha, branch: value.name, kind: value.kind }); };
   const copyLink = async () => { try { const url = new URL(window.location.href); url.searchParams.set('ref', commit); await navigator.clipboard.writeText(url.toString()); setLinkError(false); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1800); } catch { setLinkError(true); } };
@@ -232,14 +268,14 @@ function RepoPageView({ me }: { me: MeResponse }) {
       </div>
       <RepositoryNav repo={data} /><ArchivedNotice repo={data} />
       <Empty
-        title={data.permissions.write ? '上传第一份代码，开始协作' : '等待项目成员上传代码'}
-        description={data.permissions.write
+        title={light ? '这个项目还没有文件' : data.permissions.write ? '上传第一份代码，开始协作' : '等待项目成员上传代码'}
+        description={light ? (data.permissions.write && !data.archived ? '先在协作空间添加第一份文件。' : '文件上传后会显示在这里。') : data.permissions.write
           ? '项目已经创建。进入协作空间，选择上传文件或按 Git 提示推送代码，保存第一次提交后即可在这里阅读。'
           : '这个项目还没有提交记录。联系项目负责人或拥有写入权限的成员，上传第一份代码。'}
         action={
           <div className="empty-project-actions">
             <NativeAction mode={me.mode} href={data.htmlUrl} className="button primary">
-              <ExternalLink size={16} />{data.permissions.write ? '上传第一份代码' : '进入协作空间'}
+              <ExternalLink size={16} />{data.permissions.write && !data.archived ? (light ? '添加第一份文件' : '上传第一份代码') : '进入协作空间'}
             </NativeAction>
             <Link className="text-link" to="/help">查看上传与协作步骤 <ArrowRight size={15} /></Link>
           </div>
@@ -247,6 +283,33 @@ function RepoPageView({ me }: { me: MeResponse }) {
       />
     </>
   );
+  if (light) {
+    const compare = params.get('compare') || '';
+    const href = (target?: string) => {
+      const query = new URLSearchParams(params);
+      if (target) { query.set('ref', commit); query.set('path', path); query.set('compare', target); }
+      else query.delete('compare');
+      return `/repo/${id}${query.size ? '?' + query : ''}`;
+    };
+    return <>
+    <Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link>
+    <div className="repository-heading">
+      <div className="repository-title"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div>
+      <div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div>
+    </div>
+    {data.description && <p className="repo-description">{data.description}</p>}
+    <RepositoryNav repo={data} /><ArchivedNotice repo={data} />
+    {root.isPending ? <Loading text="正在读取项目文件…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> :
+      <LightProjectFiles repo={data} userId={me.user!.id} root={root.data} refName={branch || (/^[a-f\d]{40}$/i.test(requestedRef) ? data.defaultBranch : requestedRef)} refKind={params.get('kind') || undefined} fixed={!!ref} folder={folder} path={path} focused={!!compare && !!path}>
+        {path && (file.isPending ? <Loading text="正在读取文件…" /> : file.error ?
+          file.error instanceof ApiFailure && file.error.status === 404 ? <p className="light-files-notice" role="alert">这个版本中找不到该文件。 <Link to={`/repo/${id}?${new URLSearchParams({ ...(ref ? { ref: commit } : {}), browse: '1' })}`}>查看该版本的全部文件</Link></p>
+          : <ErrorState error={file.error} retry={() => file.refetch()} />
+          : compare ? <DocumentVersionComparison repo={data} userId={me.user!.id} first={file.data} target={compare} back={href()} />
+          : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} compact compareUrl={ref ? href('current') : undefined} />)}
+      </LightProjectFiles>}
+    {commit && <FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} />}
+    </>;
+  }
   return <><Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link><div className="repository-heading"><div className="repository-title"><span className="large-repo-icon"><Folder size={25} strokeWidth={1.4} /></span><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div><div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div></div><p className="repo-description">{data.description || '这个项目还没有填写描述。'}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><div className="code-actionbar"><div><button className="button secondary directory-toggle" aria-label={treeOpen ? '折叠文件目录' : '展开文件目录'} aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><Files size={18} /><span>文件目录</span></button><RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />{commit && <span className="commit-badge" title={commit}><GitCommitHorizontal size={15} />{commit.slice(0, 8)}</span>}</div><div className="repository-download-actions"><RepositoryDownload repoId={id!} commit={commit} /><button className="button small secondary" disabled={!commit} onClick={copyLink}>{linkCopied ? <Check size={14} /> : <Link2 size={14} />}{linkCopied ? '已复制链接' : '固定版本链接'}</button></div></div>{linkError && <p className="inline-error">复制失败。地址栏已经包含固定版本，可以直接复制。</p>}{root.isPending ? <Loading text="正在读取项目目录…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> : <div ref={codePanel.ref} style={{ '--tree-width': treePanel.width + 'px' } as CSSProperties} className={`code-workspace ${treeOpen ? '' : 'tree-collapsed'}`}>{treeOpen && <aside className="file-tree"><header><span>项目文件</span><button className="icon-button" onClick={() => setExpanded([])} title="折叠所有文件夹" aria-label="折叠所有文件夹"><ChevronsLeft size={15} /></button></header><div className="tree-root"><Folder size={15} /><span>{data.name}</span></div><ul className="tree-list">{root.data.entries.map(entry => <TreeFolder key={entry.path} entry={entry} repoId={id} commit={commit} selected={path} expanded={expanded} toggle={folder => setExpanded(expanded.includes(folder) ? expanded.filter(item => item !== folder) : [...expanded, folder])} openFile={openFile} depth={0} userId={me.user!.id} />)}</ul>{root.data.entries.length === 0 && <p className="tree-loading">项目还没有文件。</p>}<div className="tree-bottom"><LockKeyhole size={12} />依照当前账号权限读取</div></aside>}{treeOpen && <ResizeHandle panel={treePanel} label="调整代码目录宽度" className="tree-resize-handle" />}<div className="code-main"><div className="file-breadcrumb"><Code2 size={14} /><span>{data.name}</span>{path.split('/').filter(Boolean).map((part, index) => <span className="path-part" key={index}><ChevronRight size={12} />{part}</span>)}</div>{!path ? <Empty title="选择一个文件，开始阅读" description={root.data.entries.length ? '从左侧目录打开文件。当前目录与文件将使用同一个提交版本。' : '项目目前为空。连接 Gitea 后可以上传第一份代码。'} /> : file.isPending ? <Loading text="正在读取文件…" /> : file.error ? <ErrorState error={file.error} retry={() => file.refetch()} /> : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} />}</div></div>}<FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} /><div className="code-footnote"><ShieldCheck size={14} /><span>当前为代码浏览。使用上方上传代码、问题讨论与修改审核进行协作。</span></div></>;
 }
 

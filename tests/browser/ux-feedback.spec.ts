@@ -3,7 +3,7 @@ import { appearance } from './ui-helpers';
 
 async function login(page: Page) {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
 }
 async function create(page: Page) {
   await page.goto('/projects/new'); await page.getByLabel('项目名称', { exact: true }).fill(`ux-feedback-${Date.now()}`);
@@ -12,7 +12,7 @@ async function create(page: Page) {
 }
 
 test('same browser can log out without a JSON body, switch identity and lose private-project access', async ({ page }) => {
-  await login(page); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await login(page); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   const privateUrl = await create(page);
   const request = page.waitForRequest(r => new URL(r.url()).pathname === '/auth/logout' && r.method() === 'POST');
   await page.getByRole('button', { name: '退出登录', exact: true }).click();
@@ -25,12 +25,11 @@ test('same browser can log out without a JSON body, switch identity and lose pri
 
 test('project scope has one badge and restricted member-list text is separate from scope', async ({ page }) => {
   await login(page); await page.goto('/projects');
-  const cards = page.locator('.repository-card'); await expect(cards).not.toHaveCount(0);
+  const cards = page.locator('.doc-desk-list li'); await expect(cards).not.toHaveCount(0);
   for (const card of await cards.all()) await expect(card.locator('.visibility')).toHaveCount(1);
   await page.getByRole('searchbox', { name: '搜索项目名称', exact: true }).fill('open-course-notes');
-  await expect(page.locator('.restricted-members').first()).toHaveText('成员仅管理员可见');
-  await expect(page.locator('.restricted-members').first()).toHaveAttribute('title', '查看成员名单需管理员权限');
-  await expect(page.locator('.restricted-members svg').first()).toBeVisible();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().locator('.restricted-members, .member-avatar')).toHaveCount(0);
 });
 
 test('opt out saves immediately before closing and survives an immediate reload', async ({ page }) => {
@@ -56,7 +55,7 @@ test('blocked preference storage reports a session-only choice instead of a fals
 });
 
 test('closing and reopening an Issue gives a destination and keeps the item discoverable', async ({ page }) => {
-  await login(page); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await login(page); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.goto('/repo/1/issues/new'); const title = `ux-issue-${Date.now()}`;
   await page.getByLabel('标题', { exact: true }).fill(title); await page.getByRole('button', { name: '提交 Issue', exact: true }).click();
   await page.waitForURL(/\/issues\/\d+$/);
@@ -78,8 +77,21 @@ test('empty Issue state explains the filter; mobile directory and dark selection
   await page.goto('/repo/1/issues'); await expect(page.getByText('暂无进行中的问题。', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '查看已关闭的问题', exact: true }).click(); await expect(page).toHaveURL(/state=closed/);
   await expect(page.getByText('暂无已关闭的问题。', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.goto('/repo/1'); await appearance(page, 'dark');
-  expect(await page.locator('.tree-item.selected').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(27, 51, 44)');
+  // Selection follows the neutral control palette; check readability rather
+  // than freezing the superseded green background into the regression suite.
+  await expect.poll(() => page.locator('.tree-item.selected').first().evaluate(e => {
+    const style = getComputedStyle(e), rgb = (s: string) => s.match(/[\d.]+/g)!.map(Number);
+    const foreground = rgb(style.color), background = rgb(style.backgroundColor);
+    const luminance = (c: number[]) => c.slice(0, 3).map(v => {
+      v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+    }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    const a = luminance(foreground), b = luminance(background);
+    return foreground[2] >= foreground[1] && (background[3] ?? 1) === 1 &&
+      style.backgroundColor !== getComputedStyle(e.parentElement!).backgroundColor &&
+      (Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5;
+  })).toBe(true);
   const handle = page.getByRole('separator', { name: '调整代码目录宽度', exact: true });
   await handle.focus(); await expect(handle.locator('.resize-hint')).toBeVisible();
   await page.screenshot({ path: info.outputPath('ux-dark-desktop.png'), animations: 'disabled' });

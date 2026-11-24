@@ -5,10 +5,10 @@ import { selectionRefractionAllowed } from '../../src/refraction-policy';
 test('actual browser follows the bounded enhancement policy and both modes stay usable', async ({ page, browser }, info) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   const environment = await refractionEnvironment(page);
   await info.attach('actual-engine.json', { body: JSON.stringify({ browserVersion: browser.version(), ...environment, expectedEnhancement: selectionRefractionAllowed(environment) }), contentType: 'application/json' });
-  for (const mode of ['专业 Git', '轻量模式']) {
+  for (const mode of ['代码协作', '文档协作']) {
     await page.getByRole('radio', { name: mode, exact: true }).click();
     await expect(page.getByRole('radio', { name: mode, exact: true })).toHaveAttribute('aria-checked', 'true');
     await expectSelectionRefraction(page);
@@ -27,11 +27,11 @@ test('system reduced motion keeps controls working without generating refraction
     };
   });
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   for (const theme of ['light', 'dark']) {
     await appearance(page, theme);
-    await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
-    await expect(page.getByRole('radio', { name: '专业 Git', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('radio', { name: '代码协作', exact: true }).click();
+    await expect(page.getByRole('radio', { name: '代码协作', exact: true })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('.sliding-selection.workspace-glass[data-lg-renderer="svg"]')).toHaveCount(0);
     expect(await page.evaluate(() => (window as any).refractionMapCalls)).toBe(0);
     await page.screenshot({ path: info.outputPath(`reduced-motion-${theme}.png`), animations: 'disabled' });

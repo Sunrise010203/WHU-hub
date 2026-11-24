@@ -1,3 +1,4 @@
+import { chooseOption } from './ui-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 const screenshots = process.env.UI_EVIDENCE_DIR || 'docs/evidence/screenshots';
@@ -7,7 +8,7 @@ async function login(page: Page) {
   await page.goto('/');
   await expect(page.getByText('示例环境 · 非正式服务', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的项目');
 }
 async function code(page: Page) {
@@ -117,12 +118,12 @@ test('tree expansion, 20 file switches, commit URL and history', async ({ page }
 test('branch switch uses one immutable commit and keeps version content', async ({ page }) => {
   await code(page);
   const original = new URL(page.url()).searchParams.get('ref');
-  await page.getByRole('combobox', { name: '选择分支' }).selectOption('develop');
+  await chooseOption(page, '选择分支', 'develop');
   await expect(page.getByLabel('README.md 文件内容')).toContainText('开发分支');
   const next = new URL(page.url()).searchParams.get('ref');
   expect(next).toMatch(/^[a-f0-9]{40}$/); expect(next).not.toBe(original);
   await page.reload();
-  await expect(page.getByRole('combobox', { name: '选择分支' })).toHaveValue('develop');
+  await expect(page.getByRole('combobox', { name: '选择分支' })).toHaveText(/develop/);
   await expect(page.getByLabel('README.md 文件内容')).toContainText('开发分支');
 });
 test('Unicode and space filenames, binary download state', async ({ page }) => {

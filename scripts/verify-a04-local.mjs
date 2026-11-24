@@ -30,7 +30,7 @@ try {
   assert.equal((await (await fetch(`${portal}/local-a04/health`)).json()).profile, 'A04_LOCAL_REAL');
   const { page } = await login(local.users.lin);
   addCheck('4484 uses real Gitea and real lin OAuth session, no demo session');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   const name = `a04-smoke-${Date.now()}`;
   await page.goto(`${portal}/projects/new`);
   await page.getByLabel('项目名称', { exact: true }).fill(name);
@@ -66,7 +66,7 @@ try {
   await page.getByRole('button', { name: '提交 PR', exact: true }).click();
   await page.waitForURL(/\/pulls\/\d+$/);
   addCheck('professional UI persists a real new-branch commit and creates its PR; main unchanged');
-  await page.getByRole('radio', { name: '轻量模式' }).click();
+  await page.getByRole('radio', { name: '文档协作' }).click();
   await draft('light.txt', 'first upload\n', 'test: real 4484 first auto PR');
   const first = await submit('上传代码并提交审核', 'auto-pr');
   assert.equal(first.change.branch, 'auto-pr/lin'); assert.equal(first.appendSupported, true);
@@ -78,7 +78,7 @@ try {
   assert.equal(state.draftSha, second.change.commitSha); assert.equal(state.appendSupported, true);
   addCheck('light UI creates native auto-pr/lin and safely appends to the same real PR; main unchanged');
   await page.getByRole('button', { name: '收起上传面板' }).click();
-  await page.getByRole('radio', { name: '专业 Git' }).click();
+  await page.getByRole('radio', { name: '代码协作' }).click();
   await page.goto(`${portal}/repo/${id}`);
   await draft('conflict.txt', 'value=my-upload\n', 'test: real conflict resolution');
   const file = await nativeApi(`${native}/contents/conflict.txt?ref=main`, local.users.zhou);

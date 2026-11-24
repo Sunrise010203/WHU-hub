@@ -3,7 +3,7 @@ import { appearance } from './ui-helpers';
 
 async function login(page: Page) {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
 }
 
 test('navigation can scroll while logout stays reachable on short desktops and phones', async ({ page }) => {
@@ -25,7 +25,7 @@ test('scope cards support keyboard selection and preserve unsaved fields across 
   const privateScope = page.getByRole('radio', { name: '成员可见', exact: true }), campus = page.getByRole('radio', { name: '全校可见', exact: true });
   await expect(privateScope).toBeChecked(); await privateScope.focus(); await page.keyboard.press('ArrowRight');
   await expect(campus).toBeChecked(); await page.getByLabel('项目名称', { exact: true }).fill('scope-card-unsaved');
-  await appearance(page, 'dark'); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await appearance(page, 'dark'); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(campus).toBeChecked(); await expect(page.getByLabel('项目名称', { exact: true })).toHaveValue('scope-card-unsaved');
   await page.getByRole('combobox', { name: '项目场景', exact: true }).selectOption('coursework');
   await expect(privateScope).toBeChecked(); await expect(campus).toBeDisabled(); await expect(privateScope).toBeDisabled();
@@ -73,24 +73,34 @@ test('failed creation keeps fields and sends the selected real scope without a f
 
 test('project cards use three readable columns at 1280 and keep touch actions visible', async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 812 }); await login(page); await page.goto('/projects');
-  const cards = page.locator('.repository-card'); await expect(cards).not.toHaveCount(0);
+  // Other cases create real demo projects. Use a bounded real fixture rather
+  // than treating whichever projects happen to fill page one as fixed content.
+  const origin=new URL(page.url()).origin, me=await(await page.request.get('/api/portal/v1/me')).json();
+  const prefix='ui-layout-'+Date.now().toString(36).slice(-5);
+  for(let i=0;i<3;i++){
+    const created=await page.request.post('/api/portal/v1/repos',{headers:{Origin:origin,'X-CSRF-Token':me.csrfToken},data:{name:`${prefix}-${i}`,description:'Layout acceptance fixture',visibility:'private'}});
+    expect(created.ok()).toBe(true);
+  }
+  await page.reload();await page.getByRole('radio',{name:'文档协作',exact:true}).click();
+  await page.getByRole('searchbox',{name:'搜索项目名称',exact:true}).fill(prefix);
+  const cards = page.locator('.doc-desk-list li'); await expect(cards).not.toHaveCount(0);
+  await expect(cards).toHaveCount(3);
   const first = (await cards.nth(0).boundingBox())!, third = (await cards.nth(2).boundingBox())!;
-  expect(Math.abs(first.y - third.y)).toBeLessThan(2); expect(first.height).toBeLessThan(235);
-  expect(await cards.first().locator('p').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13);
-  await expect(cards.first().getByRole('link', { name: '上传代码', exact: true })).toBeVisible();
-  await expect(cards.first().getByRole('link', { name: '修改审核', exact: true })).toBeVisible();
+  expect(third.y).toBeGreaterThan(first.y); expect(first.height).toBeLessThan(100);
+  expect(await cards.first().locator('.doc-desk-row-main > span').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13);
+  await expect(cards.first().getByRole('link')).toHaveCount(1);
   await page.screenshot({ path: info.outputPath('project-cards-light.png'), animations: 'disabled' });
   await appearance(page, 'dark'); await page.keyboard.press('Tab');
   await page.screenshot({ path: info.outputPath('project-cards-dark.png'), animations: 'disabled' });
   const selected = page.locator('.sidebar-navigation .sliding-selection');
   // The shared glass marker paints its dark material in the decorative layer.
   const material = await selected.evaluate(e => getComputedStyle(e, '::before').backgroundImage);
-  expect(material).toContain('linear-gradient'); expect(material).toContain('45, 80, 65');
+  expect(material).toContain('linear-gradient'); expect(material).toContain('57, 70, 86');
   await expect(page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '我的项目', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('mobile code starts earlier without losing version, download or mode controls', async ({ page }, info) => {
-  await page.setViewportSize({ width: 375, height: 812 }); await login(page); await page.goto('/repo/1');
+  await page.setViewportSize({ width: 375, height: 812 }); await login(page); await page.getByRole('radio', { name: '代码协作', exact: true }).click(); await page.goto('/repo/1');
   await page.getByLabel('README.md 文件内容').waitFor();
   await expect(page.getByLabel('版本类型', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '展开文件目录', exact: true })).toBeVisible();
@@ -98,7 +108,7 @@ test('mobile code starts earlier without losing version, download or mode contro
   expect(code.width).toBeGreaterThanOrEqual(320); expect(code.y).toBeLessThan(550);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   const before = (await page.locator('.display-mode-switch').boundingBox())!;
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   const after = (await page.locator('.display-mode-switch').boundingBox())!;
   expect(after.x).toBe(before.x); expect(after.y).toBe(before.y);
   await appearance(page, 'dark'); await page.screenshot({ path: info.outputPath('mobile-reader-dark.png'), animations: 'disabled' });

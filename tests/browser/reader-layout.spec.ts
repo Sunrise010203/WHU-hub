@@ -4,6 +4,7 @@ import { appearance } from './ui-helpers';
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.goto('/repo/1?path=site%2Findex.html');
   await expect(page.getByLabel('index.html 文件内容', { exact: true })).toBeVisible();
 });
@@ -41,14 +42,19 @@ test('tablet reader works with expanded and collapsed global navigation, both mo
   await page.setViewportSize({ width: 900, height: 1000 }); await ensureDirectory(page);
   for (const theme of ['light', 'dark']) {
     await appearance(page, theme);
-    for (const mode of ['轻量模式', '专业 Git']) {
+    for (const mode of ['文档协作', '代码协作']) {
       await page.getByRole('radio', { name: mode, exact: true }).click();
       await page.getByRole('button', { name: '收起全局导航', exact: true }).click();
-      expect((await stackedGeometry(page)).opacity).toBe('1');
-      await page.getByRole('button', { name: '自动换行', exact: true }).click();
-      await expect(page.getByRole('button', { name: '自动换行', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      if (mode === '文档协作') {
+        await expect(page.getByLabel('index.html 文件内容', { exact: true })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      } else {
+        expect((await stackedGeometry(page)).opacity).toBe('1');
+        await page.getByRole('button', { name: '自动换行', exact: true }).click();
+        await expect(page.getByRole('button', { name: '自动换行', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      }
       await page.screenshot({ path: info.outputPath(`reader-900-${theme}-${mode}.png`), fullPage: true, animations: 'disabled' });
-      await page.getByRole('button', { name: '自动换行', exact: true }).click();
+      if (mode === '代码协作') await page.getByRole('button', { name: '自动换行', exact: true }).click();
       await page.getByRole('button', { name: '展开全局导航', exact: true }).click();
     }
   }

@@ -200,7 +200,7 @@ export async function verifyAutoPrLifecycle(page: Page, portal: string, adapter:
   await uiSend('/branches', { new_branch_name: branch, old_ref_name: uiBase });
   await uiSend('/contents/orphan.txt', { branch, message: 'orphan for UI', content: Buffer.from('existing draft\n').toString('base64') });
   const uiDraft = (await adapter.tree(actor, uiRepo.id, branch, '')).commitSha;
-  await page.goto(portal); await page.getByRole('radio', { name: '轻量模式', exact: true }).click();
+  await page.goto(portal); await page.getByRole('radio', { name: '文档协作', exact: true }).click();
   await page.goto(`${portal}/repo/${uiRepo.id}/upload`);
   await page.getByRole('button', { name: '核对自动审核状态', exact: true }).click();
   await page.getByLabel('提交说明', { exact: true }).fill('从页面恢复孤立草稿');

@@ -1,5 +1,6 @@
 import type { Repository, User } from '../shared/contracts';
 import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, validPath, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+import { BINARY_CHANGE_BODY_LIMIT } from '../shared/version-lifecycle';
 
 export const OAUTH_SCOPES = ['write:user', 'write:repository', 'write:issue', 'read:organization'] as const;
 export const OAUTH_SCOPE_STRING = OAUTH_SCOPES.join(' ');
@@ -20,6 +21,12 @@ export class GiteaAdapter implements RepositoryAdapter {
   private address(path: string) { return `${this.config.giteaUrl}${path}`; }
   async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers; status: number }> {
     return this.requestUpstream<T>(path, identity, init, format);
+  }
+  async writeBinaryContents(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, body: string) {
+    const path = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/contents`;
+    const { data } = await this.requestUpstream<{ commit: { sha: string } }>(path, identity,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, 'json', false, BINARY_CHANGE_BODY_LIMIT, 120_000);
+    return data;
   }
   // This fixed GET can return a raw404 candidate;403 and all ordinary requests still fail closed.
   async readRepositoryWatch(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>) {
@@ -67,12 +74,12 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(login) || !Number.isSafeInteger(id) || id < 1) throw new Error('Invalid organization label identity');
     return this.requestUpstream<Buffer>(`/api/v1/orgs/${encodeURIComponent(login)}/labels/${id}`, identity, {}, 'bytes', true);
   }
-  private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false): Promise<{ data: T; headers: Headers; status: number }> {
+  private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false, maxBytes = 4 * MAX_FILE_BYTES, timeout = 10_000): Promise<{ data: T; headers: Headers; status: number }> {
     try {
       const headers = new Headers(init.headers);
       headers.set('Accept', format === 'json' ? 'application/json' : format === 'text' ? 'text/plain' : 'application/octet-stream');
       if (identity?.accessToken) headers.set('Authorization', `Bearer ${identity.accessToken}`);
-      const response = await this.fetcher(this.address(path), { ...init, headers, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+      const response = await this.fetcher(this.address(path), { ...init, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout) });
       if (response.status >= 300 && response.status < 400) throw new PortalError(502, 'UPSTREAM_REDIRECT', '代码服务返回了意外跳转，请检查服务地址。');
       if (response.status === 401) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
       if (response.status === 403 || (response.status === 404 && !watchMissing)) throw missing();
@@ -81,14 +88,14 @@ export class GiteaAdapter implements RepositoryAdapter {
       if ([400, 422].includes(response.status)) throw new PortalError(422, 'UPSTREAM_VALIDATION', '代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。');
       if (!response.ok && !(watchMissing && response.status === 404)) throw new PortalError(502, 'UPSTREAM_ERROR', '代码服务暂时无法完成请求，请稍后重试。');
       // Bound the decoded body as well as the advertised size. No arbitrary URLs or redirects are followed.
-      if (Number(response.headers.get('content-length')) > 4 * MAX_FILE_BYTES) { await response.body?.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
+      if (Number(response.headers.get('content-length')) > maxBytes) { await response.body?.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
       const reader = response.body?.getReader();
       let size = 0; const chunks: Uint8Array[] = [];
       if (reader) {
         while (true) {
           const chunk = await reader.read(); if (chunk.done) break;
           size += chunk.value.byteLength;
-          if (size > 4 * MAX_FILE_BYTES) { await reader.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
+          if (size > maxBytes) { await reader.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
           chunks.push(chunk.value);
         }
       }

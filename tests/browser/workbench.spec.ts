@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
   await page.goto('/projects');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
 });
 

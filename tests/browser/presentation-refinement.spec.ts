@@ -3,10 +3,10 @@ import { appearance, expectSelectionRefraction } from './ui-helpers';
 
 async function login(page: Page) {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
-  await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
 }
 
-test('cards separate owner and name while keeping upload, review and restricted member information', async ({ page }, info) => {
+test('document project search finds rows across pagination without exposing restricted member details', async ({ page }, info) => {
   await login(page);
   // Exercise the actual boundary that the full suite exposed: earlier cases can
   // fill page one with owned projects, pushing restricted members to later pages.
@@ -25,19 +25,15 @@ test('cards separate owner and name while keeping upload, review and restricted 
   expect(restricted.permissions.admin).toBe(false);
   const search = page.getByRole('searchbox', { name: '搜索项目名称', exact: true });
   await search.fill(repo.name);
-  const title = `${repo.owner} / ${repo.name}`;
-  const card = page.locator('.repository-card').filter({ has: page.getByRole('link', { name: title, exact: true }) });
-  await expect(card).toHaveCount(1);
-  await expect(card.getByRole('link', { name: title, exact: true })).toHaveAttribute('href', '/repo/1');
-  const sizes = await card.evaluate(el => ({ owner: parseFloat(getComputedStyle(el.querySelector('.repository-owner')!).fontSize), name: parseFloat(getComputedStyle(el.querySelector('.repository-name')!).fontSize) }));
-  expect(sizes.name).toBe(16); expect(sizes.name).toBeGreaterThan(sizes.owner);
-  await expect(card.getByRole('link', { name: '上传代码', exact: true })).toHaveAttribute('href', '/repo/1/upload');
-  await expect(card.getByRole('link', { name: '修改审核', exact: true })).toHaveAttribute('href', '/repo/1/pulls');
+  const row = page.locator('.doc-desk-list li').filter({ has: page.locator('a[href="/repo/1"]') });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.doc-desk-row-main strong')).toHaveText(repo.name);
+  await expect(row.locator('.visibility')).toHaveCount(1);
   await search.fill(restricted.name);
-  const restrictedCard = page.locator('.repository-card').filter({ has: page.getByRole('link', { name: `${restricted.owner} / ${restricted.name}`, exact: true }) });
-  await expect(restrictedCard.locator('.restricted-members')).toHaveAttribute('title', '查看成员名单需管理员权限');
-  await expect(restrictedCard.locator('.restricted-members')).toHaveText('成员仅管理员可见');
-  await search.fill(repo.name); await expect(card).toBeVisible();
+  const restrictedRow = page.locator('.doc-desk-list li').filter({ has: page.locator('a[href="/repo/7"]') });
+  await expect(restrictedRow).toBeVisible();
+  await expect(restrictedRow.locator('.restricted-members, .member-avatar')).toHaveCount(0);
+  await search.fill(repo.name); await expect(row).toBeVisible();
   for (const theme of ['light', 'dark']) {
     await appearance(page, theme);
     await page.screenshot({ path: info.outputPath(`cards-${theme}-1440.png`), animations: 'disabled' });
@@ -59,7 +55,7 @@ test('grouped settings persist reduced effects and preserve mode, input and keyb
   await page.screenshot({ path: info.outputPath('settings-grouped-light.png'), animations: 'disabled' });
   await page.keyboard.press('Escape'); await expect(page.locator('.workspace-options summary')).toBeFocused();
   await expect(page.getByLabel('项目名称', { exact: true })).toHaveValue('keep-input-through-preferences');
-  await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.getByLabel('项目名称', { exact: true })).toHaveValue('keep-input-through-preferences');
   await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
   await appearance(page, 'dark'); await page.setViewportSize({ width: 375, height: 900 });
@@ -100,7 +96,7 @@ test('creation facts use confirmed server values rather than the requested visib
 
 for (const light of [true, false]) test(`${light ? 'light' : 'professional'} upload summary distinguishes returned branch, commit and PR state`, async ({ page }, info) => {
   await login(page); await appearance(page, 'dark');
-  if (!light) await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  if (!light) await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.route('**/api/portal/v1/me', async route => {
     const response = await route.fetch(); await route.fulfill({ json: { ...(await response.json()), mode: 'gitea' } });
   });
@@ -126,7 +122,7 @@ for (const light of [true, false]) test(`${light ? 'light' : 'professional'} upl
   await expect(preview).toContainText('新增 1 / 修改 0 / 删除 0');
   await page.screenshot({ path: info.outputPath(`preflight-${light ? 'light' : 'professional'}.png`), animations: 'disabled' });
   await page.getByRole('checkbox', { name: /我已核对以上/ }).check();
-  await page.getByRole('button', { name: light ? '上传代码并提交审核' : '提交到新分支', exact: true }).click();
+  await page.getByRole('button', { name: light ? '上传文件并提交审核' : '提交到新分支', exact: true }).click();
   if (light) {
     const result = page.getByRole('dialog', { name: '上传已完成', exact: true });
     await expect(result.locator('.result-summary')).toContainText('auto-pr/confirmed');

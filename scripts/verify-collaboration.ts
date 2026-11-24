@@ -12,7 +12,7 @@ import { verifyForkSyncWritePortal } from './verify-fork-sync-write-portal';
 import { verifyForkSyncWriteGate } from './verify-fork-sync-write-gate';
 import { verifyWikiGitRestoreGate } from './verify-wiki-git-restore-gate';
 import { verifyWikiHistoryRestorePortal } from './verify-wiki-history-restore-portal';
-import { verifyDiscussionsReportsPortal } from './verify-discussions-reports-portal';
+
 import { verifyIssueTemplateManagementPortal } from './verify-issue-template-management-portal';
 import { verifyIssueAdvancedLabelsPortal } from './verify-issue-advanced-labels-portal';
 import { verifyIssueTemplateSourcesPortal } from './verify-issue-template-sources-portal';
@@ -49,6 +49,9 @@ import { verifyProjectCustomFieldsPortal } from './verify-project-custom-fields-
 import { verifyProjectCustomFieldsGate } from './verify-project-custom-fields-gate';
 import { verifyProjectSavedViewsPortal } from './verify-project-saved-views-portal';
 import { verifyCodeSearchPortal } from './verify-code-search-portal';
+import { verifyDiscussionsReportsPortal } from './verify-discussions-reports-portal';
+import { verifyPublicContributionsPortal } from './verify-public-contributions-portal';
+import { verifyProjectReportsPortal } from './verify-project-reports-portal';
 import { verifyCodeSearchGate } from './verify-code-search-gate';
 import { verifyIssueBatchPortal } from './verify-issue-batch-portal';
 import { verifyIssueBatchGate } from './verify-issue-batch-gate';
@@ -285,7 +288,43 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
-  if (isolatedReviewPortal) {
+  if (process.argv.includes('--project-reports-portal')) {
+    const moderator = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-project-report-moderator'); moderator.user = await adapter.currentUser(moderator);
+    report.push(await verifyProjectReportsPortal(adapter, service, alice, bob, moderator, passwords, work));
+  } else if (process.argv.includes('--public-contributions-portal')) {
+    const reader = identity('sandbox-scanner', ['public-only', 'read:user', 'read:repository', 'read:issue'], 'public-contribution-reader');
+    report.push(await verifyPublicContributionsPortal(adapter, service, alice, bob, reader, passwords, work));
+  } else if (process.argv.includes('--contribution-source-gate')) {
+    const reader = identity('sandbox-scanner', ['public-only', 'read:user', 'read:repository', 'read:issue'], 'public-contribution-probe');
+    const read = async (url: string, actor = reader) => {
+      const response = await fetch(origin + '/api/v1' + url, { headers: { Authorization: `Bearer ${actor.accessToken}` } });
+      const data = await response.json();
+      return { status: response.status, total: response.headers.get('x-total-count'), data };
+    };
+    const repo = await service.create(alice, { name: 'contribution-source', description: '', visibility: 'campus' });
+    const repoPath = `/repos/${repo.owner}/${repo.name}`;
+    const write = (suffix: string, method: string, body: unknown, actor = alice) => adapter.request(`/api/v1${suffix}`, actor, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    await service.setMember(alice, repo, bob.user.login, 'write');
+    await write('/user/settings', 'PATCH', { hide_activity: false }, bob);
+    await write(repoPath + '/issues', 'POST', { title: 'public fixture' }, bob);
+    const feed = `/users/${bob.user.login}/activities/feeds?only-performed-by=true&page=1&limit=20`;
+    const snapshot = async (actor = reader) => { const { status, total, data } = await read(feed, actor); return { status, total, rows: Array.isArray(data) ? data.map(item => ({ id: item.id, type: item.op_type, private: item.is_private })) : null }; };
+    const token = await read('/token');
+    const visible = await snapshot();
+    await write('/user/settings', 'PATCH', { hide_activity: true }, bob);
+    const hidden = await snapshot();
+    await write(repoPath + '/issues', 'POST', { title: 'created while activity hidden' }, bob);
+    await write('/user/settings', 'PATCH', { hide_activity: false }, bob);
+    const unhidden = await snapshot(), ownerWindow = await snapshot(bob);
+    await write(repoPath, 'PATCH', { private: true });
+    const privateRepo = await snapshot();
+    await write(repoPath, 'PATCH', { private: false });
+    const republished = await snapshot();
+    const observation = { tokenStatus: token.status, scopes: token.data.scopes, profileStatus: (await read(`/users/${bob.user.login}`)).status, repoStatus: (await read(`/repositories/${repo.id}`)).status, visible, hidden, unhidden, ownerWindow, privateRepo, republished };
+    writeFileSync(path.join(work, 'contribution-source.json'), JSON.stringify(observation, null, 2));
+    console.log(JSON.stringify(observation));
+    report.push('Public contributions: isolated source observations');
+  } else if (isolatedReviewPortal) {
     const reviewer = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-review-full-scope'); reviewer.user = await adapter.currentUser(reviewer);
     const reader = identity('sandbox-review-reader'), outsider = identity('sandbox-review-outsider');
     for (const who of [reader, outsider]) who.user = await adapter.currentUser(who);
@@ -877,7 +916,7 @@ try {
       await page.getByRole('dialog', { name: '项目已创建', exact: true }).waitFor({ state: 'detached' });
       // This legacy workflow uses the detailed Git navigation; lightweight
       // navigation is exercised separately by verifyDualMode below.
-      await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+      await page.getByRole('radio', { name: '代码协作', exact: true }).click();
       await page.getByRole('link', { name: '问题讨论', exact: true }).click();
       await page.getByRole('link', { name: '新建 Issue', exact: true }).click();
       await page.getByLabel('标题', { exact: true }).fill('OAuth scoped workflow');

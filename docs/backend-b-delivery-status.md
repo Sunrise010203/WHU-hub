@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-24 P0/main集成验收：本地候选0271e66与远端ba0f4f9已保留双方功能/生产保护完成集成；标准全量4440/4440、浏览器43/43、类型/build及最后真实原四scope配置10组/旧预览11组与重启均通过。按用户授权非强制同步main，最终引用以远端Git及对话回执为准，非生产部署/启用。详见[集成最终证据](evidence/2026-11-24-p0-main-integration.md)。接续R04.1，45目标仍12 VERIFIED/1 IN_PROGRESS/32 TODO，全B active；下方保留各历史候选时点。
+
 > 2026-11-24 P0 本地收口：已真实复现并最小修复其它 SQLite WAL/SHM 消失/重建造成的归档提交后 ENOENT→UNCERTAIN；原历史失败缺内部 trace，不宣称唯一根因。最后候选配置79/相关281/标准全量4403全部通过、类型/build通过，真实原四scope双身份配置10组+旧预览11组及native/portal重启通过。原失败与首修失败保留；详见[P0最终证据]( evidence/2026-11-24-p0-scheduling-path-race.md )。用户已授权阶段验收后同步GitHub main，目前待集成验证；不含生产部署/开关。R02.4仍IN_PROGRESS，12 VERIFIED/1 IN_PROGRESS/32 TODO，全B goal active；下方旧时点结论和禁止push描述保留为历史，不替代新授权及当前状态。
 
 

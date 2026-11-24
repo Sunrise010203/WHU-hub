@@ -53,6 +53,7 @@ export function independentDiscussionRoutes(app: FastifyInstance, adapter: Gitea
   if (notifications && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_NOTIFICATIONS_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
   const reports = metadataFlag(options.env, 'WEB_INDEPENDENT_DISCUSSIONS_REPORTS_ENABLED');
   if (reports && !governance) throw Error('WEB_INDEPENDENT_DISCUSSIONS_REPORTS_ENABLED requires WEB_INDEPENDENT_DISCUSSIONS_GOVERNANCE_ENABLED=true');
+  if (enabled && options.env.NODE_ENV === 'production') throw Error('Independent Discussions are not approved for production');
   if (enabled && adapter instanceof GiteaAdapter) {
     const file = options.env.DISCUSSIONS_DB_PATH || (options.env.NODE_ENV === 'test' ? ':memory:' : '');
     if (options.env.NODE_ENV !== 'test' && (!file || !path.isAbsolute(file))) throw Error('Independent Discussions require an absolute persistent DISCUSSIONS_DB_PATH');

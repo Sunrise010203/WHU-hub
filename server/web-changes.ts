@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto';
 import type { Repository, WebChange, WebChangeRequest, WebChangeResult } from '../shared/contracts';
-import { PortalError, validCommit, validPath, validRef, type Identity } from './domain';
+import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
-import type { BinaryWebChangeRequest } from '../shared/version-lifecycle';
+import { BINARY_CHANGE_MAX_BYTES, type BinaryWebChangeRequest, type WebChangeReconcileRequest, type WebChangeReconcileResult } from '../shared/version-lifecycle';
 
 const FILE_BYTES = 48 * 1024, TOTAL_BYTES = 192 * 1024;
 const invalid = () => new PortalError(400, 'INVALID_CHANGE', '修改参数、路径或分支名称无效。');
 const unsupported = () => new PortalError(422, 'UNSUPPORTED_EDIT', '文件、仓库或完整目录超出当前网页文本编辑范围，请使用 Git。');
 const tooLarge = () => new PortalError(413, 'CHANGE_TOO_LARGE', '修改超过当前网页提交预算，请缩小改动或使用 Git。');
+const binaryTooLarge = () => new PortalError(413, 'CHANGE_TOO_LARGE', '单个文件及本次提交的文件总大小不得超过 100 MB。');
+const MAX_BASE64_LENGTH = 4 * Math.ceil(BINARY_CHANGE_MAX_BYTES / 3);
 const object = (value: unknown, keys: string[]): Record<string, unknown> => {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) throw invalid();
   return value as Record<string, unknown>;
@@ -55,23 +57,29 @@ export function validateWebChange(value: unknown): WebChangeRequest {
 }
 export function validateBinaryChange(raw: unknown): BinaryWebChangeRequest {
   const v = object(raw, ['baseBranch', 'baseSha', 'newBranch', 'message', 'files', 'confirm']);
-  if (v.confirm !== true || !Array.isArray(v.files)) throw invalid();
+  if (v.confirm !== true || !Array.isArray(v.files) || !v.files.length || v.files.length > 8) throw invalid();
   let total = 0;
   const files = v.files.map(raw => {
     const f = object(raw, ['operation', 'path', 'contentBase64']);
     if (f.operation === 'delete') { if (Object.hasOwn(f, 'contentBase64')) throw invalid(); return { operation: 'delete' as const, path: f.path as string }; }
-    if (!['create', 'update'].includes(String(f.operation)) || typeof f.contentBase64 !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(f.contentBase64)) throw invalid();
-    if (f.contentBase64.length > Math.ceil(FILE_BYTES / 3) * 4) throw tooLarge();
-    const bytes = Buffer.from(f.contentBase64, 'base64'); total += bytes.length;
-    if (bytes.toString('base64') !== f.contentBase64) throw invalid();
-    if (bytes.length > FILE_BYTES || total > TOTAL_BYTES) throw tooLarge();
+    if (!['create', 'update'].includes(String(f.operation)) || typeof f.contentBase64 !== 'string') throw invalid();
+    const content = f.contentBase64;
+    if (content.length > MAX_BASE64_LENGTH) throw binaryTooLarge();
+    const padding = content.endsWith('==') ? 2 : content.endsWith('=') ? 1 : 0;
+    const dataLength = content.length - padding;
+    if (content.length % 4 || /[^A-Za-z0-9+/]/.test(content.slice(0, dataLength)) ||
+      padding === 2 && !'AQgw'.includes(content[dataLength - 1]) ||
+      padding === 1 && !'AEIMQUYcgkosw048'.includes(content[dataLength - 1])) throw invalid();
+    const size = content.length / 4 * 3 - padding;
+    total += size;
+    if (size > BINARY_CHANGE_MAX_BYTES || total > BINARY_CHANGE_MAX_BYTES) throw binaryTooLarge();
     return { operation: f.operation as 'create' | 'update', path: f.path as string, contentBase64: f.contentBase64 };
   });
   // Reuse all existing branch/path/alias/message/count validation without letting binary enter the text API.
   const skeleton = validateWebChange({ baseBranch: v.baseBranch, baseSha: v.baseSha, newBranch: v.newBranch, message: v.message, files: files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, content: '' }) });
   return { ...skeleton, files, confirm: true };
 }
-type ByteChange = { operation: 'create' | 'update'; path: string; bytes: Buffer } | { operation: 'delete'; path: string };
+type ByteChange = { operation: 'create' | 'update'; path: string; bytes: Buffer | string } | { operation: 'delete'; path: string };
 const textBytes = (files: WebChange[]): ByteChange[] => files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, bytes: Buffer.from(f.content) });
 
 interface Entry { path: string; type: string; mode: string; sha: string; size?: number }
@@ -80,13 +88,13 @@ type Access = () => Promise<{ identity: Identity; repo: Repository }>;
 export type WebChangeAudit = (event: string, repo: number, user: number, sha: string, branch: string) => void;
 const blobSha = (bytes: Buffer) => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 
-export async function webSnapshot(adapter: GiteaAdapter, identity: Identity, repo: Repository, sha: string) {
+export async function webSnapshot(adapter: GiteaAdapter, identity: Identity, repo: Repository, sha: string, strict = false) {
   const root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
   const send = async <T>(suffix: string): Promise<T> => (await adapter.request<T>(root + suffix, identity)).data;
   const commit = await send<Commit>(`/git/commits/${validCommit(sha)}?stat=false&verification=false&files=false`);
   if (commit.sha !== sha) throw unsupported();
   const data = await send<{ tree: Entry[]; truncated?: boolean; total_count?: number }>(`/git/trees/${validCommit(commit.commit?.tree?.sha)}?recursive=true&per_page=1000&page=1`);
-  if (!Array.isArray(data.tree) || data.truncated || data.tree.length >= 1000 || data.total_count !== undefined && data.total_count !== data.tree.length) throw unsupported();
+  if (!Array.isArray(data.tree) || data.truncated || data.tree.length >= 1000 || data.total_count !== undefined && data.total_count !== data.tree.length || strict && (data.truncated !== false || data.total_count !== data.tree.length)) throw unsupported();
   const entries = new Map<string, Entry>(), folded = new Set<string>();
   for (const entry of data.tree) {
     if (typeof entry.path !== 'string' || folded.has(entry.path.toLowerCase())) throw unsupported();
@@ -96,6 +104,61 @@ export async function webSnapshot(adapter: GiteaAdapter, identity: Identity, rep
     entries.set(entry.path, entry);
   }
   return { commit, entries, allPaths: data.tree.map(entry => entry.path) };
+}
+
+export async function reconcileWebChanges(adapter: GiteaAdapter, raw: unknown, access: Access): Promise<WebChangeReconcileResult> {
+  const value = object(raw, ['branch', 'baseSha', 'files']);
+  const name = branch(value.branch), baseSha = validCommit(value.baseSha);
+  if (!Array.isArray(value.files) || !value.files.length || value.files.length > 8) throw invalid();
+  const files: WebChangeReconcileRequest['files'] = value.files.map(rawFile => {
+    const file = object(rawFile, ['operation', 'path', 'blobSha']), path = editPath(file.path);
+    if (file.operation === 'delete' && !Object.hasOwn(file, 'blobSha')) return { operation: 'delete', path };
+    if (file.operation !== 'create' && file.operation !== 'update') throw invalid();
+    return { operation: file.operation, path, blobSha: validCommit(file.blobSha) };
+  });
+  const paths = files.map(file => file.path.toLowerCase());
+  if (new Set(paths).size !== paths.length || paths.some(path => paths.some(other => path.startsWith(other + '/')))) throw invalid();
+
+  const { identity, repo } = await access(), actor = { id: identity.user.id, login: identity.user.login };
+  if (!repo.permissions.read || repo.empty || name.toLowerCase() === repo.defaultBranch.toLowerCase()) throw missing();
+  const result = { branch: name, baseSha };
+  const unknown: WebChangeReconcileResult = { ...result, state: 'unknown', commitSha: null };
+  const currentHead = async () => {
+    const root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
+    const { data } = await adapter.request<{ name: string; commit: { id: string } }>(`${root}/branches/${encodeURIComponent(name)}`, identity);
+    if (data?.name !== name) throw unsupported();
+    return validCommit(data.commit?.id);
+  };
+  let confirmed: WebChangeReconcileResult = unknown;
+  try {
+    const sha = await currentHead();
+    if (sha !== baseSha) {
+      const { entries } = await webSnapshot(adapter, identity, repo, baseSha, true);
+      const output = await webSnapshot(adapter, identity, repo, sha, true);
+      let changed = false;
+      const matches = files.every(file => {
+        const old = entries.get(file.path);
+        if (file.operation === 'create' ? !!old : old?.type !== 'blob' || !['100644', '100755'].includes(old.mode)) return false;
+        if (file.operation === 'delete') { entries.delete(file.path); changed = true; }
+        else {
+          changed ||= old?.sha !== file.blobSha;
+          entries.set(file.path, { path: file.path, type: 'blob', mode: old?.mode || '100644', sha: file.blobSha });
+        }
+        return true;
+      });
+      if (matches && changed && output.commit.parents?.length === 1 && output.commit.parents[0]?.sha === baseSha &&
+        entries.size === output.entries.size && [...entries].every(([path, entry]) => {
+          const actual = output.entries.get(path);
+          return actual?.sha === entry.sha && actual.mode === entry.mode && actual.type === entry.type;
+        }) && await currentHead() === sha) confirmed = { ...result, state: 'confirmed', commitSha: sha };
+    }
+  } catch (error) {
+    if (!(error instanceof PortalError && [400, 404, 413, 422].includes(error.status))) throw error;
+  }
+  const latest = await access();
+  if (latest.identity !== identity || latest.identity.user.id !== actor.id || latest.identity.user.login !== actor.login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+  if (!latest.repo.permissions.read || latest.repo.id !== repo.id || latest.repo.ownerId !== repo.ownerId || latest.repo.owner !== repo.owner || latest.repo.name !== repo.name || latest.repo.visibility !== repo.visibility || name.toLowerCase() === latest.repo.defaultBranch.toLowerCase()) throw missing();
+  return confirmed;
 }
 
 export async function prepareWebChanges(adapter: GiteaAdapter, identity: Identity, repo: Repository, baseSha: string, files: WebChange[]) {
@@ -113,22 +176,27 @@ async function prepareByteChanges(adapter: GiteaAdapter, identity: Identity, rep
     for (let n = 1; n <= parts.length; n++) { const prefix = parts.slice(0, n).join('/'), existing = existingSpelling.get(prefix.toLowerCase()); if (existing && existing !== prefix) throw unsupported(); }
     if (snapshot.allPaths.some(path => path.toLowerCase() === lower && path !== file.path) || snapshot.entries.has(file.path) && file.operation === 'create' || snapshot.allPaths.includes(file.path) && !old || [...snapshot.entries.keys()].some(path => lower.startsWith(path.toLowerCase() + '/') || path.toLowerCase().startsWith(lower + '/'))) throw unsupported();
     if (file.operation !== 'create') {
-      if (!old || old.type !== 'blob' || !['100644', '100755'].includes(old.mode) || (old.size || 0) > FILE_BYTES) throw unsupported();
-      const data = await send<{ content: string; encoding: string; size: number }>(`/git/blobs/${old.sha}`);
-      if (data.encoding !== 'base64' || typeof data.content !== 'string') throw unsupported();
-      const bytes = Buffer.from(data.content, 'base64'); oldBytes += bytes.length;
-      if (bytes.length > FILE_BYTES || oldBytes > TOTAL_BYTES) throw tooLarge();
-      if (blobSha(bytes) !== old.sha) throw unsupported();
-      if (!binary) {
+      if (!old || old.type !== 'blob' || !['100644', '100755'].includes(old.mode)) throw unsupported();
+      if (binary) {
+        if (typeof old.size !== 'number' || !Number.isSafeInteger(old.size) || old.size < 0) throw unsupported();
+        oldBytes += old.size;
+        if (old.size > BINARY_CHANGE_MAX_BYTES || oldBytes > BINARY_CHANGE_MAX_BYTES) throw binaryTooLarge();
+      } else {
+        if ((old.size || 0) > FILE_BYTES) throw unsupported();
+        const data = await send<{ content: string; encoding: string; size: number }>(`/git/blobs/${old.sha}`);
+        if (data.encoding !== 'base64' || typeof data.content !== 'string') throw unsupported();
+        const bytes = Buffer.from(data.content, 'base64'); oldBytes += bytes.length;
+        if (bytes.length > FILE_BYTES || oldBytes > TOTAL_BYTES) throw tooLarge();
+        if (blobSha(bytes) !== old.sha) throw unsupported();
         if (bytes.includes(0)) throw unsupported();
         try { new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw unsupported(); }
       }
     }
     if (file.operation === 'delete') { expected.delete(file.path); operations.push({ operation: 'delete', path: file.path, sha: old!.sha }); changed = true; }
     else {
-      const bytes = file.bytes, sha = blobSha(bytes);
+      const bytes = typeof file.bytes === 'string' ? Buffer.from(file.bytes, 'base64') : file.bytes, sha = blobSha(bytes);
       expected.set(file.path, { path: file.path, type: 'blob', mode: old?.mode || '100644', sha }); changed ||= sha !== old?.sha;
-      operations.push({ operation: file.operation, path: file.path, content: bytes.toString('base64'), ...(old ? { sha: old.sha } : {}) });
+      operations.push({ operation: file.operation, path: file.path, content: typeof file.bytes === 'string' ? file.bytes : bytes.toString('base64'), ...(old ? { sha: old.sha } : {}) });
     }
   }
   if (!changed) throw new PortalError(422, 'NO_CHANGES', '没有可提交的文件修改。');
@@ -140,7 +208,7 @@ export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, acc
 }
 export async function publishBinaryChanges(adapter: GiteaAdapter, raw: unknown, access: Access, audit?: WebChangeAudit): Promise<WebChangeResult> {
   const v = validateBinaryChange(raw);
-  return publishByteChanges(adapter, { ...v, files: v.files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, bytes: Buffer.from(f.contentBase64, 'base64') }) }, access, true, audit);
+  return publishByteChanges(adapter, { ...v, files: v.files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, bytes: f.contentBase64 }) }, access, true, audit);
 }
 async function publishByteChanges(adapter: GiteaAdapter, input: Omit<WebChangeRequest, 'files'> & { files: ByteChange[] }, access: Access, binary: boolean, audit?: WebChangeAudit): Promise<WebChangeResult> {
   const initial = await access(), { identity, repo } = initial, actor = { id: identity.user.id, login: identity.user.login };
@@ -166,11 +234,14 @@ async function publishByteChanges(adapter: GiteaAdapter, input: Omit<WebChangeRe
     try { note('web.change.uncertain'); } catch { /* The write is already uncertain; an audit error must not turn it into success. */ }
     return new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '提交结果待核对，请检查目标分支，不要自动重试或更换分支重复提交。');
   };
-  if (await head(input.baseBranch) !== input.baseSha) throw new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新核对修改。');
+  const checkBase = async () => {
+    if (await head(input.baseBranch) !== input.baseSha) throw new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新核对修改。');
+  };
+  await checkBase();
   const { expected, operations } = await prepareByteChanges(adapter, identity, repo, input.baseSha, input.files, binary);
   try { await head(input.newBranch); throw new PortalError(409, 'BRANCH_EXISTS', '目标分支已存在，请先核对是否为前次提交的结果。'); }
   catch (error) { if (!(error instanceof PortalError && error.status === 404)) throw error; }
-  await fresh(); note('web.change.started');
+  await checkBase(); await fresh(); note('web.change.started');
   try {
     const result = await send<{ name: string; commit: { id: string } }>('/branches', 'POST', { new_branch_name: input.newBranch, old_ref_name: input.baseSha });
     if (result.name !== input.newBranch || result.commit?.id !== input.baseSha) throw new Error('Unexpected branch response');
@@ -182,7 +253,8 @@ async function publishByteChanges(adapter: GiteaAdapter, input: Omit<WebChangeRe
   if (branchHead !== input.baseSha) throw new PortalError(409, 'WRITE_CONFLICT', '新分支已被修改，请停止提交并核对。');
   await fresh();
   try {
-    const response = await send<{ commit: { sha: string } }>('/contents', 'POST', { branch: input.newBranch, message: input.message, force_push: false, files: operations });
+    const payload = { branch: input.newBranch, message: input.message, force_push: false, files: operations };
+    const response = binary ? await adapter.writeBinaryContents(identity, repo, JSON.stringify(payload)) : await send<{ commit: { sha: string } }>('/contents', 'POST', payload);
     const sha = validCommit(response.commit?.sha), output = await webSnapshot(adapter, identity, repo, sha);
     if (output.commit.parents.length !== 1 || output.commit.parents[0].sha !== input.baseSha || output.entries.size !== expected.size || [...expected].some(([path, entry]) => output.entries.get(path)?.sha !== entry.sha || output.entries.get(path)?.mode !== entry.mode)) throw new Error('Unexpected commit result');
     await fresh(); if (await head(input.newBranch) !== sha) throw new Error('Target branch advanced');

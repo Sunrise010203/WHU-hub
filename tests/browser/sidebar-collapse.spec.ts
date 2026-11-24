@@ -51,7 +51,7 @@ test('mobile navigation remains available when desktop navigation is collapsed',
   await expect(page.getByRole('button', { name: '打开导航', exact: true })).toHaveAttribute('aria-expanded', 'false');
   expect(await page.locator('#global-navigation').evaluate(el => el.hasAttribute('inert'))).toBe(true);
   await page.getByRole('button', { name: '打开导航', exact: true }).click();
-  await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '首页', exact: true }).focus();
+  await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '工作台', exact: true }).focus();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: '打开导航', exact: true })).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -76,7 +76,7 @@ test('collapsed layout supports both modes and themes without overflow', async (
   await page.goto('/help');
   for (const width of [1440, 768]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const mode of ['专业 Git', '轻量模式']) {
+    for (const mode of ['代码协作', '文档协作']) {
       await page.getByRole('radio', { name: mode, exact: true }).click();
       await expect(page.locator('#global-navigation')).toBeHidden();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

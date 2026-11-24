@@ -4,10 +4,10 @@ import { test, expect, type Page } from '@playwright/test';
 async function login(page: Page, light = true) {
   await page.goto('/');
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await expect(page.getByRole('heading', { name: '我的项目', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   const { items } = await (await page.request.get('/api/portal/v1/repos?scope=mine&limit=6')).json();
   const repo = items.find((item: any) => item.permissions.admin && !item.empty);
-  await page.getByRole('radio', { name: light ? '轻量模式' : '专业 Git', exact: true }).click();
+  await page.getByRole('radio', { name: light ? '文档协作' : '代码协作', exact: true }).click();
   await page.route('**/api/portal/v1/me', async route => {
     const body = await (await route.fetch()).json(); await route.fulfill({ json: { ...body, mode: 'gitea' } });
   });
@@ -98,7 +98,7 @@ test('orphan with historical PR cannot offer automatic recovery', async ({ page 
   await page.goto(`/repo/${repo.id}/upload`); await draft(page);
   if (await page.getByLabel('恢复审核标题', { exact: true }).count()) await page.getByLabel('恢复审核标题', { exact: true }).fill('next cycle');
   await expect(page.getByRole('button', { name: '恢复已有草稿的审核', exact: true })).toHaveCount(0);
-  await fileConfirm(page).check(); await expect(page.getByRole('button', { name: '上传代码并提交审核', exact: true })).toBeDisabled();
+  await fileConfirm(page).check(); await expect(page.getByRole('button', { name: '上传文件并提交审核', exact: true })).toBeDisabled();
 });
 
 test('orphan recovery is a separate confirmed write; it preserves local files and requires a fresh preview', async ({ page }) => {

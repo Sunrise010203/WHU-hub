@@ -1,5 +1,8 @@
 # B 当前范围核对（2026-11-12）
 
+> 2026-11-16 执行调整：以[完整业务闭环重排计划](plans/2026-11-16-b-delivery-reset.md)为后续顺序；[大型生成证据已授权外置](evidence/2026-11-16-large-evidence-cleanup.md)。本地开发、main 与生产分别记录，清理不新增业务完成数；下方历史台账及限制保留。
+
+
 > 2026-11-22接续：R02.4已IN_PROGRESS / NOT_DEPLOYED，原递归内核14测试/72相关/3574全服务及类型构建通过，21制品局部冻结；既有872源/32patch/native/binary及前375制品不变。此步无HTTP/flag/UI/写/事件/worker，未跑真实原生/OAuth/Go，不签产品完成；下一步真实四scope自candidate可靠读和完整授权递归HTTP，再自动化/事件/燃尽及原高级范围。45目标12 VERIFIED/1 IN_PROGRESS/32 TODO，历史102/main74不变，全B active。仍仅本地，不push/合main/部署/启生产/A UI，学校SSO排除；只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。
 
 > 2026-11-22最终：R02.3全原要求本地B后端/API VERIFIED / NOT_DEPLOYED。可靠HTTP/当前授权/单项与20条原生成员批量/durable UNKNOWN闭环，90成员/3560服务/类型构建，当前原生OAuth10组50/50解码+独立单元4组/门户13组（6真实强停worker）/25旧Project链/完整贡献30通过；独立0032修复旧状态响应，原生434顶层/1037通过事件仍4项Windows旧失败。375新制品冻结，旧45索引/36binary/31patch/409检查点/859源保全；仅3处源有意改动。45目标12 VERIFIED/0 IN_PROGRESS/33 TODO、历史102/main74不加数，接续R02.4；非全B/A/C/生产签收，仅本地，不push/合main/部署/替换实例/启生产/A UI，学校SSO排除。只认[R02唯一摘要](evidence/2026-11-20-r02.md)，下方保留历史。

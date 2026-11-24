@@ -15,7 +15,7 @@ test('trial groups unavailable tools; direct links explain differences and local
   await expect(page.locator('.home-ai-availability')).toHaveCount(0);
   await page.screenshot({path:info.outputPath('trial-home-1440.png'),animations:'disabled'});
   const control=page.getByRole('radiogroup',{name:'界面模式'}),before=await control.boundingBox();
-  await page.getByRole('radio',{name:'专业 Git',exact:true}).click();expect((await control.boundingBox())?.x).toBe(before?.x);
+  await page.getByRole('radio',{name:'代码协作',exact:true}).click();expect((await control.boundingBox())?.x).toBe(before?.x);
   await page.setViewportSize({width:375,height:812});await page.getByRole('button',{name:'打开导航',exact:true}).click();
   await expect(page.getByRole('button',{name:'退出登录',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

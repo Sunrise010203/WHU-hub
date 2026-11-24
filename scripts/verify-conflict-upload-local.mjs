@@ -24,7 +24,7 @@ try {
   await page.getByRole('button', { name: /^(登录|Sign In)$/ }).click();
   await page.waitForURL(url => url.href === `${portal}/` || url.pathname === '/login/oauth/authorize');
   if (page.url() !== `${portal}/`) await page.getByRole('button', { name: /授权|Authorize/ }).click();
-  await page.waitForURL(`${portal}/`); await page.getByRole('radio', { name: '专业 Git', exact: true }).click();
+  await page.waitForURL(`${portal}/`); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   const priorGate = await page.request.get(`${portal}/api/portal/v1/repos/${prior.repository.id}/security/gate?commit=${prior.commitSha}&branch=main`);
   assert.equal(priorGate.status(), 200); const priorBody = await priorGate.json();
   assert.equal(priorBody.summary.state, 'unknown'); assert.deepEqual(priorBody.summary.checks, []);
