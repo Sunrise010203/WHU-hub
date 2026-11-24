@@ -1,5 +1,6 @@
 import { independentDiscussionRoutes } from './independent-discussion-routes';
 import { projectAutomationRoutes } from './project-automation-routes';
+import { projectAutomationRecoveryRoutes } from './project-automation-recovery-routes';
 import { projectFieldRuleRoutes } from './project-field-rule-routes';
 import { projectBurndownRoutes } from './project-burndown-routes';
 import { projectCustomFieldRoutes } from './project-custom-field-routes';
@@ -382,6 +383,8 @@ export async function createApp(options: AppOptions = {}) {
   projectCardPlacementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectAutomationRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
+  projectAutomationRecoveryRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectFieldRuleRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

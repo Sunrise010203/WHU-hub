@@ -45,3 +45,16 @@ export interface ProjectAutomationRecoverySupersession {
   recoveryId: string; acceptanceId: string; reviewId: string; resolutionId: string;
   admin: ProjectAssignee; target: ProjectAssignee; originalAuthorizationCertified: false;
 }
+
+export interface ProjectAutomationRecoveryStatus {
+  actorId: number; recovery: ProjectAutomationRecovery; currentFieldRevision: number;
+  latestReview?: ProjectAutomationRecoveryReview; latestResolution?: ProjectAutomationRecoveryResolution;
+  latestAcceptance?: ProjectAutomationRecoveryAcceptance; workerManagedExternally: true;
+}
+type RecoveryConfirmation = { actorId: number; confirm: true; fieldRevision: number };
+export type ProjectAutomationRecoveryInput =
+  | RecoveryConfirmation & { action: 'prepare'; fixedRevision: number; genericRevision: number; target: ProjectAssignee; reason: string }
+  | RecoveryConfirmation & { action: 'review'; revision: number }
+  | RecoveryConfirmation & { action: 'cancel'; revision: number }
+  | RecoveryConfirmation & { action: 'resolve'; revision: number; reviewId: string; pending: ProjectAutomationRecoveryResolution['pending']; handoffs: ProjectAutomationRecoveryResolution['handoffs']; reason: string }
+  | RecoveryConfirmation & { action: 'accept'; revision: number; reviewId: string; resolutionId: string; skipBacklog: true };

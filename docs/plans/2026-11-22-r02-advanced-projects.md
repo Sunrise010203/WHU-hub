@@ -8,7 +8,13 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24指定目标当前授权停用接受worker
+## 最新接续点：2026-11-24公共管理员恢复HTTP与独立CLI
+
+[恢复计划任务3](2026-11-24-r02-project-automation-recovery.md)的默认关闭公共HTTP/共享契约/独立操作员CLI已接线，原CSRF/WEB_WRITE、严格32KiB字节JSON/逐项决策/双确认、私有真实路径及提交后审计失败/撤权UNCERTAIN贯通；原四scope/旧接口/actor隔离不放宽、不启动tick。24新增/363专项/4216全服务及类型/build通过，首个全新实例真实公共三身份OAuth10组/6次登录、8次独立CLI和全部旧链通过，15次native重启后全停止。前83索引/7722制品、37patch、1116未改源及native保全；全部初始类型/断言/工具失败保留，不把初始未编译RED冒称可编译RED。[契约](../backend-project-automation-recovery.md)、[冻结索引](../evidence/r02-project-automation-recovery-http-cli-20261124-artifacts.csv)。
+
+不再重复实施已验证的普通双方handoff或显式管理员恢复worker/HTTP/CLI。直接对照原任务3其余约定原生动作及任务4资源日历/约束/自动排程/跨Project规划、任务5原目标联验继续；不靠本恢复子项签全actor治理/全R02.4/全B。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，仅本地不push/合main/部署/替换旧实例/A UI/Go，学校SSO排除。
+
+## 前一接续点：2026-11-24指定目标当前授权停用接受worker
 
 按[恢复计划任务3](2026-11-24-r02-project-automation-recovery.md)完成指定目标精确当前四scope授权、完整同epoch独立双轮追平、完整native/字段/history/策略语义及最后同步身份CAS；接受仍disabled、不重放、不发native业务写，保存后漂移明确UNCERTAIN。50新增/339专项/4192全服务及类型/build通过；最终全新实例三身份原四scopeOAuth9组/6次登录和全部旧链通过，14次native重启后全停止。真实source intent后exit79、目标接受前/提交后实际撤权、source位置与收据字节保全、旧offer有效superseded及合法再交接、显式启用后仅新成员产生默认值和一次条件分配、8表审计重启保全均通过。
 

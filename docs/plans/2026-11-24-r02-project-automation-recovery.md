@@ -4,7 +4,7 @@
 
 **Goal:** 当前仓库管理员在原执行者不可用时显式冻结自动化并恢复到指定当前授权目标；不伪造旧actor取消、确认或换绑，不丢弃UNKNOWN。
 
-**Architecture:** 独立恢复记录，不复用源签名handoff。先原子暂停并冻结两引擎，保存精确原策略/暂停策略/未决收据/未结束旧交接，再逐项处理明确恢复事实、指定目标独立追平与接受。拒绝静默接管、删改旧终态或自动重放。当前已完成暂停持久内核、当前管理员worker/review、逐项处理、schema11原子接受及指定目标当前授权/完整独立追平worker；caller传入admin/target/head本身不是这些证明，继续默认关闭公共HTTP/CLI及真实恢复接线。
+**Architecture:** 独立恢复记录，不复用源签名handoff。先原子暂停并冻结两引擎，保存精确原策略/暂停策略/未决收据/未结束旧交接，再逐项处理明确恢复事实、指定目标独立追平与接受。拒绝静默接管、删改旧终态或自动重放。当前已完成暂停持久内核、当前管理员worker/review、逐项处理、schema11原子接受及指定目标当前授权/完整独立追平worker；caller传入admin/target/head本身不是这些证明，默认关闭公共HTTP/CLI及真实恢复接线已完成，继续其它原高级规划。
 
 **Tech Stack:** 现有TypeScript/node:sqlite/node:test；字段库同事务schema8/9/10/11升级，不新依赖、不改原生。
 
@@ -93,3 +93,11 @@
 1. 先可编译行为RED。独立恢复routes不依赖旧效果/配置开关，严格32KiB字节UTF-8/JSON、重复/未知键/凭据拒绝；仅精确ID status GET/HEAD，拒绝query/body/列表。prepare/review/resolve/cancel/accept均须当前actorId/confirm，accept另需skipBacklog；沿原CSRF、WEB_WRITE、明确私有独立库/真实路径保护，不新增后台worker或凭据托管。
 2. 复用完整恢复worker和共享严格输入/返回类型。公共动作审计只记录稳定ID/版本/状态，不记凭据或完整事实；保存后审计失败/注销/撤权/决策漂移明确UNCERTAIN，不自动重试。独立外部CLI沿原token/四scope/身份/私有持久路径约束，不因旧效果关闭阻止显式暂停与核对；没有默认隐式操作或tick。
 3. 覆盖全部动作角色、严格字节/版本/CAS/双确认/默认关闭/CSRF/WEB_WRITE、junction/DB路径重用、提交后审计失败及末段权限变化；全量/类型/build与旧证据保全后新实例公共三身份原四scope完整恢复/撤权/竞争/重启及旧链。只签实际通过部分，继续其余高级规划，不新增审批或签全B。
+
+## 任务3公共恢复HTTP/CLI检查点完成
+
+复用完整worker的独立默认关闭HTTP、共享严格输入/状态类型和独立原四scope操作员CLI已实现，不放宽旧接口/身份隔离、不启动tick。24新增（HTTP/输入22、CLI2）/363专项/4216全服务及类型/build通过；初始运行RED但types-red自有header类型失败，明确不称可编译RED。后续类型收窄、OAuth POST断言和生成验证器自导入失败保留，只修自身，不放宽保护。
+
+首个全新实例公共三身份原四scopeOAuth10组/6次登录、8次独立CLI及全部旧链通过，15次native重启后全停止。实际source失权/pending intent保全、目标撤权前拒绝/提交后UNCERTAIN、两个旧offer有效superseded、原积压不重放/新事件唯一效果、8表审计重启及CLI旧效果关闭时完整恢复/另一次取消均通过。全部动作提交后logout/撤权、audit失败/字段漂移、双accept单赢家、原CSRF/WEB_WRITE/字节/双确认/私有路径与junction检查通过。
+
+前83索引/7722制品、37patch、1116未改源及native保全；[契约](../backend-project-automation-recovery.md)、[冻结索引](../evidence/r02-project-automation-recovery-http-cli-20261124-artifacts.csv)。指定目标worker与公共恢复HTTP/CLI均不再当缺口；继续总计划其它约定原生动作、资源日历/高级规划及原要求联验。不是全actor治理/全R02.4/全B，45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；学校SSO排除，仅本地不push/合main/部署/替换旧实例/A UI/Go，不另开审批。

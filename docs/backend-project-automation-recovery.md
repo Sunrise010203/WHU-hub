@@ -1,6 +1,6 @@
 # 自动化执行者不可用：管理员恢复与当前事实核对
 
-当前已完成暂停保全、当前管理员worker/review、逐项明确处理、原子停用接受内核，以及指定目标当前授权接受worker/完整同epoch双轮独立追平；**公共恢复HTTP/CLI仍未接线**。内部持久方法的`admin`/`target`/stream/head参数本身不是当前授权与完整追平证明，不能绕过worker直接公开。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续公共入口；现有双方当前授权handoff不改。下文先前检查点的未实现边界保留为当时记录。
+当前已完成暂停保全、当前管理员worker/review、逐项明确处理、原子停用接受内核，以及指定目标当前授权接受worker/完整同epoch双轮独立追平；**默认关闭公共恢复HTTP/独立CLI已接线并真实联验**。内部持久方法的`admin`/`target`/stream/head参数本身不是当前授权与完整追平证明，不能绕过worker直接公开。按[执行计划](plans/2026-11-24-r02-project-automation-recovery.md)继续其它原高级规划；现有双方当前授权handoff不改。下文先前检查点的未实现边界保留为当时记录。
 
 ## 当前内核
 
@@ -73,3 +73,27 @@
 首次实机暴露跨actor签名错误拒绝，完整诊断确认只有revision不同；先补可编译RED再修，完整事实漂移/目标末轮仅revision漂移仍拒绝。短诊断配置冲突、旧feed fixture上游502、接受成功后的验证器空负责人null/[]断言、类型/自身事件夹具失败均保留，不弱化原生decoder、timeout或保护。前82索引/7555旧制品、37patch、1116未改旧源及native clean源码/binary逐hash保全；[本批冻结索引](evidence/r02-project-automation-recovery-target-20261124-artifacts.csv)。
 
 继续默认关闭公共恢复HTTP/CLI及其真实三身份联验，再其余高级规划；不是公共入口、全actor治理/全R02.4/全B签收。原生与portal非分布式事务，不认证原授权、未观察ABA或可撤销在途旧POST。45目标仍12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地不push/合main/部署/替换旧实例/A UI/Go，学校SSO排除。
+
+## 默认关闭公共HTTP与独立CLI
+
+公共根路径：`/api/portal/v1/repos/:id/projects/:projectId/automation/recoveries`。沿恢复独立开关，开启须基础READ/VIEW/VIEW_LOGIC/CUSTOM_FIELDS/MEMBERSHIP及明确私有独立绝对event/field DB路径，解析真实路径/junction和static根；不依赖旧AUTOMATION/CONFIG，不启动后台worker或托管凭据。所有mutation沿原WEB_WRITE和同源CSRF。
+
+| 方法 | 后缀 | 严格JSON |
+|---|---|---|
+| POST | /prepare | actorId,confirm:true,fieldRevision,fixedRevision,genericRevision,target:{id,login},reason |
+| GET/HEAD | /:recoveryId | 无body/query，不提供列表 |
+| POST | /:recoveryId/review 或 /cancel | actorId,confirm:true,fieldRevision,revision |
+| POST | /:recoveryId/resolve | 上述确认及reviewId,pending,handoffs,reason |
+| POST | /:recoveryId/accept | 上述确认及reviewId,resolutionId,skipBacklog:true |
+
+revision是恢复记录版本（prepared=1），不是源策略版本；prepare另传两策略版本，缺失引擎为0。32KiB原始字节UTF-8/JSON上限，重复/未知键及凭据字段拒绝；reason最多500 UTF-8字节。pending/handoffs须精确覆盖原快照、正确engine/key或ID/revision及唯一明确动作，不冒名source ack。返回共享`ProjectAutomationRecoveryStatus`：actorId/recovery/currentFieldRevision/latestReview/latestResolution/latestAcceptance/workerManagedExternally:true。原四scope、源actor隔离及旧配置4KiB语义不改。
+
+公共控制复用完整worker，不直接调用持久内核。审计`projects.automation.recovery.<action>`只保存Project/恢复ID、版本、状态和originalAuthorizationCertified:false，不记凭据或完整事实。提交后审计失败、当前权限/会话或字段/最新决策漂移返回409 PROJECT_AUTOMATION_RECOVERY_UNCERTAIN；恢复当前授权后按ID核对，不假回滚、盲重试、启用或重复派发。status只读不消费feed；其它admin不能列举/冒充原发起者。
+
+外部操作员：`npx tsx scripts/project-automation-recovery.ts --prepare|--status|--review|--resolve|--cancel|--accept`，必须选择一个动作，没有默认tick。复用原PROJECT_AUTOMATION_REPOSITORY_ID/PROJECT_ID/ACTOR_ID/TOKEN/SCOPES和GITEA_URL，SCOPES须原四scope原串；不落盘凭据。stdin与HTTP同形，除prepare外另加recoveryId；status只含recoveryId。严格32KiB字节、重复/未知键和私有路径保护相同；CLI不依赖浏览器WEB_WRITE/CSRF或旧自动效果开关，但每次独立核实当前OAuth身份/原生权限。内核不可变恢复记录作为CLI持久审计；错误不泄露凭据，UNCERTAIN明确可能已保存。
+
+本批24新增（HTTP/输入22、独立CLI2）/363专项含完整history/4216全服务及类型/build通过，0失败/跳过；覆盖全部动作提交后logout/撤权、真实审计失败及提交后字段漂移、双accept单赢家、原效果关闭、原CSRF/WEB_WRITE、字节预算/双确认及junction/static/DB别名。初始运行RED保留，但types-red因自有header推断错误未通过，**不称初始为可编译RED**；自身联合类型/返回类型、OAuth POST被错误计作业务写的断言和验证器自导入问题修正，保护不放宽。
+
+首个全新实例真实公共原四scope三身份OAuth10组/6次登录、8次独立CLI调用及全部前序链通过，15次native重启后停止，5220与5020–5030空闲。真实撤权前拒绝/提交后UNCERTAIN、原intent/source位置保全、旧offer有效superseded、显式启用旧积压idle/新事件一次条件分配、8表审计重启完整保全通过；CLI在原效果开关关闭时完成prepare/review/resolve/accept/status及另一恢复prepare/cancel/status。恢复worker业务写0/feed读7，唯一业务写1仅明确启用后的新事件效果。前83索引/7722制品、37patch、1116未改旧源及native源码/binary保全，[本批冻结索引](evidence/r02-project-automation-recovery-http-cli-20261124-artifacts.csv)。
+
+恢复公共接线不再列为缺失；继续其它约定原生动作、资源日历/高级规划和原目标联验，不签全actor治理/全R02.4/全B。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地不push/合main/部署/替换旧实例/A UI/Go，学校SSO排除。原生与portal非分布式事务，不认证原授权、未观察ABA或可撤销在途旧POST。
