@@ -1,5 +1,10 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-24 P0 本地收口：已真实复现并最小修复其它 SQLite WAL/SHM 消失/重建造成的归档提交后 ENOENT→UNCERTAIN；原历史失败缺内部 trace，不宣称唯一根因。最后候选配置79/相关281/标准全量4403全部通过、类型/build通过，真实原四scope双身份配置10组+旧预览11组及native/portal重启通过。原失败与首修失败保留；详见[P0最终证据]( evidence/2026-11-24-p0-scheduling-path-race.md )。用户已授权阶段验收后同步GitHub main，目前待集成验证；不含生产部署/开关。R02.4仍IN_PROGRESS，12 VERIFIED/1 IN_PROGRESS/32 TODO，全B goal active；下方旧时点结论和禁止push描述保留为历史，不替代新授权及当前状态。
+
+
+> 2026-11-24最新：R02.4持久排程配置公共当前授权worker/默认关闭HTTP已接线，26新增/267相关/4389全服务、类型/build通过。独立私有路径/DB别名、已知UUID、全部旧/新目标可靠Projects writer、出生绑定、完整预览后同步证明内CAS保存、审计后复核/UNCERTAIN；陈旧GET可修复，完整配置+未筛预览共256KiB。第二全新candidate原四scope双身份OAuth新10组+旧11组、native两次重启及portal/写开关重启通过，native业务写0、自己的两实例退出。首错选旧binary/路径性能/审计夹具等失败原件保留，未放宽产品保护；87旧索引/7947制品、1133未改源与5交付存档、37patch/native保全。见[契约](backend-project-scheduling-config.md)和[R02唯一摘要](evidence/2026-11-20-r02.md)。接续显式版本绑定/CAS日期应用、UNKNOWN/跨Project一致性和原目标联验；不重复配置API，不签R02.4/全B。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；仅本地，不push/合main/部署/替换实例/A UI/Go，学校SSO排除。下方为历史。
+
 > 2026-11-24最新：R02.4持久排程配置事务内核已实现，39新增/251相关/4363全服务与类型/build通过。独立origin/schema1、repo/Project出生绑定、已知UUID、不可变历史/head CAS与COMMIT未知；四种子进程退出/三轮双进程单赢家和预算通过。初始28失败/2通过及后续schema/COMMIT RED保留。既有公共预览双身份原四scope真实回归11组通过，非持久配置当前授权验收；浏览器5060禁用端口失败与修正保留，未干预原被占用5240/5040，两个自己的实例停止。86旧索引/7887制品、1132未改源/5交付存档、37patch/native保全。[内部契约](backend-project-scheduling-config.md)、[R02唯一摘要](evidence/2026-11-20-r02.md)。直接继续持久配置当前授权worker/默认关闭HTTP及私有路径/原scope/writer/前后核对/UNCERTAIN，再CAS日期应用及原目标联验。当前无公共持久配置/写回，不签R02.4/全B；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，不push/合main/部署/替换实例/A UI/Go，学校SSO排除。下方保留历史。
 
 > 2026-11-24最新：R02.4资源约束公共只读preview已接线，38新增/212相关/4324全服务及类型/build通过；第二全新实例双身份原四scopeOAuth11组、真实容量/日历/固定开始与deadline/撤权/字段变化、native重启与portal开关重启通过，业务写0，两个实例停止。31初始可编译RED及两处夹具失败保留，保护不放宽。85旧索引/7831制品、1125未改源/5交付存档、37patch/native保全。[公共契约](backend-project-resource-scheduling-preview.md)、[R02唯一摘要](evidence/2026-11-20-r02.md)。直接继续持久工作量/日历/资源版本和跨Project一致性、当前授权重算、CAS排程应用/UNKNOWN治理及原目标联验。预览不再列缺失，不签持久资源配置/自动写回/R02.4/全B；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，不push/合main/部署/替换实例/A UI/Go，学校SSO排除。下方保留历史。

@@ -9,6 +9,7 @@ import { projectPortfolioRoutes } from './project-portfolio-routes';
 import { projectPlanningRoutes } from './project-planning-routes';
 import { projectRecursivePlanningRoutes } from './project-recursive-planning-routes';
 import { projectResourceSchedulingRoutes } from './project-resource-scheduling-routes';
+import { projectSchedulingConfigRoutes } from './project-scheduling-config-routes';
 import { projectSavedViewRoutes } from './project-saved-view-routes';
 import { projectSavedRoadmapRoutes } from './project-saved-roadmap-routes';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
@@ -398,6 +399,8 @@ export async function createApp(options: AppOptions = {}) {
   projectPlanningRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
   projectRecursivePlanningRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
   projectResourceSchedulingRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess });
+  projectSchedulingConfigRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
+    audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectSavedViewRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectSavedRoadmapRoutes(app, adapter, { customView: customProjectView, env: options.env ?? process.env, current: currentUser, access: securityAccess,

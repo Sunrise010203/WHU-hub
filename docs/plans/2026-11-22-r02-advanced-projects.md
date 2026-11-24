@@ -1,5 +1,8 @@
 # R02.4 高级 Projects 原范围执行计划
 
+> 2026-11-24 P0 本地收口：已真实复现并最小修复其它 SQLite WAL/SHM 消失/重建造成的归档提交后 ENOENT→UNCERTAIN；原历史失败缺内部 trace，不宣称唯一根因。最后候选配置79/相关281/标准全量4403全部通过、类型/build通过，真实原四scope双身份配置10组+旧预览11组及native/portal重启通过。原失败与首修失败保留；详见[P0最终证据]( ../evidence/2026-11-24-p0-scheduling-path-race.md )。用户已授权阶段验收后同步GitHub main，目前待集成验证；不含生产部署/开关。R02.4仍IN_PROGRESS，12 VERIFIED/1 IN_PROGRESS/32 TODO，全B goal active；下方旧时点结论和禁止push描述保留为历史，不替代新授权及当前状态。
+
+
 > 按已批准的新计划直接执行，使用 executing-plans；不另开设计审批，不派子代理。
 
 **Goal:** 完成原R02.4自动初始化/分配、燃尽、递归依赖与跨项目高级规划，依据实际事件和真实状态变化逐项验收，不以更多同义筛选接口或当前状态快照代替。
@@ -8,7 +11,15 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24持久排程配置事务内核（公共未接线）
+## 最新接续点：2026-11-24持久排程配置公共当前授权接线
+
+按[公共接线清单](2026-11-24-r02-scheduling-config-api.md)完成独立默认关闭worker/HTTP。私有绝对路径与真实路径/DB及sidecar别名、原scope/CSRF/严格字节、全部旧/新目标可靠Projects writer、repo/Project出生绑定、完整当前预览后最终同步SQL证明内CAS保存、审计后当前权限/字段/版本再核对及UNCERTAIN。陈旧任务配置GET可读供显式修复，saved preview按当前完整图重算且将完整配置计入未筛256KiB预算，不缓存结果、不写日期；不是全局资源预订。[公共契约](../backend-project-scheduling-config.md)。
+
+26新增/267相关/4389全服务及类型/build通过，第二全新candidate原四scope双身份OAuth新10组+旧资源预览11组、两次native重启与portal/写开关/独立开关重启通过，native业务写0，自己的两实例均停止且5280/5080空闲。初始12项可编译RED、首错选旧binary、路径性能和审计字段夹具误证据等失败原件保留，最终明确断言真实字段store推进两份revision后通过，保护不放宽。87旧索引/7947制品、1133未改源及5交付存档、37patch/native逐hash保全，[本批索引](../evidence/r02-project-scheduling-config-api-20261124-artifacts.csv)。
+
+**直接继续显式版本绑定/CAS日期应用及UNKNOWN、跨Project写回一致性和真实竞争联验，再其它原约定自动动作及原目标完整矩阵**。不重复已接线配置API/旧恢复，仍不签全R02.4/全B。45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active；无新Go/patch/binary，不push/合main/部署/替换实例/A UI，学校SSO排除。
+
+## 前一接续点：2026-11-24持久排程配置事务内核（当时公共未接线）
 
 按[排程清单3b](2026-11-24-r02-resource-scheduling.md)完成独立schema1内核：精确origin、完整repo/Project出生绑定、单一多Project场景共享日历/资源/工作量、客户端预知UUID、不可变1..N历史与head同事务CAS及归档/恢复；不存图/凭据/结果。每次事务验证全部schema/meta，已打开旧连接拒绝版本变化或同名弱化trigger。真实COMMIT后丢确认而无法证明回滚明确UNCERTAIN，按原ID核对，不盲重建。[内部契约](../backend-project-scheduling-config.md)。
 

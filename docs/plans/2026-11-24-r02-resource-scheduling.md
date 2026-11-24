@@ -1,5 +1,8 @@
 # R02.4 资源日历与约束排程实施清单
 
+> 2026-11-24 P0 本地收口：已真实复现并最小修复其它 SQLite WAL/SHM 消失/重建造成的归档提交后 ENOENT→UNCERTAIN；原历史失败缺内部 trace，不宣称唯一根因。最后候选配置79/相关281/标准全量4403全部通过、类型/build通过，真实原四scope双身份配置10组+旧预览11组及native/portal重启通过。原失败与首修失败保留；详见[P0最终证据]( ../evidence/2026-11-24-p0-scheduling-path-race.md )。用户已授权阶段验收后同步GitHub main，目前待集成验证；不含生产部署/开关。R02.4仍IN_PROGRESS，12 VERIFIED/1 IN_PROGRESS/32 TODO，全B goal active；下方旧时点结论和禁止push描述保留为历史，不替代新授权及当前状态。
+
+
 按已批准高级 Projects 计划直接执行，单代理，不另开审批。
 
 **Goal:** 补齐资源日历、明确约束与跨 Project 资源平衡排程；本批先验证纯内核，不以内部计算代签产品/API或全 R02.4。
@@ -32,6 +35,8 @@
 - 新批单独基线/日志/冻结，旧冻结不写；专项/全服务/类型/build、逐hash旧85索引及其制品和37patch/native。失败原件保留，不以原先容量夹具在旧门禁失败冒称新组合预算已验证。
 
 ## 3b. 预览之后的完整产品接线（仍必须完成）
+
+2026-11-24接续：已完成持久事务内核及[默认关闭公共当前授权接线](2026-11-24-r02-scheduling-config-api.md)，26新增/267相关/4389全服务、类型/build、原四scope双身份新10+旧11组及重启验证通过。配置版本/绑定/当前Projects writer/私有路径/前后完整核对与UNCERTAIN不再列缺失；下一步直接显式版本绑定/CAS日期应用、UNKNOWN与跨Project写回一致性，再其余原目标。以下完整3b原要求仍保留，不因配置API提前签全排程产品。
 
 - 持久配置作为一个明确多Project场景统一保存日历/资源/工作量，不是每Project各复制一份；同Issue仍唯一，不在独立场景之间虚称全局资源预订。
 - 独立私有 `PROJECT_SCHEDULING_DB_PATH`，schema1元信息绑定精确Gitea origin，配置不可变revision与head指针同事务CAS。旧schema/字段库/视图库不改；actor和完整目标稳定绑定，无凭据/私有图/结果缓存。最多每anchor100配置、每配置100不可变版本（含归档）。

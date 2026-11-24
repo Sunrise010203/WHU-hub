@@ -1,5 +1,8 @@
 # 当前授权资源约束排程预览
 
+> 2026-11-24 P0 本地收口：已真实复现并最小修复其它 SQLite WAL/SHM 消失/重建造成的归档提交后 ENOENT→UNCERTAIN；原历史失败缺内部 trace，不宣称唯一根因。最后候选配置79/相关281/标准全量4403全部通过、类型/build通过，真实原四scope双身份配置10组+旧预览11组及native/portal重启通过。原失败与首修失败保留；详见[P0最终证据]( evidence/2026-11-24-p0-scheduling-path-race.md )。用户已授权阶段验收后同步GitHub main，目前待集成验证；不含生产部署/开关。R02.4仍IN_PROGRESS，12 VERIFIED/1 IN_PROGRESS/32 TODO，全B goal active；下方旧时点结论和禁止push描述保留为历史，不替代新授权及当前状态。
+
+
 ## 开关与HTTP
 
 `WEB_PROJECTS_RESOURCE_SCHEDULING_ENABLED=false` 独立默认关闭。启用要求 `WEB_PROJECTS_RECURSIVE_PLANNING_ENABLED=true` 及其原portfolio/字段/成员依赖；非法开关或缺依赖启动失败。仅Gitea，不增加scope；沿既有登录、精确原四scope、Origin/CSRF、当前普通仓库read及Projects/Issue/PR单元授权。归档可读，不要求业务写开关，不启用自动worker、生产或UI。
@@ -37,6 +40,6 @@ schedule可为ready/empty/unavailable。搜索受限、无可用日、硬日期�
 
 预览只做GET原生读取，不修改字段文档、Git refs、Issue/PR正文、状态、负责人、Project或成员；临时参数改变仅重算本次结果，不落盘，不缓存私有图。独立新实例/原四scope真实OAuth、native与portal重启验收见R02阶段摘要，原始失败和证据位于独立冻结索引。
 
-新[持久配置事务内核](backend-project-scheduling-config.md)已实现独立版本与多Project单一定义，但尚无公共当前授权worker/HTTP，不能从可保存参数推导用户已有访问权限。
+新[持久配置](backend-project-scheduling-config.md)已接独立默认关闭当前授权worker/HTTP、私有路径保护及保存前后核对；旧临时预览仍不持久化。递归消费者仅新增可选完成钩子供公共配置复用，异步当前权限核对在最终同步SQL证明之前，旧调用者响应/门禁不变；不能从store可接收actor/binding推导用户已有访问权限。
 
-**持久配置公共当前授权、保存前后权限/版本核对、CAS排程应用与UNKNOWN提交治理、其它约定自动动作及原目标完整联验仍缺。** 当前只是公共只读预览，不签自动排程应用、全R02.4或全B。仅本地，不push/合main/部署/替换旧实例/改A UI；学校SSO排除。
+**显式版本绑定/CAS排程日期应用与UNKNOWN提交治理、跨Project写回一致性、其它约定自动动作及原目标完整联验仍缺。** 不签自动排程应用、全R02.4或全B。仅本地，不push/合main/部署/替换旧实例/改A UI；学校SSO排除。

@@ -20,7 +20,7 @@ const limit = () => new PortalError(413, 'PROJECT_PLANNING_LIMIT', '完整递归
 const keyOf = (repo: number, issue: number) => `${repo}:${issue}`;
 type Groups = ProjectPortfolio['groups'];
 
-export async function projectRecursivePlanning(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess, observe?: (portfolio: ProjectPortfolio, value: Pick<ProjectRecursivePlanning, 'graph' | 'analysis'>) => void): Promise<ProjectRecursivePlanning> {
+export async function projectRecursivePlanning(adapter: GiteaAdapter, targets: ReturnType<typeof projectPortfolioInput>, customView: ProjectCustomView, current: () => Promise<Identity>, access: MetadataAccess, observe?: (portfolio: ProjectPortfolio, value: Pick<ProjectRecursivePlanning, 'graph' | 'analysis'>) => void, completion?: { authorize(): Promise<void>; assertCurrent(): void }): Promise<ProjectRecursivePlanning> {
   const identity = await current(), actor = projectsActor(identity), origin = adapter.config.giteaUrl, repositories = [...new Set(targets.map(t => t.repositoryId))];
   const bindings = new Map<number, string>(), contexts = new Map<number, MetadataContext>();
   const checkActor = () => { if (projectsActor(identity) !== actor) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。'); if (adapter.config.giteaUrl !== origin) throw changed(); };
@@ -98,8 +98,9 @@ export async function projectRecursivePlanning(adapter: GiteaAdapter, targets: R
       const next = await scan(full!, filtered!); if (!isDeepStrictEqual(latest!.value, next.value) || !isDeepStrictEqual(latest!.proof, next.proof)) throw changed();
       for (const group of full!) { const c = contexts.get(group.repository.id)!; await c.refresh(); const project = parseRepositoryProject(await readProjectsJson(c, '/projects/' + group.projectId), c, group.projectId); await c.refresh(); if (!isDeepStrictEqual(project, group.roadmap.view.project)) throw changed(); }
       await next.verify();
+      await completion?.authorize();
     },
-    assertCurrent: checkActor,
+    assertCurrent: () => { checkActor(); completion?.assertCurrent(); },
   });
   budget(portfolio, latest!.value); return { portfolio, ...latest!.value, complete: true, nonAtomic: true };
 }
