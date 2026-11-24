@@ -89,7 +89,8 @@ export async function verifyProjectAutomationHandoff(adapter: GiteaAdapter, serv
         await restartNative(); for (const p of pages.splice(0)) await p.close(); await app.close(); app = await makeApp(); await app.listen({ host: '127.0.0.1', port: Number(url.port) }); a = await login(reader); b = await login(owner);
         assert.deepEqual((await api(a, 'GET', '/automation')).policy, saved); assert.deepEqual(fields.history(scope), history); assert.deepEqual(db.prepare('SELECT * FROM project_automation_handoff_records ORDER BY rowid').all(), records); await api(b, 'GET', '/automation', undefined, 409); assert.equal(writes, 0);
         checks.push('closed/archived current source can cancel without dispatch; actual native and app restart with renewed dual OAuth preserves every terminal offer, exact paused binding, receipts/history and old actor rejection; public endpoints do zero native business writes');
-      } finally { await browser.close(); await app.close(); db.close(); fields.close(); credentials.clear(); }    });
+      } finally { await browser.close(); await app.close(); db.close(); fields.close(); credentials.clear(); }
+    });
     completed = true; return prior + `; fixed dynamic dual-actor handoff ${checks.length} groups`;
   } finally { writeFileSync(path.join(work, 'project-automation-handoff.json'), JSON.stringify({ completed, phase, checks, realOAuth: true, originalScopes: true, independentTargetWorker: true, nativeBusinessRowsSeeded: false, consumerPositionsSeeded: false, nativeChanged: false, fullActorGovernance: false, fullR02_4: false, fullB: false, deployed: false }, null, 2)); }
 }
