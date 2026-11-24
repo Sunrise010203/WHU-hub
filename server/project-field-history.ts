@@ -119,8 +119,9 @@ export class ProjectFieldHistoryStore {
     this.db.prepare('INSERT INTO project_field_history_events VALUES(?,?,?,?,?,?,?,?,?,?)').run(scope.key, scope.projectId, row.revision, row.observed, operation, row.source, row.delta, row.state_hash, row.previous_hash, hash);
     if (!this.db.prepare('UPDATE project_field_history_baselines SET head_revision=?,head_hash=? WHERE scope=? AND project=? AND head_revision=? AND head_hash=?').run(after.revision, hash, scope.key, scope.projectId, before.revision, anchor.headHash).changes) throw unavailable();
   }
-  read(scope: ProjectFieldScope): ProjectFieldHistory {
-    this.db.exec('BEGIN');
+  read(scope: ProjectFieldScope, inTransaction = false): ProjectFieldHistory {
+    if (inTransaction && !this.db.isTransaction) throw unavailable();
+    if (!inTransaction) this.db.exec('BEGIN');
     try {
       const document = this.db.prepare('SELECT revision,data FROM project_field_documents WHERE scope=? AND project=?').get(scope.key, scope.projectId), current = document ? state(document.data) : empty();
       if (document && document.revision !== current.revision) throw unavailable();
@@ -145,7 +146,7 @@ export class ProjectFieldHistoryStore {
       if (result.revision !== anchor.headRevision || previous !== anchor.headHash || !same(result, current)) throw unavailable();
       const history: ProjectFieldHistory = { epoch: this.epoch, coverage: { observedUnixMs: anchor.observed, fromRevision: anchor.revision, prehistoryCertified: false }, baseline: { state: baseline, hash: anchor.hash }, events, head: { revision: anchor.headRevision, hash: anchor.headHash }, state: current };
       if (Buffer.byteLength(JSON.stringify(history)) > 16 * 1024 * 1024) throw limit();
-      this.db.exec('COMMIT'); return history;
-    } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+      if (!inTransaction) this.db.exec('COMMIT'); return history;
+    } catch (e) { if (!inTransaction) this.db.exec('ROLLBACK'); throw e; }
   }
 }

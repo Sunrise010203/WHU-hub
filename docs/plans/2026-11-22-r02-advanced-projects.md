@@ -8,7 +8,13 @@
 
 **Tech Stack:** 现有TypeScript/Fastify/SQLite及独立Gitea Go候选；仅本地，学校SSO排除，不push/合main/部署/替换旧实例/开启生产/A UI。
 
-## 最新接续点：2026-11-24管理员恢复暂停与保全内核
+## 最新接续点：2026-11-24当前管理员恢复worker与不可变核对
+
+按[恢复计划任务2检查点](2026-11-24-r02-project-automation-recovery.md)完成真实当前repo-admin授权prepare/status/cancel/review、独立默认关闭门禁、schema9不可变完整原生/字段history当前事实核对；旧UNKNOWN/intent/proof和offered不改，不消费feed或派发业务写。41新增/163专项（含history）/4072全服务及类型/build通过；全新原四scope三身份OAuth6组及所有旧链通过，12次native重启后全部停止。前79索引/7222制品、37patch、1095未改源及native源码/binary保全，全部行为RED/类型及运行失败原件保留。[契约与边界](../backend-project-automation-recovery.md)。
+
+直接继续显式UNKNOWN恢复处理和旧offer关联supersede、指定目标独立同epoch追平暂停接受，再公共HTTP/CLI和完整三身份恢复联验。当前review不证明原actor授权、未观察窗口ABA或完整未决已解，没有公开接管或恢复接受。其它约定原生动作、资源日历/高级规划和原目标联验继续；45目标12 VERIFIED / 1 IN_PROGRESS / 32 TODO，全B active，仅本地，不push/合main/部署/替换旧实例/A UI，学校SSO排除。
+
+## 前一接续点：2026-11-24管理员恢复暂停与保全内核
 
 按[管理员恢复计划](2026-11-24-r02-project-automation-recovery.md)完成独立schema8记录、双策略精确暂停与pending/旧offered保全、旧schema7预编译写者冻结及明确取消不恢复enabled。19新增/99专项/最终4031全服务及类型/build通过；独立进程prepare/cancel单赢家、事务内退出回滚和commit退出持久冻结通过，全部真实RED/夹具失败保留。前78索引/7164制品、37patch、1096未改旧源及native源码/binary保全；未跑真实OAuth/Go。[内部契约与未接线边界](../backend-project-automation-recovery.md)。
 

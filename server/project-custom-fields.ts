@@ -18,8 +18,11 @@ import { installProjectRuleHandoff } from './project-rule-handoff-schema';
 import type { ProjectAutomationHandoff } from '../shared/project-automation-handoff';
 import { installProjectAutomationHandoff } from './project-automation-handoff-schema';
 import { installProjectAutomationHandoffBinding } from './project-automation-handoff-binding-schema';
-import type { ProjectAutomationRecovery } from '../shared/project-automation-recovery';
+import type { ProjectAutomationRecovery, ProjectAutomationRecoveryReview } from '../shared/project-automation-recovery';
 import { installProjectAutomationRecovery } from './project-automation-recovery-schema';
+import { installProjectAutomationRecoveryReview } from './project-automation-recovery-review-schema';
+import { decodeMembershipContext } from './project-membership-contract';
+import { isDeepStrictEqual } from 'node:util';
 
 export const projectFieldInvalid = () => new PortalError(400, 'INVALID_PROJECT_FIELD', '自定义字段请求格式、类型或值无效。');
 export const projectDefaultsDisabled = () => new PortalError(503, 'PROJECT_DEFAULTS_DISABLED', '当前环境未开放Projects默认值配置或显式初始化。');
@@ -122,7 +125,7 @@ export class ProjectCustomFields {
     try {
       this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;'); this.db.exec('BEGIN IMMEDIATE'); transaction = true;
       this.db.exec('CREATE TABLE IF NOT EXISTS project_field_origin(id INTEGER PRIMARY KEY CHECK(id=1),origin TEXT NOT NULL,version INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS project_field_documents(scope TEXT NOT NULL,project INTEGER NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project));');
-      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3 && row.version !== 4 && row.version !== 5 && row.version !== 6 && row.version !== 7 && row.version !== 8)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
+      const row = this.db.prepare('SELECT origin,version FROM project_field_origin WHERE id=1').get(); if (row && (row.origin !== origin || row.version !== 1 && row.version !== 2 && row.version !== 3 && row.version !== 4 && row.version !== 5 && row.version !== 6 && row.version !== 7 && row.version !== 8 && row.version !== 9)) throw Error('Project fields database belongs to another Gitea origin or unsupported schema');
       if (!row || Number(row.version) < 3) this.db.exec('CREATE TABLE IF NOT EXISTS project_field_automations(scope TEXT NOT NULL,project INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project)); CREATE TABLE IF NOT EXISTS project_field_automation_receipts(scope TEXT NOT NULL,project INTEGER NOT NULL,key TEXT NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(scope,project,key));');
       this.db.prepare('INSERT OR IGNORE INTO project_field_origin VALUES(1,?,1)').run(origin);
       this.historyStore = new ProjectFieldHistoryStore(this.db, !row || row.version === 1);
@@ -131,12 +134,34 @@ export class ProjectCustomFields {
       installProjectRuleHandoff(this.db, !row || Number(row.version) < 5);
       installProjectAutomationHandoff(this.db, !row || Number(row.version) < 6);
       installProjectAutomationHandoffBinding(this.db, !row || Number(row.version) < 7);
-      installProjectAutomationRecovery(this.db, !row || Number(row.version) < 8); this.db.exec('COMMIT');
+      installProjectAutomationRecovery(this.db, !row || Number(row.version) < 8);
+      installProjectAutomationRecoveryReview(this.db, !row || Number(row.version) < 9); this.db.exec('COMMIT');
     } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
   }
   close() { this.db.close(); }
   automationRecovery(scope: Scope, id: string): ProjectAutomationRecovery | undefined {
     projectFieldId(id); const r = this.db.prepare('SELECT data FROM project_automation_recovery_records WHERE scope=? AND project=? AND id=?').get(scope.key, scope.projectId, id); return r ? JSON.parse(String(r.data)) : undefined;
+  }
+  latestAutomationRecoveryReview(scope: Scope, id: string): ProjectAutomationRecoveryReview | undefined {
+    projectFieldId(id); const r = this.db.prepare('SELECT data FROM project_automation_recovery_reviews WHERE scope=? AND project=? AND recovery=? ORDER BY rowid DESC LIMIT 1').get(scope.key, scope.projectId, id); return r ? JSON.parse(String(r.data)) : undefined;
+  }
+  // Native contexts and current admin authority must be proven by the caller, never by the old actor's credentials.
+  saveAutomationRecoveryReview(scope: Scope, input: Omit<ProjectAutomationRecoveryReview, 'id' | 'originalAuthorizationCertified' | 'repeatsEffect'>): ProjectAutomationRecoveryReview {
+    metadataInput(input, ['recoveryId', 'recoveryRevision', 'admin', 'fieldRevision', 'fieldHead', 'contexts', 'assignments']); projectFieldId(input.recoveryId); projectFieldRevision(input.recoveryRevision); projectFieldRevision(input.fieldRevision); const admin = projectAssignee(input.admin); this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const recovery = this.automationRecovery(scope, input.recoveryId), history = this.historyStore.read(scope, true);
+      if (!recovery || recovery.status !== 'prepared' || recovery.revision !== input.recoveryRevision || !isDeepStrictEqual(recovery.admin, admin) || !isDeepStrictEqual(history.head, input.fieldHead) || history.head.revision !== input.fieldRevision || !isDeepStrictEqual(recovery.pausedPolicies, { fixed: this.automation(scope) ?? null, generic: this.fieldRulePolicy(scope) ?? null })) throw projectFieldChanged();
+      const pending = (['fixed', 'generic'] as const).flatMap(engine => recovery.pending[engine].filter(r => r.assignment).map(r => ({ engine, receipt: r }))), targets = [0, ...new Set(pending.map(p => p.receipt.assignment!.target_id))].sort((a, b) => a - b);
+      if (!Array.isArray(input.contexts) || input.contexts.length !== targets.length || !Array.isArray(input.assignments) || input.assignments.length !== pending.length) throw projectFieldInvalid();
+      const contexts = input.contexts.map((c, i) => decodeMembershipContext(c, { repositoryId: input.contexts[0].repository_id, owner: input.contexts[0].owner, repository: input.contexts[0].repository, projectId: scope.projectId, targetId: targets[i] }));
+      if (contexts.some(c => !c.exists || !c.projects_write || !isDeepStrictEqual([c.project, c.columns, c.members, c.repository_archived], [contexts[0].project, contexts[0].columns, contexts[0].members, contexts[0].repository_archived]))) throw projectFieldChanged();
+      const assignments = input.assignments.map((a, i) => {
+        metadataInput(a, ['engine', 'key', 'observation']); metadataInput(a.observation, ['assigneeIds', 'memberPresent']); const p = pending[i], intent = p.receipt.assignment!, context = contexts.find(c => c.target_id === intent.target_id)!;
+        if (a.engine !== p.engine || a.key !== p.receipt.key || !validProjectAssigneeIDs(a.observation.assigneeIds, true) || typeof a.observation.memberPresent !== 'boolean' || a.observation.memberPresent !== context.members.some(m => m.id === intent.member_id && m.issue_id === intent.target_id)) throw projectFieldInvalid(); return a;
+      });
+      const r: ProjectAutomationRecoveryReview = { ...input, admin, contexts, assignments, id: randomUUID(), originalAuthorizationCertified: false, repeatsEffect: false }, raw = JSON.stringify(r); if (Buffer.byteLength(raw) > 16 * 1024 * 1024) throw projectFieldLimit();
+      this.db.prepare('INSERT INTO project_automation_recovery_reviews VALUES(?,?,?,?,?)').run(scope.key, scope.projectId, r.id, r.recoveryId, raw); this.db.exec('COMMIT'); return r;
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
   // Internal only: caller must prove current repository-admin authority and native observations.
   prepareAutomationRecovery(scope: Scope, fixedRevision: number, genericRevision: number, fieldRevision: number, admin: ProjectAssignee, target: ProjectAssignee, reason: string, nativeRevision: string): ProjectAutomationRecovery {
