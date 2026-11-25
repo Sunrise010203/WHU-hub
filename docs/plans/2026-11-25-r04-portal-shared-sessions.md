@@ -64,3 +64,5 @@ assert.equal(b.get(actor.userId, target.managementId).revokedAt !== null, true);
 - Task2/Task3实现与受控上游/真实SQLite服务回归通过：35相关、标准4471全服务、类型/build均exit0。标准浏览器311通过/9失败/5跳过，非全绿；审计DB夹具更正后原9项在候选及接线前`400ebdf`均1通过/8失败，名称/失败断言相同，保留页面契约/最终回归缺口，不改A UI。见`docs/evidence/2026-11-25-r04-portal-shared-sessions.md`，不是A7/A8真实OAuth或最终A11签收。
 - 当前出口仍为Task4完整真实联验；未修改真实功能开关、生产或目标VERIFIED计数，不push中间接线。
 - 原生剩余门禁完整保留在`2026-11-25-r04-native-session-enforcement.md`及R04设计A1–A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active。
+
+- Task4真实运行局部检查点：同一4e08c31/原生3ed5d29，全新隔离DB、双门户进程/普通双账号原四scope OAuth，A7单个/其它/当前/真实22条分页通过；A8审计ABORT/忙/元数据故障、实际丢确认、真实身份响应屏障/新登录顺序及双崩溃重启通过。Windows活跃文件rename EBUSY、首轮匿名me期望与屏障读回失败均保留，故障schema已精确恢复/reopen通过；不签A8全项。14旧索引/1135制品保全、147实际私有值零命中、自己的监听全停。见`docs/evidence/2026-11-25-r04-portal-session-runtime.md`；继续A9 grant/API/Git/refresh、原生完整账户仪式及最后A11/A12，不push中间检查点。
