@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-25 R04.1普通轮换真实消费者检查点：clean37a5bab/45补丁冻结binary，db/file各两个原生进程完成真实OAuth source同族generation轮换、旧cookie跨进程拒绝、授权/交换/绑定、独立source登录、撤销及双进程重启。4完整包99顶层/263通过事件，19旧索引/1665制品与1096产品源保全。首轮观测列名错误及日志code/state私有原件保留，公开副本实际值去敏；不再仅helper，但不是全部A6/独立企业IdP/历史binary升级/A12。[证据](evidence/2026-11-25-r04-oauth-source-runtime.md)。继续A1/A8及最后A2/A3/A9/A10–A12门禁；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，无main同步/生产部署启用，下方历史保留。
+
 > 2026-11-25 R04.1 A4软件协议检查点：复用clean37a5bab/45补丁，真实Chromium原生页面JS注册、二次验证/passkey签名登录、错误origin/challenge/签名/RP/counter拒绝、原生确认删除及实际重启通过；标准零计数器软件协议验证两种登录成功后的旧cookie完整签名重放拒绝，不依赖counter。非实体硬件/并发屏障/A12签收。4完整包89顶层/249通过事件，18旧索引/1571制品、1096产品源保全，17已捕获私有值公开材料零命中、自建实例全停。浏览器缓存/响应体观测、合法passkey重试预期、路径/原型/modal夹具失败保留，成功写入不重放。[A4证据](evidence/2026-11-25-r04-webauthn-runtime.md)。继续A1/A5/A6/A8剩余及A10–A12，最终重跑A2/A3/A9和相邻链；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不push/部署/启用，下方为历史。
 
 > 2026-11-25 R04.1 A3检查点：独立clean37a5bab/0045修复恢复码双预读重复使用及迟到再生清空TOTP已用标记，2项SQLite行为RED保留；9完整包153顶层/370通过事件、最终fmt/Linux lint/build及45补丁精确tree重放通过。新DB普通双账号、原生真实TOTP/恢复码启用/登录/错误/重放/再生/停用及重启通过，双门户OAuth保持；密码重置仅路由夹具，不称真实邮件。长路径/0分钟夹具/lint初错保留。17旧索引/1484制品、1096产品源保全，31私有值零命中、自建监听全停。[A3证据](evidence/2026-11-25-r04-totp-runtime.md)。继续A4及剩余A1/A5/A6/A8、A10–A12，最终重跑A2/A9与相邻链；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不push/部署/启用，下方为历史。
