@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-25 R04.1 A4软件协议检查点：复用clean37a5bab/45补丁，真实Chromium原生页面JS注册、二次验证/passkey签名登录、错误origin/challenge/签名/RP/counter拒绝、原生确认删除及实际重启通过；标准零计数器软件协议验证两种登录成功后的旧cookie完整签名重放拒绝，不依赖counter。非实体硬件/并发屏障/A12签收。4完整包89顶层/249通过事件，18旧索引/1571制品、1096产品源保全，17已捕获私有值公开材料零命中、自建实例全停。浏览器缓存/响应体观测、合法passkey重试预期、路径/原型/modal夹具失败保留，成功写入不重放。[A4证据](evidence/2026-11-25-r04-webauthn-runtime.md)。继续A1/A5/A6/A8剩余及A10–A12，最终重跑A2/A3/A9和相邻链；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不push/部署/启用，下方为历史。
+
 > 2026-11-25 R04.1 A3检查点：独立clean37a5bab/0045修复恢复码双预读重复使用及迟到再生清空TOTP已用标记，2项SQLite行为RED保留；9完整包153顶层/370通过事件、最终fmt/Linux lint/build及45补丁精确tree重放通过。新DB普通双账号、原生真实TOTP/恢复码启用/登录/错误/重放/再生/停用及重启通过，双门户OAuth保持；密码重置仅路由夹具，不称真实邮件。长路径/0分钟夹具/lint初错保留。17旧索引/1484制品、1096产品源保全，31私有值零命中、自建监听全停。[A3证据](evidence/2026-11-25-r04-totp-runtime.md)。继续A4及剩余A1/A5/A6/A8、A10–A12，最终重跑A2/A9与相邻链；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不push/部署/启用，下方为历史。
 
 > 2026-11-25 R04.1 A2检查点：原生clean28b866f/0044修复SQLite确定性交错中迟到使用更新复活旧PAT的缺陷，保留有效RED；8完整包134顶层/332通过事件、fmt/受影响Linux lint/独立build及44补丁精确tree重放通过。新binary真实最小PAT scope、REST/Git读写、再生/撤销与实际重启通过，其他PAT/native/OAuth不变；夹具scope/303/404/EEXIST失败及只读续行保留，不重放成功写入。16旧索引/1343制品、1096产品源保全，41私有值零命中、自建监听全停。[A2证据](evidence/2026-11-25-r04-pat-runtime.md)。继续A3/A4及剩余A1/A5/A6/A8、A10–A12，最终须重跑A9与相邻链；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active。本批不push/部署/启用，下方为历史。
@@ -124,7 +126,7 @@
 | R03.2 | 完整主页/贡献、私有活动与所约定关系图/计数，公开窗口不冒充完整历史 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.3 | Discussions 跨仓检索/组织及举报保留、擦除、配额恢复，全站/跨通道通知与现有私有语义兼容。 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.4 | Wiki 安全更名、删除页恢复、附件和容量边界 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
-| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；原生clean37a5bab/0045；门户共享接线4e08c31及运行检查点 | A9/A2/A3不同候选真实协议/重启与SQLite RED→修复证据，[TOTP/恢复码](evidence/2026-11-25-r04-totp-runtime.md)、[PAT](evidence/2026-11-25-r04-pat-runtime.md)、[grant](evidence/2026-11-25-r04-native-grant-runtime.md) | 继续WebAuthn、A1/A5/A6/A8剩余及A10/A11最终链；A2/A9须最后候选重跑，A12独立交接/签收、历史失败保留，未部署，不签完整R04.1 |
+| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；原生clean37a5bab/0045；门户共享接线及真实运行检查点 | A2/A3/A4/A9分候选协议/重启与RED修复证据，[WebAuthn](evidence/2026-11-25-r04-webauthn-runtime.md)、[TOTP](evidence/2026-11-25-r04-totp-runtime.md)、[PAT](evidence/2026-11-25-r04-pat-runtime.md)、[grant](evidence/2026-11-25-r04-native-grant-runtime.md) | A1/A5/A6/A8剩余及A10/A11最后候选链；A2/A3/A9须最后重跑，A12/实体硬件独立签收、历史失败保留，未部署，不签完整R04.1 |
 | R04.2 | 普通成员自退出、角色继承/自定义角色、团队权限冲突与组织仓库外转等剩余治理 | TODO | 未按整体验收 | 未验 | B |
 | R04.3 | 非学校企业身份与停用治理按最小权限落实 | TODO | 未按整体验收 | 未验 | B |
 | R05.1 | 全站/大仓/跨 ref 代码与讨论索引，覆盖范围、更新与删除一致性清晰，返回前按当前授权过滤。 | TODO | 未按整体验收 | 未验 | B/C 索引与 Blame 隔离资源 |
