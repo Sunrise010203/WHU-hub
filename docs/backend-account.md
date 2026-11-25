@@ -20,6 +20,14 @@ WEB_ACCOUNT_SHARED_SESSIONS_ENABLED=false
 
 下文路径均省略 `/api/portal/v1/account`。写请求需同源 `Origin`、`X-CSRF-Token` 和 `confirm:true`；维护模式统一阻止写入。未知 query/body 字段直接拒绝，GET 不允许请求体。资料/会话沿用 16 KiB body 限制，公钥路由为 64 KiB。
 
+## 原生安全自助入口
+
+`GET /security` 返回 `AccountSecurity`：当前门户 `account:{id,login}`、`authentication:"native-session"` 与服务端固定的 `native:{applicationsUrl,securityUrl,sessionsUrl}`，分别指向已配置 Gitea origin 的 `/user/settings/applications`、`/user/settings/security`、`/user/settings/security/sessions`。
+
+沿用账户读开关、本人当前鉴权、精确管理 grant 与 private/no-store；不依赖账户写开关，维护模式可读，Demo拒绝。拒绝全部 query 和 GET body，不接收 userId、URL、returnTo、token，也不访问这些设置 URL、代理敏感表单或执行 GET 写入。返回只含当前门户 ID/login 与固定入口，不含凭据或原生登录状态。
+
+**A交接：** `native-session` 表示跳转后需要独立原生认证，不证明原生已登录、原生会话功能已启用或两端账号相同。必须提示用户到原生核对账号；固定入口可见不算 PAT/MFA/WebAuthn 仪式完成。页面接入和此提示尚待 A 独立确认，不由本后端/API检查点代签。
+
 ## 本人资料
 
 | 接口 | 请求 / 返回 |
@@ -51,6 +59,8 @@ WEB_ACCOUNT_SHARED_SESSIONS_ENABLED=false
 - GPG 仅接收至多48 KiB的 v4 public-key armor，检查包边界并拒绝秘密主/子钥包；本批不支持 v5/v6、分段/不定长包及私钥。密码学有效性/邮箱及签名关系由原生进一步验证；不接收私钥或签名伪造凭据。
 - 删除前从**当前用户自己的列表**查找 ID，再检查 revision，不能使用公开 `GET key/:id` 当所有权证明。至多查100页；超出返回 `422 ACCOUNT_KEY_LIMIT`，不猜测所有权。不属于本人返回404。原生 GPG 他人 DELETE 可能返回无效果的204，门户会提前拒绝而非当作成功。
 - 创建/删除派发后均读回本人集合核对，错误为 `WRITE_OUTCOME_UNKNOWN`，不自动重试或清理。创建未知时读取原集合并比对原公钥指纹/ID，**不要换标题重发**；删除未知时核对原 ID（不是重新 POST）。分页不是稳定快照，列表中暂时找不到不能推出原生未写入。
+
+2026-11-26原生0046本地候选修复本人 GPG 验证：原生 `/api/v1/user/gpg_key_verify` 对他人/不存在/已删除 key 返回404并立即结束，验证错误后不再追加 key 元数据；成功后的读取也限定当前 owner，并处理空集合。真实有效签名200/无效422/他人及删除后404与重启已验证。这是原生所有权签名协议，不是门户接收签名/私钥的新接口，也不等于 SSH Git transport 或 PGP 密钥数学撤销；见[A1证据](evidence/2026-11-26-r04-account-current.md)。
 
 ## 本人门户会话
 

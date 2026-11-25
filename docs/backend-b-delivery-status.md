@@ -18,6 +18,8 @@
 
 > 2026-11-25 R04.1进行中：已批准设计，原生5353f1d/0038内核及5632581/0039持久启用标记、默认关闭配置、启动防降级和Session.Verify证明门禁已局部实现。39补丁精确tree重放、四完整auth/迁移Go包81顶层/202通过事件、fmt/七相关包Linux lint与router编译通过；扩展setting完整包15失败与未改包源/测试overlay基线相同，命令退出1，非全绿。[内核证据](evidence/2026-11-24-r04-native-session-core.md)、[认证门禁证据](evidence/2026-11-25-r04-native-session-enforcement.md)。仍缺完整登录/remember/页面、真实provider及门户共享/账户全链，无新binary或启用，不计目标完成。45目标12 VERIFIED / 2 IN_PROGRESS / 31 TODO（R02.4、R04.1）；完整阶段验收后同步main，本片段不push。下方旧状态保留为历史。
 
+> 2026-11-26 R04.1 A1当前账户检查点：补批准的固定原生安全入口（真实404/3行为RED），并修复真实GPG他人验证500后继续追加key元数据及缺失key panic；独立clean61e5f31/0046、46补丁精确tree重放与新binary。门户4474全服务/类型/build、26相关浏览器通过；11完整native包保留父版本相同OpenSSH ACL失败，171顶层/425通过事件，不称全绿。最后候选双身份原四scope六字段/SSH/GPG完整真实链与native+双portal重启通过，旧21索引1823制品保全；仅3账户源有意改动+新测试，118私有值零命中，自建实例全停。[证据](evidence/2026-11-26-r04-account-current.md)。继续最后A2/A3/A4/A9/相邻链及A10–A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/部署生产启用，下方历史保留。
+
 > 2026-11-24 P0/main集成验收：本地候选0271e66与远端ba0f4f9已保留双方功能/生产保护完成集成；标准全量4440/4440、浏览器43/43、类型/build及最后真实原四scope配置10组/旧预览11组与重启均通过。按用户授权非强制同步main，最终引用以远端Git及对话回执为准，非生产部署/启用。详见[集成最终证据](evidence/2026-11-24-p0-main-integration.md)。接续R04.1，45目标仍12 VERIFIED/1 IN_PROGRESS/32 TODO，全B active；下方保留各历史候选时点。
 
 > 2026-11-24 P0 本地收口：已真实复现并最小修复其它 SQLite WAL/SHM 消失/重建造成的归档提交后 ENOENT→UNCERTAIN；原历史失败缺内部 trace，不宣称唯一根因。最后候选配置79/相关281/标准全量4403全部通过、类型/build通过，真实原四scope双身份配置10组+旧预览11组及native/portal重启通过。原失败与首修失败保留；详见[P0最终证据]( evidence/2026-11-24-p0-scheduling-path-race.md )。用户已授权阶段验收后同步GitHub main，目前待集成验证；不含生产部署/开关。R02.4仍IN_PROGRESS，12 VERIFIED/1 IN_PROGRESS/32 TODO，全B goal active；下方旧时点结论和禁止push描述保留为历史，不替代新授权及当前状态。
