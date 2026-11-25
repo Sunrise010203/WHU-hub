@@ -72,3 +72,7 @@ P1：R04.1 → R04.2 → R04.3 → R08.3 → R08.2 → R07.4。
 ## R04.1 原生完整登录/轮换局部检查点（2026-11-25）
 
 native2544096/0040完成接线计划Task2，40patch独立index精确tree重放；六完整相关包99顶层/239含子测试pass事件、fmt/Linux lint通过，三个有效行为RED与两项测试夹具首轮失败均保留。真实file/db证明旧proof/迟到Release及CAS前撤销拒绝，独立完整认证可创建不同family而不复活旧族。57制品及最终12源码快照冻结，前112制品逐hash一致。见docs/evidence/2026-11-25-r04-native-session-login.md。Task3 remember与退出接线正在实施，Task4本人页面和真实各认证仪式/多实例/新binary仍缺；不启用flag、不推中间内核。完整R04.1和全B仍active，12/2/31不变；阶段完整验收后按授权同步main。
+
+## R04.1 remember/退出局部检查点（2026-11-25）
+
+native912b57b/0041完成Task3接线局部冻结：完整登录remember绑定当前family、旧未绑定不收养、同事务旋转token及SID/gen/期限、到期cookie恢复同family、普通logout同事务终态及审计；原impersonation退出分支保留。41patch独立index精确tree重放，六完整相关包113顶层/266含子测试pass事件、fmt/Linux lint/router编译通过；有效RED、服务撤销后Expired与原通用Invalid的分类断言首轮失败及修正均保留。47制品与最终8源码快照冻结，前169制品逐hash一致。见docs/evidence/2026-11-25-r04-native-session-remember.md。Task4本人页面/真实浏览器/多实例/重启/丢COMMIT确认尚缺；门户共享目录与完整PAT/MFA/WebAuthn/grant链未做，不启用flag、不push中间内核，12/2/31与全B active不变。

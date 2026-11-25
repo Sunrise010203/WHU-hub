@@ -80,4 +80,5 @@ go run ./tools/lint-go-all.go ./models/auth ./services/auth ./modelmigration/v29
 
 - Task1局部完成：5632581/0039、39补丁精确tree重放；持久标记、默认关闭配置、启动hook和Session.Verify证明消费端已实现。四完整auth/迁移包81顶层/202通过事件、fmt/七相关包Linux lint与router编译通过；扩展setting完整包15失败与5353f1d包源/测试overlay基线完全相同，命令退出1保留，非全绿。见[局部证据](../evidence/2026-11-25-r04-native-session-enforcement.md)。
 - Task2局部完成：2544096/0040、40补丁精确tree重放；完整登录共同入口与普通轮换CAS接线，真实file/db及六完整相关包99顶层/239含子测试pass事件、fmt/Linux lint通过。完整认证仪式仍未验收，旧remember尚待；见[局部证据](../evidence/2026-11-25-r04-native-session-login.md)。
-- Task3进行中；Task4待实施。不以局部通过代替真实撤销或R04.1完成，不启用flag。
+- Task3接线局部完成：912b57b/0041、41补丁精确tree重放；remember绑定/同事务恢复及普通logout终态接线，六完整相关包113顶层/266含子测试pass事件、fmt/Linux lint/router编译通过，失败保留。见[局部证据](../evidence/2026-11-25-r04-native-session-remember.md)。
+- Task4下一步：本人页面及真实浏览器/provider、多实例/重启/丢COMMIT确认门禁。不以局部通过代替真实撤销或R04.1完成，不启用flag。
