@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-25 R04.1 A2检查点：原生clean28b866f/0044修复SQLite确定性交错中迟到使用更新复活旧PAT的缺陷，保留有效RED；8完整包134顶层/332通过事件、fmt/受影响Linux lint/独立build及44补丁精确tree重放通过。新binary真实最小PAT scope、REST/Git读写、再生/撤销与实际重启通过，其他PAT/native/OAuth不变；夹具scope/303/404/EEXIST失败及只读续行保留，不重放成功写入。16旧索引/1343制品、1096产品源保全，41私有值零命中、自建监听全停。[A2证据](evidence/2026-11-25-r04-pat-runtime.md)。继续A3/A4及剩余A1/A5/A6/A8、A10–A12，最终须重跑A9与相邻链；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active。本批不push/部署/启用，下方为历史。
+
 > 2026-11-25 R04.1 A9接续：门户8db68f8/原生clean3ed5d29精确冻结构建，在全新隔离DB、普通双账号及双门户完成原生grant实际撤销传播；旧access/refresh/REST/Git HTTP读/两门户cookie拒绝，原生登录及其它grant/账号保留，原生重启后仍成立，独立重新授权不复活旧凭据。首轮无Origin非浏览器请求旧CSRF预期错误exit1保留，原写入不重放；浏览器跨域/Fetch Metadata拒绝通过。15旧索引/1268制品和1096产品源不变，42私有值扫描零命中，自建监听全停。[A9真实证据](evidence/2026-11-25-r04-native-grant-runtime.md)。继续PAT/MFA/WebAuthn及A8/A10–A12完整出口；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active；本批不push/部署/启用，不代签。下方为历史。
 
 > 2026-11-25 R04.1真实门户运行：候选4e08c31/原生clean3ed5d29，全新隔离DB与普通双账号、两个真实门户进程完成原四scope OAuth、跨boot单个/其它/当前撤销及22条真实登录分页。真实审计ABORT/忙/元数据故障、丢HTTP确认、原生响应屏障中撤销、双门户崩溃重启通过；Windows活跃DB rename EBUSY、首轮/me错误期望、首轮屏障只读缺响应及故障schema清理均保留，不签A8全覆盖。14旧索引/1135制品保全、147实际私有值无落盘命中，自己的实例均停止。见[真实运行证据](evidence/2026-11-25-r04-portal-session-runtime.md)。接续A9 grant/REST/Git/refresh及原生完整账户仪式和最终A11/A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active；局部检查点不push/部署/启生产，下方为历史。
@@ -120,7 +122,7 @@
 | R03.2 | 完整主页/贡献、私有活动与所约定关系图/计数，公开窗口不冒充完整历史 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.3 | Discussions 跨仓检索/组织及举报保留、擦除、配额恢复，全站/跨通道通知与现有私有语义兼容。 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.4 | Wiki 安全更名、删除页恢复、附件和容量边界 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
-| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；原生clean3ed5d29/0043、门户共享接线4e08c31及8db68f8运行检查点 | 原生会话/provider与双门户真实撤销局部证据保留；本批A9原生grant→旧access/refresh/REST/Git HTTP读/双门户cookie及实际重启通过，另grant/账号保持；首轮CSRF机制预期错误保留，不重放原撤销，[A9证据](evidence/2026-11-25-r04-native-grant-runtime.md) | 继续完整PAT/MFA/WebAuthn、A8剩余文件故障及A10/A11最终门禁；A12独立交接/签收、旧Go/浏览器失败保留，未部署，不签完整R04.1 |
+| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；原生clean28b866f/0044；门户共享接线4e08c31及运行检查点 | A9旧候选与A2新候选真实协议/重启证据；PAT迟到更新SQLite RED→CAS修复及相关包通过，[PAT证据](evidence/2026-11-25-r04-pat-runtime.md)、[A9证据](evidence/2026-11-25-r04-native-grant-runtime.md) | 继续TOTP/WebAuthn、A1/A5/A6/A8剩余及A10/A11最终链，A9须新候选重跑；A12独立交接/签收、历史失败保留，未部署，不签完整R04.1 |
 | R04.2 | 普通成员自退出、角色继承/自定义角色、团队权限冲突与组织仓库外转等剩余治理 | TODO | 未按整体验收 | 未验 | B |
 | R04.3 | 非学校企业身份与停用治理按最小权限落实 | TODO | 未按整体验收 | 未验 | B |
 | R05.1 | 全站/大仓/跨 ref 代码与讨论索引，覆盖范围、更新与删除一致性清晰，返回前按当前授权过滤。 | TODO | 未按整体验收 | 未验 | B/C 索引与 Blame 隔离资源 |
