@@ -17,7 +17,7 @@
 
 | 场景 | 实际观察/断言 |
 | --- | --- |
-| 完整登录与实际页面 | 同一普通账号分别向两个独立进程提交密码及 remember，生成不同会话族；真实 DOM/新 CSS/JS 页面显示本人、current、两个期限与撤销表单，保存 viewport 截图并人工查看；不代签移动/i18n/键盘验收 |
+| 完整登录与实际页面 | 同一普通账号分别向两个独立进程提交密码及 remember，生成不同会话族；真实 DOM/新 CSS/JS 页面显示本人、current、两个期限与撤销表单，保存 viewport 截图并由本代理作视觉检查；不代签人工、移动/i18n/键盘验收 |
 | 跨源/确认拒绝 | 对实际撤销路由发送 cross-site/不同 Origin 得 403；同源缺少 confirm 得 400；随后只读目标仍 active。原生机制为 `http.CrossOriginProtection`，不是本次新增 CSRF token |
 | 本人单个撤销 | 进程1页面表单撤销进程2登录族，原生返回303并读回 revoked；进程2旧 cookie/remember 再访问转登录页 |
 | 本人其它撤销 | 进程2独立重新完整登录并保存原 cookie 状态；进程1实际“其它”表单撤销新族；恢复原状态、只删除 session cookie、仅用旧 remember 仍转登录页；未证明分页外实际记录场景 |
