@@ -83,4 +83,5 @@ go run ./tools/lint-go-all.go ./models/auth ./services/auth ./modelmigration/v29
 - Task3接线局部完成：912b57b/0041、41补丁精确tree重放；remember绑定/同事务恢复及普通logout终态接线，六完整相关包113顶层/266含子测试pass事件、fmt/Linux lint/router编译通过，失败保留。见[局部证据](../evidence/2026-11-25-r04-native-session-remember.md)。
 - Task4页面局部完成：f759ad6/0042、42补丁精确tree重放；本人页面/路由/状态核对及同请求轮换后Destroy选旧SID修复，九完整相关包147顶层/364含子测试pass事件、fmt/Linux lint/djlint/原生模板编译/router依赖编译通过。有效RED、首轮500与type assertion lint失败保留。见[局部证据](../evidence/2026-11-25-r04-native-session-pages.md)。
 - Task4错误边界局部完成：3ed5d29/0043、43补丁精确tree重放；既有VirtualSession边界保护底层错误及SDK自动Start/Release日志，强制模式file GC与原生DB GC不记录原始SID。真实文件故障/Windows删除句柄/SQLite触发失败与baseline overlay有效RED保留；十完整包154顶层/387含子测试pass事件，fmt及Linux/Windows lint通过。见[局部证据](../evidence/2026-11-25-r04-native-session-errors.md)。
-- Task4仍进行中：独立新binary/前端制品及真实浏览器/provider、多实例/重启/CSRF/丢COMMIT确认与只读核对。控制器MockRender、httptest与模板编译不等于独立服务/页面验收，不以局部通过代替R04.1或生产启用。
+- Task4真实file运行局部完成：同一clean3ed5d29独立新binary/前端构建、1718静态文件冻结；两独立进程/三Chrome上下文完成密码/remember、本人单个/其它/当前撤销、旧凭据拒绝、无关账号保持、他人404、跨源403/缺确认400、只读no-store与双进程重启终态。默认共享LevelDB队列锁和helper stdin EOF失败保留，改用每进程队列/索引目录及PTY后实测。见[局部证据](../evidence/2026-11-25-r04-native-session-runtime-file.md)。
+- Task4仍进行中：DB provider独立运行、实际分页外/impersonation、并发/迟到写/遗留凭据/DB故障/丢COMMIT确认及未知只读核对仍缺。localhost HTTP不等于C的HTTPS/cookie/ACL/多主机签收；不以局部通过代替R04.1或生产启用。
