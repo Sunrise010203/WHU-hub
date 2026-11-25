@@ -60,5 +60,7 @@ assert.equal(b.get(actor.userId, target.managementId).revokedAt !== null, true);
 
 ## 执行状态
 
-- 当前：Task1，尚未接入产品登录/鉴权，未修改功能开关或生产。
+- Task1内核本地检查点`400ebdf`已验证，见`docs/evidence/2026-11-25-r04-portal-session-store.md`。
+- Task2/Task3实现与受控上游/真实SQLite服务回归通过：35相关、标准4471全服务、类型/build均exit0。标准浏览器311通过/9失败/5跳过，非全绿；审计DB夹具更正后原9项在候选及接线前`400ebdf`均1通过/8失败，名称/失败断言相同，保留页面契约/最终回归缺口，不改A UI。见`docs/evidence/2026-11-25-r04-portal-shared-sessions.md`，不是A7/A8真实OAuth或最终A11签收。
+- 当前出口仍为Task4完整真实联验；未修改真实功能开关、生产或目标VERIFIED计数，不push中间接线。
 - 原生剩余门禁完整保留在`2026-11-25-r04-native-session-enforcement.md`及R04设计A1–A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active。

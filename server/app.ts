@@ -16,7 +16,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import serveStatic from '@fastify/static';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { FixedTreeResponse, MeResponse } from '../shared/contracts';
 import { AI_MAX_QUESTION_CHARS } from '../shared/contracts';
@@ -78,6 +78,8 @@ import { organizationManagementRoutes } from './organization-management-routes';
 import { accountFlags } from './account';
 import { accountRoutes } from './account-routes';
 import { accountSessionRoutes, type AccountSessionRecord } from './account-session-routes';
+import { portalSessionConfig } from './account-session-path';
+import { PortalSessionStore } from './account-session-store';
 import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
@@ -128,7 +130,12 @@ export async function createApp(options: AppOptions = {}) {
   const writeCapabilities = managementFlags(options.env ?? process.env);
   const accountCapabilities = accountFlags(options.env ?? process.env);
   const aiConfig = loadAiConfig(options.env ?? process.env);
+  const sharedSessions = portalSessionConfig(options.env ?? process.env, config.mode, options.staticRoot ? [options.staticRoot] : []);
+  const sessionDirectory = sharedSessions.file && (sharedSessions.enabled || lstatSync(sharedSessions.file, { throwIfNoEntry: false }))
+    ? new PortalSessionStore(sharedSessions.file, { origin: config.giteaUrl, clientId: config.clientId }, sharedSessions.enabled, options.staticRoot ? [options.staticRoot] : []) : undefined;
+  const bootId = randomBytes(24).toString('base64url');
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false, requestTimeout: 30_000 });
+  app.addHook('onClose', async () => sessionDirectory?.close());
   const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
   const sessions = new Map<string, Session>();
   const campusStore = createCampusStore(options.env ?? process.env, config.mode);
@@ -138,14 +145,21 @@ export async function createApp(options: AppOptions = {}) {
   const cookieName = config.production ? '__Host-luojia_session' : `luojia_session_${config.port}`;
   await app.register(cookie);
   let lastSweep = 0;
+  const sessionProof = (session: AccountSessionRecord) => ({ managementId: session.managementId, userId: session.identity!.user.id, bootId, createdAt: session.createdAt, expiresAt: session.expiresAt });
+  const terminate = (session: Session) => {
+    if (!sessionDirectory || !session.identity) return;
+    try { sessionDirectory.revoke(sessionProof(session), { id: session.managementId }); }
+    catch (error) { if (!(error instanceof PortalError && error.code === 'SESSION_EXPIRED')) throw error; }
+  };
   const setCookie = (reply: FastifyReply, session: Session) => reply.setCookie(cookieName, session.id, { httpOnly: true, secure: config.production || config.portalOrigin.startsWith('https:'), sameSite: 'lax', path: '/', maxAge: sessionTTL / 1000 });
   const newSession = (reply: FastifyReply, identity?: Identity) => {
     if (sessions.size >= 20_000) throw new PortalError(503, 'SESSION_CAPACITY', '当前登录人数较多，请稍后重试。');
     const session: Session = { id: token(), managementId: randomBytes(24).toString('base64url'), createdAt: Date.now(), csrf: token(), expiresAt: Date.now() + sessionTTL, identity };
+    if (identity) sessionDirectory?.register(sessionProof(session));
     sessions.set(session.id, session); setCookie(reply, session); return session;
   };
   const rotate = (request: FastifyRequest, reply: FastifyReply, identity?: Identity) => {
-    const old = requestSessions.get(request); if (old) sessions.delete(old.id);
+    const old = requestSessions.get(request); if (old) { terminate(old); sessions.delete(old.id); }
     const fresh = newSession(reply, identity); requestSessions.set(request, fresh); return fresh;
   };
   const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
@@ -154,13 +168,22 @@ export async function createApp(options: AppOptions = {}) {
     const session = sessionFor(request);
     if (!session.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再访问项目。');
     const identity = session.identity, id = identity.user.id, login = identity.user.login;
-    const active = () => sessions.get(session.id) === session && session.identity === identity && session.expiresAt > Date.now();
+    const prove = () => {
+      if (sessions.get(session.id) !== session || session.identity !== identity || identity.user.id !== id || identity.user.login !== login || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      sessionDirectory?.assertActive(sessionProof(session));
+    };
     try {
-      if (!active()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      prove();
       const user = await adapter.currentUser(identity);
-      if (!active() || user.id !== id || user.login !== login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      prove();
+      if (user.id !== id || user.login !== login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
       identity.user = user; return identity;
-    } catch (error) { if (error instanceof PortalError && error.status === 401 && session.identity === identity) session.identity = undefined; throw error; }
+    } catch (error) {
+      if (error instanceof PortalError && error.status === 401 && session.identity === identity) {
+        try { terminate(session); } finally { session.identity = undefined; }
+      }
+      throw error;
+    }
   };
   const currentUser = async (request: FastifyRequest) => {
     const identity = await requireUser(request), session = sessionFor(request);
@@ -222,7 +245,10 @@ export async function createApp(options: AppOptions = {}) {
     delete session.oauth;
     const query = request.query as { state?: unknown; code?: unknown; error?: unknown };
     if (!oauth || oauth.expiresAt < Date.now() || !equal(query.state, oauth.state) || typeof query.code !== 'string' || query.code.length > 2048 || !query.code || query.error) throw new PortalError(400, 'INVALID_OAUTH_STATE', '登录请求已失效，请从登录页面重新开始。');
+    const provePending = () => { if (sessions.get(session.id) !== session || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。'); };
+    provePending();
     const identity = await adapter.exchange(query.code, oauth.verifier, oauth.scopes);
+    provePending();
     rotate(request, reply, identity);
     return reply.redirect('/');
   });
@@ -311,7 +337,8 @@ export async function createApp(options: AppOptions = {}) {
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
   const accountAudit = (event: string, actor: number, detail: string) => security.store.audit(0, event, String(actor), '', null, detail);
   accountRoutes(app, adapter, { flags: accountCapabilities, current: currentUser, audit: accountAudit });
-  accountSessionRoutes(app, { supported: adapter instanceof GiteaAdapter, flags: accountCapabilities, sessions, session: sessionFor, current: currentUser, audit: accountAudit });
+  accountSessionRoutes(app, { supported: adapter instanceof GiteaAdapter, flags: accountCapabilities, sessions, session: sessionFor, current: currentUser, audit: accountAudit,
+    shared: sessionDirectory ? { store: sessionDirectory, proof: sessionProof, clearCurrent: reply => { reply.clearCookie(cookieName, { path: '/', httpOnly: true, secure: config.production || config.portalOrigin.startsWith('https:'), sameSite: 'lax' }); } } : undefined });
   repositoryLifecycleRoutes(app, adapter, { env: options.env ?? process.env, current: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');

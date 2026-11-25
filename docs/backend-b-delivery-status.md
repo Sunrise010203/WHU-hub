@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-25 R04.1接续：原生当前仍clean `3ed5d29`/43补丁冻结，file/db基础运行/首次启用及普通轮换helper边界见对应原生证据；不能把helper当完整认证仪式。门户私有SQLite内核`400ebdf`与共享认证/本人撤销/只读状态已接线，35相关、标准4471服务、类型/build通过。标准浏览器311通过/9失败/5条件跳过；审计库夹具更正后原9项在候选与接线前完整源码基线均1通过/8失败，失败断言相同，未修改UI/旧测试或抹去缺口。[门户接线证据](evidence/2026-11-25-r04-portal-shared-sessions.md)。继续两个真实门户进程原四scope OAuth、原生完整账户仪式及A1–A12；不计R04.1完成，45目标保持12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active。本片段仅本地检查点，不推main/启用/部署或代签；下方为历史。
+
 > 2026-11-25 R04.1进行中：已批准设计，原生5353f1d/0038内核及5632581/0039持久启用标记、默认关闭配置、启动防降级和Session.Verify证明门禁已局部实现。39补丁精确tree重放、四完整auth/迁移Go包81顶层/202通过事件、fmt/七相关包Linux lint与router编译通过；扩展setting完整包15失败与未改包源/测试overlay基线相同，命令退出1，非全绿。[内核证据](evidence/2026-11-24-r04-native-session-core.md)、[认证门禁证据](evidence/2026-11-25-r04-native-session-enforcement.md)。仍缺完整登录/remember/页面、真实provider及门户共享/账户全链，无新binary或启用，不计目标完成。45目标12 VERIFIED / 2 IN_PROGRESS / 31 TODO（R02.4、R04.1）；完整阶段验收后同步main，本片段不push。下方旧状态保留为历史。
 
 > 2026-11-24 P0/main集成验收：本地候选0271e66与远端ba0f4f9已保留双方功能/生产保护完成集成；标准全量4440/4440、浏览器43/43、类型/build及最后真实原四scope配置10组/旧预览11组与重启均通过。按用户授权非强制同步main，最终引用以远端Git及对话回执为准，非生产部署/启用。详见[集成最终证据](evidence/2026-11-24-p0-main-integration.md)。接续R04.1，45目标仍12 VERIFIED/1 IN_PROGRESS/32 TODO，全B active；下方保留各历史候选时点。

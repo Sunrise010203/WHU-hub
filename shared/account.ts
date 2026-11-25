@@ -11,3 +11,4 @@ export interface AccountKey {
 export type AccountKeyCreate = { publicKey: string; confirm: true } & ({ title: string; access: 'account' } | { title?: never; access?: never });
 export interface AccountRevoke { expectedRevision: string; confirm: true }
 export interface AccountSession { id: string; createdAt: string; expiresAt: string; current: boolean }
+export interface AccountSessionState extends AccountSession { status: 'active' | 'revoked' | 'expired'; revokedAt: string | null }
