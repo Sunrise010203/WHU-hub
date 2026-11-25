@@ -37,6 +37,8 @@ require.Nil(t, u)
 
 **Modify:** `services/auth/auth.go`、`reverseproxy.go`、`sspi.go`、`routers/web/auth/auth.go`、`oauth.go`、相关测试。
 
+接线检查补充（2026-11-25）：普通轮换共同入口为 `modules/session/store.go`，OAuth source的goth存储也直接调用它；该文件现有session模块已通过db.go依赖auth模型。将小型proof提取/保存和期限计算放入该模块，由服务消费；在共同Regenerate入口做目录CAS，避免漏掉source调用。不增加可选hook或第二认证平台。goth Save必须传播原被忽略的regenerate错误；安装引导遗留uid不能被收养，启用后完整重新登录。Go-chi实际修改同一wrapper的RawStore，调用者仍显式使用返回store，测试采用真实file/db provider而不是固定SID的测试捷径。
+
 1. 梳理所有KeyUID和session.RegenerateSession调用；完整密码/MFA/WebAuthn/OAuth/激活/可信非交互路径分别标记，不在pending MFA登记，不扩大既有认证能力。
 2. 统一小型完成登录入口：实际Regenerate后使用新SID创建family、保存管理ID/gen，失败不交付uid；provider保存失败不承诺两库原子。
 3. 已认证普通regenerate走旧proof的DB CAS，不在读/撤销/旧证明失败时建新family；退出impersonation保留且重新证明原主体family。
@@ -77,4 +79,5 @@ go run ./tools/lint-go-all.go ./models/auth ./services/auth ./modelmigration/v29
 ## 执行状态
 
 - Task1局部完成：5632581/0039、39补丁精确tree重放；持久标记、默认关闭配置、启动hook和Session.Verify证明消费端已实现。四完整auth/迁移包81顶层/202通过事件、fmt/七相关包Linux lint与router编译通过；扩展setting完整包15失败与5353f1d包源/测试overlay基线完全相同，命令退出1保留，非全绿。见[局部证据](../evidence/2026-11-25-r04-native-session-enforcement.md)。
-- Task2–4待实施；不以Task1局部通过代替真实撤销或R04.1完成。
+- Task2局部完成：2544096/0040、40补丁精确tree重放；完整登录共同入口与普通轮换CAS接线，真实file/db及六完整相关包99顶层/239含子测试pass事件、fmt/Linux lint通过。完整认证仪式仍未验收，旧remember尚待；见[局部证据](../evidence/2026-11-25-r04-native-session-login.md)。
+- Task3进行中；Task4待实施。不以局部通过代替真实撤销或R04.1完成，不启用flag。
