@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-25 R04.1 A9接续：门户8db68f8/原生clean3ed5d29精确冻结构建，在全新隔离DB、普通双账号及双门户完成原生grant实际撤销传播；旧access/refresh/REST/Git HTTP读/两门户cookie拒绝，原生登录及其它grant/账号保留，原生重启后仍成立，独立重新授权不复活旧凭据。首轮无Origin非浏览器请求旧CSRF预期错误exit1保留，原写入不重放；浏览器跨域/Fetch Metadata拒绝通过。15旧索引/1268制品和1096产品源不变，42私有值扫描零命中，自建监听全停。[A9真实证据](evidence/2026-11-25-r04-native-grant-runtime.md)。继续PAT/MFA/WebAuthn及A8/A10–A12完整出口；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active；本批不push/部署/启用，不代签。下方为历史。
+
 > 2026-11-25 R04.1真实门户运行：候选4e08c31/原生clean3ed5d29，全新隔离DB与普通双账号、两个真实门户进程完成原四scope OAuth、跨boot单个/其它/当前撤销及22条真实登录分页。真实审计ABORT/忙/元数据故障、丢HTTP确认、原生响应屏障中撤销、双门户崩溃重启通过；Windows活跃DB rename EBUSY、首轮/me错误期望、首轮屏障只读缺响应及故障schema清理均保留，不签A8全覆盖。14旧索引/1135制品保全、147实际私有值无落盘命中，自己的实例均停止。见[真实运行证据](evidence/2026-11-25-r04-portal-session-runtime.md)。接续A9 grant/REST/Git/refresh及原生完整账户仪式和最终A11/A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active；局部检查点不push/部署/启生产，下方为历史。
 
 > 2026-11-25 R04.1接续：原生当前仍clean `3ed5d29`/43补丁冻结，file/db基础运行/首次启用及普通轮换helper边界见对应原生证据；不能把helper当完整认证仪式。门户私有SQLite内核`400ebdf`与共享认证/本人撤销/只读状态已接线，35相关、标准4471服务、类型/build通过。标准浏览器311通过/9失败/5条件跳过；审计库夹具更正后原9项在候选与接线前完整源码基线均1通过/8失败，失败断言相同，未修改UI/旧测试或抹去缺口。[门户接线证据](evidence/2026-11-25-r04-portal-shared-sessions.md)。继续两个真实门户进程原四scope OAuth、原生完整账户仪式及A1–A12；不计R04.1完成，45目标保持12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active。本片段仅本地检查点，不推main/启用/部署或代签；下方为历史。
@@ -118,7 +120,7 @@
 | R03.2 | 完整主页/贡献、私有活动与所约定关系图/计数，公开窗口不冒充完整历史 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.3 | Discussions 跨仓检索/组织及举报保留、擦除、配额恢复，全站/跨通道通知与现有私有语义兼容。 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.4 | Wiki 安全更名、删除页恢复、附件和容量边界 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
-| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；会话族内核、认证/remember/logout及本人页面f759ad6/0042 | 九完整相关包147顶层/364通过事件、fmt/Linux lint/djlint/模板编译、42patch tree通过；setting完整包15旧基线失败保留，[局部证据](evidence/2026-11-25-r04-native-session-pages.md)，非完整真实仪式/撤销验收 | 继续provider错误去敏/真实故障门禁、门户共享目录及A1–A11完整联验；A12交接及最终独立签收保留，未部署 |
+| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；原生clean3ed5d29/0043、门户共享接线4e08c31及8db68f8运行检查点 | 原生会话/provider与双门户真实撤销局部证据保留；本批A9原生grant→旧access/refresh/REST/Git HTTP读/双门户cookie及实际重启通过，另grant/账号保持；首轮CSRF机制预期错误保留，不重放原撤销，[A9证据](evidence/2026-11-25-r04-native-grant-runtime.md) | 继续完整PAT/MFA/WebAuthn、A8剩余文件故障及A10/A11最终门禁；A12独立交接/签收、旧Go/浏览器失败保留，未部署，不签完整R04.1 |
 | R04.2 | 普通成员自退出、角色继承/自定义角色、团队权限冲突与组织仓库外转等剩余治理 | TODO | 未按整体验收 | 未验 | B |
 | R04.3 | 非学校企业身份与停用治理按最小权限落实 | TODO | 未按整体验收 | 未验 | B |
 | R05.1 | 全站/大仓/跨 ref 代码与讨论索引，覆盖范围、更新与删除一致性清晰，返回前按当前授权过滤。 | TODO | 未按整体验收 | 未验 | B/C 索引与 Blame 隔离资源 |
