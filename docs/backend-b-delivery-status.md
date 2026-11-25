@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-26 R04.1 A8物理故障检查点（11-25运行）：当前clean37a5bab/45补丁与真实双门户原四scope OAuth，活跃硬链接双节点读/撤销503及恢复原终态、实际meta证明页字节损坏503与两次真实启动exit1通过。首次schema页损坏仍由缓存返回200的失败保留，不承诺即时任意bitrot检测；Windows主文件EBUSY/父目录EPERM未移动，不签inode replacement或全A8。6完整门户文件50通过、4完整native包99顶层/263通过事件，20旧索引/1742制品、1096产品源保全，31捕获私有值零命中，自建实例全停。[证据](evidence/2026-11-25-r04-portal-physical-faults.md)。继续A1、最后A2/A3/A9/相邻链与A10–A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不同步main/生产部署启用，下方历史保留。
+
 > 2026-11-25 R04.1普通轮换真实消费者检查点：clean37a5bab/45补丁冻结binary，db/file各两个原生进程完成真实OAuth source同族generation轮换、旧cookie跨进程拒绝、授权/交换/绑定、独立source登录、撤销及双进程重启。4完整包99顶层/263通过事件，19旧索引/1665制品与1096产品源保全。首轮观测列名错误及日志code/state私有原件保留，公开副本实际值去敏；不再仅helper，但不是全部A6/独立企业IdP/历史binary升级/A12。[证据](evidence/2026-11-25-r04-oauth-source-runtime.md)。继续A1/A8及最后A2/A3/A9/A10–A12门禁；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，无main同步/生产部署启用，下方历史保留。
 
 > 2026-11-25 R04.1 A4软件协议检查点：复用clean37a5bab/45补丁，真实Chromium原生页面JS注册、二次验证/passkey签名登录、错误origin/challenge/签名/RP/counter拒绝、原生确认删除及实际重启通过；标准零计数器软件协议验证两种登录成功后的旧cookie完整签名重放拒绝，不依赖counter。非实体硬件/并发屏障/A12签收。4完整包89顶层/249通过事件，18旧索引/1571制品、1096产品源保全，17已捕获私有值公开材料零命中、自建实例全停。浏览器缓存/响应体观测、合法passkey重试预期、路径/原型/modal夹具失败保留，成功写入不重放。[A4证据](evidence/2026-11-25-r04-webauthn-runtime.md)。继续A1/A5/A6/A8剩余及A10–A12，最终重跑A2/A3/A9和相邻链；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不push/部署/启用，下方为历史。
