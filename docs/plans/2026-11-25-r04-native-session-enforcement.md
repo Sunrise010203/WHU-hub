@@ -81,4 +81,5 @@ go run ./tools/lint-go-all.go ./models/auth ./services/auth ./modelmigration/v29
 - Task1局部完成：5632581/0039、39补丁精确tree重放；持久标记、默认关闭配置、启动hook和Session.Verify证明消费端已实现。四完整auth/迁移包81顶层/202通过事件、fmt/七相关包Linux lint与router编译通过；扩展setting完整包15失败与5353f1d包源/测试overlay基线完全相同，命令退出1保留，非全绿。见[局部证据](../evidence/2026-11-25-r04-native-session-enforcement.md)。
 - Task2局部完成：2544096/0040、40补丁精确tree重放；完整登录共同入口与普通轮换CAS接线，真实file/db及六完整相关包99顶层/239含子测试pass事件、fmt/Linux lint通过。完整认证仪式仍未验收，旧remember尚待；见[局部证据](../evidence/2026-11-25-r04-native-session-login.md)。
 - Task3接线局部完成：912b57b/0041、41补丁精确tree重放；remember绑定/同事务恢复及普通logout终态接线，六完整相关包113顶层/266含子测试pass事件、fmt/Linux lint/router编译通过，失败保留。见[局部证据](../evidence/2026-11-25-r04-native-session-remember.md)。
-- Task4下一步：本人页面及真实浏览器/provider、多实例/重启/丢COMMIT确认门禁。不以局部通过代替真实撤销或R04.1完成，不启用flag。
+- Task4页面局部完成：f759ad6/0042、42补丁精确tree重放；本人页面/路由/状态核对及同请求轮换后Destroy选旧SID修复，九完整相关包147顶层/364含子测试pass事件、fmt/Linux lint/djlint/原生模板编译/router依赖编译通过。有效RED、首轮500与type assertion lint失败保留。见[局部证据](../evidence/2026-11-25-r04-native-session-pages.md)。
+- Task4仍进行中：先对本批session provider错误/日志去敏做可执行核查（含库自动Start/Release错误，底层PathError可能含SID），必要时最小修复；再独立新binary及真实浏览器/provider、多实例/重启/CSRF/丢COMMIT确认与只读核对。控制器MockRender与模板编译不等于页面渲染，不以局部通过代替R04.1或生产启用。

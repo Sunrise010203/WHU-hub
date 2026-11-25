@@ -76,3 +76,7 @@ native2544096/0040完成接线计划Task2，40patch独立index精确tree重放�
 ## R04.1 remember/退出局部检查点（2026-11-25）
 
 native912b57b/0041完成Task3接线局部冻结：完整登录remember绑定当前family、旧未绑定不收养、同事务旋转token及SID/gen/期限、到期cookie恢复同family、普通logout同事务终态及审计；原impersonation退出分支保留。41patch独立index精确tree重放，六完整相关包113顶层/266含子测试pass事件、fmt/Linux lint/router编译通过；有效RED、服务撤销后Expired与原通用Invalid的分类断言首轮失败及修正均保留。47制品与最终8源码快照冻结，前169制品逐hash一致。见docs/evidence/2026-11-25-r04-native-session-remember.md。Task4本人页面/真实浏览器/多实例/重启/丢COMMIT确认尚缺；门户共享目录与完整PAT/MFA/WebAuthn/grant链未做，不启用flag、不push中间内核，12/2/31与全B active不变。
+
+## R04.1 本人会话页局部检查点（2026-11-25）
+
+nativef759ad6/0042完成Task4页面/路由/本人状态核对局部接线；42patch独立index精确tree重放，九完整相关包147顶层/364通过事件、fmt/Linux lint/djlint/原生全模板编译/router依赖编译通过。原同请求登录后当前撤销500不是无害夹具：另保留同请求回归，修复底层Destroy取首个旧SID，普通两请求往返及同请求均通过；type assertion lint失败保留且修正。50制品及最终9源码快照冻结，前216制品逐hash一致。见docs/evidence/2026-11-25-r04-native-session-pages.md。Task4仍进行中，下一步先对session provider错误/日志可能含SID做可执行去敏核查，再新binary/实际浏览器/CSRF/多实例/重启/丢COMMIT确认门禁；MockRender与模板编译不是实际渲染。门户共享目录与完整账户/grant链仍未完成，不启用flag、不push中间内核，12/2/31与全B active不变。
