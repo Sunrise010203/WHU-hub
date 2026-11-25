@@ -1,0 +1,286 @@
+From 37a5bab8d2fbc6970cc3c1408b93e1da902ba449 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Wed, 25 Nov 2026 18:43:35 +0800
+Subject: [PATCH] fix(auth): atomically consume recovery codes without reviving
+ TOTP
+
+Assisted-by: Codex:GPT-6
+---
+ models/auth/twofactor.go          | 20 +++++++-
+ models/auth/twofactor_test.go     | 84 +++++++++++++++++++++++++++++++
+ routers/web/auth/2fa.go           | 19 +++----
+ routers/web/auth/password.go      | 24 ++++-----
+ routers/web/auth/recovery_test.go | 44 ++++++++++++++++
+ 5 files changed, 161 insertions(+), 30 deletions(-)
+ create mode 100644 routers/web/auth/recovery_test.go
+
+diff --git a/models/auth/twofactor.go b/models/auth/twofactor.go
+index 0362879..ded023c 100644
+--- a/models/auth/twofactor.go
++++ b/models/auth/twofactor.go
+@@ -90,6 +90,17 @@ func (t *TwoFactor) VerifyScratchToken(token string) bool {
+ 	return subtle.ConstantTimeCompare([]byte(t.ScratchHash), []byte(tempHash)) == 1
+ }
+ 
++// ValidateAndConsumeScratchToken allows only one reader of the current recovery code to succeed.
++func (t *TwoFactor) ValidateAndConsumeScratchToken(ctx context.Context, token string) (bool, error) {
++	if !t.VerifyScratchToken(token) {
++		return false, nil
++	}
++	n, err := db.GetEngine(ctx).ID(t.ID).
++		Where("uid=? AND secret=? AND scratch_hash=? AND scratch_salt=?", t.UID, t.Secret, t.ScratchHash, t.ScratchSalt).
++		Cols("scratch_hash", "scratch_salt").Update(&TwoFactor{})
++	return n == 1, err
++}
++
+ func (t *TwoFactor) getEncryptionKey() []byte {
+ 	k := md5.Sum([]byte(setting.SecretKey))
+ 	return k[:]
+@@ -134,6 +145,7 @@ func (t *TwoFactor) ValidateAndConsumeTOTP(ctx context.Context, passcode string)
+ 	// the UPDATE serializes racing requests, closing the read-validate-write TOCTOU window.
+ 	t.LastUsedPasscode = passcode
+ 	n, err := db.GetEngine(ctx).ID(t.ID).
++		Where("uid=? AND secret=?", t.UID, t.Secret).
+ 		Where(builder.Or(builder.IsNull{"last_used_passcode"}, builder.Neq{"last_used_passcode": passcode})).
+ 		Cols("last_used_passcode").Update(t)
+ 	if err != nil {
+@@ -148,9 +160,13 @@ func NewTwoFactor(ctx context.Context, t *TwoFactor) error {
+ 	return err
+ }
+ 
+-// UpdateTwoFactor updates a two-factor authentication token.
++// UpdateTwoFactor updates recovery material without overwriting consumed TOTP state.
+ func UpdateTwoFactor(ctx context.Context, t *TwoFactor) error {
+-	_, err := db.GetEngine(ctx).ID(t.ID).AllCols().Update(t)
++	n, err := db.GetEngine(ctx).ID(t.ID).Where("uid=? AND secret=?", t.UID, t.Secret).
++		Cols("scratch_hash", "scratch_salt").Update(t)
++	if err == nil && n != 1 {
++		return util.ErrNotExist
++	}
+ 	return err
+ }
+ 
+diff --git a/models/auth/twofactor_test.go b/models/auth/twofactor_test.go
+index 835e7c9..40c5862 100644
+--- a/models/auth/twofactor_test.go
++++ b/models/auth/twofactor_test.go
+@@ -80,3 +80,87 @@ func TestDisableTwoFactor(t *testing.T) {
+ 	assert.EqualValues(t, 0, totp)
+ 	assert.EqualValues(t, 0, webAuthn)
+ }
++
++func TestScratchRegenerationPreservesConsumedTOTP(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	key, err := totp.Generate(totp.GenerateOpts{SecretSize: 40, Issuer: "test", AccountName: "late"})
++	require.NoError(t, err)
++	tfa := &auth_model.TwoFactor{UID: 1000}
++	require.NoError(t, tfa.SetSecret(key.Secret()))
++	_, err = tfa.GenerateScratchToken()
++	require.NoError(t, err)
++	require.NoError(t, auth_model.NewTwoFactor(ctx, tfa))
++	late, err := auth_model.GetTwoFactorByUID(ctx, tfa.UID)
++	require.NoError(t, err)
++	code, err := totp.GenerateCode(key.Secret(), time.Now())
++	require.NoError(t, err)
++	ok, err := tfa.ValidateAndConsumeTOTP(ctx, code)
++	require.NoError(t, err)
++	require.True(t, ok)
++	_, err = late.GenerateScratchToken()
++	require.NoError(t, err)
++	require.NoError(t, auth_model.UpdateTwoFactor(ctx, late))
++	current, err := auth_model.GetTwoFactorByUID(ctx, tfa.UID)
++	require.NoError(t, err)
++	ok, err = current.ValidateAndConsumeTOTP(ctx, code)
++	require.NoError(t, err)
++	assert.False(t, ok, "late recovery-code regeneration must not revive a consumed TOTP")
++}
++
++func TestScratchLoginRejectsTwoReaders(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	tfa := &auth_model.TwoFactor{UID: 1000}
++	require.NoError(t, tfa.SetSecret("isolated-test-secret"))
++	token, err := tfa.GenerateScratchToken()
++	require.NoError(t, err)
++	require.NoError(t, auth_model.NewTwoFactor(ctx, tfa))
++	first, err := auth_model.GetTwoFactorByUID(ctx, tfa.UID)
++	require.NoError(t, err)
++	second, err := auth_model.GetTwoFactorByUID(ctx, tfa.UID)
++	require.NoError(t, err)
++	ok, err := first.ValidateAndConsumeScratchToken(ctx, token)
++	require.NoError(t, err)
++	require.True(t, ok)
++	ok, err = second.ValidateAndConsumeScratchToken(ctx, token)
++	require.NoError(t, err)
++	assert.False(t, ok, "one recovery code must not authenticate two pre-read requests")
++}
++
++func TestScratchConsumptionRequiresCurrentCredential(t *testing.T) {
++	for _, change := range []string{"invalid", "regenerated", "deleted", "owner", "secret"} {
++		t.Run(change, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			ctx := t.Context()
++			tfa := &auth_model.TwoFactor{UID: 1000}
++			require.NoError(t, tfa.SetSecret("isolated-test-secret"))
++			token, err := tfa.GenerateScratchToken()
++			require.NoError(t, err)
++			require.NoError(t, auth_model.NewTwoFactor(ctx, tfa))
++			late := *tfa
++			switch change {
++			case "invalid":
++				token = ""
++			case "regenerated":
++				_, err = tfa.GenerateScratchToken()
++				require.NoError(t, err)
++				require.NoError(t, auth_model.UpdateTwoFactor(ctx, tfa))
++			case "deleted":
++				require.NoError(t, auth_model.DeleteTwoFactorByID(ctx, tfa.ID, tfa.UID))
++			case "owner":
++				late.UID++
++			case "secret":
++				require.NoError(t, late.SetSecret("different-test-secret"))
++			}
++			ok, err := late.ValidateAndConsumeScratchToken(ctx, token)
++			require.NoError(t, err)
++			assert.False(t, ok)
++			if change == "regenerated" {
++				current, err := auth_model.GetTwoFactorByUID(ctx, tfa.UID)
++				require.NoError(t, err)
++				assert.Equal(t, tfa.ScratchHash, current.ScratchHash)
++			}
++		})
++	}
++}
+diff --git a/routers/web/auth/2fa.go b/routers/web/auth/2fa.go
+index cebc512..ff9f303 100644
+--- a/routers/web/auth/2fa.go
++++ b/routers/web/auth/2fa.go
+@@ -126,19 +126,12 @@ func TwoFactorScratchPost(ctx *context.Context) {
+ 		return
+ 	}
+ 
+-	// Validate the passcode with the stored TOTP secret.
+-	if twofa.VerifyScratchToken(form.Token) {
+-		// Invalidate the scratch token.
+-		_, err = twofa.GenerateScratchToken()
+-		if err != nil {
+-			ctx.ServerError("UserSignIn", err)
+-			return
+-		}
+-		if err = auth.UpdateTwoFactor(ctx, twofa); err != nil {
+-			ctx.ServerError("UserSignIn", err)
+-			return
+-		}
+-
++	ok, err := twofa.ValidateAndConsumeScratchToken(ctx, form.Token)
++	if err != nil {
++		ctx.ServerError("UserSignIn", err)
++		return
++	}
++	if ok {
+ 		remember := ctx.Session.Get("twofaRemember").(bool) //nolint:forcetypeassert // must exist
+ 		u, err := user_model.GetUserByID(ctx, id)
+ 		if err != nil {
+diff --git a/routers/web/auth/password.go b/routers/web/auth/password.go
+index 883f4d6..abcf069 100644
+--- a/routers/web/auth/password.go
++++ b/routers/web/auth/password.go
+@@ -175,16 +175,21 @@ func ResetPasswdPost(ctx *context.Context) {
+ 	}
+ 
+ 	// Handle two-factor
+-	regenerateScratchToken := false
++	usedScratchToken := false
+ 	if twofa != nil {
+ 		if ctx.FormBool("scratch_code") {
+-			if !twofa.VerifyScratchToken(ctx.FormString("token")) {
++			ok, err := twofa.ValidateAndConsumeScratchToken(ctx, ctx.FormString("token"))
++			if err != nil {
++				ctx.HTTPError(http.StatusInternalServerError, "ValidateAndConsumeScratchToken", err.Error())
++				return
++			}
++			if !ok {
+ 				ctx.Data["IsResetForm"] = true
+ 				ctx.Data["Err_Token"] = true
+ 				ctx.RenderWithErrDeprecated(ctx.Tr("auth.twofa_scratch_token_incorrect"), tplResetPassword, nil)
+ 				return
+ 			}
+-			regenerateScratchToken = true
++			usedScratchToken = true
+ 		} else {
+ 			passcode := ctx.FormString("passcode")
+ 			ok, err := twofa.ValidateAndConsumeTOTP(ctx, passcode)
+@@ -227,18 +232,7 @@ func ResetPasswdPost(ctx *context.Context) {
+ 	ctx.Data["IsResetFailed"] = true
+ 	remember := len(ctx.FormString("remember")) != 0
+ 
+-	if regenerateScratchToken {
+-		// Invalidate the scratch token.
+-		_, err := twofa.GenerateScratchToken()
+-		if err != nil {
+-			ctx.ServerError("UserSignIn", err)
+-			return
+-		}
+-		if err = auth.UpdateTwoFactor(ctx, twofa); err != nil {
+-			ctx.ServerError("UserSignIn", err)
+-			return
+-		}
+-
++	if usedScratchToken {
+ 		handleSignInFull(ctx, u, remember)
+ 		if ctx.Written() {
+ 			return
+diff --git a/routers/web/auth/recovery_test.go b/routers/web/auth/recovery_test.go
+new file mode 100644
+index 0000000..6a20b6e
+--- /dev/null
++++ b/routers/web/auth/recovery_test.go
+@@ -0,0 +1,44 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth
++
++import (
++	"net/url"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestPasswordResetConsumesScratchBeforePasswordWrite(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.Service.ActiveCodeLives, 180))
++	u := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	tfa := &auth_model.TwoFactor{UID: u.ID}
++	require.NoError(t, tfa.SetSecret("isolated-test-secret"))
++	token, err := tfa.GenerateScratchToken()
++	require.NoError(t, err)
++	require.NoError(t, auth_model.NewTwoFactor(t.Context(), tfa))
++	code := user_model.GenerateUserTimeLimitCode(&user_model.TimeLimitCodeOptions{Purpose: user_model.TimeLimitCodeResetPassword}, u)
++	require.NotNil(t, user_model.VerifyUserTimeLimitCode(t.Context(), &user_model.TimeLimitCodeOptions{Purpose: user_model.TimeLimitCodeResetPassword}, code))
++	for _, replay := range []bool{false, true} {
++		ctx, _ := contexttest.MockContext(t, "/user/reset_password")
++		contexttest.MockRequestPostForm(ctx.Req, url.Values{"code": {code}, "scratch_code": {"true"}, "token": {token}, "password": {""}})
++		ResetPasswdPost(ctx)
++		if replay {
++			assert.Equal(t, true, ctx.Data["Err_Token"])
++		} else {
++			assert.Equal(t, true, ctx.Data["Err_Password"])
++		}
++		current := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: u.ID})
++		assert.Equal(t, u.Passwd, current.Passwd)
++	}
++}
+-- 
+2.53.0.windows.1
+
