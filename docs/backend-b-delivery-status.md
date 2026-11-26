@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-26 R04.1 0047后凭据检查点：精确clean ec26962/47补丁/source/binary/static不改，新独立DB普通双账号、真实双门户原四scope，PAT REST/Git读推/再生/撤销/重启、TOTP/恢复码/再生/停用/重启、指定grant一次撤销后旧REST/Git/refresh/双门户失效及控制组/新授权/重启均首次通过。5完整包119顶层/296通过事件，25旧索引2361制品和1097产品源保全，实际私有值零命中，自建实例全停。[证据](evidence/2026-11-26-r04-db-final-credentials.md)。同候选0047批4474/类型/build/26相关浏览器证据复用而非声称本批重跑。继续最后完整A1、相邻链及A8/A10–A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/生产部署启用，下方历史保留。
+
 > 2026-11-26 R04.1 DB迟到只读保存检查点：父61e5f31真实WebAuthn零counter注册500与idle超时留存；有效SQLite交错RED后最小DBStore修复，clean ec26962/0047、47补丁精确重放与独立新binary。新库原生JS注册/二次验证/passkey/零counter/真实重启/删除、后台请求及双门户控制通过；4474标准服务/类型/build、26相关浏览器与10完整native包160顶层/383通过事件通过，原OpenSSH ACL及完整浏览器历史失败不抹掉。23旧索引2140制品、1097产品源与父168文件保全；实际base64私钥/签名等父128/新139私有值零命中，自建实例全停。[证据与限制](evidence/2026-11-26-r04-readonly-release.md)。新候选最后完整A1/A2/A3/A9/相邻链及A8/A10–A12仍需完成；不签两个真写合并/空map持久清空/全部driver/实体硬件。45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/生产部署启用，下方历史保留。
 
 > 2026-11-26 R04.1 A8物理故障检查点（11-25运行）：当前clean37a5bab/45补丁与真实双门户原四scope OAuth，活跃硬链接双节点读/撤销503及恢复原终态、实际meta证明页字节损坏503与两次真实启动exit1通过。首次schema页损坏仍由缓存返回200的失败保留，不承诺即时任意bitrot检测；Windows主文件EBUSY/父目录EPERM未移动，不签inode replacement或全A8。6完整门户文件50通过、4完整native包99顶层/263通过事件，20旧索引/1742制品、1096产品源保全，31捕获私有值零命中，自建实例全停。[证据](evidence/2026-11-25-r04-portal-physical-faults.md)。继续A1、最后A2/A3/A9/相邻链与A10–A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不同步main/生产部署启用，下方历史保留。
