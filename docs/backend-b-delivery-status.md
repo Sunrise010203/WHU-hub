@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-26 R04.2最后owner修复检查点：新隔离clean03f14c2/0048事务内串行化＋实际owner行检查，三条有效RED转绿；新binary实际Web/Git/两个并发owner退出/重启12检查及原四scope OAuth/双门户权限与会话相邻5业务组通过，清理重复回执exit1保留，独立只读收口exit0证实终态/一条审计/全部停止。18完整原生包272顶层/612通过事件、4474门户/类型/build/26相关浏览器通过，48补丁精确tree；旧47候选与37索引3946制品/1097门户源不改。[当前证据](evidence/2026-11-26-r04-last-owner-guard.md)。仅本地新候选，非门户自退出/完整角色继承或R04.2完成，不以旧R04.1替新48候选代签全账户；45目标仍**13 VERIFIED / 2 IN_PROGRESS / 30 TODO**，goal active，无push/main/生产启用，下方为历史检查点。
+
 > 2026-11-26 R04.2开始：依既有自退出调查计划，新普通三账号/新DB、同冻结ec26962/47补丁完成原生Web真实团队/组织自退出、Git HTTP从可push降为只读再拒绝、独立权限/其它成员保全及真实重启；REST403限制保留。进一步仅新增测试的Go overlay复现陈旧双owner预读后第二次真实删除返回nil、实际owner0，保留有效RED，未修复前不签安全自退出。5完整原生包78顶层/146通过事件及3完整门户组织文件34通过，不掩盖新失败。[证据](evidence/2026-11-26-r04-governance-discovery.md)。R04.2 IN_PROGRESS，45目标现**13 VERIFIED / 2 IN_PROGRESS / 30 TODO**；自定义角色语义未擅定，完整继承/冲突/外转不减，goal active，不推main/启生产；下方为历史检查点。
 
 > 2026-11-26 R04.1本地B完整出口：对照批准设计A1–A11，最后ec26962/47补丁候选各真实账户/provider/grant/相邻链与4474/类型/build/26相关浏览器/13完整原生包证据现已审计；本批未改产品，新增Linux ext4活跃主文件/父目录实际rename及同字节合法副本新inode拒绝，原inode恢复/旧终态/双重启通过。Linux53完整账户测试通过，5自建进程全部exit0；35旧索引3720制品/1097产品源保全。R04.1改为**VERIFIED（仅本地B/API，NOT_DEPLOYED）**，45目标现13 VERIFIED / 1 IN_PROGRESS / 31 TODO，下一主目标R04.2。A12/实体硬件/HTTPS/黏性路由/生产ACL等未独立签收仍在R11.2，Windows EBUSY/缓存bitrot及历史失败保留；不是全B或生产完成，不推main/启生产。[本批证据](evidence/2026-11-26-r04-linux-inode-runtime.md)、[完整矩阵/交接](evidence/2026-11-26-r04-acceptance-matrix.md)。下方旧检查点作为历史保留。
@@ -161,7 +163,7 @@
 | R03.3 | Discussions 跨仓检索/组织及举报保留、擦除、配额恢复，全站/跨通道通知与现有私有语义兼容。 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.4 | Wiki 安全更名、删除页恢复、附件和容量边界 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | VERIFIED | 本地B/API；clean ec26962/47补丁与同1097门户产品源；NOT_DEPLOYED | [A1–A11完整矩阵及A12交接](evidence/2026-11-26-r04-acceptance-matrix.md)、[最后门禁](evidence/2026-11-26-r04-final-gates.md)、[Linux活跃替换](evidence/2026-11-26-r04-linux-inode-runtime.md)；各最后候选链见矩阵 | A12独立产品/运维签收仍在R11.2；Windows替换、任意bitrot、实体硬件/SSH transport/生产资源不冒签，历史失败保留；非main/部署/启用或全B完成 |
-| R04.2 | 普通成员自退出、角色继承/自定义角色、团队权限冲突与组织仓库外转等剩余治理 | IN_PROGRESS | 原生Web替代路径调查；尚无新门户功能/修复交付 | [真实Web/Git/重启与最后owner有效RED](evidence/2026-11-26-r04-governance-discovery.md)；5原生包/34门户组织测试通过不抹RED | 先收口最后owner事务保护；完整自定义角色/继承/冲突/外转与OAuth产品链、A/C仍待，不加scope/owner代办或缩减范围 |
+| R04.2 | 普通成员自退出、角色继承/自定义角色、团队权限冲突与组织仓库外转等剩余治理 | IN_PROGRESS | 0048最后owner事务保护及原生Web实证；尚无新门户自退出功能 | [原RED](evidence/2026-11-26-r04-governance-discovery.md)、[修复/真实并发/Git/相邻OAuth及清理失败只读收口](evidence/2026-11-26-r04-last-owner-guard.md)；18完整原生包、4474/类型/build/26相关浏览器通过 | 完整门户自退出/命名角色继承/冲突/外转与产品OAuth链、A/C仍待；SQLite证据不代签其它DB，不加scope/owner代办或缩减范围 |
 | R04.3 | 非学校企业身份与停用治理按最小权限落实 | TODO | 未按整体验收 | 未验 | B |
 | R05.1 | 全站/大仓/跨 ref 代码与讨论索引，覆盖范围、更新与删除一致性清晰，返回前按当前授权过滤。 | TODO | 未按整体验收 | 未验 | B/C 索引与 Blame 隔离资源 |
 | R05.2 | Blame 完整产品接入并通过 C 提供的真实隔离门禁，不以 worker 单测代替。 | TODO | 未按整体验收 | 未验 | B/C 索引与 Blame 隔离资源 |
