@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-26 R04.1最终门禁/矩阵：同产品/clean ec26962/47补丁/b421a17f/1718 static不改，最后npm4474、显式类型/build、26相关浏览器通过；默认TEMP完整13原生包保留asymkey两叶ACL失败，仅新建专属TEMP保护ACL后同13完整包191顶层/463通过事件、0 fail/skip，无跳过/产品或全局ACL改动。独立binary精确同SHA及47补丁新index/tree通过，34旧索引3663制品/1097产品源保全。[门禁](evidence/2026-11-26-r04-final-gates.md)、[A1–A12逐项矩阵/交接](evidence/2026-11-26-r04-acceptance-matrix.md)。A8活跃inode替换仍未通过，A12未独立签收，历史完整浏览器失败保留；继续补实际可替换环境证据，不签R04.1/生产ACL、不推main/启生产。45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，下方历史保留。
+
 > 2026-11-26 R04.1最终双门户检查点：同产品/clean ec26962/47补丁/b421a17f/1718 static不改，新db-provider普通双账号、双独立门户真实四scope OAuth33次；跨进程单个/其它/当前撤销及22条分页、确定性迟到鉴权零仓库派发、审计ABORT/写锁/meta/硬链接/丢响应/崩溃双重启与实际meta页损坏503/双启动拒绝通过。7完整门户文件53通过、0 fail/skip，33旧索引3539制品/1097产品源保全，271私有值公开材料及门户DB零命中，8自建生命周期全停。[证据](evidence/2026-11-26-r04-final-portal-runtime.md)。首轮同步代理验证器阻塞/精确终止和Windows EBUSY保留，不签活跃inode替换/任意bitrot；继续A6/A8矩阵与A11/A12，45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/启生产或代签，下方历史保留。
 
 > 2026-11-26 R04.1 A6当前原生HTTP故障检查点：在精确clean ec26962上仅外部Go-overlay替换单个驱动文件、独立测试Web binary；db/file实际撤销路由在真实rollback后/COMMIT成功确认错误后均500，双Web只读分别active/revoked、remember/同事务审计/actor版本/控制组及两进程换回冻结binary重启均通过，无成功撤销重放。另双冻结native实际marker表不可读401/remember500、恢复同表/终态/控制组通过。标准与overlay各7完整Go包141顶层/340通过事件，0 fail/skip；32旧索引3432制品/1097产品源、89私有值零命中、自建12 native生命周期结束。[证据](evidence/2026-11-26-r04-native-commit-http.md)。不把overlay binary或元数据vcs.modified=false冒充未插桩产品，也不签生产磁盘故障；继续A6汇总、门户A7/A8及A11/A12，45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/生产启用，下方历史保留。
