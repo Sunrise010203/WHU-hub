@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-26 R04.1 A8 HTTP驱动检查点：同产品/clean ec26962/47补丁/binary/static不改，新库普通双账号、双门户原四scope真实OAuth；仅验证worker对本批SQLite实际COMMIT前/真实提交后分别一次注入，HTTP确定回滚503与UNKNOWN503、两门户只读active/revoked、旧cookie拒绝/控制组及同事务审计均首次通过，无成功写入重放。7完整账户文件53通过、28旧索引2700制品/1097产品源保全、39实际私有值零命中、自建实例全停。[证据](evidence/2026-11-26-r04-portal-commit-ack.md)。不冒称生产磁盘故障/原生binary内部注入或全部A8；Windows路径替换及缓存损坏边界保留，继续A5–A8核定及A11/A12。45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/生产部署启用，下方历史保留。
+
 > 2026-11-26 R04.1 A10相邻链检查点：同clean ec26962/47补丁/binary/static不改，新库普通双账号/双门户原四scope真实OAuth；Projects/Issue/PR/文本提交与非空组织/Owners、同旧cookie增权/降权/移除、门户跨进程撤销/一次native grant撤销及控制组、真实三进程重启和refs/DB读回通过。7完整相关文件107通过；三个验证器初始预期/请求格式失败保留，未重放成功业务；27旧索引2566制品/1097产品源保全、63捕获私有值零命中、自建实例全停。[证据](evidence/2026-11-26-r04-db-adjacent-auth.md)。复用同候选既有4474/类型/build/26相关浏览器/10原生包，不虚报重跑或全浏览器全绿；继续A5–A8逐项核定及A11/A12剩余。45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/生产部署启用，下方历史保留。
 
 > 2026-11-26 R04.1最后A1检查点：精确clean ec26962/47补丁/binary/static不改，新独立DB普通双账号及双门户原四scope真实OAuth，六字段实际变更/原生读回、SSH原生UI真实错误/正确sshsig与删除、GPG新公钥真实签名/他人及删除后404、native+双门户真实重启均首次通过；5条门户最小成功审计与无关账号保持。7完整账户服务文件53通过，26旧索引2486制品/1097产品源保全，65捕获私有值零命中，自建实例全停。[证据](evidence/2026-11-26-r04-db-account-current.md)。不签SSH Git/PGP全局撤销或原生API全动作审计；同候选已冻4474/类型/build/26相关浏览器/10原生包证据复用，不虚报重跑。继续真实相邻链及A8/A10–A12；45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/生产部署启用，下方历史保留。
