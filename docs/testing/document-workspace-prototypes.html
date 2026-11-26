@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文档协作 · 两版试用原型</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;background:#f5f7f8;color:#172d42}
+  main{max-width:55rem;margin:auto;padding:1.5rem}
+  h1{font-size:1.75rem}h2{font-size:1.2rem}
+  [hidden]{display:none!important}
+  .toolbar,.path{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+  button,select,a.download{font:inherit;display:inline-flex;align-items:center;min-height:44px;border:1px solid #b5c4d0;border-radius:.5rem;padding:.5rem .8rem;color:inherit;background:white;cursor:pointer}
+  button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #00797c;outline-offset:2px}
+  button.primary,button[aria-pressed=true]{background:#002554;color:white;border-color:#002554}
+  button:disabled{cursor:not-allowed;opacity:.55}
+  .panel{background:white;border:1px solid #c1c6c8;border-radius:1rem;margin-block:1rem;padding:1.1rem}
+  .rows{list-style:none;padding:0}
+  .rows li+li{border-top:1px solid #dbe3e8}
+  .rows button{display:flex;width:100%;border:0;border-radius:0}
+  .rows button[aria-pressed=true]{background:#daf1fa;color:#002554}
+  .path{background:#edf2f4;padding:.5rem .8rem}
+  .hint{font-size:.875rem;color:#43566a}
+  .preview{padding:1rem;border-left:3px solid #00797c}
+</style>
+<main>
+  <header>
+    <h1>课程小组报告</h1>
+    <p class="hint">试用原型 · 使用虚构数据</p>
+    <div class="toolbar" role="group" aria-label="原型选择">
+      <button id="files-first" aria-pressed="true">原型一 · 文件优先</button>
+      <button id="actions-first" aria-pressed="false">原型二 · 常用操作优先</button>
+      <button id="reset">重置本轮</button>
+    </div>
+  </header>
+  <section id="quick" class="panel" hidden>
+    <h2>常用操作</h2>
+    <div class="toolbar" id="quick-actions"></div>
+  </section>
+  <section class="panel">
+    <div class="path"><strong>项目文件</strong><span>›</span><button id="path-root">课程小组报告</button><span id="folder-name" hidden>› 参考材料</span></div>
+    <ul class="rows" aria-label="文件列表">
+      <li id="report-row"><button id="report" aria-pressed="false">▤　课程报告.docx</button></li>
+      <li id="folder-row"><button id="folder">▸　参考材料</button></li>
+      <li id="source-row" hidden><button id="source">▤　阅读摘记.txt</button></li>
+    </ul>
+    <div id="details" class="preview" hidden>
+      <h2>课程报告.docx</h2>
+      <p>当前版本 · 第 1 版</p>
+      <div class="toolbar" id="file-actions"></div>
+    </div>
+  </section>
+  <section id="action" class="panel" aria-live="polite" hidden></section>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const action = byId('action');
+  const actions = document.createElement('div');
+  actions.className = 'toolbar';
+  actions.innerHTML = '<button class="primary" id="upload">上传新版</button><button id="history">历史版本</button><button id="review">请队友审核</button>';
+  byId('file-actions').append(actions);
+  let uploaded = false;
+  let reviewCreated = false;
+  const show = body => { action.hidden = false; action.innerHTML = body; };
+  function openReport() {
+    byId('details').hidden = false;
+    byId('report').setAttribute('aria-pressed', 'true');
+  }
+  function goToFolder(inside) {
+    byId('report-row').hidden = byId('folder-row').hidden = inside;
+    byId('folder-name').hidden = byId('source-row').hidden = !inside;
+    if (inside) byId('details').hidden = true;
+  }
+  function reset() {
+    uploaded = reviewCreated = false; action.hidden = true;
+    byId('details').hidden = true; byId('report').setAttribute('aria-pressed', 'false'); goToFolder(false);
+  }
+  function variant(filesFirst) {
+    reset();
+    byId('files-first').setAttribute('aria-pressed', String(filesFirst));
+    byId('actions-first').setAttribute('aria-pressed', String(!filesFirst));
+    byId('quick').hidden = filesFirst;
+    byId(filesFirst ? 'file-actions' : 'quick-actions').append(actions);
+  }
+  byId('files-first').onclick = () => variant(true);
+  byId('actions-first').onclick = () => variant(false);
+  byId('path-root').onclick = () => goToFolder(false);
+  byId('folder').onclick = () => goToFolder(true);
+  byId('source').onclick = () => show('<h2>阅读摘记</h2><p>参考材料仅供小组查看。</p>');
+  byId('report').onclick = openReport;
+  byId('reset').onclick = reset;
+  byId('upload').onclick = () => {
+    goToFolder(false); openReport();
+    show('<h2>上传课程报告新版</h2><p>小组成员可看新版。第 1 版仍是当前版本。</p><button id="save">保存示例新版</button>');
+    byId('save').onclick = () => { uploaded = true; show('<h2>已上传</h2><p>第 2 版已单独保存，第 1 版仍是当前版本。</p>'); };
+  };
+  byId('history').onclick = () => {
+    goToFolder(false); openReport();
+    show('<h2>历史版本</h2><p>第 1 版 · 小组初稿</p><a class="download" download="课程报告第一版.txt" href="data:text/plain;charset=utf-8,课程报告第一版">下载第 1 版</a>' +
+      (uploaded ? '<p>第 2 版 · 已上传</p>' : ''));
+  };
+  byId('review').onclick = () => {
+    goToFolder(false); openReport();
+    if (!uploaded) { show('<h2>请队友审核</h2><p>先上传课程报告新版。</p>'); return; }
+    if (reviewCreated) { show('<h2>待审核</h2><p>李同学已列入审核名单。第 1 版仍是当前版本。</p>'); return; }
+    show('<h2>请队友审核</h2><label>审核队友 <select id="reviewer"><option value="">请选择</option><option>李同学</option></select></label> <button id="send" disabled>确认请求</button>');
+    byId('reviewer').onchange = () => { byId('send').disabled = !byId('reviewer').value; };
+    byId('send').onclick = () => { reviewCreated = true; byId('review').onclick(); };
+  };
+</script>
+</html>

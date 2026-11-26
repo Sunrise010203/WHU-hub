@@ -149,7 +149,21 @@ export async function createApp(options: AppOptions = {}) {
     const fresh = newSession(reply, identity); requestSessions.set(request, fresh); return fresh;
   };
   const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
-  const me = (session: Session): MeResponse => ({ user: session.identity?.user || null, mode: config.mode, giteaUrl: config.giteaUrl, csrfToken: session.csrf });
+  const environment = options.env ?? process.env;
+  const me = (session: Session): MeResponse => {
+    const user = session.identity?.user || null;
+    const signedIn = !!user && config.mode === 'gitea';
+    const projectReports = signedIn && environment.WEB_PROJECT_REPORTS_ENABLED === 'true';
+    return {
+      user, mode: config.mode, giteaUrl: config.giteaUrl, csrfToken: session.csrf,
+      ...(signedIn && { collaborationFeatures: {
+        documentUpload: environment.WEB_WRITE_ENABLED === 'true' && environment.WEB_BINARY_WRITE_ENABLED === 'true',
+        documentReviewerRequest: environment.WEB_PR_REVIEWER_REQUESTS_ENABLED === 'true' && environment.WEB_PR_REVIEWER_REQUEST_WRITE_ENABLED === 'true',
+        projectReports, moderateProjectReports: projectReports && (environment.PROJECT_REPORT_MODERATOR_IDS ?? '').split(',').includes(String(user.id)),
+        publicContributions: environment.WEB_PUBLIC_CONTRIBUTIONS_ENABLED === 'true',
+      } }),
+    };
+  };
   const requireUser = async (request: FastifyRequest): Promise<Identity> => {
     const session = sessionFor(request);
     if (!session.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再访问项目。');
