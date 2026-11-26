@@ -1,5 +1,7 @@
 # Organization/team self-exit: native API path not available to ordinary members
 
+> 2026-11-26接续已完成真实等价路径调查：当前冻结ec26962的普通成员原生Web团队/组织退出、真实Git权限变化及重启已证，REST403仍保留，不把Web路径冒充门户OAuth交付。进一步确定性服务交错暴露最后owner陈旧预读可删至0的有效RED，**未修复前不签安全自退出或完整R04.2**；[当前证据与边界](evidence/2026-11-26-r04-governance-discovery.md)。下文为11-16历史API调查，不再解读为所有原生路径均不可用。
+
 > 2026-11-16最终冻结6组原生门禁复验，普通成员team/org自退出仍403，未交付/未计数。[原始证据与失败记录](evidence/2026-11-16-release-asset-delete.md)。不扩张本页结论为所有原生/上游替代均不可能。
 
 2026-11-16 investigation, **not a delivered self-exit feature and not a capability-count increment**. [Plan](plans/2026-11-16-organization-self-exit.md). No new product routes/UI/scopes or privileged background account.
