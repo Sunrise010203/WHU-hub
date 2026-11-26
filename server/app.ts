@@ -81,6 +81,7 @@ import { accountSessionRoutes, type AccountSessionRecord } from './account-sessi
 import { portalSessionConfig } from './account-session-path';
 import { PortalSessionStore } from './account-session-store';
 import { anonymousSessionAdmission } from './session-admission';
+import { staticFileGuard } from './static-file-guard';
 import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
@@ -496,7 +497,7 @@ export async function createApp(options: AppOptions = {}) {
   });
   const staticRoot = options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url));
   if (staticRoot && existsSync(staticRoot)) {
-    await app.register(serveStatic, { root: staticRoot, wildcard: false, index: false });
+    await app.register(serveStatic, { root: staticRoot, wildcard: false, index: false, dotfiles: 'deny', onFile: staticFileGuard(staticRoot) });
     app.setNotFoundHandler((request, reply) => {
       if (request.method === 'GET' && !request.url.startsWith('/api/') && !request.url.startsWith('/auth/')) return reply.sendFile('index.html');
       return reply.code(404).send({ error: { code: 'NOT_FOUND', message: '页面或接口不存在。' } });
