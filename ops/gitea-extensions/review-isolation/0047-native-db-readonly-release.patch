@@ -1,0 +1,262 @@
+From ec26962358c0472fc31d22f5d5e5bbb82974d6e4 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Thu, 26 Nov 2026 09:36:18 +0800
+Subject: [PATCH] fix(session): avoid saving stale read-only DB snapshots
+
+Assisted-by: Codex:GPT-6
+---
+ modules/session/db.go      |  27 ++++--
+ modules/session/db_test.go | 165 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 187 insertions(+), 5 deletions(-)
+ create mode 100644 modules/session/db_test.go
+
+diff --git a/modules/session/db.go b/modules/session/db.go
+index 3082e84..b8ae731 100644
+--- a/modules/session/db.go
++++ b/modules/session/db.go
+@@ -17,9 +17,10 @@ import (
+ 
+ // DBStore represents a session store implementation based on the DB.
+ type DBStore struct {
+-	sid  string
+-	lock sync.RWMutex
+-	data map[any]any
++	sid   string
++	lock  sync.RWMutex
++	data  map[any]any
++	dirty bool
+ }
+ 
+ func dbContext() context.Context {
+@@ -40,6 +41,7 @@ func (s *DBStore) Set(key, val any) error {
+ 	defer s.lock.Unlock()
+ 
+ 	s.data[key] = val
++	s.dirty = true
+ 	return nil
+ }
+ 
+@@ -56,7 +58,10 @@ func (s *DBStore) Delete(key any) error {
+ 	s.lock.Lock()
+ 	defer s.lock.Unlock()
+ 
+-	delete(s.data, key)
++	if _, ok := s.data[key]; ok {
++		delete(s.data, key)
++		s.dirty = true
++	}
+ 	return nil
+ }
+ 
+@@ -67,17 +72,28 @@ func (s *DBStore) ID() string {
+ 
+ // Release releases resource and save data to provider.
+ func (s *DBStore) Release() error {
++	s.lock.Lock()
++	defer s.lock.Unlock()
++
+ 	// Skip encoding if the data is empty
+ 	if len(s.data) == 0 {
+ 		return nil
+ 	}
++	if !s.dirty {
++		// A late read-only request must not overwrite a newer session snapshot.
++		return auth.UpdateSession(dbContext(), s.sid, nil)
++	}
+ 
+ 	data, err := session.EncodeGob(s.data)
+ 	if err != nil {
+ 		return err
+ 	}
+ 
+-	return auth.UpdateSession(dbContext(), s.sid, data)
++	if err := auth.UpdateSession(dbContext(), s.sid, data); err != nil {
++		return err
++	}
++	s.dirty = false
++	return nil
+ }
+ 
+ // Flush deletes all session data.
+@@ -86,6 +102,7 @@ func (s *DBStore) Flush() error {
+ 	defer s.lock.Unlock()
+ 
+ 	s.data = make(map[any]any)
++	s.dirty = true
+ 	return nil
+ }
+ 
+diff --git a/modules/session/db_test.go b/modules/session/db_test.go
+new file mode 100644
+index 0000000..d06190c
+--- /dev/null
++++ b/modules/session/db_test.go
+@@ -0,0 +1,165 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package session
++
++import (
++	"testing"
++
++	"gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestMain(m *testing.M) {
++	unittest.MainTest(m, &unittest.TestOptions{FixtureFiles: []string{}})
++}
++
++func TestDBStoreLateReadOnlyRelease(t *testing.T) {
++	for _, cleanup := range []bool{false, true} {
++		name := "get-only"
++		if cleanup {
++			name = "delete-absent-keys"
++		}
++		t.Run(name, func(t *testing.T) {
++			var provider DBProvider
++			require.NoError(t, provider.Init(3600, ""))
++			sid := "late-read-" + name
++			t.Cleanup(func() { require.NoError(t, provider.Destroy(sid)) })
++			seed, err := provider.Read(sid)
++			require.NoError(t, err)
++			require.NoError(t, seed.Set(KeyUID, int64(1)))
++			require.NoError(t, seed.Release())
++			reader, err := provider.Read(sid)
++			require.NoError(t, err)
++			writer, err := provider.Read(sid)
++			require.NoError(t, err)
++			require.NoError(t, writer.Set("webauthnName", "counterless-key"))
++			require.NoError(t, writer.Set("webauthnChallenge", "new-challenge"))
++			require.NoError(t, writer.Release())
++			require.Equal(t, int64(1), reader.Get(KeyUID))
++			if cleanup {
++				require.NoError(t, reader.Delete("twofaUid"))
++				require.NoError(t, reader.Delete("webauthnAssertion"))
++			}
++			oldExpiry := timeutil.TimeStampNow().Add(-60)
++			_, err = db.GetEngine(t.Context()).ID(sid).Cols("expiry").Update(&auth.Session{Expiry: oldExpiry})
++			require.NoError(t, err)
++			require.NoError(t, reader.Release())
++			fresh, err := provider.Read(sid)
++			require.NoError(t, err)
++			assert.Equal(t, "counterless-key", fresh.Get("webauthnName"))
++			assert.Equal(t, "new-challenge", fresh.Get("webauthnChallenge"))
++			row, err := auth.ReadSession(t.Context(), sid)
++			require.NoError(t, err)
++			assert.Greater(t, row.Expiry, oldExpiry)
++		})
++	}
++}
++
++func TestDBStoreMutationAndDestroy(t *testing.T) {
++	var provider DBProvider
++	require.NoError(t, provider.Init(3600, ""))
++	const sid = "db-mutation"
++	t.Cleanup(func() { require.NoError(t, provider.Destroy(sid)) })
++	store, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.NoError(t, store.Set(KeyUID, int64(1)))
++	require.NoError(t, store.Set("pending", "first"))
++	require.NoError(t, store.Release())
++	fresh, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.Equal(t, "first", fresh.Get("pending"))
++	require.NoError(t, fresh.Delete("pending"))
++	require.NoError(t, fresh.Release())
++	deleted, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.Nil(t, deleted.Get("pending"))
++	require.Equal(t, int64(1), deleted.Get(KeyUID))
++	require.NoError(t, fresh.Release())
++	require.NoError(t, deleted.Set("pending", "second"))
++	require.NoError(t, deleted.Release())
++	require.NoError(t, fresh.Release())
++	afterRepeat, err := provider.Read(sid)
++	require.NoError(t, err)
++	assert.Equal(t, "second", afterRepeat.Get("pending"))
++	require.NoError(t, provider.Destroy(sid))
++	require.NoError(t, fresh.Release())
++	require.NoError(t, deleted.Set("pending", "late-writer"))
++	require.NoError(t, deleted.Release())
++	exists, err := provider.Exist(sid)
++	require.NoError(t, err)
++	assert.False(t, exists)
++}
++
++func TestDBStoreExpiryOnlyUpdate(t *testing.T) {
++	var provider DBProvider
++	require.NoError(t, provider.Init(3600, ""))
++	const sid = "expiry-only"
++	t.Cleanup(func() { require.NoError(t, provider.Destroy(sid)) })
++	store, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.NoError(t, store.Set(KeyUID, int64(1)))
++	require.NoError(t, store.Release())
++	before, err := auth.ReadSession(t.Context(), sid)
++	require.NoError(t, err)
++	oldExpiry := timeutil.TimeStampNow().Add(-60)
++	_, err = db.GetEngine(t.Context()).ID(sid).Cols("expiry").Update(&auth.Session{Expiry: oldExpiry})
++	require.NoError(t, err)
++	require.NoError(t, auth.UpdateSession(t.Context(), sid, nil))
++	after, err := auth.ReadSession(t.Context(), sid)
++	require.NoError(t, err)
++	assert.Equal(t, before.Data, after.Data)
++	assert.Greater(t, after.Expiry, oldExpiry)
++}
++
++func TestDBStoreEmptyReleaseAndFlush(t *testing.T) {
++	var provider DBProvider
++	require.NoError(t, provider.Init(3600, ""))
++	const sid = "empty-release"
++	t.Cleanup(func() { require.NoError(t, provider.Destroy(sid)) })
++	store, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.NoError(t, store.Release())
++	require.NoError(t, store.Set(KeyUID, int64(1)))
++	require.NoError(t, store.Release())
++	require.NoError(t, store.Flush())
++	require.Nil(t, store.Get(KeyUID))
++	require.NoError(t, store.Release())
++	fresh, err := provider.Read(sid)
++	require.NoError(t, err)
++	assert.Equal(t, int64(1), fresh.Get(KeyUID)) // Empty releases retain the existing persistence contract.
++	require.NoError(t, store.Set("afterFlush", "new-value"))
++	require.NoError(t, store.Release())
++	fresh, err = provider.Read(sid)
++	require.NoError(t, err)
++	assert.Nil(t, fresh.Get(KeyUID))
++	assert.Equal(t, "new-value", fresh.Get("afterFlush"))
++}
++
++func TestDBStoreLateReadCannotRestoreConsumedChallenge(t *testing.T) {
++	var provider DBProvider
++	require.NoError(t, provider.Init(3600, ""))
++	const sid = "consumed-challenge"
++	t.Cleanup(func() { require.NoError(t, provider.Destroy(sid)) })
++	seed, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.NoError(t, seed.Set(KeyUID, int64(1)))
++	require.NoError(t, seed.Set("webauthnAssertion", "one-use-challenge"))
++	require.NoError(t, seed.Release())
++	reader, err := provider.Read(sid)
++	require.NoError(t, err)
++	consumer, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.NoError(t, consumer.Delete("webauthnAssertion"))
++	require.NoError(t, consumer.Release())
++	require.Equal(t, "one-use-challenge", reader.Get("webauthnAssertion"))
++	require.NoError(t, reader.Release())
++	fresh, err := provider.Read(sid)
++	require.NoError(t, err)
++	assert.Nil(t, fresh.Get("webauthnAssertion"))
++}
+-- 
+2.53.0.windows.1
+
