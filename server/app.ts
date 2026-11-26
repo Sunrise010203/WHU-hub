@@ -80,6 +80,7 @@ import { accountRoutes } from './account-routes';
 import { accountSessionRoutes, type AccountSessionRecord } from './account-session-routes';
 import { portalSessionConfig } from './account-session-path';
 import { PortalSessionStore } from './account-session-store';
+import { anonymousSessionAdmission } from './session-admission';
 import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
@@ -111,9 +112,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return { mode: mode as Config['mode'], host, port, portalOrigin, giteaUrl: mode === 'gitea' ? giteaUrl : '', clientId: env.GITEA_CLIENT_ID || '', clientSecret: env.GITEA_CLIENT_SECRET || '', production };
 }
-interface Session extends AccountSessionRecord { csrf: string; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[] } }
+interface Session extends AccountSessionRecord { csrf: string; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[]; consumed?: boolean } }
 interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; securityFetch?: typeof fetch; verifierFetch?: typeof fetch; staticRoot?: string | false; pagesListen?: boolean }
 const sessionTTL = 8 * 60 * 60 * 1000;
+const anonymousTTL = 10 * 60 * 1000;
 const token = () => randomBytes(32).toString('base64url');
 const equal = (a: unknown, b: string) => typeof a === 'string' && Buffer.byteLength(a) === Buffer.byteLength(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const integer = (value: unknown, fallback: number, max: number) => {
@@ -138,6 +140,7 @@ export async function createApp(options: AppOptions = {}) {
   app.addHook('onClose', async () => sessionDirectory?.close());
   const adapter = config.mode === 'demo' ? options.demoAdapter || new DemoAdapter() : new GiteaAdapter(config, options.fetch);
   const sessions = new Map<string, Session>();
+  const admitAnonymous = anonymousSessionAdmission();
   const campusStore = createCampusStore(options.env ?? process.env, config.mode);
   app.addHook('onClose', async () => campusStore.close());
   const aiBudgets = createAiBudget();
@@ -151,16 +154,33 @@ export async function createApp(options: AppOptions = {}) {
     try { sessionDirectory.revoke(sessionProof(session), { id: session.managementId }); }
     catch (error) { if (!(error instanceof PortalError && error.code === 'SESSION_EXPIRED')) throw error; }
   };
-  const setCookie = (reply: FastifyReply, session: Session) => reply.setCookie(cookieName, session.id, { httpOnly: true, secure: config.production || config.portalOrigin.startsWith('https:'), sameSite: 'lax', path: '/', maxAge: sessionTTL / 1000 });
-  const newSession = (reply: FastifyReply, identity?: Identity) => {
+  const setCookie = (reply: FastifyReply, session: Session) => reply.setCookie(cookieName, session.id, { httpOnly: true, secure: config.production || config.portalOrigin.startsWith('https:'), sameSite: 'lax', path: '/', maxAge: (session.expiresAt - session.createdAt) / 1000 });
+  const newSession = (reply: FastifyReply, identity?: Identity, rotation = false) => {
+    const now = Date.now(); let anonymous = 0, oldest: Session | undefined;
+    for (const [id, session] of sessions) {
+      if (session.expiresAt <= now) sessions.delete(id);
+      else if (!session.identity) { anonymous++; if (!oldest || session.createdAt < oldest.createdAt) oldest = session; }
+    }
+    if (!identity && anonymous >= 2000) {
+      // Logout must invalidate its authenticated predecessor even when anonymous capacity is full.
+      if (rotation && oldest) sessions.delete(oldest.id);
+      else {
+        reply.header('Retry-After', String(Math.max(1, Math.min(600, Math.ceil((oldest!.expiresAt - now) / 1000)))));
+        throw new PortalError(429, 'SESSION_THROTTLED', '登录请求较多，请稍后重试。');
+      }
+    }
     if (sessions.size >= 20_000) throw new PortalError(503, 'SESSION_CAPACITY', '当前登录人数较多，请稍后重试。');
-    const session: Session = { id: token(), managementId: randomBytes(24).toString('base64url'), createdAt: Date.now(), csrf: token(), expiresAt: Date.now() + sessionTTL, identity };
+    if (!identity && !rotation && admitAnonymous()) {
+      reply.header('Retry-After', '1');
+      throw new PortalError(429, 'SESSION_THROTTLED', '登录请求较多，请稍后重试。');
+    }
+    const session: Session = { id: token(), managementId: randomBytes(24).toString('base64url'), createdAt: now, csrf: token(), expiresAt: now + (identity ? sessionTTL : anonymousTTL), identity };
     if (identity) sessionDirectory?.register(sessionProof(session));
     sessions.set(session.id, session); setCookie(reply, session); return session;
   };
   const rotate = (request: FastifyRequest, reply: FastifyReply, identity?: Identity) => {
     const old = requestSessions.get(request); if (old) { terminate(old); sessions.delete(old.id); }
-    const fresh = newSession(reply, identity); requestSessions.set(request, fresh); return fresh;
+    const fresh = newSession(reply, identity, true); requestSessions.set(request, fresh); return fresh;
   };
   const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
   const me = (session: Session): MeResponse => ({ user: session.identity?.user || null, mode: config.mode, giteaUrl: config.giteaUrl, csrfToken: session.csrf });
@@ -180,7 +200,7 @@ export async function createApp(options: AppOptions = {}) {
       identity.user = user; return identity;
     } catch (error) {
       if (error instanceof PortalError && error.status === 401 && session.identity === identity) {
-        try { terminate(session); } finally { session.identity = undefined; }
+        try { terminate(session); } finally { sessions.delete(session.id); session.identity = undefined; }
       }
       throw error;
     }
@@ -195,16 +215,19 @@ export async function createApp(options: AppOptions = {}) {
     reply.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
     if (config.production) reply.header('Strict-Transport-Security', 'max-age=31536000');
     if (config.mode === 'demo' && (!loopback(request.ip) || !loopback(request.hostname))) throw new PortalError(403, 'DEMO_LOCAL_ONLY', '演示模式只允许在本机访问。');
-    if (!request.url.startsWith('/api/') && !request.url.startsWith('/auth/')) return;
+    const route = request.routeOptions.url || '';
+    if (!request.url.startsWith('/api/') && !request.url.startsWith('/auth/') && !route.startsWith('/api/') && !route.startsWith('/auth/')) return;
     reply.header('Cache-Control', 'no-store, private').header('Vary', 'Cookie');
     const now = Date.now();
     if (now - lastSweep > 60_000) { for (const [id, item] of sessions) if (item.expiresAt <= now) sessions.delete(id); lastSweep = now; }
     const existing = sessions.get(request.cookies[cookieName] || '');
     if (existing && existing.expiresAt <= now) sessions.delete(existing.id);
-    const session = existing && existing.expiresAt > now ? existing : newSession(reply);
+    const bootstrap = (['GET', 'HEAD'].includes(request.method) && route === '/api/portal/v1/me') || (request.method === 'GET' && route === '/auth/login');
+    // Non-bootstrap requests get only an inert request context, never a stored session or Cookie.
+    const session = existing && existing.expiresAt > now ? existing : bootstrap ? newSession(reply) : { id: '', managementId: '', createdAt: now, expiresAt: now, csrf: '' };
     requestSessions.set(request, session);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-      if (request.headers.origin !== config.portalOrigin || !equal(request.headers['x-csrf-token'], session.csrf)) throw new PortalError(403, 'CSRF_REJECTED', '页面状态已更新，请刷新页面后重试。');
+      if (sessions.get(session.id) !== session || request.headers.origin !== config.portalOrigin || !equal(request.headers['x-csrf-token'], session.csrf)) throw new PortalError(403, 'CSRF_REJECTED', '页面状态已更新，请刷新页面后重试。');
     }
   });
   app.setErrorHandler((error, _request, reply) => {
@@ -242,10 +265,13 @@ export async function createApp(options: AppOptions = {}) {
   app.get('/auth/callback', async (request, reply) => {
     if (!(adapter instanceof GiteaAdapter)) throw missing();
     const session = sessionFor(request), oauth = session.oauth;
-    delete session.oauth;
     const query = request.query as { state?: unknown; code?: unknown; error?: unknown };
-    if (!oauth || oauth.expiresAt < Date.now() || !equal(query.state, oauth.state) || typeof query.code !== 'string' || query.code.length > 2048 || !query.code || query.error) throw new PortalError(400, 'INVALID_OAUTH_STATE', '登录请求已失效，请从登录页面重新开始。');
-    const provePending = () => { if (sessions.get(session.id) !== session || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。'); };
+    if (!oauth || oauth.consumed || oauth.expiresAt <= Date.now() || !equal(query.state, oauth.state) || typeof query.code !== 'string' || query.code.length > 2048 || !query.code || query.error) throw new PortalError(400, 'INVALID_OAUTH_STATE', '登录请求已失效，请从登录页面重新开始。');
+    oauth.consumed = true;
+    const provePending = () => {
+      if (sessions.get(session.id) !== session || session.expiresAt <= Date.now() || session.oauth !== oauth || oauth.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      if (session.identity) sessionDirectory?.assertActive(sessionProof(session));
+    };
     provePending();
     const identity = await adapter.exchange(query.code, oauth.verifier, oauth.scopes);
     provePending();

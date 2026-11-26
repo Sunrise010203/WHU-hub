@@ -107,6 +107,21 @@ test('a callback already awaiting exchange cannot log in after its local session
   assert.equal(f.store.list(1, 1).items.length, 0);
 });
 
+test('shared revocation invalidates an authenticated session re-login already awaiting exchange', async t => {
+  const f = await fixture(t), a = await f.open(), b = await f.open(), actor = await a.login(), target = await b.login();
+  const actorId = (await a.app.inject({ url: root + '/sessions', headers: actor })).json().items.find((s: any) => s.current).id;
+  const targetId = (await b.app.inject({ url: root + '/sessions', headers: target })).json().items.find((s: any) => s.current).id;
+  const { revokedAt: _revokedAt, ...proof } = f.store.get(1, actorId);
+  const start = await b.app.inject({ url: '/auth/login', headers: target }), state = new URL(String(start.headers.location)).searchParams.get('state');
+  const entered = deferred(), resume = deferred(); t.after(() => resume.resolve());
+  b.controls.userRead = async () => { entered.resolve(); await resume.promise; };
+  const pending = b.app.inject({ url: '/auth/callback?code=alice-revoked-relogin&state=' + state, headers: target }).then(r => r);
+  await entered.promise;
+  try { f.store.revoke(proof, { id: targetId }); } finally { resume.resolve(); }
+  const r = await pending; assert.equal(r.statusCode, 401, r.body); assert.equal(r.headers['set-cookie'], undefined);
+  assert.equal(f.store.list(1, 1).items.length, 1, 'revoked attempt must not register a replacement');
+});
+
 test('new app boot cannot recover credentials from persisted rows, and disabling a bound directory refuses startup', async t => {
   const f = await fixture(t), a = await f.open(), actor = await a.login(); await a.app.close();
   assert.equal(f.store.list(1, 1).items.length, 1); const restarted = await f.open();
