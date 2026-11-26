@@ -93,9 +93,11 @@ WEB_ACCOUNT_SHARED_SESSIONS_ENABLED=false
 
 A：本批没有新增页面；需按共享 `shared/account.ts` 接入、独立确认写入，401/撤销清除私有缓存，503未知结果锁住原操作并提供只读核对。不扩充现有四项 `/write-capabilities` 的语义来伪称账户可用，按部署开关/账户端点状态处理。
 
-C：开启前复核原生版本/精确OAuth scope、HTTPS/cookie、安全库备份及实际拓扑。共享文件绑定规范Gitea origin/clientId/版本/store身份和单调enabled；同配置文件关闭flag拒绝启动。路径漏配/旧binary无法由文件自证，首次启用须排空全部旧门户实例。DB及wal/shm/journal不得公开或与其它业务DB重叠；实际Windows ACL、黏性路由、备份恢复及本机多进程拓扑须C独立签收，mode参数不代表ACL。不得复制隔离DB到真实服务；未验证拓扑不启用。原生MFA/PAT等完整业务和真实双门户联验尚需按R04设计A1–A12完成。
+C：开启前复核原生版本/精确OAuth scope、HTTPS/cookie、安全库备份及实际拓扑。共享文件绑定规范Gitea origin/clientId/版本/store身份和单调enabled；同配置文件关闭flag拒绝启动。路径漏配/旧binary无法由文件自证，首次启用须排空全部旧门户实例。DB及wal/shm/journal不得公开或与其它业务DB重叠；实际Windows ACL、黏性路由、备份恢复及本机多进程拓扑须C独立签收，mode参数不代表ACL。不得复制隔离DB到真实服务；未验证拓扑不启用。2026-11-26最后候选本地B的A1–A11完整证据及A12实际运行/独立签收条件见[逐项矩阵](evidence/2026-11-26-r04-acceptance-matrix.md)；本地出口通过不代表A12或部署通过。
 
-## 未完成子项与证据
+## 首批未完成子项与当前证据
+
+以下前两项描述最初门户适配边界，仍不提供四scope之外的门户PAT/MFA管理。当前R04.1已在原生本人入口验证PAT/TOTP/WebAuthn及新增native会话治理，详见[最后候选矩阵](evidence/2026-11-26-r04-acceptance-matrix.md)；不能再用最初Swagger未暴露接口推断原生业务未实现。A12未独立签收继续保留。
 
 - 真实 OAuth 下 PAT 列表和创建均401：不能收集用户密码、用 admin token 或扩大 sudo scope 绕过。本批不提供 PAT 管理。
 - 当前原生 Swagger 未暴露 MFA/原生会话 REST 管理；不据此声称产品不存在 MFA，只表明本批没有可验证的安全适配路径。门户会话治理不替代这两项。

@@ -1,5 +1,7 @@
 # B 重排交付状态与依赖（2026-11-17）
 
+> 2026-11-26 R04.1本地B完整出口：对照批准设计A1–A11，最后ec26962/47补丁候选各真实账户/provider/grant/相邻链与4474/类型/build/26相关浏览器/13完整原生包证据现已审计；本批未改产品，新增Linux ext4活跃主文件/父目录实际rename及同字节合法副本新inode拒绝，原inode恢复/旧终态/双重启通过。Linux53完整账户测试通过，5自建进程全部exit0；35旧索引3720制品/1097产品源保全。R04.1改为**VERIFIED（仅本地B/API，NOT_DEPLOYED）**，45目标现13 VERIFIED / 1 IN_PROGRESS / 31 TODO，下一主目标R04.2。A12/实体硬件/HTTPS/黏性路由/生产ACL等未独立签收仍在R11.2，Windows EBUSY/缓存bitrot及历史失败保留；不是全B或生产完成，不推main/启生产。[本批证据](evidence/2026-11-26-r04-linux-inode-runtime.md)、[完整矩阵/交接](evidence/2026-11-26-r04-acceptance-matrix.md)。下方旧检查点作为历史保留。
+
 > 2026-11-26 R04.1最终门禁/矩阵：同产品/clean ec26962/47补丁/b421a17f/1718 static不改，最后npm4474、显式类型/build、26相关浏览器通过；默认TEMP完整13原生包保留asymkey两叶ACL失败，仅新建专属TEMP保护ACL后同13完整包191顶层/463通过事件、0 fail/skip，无跳过/产品或全局ACL改动。独立binary精确同SHA及47补丁新index/tree通过，34旧索引3663制品/1097产品源保全。[门禁](evidence/2026-11-26-r04-final-gates.md)、[A1–A12逐项矩阵/交接](evidence/2026-11-26-r04-acceptance-matrix.md)。A8活跃inode替换仍未通过，A12未独立签收，历史完整浏览器失败保留；继续补实际可替换环境证据，不签R04.1/生产ACL、不推main/启生产。45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，下方历史保留。
 
 > 2026-11-26 R04.1最终双门户检查点：同产品/clean ec26962/47补丁/b421a17f/1718 static不改，新db-provider普通双账号、双独立门户真实四scope OAuth33次；跨进程单个/其它/当前撤销及22条分页、确定性迟到鉴权零仓库派发、审计ABORT/写锁/meta/硬链接/丢响应/崩溃双重启与实际meta页损坏503/双启动拒绝通过。7完整门户文件53通过、0 fail/skip，33旧索引3539制品/1097产品源保全，271私有值公开材料及门户DB零命中，8自建生命周期全停。[证据](evidence/2026-11-26-r04-final-portal-runtime.md)。首轮同步代理验证器阻塞/精确终止和Windows EBUSY保留，不签活跃inode替换/任意bitrot；继续A6/A8矩阵与A11/A12，45目标仍12 VERIFIED / 2 IN_PROGRESS / 31 TODO，全B active，不推main/启生产或代签，下方历史保留。
@@ -156,7 +158,7 @@
 | R03.2 | 完整主页/贡献、私有活动与所约定关系图/计数，公开窗口不冒充完整历史 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.3 | Discussions 跨仓检索/组织及举报保留、擦除、配额恢复，全站/跨通道通知与现有私有语义兼容。 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
 | R03.4 | Wiki 安全更名、删除页恢复、附件和容量边界 | TODO | 未按整体验收 | 未验 | B/C 通道、私密留存与运维 |
-| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | IN_PROGRESS | 已批准设计；原生clean37a5bab/0045；门户共享接线及真实运行检查点 | A2/A3/A4/A9分候选协议/重启与RED修复证据，[WebAuthn](evidence/2026-11-25-r04-webauthn-runtime.md)、[TOTP](evidence/2026-11-25-r04-totp-runtime.md)、[PAT](evidence/2026-11-25-r04-pat-runtime.md)、[grant](evidence/2026-11-25-r04-native-grant-runtime.md) | A1/A5/A6/A8剩余及A10/A11最后候选链；A2/A3/A9须最后重跑，A12/实体硬件独立签收、历史失败保留，未部署，不签完整R04.1 |
+| R04.1 | PAT/MFA/WebAuthn 等约定账户能力、原生 grant/多实例会话撤销 | VERIFIED | 本地B/API；clean ec26962/47补丁与同1097门户产品源；NOT_DEPLOYED | [A1–A11完整矩阵及A12交接](evidence/2026-11-26-r04-acceptance-matrix.md)、[最后门禁](evidence/2026-11-26-r04-final-gates.md)、[Linux活跃替换](evidence/2026-11-26-r04-linux-inode-runtime.md)；各最后候选链见矩阵 | A12独立产品/运维签收仍在R11.2；Windows替换、任意bitrot、实体硬件/SSH transport/生产资源不冒签，历史失败保留；非main/部署/启用或全B完成 |
 | R04.2 | 普通成员自退出、角色继承/自定义角色、团队权限冲突与组织仓库外转等剩余治理 | TODO | 未按整体验收 | 未验 | B |
 | R04.3 | 非学校企业身份与停用治理按最小权限落实 | TODO | 未按整体验收 | 未验 | B |
 | R05.1 | 全站/大仓/跨 ref 代码与讨论索引，覆盖范围、更新与删除一致性清晰，返回前按当前授权过滤。 | TODO | 未按整体验收 | 未验 | B/C 索引与 Blame 隔离资源 |
