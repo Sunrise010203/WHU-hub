@@ -12,6 +12,7 @@ export class SecurityStore {
       CREATE UNIQUE INDEX IF NOT EXISTS security_active ON security_jobs(repo,sha) WHERE state IN ('queued','running','retry');
       CREATE INDEX IF NOT EXISTS security_jobs_repo ON security_jobs(repo);
       CREATE TABLE IF NOT EXISTS security_deliveries(repo INTEGER NOT NULL,delivery TEXT NOT NULL,digest TEXT NOT NULL,job INTEGER,PRIMARY KEY(repo,delivery));
+      CREATE INDEX IF NOT EXISTS security_deliveries_digest ON security_deliveries(repo,digest);
       CREATE TABLE IF NOT EXISTS security_audit(id INTEGER PRIMARY KEY,repo INTEGER NOT NULL,event TEXT NOT NULL,actor TEXT NOT NULL,sha TEXT NOT NULL,job INTEGER,created TEXT NOT NULL,detail TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS security_audit_repo ON security_audit(repo);`);
     // No browser OAuth credentials are persisted; interrupted manual scans must be requested again.
@@ -39,6 +40,11 @@ export class SecurityStore {
         if (previous) {
           if (previous.digest !== delivery.digest) throw new PortalError(409, 'DELIVERY_CONFLICT', '同一投递编号的内容发生变化。');
           const job = this.get(previous.job)!; this.db.exec('COMMIT'); return { job, duplicate: true };
+        }
+        // The signature binds the body, not the transport delivery ID.
+        const identical = this.db.prepare('SELECT job FROM security_deliveries WHERE repo=? AND digest=? ORDER BY rowid LIMIT 1').get(repo, delivery.digest) as Row | undefined;
+        if (identical) {
+          const job = this.get(identical.job)!; this.db.exec('COMMIT'); return { job, duplicate: true };
         }
       }
       let row = this.db.prepare("SELECT * FROM security_jobs WHERE repo=? AND sha=? AND state IN ('queued','running','retry')").get(repo, sha) as Row | undefined;
