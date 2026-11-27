@@ -58,6 +58,29 @@ test('C inventories retained journals with disabled flags and rejects collisions
   assert.ok(!JSON.stringify(preflight({ ...base, PAGES_READ_TOKEN: 'do-not-echo-secret' })).includes('do-not-echo-secret'));
 });
 
+test('production preflight requires separate values across configured service credentials', () => {
+  const distinct = {
+    ...productionFixture(),
+    GITEA_CLIENT_SECRET: 'fixture-oauth-secret-'.repeat(2),
+    AI_BASE_URL: 'https://model.example.edu/v1', AI_MODEL: 'fixture-model', AI_API_KEY: 'fixture-model-key',
+    METRICS_TOKEN: 'fixture-metrics-token-'.repeat(2),
+    AUTOMATION_TOKEN: 'fixture-automation-token-'.repeat(2),
+    AUTOMATION_WEBHOOK_SECRET: 'fixture-webhook-master-'.repeat(2), AUTOMATION_REPO_IDS: '1',
+  };
+  assert.equal(preflight(distinct).ok, true);
+  for (const [label, changes, shared] of [
+    ['metrics and automation', { AUTOMATION_TOKEN: distinct.METRICS_TOKEN }, distinct.METRICS_TOKEN],
+    ['OAuth and webhook', { AUTOMATION_WEBHOOK_SECRET: distinct.GITEA_CLIENT_SECRET }, distinct.GITEA_CLIENT_SECRET],
+    ['automation and webhook', { AUTOMATION_TOKEN: distinct.AUTOMATION_WEBHOOK_SECRET }, distinct.AUTOMATION_WEBHOOK_SECRET],
+    ['AI and automation', { AUTOMATION_TOKEN: distinct.AI_API_KEY }, distinct.AI_API_KEY],
+    ['trimmed AI and automation', { AI_API_KEY: ' ' + distinct.AI_API_KEY + ' ', AUTOMATION_TOKEN: distinct.AI_API_KEY }, distinct.AI_API_KEY],
+  ] as const) {
+    const result = preflight({ ...distinct, ...changes });
+    assert.equal(result.ok, false, label);
+    assert.equal(JSON.stringify(result).includes(shared), false);
+  }
+});
+
 test('production template explicitly disables every reviewed flag', () => {
   const text = readFileSync(new URL('../ops/production.env.example', import.meta.url), 'utf8');
   for (const flag of FEATURE_FLAGS) assert.match(text, new RegExp(`^${flag}=false$`, 'm'), flag);
