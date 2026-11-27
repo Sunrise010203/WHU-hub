@@ -1,9 +1,9 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Code2, Files, Upload, MessageSquare, GitPullRequest, GitCommitHorizontal, GitBranch, GitFork, Package, Users, ShieldCheck, Kanban } from 'lucide-react';
+import { Code2, Files, Upload, MessageSquare, GitPullRequest, GitCommitHorizontal, GitBranch, GitFork, Package, Users, ShieldCheck, Kanban, Flag, ClipboardList } from 'lucide-react';
 import type { Repository } from '../shared/contracts';
 import { useDisplayMode } from './DisplayMode';
 import './collaboration.css';
-export function RepositoryNav({ repo }: { repo: Repository }) {
+export function RepositoryNav({ repo, reports }: { repo: Repository; reports?: boolean }) {
   const root = `/repo/${repo.id}`, { mode } = useDisplayMode(), location = useLocation();
   const items = [
     { to: root, label: mode === 'light' ? '文件' : '代码', icon: mode === 'light' ? Files : Code2, end: true },
@@ -22,6 +22,10 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
     ...(repo.permissions.write && !repo.archived ? [{ to: `${root}/agent`, label: 'Coding Agent', icon: Code2 }] : []),
     ...(repo.permissions.admin ? [{ to: `${root}/members`, label: '成员管理', icon: Users }, { to: `${root}/settings`, label: '项目设置', icon: ShieldCheck }] : [])
   ];
+  const reportItems = reports && repo.permissions.read ? [
+    { to: `${root}/report`, label: '举报此项目', icon: Flag, end: true },
+    { to: `${root}/reports`, label: '我的举报', icon: ClipboardList },
+  ] : [];
   const terms: Record<string, string> = { '代码': 'Code', '上传代码': 'Upload files', '问题讨论': 'Issues', '修改审核': 'Pull Requests', '提交历史': 'Commits' };
   const fileSubpage = mode === 'light' && [`${root}/upload`, `${root}/commits`].includes(location.pathname);
   const render = ({ to, label, icon: Icon, end }: typeof items[number]) => <NavLink key={to} to={to} end={end} title={mode === 'professional' && terms[label] ? `${label} · ${terms[label]}` : undefined} className={({ isActive }) => isActive || (to === root && fileSubpage) ? 'selected' : 'repo-nav-button'} onClick={event => { const details = event.currentTarget.closest('details'); if (details) details.open = false; }}><Icon size={16} aria-hidden="true" />{label}</NavLink>;
@@ -31,5 +35,11 @@ export function RepositoryNav({ repo }: { repo: Repository }) {
   const more = items.filter(item => !main.includes(item) && ![`${root}/upload`, `${root}/commits`].includes(item.to)
     && (lightExtras.includes(item.to) || location.pathname === item.to || location.pathname.startsWith(item.to + '/')));
   const current = more.find(item => location.pathname === item.to || location.pathname.startsWith(item.to + '/'));
-  return <nav className={`repository-nav ${mode === 'light' ? 'repository-nav-light' : ''}`} aria-label="项目导航">{mode === 'professional' ? items.map(render) : <>{main.map(render)}<details className="repo-nav-more" onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}><summary>{current ? `更多 · ${current.label}` : '更多'}</summary><div className="repo-more-links">{more.map(render)}</div></details></>}</nav>;
+  const overflow = [...(mode === 'light' ? more : []), ...reportItems];
+  return <nav className={`repository-nav ${mode === 'light' ? 'repository-nav-light' : ''}`} aria-label="项目导航">
+    {(mode === 'professional' ? items : main).map(render)}
+    {(mode === 'light' || overflow.length > 0) && <details className="repo-nav-more" onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
+      <summary>{current ? `更多 · ${current.label}` : '更多'}</summary><div className="repo-more-links">{overflow.map(render)}</div>
+    </details>}
+  </nav>;
 }

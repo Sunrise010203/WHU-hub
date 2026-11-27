@@ -52,6 +52,7 @@ import { verifyCodeSearchPortal } from './verify-code-search-portal';
 import { verifyDiscussionsReportsPortal } from './verify-discussions-reports-portal';
 import { verifyPublicContributionsPortal } from './verify-public-contributions-portal';
 import { verifyProjectReportsPortal } from './verify-project-reports-portal';
+import { verifyDocumentWorkspace } from './verify-document-workspace';
 import { verifyCodeSearchGate } from './verify-code-search-gate';
 import { verifyIssueBatchPortal } from './verify-issue-batch-portal';
 import { verifyIssueBatchGate } from './verify-issue-batch-gate';
@@ -288,7 +289,11 @@ try {
     try { alice.user = await adapter.currentUser(alice); break; } catch { await new Promise(resolve => setTimeout(resolve, 500)); }
   }
   assert.ok(alice.user.id); bob.user = await adapter.currentUser(bob);
-  if (process.argv.includes('--project-reports-portal')) {
+  if (process.argv.includes('--document-workspace-portal')) {
+    const operator = identity('sandbox-scanner', ['public-only', 'read:user', 'read:repository', 'read:issue'], 'ac-public-reader');
+    operator.user = await adapter.currentUser(operator);
+    report.push(await verifyDocumentWorkspace(adapter, service, alice, bob, operator, passwords, work));
+  } else if (process.argv.includes('--project-reports-portal')) {
     const moderator = identity('sandbox-scanner', OAUTH_SCOPES, 'isolated-project-report-moderator'); moderator.user = await adapter.currentUser(moderator);
     report.push(await verifyProjectReportsPortal(adapter, service, alice, bob, moderator, passwords, work));
   } else if (process.argv.includes('--public-contributions-portal')) {
