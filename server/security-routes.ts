@@ -12,7 +12,7 @@ import { scanSnapshot } from './security-scanner';
 
 export function securityConfig(env: NodeJS.ProcessEnv, mode: string, origin: string) {
   const dbPath = env.SECURITY_DB_PATH || ':memory:', token = env.AUTOMATION_TOKEN || '', secret = env.AUTOMATION_WEBHOOK_SECRET || '';
-  const ids = (env.AUTOMATION_REPO_IDS || '').split(',').filter(Boolean);
+  const ids = env.AUTOMATION_REPO_IDS ? env.AUTOMATION_REPO_IDS.split(',') : [];
   if (ids.some(id => !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) || ids.length > 100 || new Set(ids).size !== ids.length) throw new Error('AUTOMATION_REPO_IDS must contain up to 100 unique positive repository IDs');
   if (![undefined, '', 'true', 'false'].includes(env.SECURITY_OSV_ENABLED)) throw new Error('SECURITY_OSV_ENABLED must be true or false');
   const configured = !!(token || secret || ids.length);
@@ -20,7 +20,6 @@ export function securityConfig(env: NodeJS.ProcessEnv, mode: string, origin: str
   if (dbPath !== ':memory:') {
     const path = resolve(dbPath);
     for (const dir of ['dist', 'public']) { const rel = relative(resolve(dir), path); if (!rel || (!rel.startsWith('..') && !isAbsolute(rel))) throw new Error('Security database must not be inside a static directory'); }
-    mkdirSync(dirname(path), { recursive: true });
   }
   return { dbPath, token, secret, ids: ids.map(Number), configured, dependencies: env.SECURITY_OSV_ENABLED === 'true', origin };
 }
@@ -41,6 +40,7 @@ export async function securityRoutes(app: FastifyInstance, adapter: DemoAdapter 
   fetcher?: typeof fetch;
 }) {
   const config = securityConfig(env, adapter instanceof GiteaAdapter ? 'gitea' : 'demo', origin);
+  if (config.dbPath !== ':memory:') mkdirSync(dirname(resolve(config.dbPath)), { recursive: true });
   const store = new SecurityStore(config.dbPath), service = new SecurityService(adapter, origin);
   const tasks = new Set<Promise<void>>(); let closed = false;
   const bot: Identity = { user: { id: 0, login: '', name: '' }, accessToken: config.token };

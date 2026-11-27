@@ -28,6 +28,27 @@ test('C production dependencies fail closed for each write/read pair', () => {
   }
 });
 
+test('production preflight rejects automation settings that runtime will refuse', () => {
+  const base = productionFixture();
+  const enabled = { ...base, AUTOMATION_TOKEN: 'fixture-automation-token', AUTOMATION_WEBHOOK_SECRET: 'fixture-webhook-secret-'.repeat(2), AUTOMATION_REPO_IDS: '1,2' };
+  assert.equal(preflight(base).ok, true);
+  assert.equal(preflight(enabled).ok, true);
+  for (const [label, changes] of [
+    ['whitespace token', { AUTOMATION_TOKEN: 'fixture token' }],
+    ['oversized token', { AUTOMATION_TOKEN: 't'.repeat(4097) }],
+    ['control character in secret', { AUTOMATION_WEBHOOK_SECRET: enabled.AUTOMATION_WEBHOOK_SECRET + '\n' }],
+    ['oversized secret', { AUTOMATION_WEBHOOK_SECRET: 's'.repeat(257) }],
+    ['duplicate repositories', { AUTOMATION_REPO_IDS: '1,1' }],
+    ['unsafe integer ID', { AUTOMATION_REPO_IDS: '9007199254740992' }],
+    ['oversized allowlist', { AUTOMATION_REPO_IDS: Array.from({ length: 101 }, (_, i) => i + 1).join(',') }],
+    ['non-canonical allowlist', { AUTOMATION_REPO_IDS: '1,,2' }],
+  ] as const) {
+    const result = preflight({ ...enabled, ...changes });
+    assert.equal(result.ok, false, label);
+    assert.equal(JSON.stringify(result).includes('fixture-webhook-secret'), false);
+  }
+});
+
 test('C inventories retained journals with disabled flags and rejects collisions or path escapes', () => {
   const base = { ...productionFixture(), REPOSITORY_LIFECYCLE_DB_PATH: '/data/lifecycle.sqlite', WEB_REPOSITORY_LIFECYCLE_ENABLED: 'false', ORGANIZATION_DB_PATH: '/data/invitations.sqlite', AGENT_DB_PATH: '/data/agent.sqlite' };
   assert.equal(databaseInventory(base).length, 5); assert.equal(preflight(base).ok, true);

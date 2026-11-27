@@ -5,6 +5,7 @@ import { loadAgentConfig } from '../server/agent-routes';
 import { loadPagesConfig } from '../server/pages';
 import { databaseInventory, persistentFile, validateFeaturePolicy } from '../ops/runtime-policy';
 import { gitAppendConfig } from '../server/git-append';
+import { securityConfig } from '../server/security-routes';
 
 export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name: string; ok: boolean }[] } {
   const checks: { name: string; ok: boolean }[] = [];
@@ -26,7 +27,10 @@ export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name
     const config = loadAgentConfig(env);
     return env.AGENT_ENABLED === 'true' && !!config?.verifier && !!loadAiConfig(env) && persistent(env.AGENT_DB_PATH) && env.AGENT_DB_PATH !== env.SECURITY_DB_PATH && !/^([a-f0-9])\1{63}$/i.test(env.AGENT_ENCRYPTION_KEY || '') && new Set([env.AGENT_VERIFIER_TOKEN, env.METRICS_TOKEN, env.AI_API_KEY, env.GITEA_CLIENT_SECRET]).size === 4;
   });
-  check('Automation disabled explicitly or configured with durable audit', () => !env.AUTOMATION_TOKEN && !env.AUTOMATION_WEBHOOK_SECRET && !env.AUTOMATION_REPO_IDS || !!env.AUTOMATION_TOKEN && (env.AUTOMATION_WEBHOOK_SECRET || '').length >= 32 && /^[1-9]\d*(?:,[1-9]\d*)*$/.test(env.AUTOMATION_REPO_IDS || '') && persistent(env.SECURITY_DB_PATH));
+  check('Automation disabled or accepted by runtime configuration with durable audit', () => {
+    const config = securityConfig(env, env.MODE || '', env.PORTAL_ORIGIN || '');
+    return !config.configured || persistent(config.dbPath);
+  });
   return { ok: checks.every(check => check.ok), checks };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
