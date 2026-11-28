@@ -1,0 +1,951 @@
+From 912b57bf6d970e059e7129bae504cbf9a76db46c Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Wed, 25 Nov 2026 09:59:02 +0800
+Subject: [PATCH] feat(auth): bind remember rotation and logout to session
+ families
+
+Assisted-by: Codex:GPT-6
+---
+ models/auth/auth_token.go                   |   2 +-
+ models/auth/user_session.go                 |  47 ++++++
+ models/auth/user_session_remember_test.go   | 156 ++++++++++++++++++
+ routers/web/auth/auth.go                    |  74 ++++++---
+ routers/web/auth/user_session_test.go       | 173 ++++++++++++++++++++
+ services/auth/auth_token.go                 |  96 +++++++++++
+ services/auth/user_session.go               |  60 ++++---
+ services/auth/user_session_remember_test.go | 165 +++++++++++++++++++
+ 8 files changed, 727 insertions(+), 46 deletions(-)
+ create mode 100644 models/auth/user_session_remember_test.go
+ create mode 100644 services/auth/user_session_remember_test.go
+
+diff --git a/models/auth/auth_token.go b/models/auth/auth_token.go
+index 447fe26..3a988b2 100644
+--- a/models/auth/auth_token.go
++++ b/models/auth/auth_token.go
+@@ -46,7 +46,7 @@ func GetAuthTokenByID(ctx context.Context, id string) (*AuthToken, error) {
+ }
+ 
+ func UpdateAuthTokenByID(ctx context.Context, t *AuthToken, oldHash string) (bool, error) {
+-	affected, err := db.GetEngine(ctx).ID(t.ID).Where("token_hash = ?", oldHash).
++	affected, err := db.GetEngine(ctx).ID(t.ID).Where("token_hash = ? AND user_session_id = 0", oldHash).
+ 		Cols("token_hash", "expires_unix").Update(t)
+ 	return affected == 1, err
+ }
+diff --git a/models/auth/user_session.go b/models/auth/user_session.go
+index 3206150..186ed6f 100644
+--- a/models/auth/user_session.go
++++ b/models/auth/user_session.go
+@@ -283,3 +283,50 @@ func ListUserSessions(ctx context.Context, userID int64, page int) ([]*UserSessi
+ 	}
+ 	return rows, more, nil
+ }
++
++func RestoreUserSessionRemember(ctx context.Context, token *AuthToken, nextHash, nextSID string, sessionExpires, rememberExpires timeutil.TimeStamp) (*UserSession, error) {
++	now := timeutil.TimeStampNow()
++	if token == nil || token.ID == "" || token.UserID <= 0 || token.UserSessionID <= 0 || token.TokenHash == "" || token.ExpiresUnix <= now ||
++		nextHash == "" || nextHash == token.TokenHash || !validUserSessionID(nextSID) || sessionExpires <= now || rememberExpires <= now {
++		return nil, ErrUserSessionInvalid
++	}
++	row, err := db.WithTx2(ctx, func(ctx context.Context) (*UserSession, error) {
++		changed, err := db.GetEngine(ctx).Where(builder.And(builder.Eq{
++			"id": token.UserSessionID, "user_id": token.UserID, "revoked_unix": 0,
++			"remember_expires_unix": token.ExpiresUnix,
++		}, builder.Gt{"remember_expires_unix": now, "generation": 0}, builder.Lt{"generation": int64(1<<63 - 1)},
++			builder.Neq{"sid_hash": userSessionSIDHash(nextSID)})).
++			Incr("generation").Cols("sid_hash", "session_expires_unix", "remember_expires_unix").Update(&UserSession{
++			SIDHash: userSessionSIDHash(nextSID), SessionExpiresUnix: sessionExpires, RememberExpiresUnix: rememberExpires,
++		})
++		if err != nil {
++			return nil, err
++		}
++		if changed != 1 {
++			return nil, ErrUserSessionInvalid
++		}
++		changed, err = db.GetEngine(ctx).Where(builder.Eq{
++			"id": token.ID, "user_id": token.UserID, "user_session_id": token.UserSessionID,
++			"token_hash": token.TokenHash, "expires_unix": token.ExpiresUnix,
++		}).Cols("token_hash", "expires_unix").Update(&AuthToken{TokenHash: nextHash, ExpiresUnix: rememberExpires})
++		if err != nil {
++			return nil, err
++		}
++		if changed != 1 {
++			return nil, ErrUserSessionInvalid
++		}
++		var row UserSession
++		exists, err := db.GetEngine(ctx).ID(token.UserSessionID).Where("user_id = ?", token.UserID).Get(&row)
++		if err != nil {
++			return nil, err
++		}
++		if !exists {
++			return nil, ErrUserSessionInvalid
++		}
++		return &row, nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	return row, nil
++}
+diff --git a/models/auth/user_session_remember_test.go b/models/auth/user_session_remember_test.go
+new file mode 100644
+index 0000000..ddba3b9
+--- /dev/null
++++ b/models/auth/user_session_remember_test.go
+@@ -0,0 +1,156 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth_test
++
++import (
++	"strings"
++	"testing"
++	"time"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func boundUserSessionRemember(t *testing.T) (*auth_model.UserSession, auth_model.UserSessionProof, *auth_model.AuthToken) {
++	t.Helper()
++	row, proof := createUserSession(t, 1)
++	token := rememberForSession(t, 1, "remember01")
++	require.NoError(t, auth_model.BindUserSessionRemember(t.Context(), proof, token.ID))
++	token, err := auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	require.NoError(t, err)
++	return row, proof, token
++}
++
++func TestUserSessionRememberRestoreExpiredCookie(t *testing.T) {
++	prepareUserSessions(t)
++	original, old, token := boundUserSessionRemember(t)
++	restore := timeutil.MockSet(time.Unix(1_800_003_600, 0))
++	defer restore()
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), old), auth_model.ErrUserSessionInvalid)
++	sid := strings.Repeat("r", 32)
++	row, err := auth_model.RestoreUserSessionRemember(t.Context(), token, "next-hash", sid, timeutil.TimeStampNow()+3600, timeutil.TimeStampNow()+7200)
++	require.NoError(t, err)
++	assert.Equal(t, original.ID, row.ID)
++	assert.Equal(t, old.ManagementID, row.ManagementID)
++	assert.Equal(t, old.Generation+1, row.Generation)
++	current := auth_model.UserSessionProof{UserID: 1, ManagementID: row.ManagementID, Generation: row.Generation, SID: sid}
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), current))
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), old), auth_model.ErrUserSessionInvalid)
++	updated, err := auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	require.NoError(t, err)
++	assert.Equal(t, row.ID, updated.UserSessionID)
++	assert.Equal(t, "next-hash", updated.TokenHash)
++	assert.Equal(t, row.RememberExpiresUnix, updated.ExpiresUnix)
++	count, err := db.GetEngine(t.Context()).Count(new(auth_model.UserSession))
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, count)
++	_, err = auth_model.RestoreUserSessionRemember(t.Context(), token, "late-hash", strings.Repeat("l", 32), timeutil.TimeStampNow()+3600, timeutil.TimeStampNow()+7200)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	unchanged, err := auth_model.GetUserSessionForUser(t.Context(), 1, row.ManagementID)
++	require.NoError(t, err)
++	assert.Equal(t, row.Generation, unchanged.Generation)
++}
++
++func TestUserSessionRememberRestoreRejectsChangedProof(t *testing.T) {
++	for _, field := range []string{"owner", "hash", "expiry", "unbound", "binding", "expired-token", "expired-family", "same-sid", "overflow"} {
++		t.Run(field, func(t *testing.T) {
++			prepareUserSessions(t)
++			row, proof, token := boundUserSessionRemember(t)
++			sid := strings.Repeat("n", 32)
++			switch field {
++			case "owner":
++				token.UserID = 2
++			case "hash":
++				token.TokenHash = "wrong-hash"
++			case "expiry":
++				token.ExpiresUnix++
++			case "unbound":
++				token.UserSessionID = 0
++			case "binding":
++				token.UserSessionID++
++			case "expired-token":
++				token.ExpiresUnix = timeutil.TimeStampNow()
++			case "expired-family":
++				_, err := db.GetEngine(t.Context()).ID(row.ID).Cols("remember_expires_unix").Update(&auth_model.UserSession{RememberExpiresUnix: timeutil.TimeStampNow()})
++				require.NoError(t, err)
++			case "same-sid":
++				sid = proof.SID
++			case "overflow":
++				_, err := db.GetEngine(t.Context()).ID(row.ID).Cols("generation").Update(&auth_model.UserSession{Generation: 1<<63 - 1})
++				require.NoError(t, err)
++			}
++			before, err := auth_model.GetUserSessionForUser(t.Context(), 1, proof.ManagementID)
++			require.NoError(t, err)
++			_, err = auth_model.RestoreUserSessionRemember(t.Context(), token, "next-hash", sid, timeutil.TimeStampNow()+3600, timeutil.TimeStampNow()+7200)
++			assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++			after, err := auth_model.GetUserSessionForUser(t.Context(), 1, proof.ManagementID)
++			require.NoError(t, err)
++			assert.Equal(t, before, after)
++		})
++	}
++}
++
++func TestUserSessionRememberRestoreRollback(t *testing.T) {
++	prepareUserSessions(t)
++	_, proof, token := boundUserSessionRemember(t)
++	before, err := auth_model.GetUserSessionForUser(t.Context(), 1, proof.ManagementID)
++	require.NoError(t, err)
++	_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_remember_rotation BEFORE UPDATE ON auth_token BEGIN SELECT RAISE(ABORT, 'fixture token update failure'); END")
++	require.NoError(t, err)
++	defer func() {
++		_, err := db.GetEngine(t.Context()).Exec("DROP TRIGGER fail_remember_rotation")
++		require.NoError(t, err)
++	}()
++	_, err = auth_model.RestoreUserSessionRemember(t.Context(), token, "next-hash", strings.Repeat("n", 32), timeutil.TimeStampNow()+3600, token.ExpiresUnix)
++	require.Error(t, err)
++	after, err := auth_model.GetUserSessionForUser(t.Context(), 1, proof.ManagementID)
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	unchanged, err := auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	require.NoError(t, err)
++	assert.Equal(t, token, unchanged)
++}
++
++func TestUserSessionRememberRestoreConcurrentAndRevoked(t *testing.T) {
++	prepareUserSessions(t)
++	_, actor := createUserSession(t, 1)
++	_, foreign := createUserSession(t, 2)
++	_, old, token := boundUserSessionRemember(t)
++	type result struct {
++		row *auth_model.UserSession
++		err error
++		sid string
++	}
++	start, results := make(chan struct{}), make(chan result, 2)
++	for _, sid := range []string{strings.Repeat("a", 32), strings.Repeat("b", 32)} {
++		go func() {
++			<-start
++			row, err := auth_model.RestoreUserSessionRemember(t.Context(), token, "hash-"+sid, sid, timeutil.TimeStampNow()+3600, token.ExpiresUnix)
++			results <- result{row, err, sid}
++		}()
++	}
++	close(start)
++	winner, loser := <-results, <-results
++	if winner.err != nil {
++		winner, loser = loser, winner
++	}
++	require.NoError(t, winner.err)
++	require.ErrorIs(t, loser.err, auth_model.ErrUserSessionInvalid)
++	current := auth_model.UserSessionProof{UserID: 1, ManagementID: winner.row.ManagementID, Generation: winner.row.Generation, SID: winner.sid}
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), current))
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), old), auth_model.ErrUserSessionInvalid)
++	updated, err := auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	require.NoError(t, err)
++	_, err = auth_model.RevokeUserSessions(t.Context(), actor, current.ManagementID, false)
++	require.NoError(t, err)
++	assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), current), auth_model.ErrUserSessionInvalid)
++	_, err = auth_model.RestoreUserSessionRemember(t.Context(), updated, "late-hash", strings.Repeat("z", 32), timeutil.TimeStampNow()+3600, updated.ExpiresUnix)
++	assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), actor))
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), foreign))
++}
+diff --git a/routers/web/auth/auth.go b/routers/web/auth/auth.go
+index 263f7a2..64243d3 100644
+--- a/routers/web/auth/auth.go
++++ b/routers/web/auth/auth.go
+@@ -112,7 +112,21 @@ func autoSignIn(ctx *context.Context) (bool, error) {
+ 		return false, fmt.Errorf("HasTwoFactorOrWebAuthn: %w", err)
+ 	}
+ 
+-	nt, token, err := auth_service.RegenerateAuthToken(ctx, t)
++	updates := map[string]any{
++		session.KeyUID:                  u.ID,
++		session.KeyUserHasTwoFactorAuth: userHasTwoFactorAuth,
++	}
++	var nt *auth.AuthToken
++	var token string
++	if setting.SessionConfig.EnforceUserSessions {
++		var sess session.Store
++		sess, nt, token, err = auth_service.RestoreRememberSession(ctx.Resp, ctx.Req, t, updates)
++		if err == nil {
++			ctx.Session = sess
++		}
++	} else {
++		nt, token, err = auth_service.RegenerateAuthToken(ctx, t)
++	}
+ 	if errors.Is(err, auth_service.ErrAuthTokenRotationConflict) {
+ 		keepRememberCookie = true // A late response must not clear the winner's cookie.
+ 		return false, nil
+@@ -124,16 +138,14 @@ func autoSignIn(ctx *context.Context) (bool, error) {
+ 		return false, err
+ 	}
+ 
++	if !setting.SessionConfig.EnforceUserSessions {
++		if err := regenerateSession(ctx, updates); err != nil {
++			return false, fmt.Errorf("unable to updateSession: %w", err)
++		}
++	}
+ 	ctx.SetSiteCookie(setting.CookieRememberName, nt.ID+":"+token, setting.LogInRememberDays*timeutil.Day)
+ 	keepRememberCookie = true
+ 
+-	if err := regenerateSession(ctx, map[string]any{
+-		session.KeyUID:                  u.ID,
+-		session.KeyUserHasTwoFactorAuth: userHasTwoFactorAuth,
+-	}); err != nil {
+-		return false, fmt.Errorf("unable to updateSession: %w", err)
+-	}
+-
+ 	if err := resetLocale(ctx, u); err != nil {
+ 		return false, err
+ 	}
+@@ -379,16 +391,6 @@ func handleSignIn(ctx *context.Context, u *user_model.User, remember bool) {
+ }
+ 
+ func handleSignInFull(ctx *context.Context, u *user_model.User, remember bool) {
+-	if remember {
+-		nt, token, err := auth_service.CreateAuthTokenForUserID(ctx, u.ID)
+-		if err != nil {
+-			ctx.ServerError("CreateAuthTokenForUserID", err)
+-			return
+-		}
+-
+-		ctx.SetSiteCookie(setting.CookieRememberName, nt.ID+":"+token, setting.LogInRememberDays*timeutil.Day)
+-	}
+-
+ 	userHasTwoFactorAuth, err := auth.HasTwoFactorOrWebAuthn(ctx, u.ID)
+ 	if err != nil {
+ 		ctx.ServerError("HasTwoFactorOrWebAuthn", err)
+@@ -403,6 +405,14 @@ func handleSignInFull(ctx *context.Context, u *user_model.User, remember bool) {
+ 		ctx.ServerError("RegenerateSession", err)
+ 		return
+ 	}
++	if remember {
++		nt, token, err := auth_service.CreateAuthTokenForSession(ctx, ctx.Session)
++		if err != nil {
++			ctx.ServerError("CreateAuthTokenForSession", errors.Join(err, ctx.Session.Flush(), ctx.Session.Release()))
++			return
++		}
++		ctx.SetSiteCookie(setting.CookieRememberName, nt.ID+":"+token, setting.LogInRememberDays*timeutil.Day)
++	}
+ 
+ 	// Language setting of the user overwrites the one previously set
+ 	// If the user does not have a locale set, we save the current one.
+@@ -448,11 +458,28 @@ func extractUserNameFromOAuth2(gothUser *goth.User) (string, error) {
+ }
+ 
+ // HandleSignOut resets the session and sets the cookies
+-func HandleSignOut(ctx *context.Context) {
+-	_ = ctx.Session.Flush()
+-	_ = ctx.Session.Destroy(ctx.Resp, ctx.Req)
++func HandleSignOut(ctx *context.Context) error {
++	if uid, _ := ctx.Session.Get(session.KeyUID).(int64); setting.SessionConfig.EnforceUserSessions && uid > 0 {
++		if err := auth.CheckUserSessionEnforcement(ctx); err != nil {
++			return err
++		}
++		proof, err := auth_service.SessionUserProof(ctx.Session)
++		if err != nil {
++			return err
++		}
++		if _, err := auth.RevokeUserSessions(ctx, proof, proof.ManagementID, false); err != nil {
++			return err
++		}
++	}
++	if err := ctx.Session.Flush(); err != nil {
++		return err
++	}
++	if err := ctx.Session.Destroy(ctx.Resp, ctx.Req); err != nil {
++		return err
++	}
+ 	ctx.DeleteSiteCookie(setting.CookieRememberName)
+ 	middleware.DeleteRedirectToCookie(ctx.Resp)
++	return nil
+ }
+ 
+ // SignOut sign out from login status
+@@ -476,7 +503,10 @@ func SignOut(ctx *context.Context) {
+ 
+ 	// prepare the sign-out URL before destroying the session
+ 	redirectTo := buildSignOutRedirectURL(ctx)
+-	HandleSignOut(ctx)
++	if err := HandleSignOut(ctx); err != nil {
++		ctx.ServerError("HandleSignOut", err)
++		return
++	}
+ 	ctx.Redirect(redirectTo)
+ }
+ 
+diff --git a/routers/web/auth/user_session_test.go b/routers/web/auth/user_session_test.go
+index 13c0dad..c70de49 100644
+--- a/routers/web/auth/user_session_test.go
++++ b/routers/web/auth/user_session_test.go
+@@ -58,3 +58,176 @@ func TestWebUserSessionCompletionAndPendingMFA(t *testing.T) {
+ 		})
+ 	}
+ }
++
++func TestWebRememberAndLogoutTerminal(t *testing.T) {
++	for _, provider := range []string{"file", "db"} {
++		t.Run(provider, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++			t.Cleanup(test.MockVariableValue(&setting.SessionConfig.Maxlifetime, int64(3600)))
++			require.NoError(t, auth_service.InitUserSessions(t.Context()))
++			middleware, err := chi_session.Sessioner(chi_session.Options{Provider: provider, ProviderConfig: t.TempDir(), CookieName: "web-native-session", Maxlifetime: 3600})
++			require.NoError(t, err)
++			u := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++			var proof auth_model.UserSessionProof
++			ctx, resp := contexttest.MockContext(t, "/user/login")
++			middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++				ctx.Req, ctx.Session = r, session.GetContextSession(r)
++				handleSignInFull(ctx, u, true)
++				require.False(t, ctx.Written())
++				proof, err = auth_service.SessionUserProof(ctx.Session)
++				require.NoError(t, err)
++			})).ServeHTTP(resp, ctx.Req)
++			var remember, cookie *http.Cookie
++			for _, c := range resp.Result().Cookies() {
++				if c.Name == setting.CookieRememberName {
++					remember = c
++				}
++				if c.Name == "web-native-session" {
++					cookie = c
++				}
++			}
++			require.NotNil(t, remember)
++			require.NotNil(t, cookie)
++			ctx, resp = contexttest.MockContext(t, "/user/login")
++			ctx.Req.AddCookie(remember)
++			token, err := auth_service.CheckAuthToken(t.Context(), ctx.GetSiteCookie(setting.CookieRememberName))
++			require.NoError(t, err)
++			assert.Positive(t, token.UserSessionID)
++			ctx.Req.AddCookie(cookie)
++			var stale session.Store
++			middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++				ctx.Req, ctx.Session = r, session.GetContextSession(r)
++				stale = ctx.Session
++				require.NoError(t, HandleSignOut(ctx))
++			})).ServeHTTP(resp, ctx.Req)
++			assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), proof), auth_model.ErrUserSessionInvalid)
++			_, err = auth_model.GetAuthTokenByID(t.Context(), token.ID)
++			assert.ErrorIs(t, err, auth_model.ErrAuthTokenNotExist)
++			require.NoError(t, stale.Set(session.KeyUID, u.ID))
++			require.NoError(t, stale.Set(session.KeyUserSessionID, proof.ManagementID))
++			require.NoError(t, stale.Set(session.KeyUserSessionGeneration, proof.Generation))
++			require.NoError(t, stale.Release())
++			assert.ErrorIs(t, auth_service.CheckSessionUser(t.Context(), stale), auth_model.ErrUserSessionInvalid)
++		})
++	}
++}
++
++func TestWebSignOutRevokesSessionFamily(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.Maxlifetime, int64(3600)))
++	require.NoError(t, auth_service.InitUserSessions(t.Context()))
++	middleware, err := chi_session.Sessioner(chi_session.Options{Provider: "db", CookieName: "logout-session", Maxlifetime: 3600})
++	require.NoError(t, err)
++	ctx, resp := contexttest.MockContext(t, "/user/logout")
++	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++		ctx.Req, ctx.Session = r, session.GetContextSession(r)
++		sess, err := auth_service.SignInSession(ctx.Resp, r, map[string]any{session.KeyUID: int64(2)})
++		require.NoError(t, err)
++		ctx.Session = sess
++		proof, err := auth_service.SessionUserProof(sess)
++		require.NoError(t, err)
++		require.NoError(t, HandleSignOut(ctx))
++		assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), proof), auth_model.ErrUserSessionInvalid)
++	})).ServeHTTP(resp, ctx.Req)
++}
++
++func TestWebAutoSignInRestoresBoundFamily(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.Maxlifetime, int64(3600)))
++	require.NoError(t, auth_service.InitUserSessions(t.Context()))
++	middleware, err := chi_session.Sessioner(chi_session.Options{Provider: "file", ProviderConfig: t.TempDir(), CookieName: "remember-session", Maxlifetime: 3600})
++	require.NoError(t, err)
++	ctx, resp := contexttest.MockContext(t, "/user/login")
++	var proof auth_model.UserSessionProof
++	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++		ctx.Req, ctx.Session = r, session.GetContextSession(r)
++		sess, err := auth_service.SignInSession(ctx.Resp, r, map[string]any{session.KeyUID: int64(2)})
++		require.NoError(t, err)
++		proof, err = auth_service.SessionUserProof(sess)
++		require.NoError(t, err)
++		token, value, err := auth_service.CreateAuthTokenForSession(ctx, sess)
++		require.NoError(t, err)
++		ctx.SetSiteCookie(setting.CookieRememberName, token.ID+":"+value, 3600)
++	})).ServeHTTP(resp, ctx.Req)
++	cookies := resp.Result().Cookies()
++	ctx, resp = contexttest.MockContext(t, "/user/login")
++	for _, c := range cookies {
++		if c.Name == setting.CookieRememberName {
++			ctx.Req.AddCookie(c)
++		}
++	}
++	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++		ctx.Req, ctx.Session = r, session.GetContextSession(r)
++		ok, err := autoSignIn(ctx)
++		require.NoError(t, err)
++		require.True(t, ok)
++		current, err := auth_service.SessionUserProof(ctx.Session)
++		require.NoError(t, err)
++		assert.Equal(t, proof.ManagementID, current.ManagementID)
++		assert.Equal(t, proof.Generation+1, current.Generation)
++		require.NoError(t, auth_service.CheckSessionUser(ctx, ctx.Session))
++	})).ServeHTTP(resp, ctx.Req)
++}
++
++func TestWebRememberBindingFailureDoesNotAuthenticate(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.Maxlifetime, int64(3600)))
++	require.NoError(t, auth_service.InitUserSessions(t.Context()))
++	middleware, err := chi_session.Sessioner(chi_session.Options{Provider: "db", CookieName: "binding-failure-session", Maxlifetime: 3600})
++	require.NoError(t, err)
++	u := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_web_remember_binding BEFORE UPDATE ON auth_token BEGIN SELECT RAISE(ABORT, 'fixture bind failure'); END")
++	require.NoError(t, err)
++	defer func() {
++		_, err := db.GetEngine(t.Context()).Exec("DROP TRIGGER fail_web_remember_binding")
++		require.NoError(t, err)
++	}()
++	ctx, resp := contexttest.MockContext(t, "/user/login")
++	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++		ctx.Req, ctx.Session = r, session.GetContextSession(r)
++		handleSignInFull(ctx, u, true)
++		assert.Equal(t, http.StatusInternalServerError, resp.Code)
++		assert.Nil(t, ctx.Session.Get(session.KeyUID))
++	})).ServeHTTP(resp, ctx.Req)
++	for _, c := range resp.Result().Cookies() {
++		assert.NotEqual(t, setting.CookieRememberName, c.Name)
++	}
++	count, err := db.GetEngine(t.Context()).Count(new(auth_model.AuthToken))
++	require.NoError(t, err)
++	assert.Zero(t, count)
++}
++
++func TestWebLogoutAuditFailureRollsBack(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.Maxlifetime, int64(3600)))
++	require.NoError(t, auth_service.InitUserSessions(t.Context()))
++	middleware, err := chi_session.Sessioner(chi_session.Options{Provider: "db", CookieName: "logout-audit-session", Maxlifetime: 3600})
++	require.NoError(t, err)
++	ctx, resp := contexttest.MockContext(t, "/user/logout")
++	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++		ctx.Req, ctx.Session = r, session.GetContextSession(r)
++		sess, err := auth_service.SignInSession(ctx.Resp, r, map[string]any{session.KeyUID: int64(2)})
++		require.NoError(t, err)
++		ctx.Session = sess
++		token, _, err := auth_service.CreateAuthTokenForSession(ctx, sess)
++		require.NoError(t, err)
++		_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_logout_audit BEFORE INSERT ON user_session_event BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END")
++		require.NoError(t, err)
++		defer func() {
++			_, err := db.GetEngine(t.Context()).Exec("DROP TRIGGER fail_logout_audit")
++			require.NoError(t, err)
++		}()
++		require.Error(t, HandleSignOut(ctx))
++		require.NoError(t, auth_service.CheckSessionUser(ctx, sess))
++		_, err = auth_model.GetAuthTokenByID(ctx, token.ID)
++		require.NoError(t, err)
++		count, err := db.GetEngine(ctx).Count(new(auth_model.UserSessionEvent))
++		require.NoError(t, err)
++		assert.Zero(t, count)
++	})).ServeHTTP(resp, ctx.Req)
++}
+diff --git a/services/auth/auth_token.go b/services/auth/auth_token.go
+index a68f0f2..dbd477d 100644
+--- a/services/auth/auth_token.go
++++ b/services/auth/auth_token.go
+@@ -8,10 +8,13 @@ import (
+ 	"crypto/sha256"
+ 	"encoding/hex"
+ 	"errors"
++	"net/http"
+ 	"strings"
+ 	"time"
+ 
+ 	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/modules/session"
+ 	"gitea.dev/modules/setting"
+ 	"gitea.dev/modules/timeutil"
+ 	"gitea.dev/modules/util"
+@@ -34,6 +37,11 @@ func CheckAuthToken(ctx context.Context, value string) (*auth_model.AuthToken, e
+ 	if len(value) == 0 {
+ 		return nil, nil //nolint:nilnil // the auth method is not applicable
+ 	}
++	if setting.SessionConfig.EnforceUserSessions {
++		if err := auth_model.CheckUserSessionEnforcement(ctx); err != nil {
++			return nil, err
++		}
++	}
+ 
+ 	parts := strings.SplitN(value, ":", 2)
+ 	if len(parts) != 2 {
+@@ -51,6 +59,9 @@ func CheckAuthToken(ctx context.Context, value string) (*auth_model.AuthToken, e
+ 	if t.ExpiresUnix < timeutil.TimeStampNow() {
+ 		return nil, ErrAuthTokenExpired
+ 	}
++	if setting.SessionConfig.EnforceUserSessions && (t.UserSessionID <= 0 || t.ExpiresUnix <= timeutil.TimeStampNow()) {
++		return nil, ErrAuthTokenExpired
++	}
+ 
+ 	hashedToken := sha256.Sum256([]byte(parts[1]))
+ 
+@@ -68,6 +79,9 @@ func CheckAuthToken(ctx context.Context, value string) (*auth_model.AuthToken, e
+ }
+ 
+ func RegenerateAuthToken(ctx context.Context, t *auth_model.AuthToken) (*auth_model.AuthToken, string, error) {
++	if setting.SessionConfig.EnforceUserSessions || t.UserSessionID != 0 {
++		return nil, "", auth_model.ErrUserSessionInvalid
++	}
+ 	token, hash := generateTokenAndHash()
+ 
+ 	newToken := &auth_model.AuthToken{
+@@ -126,3 +140,85 @@ func generateTokenAndHash() (string, string) {
+ 
+ 	return token, hex.EncodeToString(hashedToken[:])
+ }
++
++func CreateAuthTokenForSession(ctx context.Context, sess SessionStore) (*auth_model.AuthToken, string, error) {
++	uid, _ := sess.Get(session.KeyUID).(int64)
++	if uid <= 0 || sess.Get(session.KeyImpersonatorData) != nil {
++		return nil, "", auth_model.ErrUserSessionInvalid
++	}
++	if !setting.SessionConfig.EnforceUserSessions {
++		return CreateAuthTokenForUserID(ctx, uid)
++	}
++	if err := CheckSessionUser(ctx, sess); err != nil {
++		return nil, "", err
++	}
++	proof, err := SessionUserProof(sess)
++	if err != nil {
++		return nil, "", err
++	}
++	var token *auth_model.AuthToken
++	var value string
++	err = db.WithTx(ctx, func(ctx context.Context) error {
++		var err error
++		token, value, err = CreateAuthTokenForUserID(ctx, uid)
++		if err != nil {
++			return err
++		}
++		if err := auth_model.BindUserSessionRemember(ctx, proof, token.ID); err != nil {
++			return err
++		}
++		token, err = auth_model.GetAuthTokenByID(ctx, token.ID)
++		return err
++	})
++	if err != nil {
++		return nil, "", err
++	}
++	return token, value, nil
++}
++
++func RestoreRememberSession(resp http.ResponseWriter, req *http.Request, token *auth_model.AuthToken, updates map[string]any) (_ session.Store, _ *auth_model.AuthToken, _ string, err error) {
++	uid, ok := updates[session.KeyUID].(int64)
++	if !setting.SessionConfig.EnforceUserSessions || token == nil || token.UserSessionID <= 0 || !ok || uid <= 0 || uid != token.UserID {
++		return nil, nil, "", auth_model.ErrUserSessionInvalid
++	}
++	sess, err := regenerateSessionForSignIn(resp, req)
++	if err != nil {
++		return nil, nil, "", err
++	}
++	defer func() {
++		if err != nil {
++			_ = sess.Flush()
++		}
++	}()
++	expires, err := session.UserSessionExpiry()
++	if err != nil {
++		return nil, nil, "", err
++	}
++	value, hash := generateTokenAndHash()
++	next := *token
++	next.TokenHash = hash
++	next.ExpiresUnix = timeutil.TimeStampNow().AddDuration(time.Duration(setting.LogInRememberDays*24) * time.Hour)
++	row, err := auth_model.RestoreUserSessionRemember(req.Context(), token, next.TokenHash, sess.ID(), expires, next.ExpiresUnix)
++	if err != nil {
++		if errors.Is(err, auth_model.ErrUserSessionInvalid) {
++			current, readErr := auth_model.GetAuthTokenByID(req.Context(), token.ID)
++			if errors.Is(readErr, auth_model.ErrAuthTokenNotExist) {
++				return nil, nil, "", ErrAuthTokenExpired
++			}
++			if readErr != nil {
++				return nil, nil, "", readErr
++			}
++			if !util.CryptoConstTimeEqual(current.TokenHash, token.TokenHash) {
++				return nil, nil, "", ErrAuthTokenRotationConflict
++			}
++		}
++		return nil, nil, "", err
++	}
++	if err := session.SetUserSessionProof(sess, row); err != nil {
++		return nil, nil, "", err
++	}
++	if err := saveSignInSession(sess, updates); err != nil {
++		return nil, nil, "", err
++	}
++	return sess, &next, value, nil
++}
+diff --git a/services/auth/user_session.go b/services/auth/user_session.go
+index dee4008..b47fbcb 100644
+--- a/services/auth/user_session.go
++++ b/services/auth/user_session.go
+@@ -17,6 +17,35 @@ func SignInSession(resp http.ResponseWriter, req *http.Request, updates map[stri
+ 	if !ok || uid <= 0 {
+ 		return nil, auth_model.ErrUserSessionInvalid
+ 	}
++	sess, err := regenerateSessionForSignIn(resp, req)
++	if err != nil {
++		return nil, err
++	}
++	defer func() {
++		if err != nil {
++			_ = sess.Flush()
++		}
++	}()
++	if setting.SessionConfig.EnforceUserSessions {
++		expires, err := session.UserSessionExpiry()
++		if err != nil {
++			return nil, err
++		}
++		row, err := auth_model.CreateUserSession(req.Context(), uid, sess.ID(), expires)
++		if err != nil {
++			return nil, err
++		}
++		if err := session.SetUserSessionProof(sess, row); err != nil {
++			return nil, err
++		}
++	}
++	if err := saveSignInSession(sess, updates); err != nil {
++		return nil, err
++	}
++	return sess, nil
++}
++
++func regenerateSessionForSignIn(resp http.ResponseWriter, req *http.Request) (_ session.Store, err error) {
+ 	if setting.SessionConfig.EnforceUserSessions {
+ 		if err := auth_model.CheckUserSessionEnforcement(req.Context()); err != nil {
+ 			return nil, err
+@@ -41,36 +70,21 @@ func SignInSession(resp http.ResponseWriter, req *http.Request, updates map[stri
+ 			return nil, err
+ 		}
+ 	}
+-	if setting.SessionConfig.EnforceUserSessions {
+-		if err := auth_model.CheckUserSessionEnforcement(req.Context()); err != nil {
+-			return nil, err
+-		}
+-		expires, err := session.UserSessionExpiry()
+-		if err != nil {
+-			return nil, err
+-		}
+-		row, err := auth_model.CreateUserSession(req.Context(), uid, sess.ID(), expires)
+-		if err != nil {
+-			return nil, err
+-		}
+-		if err := session.SetUserSessionProof(sess, row); err != nil {
+-			return nil, err
+-		}
+-	}
++	return sess, nil
++}
++
++func saveSignInSession(sess session.Store, updates map[string]any) error {
+ 	for key, value := range updates {
+ 		if key != session.KeyUID {
+ 			if err := sess.Set(key, value); err != nil {
+-				return nil, err
++				return err
+ 			}
+ 		}
+ 	}
+-	if err := sess.Set(session.KeyUID, uid); err != nil {
+-		return nil, err
+-	}
+-	if err := sess.Release(); err != nil {
+-		return nil, err
++	if err := sess.Set(session.KeyUID, updates[session.KeyUID]); err != nil {
++		return err
+ 	}
+-	return sess, nil
++	return sess.Release()
+ }
+ 
+ func InitUserSessions(ctx context.Context) error {
+diff --git a/services/auth/user_session_remember_test.go b/services/auth/user_session_remember_test.go
+new file mode 100644
+index 0000000..a66ced3
+--- /dev/null
++++ b/services/auth/user_session_remember_test.go
+@@ -0,0 +1,165 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth
++
++import (
++	"net/http"
++	"testing"
++	"time"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/modules/session"
++	"gitea.dev/modules/test"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestSessionRememberRestoresRegisteredFamily(t *testing.T) {
++	for _, provider := range []string{"file", "db"} {
++		t.Run(provider, func(t *testing.T) {
++			request := sessionRequests(t, provider)
++			var old auth_model.UserSessionProof
++			var token *auth_model.AuthToken
++			var value string
++			cookie := request(nil, func(w http.ResponseWriter, r *http.Request, _ session.Store) {
++				sess, err := SignInSession(w, r, map[string]any{session.KeyUID: int64(2)})
++				require.NoError(t, err)
++				old, err = SessionUserProof(sess)
++				require.NoError(t, err)
++				token, value, err = CreateAuthTokenForSession(t.Context(), sess)
++				require.NoError(t, err)
++				assert.Positive(t, token.UserSessionID)
++			})
++			defer timeutil.MockSet(time.Unix(int64(timeutil.TimeStampNow()+3600), 0))()
++			assert.ErrorIs(t, auth_model.CheckUserSession(t.Context(), old), auth_model.ErrUserSessionInvalid)
++			checked, err := CheckAuthToken(t.Context(), token.ID+":"+value)
++			require.NoError(t, err)
++			var current auth_model.UserSessionProof
++			request(cookie, func(w http.ResponseWriter, r *http.Request, _ session.Store) {
++				sess, updated, raw, err := RestoreRememberSession(w, r, checked, map[string]any{session.KeyUID: int64(2), session.KeyUserHasTwoFactorAuth: true})
++				require.NoError(t, err)
++				assert.Equal(t, token.ID, updated.ID)
++				assert.Equal(t, token.UserSessionID, updated.UserSessionID)
++				assert.NotEqual(t, value, raw)
++				_, err = CheckAuthToken(t.Context(), updated.ID+":"+raw)
++				require.NoError(t, err)
++				current, err = SessionUserProof(sess)
++				require.NoError(t, err)
++				assert.Equal(t, old.ManagementID, current.ManagementID)
++				assert.Equal(t, old.Generation+1, current.Generation)
++				require.NoError(t, CheckSessionUser(t.Context(), sess))
++			})
++			count, err := db.GetEngine(t.Context()).Count(new(auth_model.UserSession))
++			require.NoError(t, err)
++			assert.EqualValues(t, 1, count)
++		})
++	}
++}
++
++func TestSessionRememberRejectsLegacyAndSeparateRotation(t *testing.T) {
++	request := sessionRequests(t, "file")
++	legacy, value, err := CreateAuthTokenForUserID(t.Context(), 2)
++	require.NoError(t, err)
++	_, err = CheckAuthToken(t.Context(), legacy.ID+":"+value)
++	assert.ErrorIs(t, err, ErrAuthTokenExpired)
++	request(nil, func(_ http.ResponseWriter, _ *http.Request, sess session.Store) {
++		proof := seedSessionUser(t, sess)
++		require.NoError(t, auth_model.BindUserSessionRemember(t.Context(), proof, legacy.ID))
++		bound, err := auth_model.GetAuthTokenByID(t.Context(), legacy.ID)
++		require.NoError(t, err)
++		_, _, err = RegenerateAuthToken(t.Context(), bound)
++		assert.ErrorIs(t, err, auth_model.ErrUserSessionInvalid)
++		saved, err := auth_model.GetAuthTokenByID(t.Context(), legacy.ID)
++		require.NoError(t, err)
++		assert.Equal(t, bound, saved)
++	})
++}
++
++func TestSessionRememberRevokeDuringRestore(t *testing.T) {
++	request := sessionRequests(t, "db")
++	var proof auth_model.UserSessionProof
++	var token *auth_model.AuthToken
++	cookie := request(nil, func(_ http.ResponseWriter, _ *http.Request, sess session.Store) {
++		proof = seedSessionUser(t, sess)
++		created, _, err := CreateAuthTokenForUserID(t.Context(), 2)
++		require.NoError(t, err)
++		require.NoError(t, auth_model.BindUserSessionRemember(t.Context(), proof, created.ID))
++		token, err = auth_model.GetAuthTokenByID(t.Context(), created.ID)
++		require.NoError(t, err)
++	})
++	hooks := append([]func(http.ResponseWriter, *http.Request){}, session.BeforeRegenerateSession...)
++	hooks = append(hooks, func(http.ResponseWriter, *http.Request) {
++		_, err := auth_model.RevokeUserSessions(t.Context(), proof, proof.ManagementID, false)
++		require.NoError(t, err)
++	})
++	t.Cleanup(test.MockVariableValue(&session.BeforeRegenerateSession, hooks))
++	cookie = request(cookie, func(w http.ResponseWriter, r *http.Request, sess session.Store) {
++		_, _, _, err := RestoreRememberSession(w, r, token, map[string]any{session.KeyUID: int64(2)})
++		assert.ErrorIs(t, err, ErrAuthTokenExpired)
++		assert.Nil(t, sess.Get(session.KeyUID))
++	})
++	request(cookie, func(w http.ResponseWriter, r *http.Request, sess session.Store) {
++		u, err := (&Session{}).Verify(r, w, nil, sess)
++		assert.NoError(t, err)
++		assert.Nil(t, u)
++	})
++	_, err := auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	assert.ErrorIs(t, err, auth_model.ErrAuthTokenNotExist)
++}
++
++func TestSessionRememberBindingRollback(t *testing.T) {
++	request := sessionRequests(t, "file")
++	request(nil, func(_ http.ResponseWriter, _ *http.Request, sess session.Store) {
++		proof := seedSessionUser(t, sess)
++		_, err := db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_remember_binding BEFORE UPDATE ON auth_token BEGIN SELECT RAISE(ABORT, 'fixture bind failure'); END")
++		require.NoError(t, err)
++		defer func() {
++			_, err := db.GetEngine(t.Context()).Exec("DROP TRIGGER fail_remember_binding")
++			require.NoError(t, err)
++		}()
++		_, _, err = CreateAuthTokenForSession(t.Context(), sess)
++		require.Error(t, err)
++		count, err := db.GetEngine(t.Context()).Count(new(auth_model.AuthToken))
++		require.NoError(t, err)
++		assert.Zero(t, count)
++		row, err := auth_model.GetUserSessionForUser(t.Context(), 2, proof.ManagementID)
++		require.NoError(t, err)
++		assert.Zero(t, row.RememberExpiresUnix)
++	})
++}
++
++func TestSessionRememberConflictDoesNotPublishUser(t *testing.T) {
++	request := sessionRequests(t, "file")
++	var token *auth_model.AuthToken
++	var winner auth_model.UserSessionProof
++	request(nil, func(w http.ResponseWriter, r *http.Request, _ session.Store) {
++		sess, err := SignInSession(w, r, map[string]any{session.KeyUID: int64(2)})
++		require.NoError(t, err)
++		token, _, err = CreateAuthTokenForSession(t.Context(), sess)
++		require.NoError(t, err)
++	})
++	request(nil, func(w http.ResponseWriter, r *http.Request, _ session.Store) {
++		sess, _, _, err := RestoreRememberSession(w, r, token, map[string]any{session.KeyUID: int64(2)})
++		require.NoError(t, err)
++		winner, err = SessionUserProof(sess)
++		require.NoError(t, err)
++	})
++	saved, err := auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	require.NoError(t, err)
++	request(nil, func(w http.ResponseWriter, r *http.Request, sess session.Store) {
++		result, updated, value, err := RestoreRememberSession(w, r, token, map[string]any{session.KeyUID: int64(2)})
++		assert.ErrorIs(t, err, ErrAuthTokenRotationConflict)
++		assert.Nil(t, result)
++		assert.Nil(t, updated)
++		assert.Empty(t, value)
++		assert.Nil(t, sess.Get(session.KeyUID))
++	})
++	require.NoError(t, auth_model.CheckUserSession(t.Context(), winner))
++	unchanged, err := auth_model.GetAuthTokenByID(t.Context(), token.ID)
++	require.NoError(t, err)
++	assert.Equal(t, saved, unchanged)
++}
+-- 
+2.53.0.windows.1
+

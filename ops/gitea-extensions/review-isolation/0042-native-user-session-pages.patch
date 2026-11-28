@@ -1,0 +1,639 @@
+From f759ad6dc1f8d4aaabcdfaf2dd7b71775c17b572 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Wed, 25 Nov 2026 10:16:55 +0800
+Subject: [PATCH] feat(auth): add owner-only native session management pages
+
+Assisted-by: Codex:GPT-6
+---
+ modules/session/store.go                      |  15 ++
+ options/locale/locale_en-US.json              |  19 ++
+ routers/web/auth/auth.go                      |   2 +-
+ routers/web/user/setting/security/security.go |   1 +
+ routers/web/user/setting/security/sessions.go | 174 ++++++++++++
+ .../user/setting/security/sessions_test.go    | 255 ++++++++++++++++++
+ routers/web/web.go                            |   6 +
+ .../user/settings/security/security.tmpl      |   6 +
+ .../user/settings/security/sessions.tmpl      |  53 ++++
+ 9 files changed, 530 insertions(+), 1 deletion(-)
+ create mode 100644 routers/web/user/setting/security/sessions.go
+ create mode 100644 routers/web/user/setting/security/sessions_test.go
+ create mode 100644 templates/user/settings/security/sessions.tmpl
+
+diff --git a/modules/session/store.go b/modules/session/store.go
+index 4d2e19b..08b1d69 100644
+--- a/modules/session/store.go
++++ b/modules/session/store.go
+@@ -23,6 +23,21 @@ type mockStoreContextKeyStruct struct{}
+ 
+ var MockStoreContextKey = mockStoreContextKeyStruct{}
+ 
++func DestroyCurrentSession(sess Store, resp http.ResponseWriter, req *http.Request) error {
++	if !setting.SessionConfig.EnforceUserSessions {
++		return sess.Destroy(resp, req)
++	}
++	current := req.Clone(req.Context())
++	current.Header.Del("Cookie")
++	for _, cookie := range req.Cookies() {
++		if cookie.Value == sess.ID() {
++			current.AddCookie(cookie)
++		}
++	}
++	// Regenerate appends a cookie; Destroy must not select the earlier SID.
++	return sess.Destroy(resp, current)
++}
++
+ // RegenerateSession regenerates the underlying session and returns the new store
+ func RegenerateSession(resp http.ResponseWriter, req *http.Request) (Store, error) {
+ 	var proof auth_model.UserSessionProof
+diff --git a/options/locale/locale_en-US.json b/options/locale/locale_en-US.json
+index b0b5868..b7c5050 100644
+--- a/options/locale/locale_en-US.json
++++ b/options/locale/locale_en-US.json
+@@ -642,6 +642,25 @@
+   "settings.appearance": "Appearance",
+   "settings.password": "Password",
+   "settings.security": "Security",
++  "settings.sessions": "Native login sessions",
++  "settings.sessions_manage": "Manage native login sessions",
++  "settings.sessions_account": "Native account:",
++  "settings.sessions_description": "These are unexpired login records, not an online-device list. Revoking a record invalidates its session cookies and remember-me credential, including late writes by another instance.",
++  "settings.sessions_limits": "OAuth grants, personal access tokens, SSH/GPG keys and portal sessions are managed separately. Select a record to read its current status after an uncertain response. Revoking the current record requires a fresh login.",
++  "settings.sessions_current": "Current record",
++  "settings.sessions_active": "Active record",
++  "settings.sessions_revoked": "Revoked record",
++  "settings.sessions_expired": "Expired record",
++  "settings.sessions_created": "Created:",
++  "settings.sessions_cookie_expires": "Session expires:",
++  "settings.sessions_remember_expires": "Remember-me expires:",
++  "settings.sessions_revoked_at": "Revoked:",
++  "settings.sessions_confirm_one": "I confirm revocation of this login record and its remember-me credential.",
++  "settings.sessions_confirm_others": "I confirm revocation of every other unexpired native login record, including records on other pages.",
++  "settings.sessions_revoke_one": "Revoke this record",
++  "settings.sessions_revoke_others": "Revoke other records",
++  "settings.sessions_revoked_notice": "The selected native login records were revoked. Other credentials were not changed.",
++  "settings.sessions_empty": "No unexpired native login records.",
+   "settings.avatar": "Avatar",
+   "settings.ssh_gpg_keys": "SSH / GPG Keys",
+   "settings.social": "Social Accounts",
+diff --git a/routers/web/auth/auth.go b/routers/web/auth/auth.go
+index 64243d3..a662b8b 100644
+--- a/routers/web/auth/auth.go
++++ b/routers/web/auth/auth.go
+@@ -474,7 +474,7 @@ func HandleSignOut(ctx *context.Context) error {
+ 	if err := ctx.Session.Flush(); err != nil {
+ 		return err
+ 	}
+-	if err := ctx.Session.Destroy(ctx.Resp, ctx.Req); err != nil {
++	if err := session.DestroyCurrentSession(ctx.Session, ctx.Resp, ctx.Req); err != nil {
+ 		return err
+ 	}
+ 	ctx.DeleteSiteCookie(setting.CookieRememberName)
+diff --git a/routers/web/user/setting/security/security.go b/routers/web/user/setting/security/security.go
+index c713243..3e1f7c6 100644
+--- a/routers/web/user/setting/security/security.go
++++ b/routers/web/user/setting/security/security.go
+@@ -35,6 +35,7 @@ func Security(ctx *context.Context) {
+ 
+ 	ctx.Data["Title"] = ctx.Tr("settings.security")
+ 	ctx.Data["PageIsSettingsSecurity"] = true
++	ctx.Data["ShowUserSessions"] = setting.SessionConfig.EnforceUserSessions && !context.IsDoerSessionImpersonated(ctx.Session)
+ 
+ 	if ctx.FormString("openid.return_to") != "" {
+ 		settingsOpenIDVerify(ctx)
+diff --git a/routers/web/user/setting/security/sessions.go b/routers/web/user/setting/security/sessions.go
+new file mode 100644
+index 0000000..a8399f6
+--- /dev/null
++++ b/routers/web/user/setting/security/sessions.go
+@@ -0,0 +1,174 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package security
++
++import (
++	"errors"
++	"net/http"
++	"strconv"
++
++	auth_model "gitea.dev/models/auth"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/session"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/templates"
++	"gitea.dev/modules/timeutil"
++	auth_service "gitea.dev/services/auth"
++	"gitea.dev/services/context"
++)
++
++const tplUserSessions templates.TplName = "user/settings/security/sessions"
++
++type userSessionView struct {
++	ManagementID        string
++	CreatedUnix         timeutil.TimeStamp
++	SessionExpiresUnix  timeutil.TimeStamp
++	RememberExpiresUnix timeutil.TimeStamp
++	RevokedUnix         timeutil.TimeStamp
++	Current             bool
++	State               string
++}
++
++func requireSessionOwner(ctx *context.Context) (auth_model.UserSessionProof, bool) {
++	ctx.Resp.Header().Set("Cache-Control", "private, no-store")
++	if !setting.SessionConfig.EnforceUserSessions || ctx.Doer == nil || user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageCredentials) {
++		ctx.HTTPError(http.StatusNotFound)
++		return auth_model.UserSessionProof{}, false
++	}
++	if context.IsDoerSessionImpersonated(ctx.Session) {
++		ctx.HTTPError(http.StatusForbidden)
++		return auth_model.UserSessionProof{}, false
++	}
++	if err := auth_service.CheckSessionUser(ctx, ctx.Session); err != nil {
++		userSessionError(ctx, err)
++		return auth_model.UserSessionProof{}, false
++	}
++	proof, err := auth_service.SessionUserProof(ctx.Session)
++	if err != nil {
++		userSessionError(ctx, err)
++		return auth_model.UserSessionProof{}, false
++	}
++	if proof.UserID != ctx.Doer.ID {
++		ctx.HTTPError(http.StatusForbidden)
++		return auth_model.UserSessionProof{}, false
++	}
++	ctx.Data["Title"] = ctx.Tr("settings.sessions")
++	ctx.Data["PageIsSettingsSecurity"] = true
++	ctx.Data["SessionAccountName"] = ctx.Doer.Name
++	return proof, true
++}
++
++func userSessionError(ctx *context.Context, err error) {
++	switch {
++	case errors.Is(err, auth_model.ErrUserSessionNotFound):
++		ctx.HTTPError(http.StatusNotFound)
++	case errors.Is(err, auth_model.ErrUserSessionInvalid):
++		ctx.HTTPError(http.StatusUnauthorized)
++	default:
++		ctx.ServerError("UserSessions", err)
++	}
++}
++
++func sessionView(row *auth_model.UserSession, current string) userSessionView {
++	state := "active"
++	if row.RevokedUnix != 0 {
++		state = "revoked"
++	} else if now := timeutil.TimeStampNow(); row.SessionExpiresUnix <= now && row.RememberExpiresUnix <= now {
++		state = "expired"
++	}
++	return userSessionView{ManagementID: row.ManagementID, CreatedUnix: row.CreatedUnix, SessionExpiresUnix: row.SessionExpiresUnix, RememberExpiresUnix: row.RememberExpiresUnix, RevokedUnix: row.RevokedUnix, Current: row.ManagementID == current, State: state}
++}
++
++func UserSessions(ctx *context.Context) {
++	proof, ok := requireSessionOwner(ctx)
++	if !ok {
++		return
++	}
++	page := 1
++	if value := ctx.FormString("page"); value != "" {
++		var err error
++		page, err = strconv.Atoi(value)
++		if err != nil || page < 1 || page > 10000 {
++			ctx.HTTPError(http.StatusBadRequest)
++			return
++		}
++	}
++	rows, more, err := auth_model.ListUserSessions(ctx, proof.UserID, page)
++	if err != nil {
++		userSessionError(ctx, err)
++		return
++	}
++	views := make([]userSessionView, 0, len(rows))
++	for _, row := range rows {
++		views = append(views, sessionView(row, proof.ManagementID))
++	}
++	ctx.Data["UserSessions"] = views
++	if page > 1 {
++		ctx.Data["SessionPreviousPage"] = page - 1
++	}
++	if more {
++		ctx.Data["SessionNextPage"] = page + 1
++	}
++	ctx.HTML(http.StatusOK, tplUserSessions)
++}
++
++func UserSessionStatus(ctx *context.Context) {
++	proof, ok := requireSessionOwner(ctx)
++	if !ok {
++		return
++	}
++	row, err := auth_model.GetUserSessionForUser(ctx, proof.UserID, ctx.PathParam("management_id"))
++	if err != nil {
++		userSessionError(ctx, err)
++		return
++	}
++	ctx.Data["UserSessions"] = []userSessionView{sessionView(row, proof.ManagementID)}
++	ctx.Data["SessionDetail"] = true
++	ctx.HTML(http.StatusOK, tplUserSessions)
++}
++
++func RevokeUserSession(ctx *context.Context)       { revokeUserSessions(ctx, false) }
++func RevokeOtherUserSessions(ctx *context.Context) { revokeUserSessions(ctx, true) }
++
++func revokeUserSessions(ctx *context.Context, others bool) {
++	if ctx.Req.Method != http.MethodPost {
++		ctx.HTTPError(http.StatusMethodNotAllowed)
++		return
++	}
++	proof, ok := requireSessionOwner(ctx)
++	if !ok {
++		return
++	}
++	if ctx.FormString("confirm") != "true" {
++		ctx.HTTPError(http.StatusBadRequest)
++		return
++	}
++	id := ""
++	if !others {
++		id = ctx.PathParam("management_id")
++		if _, err := auth_model.GetUserSessionForUser(ctx, proof.UserID, id); err != nil {
++			userSessionError(ctx, err)
++			return
++		}
++	}
++	if _, err := auth_model.RevokeUserSessions(ctx, proof, id, others); err != nil {
++		userSessionError(ctx, err)
++		return
++	}
++	if !others && id == proof.ManagementID {
++		if err := ctx.Session.Flush(); err != nil {
++			userSessionError(ctx, err)
++			return
++		}
++		if err := session.DestroyCurrentSession(ctx.Session, ctx.Resp, ctx.Req); err != nil {
++			userSessionError(ctx, err)
++			return
++		}
++		ctx.DeleteSiteCookie(setting.CookieRememberName)
++		ctx.Redirect(setting.AppSubURL + "/user/login")
++		return
++	}
++	ctx.Flash.Success(ctx.Tr("settings.sessions_revoked_notice"))
++	ctx.Redirect(setting.AppSubURL + "/user/settings/security/sessions")
++}
+diff --git a/routers/web/user/setting/security/sessions_test.go b/routers/web/user/setting/security/sessions_test.go
+new file mode 100644
+index 0000000..2e546a1
+--- /dev/null
++++ b/routers/web/user/setting/security/sessions_test.go
+@@ -0,0 +1,255 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package security
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/session"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/templates"
++	"gitea.dev/modules/test"
++	"gitea.dev/modules/timeutil"
++	auth_service "gitea.dev/services/auth"
++	"gitea.dev/services/context"
++	"gitea.dev/services/contexttest"
++
++	chi_session "gitea.com/go-chi/session"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func withManagedUserSession(t *testing.T, path string, action func(*context.Context, auth_model.UserSessionProof)) *httptest.ResponseRecorder {
++	t.Helper()
++	require.NoError(t, unittest.PrepareTestDatabase())
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.Maxlifetime, int64(3600)))
++	require.NoError(t, auth_service.InitUserSessions(t.Context()))
++	middleware, err := chi_session.Sessioner(chi_session.Options{Provider: "file", ProviderConfig: t.TempDir(), CookieName: "management-session", Maxlifetime: 3600})
++	require.NoError(t, err)
++	login, loginResp := contexttest.MockContext(t, "/user/login")
++	middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		_, err := auth_service.SignInSession(w, r, map[string]any{session.KeyUID: int64(2)})
++		require.NoError(t, err)
++	})).ServeHTTP(loginResp, login.Req)
++	var cookie *http.Cookie
++	for _, c := range loginResp.Result().Cookies() {
++		if c.Name == "management-session" {
++			cookie = c
++		}
++	}
++	require.NotNil(t, cookie)
++	ctx, resp := contexttest.MockContext(t, path)
++	ctx.Req.AddCookie(cookie)
++	contexttest.LoadUser(t, ctx, 2)
++	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
++		ctx.Req = r
++		ctx.Session = session.GetContextSession(r)
++		proof, err := auth_service.SessionUserProof(ctx.Session)
++		require.NoError(t, err)
++		action(ctx, proof)
++	})).ServeHTTP(resp, ctx.Req)
++	return resp
++}
++
++func managedSessionTarget(t *testing.T, uid int64) *auth_model.UserSession {
++	t.Helper()
++	row, err := auth_model.CreateUserSession(t.Context(), uid, strings.Repeat("t", 32), timeutil.TimeStampNow()+3600)
++	require.NoError(t, err)
++	return row
++}
++
++func TestUserSessionPageProjectionAndPagination(t *testing.T) {
++	resp := withManagedUserSession(t, "/user/settings/security/sessions", func(ctx *context.Context, proof auth_model.UserSessionProof) {
++		for range 25 {
++			managedSessionTarget(t, 2)
++		}
++		managedSessionTarget(t, 3)
++		UserSessions(ctx)
++		assert.Len(t, ctx.Data["UserSessions"], 20)
++		assert.EqualValues(t, 2, ctx.Data["SessionNextPage"])
++		assert.Equal(t, ctx.Doer.Name, ctx.Data["SessionAccountName"])
++		data, err := json.Marshal(ctx.Data["UserSessions"])
++		require.NoError(t, err)
++		assert.NotContains(t, string(data), proof.SID)
++		assert.NotContains(t, string(data), "SIDHash")
++		require.NoError(t, auth_service.CheckSessionUser(ctx, ctx.Session))
++	})
++	assert.Equal(t, http.StatusOK, resp.Code)
++	assert.Equal(t, "private, no-store", resp.Header().Get("Cache-Control"))
++}
++
++func TestUserSessionPageReadStatusOwnership(t *testing.T) {
++	for _, target := range []string{"own", "foreign", "missing"} {
++		t.Run(target, func(t *testing.T) {
++			resp := withManagedUserSession(t, "/user/settings/security/sessions/id", func(ctx *context.Context, proof auth_model.UserSessionProof) {
++				id := proof.ManagementID
++				if target == "foreign" {
++					id = managedSessionTarget(t, 3).ManagementID
++				}
++				if target == "missing" {
++					id = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
++				}
++				ctx.SetPathParam("management_id", id)
++				UserSessionStatus(ctx)
++			})
++			if target == "own" {
++				assert.Equal(t, http.StatusOK, resp.Code)
++			} else {
++				assert.Equal(t, http.StatusNotFound, resp.Code)
++			}
++		})
++	}
++}
++
++func TestUserSessionPageRejectsUnprovedOrImpersonated(t *testing.T) {
++	for _, state := range []string{"disabled", "legacy", "impersonated", "marker"} {
++		t.Run(state, func(t *testing.T) {
++			resp := withManagedUserSession(t, "/user/settings/security/sessions", func(ctx *context.Context, proof auth_model.UserSessionProof) {
++				switch state {
++				case "disabled":
++					t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, false))
++				case "legacy":
++					require.NoError(t, ctx.Session.Delete(session.KeyUserSessionID))
++				case "impersonated":
++					require.NoError(t, ctx.Session.Set(session.KeyImpersonatorData, map[string]any{session.KeyUID: int64(2)}))
++				case "marker":
++					_, err := db.GetEngine(ctx).Delete(&auth_model.UserSessionEnforcement{ID: 1})
++					require.NoError(t, err)
++				}
++				UserSessions(ctx)
++			})
++			want := map[string]int{"disabled": 404, "legacy": 401, "impersonated": 403, "marker": 500}[state]
++			assert.Equal(t, want, resp.Code)
++		})
++	}
++}
++
++func TestUserSessionPageRevokeOwnershipAndConfirmation(t *testing.T) {
++	for _, target := range []string{"own", "foreign", "missing", "unconfirmed", "get"} {
++		t.Run(target, func(t *testing.T) {
++			method := "POST"
++			if target == "get" {
++				method = "GET"
++			}
++			resp := withManagedUserSession(t, method+" /user/settings/security/sessions/id/revoke", func(ctx *context.Context, proof auth_model.UserSessionProof) {
++				row := managedSessionTarget(t, 2)
++				id := row.ManagementID
++				if target == "foreign" {
++					id = managedSessionTarget(t, 3).ManagementID
++				}
++				if target == "missing" {
++					id = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
++				}
++				ctx.SetPathParam("management_id", id)
++				if target != "unconfirmed" {
++					ctx.Req.Form.Set("confirm", "true")
++				}
++				RevokeUserSession(ctx)
++				saved, err := auth_model.GetUserSessionForUser(ctx, 2, row.ManagementID)
++				require.NoError(t, err)
++				if target == "own" {
++					assert.Positive(t, saved.RevokedUnix)
++				} else {
++					assert.Zero(t, saved.RevokedUnix)
++				}
++				require.NoError(t, auth_model.CheckUserSession(ctx, proof))
++			})
++			want := map[string]int{"own": 303, "foreign": 404, "missing": 404, "unconfirmed": 400, "get": 405}[target]
++			assert.Equal(t, want, resp.Code)
++		})
++	}
++}
++
++func TestUserSessionPageRevokeOthersBeyondPageAndCurrent(t *testing.T) {
++	for _, mode := range []string{"others", "current"} {
++		t.Run(mode, func(t *testing.T) {
++			resp := withManagedUserSession(t, "POST /user/settings/security/sessions/revoke", func(ctx *context.Context, proof auth_model.UserSessionProof) {
++				for range 25 {
++					managedSessionTarget(t, 2)
++				}
++				ctx.Req.Form.Set("confirm", "true")
++				if mode == "others" {
++					RevokeOtherUserSessions(ctx)
++					rows, _, err := auth_model.ListUserSessions(ctx, 2, 1)
++					require.NoError(t, err)
++					assert.Len(t, rows, 1)
++					require.NoError(t, auth_model.CheckUserSession(ctx, proof))
++				} else {
++					ctx.SetPathParam("management_id", proof.ManagementID)
++					RevokeUserSession(ctx)
++					assert.ErrorIs(t, auth_model.CheckUserSession(ctx, proof), auth_model.ErrUserSessionInvalid)
++					assert.Nil(t, ctx.Session.Get(session.KeyUID))
++				}
++			})
++			assert.Equal(t, http.StatusSeeOther, resp.Code)
++		})
++	}
++}
++
++func TestUserSessionPageTerminalReadAndInvalidPage(t *testing.T) {
++	for _, state := range []string{"revoked", "expired"} {
++		t.Run(state, func(t *testing.T) {
++			resp := withManagedUserSession(t, "/user/settings/security/sessions/id", func(ctx *context.Context, proof auth_model.UserSessionProof) {
++				row := managedSessionTarget(t, 2)
++				if state == "revoked" {
++					_, err := auth_model.RevokeUserSessions(ctx, proof, row.ManagementID, false)
++					require.NoError(t, err)
++				} else {
++					_, err := db.GetEngine(ctx).ID(row.ID).Cols("session_expires_unix").Update(&auth_model.UserSession{SessionExpiresUnix: timeutil.TimeStampNow()})
++					require.NoError(t, err)
++				}
++				ctx.SetPathParam("management_id", row.ManagementID)
++				UserSessionStatus(ctx)
++				views, ok := ctx.Data["UserSessions"].([]userSessionView)
++				require.True(t, ok)
++				require.Len(t, views, 1)
++				assert.Equal(t, state, views[0].State)
++				assert.False(t, views[0].Current)
++			})
++			assert.Equal(t, http.StatusOK, resp.Code)
++		})
++	}
++	for _, page := range []string{"0", "-1", "bad", "10001"} {
++		t.Run(page, func(t *testing.T) {
++			resp := withManagedUserSession(t, "/user/settings/security/sessions?page="+page, func(ctx *context.Context, _ auth_model.UserSessionProof) { UserSessions(ctx) })
++			assert.Equal(t, http.StatusBadRequest, resp.Code)
++		})
++	}
++}
++
++func TestUserSessionPageTemplatesCompile(t *testing.T) {
++	root, err := filepath.Abs("../../../../..")
++	require.NoError(t, err)
++	t.Cleanup(test.MockVariableValue(&setting.StaticRootPath, root))
++	t.Cleanup(test.MockVariableValue(&setting.IsProd, true))
++	require.NoError(t, templates.PageRendererReload())
++	ctx, _ := contexttest.MockContext(t, "/user/settings/security/sessions")
++	_, err = templates.PageRenderer().TemplateLookup(string(tplUserSessions), ctx)
++	require.NoError(t, err)
++}
++
++func TestUserSessionPageCurrentRevokeAfterSameRequestLogin(t *testing.T) {
++	resp := withManagedUserSession(t, "POST /user/settings/security/sessions/revoke", func(ctx *context.Context, _ auth_model.UserSessionProof) {
++		sess, err := auth_service.SignInSession(ctx.Resp, ctx.Req, map[string]any{session.KeyUID: int64(2)})
++		require.NoError(t, err)
++		ctx.Session = sess
++		proof, err := auth_service.SessionUserProof(sess)
++		require.NoError(t, err)
++		ctx.SetPathParam("management_id", proof.ManagementID)
++		ctx.Req.Form.Set("confirm", "true")
++		RevokeUserSession(ctx)
++		assert.ErrorIs(t, auth_model.CheckUserSession(ctx, proof), auth_model.ErrUserSessionInvalid)
++		assert.Nil(t, sess.Get(session.KeyUID))
++	})
++	assert.Equal(t, http.StatusSeeOther, resp.Code)
++}
+diff --git a/routers/web/web.go b/routers/web/web.go
+index f679f7d..b7019e6 100644
+--- a/routers/web/web.go
++++ b/routers/web/web.go
+@@ -649,6 +649,12 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
+ 		})
+ 		m.Group("/security", func() {
+ 			m.Get("", security.Security)
++			m.Group("/sessions", func() {
++				m.Get("", security.UserSessions)
++				m.Post("/revoke-others", security.RevokeOtherUserSessions)
++				m.Get("/{management_id}", security.UserSessionStatus)
++				m.Post("/{management_id}/revoke", security.RevokeUserSession)
++			})
+ 			m.Group("/two_factor", func() {
+ 				m.Post("/regenerate_scratch", security.RegenerateScratchTwoFactor)
+ 				m.Post("/disable", security.DisableTwoFactor)
+diff --git a/templates/user/settings/security/security.tmpl b/templates/user/settings/security/security.tmpl
+index 90e44ba..35de115 100644
+--- a/templates/user/settings/security/security.tmpl
++++ b/templates/user/settings/security/security.tmpl
+@@ -6,6 +6,12 @@
+ 		{{template "user/settings/security/webauthn" .}}
+ 		{{end}}
+ 		{{if not ($.UserDisabledFeatures.Contains "manage_credentials")}}
++		{{if .ShowUserSessions}}
++		<h4 class="ui top attached header">{{ctx.Locale.Tr "settings.sessions"}}</h4>
++		<div class="ui attached segment">
++			<a href="{{AppSubUrl}}/user/settings/security/sessions">{{ctx.Locale.Tr "settings.sessions_manage"}}</a>
++		</div>
++		{{end}}
+ 		{{template "user/settings/security/accountlinks" .}}
+ 		{{if .EnableOpenIDSignIn}}
+ 		{{template "user/settings/security/openid" .}}
+diff --git a/templates/user/settings/security/sessions.tmpl b/templates/user/settings/security/sessions.tmpl
+new file mode 100644
+index 0000000..0bdb287
+--- /dev/null
++++ b/templates/user/settings/security/sessions.tmpl
+@@ -0,0 +1,53 @@
++{{template "user/settings/layout_head" (dict "pageClass" "user settings security")}}
++	<div class="user-setting-content">
++		<h4 class="ui top attached header">{{ctx.Locale.Tr "settings.sessions"}}</h4>
++		<div class="ui attached segment">
++			<p>{{ctx.Locale.Tr "settings.sessions_account"}} <strong>{{.SessionAccountName}}</strong></p>
++			<p>{{ctx.Locale.Tr "settings.sessions_description"}}</p>
++			<p>{{ctx.Locale.Tr "settings.sessions_limits"}}</p>
++			{{if .SessionDetail}}
++				<a href="{{AppSubUrl}}/user/settings/security/sessions">{{ctx.Locale.Tr "settings.sessions_manage"}}</a>
++			{{else}}
++				<form class="ui form" action="{{AppSubUrl}}/user/settings/security/sessions/revoke-others" method="post">
++					<div class="field">
++						<label><input type="checkbox" name="confirm" value="true" required> {{ctx.Locale.Tr "settings.sessions_confirm_others"}}</label>
++					</div>
++					<button class="ui red button" type="submit">{{ctx.Locale.Tr "settings.sessions_revoke_others"}}</button>
++				</form>
++			{{end}}
++			<div class="flex-divided-list">
++				{{range .UserSessions}}
++					<div class="item">
++						<div class="item-main">
++							<div class="item-title">
++								<a class="tw-break-all" href="{{AppSubUrl}}/user/settings/security/sessions/{{.ManagementID}}">{{.ManagementID}}</a>
++								{{if .Current}}<span class="ui label">{{ctx.Locale.Tr "settings.sessions_current"}}</span>{{end}}
++							</div>
++							<div class="item-body">
++								<p>{{ctx.Locale.Tr (printf "settings.sessions_%s" .State)}}</p>
++								<p>{{ctx.Locale.Tr "settings.sessions_created"}} {{DateUtils.FullTime .CreatedUnix}}</p>
++								<p>{{ctx.Locale.Tr "settings.sessions_cookie_expires"}} {{DateUtils.FullTime .SessionExpiresUnix}}</p>
++								{{if .RememberExpiresUnix}}<p>{{ctx.Locale.Tr "settings.sessions_remember_expires"}} {{DateUtils.FullTime .RememberExpiresUnix}}</p>{{end}}
++								{{if .RevokedUnix}}<p>{{ctx.Locale.Tr "settings.sessions_revoked_at"}} {{DateUtils.FullTime .RevokedUnix}}</p>{{end}}
++							</div>
++							{{if eq .State "active"}}
++								<form class="ui form" action="{{AppSubUrl}}/user/settings/security/sessions/{{.ManagementID}}/revoke" method="post">
++									<div class="field">
++										<label><input type="checkbox" name="confirm" value="true" required> {{ctx.Locale.Tr "settings.sessions_confirm_one"}}</label>
++									</div>
++									<button class="ui red button" type="submit">{{ctx.Locale.Tr "settings.sessions_revoke_one"}}</button>
++								</form>
++							{{end}}
++						</div>
++					</div>
++				{{else}}
++					<p>{{ctx.Locale.Tr "settings.sessions_empty"}}</p>
++				{{end}}
++			</div>
++			<div class="ui basic segment">
++				{{if .SessionPreviousPage}}<a class="ui button" href="{{AppSubUrl}}/user/settings/security/sessions?page={{.SessionPreviousPage}}">{{ctx.Locale.Tr "repo.issues.previous"}}</a>{{end}}
++				{{if .SessionNextPage}}<a class="ui button" href="{{AppSubUrl}}/user/settings/security/sessions?page={{.SessionNextPage}}">{{ctx.Locale.Tr "repo.issues.next"}}</a>{{end}}
++			</div>
++		</div>
++	</div>
++{{template "user/settings/layout_footer" .}}
+-- 
+2.53.0.windows.1
+

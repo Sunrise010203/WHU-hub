@@ -5,7 +5,7 @@ import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { CampusStore } from './campus-store';
 import { DemoAdapter } from './demo';
-import { pagesRoutes } from './pages';
+import { createPagesApp, pagesRoutes } from './pages';
 import { PortalError } from './domain';
 import { GiteaAdapter } from './gitea';
 
@@ -13,6 +13,42 @@ async function freePort() {
   const s = net.createServer(); await new Promise<void>(r => s.listen(0, '127.0.0.1', r)); const port = (s.address() as net.AddressInfo).port;
   await new Promise<void>(r => s.close(() => r())); return port;
 }
+
+test('Pages bounds concurrent fresh eligibility checks without serving bytes when capacity is full', { timeout: 5000 }, async t => {
+  const store = new CampusStore(), deployment = randomUUID(), origin = 'http://127.0.0.1:4182';
+  const publicBody = '<!doctype html><title>Pages fixture</title>';
+  store.publish({ id: deployment, repositoryId: 1, repositoryName: 'owner/site', repositoryOwnerId: 1, commitSha: 'a'.repeat(40), directory: '', createdAt: '', fileCount: 1, bytes: Buffer.byteLength(publicBody) }, [{ path: 'index.html', mime: 'text/html', bytes: Buffer.from(publicBody) }], null);
+  const limit = 16;
+  let calls = 0, release!: () => void, started!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const occupied = new Promise<void>(resolve => { started = resolve; });
+  const app = createPagesApp(store, { origin, host: '127.0.0.1', port: 4182 }, async () => {
+    const current = ++calls;
+    if (current === limit) started();
+    if (current <= limit) await gate;
+    if (current === 1) throw new PortalError(503, 'FIXTURE_UNAVAILABLE', 'private verifier detail');
+  });
+  t.after(async () => { release(); await app.close(); store.close(); });
+  const active = Array.from({ length: limit }, () => app.inject('/s/1/'));
+  await occupied;
+  for (const request of [{ method: 'HEAD' as const, url: '/s/1/' }, { method: 'GET' as const, url: '/s/1' }]) {
+    const result = await app.inject(request);
+    assert.equal(result.statusCode, 503, request.method);
+    assert.equal(result.headers['cache-control'], 'no-store');
+    assert.equal(result.headers['retry-after'], '1');
+    assert.equal(result.headers.location, undefined);
+    assert.ok(!result.body.includes(publicBody));
+  }
+  assert.equal(calls, limit);
+  release();
+  const results = await Promise.all(active);
+  assert.equal(results.filter(result => result.statusCode === 503 && !result.body.includes('private verifier detail')).length, 1);
+  assert.equal(results.filter(result => result.statusCode === 200 && result.body === publicBody).length, limit - 1);
+  const recovered = await Promise.all(Array.from({ length: limit }, () => app.inject('/s/1/')));
+  assert.ok(recovered.every(result => result.statusCode === 200 && result.body === publicBody));
+  assert.equal(calls, limit * 2);
+  assert.equal(store.active(1), deployment);
+});
 async function fixture(t: { after(fn: () => Promise<void>): void }, maintenance = false) {
   const store = new CampusStore(), adapter = new DemoAdapter(), app = Fastify(), pagesOrigin = 'http://127.0.0.1:' + await freePort();
   const identity = { user: { id: 1, login: 'lin', name: 'Owner' } }, original = adapter.repo.bind(adapter);

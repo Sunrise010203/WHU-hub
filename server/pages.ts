@@ -23,6 +23,8 @@ export function loadPagesConfig(env: NodeJS.ProcessEnv, portalOrigin: string, pr
 }
 export function createPagesApp(store: CampusStore, config: PagesConfig, verify: (deployment: StaticDeployment) => Promise<void>) {
   const app = Fastify({ logger: false, bodyLimit: 1024 });
+  const maxEligibilityChecks = 16;
+  let eligibilityChecks = 0;
   app.addHook('onRequest', async (_request, reply) => {
     reply.header('Cache-Control', 'no-store').header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer')
       .header('X-Frame-Options', 'DENY').header('Access-Control-Allow-Origin', '*')
@@ -32,8 +34,14 @@ export function createPagesApp(store: CampusStore, config: PagesConfig, verify: 
   const authorized = async (repo: number, reply: FastifyReply) => {
     const active = store.active(repo), deployment = active && store.deployments(repo).find(d => d.id === active);
     if (!deployment) { reply.code(404).type('text/plain').send('站点不存在。'); return null; }
+    if (eligibilityChecks >= maxEligibilityChecks) {
+      reply.code(503).header('Retry-After', '1').type('text/plain').send('暂时无法核验站点公开资格。');
+      return null;
+    }
+    eligibilityChecks++;
     try { await verify(deployment); }
     catch (error) { reply.code(error instanceof PortalError && error.status === 404 ? 404 : 503).type('text/plain').send('站点已撤下或暂时无法核验公开资格。'); return null; }
+    finally { eligibilityChecks--; }
     return active;
   };
   app.get<{ Params: { repo: string; '*': string } }>('/s/:repo/*', async (request, reply) => {

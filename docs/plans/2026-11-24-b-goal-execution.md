@@ -2,6 +2,9 @@
 
 ## 目标和授权
 
+- 2026-11-25接续检查点：设计已获用户“通过”，R04.1已IN_PROGRESS；原生持久会话族内核局部完成，四完整包/fmt/相关Linux lint与0038/38补丁重放通过，尚无运行时接线/新binary。详见 `docs/evidence/2026-11-24-r04-native-session-core.md`。45项为12 VERIFIED/2 IN_PROGRESS/31 TODO，不推内核片段、不启生产；直接继续同一批准设计的原生认证集成，不再次索要设计批准。
+- 同日下一检查点：5632581/0039增加持久单调标记/启动防降级、默认关闭开关和Session.Verify证明消费端；四完整auth/迁移包81顶层/202通过事件、fmt/七包Linux lint/router编译及39补丁tree通过。完整setting包15失败与5353f1d原包源/测试overlay基线相同，不删断言、不伪报全绿。下一步按 `2026-11-25-r04-native-session-enforcement.md` Task2继续完整登录/轮换及remember，尚无新binary/实际启用/完整R04.1，不push此片段。
+
 - 当前 goal active：按 `2026-11-24-b-priority-order.md`，保留12已验证目标，先P0，再顺序完成33剩余业务目标及最终F01–F27/A/C独立验收。不得按接口、测试或内部内核计完成。
 - 接续原对话 `01a1c4fa-8e6b-77a0-8b55-65f3af85f8f6`，实际工作目录仍为该对话的 b-backlog-completion/repository；当前 app 因原对话持有工作树而拒绝再次附加，命令显式指定此路径。原对话读取时 idle，不向其它对话发消息。
 - 用户新增授权：每完成一个阶段目标同步 GitHub main。仅在完整阶段验收后整理明确提交范围、fetch核对远端、非强制集成并验证后同步；不把未完成内部片段当阶段完成，不覆盖他人更改，不由此启用生产或部署。
@@ -65,3 +68,15 @@ P1：R04.1 → R04.2 → R04.3 → R08.3 → R08.2 → R07.4。
 ## P0 main 集成验收
 
 本地候选0271e66与远端ba0f4f9的14文件/22块冲突已逐块处理，保留远端双工作区/文件、项目举报、贡献、完整数据库备份及生产禁用保护；不覆盖main。修复重复导入和六种UI字段类型边界，不启高级类型；只纠正浏览器原测试旧模式标签。标准全量4440/4440、浏览器43/43、类型/build、原四scope双身份配置10组+旧预览11组及native两次/portal开关重启通过。首轮类型/浏览器/真实夹具创建取消均保留，原保护/产品deadline不改。集成记录见docs/evidence/2026-11-24-p0-main-integration.md；验收后执行正常非强制main同步，具体远端hash见本对话Git回执。无生产部署/启用，不增加业务目标完成数；同步后按序进入R04.1。
+
+## R04.1 原生完整登录/轮换局部检查点（2026-11-25）
+
+native2544096/0040完成接线计划Task2，40patch独立index精确tree重放；六完整相关包99顶层/239含子测试pass事件、fmt/Linux lint通过，三个有效行为RED与两项测试夹具首轮失败均保留。真实file/db证明旧proof/迟到Release及CAS前撤销拒绝，独立完整认证可创建不同family而不复活旧族。57制品及最终12源码快照冻结，前112制品逐hash一致。见docs/evidence/2026-11-25-r04-native-session-login.md。Task3 remember与退出接线正在实施，Task4本人页面和真实各认证仪式/多实例/新binary仍缺；不启用flag、不推中间内核。完整R04.1和全B仍active，12/2/31不变；阶段完整验收后按授权同步main。
+
+## R04.1 remember/退出局部检查点（2026-11-25）
+
+native912b57b/0041完成Task3接线局部冻结：完整登录remember绑定当前family、旧未绑定不收养、同事务旋转token及SID/gen/期限、到期cookie恢复同family、普通logout同事务终态及审计；原impersonation退出分支保留。41patch独立index精确tree重放，六完整相关包113顶层/266含子测试pass事件、fmt/Linux lint/router编译通过；有效RED、服务撤销后Expired与原通用Invalid的分类断言首轮失败及修正均保留。47制品与最终8源码快照冻结，前169制品逐hash一致。见docs/evidence/2026-11-25-r04-native-session-remember.md。Task4本人页面/真实浏览器/多实例/重启/丢COMMIT确认尚缺；门户共享目录与完整PAT/MFA/WebAuthn/grant链未做，不启用flag、不push中间内核，12/2/31与全B active不变。
+
+## R04.1 本人会话页局部检查点（2026-11-25）
+
+nativef759ad6/0042完成Task4页面/路由/本人状态核对局部接线；42patch独立index精确tree重放，九完整相关包147顶层/364通过事件、fmt/Linux lint/djlint/原生全模板编译/router依赖编译通过。原同请求登录后当前撤销500不是无害夹具：另保留同请求回归，修复底层Destroy取首个旧SID，普通两请求往返及同请求均通过；type assertion lint失败保留且修正。50制品及最终9源码快照冻结，前216制品逐hash一致。见docs/evidence/2026-11-25-r04-native-session-pages.md。Task4仍进行中，下一步先对session provider错误/日志可能含SID做可执行去敏核查，再新binary/实际浏览器/CSRF/多实例/重启/丢COMMIT确认门禁；MockRender与模板编译不是实际渲染。门户共享目录与完整账户/grant链仍未完成，不启用flag、不push中间内核，12/2/31与全B active不变。

@@ -1,0 +1,85 @@
+From 28b866fc26e74af0fae0a7de38b49a113e1bef0a Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Wed, 25 Nov 2026 18:24:42 +0800
+Subject: [PATCH] fix(auth): prevent late PAT use from undoing regeneration
+
+Assisted-by: Codex:GPT-6
+---
+ models/auth/access_token.go      |  2 +-
+ models/auth/access_token_test.go | 50 ++++++++++++++++++++++++++++++++
+ 2 files changed, 51 insertions(+), 1 deletion(-)
+
+diff --git a/models/auth/access_token.go b/models/auth/access_token.go
+index c97bcdb..94469eb 100644
+--- a/models/auth/access_token.go
++++ b/models/auth/access_token.go
+@@ -154,7 +154,7 @@ func (opts ListAccessTokensOptions) ToOrders() string {
+ 
+ // UpdateAccessToken updates information of access token.
+ func UpdateAccessToken(ctx context.Context, t *AccessToken) error {
+-	_, err := db.GetEngine(ctx).ID(t.ID).AllCols().Update(t)
++	_, err := db.GetEngine(ctx).ID(t.ID).Where("uid=? AND token_hash=?", t.UID, t.TokenHash).AllCols().Update(t)
+ 	return err
+ }
+ 
+diff --git a/models/auth/access_token_test.go b/models/auth/access_token_test.go
+index f2645aa..1e337c4 100644
+--- a/models/auth/access_token_test.go
++++ b/models/auth/access_token_test.go
+@@ -171,3 +171,53 @@ func TestDeleteAccessTokenByID(t *testing.T) {
+ 	assert.Error(t, err)
+ 	assert.ErrorIs(t, err, util.ErrNotExist)
+ }
++
++func TestRegenerateAccessTokenRejectsLateUsageUpdate(t *testing.T) {
++	assert.NoError(t, unittest.PrepareTestDatabase())
++	const oldToken = "d2c6c1ba3890b309189a8e618c72a162e4efbf36"
++	late, err := auth_model.GetAccessTokenBySHA(t.Context(), oldToken)
++	assert.NoError(t, err)
++	regenerated, err := auth_model.RegenerateAccessToken(t.Context(), late.ID, late.UID)
++	assert.NoError(t, err)
++	_, err = auth_model.GetAccessTokenBySHA(t.Context(), regenerated.Token)
++	assert.NoError(t, err)
++
++	late.UpdatedUnix++
++	assert.NoError(t, auth_model.UpdateAccessToken(t.Context(), late))
++	_, err = auth_model.GetAccessTokenBySHA(t.Context(), oldToken)
++	assert.ErrorIs(t, err, util.ErrNotExist)
++	current, err := auth_model.GetAccessTokenBySHA(t.Context(), regenerated.Token)
++	if assert.NoError(t, err) {
++		assert.Equal(t, regenerated.ID, current.ID)
++		assert.Equal(t, regenerated.UpdatedUnix, current.UpdatedUnix)
++		assert.Equal(t, regenerated.Scope, current.Scope)
++	}
++}
++
++func TestDeleteAccessTokenRejectsLateUsageUpdate(t *testing.T) {
++	assert.NoError(t, unittest.PrepareTestDatabase())
++	const oldToken = "d2c6c1ba3890b309189a8e618c72a162e4efbf36"
++	late, err := auth_model.GetAccessTokenBySHA(t.Context(), oldToken)
++	assert.NoError(t, err)
++	assert.NoError(t, auth_model.DeleteAccessTokenByID(t.Context(), late.ID, late.UID))
++	late.UpdatedUnix++
++	assert.NoError(t, auth_model.UpdateAccessToken(t.Context(), late))
++	_, err = auth_model.GetAccessTokenBySHA(t.Context(), oldToken)
++	assert.ErrorIs(t, err, util.ErrNotExist)
++	unittest.AssertNotExistsBean(t, &auth_model.AccessToken{ID: late.ID})
++}
++
++func TestUpdateAccessTokenRequiresCurrentOwner(t *testing.T) {
++	assert.NoError(t, unittest.PrepareTestDatabase())
++	token, err := auth_model.GetAccessTokenBySHA(t.Context(), "d2c6c1ba3890b309189a8e618c72a162e4efbf36")
++	assert.NoError(t, err)
++	owner, name := token.UID, token.Name
++	token.UID++
++	token.Name = "must not change"
++	assert.NoError(t, auth_model.UpdateAccessToken(t.Context(), token))
++	current, err := auth_model.GetAccessTokenByID(t.Context(), token.ID, owner)
++	if assert.NoError(t, err) {
++		assert.Equal(t, name, current.Name)
++		assert.Equal(t, owner, current.UID)
++	}
++}
+-- 
+2.53.0.windows.1
+

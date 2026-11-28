@@ -80,6 +80,8 @@ export class GiteaAdapter implements RepositoryAdapter {
       headers.set('Accept', format === 'json' ? 'application/json' : format === 'text' ? 'text/plain' : 'application/octet-stream');
       if (identity?.accessToken) headers.set('Authorization', `Bearer ${identity.accessToken}`);
       const response = await this.fetcher(this.address(path), { ...init, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout) });
+      // Rejected bodies are never read; release them without masking the original status.
+      if (!response.ok && !(watchMissing && response.status === 404)) await response.body?.cancel().catch(() => {});
       if (response.status >= 300 && response.status < 400) throw new PortalError(502, 'UPSTREAM_REDIRECT', '代码服务返回了意外跳转，请检查服务地址。');
       if (response.status === 401) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
       if (response.status === 403 || (response.status === 404 && !watchMissing)) throw missing();
