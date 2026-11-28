@@ -1,0 +1,74 @@
+[
+  {
+    "name": "native-initial",
+    "report": "project-planning-native",
+    "instance": "1794732920324",
+    "checks": 4,
+    "completed": true,
+    "testedSourceCommit": null
+  },
+  {
+    "name": "native-frozen-initial",
+    "report": "project-planning-native",
+    "instance": "1794740628284",
+    "checks": 4,
+    "completed": true,
+    "testedSourceCommit": "177a1ba3fae5ebbf395ac30e146a879566fa65c4"
+  },
+  {
+    "name": "native",
+    "report": "project-planning-native",
+    "instance": "1794741822097",
+    "checks": 4,
+    "completed": true,
+    "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+  },
+  {
+    "name": "oauth",
+    "report": "project-planning-portal",
+    "instance": "1794741855379",
+    "checks": 8,
+    "completed": true,
+    "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+  },
+  {
+    "name": "legacy-portfolio",
+    "report": "project-portfolio-portal",
+    "instance": "1794742054174",
+    "checks": 6,
+    "completed": true,
+    "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+  },
+  {
+    "name": "legacy-saved-roadmaps",
+    "report": "project-saved-roadmaps-portal",
+    "instance": "1794742231796",
+    "checks": 8,
+    "completed": true,
+    "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+  },
+  {
+    "name": "legacy-roadmap",
+    "report": "project-roadmap-portal",
+    "instance": "1794742360815",
+    "checks": 7,
+    "completed": true,
+    "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+  },
+  {
+    "name": "legacy-fields",
+    "report": "project-custom-fields-portal",
+    "instance": "1794742502004",
+    "checks": 9,
+    "completed": true,
+    "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+  },
+  {
+    "name": "legacy-issue-governance",
+    "report": "issue-governance-portal",
+    "instance": "1794742575823",
+    "checks": 6,
+    "completed": true,
+    "testedSourceCommit": "3b0c64c89701bc8e9d806ff1e24af59b706768ca"
+  }
+]

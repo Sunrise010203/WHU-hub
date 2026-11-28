@@ -1,0 +1,34 @@
+✔ empty complete network has no fabricated dates or path (1.8516ms)
+✔ single native work item has true full duration independent of display window (2.863ms)
+✔ serial prerequisites shift successor earliest times instead of treating planned overlap as feasible (0.3325ms)
+✔ fork join forward and backward passes distinguish genuine noncritical float (0.3252ms)
+✔ all tied critical branches and edges are returned without exponential path enumeration (0.3643ms)
+✔ planned starts are explicit release constraints, gaps are not invented dependency work (0.2113ms)
+✔ disconnected components share one finish horizon and shorter component has positive float (0.198ms)
+✔ same Issue in two Projects with identical schedules is one work item and keeps one duration (0.3026ms)
+✔ conflicting duplicate schedules block analysis instead of silently choosing shorter or first plan (0.2605ms)
+✔ one missing duplicate plan cannot be hidden by the other complete occurrence (0.194ms)
+✔ missing schedule and boundary are explicit and no fake critical task list is returned (0.168ms)
+✔ self edge is diagnosed as a real cycle, never quietly deleted (0.1808ms)
+✔ cycle diagnostics identify SCC members rather than incorrectly labeling blocked downstream nodes cyclic (0.1505ms)
+✔ separate cyclic components and self cycles are deterministic (0.1471ms)
+✔ closed issues and PR aliases retain planned durations, closed state is not an invented actual finish (0.1178ms)
+✔ unmatched work remains in full graph and can be critical (0.0934ms)
+✔ leap day arithmetic is UTC and does not use local DST or inclusive-end durations (0.1038ms)
+✔ upper calendar overflow yields unavailable instead of invalid JSON dates or wrapped years (0.8602ms)
+✔ early Gregorian years remain correct rather than Date.UTC treating 1 as 1901 (0.1927ms)
+✔ ordering is deterministic across native page order and definition target order (0.1871ms)
+✔ invalid internal graph rejects duplicate-node (0.4401ms)
+✔ invalid internal graph rejects dangling-edge (0.0874ms)
+✔ invalid internal graph rejects duplicate-edge (0.0482ms)
+✔ invalid internal graph rejects invalid-date (0.198ms)
+✔ invalid internal graph rejects zero-duration (0.0775ms)
+✔ invalid internal graph rejects backwards (0.0533ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 404.6305

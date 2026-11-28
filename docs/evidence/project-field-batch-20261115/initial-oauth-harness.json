@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project field batch real OAuth: 7 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_FIELD_BATCH_REAL_OAUTH_API_ONLY"
+}

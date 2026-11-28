@@ -1,0 +1,118 @@
+{
+  "completed": false,
+  "phase": "four-scope real read member cannot enable space; real admin enables independent categories with native Issue and PR units off",
+  "checks": [],
+  "evidence": {
+    "unitsOff": true
+  },
+  "errors": [],
+  "nativeApiRequests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/search",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/topics",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/commits",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repos/sandbox-alice/issue-batch-native/collaborators",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/repositories/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user",
+      "status": 200
+    }
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mockedResponses": false,
+  "fixtureNativeRevocation": true,
+  "seededBusinessRows": false,
+  "newUi": false,
+  "productionEnabled": false
+}

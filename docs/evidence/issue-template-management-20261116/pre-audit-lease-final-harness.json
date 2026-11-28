@@ -1,0 +1,18 @@
+{
+  "passed": [
+    "create + settings + branch list",
+    "private authorization + members + role mapping",
+    "Issue list/detail/comment/close/reopen",
+    "PR list/detail + Issue separation + diff + comments",
+    "portal review NO_GO + native fixture review read + stale merge rejection",
+    "real merge + commits + pinned file + access revocation",
+    "real squash merge",
+    "real rebase merge",
+    "readiness accepts public Gitea health with required sign-in, not an anonymous version probe",
+    "B Git OAuth lease: 6 real checks; decision=GO",
+    "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "GIT_LEASE_NATIVE_GATE_ONLY"
+}

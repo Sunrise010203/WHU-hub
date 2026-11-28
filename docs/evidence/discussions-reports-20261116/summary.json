@@ -1,0 +1,23 @@
+{
+  "frozenCommit": "9e33594e086cd10f43cd4bb9caf4eca7f8750308",
+  "tests": {
+    "unit-frozen": 66,
+    "related-final": 565,
+    "full-services": 3092
+  },
+  "sourceFiles": 824,
+  "oldEvidence": 4367,
+  "finalIsolatedChains": 9,
+  "reportsGroups": 11,
+  "productNativeRestRequests": 1642,
+  "productNativeRestWrites": 0,
+  "reportAuditCount": 87,
+  "sqlCounts": {
+    "reports": 29,
+    "report_events": 87
+  },
+  "completedBusinessCount": 95,
+  "entireBComplete": false,
+  "pushed": false,
+  "productionEnabled": false
+}

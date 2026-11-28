@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "B organization native: 6 groups; GO_NATIVE_ONLY; NOT_PORTAL_ACCEPTANCE"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "ORGANIZATION_NATIVE_AND_PORTAL"
+}

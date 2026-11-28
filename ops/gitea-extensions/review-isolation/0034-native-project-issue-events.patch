@@ -1,0 +1,1139 @@
+From 2dcc31ca0828beb3515a01af2a6a260a4447cb09 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Mon, 23 Nov 2026 10:48:47 +0800
+Subject: [PATCH] feat(projects): journal issue lifecycle and assignment facts
+
+Assisted-by: Codex:GPT-6
+---
+ models/issues/assignees.go                    |  13 +
+ models/issues/issue.go                        |   5 +-
+ models/issues/issue_update.go                 |  42 ++-
+ models/issues/project_fact_events.go          | 172 +++++++++++
+ models/issues/project_fact_events_test.go     | 270 ++++++++++++++++++
+ models/issues/pull.go                         |  24 +-
+ models/projectevents/event.go                 |  12 +-
+ services/issue/issue.go                       |   6 +-
+ services/issue/project_events_test.go         |  28 +-
+ services/pull/merge.go                        |  77 ++---
+ services/pull/project_fact_events_test.go     |  70 +++++
+ services/repository/collaboration.go          |   4 +-
+ .../repository/project_fact_events_test.go    |  62 ++++
+ services/user/delete.go                       |   2 +-
+ services/user/project_fact_events_test.go     |  59 ++++
+ 15 files changed, 788 insertions(+), 58 deletions(-)
+ create mode 100644 models/issues/project_fact_events.go
+ create mode 100644 models/issues/project_fact_events_test.go
+ create mode 100644 services/pull/project_fact_events_test.go
+ create mode 100644 services/repository/project_fact_events_test.go
+ create mode 100644 services/user/project_fact_events_test.go
+
+diff --git a/models/issues/assignees.go b/models/issues/assignees.go
+index 622df6a..516c01b 100644
+--- a/models/issues/assignees.go
++++ b/models/issues/assignees.go
+@@ -140,6 +140,19 @@ func toggleIssueAssignee(ctx context.Context, issue *Issue, doer *user_model.Use
+ 
+ // toggles user assignee state in database
+ func toggleUserAssignee(ctx context.Context, issue *Issue, assigneeID int64) (removed bool, err error) {
++	err = WithIssueEvent(ctx, issue.ID, func(ctx context.Context) error {
++		issue.isAssigneeLoaded = false
++		issue.Assignees = nil
++		if err := issue.LoadAssignees(ctx); err != nil {
++			return err
++		}
++		removed, err = toggleUserAssigneeWithoutEvent(ctx, issue, assigneeID)
++		return err
++	})
++	return removed, err
++}
++
++func toggleUserAssigneeWithoutEvent(ctx context.Context, issue *Issue, assigneeID int64) (removed bool, err error) {
+ 	// Check if the user exists
+ 	assignee, err := user_model.GetUserByID(ctx, assigneeID)
+ 	if err != nil {
+diff --git a/models/issues/issue.go b/models/issues/issue.go
+index ca76dab..4396f66 100644
+--- a/models/issues/issue.go
++++ b/models/issues/issue.go
+@@ -742,11 +742,14 @@ func (issue *Issue) HasOriginalAuthor() bool {
+ 
+ // InsertIssues insert issues to database
+ func InsertIssues(ctx context.Context, issues ...*Issue) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		for _, issue := range issues {
+ 			if err := insertIssue(ctx, issue); err != nil {
+ 				return err
+ 			}
++			if err := recordNewIssueEvent(ctx, issue.ID, true); err != nil {
++				return err
++			}
+ 		}
+ 		return nil
+ 	})
+diff --git a/models/issues/issue_update.go b/models/issues/issue_update.go
+index 6f23403..49441ef 100644
+--- a/models/issues/issue_update.go
++++ b/models/issues/issue_update.go
+@@ -12,6 +12,7 @@ import (
+ 	"gitea.dev/models/db"
+ 	"gitea.dev/models/organization"
+ 	access_model "gitea.dev/models/perm/access"
++	project_model "gitea.dev/models/project"
+ 	repo_model "gitea.dev/models/repo"
+ 	"gitea.dev/models/unit"
+ 	user_model "gitea.dev/models/user"
+@@ -26,6 +27,15 @@ import (
+ 
+ // UpdateIssueCols updates cols of issue
+ func UpdateIssueCols(ctx context.Context, issue *Issue, cols ...string) error {
++	for _, col := range cols {
++		if strings.EqualFold(col, "is_closed") || strings.EqualFold(col, "closed_unix") || strings.EqualFold(col, "time_estimate") {
++			return WithIssueEvent(ctx, issue.ID, func(ctx context.Context) error { return updateIssueCols(ctx, issue, cols...) })
++		}
++	}
++	return updateIssueCols(ctx, issue, cols...)
++}
++
++func updateIssueCols(ctx context.Context, issue *Issue, cols ...string) error {
+ 	if len(cols) == 0 {
+ 		return util.NewInvalidArgumentErrorf("issue updates require explicit columns")
+ 	}
+@@ -75,6 +85,16 @@ func (err ErrIssueIsClosed) Error() string {
+ }
+ 
+ func SetIssueAsClosed(ctx context.Context, issue *Issue, doer *user_model.User, isMergePull bool) (*Comment, error) {
++	var comment *Comment
++	err := WithIssueEvent(ctx, issue.ID, func(ctx context.Context) error {
++		var err error
++		comment, err = setIssueAsClosedWithoutEvent(ctx, issue, doer, isMergePull)
++		return err
++	})
++	return comment, err
++}
++
++func setIssueAsClosedWithoutEvent(ctx context.Context, issue *Issue, doer *user_model.User, isMergePull bool) (*Comment, error) {
+ 	if issue.IsClosed {
+ 		return nil, ErrIssueIsClosed{
+ 			ID:     issue.ID,
+@@ -124,6 +144,16 @@ func (err ErrIssueIsOpen) Error() string {
+ }
+ 
+ func setIssueAsReopen(ctx context.Context, issue *Issue, doer *user_model.User) (*Comment, error) {
++	var comment *Comment
++	err := WithIssueEvent(ctx, issue.ID, func(ctx context.Context) error {
++		var err error
++		comment, err = setIssueAsReopenWithoutEvent(ctx, issue, doer)
++		return err
++	})
++	return comment, err
++}
++
++func setIssueAsReopenWithoutEvent(ctx context.Context, issue *Issue, doer *user_model.User) (*Comment, error) {
+ 	if !issue.IsClosed {
+ 		return nil, ErrIssueIsOpen{
+ 			ID:     issue.ID,
+@@ -331,6 +361,10 @@ type NewIssueOptions struct {
+ 
+ // NewIssueWithIndex creates issue with given index
+ func NewIssueWithIndex(ctx context.Context, doer *user_model.User, opts NewIssueOptions) (err error) {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error { return newIssueWithIndex(ctx, doer, opts) })
++}
++
++func newIssueWithIndex(ctx context.Context, doer *user_model.User, opts NewIssueOptions) (err error) {
+ 	e := db.GetEngine(ctx)
+ 	opts.Issue.Title = strings.TrimSpace(opts.Issue.Title)
+ 
+@@ -418,7 +452,13 @@ func NewIssueWithIndex(ctx context.Context, doer *user_model.User, opts NewIssue
+ 		return err
+ 	}
+ 
+-	return opts.Issue.AddCrossReferences(ctx, doer, false)
++	if err := opts.Issue.AddCrossReferences(ctx, doer, false); err != nil {
++		return err
++	}
++	if !opts.Issue.IsPull {
++		return recordNewIssueEvent(ctx, opts.Issue.ID, false)
++	}
++	return nil
+ }
+ 
+ // NewIssue creates new issue with labels for repository.
+diff --git a/models/issues/project_fact_events.go b/models/issues/project_fact_events.go
+new file mode 100644
+index 0000000..3cc8234
+--- /dev/null
++++ b/models/issues/project_fact_events.go
+@@ -0,0 +1,172 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues
++
++import (
++	"context"
++	"slices"
++	"strings"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/modules/json"
++
++	"xorm.io/builder"
++)
++
++type issueEventFact struct {
++	ID           int64   `json:"id"`
++	RepoID       int64   `json:"repo_id"`
++	Index        int64   `json:"index"`
++	IsPull       bool    `json:"is_pull"`
++	IsClosed     bool    `json:"is_closed"`
++	ClosedUnix   int64   `json:"closed_unix"`
++	TimeEstimate int64   `json:"time_estimate"`
++	AssigneeIDs  []int64 `xorm:"-" json:"assignee_ids"`
++	PullKnown    bool    `xorm:"-" json:"pull_known"`
++	HasMerged    bool    `xorm:"-" json:"has_merged"`
++	MergedUnix   int64   `xorm:"-" json:"merged_unix"`
++}
++
++func readIssueEventFact(ctx context.Context, issueID int64) (*issueEventFact, error) {
++	fact := new(issueEventFact)
++	has, err := db.GetEngine(ctx).Table("issue").Select("id, repo_id, `index`, is_pull, is_closed, closed_unix, time_estimate").ID(issueID).Get(fact)
++	if err != nil || !has {
++		return nil, err
++	}
++	fact.AssigneeIDs, err = GetAssigneeIDsByIssue(ctx, issueID)
++	if err != nil {
++		return nil, err
++	}
++	slices.Sort(fact.AssigneeIDs)
++	if fact.IsPull {
++		var pull struct {
++			HasMerged  bool
++			MergedUnix int64
++		}
++		fact.PullKnown, err = db.GetEngine(ctx).Table("pull_request").Select("has_merged, merged_unix").Where("issue_id=?", issueID).Get(&pull)
++		if err != nil {
++			return nil, err
++		}
++		fact.HasMerged, fact.MergedUnix = pull.HasMerged, pull.MergedUnix
++	}
++	return fact, nil
++}
++
++func appendIssueEvent(ctx context.Context, kind string, before, after *issueEventFact) error {
++	oldData, err := json.Marshal(before)
++	if err != nil {
++		return err
++	}
++	newData, err := json.Marshal(after)
++	if err != nil {
++		return err
++	}
++	if string(oldData) == string(newData) {
++		return nil
++	}
++	fact := after
++	if fact == nil {
++		fact = before
++	}
++	return projectevents.Append(ctx, &projectevents.Event{Kind: kind, RepoID: fact.RepoID, IssueID: fact.ID, BeforeData: string(oldData), AfterData: string(newData)})
++}
++
++type issueEventKey int64
++
++func withPullEvent(ctx context.Context, pullID int64, cols []string, mutate func(context.Context) error) error {
++	observed := len(cols) == 0
++	for _, col := range cols {
++		if strings.EqualFold(col, "has_merged") || strings.EqualFold(col, "merged_unix") {
++			observed = true
++		}
++	}
++	if !observed {
++		return mutate(ctx)
++	}
++	return project.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		var pull struct{ IssueID int64 }
++		has, err := db.GetEngine(ctx).Table("pull_request").Select("issue_id").Where("id=?", pullID).Get(&pull)
++		if err != nil {
++			return err
++		}
++		if !has {
++			return mutate(ctx)
++		}
++		return WithIssueEvent(ctx, pull.IssueID, mutate)
++	})
++}
++
++// WithIssueEvent records the outermost same-Issue mutation, never intermediate nested states.
++func WithIssueEvent(ctx context.Context, issueID int64, mutate func(context.Context) error) error {
++	if issueID <= 0 {
++		return projectevents.ErrInvalidEvent
++	}
++	if ctx.Value(issueEventKey(issueID)) != nil {
++		return mutate(ctx)
++	}
++	return project.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		before, err := readIssueEventFact(ctx, issueID)
++		if err != nil {
++			return err
++		}
++		if err := mutate(context.WithValue(ctx, issueEventKey(issueID), true)); err != nil {
++			return err
++		}
++		after, err := readIssueEventFact(ctx, issueID)
++		if err != nil {
++			return err
++		}
++		kind := "issue.updated"
++		if before == nil {
++			kind = "issue.created"
++		} else if after == nil {
++			kind = "issue.deleted"
++		}
++		return appendIssueEvent(ctx, kind, before, after)
++	})
++}
++
++func recordNewIssueEvent(ctx context.Context, issueID int64, imported bool) error {
++	fact, err := readIssueEventFact(ctx, issueID)
++	if err != nil {
++		return err
++	}
++	if fact == nil {
++		return projectevents.ErrInvalidEvent
++	}
++	kind := "issue.created"
++	if imported {
++		kind = "issue.imported"
++	}
++	return appendIssueEvent(ctx, kind, nil, fact)
++}
++
++// DeleteIssueAssignees covers permission cleanup and user deletion under the same mutation lock.
++func DeleteIssueAssignees(ctx context.Context, assigneeID, repoID int64) error {
++	if assigneeID <= 0 || repoID < 0 {
++		return projectevents.ErrInvalidEvent
++	}
++	return project.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		cond := builder.Eq{"assignee_id": assigneeID}
++		var filter builder.Cond = cond
++		if repoID != 0 {
++			filter = filter.And(builder.In("issue_id", builder.Select("id").From("issue").Where(builder.Eq{"repo_id": repoID})))
++		}
++		var ids []int64
++		if err := db.GetEngine(ctx).Table("issue_assignees").Cols("issue_id").Where(filter).Distinct("issue_id").Asc("issue_id").Find(&ids); err != nil {
++			return err
++		}
++		for _, id := range ids {
++			if err := WithIssueEvent(ctx, id, func(ctx context.Context) error {
++				_, err := db.GetEngine(ctx).Where("issue_id=? AND assignee_id=?", id, assigneeID).Delete(new(IssueAssignees))
++				return err
++			}); err != nil {
++				return err
++			}
++		}
++		return nil
++	})
++}
+diff --git a/models/issues/project_fact_events_test.go b/models/issues/project_fact_events_test.go
+new file mode 100644
+index 0000000..0ede4a5
+--- /dev/null
++++ b/models/issues/project_fact_events_test.go
+@@ -0,0 +1,270 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"context"
++	"errors"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/projectevents"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func issueFactEvents(t *testing.T) []projectevents.Event {
++	t.Helper()
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	rows, err := projectevents.Read(t.Context(), 0, head, 100)
++	require.NoError(t, err)
++	return rows
++}
++
++func issueFact(t *testing.T, data string) map[string]any {
++	t.Helper()
++	var fact map[string]any
++	require.NoError(t, json.Unmarshal([]byte(data), &fact))
++	return fact
++}
++
++func TestIssueFactEventsExplicitColumnsAndNoop(t *testing.T) {
++	for _, text := range []bool{false, true} {
++		t.Run(map[bool]string{false: "plain", true: "text CAS"}[text], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++			issue.TimeEstimate = 7200
++			cols := []string{"time_estimate"}
++			if text {
++				cols = append(cols, "name")
++				issue.Title = "changed"
++			}
++			require.NoError(t, issues_model.UpdateIssueCols(t.Context(), issue, cols...))
++			require.NoError(t, issues_model.UpdateIssueCols(t.Context(), issue, "time_estimate"))
++			rows := issueFactEvents(t)
++			require.Len(t, rows, 1)
++			assert.Equal(t, "issue.updated", rows[0].Kind)
++			assert.Zero(t, rows[0].ProjectID)
++			assert.EqualValues(t, 0, issueFact(t, rows[0].BeforeData)["time_estimate"])
++			assert.EqualValues(t, 7200, issueFact(t, rows[0].AfterData)["time_estimate"])
++		})
++	}
++}
++
++func TestIssueFactEventsCloseReopen(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	_, err := issues_model.CloseIssue(t.Context(), issue, doer)
++	require.NoError(t, err)
++	_, err = issues_model.ReopenIssue(t.Context(), issue, doer)
++	require.NoError(t, err)
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 2)
++	assert.Equal(t, false, issueFact(t, rows[0].BeforeData)["is_closed"])
++	assert.Equal(t, true, issueFact(t, rows[0].AfterData)["is_closed"])
++	assert.Equal(t, rows[0].AfterData, rows[1].BeforeData)
++	assert.Equal(t, rows[0].BeforeData, rows[1].AfterData)
++}
++
++func TestIssueFactEventsAssigneesIgnoreStaleCache(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	// Fixture has user1 assigned; the caller deliberately has no loaded assignees.
++	removed, _, err := issues_model.ToggleIssueAssignee(t.Context(), issue, doer, 1)
++	require.NoError(t, err)
++	assert.True(t, removed)
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 1)
++	assert.Equal(t, []any{float64(1)}, issueFact(t, rows[0].BeforeData)["assignee_ids"])
++	assert.Equal(t, []any{}, issueFact(t, rows[0].AfterData)["assignee_ids"])
++	assert.Empty(t, issue.Assignees)
++}
++
++func TestIssueFactEventsImportedClosedIsNotHistoricalClose(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := &issues_model.Issue{RepoID: 1, Index: 900, PosterID: 1, Title: "imported", IsClosed: true, TimeEstimate: 3600, ClosedUnix: 100}
++	require.NoError(t, issues_model.InsertIssues(t.Context(), issue))
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 1)
++	assert.Equal(t, "issue.imported", rows[0].Kind)
++	assert.Equal(t, "null", rows[0].BeforeData)
++	assert.Equal(t, true, issueFact(t, rows[0].AfterData)["is_closed"])
++	assert.Greater(t, rows[0].OccurredUnix, int64(issue.ClosedUnix))
++}
++
++func TestIssueFactEventsOuterRollbackAndSinkFailure(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	sentinel := errors.New("outer rollback")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		require.NoError(t, issues_model.UpdateIssueCols(ctx, &issues_model.Issue{ID: 1, TimeEstimate: 100}, "time_estimate"))
++		return sentinel
++	})
++	require.ErrorIs(t, err, sentinel)
++	assert.Empty(t, issueFactEvents(t))
++	_, err = db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_issue_fact BEFORE INSERT ON project_event BEGIN SELECT RAISE(ABORT, 'event sink rejected'); END`)
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_issue_fact")
++		assert.NoError(t, err)
++	})
++	require.Error(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: 200}, "time_estimate"))
++	assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1}).TimeEstimate)
++	assert.Empty(t, issueFactEvents(t))
++}
++
++func TestIssueFactEventsBulkAssigneeCleanupScopeAndRollback(t *testing.T) {
++	for _, repoID := range []int64{1, 0} {
++		t.Run(map[int64]string{1: "repository", 0: "user deletion"}[repoID], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			require.NoError(t, db.Insert(t.Context(), &issues_model.IssueAssignees{IssueID: 4, AssigneeID: 1}))
++			require.Error(t, issues_model.DeleteIssueAssignees(t.Context(), 0, repoID))
++			sentinel := errors.New("rollback cleanup")
++			err := db.WithTx(t.Context(), func(ctx context.Context) error {
++				require.NoError(t, issues_model.DeleteIssueAssignees(ctx, 1, repoID))
++				return sentinel
++			})
++			require.ErrorIs(t, err, sentinel)
++			assert.Empty(t, issueFactEvents(t))
++			require.NoError(t, issues_model.DeleteIssueAssignees(t.Context(), 1, repoID))
++			rows := issueFactEvents(t)
++			require.NotEmpty(t, rows)
++			for _, row := range rows {
++				assert.Equal(t, "issue.updated", row.Kind)
++				assert.NotContains(t, issueFact(t, row.AfterData)["assignee_ids"], float64(1))
++				if repoID != 0 {
++					assert.Equal(t, repoID, row.RepoID)
++				}
++			}
++			assigned, err := issues_model.IsUserAssignedToIssue(t.Context(), &issues_model.Issue{ID: 4}, 1)
++			require.NoError(t, err)
++			assert.Equal(t, repoID != 0, assigned)
++			require.NoError(t, issues_model.DeleteIssueAssignees(t.Context(), 1, repoID))
++			assert.Equal(t, rows, issueFactEvents(t))
++		})
++	}
++}
++
++func TestIssueFactEventsImportedMergedPullHasOneInitialObservation(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	pr := &issues_model.PullRequest{BaseRepoID: 1, Index: 901, HasMerged: true, MergedUnix: 200, Issue: &issues_model.Issue{RepoID: 1, Index: 901, PosterID: 1, Title: "imported PR", IsPull: true, IsClosed: true, ClosedUnix: 200}}
++	require.NoError(t, issues_model.InsertPullRequests(t.Context(), pr))
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 1)
++	assert.Equal(t, "issue.imported", rows[0].Kind)
++	after := issueFact(t, rows[0].AfterData)
++	assert.Equal(t, true, after["is_closed"])
++	assert.Equal(t, true, after["pull_known"])
++	assert.Equal(t, true, after["has_merged"])
++}
++
++func TestIssueFactEventsNativeCreationAndEstimate(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	issue := &issues_model.Issue{RepoID: 1, Repo: repo, PosterID: 1, Poster: doer, Title: "new"}
++	require.NoError(t, issues_model.NewIssue(t.Context(), repo, issue, nil, nil))
++	require.NoError(t, issues_model.ChangeIssueTimeEstimate(t.Context(), issue, doer, 1800))
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 2)
++	assert.Equal(t, "issue.created", rows[0].Kind)
++	assert.Equal(t, rows[0].AfterData, rows[1].BeforeData)
++	assert.EqualValues(t, 1800, issueFact(t, rows[1].AfterData)["time_estimate"])
++}
++
++func TestIssueFactEventsPullUpdateUsesDatabaseIdentity(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
++	changed := &issues_model.PullRequest{ID: pr.ID, IssueID: 999, HasMerged: true}
++	require.NoError(t, changed.UpdateCols(t.Context(), "has_merged"))
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 1)
++	assert.Equal(t, pr.IssueID, rows[0].IssueID)
++	assert.Equal(t, true, issueFact(t, rows[0].AfterData)["has_merged"])
++	count, err := changed.UpdateColsIfNotMerged(t.Context(), "has_merged")
++	require.NoError(t, err)
++	assert.Zero(t, count)
++	assert.Equal(t, rows, issueFactEvents(t))
++}
++
++func TestIssueFactEventsNestedMutationRecordsOnlyFinalState(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.NoError(t, issues_model.WithIssueEvent(t.Context(), 1, func(ctx context.Context) error {
++		if err := issues_model.UpdateIssueCols(ctx, &issues_model.Issue{ID: 1, TimeEstimate: 100}, "time_estimate"); err != nil {
++			return err
++		}
++		return issues_model.UpdateIssueCols(ctx, &issues_model.Issue{ID: 1, TimeEstimate: 200}, "time_estimate")
++	}))
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 1)
++	assert.EqualValues(t, 0, issueFact(t, rows[0].BeforeData)["time_estimate"])
++	assert.EqualValues(t, 200, issueFact(t, rows[0].AfterData)["time_estimate"])
++}
++
++func TestIssueFactEventsConcurrentEstimatesFormActualChain(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	var wg sync.WaitGroup
++	errs := make(chan error, 8)
++	for estimate := int64(1); estimate <= 8; estimate++ {
++		wg.Go(func() {
++			errs <- issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: estimate}, "time_estimate")
++		})
++	}
++	wg.Wait()
++	close(errs)
++	for err := range errs {
++		require.NoError(t, err)
++	}
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 8)
++	for i := 1; i < len(rows); i++ {
++		assert.Equal(t, rows[i-1].AfterData, rows[i].BeforeData)
++	}
++	assert.EqualValues(t, unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1}).TimeEstimate, issueFact(t, rows[len(rows)-1].AfterData)["time_estimate"])
++}
++
++func TestIssueFactEventsConcurrentAssigneesUseActualRows(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	var wg sync.WaitGroup
++	errs := make(chan error, 2)
++	current := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	for range 2 {
++		issue := *current
++		wg.Go(func() {
++			_, _, err := issues_model.ToggleIssueAssignee(t.Context(), &issue, &user_model.User{ID: 1}, 1)
++			errs <- err
++		})
++	}
++	wg.Wait()
++	close(errs)
++	for err := range errs {
++		require.NoError(t, err)
++	}
++	rows := issueFactEvents(t)
++	require.Len(t, rows, 2)
++	assert.Equal(t, rows[0].AfterData, rows[1].BeforeData)
++	assert.Equal(t, rows[0].BeforeData, rows[1].AfterData)
++}
++
++func TestIssueFactEventsTextConflictAndUnrelatedMetadata(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	stale := *issue
++	issue.Title = "text-only"
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), issue, "name"))
++	assert.Empty(t, issueFactEvents(t))
++	stale.Title, stale.TimeEstimate = "stale", 700
++	require.Error(t, issues_model.UpdateIssueCols(t.Context(), &stale, "name", "time_estimate"))
++	assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1}).TimeEstimate)
++	assert.Empty(t, issueFactEvents(t))
++}
+diff --git a/models/issues/pull.go b/models/issues/pull.go
+index 6f0fd00..a59661c 100644
+--- a/models/issues/pull.go
++++ b/models/issues/pull.go
+@@ -15,6 +15,7 @@ import (
+ 	"gitea.dev/models/db"
+ 	git_model "gitea.dev/models/git"
+ 	org_model "gitea.dev/models/organization"
++	project_model "gitea.dev/models/project"
+ 	pull_model "gitea.dev/models/pull"
+ 	repo_model "gitea.dev/models/repo"
+ 	user_model "gitea.dev/models/user"
+@@ -467,7 +468,7 @@ func (pr *PullRequest) IsFromFork() bool {
+ 
+ // NewPullRequest creates new pull request with labels for repository.
+ func NewPullRequest(ctx context.Context, repo *repo_model.Repository, issue *Issue, labelIDs []int64, uuids []string, pr *PullRequest) (err error) {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		idx, err := db.GetNextResourceIndex(ctx, "issue_index", repo.ID)
+ 		if err != nil {
+ 			return fmt.Errorf("generate pull request index failed: %w", err)
+@@ -495,7 +496,7 @@ func NewPullRequest(ctx context.Context, repo *repo_model.Repository, issue *Iss
+ 		if err = db.Insert(ctx, pr); err != nil {
+ 			return fmt.Errorf("insert pull repo: %w", err)
+ 		}
+-		return nil
++		return recordNewIssueEvent(ctx, pr.IssueID, false)
+ 	})
+ }
+ 
+@@ -641,13 +642,21 @@ func GetAllUnmergedAgitPullRequestByPoster(ctx context.Context, uid int64) ([]*P
+ 
+ // UpdateCols updates specific fields of pull request.
+ func (pr *PullRequest) UpdateCols(ctx context.Context, cols ...string) error {
+-	_, err := db.GetEngine(ctx).ID(pr.ID).Cols(cols...).Update(pr)
+-	return err
++	return withPullEvent(ctx, pr.ID, cols, func(ctx context.Context) error {
++		_, err := db.GetEngine(ctx).ID(pr.ID).Cols(cols...).Update(pr)
++		return err
++	})
+ }
+ 
+ // UpdateColsIfNotMerged updates specific fields of a pull request if it has not been merged
+ func (pr *PullRequest) UpdateColsIfNotMerged(ctx context.Context, cols ...string) (int64, error) {
+-	return db.GetEngine(ctx).Where("id = ? AND has_merged = ?", pr.ID, false).Cols(cols...).Update(pr)
++	var count int64
++	err := withPullEvent(ctx, pr.ID, cols, func(ctx context.Context) error {
++		var err error
++		count, err = db.GetEngine(ctx).Where("id = ? AND has_merged = ?", pr.ID, false).Cols(cols...).Update(pr)
++		return err
++	})
++	return count, err
+ }
+ 
+ // IsWorkInProgress checks independent draft state and legacy title prefixes.
+@@ -1018,7 +1027,7 @@ func TokenizeCodeOwnersLine(line string) []string {
+ 
+ // InsertPullRequests inserted pull requests
+ func InsertPullRequests(ctx context.Context, prs ...*PullRequest) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
++	return project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		for _, pr := range prs {
+ 			if err := insertIssue(ctx, pr.Issue); err != nil {
+ 				return err
+@@ -1027,6 +1036,9 @@ func InsertPullRequests(ctx context.Context, prs ...*PullRequest) error {
+ 			if _, err := db.GetEngine(ctx).NoAutoTime().Insert(pr); err != nil {
+ 				return err
+ 			}
++			if err := recordNewIssueEvent(ctx, pr.IssueID, true); err != nil {
++				return err
++			}
+ 		}
+ 		return nil
+ 	})
+diff --git a/models/projectevents/event.go b/models/projectevents/event.go
+index b356110..f4f39ff 100644
+--- a/models/projectevents/event.go
++++ b/models/projectevents/event.go
+@@ -39,7 +39,7 @@ func init() { db.RegisterModel(new(Index)); db.RegisterModel(new(Event)) }
+ var ErrInvalidEvent = errors.New("invalid transactional project event")
+ 
+ func Append(ctx context.Context, event *Event) error {
+-	if !db.InTransaction(ctx) || event == nil || event.Sequence != 0 || event.ProjectID <= 0 || event.RepoID < 0 || event.IssueID < 0 {
++	if !db.InTransaction(ctx) || event == nil || event.Sequence != 0 || event.ProjectID < 0 || event.RepoID < 0 || event.IssueID < 0 {
+ 		return ErrInvalidEvent
+ 	}
+ 	if !json.Valid([]byte(event.BeforeData)) || !json.Valid([]byte(event.AfterData)) {
+@@ -55,18 +55,22 @@ func Append(ctx context.Context, event *Event) error {
+ 	}
+ 	switch event.Kind {
+ 	case "membership.created", "membership.updated", "membership.deleted":
+-		if event.IssueID <= 0 {
++		if event.IssueID <= 0 || event.ProjectID <= 0 {
+ 			return ErrInvalidEvent
+ 		}
+ 	case "project.created", "project.updated", "project.deleted":
+-		if event.IssueID != 0 {
++		if event.IssueID != 0 || event.ProjectID <= 0 {
++			return ErrInvalidEvent
++		}
++	case "issue.created", "issue.imported", "issue.updated", "issue.deleted":
++		if event.IssueID <= 0 || event.RepoID <= 0 || event.ProjectID != 0 {
+ 			return ErrInvalidEvent
+ 		}
+ 	default:
+ 		return ErrInvalidEvent
+ 	}
+ 	_, suffix, _ := strings.Cut(event.Kind, ".")
+-	if (suffix == "created" && (event.BeforeData != "null" || event.AfterData == "null")) ||
++	if ((suffix == "created" || suffix == "imported") && (event.BeforeData != "null" || event.AfterData == "null")) ||
+ 		(suffix == "deleted" && (event.BeforeData == "null" || event.AfterData != "null")) ||
+ 		(suffix == "updated" && (event.BeforeData == "null" || event.AfterData == "null")) {
+ 		return ErrInvalidEvent
+diff --git a/services/issue/issue.go b/services/issue/issue.go
+index 5b2a69a..1897f82 100644
+--- a/services/issue/issue.go
++++ b/services/issue/issue.go
+@@ -194,8 +194,10 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
+ 	err := project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		return issues_model.WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
+ 			var err error
+-			attachmentPaths, err = deleteIssueLocked(ctx, issue)
+-			return err
++			return issues_model.WithIssueEvent(ctx, issue.ID, func(ctx context.Context) error {
++				attachmentPaths, err = deleteIssueLocked(ctx, issue)
++				return err
++			})
+ 		})
+ 	})
+ 	return attachmentPaths, err
+diff --git a/services/issue/project_events_test.go b/services/issue/project_events_test.go
+index 2ea584e..70ca889 100644
+--- a/services/issue/project_events_test.go
++++ b/services/issue/project_events_test.go
+@@ -49,7 +49,7 @@ func TestProjectEventIssueDeletionRetainsOriginalIdentityAndRollsBack(t *testing
+ 				unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{IssueID: 1})
+ 				return
+ 			}
+-			require.Len(t, rows, 1)
++			require.Len(t, rows, 2)
+ 			assert.Equal(t, "membership.deleted", rows[0].Kind)
+ 			assert.Equal(t, issue.RepoID, rows[0].RepoID)
+ 			var before struct {
+@@ -59,6 +59,14 @@ func TestProjectEventIssueDeletionRetainsOriginalIdentityAndRollsBack(t *testing
+ 			require.NoError(t, json.Unmarshal([]byte(rows[0].BeforeData), &before))
+ 			assert.True(t, before.IssueKnown)
+ 			assert.Equal(t, issue.Index, before.IssueIndex)
++			assert.Equal(t, "issue.deleted", rows[1].Kind)
++			assert.Equal(t, issue.ID, rows[1].IssueID)
++			assert.Equal(t, "null", rows[1].AfterData)
++			var deleted struct {
++				AssigneeIDs []int64 `json:"assignee_ids"`
++			}
++			require.NoError(t, json.Unmarshal([]byte(rows[1].BeforeData), &deleted))
++			assert.Equal(t, []int64{1}, deleted.AssigneeIDs)
+ 			unittest.AssertNotExistsBean(t, &issues_model.Issue{ID: 1})
+ 		})
+ 	}
+@@ -69,15 +77,27 @@ func TestProjectEventRepositoryIssueCleanupIncludesMembershipTombstones(t *testi
+ 	var members []project_model.ProjectIssue
+ 	require.NoError(t, db.GetEngine(t.Context()).Table("project_issue").Join("INNER", "issue", "issue.id=project_issue.issue_id").Where("issue.repo_id=?", 1).Select("project_issue.*").Find(&members))
+ 	require.NotEmpty(t, members)
+-	_, err := DeleteIssuesByRepoID(t.Context(), 1)
++	issueCount, err := db.GetEngine(t.Context()).Where("repo_id=?", 1).Count(new(issues_model.Issue))
++	require.NoError(t, err)
++	_, err = DeleteIssuesByRepoID(t.Context(), 1)
+ 	require.NoError(t, err)
+ 	head, err := projectevents.Head(t.Context())
+ 	require.NoError(t, err)
+ 	rows, err := projectevents.Read(t.Context(), 0, head, 100)
+ 	require.NoError(t, err)
+-	require.Len(t, rows, len(members))
++	require.Len(t, rows, len(members)+int(issueCount))
++	memberEvents, issueEvents := 0, 0
+ 	for _, row := range rows {
+-		assert.Equal(t, "membership.deleted", row.Kind)
++		switch row.Kind {
++		case "membership.deleted":
++			memberEvents++
++		case "issue.deleted":
++			issueEvents++
++		default:
++			t.Fatalf("unexpected event %s", row.Kind)
++		}
+ 		assert.EqualValues(t, 1, row.RepoID)
+ 	}
++	assert.Equal(t, len(members), memberEvents)
++	assert.EqualValues(t, issueCount, issueEvents)
+ }
+diff --git a/services/pull/merge.go b/services/pull/merge.go
+index b52b6c8..e1d89ea 100644
+--- a/services/pull/merge.go
++++ b/services/pull/merge.go
+@@ -888,49 +888,54 @@ func MarkAsMerged(ctx context.Context, pr *issues_model.PullRequest, mergedCommi
+ 	}
+ 
+ 	wasAutoMerged := false
+-	ok, err := db.WithTx2(ctx, func(ctx context.Context) (bool, error) {
+-		pr.Issue = nil
+-		if err := pr.LoadIssue(ctx); err != nil {
+-			return false, err
+-		}
++	ok := false
++	err := issues_model.WithIssueEvent(ctx, pr.IssueID, func(ctx context.Context) error {
++		var err error
++		ok, err = db.WithTx2(ctx, func(ctx context.Context) (bool, error) {
++			pr.Issue = nil
++			if err := pr.LoadIssue(ctx); err != nil {
++				return false, err
++			}
+ 
+-		if err := pr.Issue.LoadRepo(ctx); err != nil {
+-			return false, err
+-		}
++			if err := pr.Issue.LoadRepo(ctx); err != nil {
++				return false, err
++			}
+ 
+-		if err := pr.Issue.Repo.LoadOwner(ctx); err != nil {
+-			return false, err
+-		}
++			if err := pr.Issue.Repo.LoadOwner(ctx); err != nil {
++				return false, err
++			}
+ 
+-		// Handle the scheduled auto merge
+-		_, scheduledAutoMerge, err := pull_model.GetScheduledMergeByPullID(ctx, pr.ID)
+-		if err != nil {
+-			return false, err
+-		}
+-		if scheduledAutoMerge != nil {
+-			wasAutoMerged = scheduledAutoMerge.MergedCommitID == pr.MergedCommitID
+-			if _, err := pull_model.DeleteScheduledAutoMerge(ctx, pr.ID); err != nil {
+-				return false, fmt.Errorf("DeleteScheduledAutoMerge[%d]: %v", pr.ID, err)
++			// Handle the scheduled auto merge
++			_, scheduledAutoMerge, err := pull_model.GetScheduledMergeByPullID(ctx, pr.ID)
++			if err != nil {
++				return false, err
++			}
++			if scheduledAutoMerge != nil {
++				wasAutoMerged = scheduledAutoMerge.MergedCommitID == pr.MergedCommitID
++				if _, err := pull_model.DeleteScheduledAutoMerge(ctx, pr.ID); err != nil {
++					return false, fmt.Errorf("DeleteScheduledAutoMerge[%d]: %v", pr.ID, err)
++				}
+ 			}
+-		}
+ 
+-		// Set issue as closed
+-		if _, err := issues_model.SetIssueAsClosed(ctx, pr.Issue, pr.Merger, true); err != nil {
+-			return false, fmt.Errorf("ChangeIssueStatus: %w", err)
+-		}
++			// Set issue as closed
++			if _, err := issues_model.SetIssueAsClosed(ctx, pr.Issue, pr.Merger, true); err != nil {
++				return false, fmt.Errorf("ChangeIssueStatus: %w", err)
++			}
+ 
+-		// We need to save all of the data used to compute this merge as it may have already been changed by checkPullRequestBranchMergeable. FIXME: need to set some state to prevent checkPullRequestBranchMergeable from running whilst we are merging.
+-		if cnt, err := db.GetEngine(ctx).Where("id = ?", pr.ID).
+-			And("has_merged = ?", false).
+-			And("is_draft = ? AND draft_revision = ?", false, pr.DraftRevision).
+-			Cols("has_merged, status, merge_base, merged_commit_id, merger_id, merged_unix, conflicted_files").
+-			Update(pr); err != nil {
+-			return false, fmt.Errorf("failed to update pr[%d]: %w", pr.ID, err)
+-		} else if cnt != 1 {
+-			return false, issues_model.ErrIssueAlreadyChanged
+-		}
++			// We need to save all of the data used to compute this merge as it may have already been changed by checkPullRequestBranchMergeable. FIXME: need to set some state to prevent checkPullRequestBranchMergeable from running whilst we are merging.
++			if cnt, err := db.GetEngine(ctx).Where("id = ?", pr.ID).
++				And("has_merged = ?", false).
++				And("is_draft = ? AND draft_revision = ?", false, pr.DraftRevision).
++				Cols("has_merged, status, merge_base, merged_commit_id, merger_id, merged_unix, conflicted_files").
++				Update(pr); err != nil {
++				return false, fmt.Errorf("failed to update pr[%d]: %w", pr.ID, err)
++			} else if cnt != 1 {
++				return false, issues_model.ErrIssueAlreadyChanged
++			}
+ 
+-		return true, nil
++			return true, nil
++		})
++		return err
+ 	})
+ 	if err != nil {
+ 		return false, err
+diff --git a/services/pull/project_fact_events_test.go b/services/pull/project_fact_events_test.go
+new file mode 100644
+index 0000000..2a2ce39
+--- /dev/null
++++ b/services/pull/project_fact_events_test.go
+@@ -0,0 +1,70 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"context"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestMergeIssueFactEventsFinalStateAndRollback(t *testing.T) {
++	for _, reject := range []bool{false, true} {
++		t.Run(map[bool]string{false: "commit", true: "sink failure"}[reject], func(t *testing.T) {
++			pr, doer, repo, _, _, _ := mergeReviewFixture(t, "")
++			base, err := repo.GetBranchCommitID(t.Context(), pr.BaseBranch)
++			require.NoError(t, err)
++			head, err := projectevents.Head(t.Context())
++			require.NoError(t, err)
++			if reject {
++				_, err = db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_merge_event BEFORE INSERT ON project_event WHEN NEW.kind='issue.updated' BEGIN SELECT RAISE(ABORT, 'event sink rejected'); END`)
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_merge_event")
++					assert.NoError(t, err)
++				})
++			}
++			merged, err := MarkAsMerged(t.Context(), pr, base, timeutil.TimeStampNow(), doer, issues_model.PullRequestStatusManuallyMerged)
++			if reject {
++				require.Error(t, err)
++			} else {
++				require.NoError(t, err)
++			}
++			assert.Equal(t, !reject, merged)
++			after, err := projectevents.Head(t.Context())
++			require.NoError(t, err)
++			rows, err := projectevents.Read(t.Context(), head, after, 100)
++			require.NoError(t, err)
++			assert.Equal(t, !reject, unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID}).IsClosed)
++			assert.Equal(t, !reject, unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID}).HasMerged)
++			if reject {
++				assert.Empty(t, rows)
++				return
++			}
++			var facts []projectevents.Event
++			for _, row := range rows {
++				if row.IssueID == pr.IssueID && row.Kind == "issue.updated" {
++					facts = append(facts, row)
++				}
++			}
++			require.Len(t, facts, 1)
++			var before, final map[string]any
++			require.NoError(t, json.Unmarshal([]byte(facts[0].BeforeData), &before))
++			require.NoError(t, json.Unmarshal([]byte(facts[0].AfterData), &final))
++			assert.Equal(t, false, before["is_closed"])
++			assert.Equal(t, false, before["has_merged"])
++			assert.Equal(t, true, final["is_closed"])
++			assert.Equal(t, true, final["has_merged"])
++		})
++	}
++}
+diff --git a/services/repository/collaboration.go b/services/repository/collaboration.go
+index 3c6fbfd..2a00a33 100644
+--- a/services/repository/collaboration.go
++++ b/services/repository/collaboration.go
+@@ -134,9 +134,7 @@ func ReconsiderRepoIssuesAssignee(ctx context.Context, repo *repo_model.Reposito
+ 		return err
+ 	}
+ 
+-	if _, err := db.GetEngine(ctx).Where(builder.Eq{"assignee_id": user.ID}).
+-		In("issue_id", builder.Select("id").From("issue").Where(builder.Eq{"repo_id": repo.ID})).
+-		Delete(&issues_model.IssueAssignees{}); err != nil {
++	if err := issues_model.DeleteIssueAssignees(ctx, user.ID, repo.ID); err != nil {
+ 		return fmt.Errorf("Could not delete assignee[%d] %w", user.ID, err)
+ 	}
+ 	return nil
+diff --git a/services/repository/project_fact_events_test.go b/services/repository/project_fact_events_test.go
+new file mode 100644
+index 0000000..c8b3d72
+--- /dev/null
++++ b/services/repository/project_fact_events_test.go
+@@ -0,0 +1,62 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repository
++
++import (
++	"context"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/projectevents"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestCollaboratorIssueFactEventsAtomicCleanup(t *testing.T) {
++	for _, reject := range []bool{false, true} {
++		t.Run(map[bool]string{false: "commit", true: "sink failure"}[reject], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 22})
++			user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 15})
++			require.NoError(t, repo.LoadOwner(t.Context()))
++			issue := &issues_model.Issue{RepoID: repo.ID, Index: 900, Title: "cleanup", PosterID: repo.OwnerID}
++			require.NoError(t, db.Insert(t.Context(), issue))
++			require.NoError(t, db.Insert(t.Context(), &issues_model.IssueAssignees{IssueID: issue.ID, AssigneeID: user.ID}))
++			if reject {
++				_, err := db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_cleanup_event BEFORE INSERT ON project_event BEGIN SELECT RAISE(ABORT, 'event sink rejected'); END`)
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_cleanup_event")
++					assert.NoError(t, err)
++				})
++			}
++			err := DeleteCollaboration(t.Context(), repo, user)
++			if reject {
++				require.Error(t, err)
++			} else {
++				require.NoError(t, err)
++			}
++			assigned, err := issues_model.IsUserAssignedToIssue(t.Context(), issue, user.ID)
++			require.NoError(t, err)
++			assert.Equal(t, reject, assigned)
++			head, err := projectevents.Head(t.Context())
++			require.NoError(t, err)
++			rows, err := projectevents.Read(t.Context(), 0, head, 100)
++			require.NoError(t, err)
++			if reject {
++				assert.Empty(t, rows)
++				unittest.AssertExistsAndLoadBean(t, &repo_model.Collaboration{RepoID: repo.ID, UserID: user.ID})
++			} else {
++				require.Len(t, rows, 1)
++				assert.Equal(t, "issue.updated", rows[0].Kind)
++				assert.Equal(t, issue.ID, rows[0].IssueID)
++			}
++		})
++	}
++}
+diff --git a/services/user/delete.go b/services/user/delete.go
+index e6ff707..34a9585 100644
+--- a/services/user/delete.go
++++ b/services/user/delete.go
+@@ -184,7 +184,7 @@ func deleteUser(ctx context.Context, u *user_model.User, purge bool) (err error)
+ 	// ***** END: GPGPublicKey *****
+ 
+ 	// Clear assignee.
+-	if _, err = db.DeleteByBean(ctx, &issues_model.IssueAssignees{AssigneeID: u.ID}); err != nil {
++	if err = issues_model.DeleteIssueAssignees(ctx, u.ID, 0); err != nil {
+ 		return fmt.Errorf("clear assignee: %w", err)
+ 	}
+ 
+diff --git a/services/user/project_fact_events_test.go b/services/user/project_fact_events_test.go
+new file mode 100644
+index 0000000..61f3f3a
+--- /dev/null
++++ b/services/user/project_fact_events_test.go
+@@ -0,0 +1,59 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package user
++
++import (
++	"context"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestUserDeletionIssueFactEventsAtomicCleanup(t *testing.T) {
++	for _, reject := range []bool{false, true} {
++		t.Run(map[bool]string{false: "commit", true: "sink failure"}[reject], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			user := &user_model.User{ID: 900, Name: "event-user", LowerName: "event-user", Email: "event-user@example.invalid"}
++			require.NoError(t, db.Insert(t.Context(), user))
++			require.NoError(t, db.Insert(t.Context(), &issues_model.IssueAssignees{IssueID: 1, AssigneeID: user.ID}))
++			if reject {
++				_, err := db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_user_event BEFORE INSERT ON project_event BEGIN SELECT RAISE(ABORT, 'event sink rejected'); END`)
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_user_event")
++					assert.NoError(t, err)
++				})
++			}
++			err := DeleteUser(t.Context(), user, false)
++			if reject {
++				require.Error(t, err)
++				assert.Contains(t, err.Error(), "event sink rejected")
++			} else {
++				require.NoError(t, err)
++			}
++			head, err := projectevents.Head(t.Context())
++			require.NoError(t, err)
++			rows, err := projectevents.Read(t.Context(), 0, head, 100)
++			require.NoError(t, err)
++			assigned, err := issues_model.IsUserAssignedToIssue(t.Context(), &issues_model.Issue{ID: 1}, user.ID)
++			require.NoError(t, err)
++			assert.Equal(t, reject, assigned)
++			if reject {
++				assert.Empty(t, rows)
++				unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: user.ID})
++			} else {
++				require.Len(t, rows, 1)
++				assert.Equal(t, "issue.updated", rows[0].Kind)
++				unittest.AssertNotExistsBean(t, &user_model.User{ID: user.ID})
++			}
++		})
++	}
++}
+-- 
+2.53.0.windows.1
+

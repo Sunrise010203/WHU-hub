@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-15",
+  "baseline": "fcc43da",
+  "planCommit": "9e7100c",
+  "initialProductSourceCommit": "8e4443d",
+  "testedSourceCommit": "48c5a395d2218a162f5c3b2fa7bbbf50494dfa15",
+  "branch": "codex/b-project-portfolio-20261115",
+  "sourceFiles": 732,
+  "sourceUnchanged": true,
+  "historyFiles": 3039,
+  "historyRawBytesUnchanged": true,
+  "newTests": 54,
+  "services": 2242,
+  "allProjectsAndColumns": 838,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "realOAuthRuns": [
+    {
+      "name": "oauth",
+      "report": "project-portfolio-portal",
+      "instance": "1794728399897",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-roadmap",
+      "report": "project-roadmap-portal",
+      "instance": "1794728603561",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-recurring",
+      "report": "project-recurring-portal",
+      "instance": "1794728695510",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794728764369",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794728857327",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-mixed",
+      "report": "project-combined-filters-portal",
+      "instance": "1794728920395",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794729052129",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-formulas",
+      "report": "project-formulas-portal",
+      "instance": "1794729087285",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-defaults",
+      "report": "project-defaults-portal",
+      "instance": "1794729236207",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-required",
+      "report": "project-required-portal",
+      "instance": "1794729429976",
+      "checks": 7,
+      "completed": true
+    }
+  ],
+  "retainedFailedOAuthRuns": [
+    {
+      "name": "oauth-failed-logout",
+      "instance": "1794728107375",
+      "report": "project-portfolio-portal",
+      "completed": false,
+      "checks": 5,
+      "reason": "Stale pre-logout CSRF token correctly rejected before authentication; fixed harness asserts stale403 then anonymous refreshed401."
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 79,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "explicitMaxProjects": 5,
+  "completeMaxMembershipRelationships": 100,
+  "completeMaxJsonBytes": 262144,
+  "readsNoSqlChange": true,
+  "globalNativeAtomicity": false,
+  "nativeAbaOrFinalObservationWindowSolved": false,
+  "synchronousFinalLocalSqlRevisionProofs": true,
+  "noOverallDeadline": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "newOAuthObservedNativeRequests": 17926,
+  "findings": [
+    "Initial39:1pass38fail; one absent404 denial sample happened to match before implementation.",
+    "First38/39: anonymous POST existing CSRF rejection403, corrected fixture to verify anonymous valid-CSRF401. Product guard unchanged.",
+    "Expanded47/48: illegal cross-Project placed-member fixture correctly rejected before capacity; corrected to legal unplaced101st relationship. First tsc explicit entries types fixed.",
+    "First real OAuth5groups then failed stale post-logout CSRF expected401 but correct403. Preserved failed instance. Harness now checks stale403 then refreshed anonymous401. No product changes. Refroze and reran full verification.",
+    "Legacy orchestration startup hit read-only PowerShell HOME before spawning a test. Renamed ignored local helper variable to batch; no source or product change."
+  ]
+}

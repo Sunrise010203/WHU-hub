@@ -1,0 +1,25 @@
+{
+  "currentBatchInstances": [
+    "1794744075660",
+    "1794745522928",
+    "1794744299165",
+    "1794744370402",
+    "1794744529514",
+    "1794744742610",
+    "1794744916546",
+    "1794744952217",
+    "1794745139403",
+    "1794743035145"
+  ],
+  "currentBatchGiteaClosed": true,
+  "testListenersClosed": true,
+  "testPorts": [
+    4580,
+    4480,
+    4180,
+    4288
+  ],
+  "existingServicesStopped": false,
+  "forcedStops": [],
+  "method": "Each harness finally stopped its own child; exact nine OAuth plus prior exploratory native instance paths verified absent"
+}

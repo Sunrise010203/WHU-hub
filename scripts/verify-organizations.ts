@@ -43,13 +43,18 @@ export async function verifyOrganizations(adapter: GiteaAdapter, alice: Identity
       const ownerTeams = (await read(owner, 'teams')).items; assert.equal(ownerTeams.length, 1); assert.equal(ownerTeams[0].name, 'Owners'); assert.ok(!ownerTeams.some((r: any) => r.id === hidden.id));
       for (const kind of ['orgs', 'teams'] as const) assert.deepEqual((await read(outside, kind)).items, []);
     });
-    await step('real HTTP query/body guards and HEAD length0; no organization product write endpoints', async () => {
+    await step('real HTTP query/body guards and HEAD length0; organization write management stays disabled in read-only profile', async () => {
       for (const kind of ['orgs', 'teams']) {
         for (const query of ['user=1', 'page=1&page=2', 'limit=100', 'url=https://evil.invalid']) assert.equal((await reader.request.get(`${origin}/api/portal/v1/${kind}?${query}`)).status(), 400);
         for (const method of ['GET', 'HEAD']) assert.equal((await reader.request.fetch(`${origin}/api/portal/v1/${kind}`, { method, data: '{}', headers: { 'Content-Type': 'application/json' } })).status(), 400);
         assert.equal((await reader.request.head(`${origin}/api/portal/v1/${kind}`, { headers: { 'Content-Length': '0' } })).status(), 200);
-        assert.equal((await reader.request.post(`${origin}/api/portal/v1/${kind}`, { headers: { Origin: origin, 'X-CSRF-Token': me.csrfToken }, data: {} })).status(), 404);
+        const denied = await reader.request.post(`${origin}/api/portal/v1/${kind}`, { headers: { Origin: origin, 'X-CSRF-Token': me.csrfToken }, data: {} });
+        // Organization management was subsequently delivered behind its own default-off flag.
+        // There is still no top-level team-create route; neither request may reach native writes.
+        assert.equal(denied.status(), kind === 'orgs' ? 503 : 404);
+        if (kind === 'orgs') assert.equal((await denied.json()).error.code, 'ORGANIZATION_WRITE_DISABLED');
       }
+      assert.deepEqual(writes, []);
     });
     await step('current renamed organization display and team label replace old values without cached fallback', async () => {
       await mutate(`/api/v1/teams/${teams[0].id}`, 'PATCH', { name: 'renamed-members' }); await mutate(`/api/v1/orgs/${orgs[0].name}`, 'PATCH', { full_name: 'Current renamed organization' });

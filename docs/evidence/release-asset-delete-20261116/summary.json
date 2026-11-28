@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-16",
+  "baseline": "d7c134b",
+  "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401",
+  "frozenSourceFiles": 805,
+  "historyFiles": 4113,
+  "historyRawBytesUnchanged": true,
+  "newTests": 18,
+  "relatedTests": 181,
+  "services": 2980,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-delete",
+      "instance": "1794827323475",
+      "report": "release-asset-delete-native",
+      "groups": 4,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    },
+    {
+      "name": "native-exit",
+      "instance": "1794827349116",
+      "report": "organization-self-exit-native",
+      "groups": 6,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794827368106",
+      "report": "release-asset-delete-portal",
+      "groups": 6,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    },
+    {
+      "name": "legacy-rename",
+      "instance": "1794827445608",
+      "report": "release-asset-rename-portal",
+      "groups": 4,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    },
+    {
+      "name": "legacy-upload",
+      "instance": "1794827527103",
+      "report": "release-asset-upload-portal",
+      "groups": 4,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    },
+    {
+      "name": "legacy-assets",
+      "instance": "1794827582561",
+      "report": "release-assets-portal",
+      "groups": 4,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    },
+    {
+      "name": "legacy-management",
+      "instance": "1794827625306",
+      "report": "management-portal-report",
+      "groups": 7,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    },
+    {
+      "name": "legacy-organizations",
+      "instance": "1794827711050",
+      "report": "portal-organizations-report",
+      "groups": 9,
+      "testedSourceCommit": "6a00611a802b10b5463177d2d65e3dfa07514401"
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 93,
+  "fullF18OrFullBComplete": false,
+  "defaultOffFlag": "WEB_RELEASE_ASSET_DELETE_ENABLED",
+  "newScopes": false,
+  "newDatabase": false,
+  "newDependencies": false,
+  "newUi": false,
+  "nativeCas": false,
+  "secureErasure": false,
+  "persistentHttpIdempotency": false,
+  "automaticRetryOrCompensation": false,
+  "boundTargetIntentActorTokenGrantSnapshot": true,
+  "explicitIrreversibleNonAtomicConsent": true,
+  "newOAuthNativeRequests": 2934,
+  "productNativeDeletes": 3,
+  "acknowledgedAuditedDeletes": 2,
+  "actualRevocations": 3,
+  "unknownDeletedId": 4,
+  "productByteReads": 0,
+  "maxDirectoryRows": 100,
+  "finalPublishedAssets": 19,
+  "organizationOrdinaryMemberSelfExit": "NATIVE_API_NO_GO; incomplete, not counted",
+  "ownerSelfExitObserved": "second owner204; last owner500 with membership preserved in fixture, not production safety guarantee",
+  "productionFeatureApprovalExpanded": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAndRecovery": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "failuresPreserved": [
+    "Delete missing exports/routes RED.",
+    "Self-exit initial native probe used product adapter that intentionally maps403 to private404, losing raw status; corrected fixed-origin bounded native HTTP, product mapping unchanged.",
+    "First OAuth PR preservation oracle compared entire nested repositories. Native repository open_pr_counter and updated_at changed as valid fixture/attachment side effects. Corrected to exact PR content IDs and both-end repo identities/ref/SHA, plus all refs unchanged. Failure log and incomplete report retained.",
+    "First frozen old-organization regression expected no POST org route (404), but approved default-off management was already delivered. Corrected explicit503 ORGANIZATION_WRITE_DISABLED for org creation, kept404 for absent top-level teams and strengthened zero native write assertion. Kept original failure and reran every final gate after new source freeze."
+  ],
+  "remaining": [
+    "attachment replacement/large files/resume/complete publishing isolation/signing/scanning",
+    "ordinary-member self-exit and full F14 lifecycle; equivalent native routes/upstream options not exhausted",
+    "new UI/non-author/production signoff and all remaining F-domain requirements"
+  ]
+}

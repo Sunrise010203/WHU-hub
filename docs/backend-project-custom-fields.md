@@ -1,5 +1,17 @@
 # Projects类型化自定义字段、卡片值和实时视图
 
+> 2026-11-15后续：[同Project多卡片字段批量事务](backend-project-field-batch.md)已有限交付，一次本地document CAS/事务、全目标当前成员及完整候选校验；55新专项与真实OAuth7/受影响旧链通过。只保证本地字段事务原子，写后失权/成员变化仍可能已提交；不是原生批量/跨仓事务/自动化。[回执](evidence/2026-11-15-project-field-batch.md)，默认关闭，无新UI/表/scope/原生产品写。以下保留原契约及历史事实。
+
+> 2026-11-15后续：[跨Project统一路线图](backend-project-portfolio.md)已接通明确同仓/跨仓多目标及本契约既有实时语义；54专项、真实OAuth6和受影响旧链通过，见[回执](evidence/2026-11-15-project-portfolio.md)。这是默认关闭、无新UI的只读聚合限定能力，不是完整跨项目规划/F09/全B；依赖/关键路径/保存路线图配置、原生最终观察后窗口、非作者与生产容量签收仍缺。以下为原契约及历史时点，不以本批替代。
+
+> 2026-11-15后续：[必填约束与真实缺失状态](backend-project-required.md)接通规则管理、实际patch/初始化强制、完整启用恢复门禁和实时保存查询；不是原生全局强制或自动初始化。学校SSO排除、仅本地提交，以下保留原验收时点。
+
+> 2026-11-15后续：[默认值配置与显式初始化](backend-project-defaults.md)已联通字段schema/实际卡片值/实时公式和保存查询；读/原生加入/移回不隐式初始化，学校SSO排除、仅本地提交。自动化初始化/必填仍缺，以下保持历史验收时点。
+
+> 2026-11-15后续：[实时数值公式](backend-project-formulas.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-formulas.md)。formula是只读派生number的有界常量/字段引用/四则AST，完整图/未筛当前成员计算及候选预算，查询/保存apply实时，无计算结果表/脚本执行/新库/scope/UI。下方“公式尚缺”保留历史时点；默认/必填、自动分配/燃尽/通用自动化、新UI/非作者/生产仍缺，非完整公式语言/F09/全B。
+
+> 2026-11-15后续：[自动循环迭代](backend-project-recurring.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-recurring.md)。新增recurring_iteration的不可变UTC固定日数规则/0起索引与即时周期查询，接通日期谓词、保存查询和路线图iterationFieldId；手动UUID日程语义不变。没有预复制有限周期、后台worker、原生写/新库/scope/UI。下方“自动循环尚缺”保留历史时点；任意月历/逐期覆盖未支持，自动分配/燃尽/通用自动化、新UI/非作者/生产仍缺。
+
 > 2026-11-15后续：[真实日期/迭代路线图](backend-project-roadmap.md)已独立默认关闭交付，见[回执](evidence/2026-11-15-project-roadmap.md)。沿完整原生成员、当前schema/值及revision与授权终检；筛选前验证完整时间区间及路线图预算，改期/归档/移出移回实时反映，无额外固定GET或原生写。下方“路线图尚缺”保留历史时点，跨Project统一规划/依赖/保存配置、新UI/生产和自动循环/燃尽仍未完成。
 
 > 2026-11-15后续：[迭代日程与卡片归属](backend-project-iterations.md)独立默认关闭交付，见[回执](evidence/2026-11-15-project-iterations.md)。iteration为独立日程结构及稳定UUID归属，不是单选换名；明确UTC日期谓词进入custom/mixed及保存定义，改期实时影响结果。关闭flag定义可读但活动迭代使view/cell/apply503；SQL CAS/预算与旧类型不变。下方“迭代尚缺”是原时点记录，自动循环/燃尽/路线图、必填/默认/公式和新UI仍未完成。

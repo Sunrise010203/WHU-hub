@@ -5,6 +5,10 @@ import { checkedProjectBoard } from './project-board-read';
 
 export const fieldTypes = { text: '文本', number: '数字', date: '日期', single_select: '单选', multi_select: '多选', iteration: '迭代（只读）' };
 export const invalidProjectData = () => Error('字段或视图返回不完整，未显示无法核验的内容。');
+export function fieldTypeLabel(type: ProjectCustomField['type']): string {
+  if (type === 'formula' || type === 'recurring_iteration') throw invalidProjectData();
+  return fieldTypes[type];
+}
 export function record(v: unknown): Record<string, unknown> { if (!v || typeof v !== 'object' || Array.isArray(v)) throw invalidProjectData(); return v as Record<string, unknown>; }
 export const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
 export const positive = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;

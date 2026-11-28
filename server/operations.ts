@@ -32,7 +32,19 @@ export function operationsRoutes(app: FastifyInstance, options: { env: NodeJS.Pr
         // Unlike /api/v1/version, Gitea's health endpoint remains public with
         // REQUIRE_SIGNIN_VIEW. A login page or a reachable 403 is not healthy.
         const response = await (options.fetcher || fetch)(`${options.giteaUrl}/api/healthz`, { redirect: 'error', signal: AbortSignal.timeout(2500) });
-        if (response.ok) { const health: unknown = await response.json(); ok = !!health && typeof health === 'object' && 'status' in health && health.status === 'pass'; }
+        if (response.ok) {
+          const maxBytes = 64 * 1024;
+          if (Number(response.headers.get('content-length')) > maxBytes) { await response.body?.cancel(); throw new Error('Health response too large'); }
+          const reader = response.body?.getReader(), chunks: Uint8Array[] = []; let size = 0;
+          if (reader) for (;;) {
+            const chunk = await reader.read(); if (chunk.done) break;
+            size += chunk.value.byteLength;
+            if (size > maxBytes) { await reader.cancel(); throw new Error('Health response too large'); }
+            chunks.push(chunk.value);
+          }
+          const health: unknown = JSON.parse(new TextDecoder().decode(Buffer.concat(chunks)));
+          ok = !!health && typeof health === 'object' && 'status' in health && health.status === 'pass';
+        }
         else await response.body?.cancel();
       } catch { /* public result deliberately omits dependency details */ }
       readyCache = { until: Date.now() + 5000, ok }; pending = undefined; return ok;

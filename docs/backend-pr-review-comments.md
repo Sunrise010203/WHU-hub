@@ -1,5 +1,7 @@
 # 已提交 PR 行评论与解决状态
 
+> 2026-11-17 R01.3前提复核：专用回复路径在全新原生夹具中不改调用者已有隐藏PENDING，实际回复加入原根review；但两个同锚点独立根及其回复没有显式root/parent字段，resolve仅改变选中ID，来源推进后旧commit/position仍不自动变成当前行号。不能把平面集合猜成线程或把旧锚点直接用于suggestion写回。新增验证脚本不开放产品回复/多行/建议接口，完整R01.3仍IN_PROGRESS，见[R01唯一摘要](evidence/2026-11-17-r01.md)。下方旧产品契约保持。
+
 2026-11-10，B 第五批。交付**已提交审核的平面行评论列表及单评论 resolve/unresolve 后端**，不等于完整线程树或全部 F06。Gitea 是唯一权威，不另建评论库。
 
 ## 接口
@@ -46,8 +48,8 @@ action 仅 resolve/unresolve。POST 返回经过读回核对的新集合，不�
 ## 归属、权限与完整性
 
 - 当前会话与目标 read；写额外要求目标 write，作者身份不扩权。只支持开放、未合并 PR，非空/非归档仓库、目标 PR 模块开启。
-- 同仓库，或目标原始仓库与作者本人拥有的个人直接 Fork，精确 parent ID、可见性相同；跨库必须始终能读双方。源 Fork PR 模块可关闭。源 ID 从真实 PR 获取并授权，不能用客户端 ID 代替。
-- PR 号、base/head 仓库 ID、分支、完整双 SHA、各库自身提交对象及 owner/name 前后复核。旧输入409，缺少对象或授权404；不用 compare、fetch、clone 或对象导入。
+- 同仓库，或作者本人拥有的个人 Fork 到其真实父链上的原始/中间目标，至多16个中间仓库逐ID证明parent、同可见性与当前read；不凭共享commit推断关系。源 Fork PR 模块可关闭。源 ID 从真实 PR 获取并授权，不能用客户端 ID 代替。
+- 原生 PR ID/号、base/head 仓库 ID、分支、完整双 SHA、各库自身提交对象及完整父链的 owner/type/name/createdAt/incarnation/权限前后复核。旧输入409，缺少对象或授权404；内部refs/pull不能代替真实来源分支，不用 compare、fetch、clone 或对象导入。
 - 原生 `/pulls/:number/reviews/:reviewId` 在实测版本中拒绝错 PR（404），作为审核归属权威；只接受 COMMENT/APPROVED/REQUEST_CHANGES。PENDING/未知状态在读取评论前拒绝，不把本人可见草稿当已提交。
 - 然后读取该 review 的完整评论集合，逐条验证 `pull_request_review_id`，写入的 comment ID 必须是其中成员。resolve 原生路径不含 PR/review ID，因此不允许仅凭客户端 comment ID 写入。
 - 原生集合**忽略 page/limit**；仅请求一次完整集合，不伪造分页。最多100条、原始 JSON 共1MiB，每条正文和 diffHunk 各最多65,536 JS字符；原生单次传输仍受适配器4MiB/10秒限制。字段畸形、重复ID、与 `comments_count` 不符、超限整次拒绝，不过滤出部分冒称完整。
@@ -56,11 +58,11 @@ action 仅 resolve/unresolve。POST 返回经过读回核对的新集合，不�
 
 ## 写入、并发与未知回执
 
-revision 是上述规范投影按评论 ID 排序的 SHA256；原生解决后会重排列表，不把重排当冲突。正文/锚点/作者/解决状态/时间/审核元数据/PR上下文变化会改变 hash。
+revision 是上述规范投影按评论 ID 排序的 SHA256，另绑定原actor/token/精确支持grant/origin及完整已观察仓库指纹；原生解决后会重排列表，不把重排当冲突。正文/锚点/作者/解决状态/时间/审核元数据/PR上下文变化会改变 hash。不能将一个writer的revision交给另一账号使用，后者须自己GET新快照。
 
-写前两次完整读取，绑定精确 PR/review/comment、revision、权限与版本，已是目标状态则409，不把重发当幂等成功。只发一次无 body 的原生 `POST /pulls/comments/:id/resolve|unresolve`；不调用集合 `/reviews` POST，不提交、回复或删除草稿。
+写前两次完整读取，绑定精确 PR/review/comment、revision、完整父链权限与版本，started审计后再核对；已是目标状态则409，不把重发当幂等成功。只发一次无 body 的原生 `POST /pulls/comments/:id/resolve|unresolve`；不调用集合 `/reviews` POST，不提交、回复或删除草稿。
 
-204 后成功读回原集合：选中评论只能改变 resolver/resolved/updatedAt，resolve 的 resolver 必须是当前已验证账号；其它评论、正文、锚点和审核投影必须一致，最终权限/会话/版本仍有效。派发后任何异常、原生拒绝、权限/身份变化、读回不符均503 `WRITE_OUTCOME_UNKNOWN`，不重试/补偿，只允许同 PR 只读核对。audit 仅事件、actor/repo ID、head SHA 与 PR/review/comment ID，不存正文。
+204 后成功读回原集合：选中评论只能改变 resolver/resolved/updatedAt，resolve 的 resolver 必须是当前已验证账号；其它评论、正文、锚点和审核投影必须一致，completed审计后最终完整父链权限/会话/版本仍有效。派发后任何异常、原生拒绝、权限/身份变化、读回不符均503 `WRITE_OUTCOME_UNKNOWN`，不重试/补偿，只允许同 PR 只读核对。audit 仅事件、actor/repo ID、head SHA 与 PR/review/comment ID，不存正文。
 
 **非 CAS**：尚无原生条件解决写入保证。hash、双 SHA 与授权都是预检，不是事务锁/原子快照；外部并发、ABA及返回后的变化仍可能发生。必须明确 `nonAtomic:true`。未知结果不是持久化操作日志或全局幂等保证。
 

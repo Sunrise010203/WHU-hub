@@ -1,0 +1,65 @@
+✔ defaults strict independent default-off dependency and HTTP payload gates (294.3064ms)
+✔ typed text defaults persist only after explicit initialization and clear never reads as fallback (172.8257ms)
+✔ typed number defaults persist only after explicit initialization and clear never reads as fallback (154.2051ms)
+✔ typed date defaults persist only after explicit initialization and clear never reads as fallback (166.6939ms)
+✔ typed single_select defaults persist only after explicit initialization and clear never reads as fallback (228.9892ms)
+✔ typed multi_select defaults persist only after explicit initialization and clear never reads as fallback (156.052ms)
+✔ typed iteration defaults persist only after explicit initialization and clear never reads as fallback (152.4586ms)
+✔ typed recurring_iteration defaults persist only after explicit initialization and clear never reads as fallback (177.5336ms)
+✔ invalid number default "1" does not commit (64.871ms)
+✔ invalid number default 9007199254740992 does not commit (66.7094ms)
+✔ invalid text default "\u0000" does not commit (68.0117ms)
+✔ invalid date default "2028-02-30" does not commit (64.0159ms)
+✔ invalid single_select default "11111111-1111-4111-8111-111111111111" does not commit (65.2914ms)
+✔ invalid multi_select default [] does not commit (68.3765ms)
+✔ invalid iteration default "11111111-1111-4111-8111-111111111111" does not commit (67.0288ms)
+✔ invalid recurring_iteration default -1 does not commit (70.0235ms)
+✔ invalid formula default 1 does not commit (90.9795ms)
+✔ strict default and initialization bodies have no shadow create or update path (50.0949ms)
+✔ initialize all missing active values preserves existing zero text and arrays while defaults change nonretroactively (153.5332ms)
+✔ single_select default blocks referenced option period archive until cleared and stable rename retains config (79.9899ms)
+✔ multi_select default blocks referenced option period archive until cleared and stable rename retains config (101.9518ms)
+✔ iteration default blocks referenced option period archive until cleared and stable rename retains config (95.1071ms)
+✔ archived definitions keep defaults but cannot be configured or initialized and restore resumes them (126.4447ms)
+✔ current membership PR issue alias dormant values and CAS are enforced for initialization (154.3076ms)
+✔ candidate default initialization computes formulas and division zero rollback is atomic (158.6981ms)
+✔ default config and values survive restart with flag off while disabled type cannot be assigned through defaults (184.6701ms)
+✔ defaults cannot bypass disabled multi_select gate (88.2305ms)
+✔ defaults cannot bypass disabled iteration gate (104.6945ms)
+✔ defaults cannot bypass disabled recurring_iteration gate (92.9713ms)
+✔ default postcommit revoke returns unknown with stored SQL revision not rollback (104.197ms)
+✔ default postcommit unit returns unknown with stored SQL revision not rollback (110.9649ms)
+✔ default postcommit logout returns unknown with stored SQL revision not rollback (110.8232ms)
+✔ initialize postcommit revoke returns unknown with stored SQL revision not rollback (112.0217ms)
+✔ initialize postcommit unit returns unknown with stored SQL revision not rollback (111.4013ms)
+✔ initialize postcommit logout returns unknown with stored SQL revision not rollback (101.9749ms)
+✔ default writes enforce read-only archived current unit and CSRF permissions without advancing revision (52.2598ms)
+✖ full projection budgets reject both default config and multi-default initialization candidates before SQL commit (1798.7898ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 36
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6925.2045
+
+✖ failing tests:
+
+test at server\project-defaults.test.ts:85:1
+✖ full projection budgets reject both default config and multi-default initialization candidates before SQL commit (1798.7898ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Buffer.byteLength(before.body)>261000)
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-defaults.test.ts:90:169)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,6 @@
+PASS template sources OAuth: read member gets all eight source directories including ignored broken nested and both config sources; actor-bound revision
+PASS template sources OAuth: actual source edit after final native catalog200 produces409 without raw source; new request sees exact changed bytes
+PASS template sources OAuth: archive read allowed but actual late Issue disablement and default-branch change discard result
+PASS template sources OAuth: real final native200 followed by actual membership revocation yields private404 and owner still reads full proof
+PASS template sources OAuth: strict HEAD query body logout no-store and no management writes or unrelated byte reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794829323274\report.json

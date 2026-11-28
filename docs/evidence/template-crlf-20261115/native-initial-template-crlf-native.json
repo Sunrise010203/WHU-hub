@@ -1,0 +1,74 @@
+{
+  "completed": true,
+  "checks": [
+    "scalar hints and block description parse with LF but complete CRLF remains native fallback; independent source unchanged",
+    "sequence hints and block description parse with LF but complete CRLF remains native fallback; independent source unchanged",
+    "real read-only member and membership revocation enforced; existing Issue and refs preserved"
+  ],
+  "observations": {
+    "scalar": {
+      "lf": {
+        "name": "CRLF report",
+        "title": "[CRLF] ",
+        "about": "First line\nSecond line",
+        "labels": [
+          "bug",
+          "triage"
+        ],
+        "assignees": [
+          "sandbox-alice"
+        ],
+        "ref": "refs/heads/main",
+        "content": "## Reproduction\r\nDescribe 测试.\r\n---\r\nThis separator belongs to the body.\r\n",
+        "body": null,
+        "file_name": ".gitea/ISSUE_TEMPLATE/bug.md"
+      },
+      "crlf": {
+        "name": "bug.md",
+        "title": "",
+        "about": "---\r\nname: CRLF report\r\nabout: |-\r\n  First line\r\n  Second line\r\ntitle: \"[CRLF…",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "---\r\nname: CRLF report\r\nabout: |-\r\n  First line\r\n  Second line\r\ntitle: \"[CRLF] \"\r\nlabels: bug, triage\r\nassignees: sandbox-alice\r\nref: main\r\n---\r\n## Reproduction\r\nDescribe 测试.\r\n---\r\nThis separator belongs to the body.\r\n",
+        "body": null,
+        "file_name": ".gitea/ISSUE_TEMPLATE/bug.md"
+      },
+      "sourceBytes": 222,
+      "sourcePreserved": true
+    },
+    "sequence": {
+      "lf": {
+        "name": "CRLF report",
+        "title": "[CRLF] ",
+        "about": "First line\nSecond line",
+        "labels": [
+          "bug",
+          "triage"
+        ],
+        "assignees": [
+          "sandbox-alice"
+        ],
+        "ref": "refs/heads/main",
+        "content": "## Reproduction\r\nDescribe 测试.\r\n---\r\nThis separator belongs to the body.\r\n",
+        "body": null,
+        "file_name": ".gitea/ISSUE_TEMPLATE/bug.md"
+      },
+      "crlf": {
+        "name": "bug.md",
+        "title": "",
+        "about": "---\r\nname: CRLF report\r\nabout: |-\r\n  First line\r\n  Second line\r\ntitle: \"[CRLF…",
+        "labels": null,
+        "assignees": null,
+        "ref": "refs/heads/",
+        "content": "---\r\nname: CRLF report\r\nabout: |-\r\n  First line\r\n  Second line\r\ntitle: \"[CRLF] \"\r\nlabels: [bug, triage]\r\nassignees: [sandbox-alice]\r\nref: main\r\n---\r\n## Reproduction\r\nDescribe 测试.\r\n---\r\nThis separator belongs to the body.\r\n",
+        "body": null,
+        "file_name": ".gitea/ISSUE_TEMPLATE/bug.md"
+      },
+      "sourceBytes": 226,
+      "sourcePreserved": true
+    }
+  },
+  "scope": "NATIVE_ONLY",
+  "realOAuth": false
+}

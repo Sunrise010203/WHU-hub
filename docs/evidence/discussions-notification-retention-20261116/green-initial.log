@@ -1,0 +1,17 @@
+✔ protected retention exports selected metadata and creates candidate without changing source or other copies (130.4021ms)
+✔ managed database inventory requires and retains the dedicated discussion file even when its API flags are off (0.4001ms)
+✔ managed backup includes all six configured stores and independent keys; restored SQLite is queryable (286.5154ms)
+✔ missing invitation store, absent independent keys and external database dumps fail before copying (95.6711ms)
+✔ restore refuses altered coverage and a missing database before creating destination (170.9052ms)
+✔ C preflight catches missing lifecycle and organization stores without creating directories (1.7636ms)
+✔ C production dependencies fail closed for each write/read pair (0.643ms)
+✔ C inventories retained journals with disabled flags and rejects collisions or path escapes (0.3769ms)
+✔ production template explicitly disables every reviewed flag (1.6576ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1090.1105

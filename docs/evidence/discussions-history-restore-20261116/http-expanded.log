@@ -1,0 +1,25 @@
+✔ topic restore makes a new version preserving exact old and replaced content with accepted tree intact (301.5954ms)
+✔ reply restore makes a new version preserving exact old and replaced content with accepted tree intact (40.5894ms)
+✔ restoration flag is independently closed and strict, requires governance, and preserves prior read and history (48.4575ms)
+✔ strict version revision query target method CSRF Origin and anonymous checks prevent restore dispatch (39.2716ms)
+✔ topic current or absent versions are 404 and identical historical content is a no-op without mutation (34.9604ms)
+✔ reply current or absent versions are 404 and identical historical content is a no-op without mutation (28.8365ms)
+✔ locked blocks restore without silently undoing current governance (26.1492ms)
+✔ closed blocks restore without silently undoing current governance (29.1608ms)
+✔ hidden blocks restore without silently undoing current governance (26.2353ms)
+✔ category-archived blocks restore without silently undoing current governance (27.7984ms)
+✔ repo-archived blocks restore without silently undoing current governance (25.6228ms)
+✔ reply-hidden blocks restore without silently undoing current governance (22.2979ms)
+✔ parent-hidden blocks restore without silently undoing current governance (25.0085ms)
+✔ search observes newly restored current content immediately but not replaced private history (27.8149ms)
+✔ topic real adapter pre and postcommit revocation distinguish no write and committed unknown (36.6169ms)
+✔ reply real adapter pre and postcommit revocation distinguish no write and committed unknown (23.2741ms)
+✔ maintenance rejects both restoration paths before business dispatch (17.2185ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1740.6942

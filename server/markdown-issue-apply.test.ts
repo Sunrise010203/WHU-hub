@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app';
@@ -10,10 +11,13 @@ const enabled = { WEB_ISSUE_TEMPLATES_ENABLED: 'true', WEB_ISSUE_MARKDOWN_APPLY_
 const markdown = (): any => ({ file_name: '.gitea/ISSUE_TEMPLATE/bug.md', name: 'Bug report', about: 'Synthetic report', title: '[Bug] ', labels: ['bug'], ref: 'refs/heads/main', assignees: ['PRIVATE-ASSIGNEE'], body: null, content: '## Reproduction\r\nPRIVATE-TEMPLATE 测试.\r\n' });
 async function fixture(t: { after(fn: () => Promise<void>): void }, env: NodeJS.ProcessEnv = enabled) {
   const f = await issueEditingFixture(t, env); f.repo.default_branch = 'main'; f.repo.permissions.push = false;
-  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/form.yaml', body: [{ type: 'future-rule' }], content: '' }], created: [] as any[], hook: undefined as undefined | ((p: string, m: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
+  const state = { rows: [markdown(), { ...markdown(), file_name: '.gitea/ISSUE_TEMPLATE/form.yaml', body: [{ type: 'future-rule' }], content: '' }], sources: new Map<string, string>(), created: [] as any[], hook: undefined as undefined | ((p: string, m: string) => Response | void | Promise<Response | void>), after: undefined as undefined | (() => void | Promise<void>) };
   f.state.hook = async (p, m) => {
     const override = await state.hook?.(p, m); if (override) return override;
     if (p.endsWith('/issue_templates')) return Response.json(state.rows);
+    const sourceRow = Array.isArray(state.rows) ? state.rows.find(r => r && p.endsWith('/contents/' + r.file_name)) : undefined;
+    if (sourceRow && m === 'GET') { const source = state.sources.get(sourceRow.file_name) ?? sourceRow.content, bytes = Buffer.from(source); return Response.json({ type: 'file', path: sourceRow.file_name, encoding: 'base64', content: bytes.toString('base64'), size: bytes.length, sha: createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') }); }
+
     if (p.endsWith('/issues') && m === 'POST') {
       const issue = { id: 50 + state.created.length, number: 30 + state.created.length, ...f.calls.at(-1)!.body, state: 'open', user: { id: 2, login: 'member' }, repository: { id: 10, owner: 'owner', name: 'target' }, labels: [], assignee: null, assignees: null, milestone: null, ref: '', assets: [], projects: null, pull_request: null, is_locked: false };
       state.created.push(issue); const result = structuredClone(issue); await state.after?.(); return Response.json(result, { status: 201 });
@@ -133,10 +137,10 @@ test('new revision envelope is included in the 256KiB catalog budget, not just t
 });
 
 
-test('native CRLF fallback stays raw body and description; no portal frontmatter inference or implicit metadata', async t => {
-  const f = await fixture(t), row = f.templates.rows[0], source = '---\r\nname: Bug\r\nlabels: private-label\r\nassignees: hidden\r\n---\r\nPlain body\r\n';
+test('CRLF frontmatter is projected but explicit title-body-only creation never implicitly applies its hints', async t => {
+  const f = await fixture(t), row = f.templates.rows[0], source = '---\r\nname: Bug\r\nabout: Plain description\r\nlabels: private-label\r\nassignees: hidden\r\n---\r\nPlain body\r\n';
   row.name = 'bug'; row.about = source; row.content = source; row.labels = null as any; row.assignees = null as any; row.title = ''; row.ref = 'refs/heads/';
-  const s = await f.catalog(); assert.equal(s.templates[0].content, source); assert.equal(s.templates[0].about, source); assert.deepEqual(s.templates[0].labels, []);
+  const s = await f.catalog(); assert.equal(s.templates[0].content, 'Plain body\r\n'); assert.equal(s.templates[0].about, 'Plain description'); assert.deepEqual(s.templates[0].labels, ['private-label']);
   const v = { fileName: row.file_name, expectedRevision: s.revision, title: 'Explicit report', body: source };
   const p = await f.preview(v); assert.equal(p.statusCode, 200, p.body); assert.equal(p.json().body, source);
   const r = await f.submit({ ...v, confirm: true, nonAtomic: true }); assert.equal(r.statusCode, 201, r.body); assert.equal(r.json().issue.body, source);

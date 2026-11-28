@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Discussions organization real OAuth: 9 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "DISCUSSIONS_ORGANIZATION_REAL_OAUTH_API_ONLY"
+}

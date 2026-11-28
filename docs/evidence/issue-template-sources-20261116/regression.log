@@ -1,0 +1,27 @@
+source-manifest.json: 810 unchanged
+history.json: 4204 unchanged
+Starting native-final
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794829178470\report.json
+source-manifest.json: 810 unchanged
+history.json: 4204 unchanged
+Starting oauth-final
+PASS template sources OAuth: strict HEAD query body logout no-store and no management writes or unrelated byte reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794829323274\report.json
+source-manifest.json: 810 unchanged
+history.json: 4204 unchanged
+Starting legacy-templates
+PASS Issue templates OAuth: strict HTTP and existing loaded mobile workspace are compatible; logout invalidates template content
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794829457172\report.json
+source-manifest.json: 810 unchanged
+history.json: 4204 unchanged
+Starting legacy-config
+PASS issue config OAuth: strict HEAD queries bodies logout session no-store; no product writes or extra resources
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794829504647\report.json
+source-manifest.json: 810 unchanged
+history.json: 4204 unchanged
+Starting legacy-crlf
+PASS Template metadata OAuth: restart rederives current CRLF body and resolved hints from unchanged native source without persisted parse cache
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794829577623\report.json
+source-manifest.json: 810 unchanged
+history.json: 4204 unchanged
+Frozen regression complete

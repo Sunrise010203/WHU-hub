@@ -1,0 +1,111 @@
+diff --git a/services/pull/review_suggestion.go b/services/pull/review_suggestion.go
+index 3d2d4550fd80645fa782302fcd6c3897214801d5..2b6cbdd9ba6cf5cb75093837b427405782f7e44a 100644
+--- a/services/pull/review_suggestion.go
++++ b/services/pull/review_suggestion.go
+@@ -48,6 +48,17 @@ func readReviewSuggestionThread(ctx context.Context, doer *user_model.User, repo
+ 	return thread, nil
+ }
+ 
++func recheckReviewSuggestionRead(ctx context.Context, doer *user_model.User, repoID, index int64, thread *issues_model.ReviewThread) error {
++	latest, err := readReviewSuggestionThread(ctx, doer, repoID, index, thread.ID)
++	if err != nil {
++		return err
++	}
++	if latest.Revision != thread.Revision {
++		return issues_model.ErrReviewThreadChanged
++	}
++	return nil
++}
++
+ func ListReviewSuggestions(ctx context.Context, doer *user_model.User, repoID, index, threadID, expectedRevision, afterID int64, limit int) (*api.PullReviewSuggestionList, error) {
+ 	if afterID < 0 || expectedRevision < 0 || (afterID > 0 && expectedRevision == 0) || limit < 1 || limit > 50 {
+ 		return nil, util.NewInvalidArgumentErrorf("invalid suggestion cursor, revision or limit")
+@@ -72,6 +83,9 @@ func ListReviewSuggestions(ctx context.Context, doer *user_model.User, repoID, i
+ 			}
+ 			result.Suggestions = append(result.Suggestions, convert.ToReviewSuggestion(row, intent))
+ 		}
++		if err := recheckReviewSuggestionRead(ctx, doer, repoID, index, thread); err != nil {
++			return nil, err
++		}
+ 		return result, nil
+ 	})
+ }
+@@ -90,20 +104,28 @@ func ReadReviewSuggestion(ctx context.Context, doer *user_model.User, repoID, in
+ 		if err != nil {
+ 			return nil, err
+ 		}
++		if err := recheckReviewSuggestionRead(ctx, doer, repoID, index, thread); err != nil {
++			return nil, err
++		}
+ 		return convert.ToReviewSuggestion(suggestion, intent), nil
+ 	})
+ }
+ 
+ func ReadReviewSuggestionIntent(ctx context.Context, doer *user_model.User, repoID, index, threadID, intentID int64) (*api.PullReviewSuggestionIntent, error) {
+-	thread, err := readReviewSuggestionThread(ctx, doer, repoID, index, threadID)
+-	if err != nil {
+-		return nil, err
+-	}
+-	intent, err := issues_model.GetReviewSuggestionIntent(ctx, thread.IssueID, threadID, intentID)
+-	if err != nil {
+-		return nil, err
+-	}
+-	return convert.ToReviewSuggestionIntent(intent), nil
++	return db.WithTx2(ctx, func(ctx context.Context) (*api.PullReviewSuggestionIntent, error) {
++		thread, err := readReviewSuggestionThread(ctx, doer, repoID, index, threadID)
++		if err != nil {
++			return nil, err
++		}
++		intent, err := issues_model.GetReviewSuggestionIntent(ctx, thread.IssueID, threadID, intentID)
++		if err != nil {
++			return nil, err
++		}
++		if err := recheckReviewSuggestionRead(ctx, doer, repoID, index, thread); err != nil {
++			return nil, err
++		}
++		return convert.ToReviewSuggestionIntent(intent), nil
++	})
+ }
+ 
+ // LoadReviewSuggestionState revalidates facts used by the separate Git publication service.
+diff --git a/services/pull/review_suggestion_test.go b/services/pull/review_suggestion_test.go
+index f7a880838b19a0734b4f608991d5d7c7c1dcfdfb..d7f8f935319c179edbc106c320b067d5847aee75 100644
+--- a/services/pull/review_suggestion_test.go
++++ b/services/pull/review_suggestion_test.go
+@@ -15,6 +15,7 @@ import (
+ 	user_model "gitea.dev/models/user"
+ 	"gitea.dev/modules/git"
+ 	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
+ 	"gitea.dev/modules/util"
+ 	pull_service "gitea.dev/services/pull"
+ 
+@@ -100,3 +101,28 @@ func TestReviewSuggestionReadScopeAndCursor(t *testing.T) {
+ 	_, err = pull_service.ReadReviewSuggestionIntent(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, intent.ID)
+ 	require.ErrorIs(t, err, util.ErrPermissionDenied)
+ }
++
++func TestReviewSuggestionReadRejectsChangedContinuation(t *testing.T) {
++	pr, doer, _, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, threadedReviewOptions(isolated))
++	require.NoError(t, err)
++	thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	first, err := issues_model.CreateReviewSuggestion(ctx, pr.IssueID, thread.ID, thread.RootCommentID, 1, 0, doer.ID, "first\n")
++	require.NoError(t, err)
++	_, err = issues_model.CreateReviewSuggestion(ctx, pr.IssueID, thread.ID, thread.RootCommentID, 2, 0, doer.ID, "second\n")
++	require.NoError(t, err)
++	page, err := pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, 0, 1)
++	require.NoError(t, err)
++	require.True(t, page.HasMore)
++	_, err = pull_service.MutateReviewThread(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, api.MutatePullReviewThreadOptions{
++		Selection: isolated.Selection, ExpectedRevision: page.ThreadRevision, Action: "REPLY", ParentID: thread.RootCommentID, Body: "change between pages",
++	})
++	require.NoError(t, err)
++	_, err = pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, page.ThreadRevision, first.ID, 1)
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++	current, err := pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, 0, 1)
++	require.NoError(t, err)
++	assert.Equal(t, page.ThreadRevision+1, current.ThreadRevision)
++	assert.Equal(t, first.ID, current.Suggestions[0].ID)
++}

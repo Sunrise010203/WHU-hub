@@ -1,5 +1,7 @@
 # Release 有界单文件上传
 
+> 2026-11-16后续：[单附件显式不可逆删除](backend-release-asset-delete.md)已独立默认关闭交付，不由本页开关启用，不替代附件更名/上传/原位替换。下文“删除仍缺”为历史时点；当前真实验收和未知结果边界见[新回执](evidence/2026-11-16-release-asset-delete.md)，新UI/非作者/生产仍待。
+
 F18限定后端增量：向当前Release新增一个附件，不覆盖/删除/替换既有附件，不更改Release/tag。Gitea为唯一来源，无新UI/DB/依赖或scope，学校SSO排除。默认关闭、仅本地提交，不自动push/合main/部署。[验证回执](evidence/2026-11-13-release-asset-upload.md)。
 
 ## 开关、身份与接口

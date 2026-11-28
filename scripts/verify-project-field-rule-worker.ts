@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { DatabaseSync } from 'node:sqlite';
+import { GiteaAdapter, OAUTH_SCOPE_STRING } from '../server/gitea';
+import type { GiteaCollaboration } from '../server/collaboration';
+import type { Identity } from '../server/domain';
+import type { ProjectFieldRule } from '../shared/project-field-rules';
+import { ProjectCustomFields } from '../server/project-custom-fields';
+import { ProjectEventStore } from '../server/project-event-store';
+import { ProjectFieldRuleWorker, projectFieldRuleFeatures } from '../server/project-field-rule-worker';
+import { runProjectAutomation } from '../server/project-automation';
+import { verifyProjectBurndownHTTP } from './verify-project-burndown-http';
+
+export async function verifyProjectFieldRuleWorker(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterRules?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
+  const checks: string[] = []; let completed = false, phase = 'old burndown/automation/history regressions'; const transitions: string[] = [];
+  try {
+    const prior = await verifyProjectBurndownHTTP(adapter, service, owner, reader, passwords, work, restartNative, startCoverage, async (identity, repository) => {
+      const root = `/api/v1/repos/${repository.owner}/${repository.name}`, fixture = async (suffix: string, method = 'GET', body?: unknown) => (await adapter.request<any>(root + suffix, owner, { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })).data;
+      await service.setMember(owner, repository, reader.user.login, 'write'); const project = await fixture('/projects', 'POST', { title: 'Actual generic event-field rules', template_type: 'none', card_type: 'text_only' });
+      const files = { events: path.join(work, 'field-rule-events.sqlite'), fields: path.join(work, 'field-rule-fields.sqlite') }, fields = new ProjectCustomFields(files.fields, adapter.config.giteaUrl), events = new ProjectEventStore(files.events), db = new DatabaseSync(files.fields), repo = await adapter.repo(identity, repository.id), scope = { key: JSON.stringify([repo.id, repo.ownerId, repo.owner, repo.name]), projectId: project.id };
+      const flags = Object.fromEntries(['FIELD_RULES', 'READ', 'VIEW', 'VIEW_LOGIC', 'CUSTOM_FIELDS', 'MEMBERSHIP', 'MULTI_SELECT', 'ITERATIONS', 'RECURRING', 'FORMULAS', 'REQUIRED'].map(k => ['WEB_PROJECTS_' + k + '_ENABLED', 'true'])), features = projectFieldRuleFeatures(flags);
+      let workerNativePosts = 0;
+      const ruleAdapter = new GiteaAdapter(adapter.config, async (url, init) => { if (init?.method && init.method !== 'GET') workerNativePosts++; return fetch(url, init); });
+      const access = async (id: number) => { const user = await adapter.currentUser(identity); assert.equal(user.id, reader.user.id); return { identity, repo: await adapter.repo(identity, id) }; }, worker = new ProjectFieldRuleWorker(ruleAdapter, events, fields, repo.id, project.id, access, features);
+      const env = { ...process.env, ...flags, GITEA_URL: adapter.config.giteaUrl, PROJECT_EVENT_DB_PATH: files.events, PROJECT_FIELDS_DB_PATH: files.fields, PROJECT_FIELD_RULE_REPOSITORY_ID: String(repo.id), PROJECT_FIELD_RULE_PROJECT_ID: String(project.id), PROJECT_FIELD_RULE_ACTOR_ID: String(identity.user.id), PROJECT_FIELD_RULE_TOKEN: identity.accessToken!, PROJECT_FIELD_RULE_SCOPES: OAUTH_SCOPE_STRING };
+      const cli = (option: string, input?: unknown) => JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', 'scripts/project-field-rule-worker.ts', option], { env, ...(input === undefined ? {} : { input: JSON.stringify(input) }), encoding: 'utf8', timeout: 180000, windowsHide: true }));
+      const edit = async (id: number, operation: 'attach' | 'detach') => { const c = await fixture(`/projects/${project.id}/membership/reliable?target_id=${id}`); await fixture(`/projects/${project.id}/membership/reliable`, 'POST', { operation, target_id: id, ...(operation === 'attach' ? { position: { unassigned: true } } : {}), expected_revision: c.revision }); };
+      const issue = async () => fixture('/issues', 'POST', { title: 'Actual typed field trigger', body: 'PRIVATE-FIELD-RULE-BODY' });
+      const settle = async () => { for (let i = 0; i < 200; i++) { const r = await worker.tick(); transitions.push(r.state); if (r.state === 'idle') return; assert.equal(r.state, 'processed', phase); } throw Error('Field rule queue did not drain'); };
+      let stop: AbortController | undefined, running: Promise<void> | undefined;
+      const halt = async () => { stop?.abort(); await running; stop = undefined; running = undefined; };
+      try {
+        const points = fields.field(scope, undefined, 'create', { revision: 0, name: 'Workflow points', type: 'number' }).fields[0].id;
+        const rule = (trigger: ProjectFieldRule['trigger'], kind: ProjectFieldRule['kind'], actions: ProjectFieldRule['actions']): ProjectFieldRule => ({ id: randomUUID(), name: 'Actual ' + trigger, trigger, kind, actions });
+        const rules = [rule('member-added', 'any', [{ fieldId: points, mode: 'fill-missing', value: 1 }]), rule('closed', 'issue', [{ fieldId: points, mode: 'transition', from: 1, to: 2 }]), rule('reopened', 'issue', [{ fieldId: points, mode: 'transition', from: 2, to: 1 }]), rule('merged', 'pull', [{ fieldId: points, mode: 'transition', from: 1, to: 3 }])];
+        const value = (id: number) => fields.get(scope).cards[id]?.values[points];
+        phase = 'explicit independent CLI activation and actual polling'; assert.deepEqual(cli('--configure', { revision: 0, fieldRevision: 1, rules, enabled: true, confirm: true }), { revision: 1, enabled: true });
+        const first = await issue(); stop = new AbortController(); running = runProjectAutomation(worker, stop.signal, r => transitions.push(r.state), 100); await edit(first.id, 'attach');
+        const until = Date.now() + 120000; while (value(first.id) !== 1 || fields.pendingFieldRule(scope)) { assert.ok(Date.now() < until, transitions.slice(-8).join(',')); await delay(100); } await halt();
+        checks.push('independent original four-scope CLI configures stable typed rules at caught-up head; real serial polling automatically fills actual new native member with 1, without native business writes from worker');
+        phase = 'actual close reopen and manual override'; await fixture('/issues/' + first.number, 'PATCH', { state: 'closed' }); await settle(); assert.equal(value(first.id), 2); await fixture('/issues/' + first.number, 'PATCH', { state: 'open' }); await settle(); assert.equal(value(first.id), 1);
+        fields.values(scope, fields.revision(scope), { id: first.id, number: first.number, kind: 'issue' }, { [points]: 7 }); await fixture('/issues/' + first.number, 'PATCH', { state: 'closed' }); await settle(); assert.equal(value(first.id), 7);
+        fields.values(scope, fields.revision(scope), { id: first.id, number: first.number, kind: 'issue' }, { [points]: null }); await edit(first.id, 'detach'); await edit(first.id, 'attach'); await settle(); assert.equal(value(first.id), undefined);
+        checks.push('real close/reopen converts 1 to 2 to 1; manual 7 fails transition precondition and explicit clear survives actual detach/rejoin rather than being refilled');
+        phase = 'actual PR merge event'; const base = (await fixture('')).default_branch; await fixture('/branches', 'POST', { old_branch_name: base, new_branch_name: 'field-rule-pull' }); await fixture('/contents/field-rule.txt', 'POST', { branch: 'field-rule-pull', message: 'Actual field rule merge trigger', content: Buffer.from('field rule\n').toString('base64') });
+        const pr = await fixture('/pulls', 'POST', { head: 'field-rule-pull', base, title: 'Actual field rule PR' }), pull = await fixture('/issues/' + pr.number); await edit(pull.id, 'attach'); await settle(); assert.equal(value(pull.id), 1); await fixture(`/pulls/${pr.number}/merge`, 'POST', { Do: 'merge', delete_branch_after_merge: false }); await settle(); assert.equal(value(pull.id), 3); assert.equal((await fixture('/pulls/' + pr.number)).merged, true);
+        checks.push('real newly created PR receives new-member value 1, actual native merge event independently proves known has_merged transition and conditional merged rule writes 3, not merely closed inference');
+        phase = 'paused backlog and event-time member identity'; let policy = fields.fieldRulePolicy(scope)!; await worker.configure(policy.revision, fields.revision(scope), rules, false); const stale = await issue(); await edit(stale.id, 'attach'); await fixture('/issues/' + stale.number, 'PATCH', { state: 'closed' }); await edit(stale.id, 'detach'); await edit(stale.id, 'attach');
+        const later = await issue(); await fixture('/issues/' + later.number, 'PATCH', { state: 'closed' }); await edit(later.id, 'attach'); const held = fields.fieldRulePolicy(scope)!.after; assert.equal((await worker.tick()).state, 'disabled'); assert.equal(fields.fieldRulePolicy(scope)!.after, held);
+        policy = fields.fieldRulePolicy(scope)!; await worker.configure(policy.revision, fields.revision(scope), rules, true); await settle(); assert.equal(value(stale.id), 1); assert.equal(value(later.id), 1); assert.ok(Number(db.prepare("SELECT count(*) AS n FROM project_field_rule_receipts WHERE status='stale'").get()!.n) >= 2);
+        checks.push('pause holds backlog; actual old member row and close are stale after detach/readd; close before Project join is ignored, latest join fills only 1 and does not retroactively apply closed transition');
+        phase = 'real revocation and independent worker recovery'; const resumed = await issue(); await edit(resumed.id, 'attach'); await service.setMember(owner, repository, reader.user.login, 'read'); const before = fields.fieldRulePolicy(scope); await assert.rejects(worker.tick()); assert.deepEqual(fields.fieldRulePolicy(scope), before); assert.equal(value(resumed.id), undefined); await service.setMember(owner, repository, reader.user.login, 'write'); await restartNative();
+        // CLI loop is an independent process; stop only this child after its durable result is observed.
+        const { spawn } = await import('node:child_process'); const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/project-field-rule-worker.ts'], { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }); let output = '', error = ''; child.stdout.on('data', b => { output += b; }); child.stderr.on('data', b => { error += b; });
+        const exited = new Promise<number | null>((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); });
+        try { const end = Date.now() + 120000; while (value(resumed.id) !== 1 || fields.pendingFieldRule(scope)) { assert.equal(child.exitCode, null, error); assert.ok(Date.now() < end, output.slice(-1000)); await delay(100); } } finally { child.kill(); await exited; }
+        assert.equal(value(resumed.id), 1); assert.equal(fields.pendingFieldRule(scope), undefined); checks.push('actual collaborator write revocation prevents policy/effect advance; after restoration and real native restart an independent external-credential CLI loop resumes once, without persisted credential');
+        phase = 'real postcommit revoke UNKNOWN and read-only paused acknowledgement'; const uncertain = await issue(); await edit(uncertain.id, 'attach'); let revoke = true;
+        const hooked = new GiteaAdapter(adapter.config, async (url, init) => { if (init?.method && init.method !== 'GET') workerNativePosts++; if (revoke && fields.pendingFieldRule(scope)?.status === 'applied') { revoke = false; await service.setMember(owner, repository, reader.user.login, 'read'); } return fetch(url, init); }), guarded = new ProjectFieldRuleWorker(hooked, events, fields, repo.id, project.id, access, features);
+        for (let i = 0; i < 100 && !fields.pendingFieldRule(scope); i++) await guarded.tick(); assert.equal(revoke, false); assert.equal(fields.pendingFieldRule(scope)!.status, 'unknown'); assert.equal(value(uncertain.id), 1); await service.setMember(owner, repository, reader.user.login, 'write'); assert.equal((await worker.tick()).state, 'unknown');
+        policy = fields.fieldRulePolicy(scope)!; await worker.configure(policy.revision, fields.revision(scope), rules, false); await fixture(`/projects/${project.id}`, 'PATCH', { state: 'closed' }); await fixture('', 'PATCH', { archived: true }); assert.equal((await worker.tick()).state, 'disabled');
+        const status = cli('--status'), h = fields.history(scope); const ack = cli('--acknowledge', { eventKey: status.pending.key, fieldRevision: status.currentFieldRevision, ruleRevision: status.policy.revision, confirm: true }); assert.equal(ack.status, 'acknowledged'); assert.equal(ack.originalAuthorizationCertified, false); assert.deepEqual(fields.history(scope), h); assert.equal(fields.pendingFieldRule(scope), undefined); assert.equal((await fixture('/issues/' + uncertain.number)).body, 'PRIVATE-FIELD-RULE-BODY'); assert.equal(workerNativePosts, 0); await fixture('', 'PATCH', { archived: false });
+        checks.push('actual post-SQL-commit write revocation persists UNKNOWN, restored writer never replays; paused policy remains disabled in closed Project/archived repo and current-authorized CLI acknowledges read-only without field/native effect or original authorization certification; instrumented in-process worker native business writes remain zero');
+      } finally { await halt(); db.close(); fields.close(); events.close(); }
+      await afterRules?.(identity, repository);
+    });
+    completed = true; return prior + `; generic typed event-field rules ${checks.length} groups`;
+  } finally { writeFileSync(path.join(work, 'project-field-rule-worker.json'), JSON.stringify({ completed, phase, checks, realOAuth: true, actualPollingLoop: true, actualCloseReopenAndMerged: true, nativeBusinessRowsSeeded: false, consumerPositionsSeeded: false, fieldDefinitionsViaExistingStoreAPI: true, credentialPersistence: false, publicConfigurationConnected: false, nativeActionsOrActorGovernanceCompleted: false, fullR02_4: false, deployed: false, transitions: Object.fromEntries([...new Set(transitions)].map(s => [s, transitions.filter(x => x === s).length])) }, null, 2)); }
+}

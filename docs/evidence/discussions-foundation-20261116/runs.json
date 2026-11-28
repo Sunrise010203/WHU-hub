@@ -1,0 +1,37 @@
+[
+  {
+    "name": "native-final",
+    "instance": "1794797004123",
+    "report": "independent-discussions-native",
+    "groups": 4,
+    "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794797017421",
+    "report": "independent-discussions-portal",
+    "groups": 8,
+    "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+  },
+  {
+    "name": "legacy-batch-plan",
+    "instance": "1794797043856",
+    "report": "issue-batch-plan-portal",
+    "groups": 9,
+    "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+  },
+  {
+    "name": "legacy-custom-fields",
+    "instance": "1794797079369",
+    "report": "project-custom-fields-portal",
+    "groups": 9,
+    "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+  },
+  {
+    "name": "legacy-wiki",
+    "instance": "1794797150944",
+    "report": "wiki-unicode-write-portal",
+    "groups": 7,
+    "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+  }
+]

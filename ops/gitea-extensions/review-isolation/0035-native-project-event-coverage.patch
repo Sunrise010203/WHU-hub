@@ -1,0 +1,1581 @@
+From 70ef63005a85120e2c710b36cdeb86d987c5d595 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Mon, 23 Nov 2026 11:23:57 +0800
+Subject: [PATCH] feat(projects): anchor event coverage and journal column
+ facts
+
+Assisted-by: Codex:GPT-6
+---
+ modelmigration/migrations.go             |   1 +
+ modelmigration/v29/v367.go               |  36 ++++
+ modelmigration/v29/v367_test.go          |  42 ++++
+ models/issues/project_fact_events.go     |  14 +-
+ models/project/column.go                 |  20 +-
+ models/project/column_events.go          | 114 ++++++++++
+ models/project/column_events_test.go     | 156 ++++++++++++++
+ models/project/event_baseline.go         |  91 ++++++++
+ models/project/events_test.go            |  33 ++-
+ models/project/mutation.go               |   2 +-
+ models/project/project.go                |  54 ++---
+ models/projectevents/coverage.go         | 244 +++++++++++++++++++++
+ models/projectevents/coverage_test.go    | 261 +++++++++++++++++++++++
+ models/projectevents/event.go            |   2 +-
+ services/projects/event_coverage.go      |  61 ++++++
+ services/projects/event_coverage_test.go | 165 ++++++++++++++
+ 16 files changed, 1244 insertions(+), 52 deletions(-)
+ create mode 100644 modelmigration/v29/v367.go
+ create mode 100644 modelmigration/v29/v367_test.go
+ create mode 100644 models/project/column_events.go
+ create mode 100644 models/project/column_events_test.go
+ create mode 100644 models/project/event_baseline.go
+ create mode 100644 models/projectevents/coverage.go
+ create mode 100644 models/projectevents/coverage_test.go
+ create mode 100644 services/projects/event_coverage.go
+ create mode 100644 services/projects/event_coverage_test.go
+
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 42cbf79..7dbe22d 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -443,6 +443,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(364, "Persist structured issue parent duplicate and related edges", v29.AddIssueRelations),
+ 		newMigration(365, "Add explicit project membership position and mutation lock", v29.AddProjectMembershipPosition),
+ 		newMigration(366, "Persist transactional project facts", v29.AddProjectEvents),
++		newMigration(367, "Add native project event coverage baselines", v29.AddProjectEventCoverage),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v367.go b/modelmigration/v29/v367.go
+new file mode 100644
+index 0000000..48de70a
+--- /dev/null
++++ b/modelmigration/v29/v367.go
+@@ -0,0 +1,36 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++
++	"xorm.io/xorm"
++)
++
++func AddProjectEventCoverage(_ context.Context, x base.EngineMigration) error {
++	type projectEventCoverage struct {
++		ID            int64  `xorm:"pk"`
++		Epoch         string `xorm:"VARCHAR(64) NOT NULL"`
++		Version       int
++		StartSequence int64
++		CapturedUnix  int64
++		RowCount      int
++		SHA256        string `xorm:"'sha256' VARCHAR(64) NOT NULL"`
++	}
++	type projectEventBaseline struct {
++		Ordinal   int64  `xorm:"pk"`
++		Epoch     string `xorm:"VARCHAR(64) NOT NULL"`
++		Kind      string `xorm:"VARCHAR(16) NOT NULL"`
++		EntityID  int64
++		RepoID    int64
++		ProjectID int64
++		IssueID   int64
++		Data      string `xorm:"TEXT NOT NULL"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(projectEventCoverage), new(projectEventBaseline))
++	return err
++}
+diff --git a/modelmigration/v29/v367_test.go b/modelmigration/v29/v367_test.go
+new file mode 100644
+index 0000000..bb7a41f
+--- /dev/null
++++ b/modelmigration/v29/v367_test.go
+@@ -0,0 +1,42 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestProjectEventCoverageMigrationCreatesNoHistoryAndPreservesReplay(t *testing.T) {
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0)
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	require.NoError(t, AddProjectEventCoverage(t.Context(), x))
++	for _, table := range []string{"project_event_coverage", "project_event_baseline"} {
++		rows, err := x.SQL("SELECT * FROM " + table).QueryString()
++		require.NoError(t, err)
++		assert.Empty(t, rows)
++	}
++	_, err := x.Exec("INSERT INTO project_event_coverage(id,epoch,version,start_sequence,captured_unix,row_count,sha256) VALUES(1,'retained',1,17,123,1,'digest')")
++	require.NoError(t, err)
++	_, err = x.Exec("INSERT INTO project_event_baseline(ordinal,epoch,kind,entity_id,repo_id,project_id,issue_id,data) VALUES(1,'retained','issue',2,1,0,2,'{\"id\":2}')")
++	require.NoError(t, err)
++	before, err := x.SQL("SELECT * FROM project_event_coverage").QueryString()
++	require.NoError(t, err)
++	baseline, err := x.SQL("SELECT * FROM project_event_baseline").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddProjectEventCoverage(t.Context(), x))
++	after, err := x.SQL("SELECT * FROM project_event_coverage").QueryString()
++	require.NoError(t, err)
++	rows, err := x.SQL("SELECT * FROM project_event_baseline").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	assert.Equal(t, baseline, rows)
++}
+diff --git a/models/issues/project_fact_events.go b/models/issues/project_fact_events.go
+index 3cc8234..7cab443 100644
+--- a/models/issues/project_fact_events.go
++++ b/models/issues/project_fact_events.go
+@@ -16,7 +16,7 @@ import (
+ 	"xorm.io/builder"
+ )
+ 
+-type issueEventFact struct {
++type IssueEventFact struct {
+ 	ID           int64   `json:"id"`
+ 	RepoID       int64   `json:"repo_id"`
+ 	Index        int64   `json:"index"`
+@@ -30,8 +30,8 @@ type issueEventFact struct {
+ 	MergedUnix   int64   `xorm:"-" json:"merged_unix"`
+ }
+ 
+-func readIssueEventFact(ctx context.Context, issueID int64) (*issueEventFact, error) {
+-	fact := new(issueEventFact)
++func ReadIssueEventFact(ctx context.Context, issueID int64) (*IssueEventFact, error) {
++	fact := new(IssueEventFact)
+ 	has, err := db.GetEngine(ctx).Table("issue").Select("id, repo_id, `index`, is_pull, is_closed, closed_unix, time_estimate").ID(issueID).Get(fact)
+ 	if err != nil || !has {
+ 		return nil, err
+@@ -55,7 +55,7 @@ func readIssueEventFact(ctx context.Context, issueID int64) (*issueEventFact, er
+ 	return fact, nil
+ }
+ 
+-func appendIssueEvent(ctx context.Context, kind string, before, after *issueEventFact) error {
++func appendIssueEvent(ctx context.Context, kind string, before, after *IssueEventFact) error {
+ 	oldData, err := json.Marshal(before)
+ 	if err != nil {
+ 		return err
+@@ -108,14 +108,14 @@ func WithIssueEvent(ctx context.Context, issueID int64, mutate func(context.Cont
+ 		return mutate(ctx)
+ 	}
+ 	return project.WithProjectMutationLock(ctx, func(ctx context.Context) error {
+-		before, err := readIssueEventFact(ctx, issueID)
++		before, err := ReadIssueEventFact(ctx, issueID)
+ 		if err != nil {
+ 			return err
+ 		}
+ 		if err := mutate(context.WithValue(ctx, issueEventKey(issueID), true)); err != nil {
+ 			return err
+ 		}
+-		after, err := readIssueEventFact(ctx, issueID)
++		after, err := ReadIssueEventFact(ctx, issueID)
+ 		if err != nil {
+ 			return err
+ 		}
+@@ -130,7 +130,7 @@ func WithIssueEvent(ctx context.Context, issueID int64, mutate func(context.Cont
+ }
+ 
+ func recordNewIssueEvent(ctx context.Context, issueID int64, imported bool) error {
+-	fact, err := readIssueEventFact(ctx, issueID)
++	fact, err := ReadIssueEventFact(ctx, issueID)
+ 	if err != nil {
+ 		return err
+ 	}
+diff --git a/models/project/column.go b/models/project/column.go
+index 65e8399..91bc00d 100644
+--- a/models/project/column.go
++++ b/models/project/column.go
+@@ -107,7 +107,7 @@ func createDefaultColumnsForProject(ctx context.Context, project *Project) error
+ 		return nil
+ 	}
+ 
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	return withColumnEvents(ctx, []int64{project.ID}, func(ctx context.Context) error {
+ 		column := Column{
+ 			CreatedUnix: timeutil.TimeStampNow(),
+ 			CreatorID:   project.CreatorID,
+@@ -143,7 +143,7 @@ const maxProjectColumns = 127
+ 
+ // NewColumn adds a new project column to a given project
+ func NewColumn(ctx context.Context, column *Column) error {
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	return withColumnEvents(ctx, []int64{column.ProjectID}, func(ctx context.Context) error {
+ 		if _, err := GetProjectByID(ctx, column.ProjectID); err != nil {
+ 			return err
+ 		}
+@@ -173,7 +173,7 @@ func NewColumn(ctx context.Context, column *Column) error {
+ 
+ // DeleteColumnByID removes all issues references to the project column.
+ func DeleteColumnByID(ctx context.Context, columnID int64) error {
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	return withColumnEventsForColumn(ctx, columnID, func(ctx context.Context) error {
+ 		return deleteColumnByID(ctx, columnID)
+ 	})
+ }
+@@ -217,8 +217,10 @@ func deleteColumnByID(ctx context.Context, columnID int64) error {
+ }
+ 
+ func deleteColumnByProjectID(ctx context.Context, projectID int64) error {
+-	_, err := db.GetEngine(ctx).Where("project_id=?", projectID).Delete(&Column{})
+-	return err
++	return withColumnEvents(ctx, []int64{projectID}, func(ctx context.Context) error {
++		_, err := db.GetEngine(ctx).Where("project_id=?", projectID).Delete(&Column{})
++		return err
++	})
+ }
+ 
+ // GetColumn fetches the current column of a project
+@@ -249,7 +251,7 @@ func GetColumnByIDAndProjectID(ctx context.Context, columnID, projectID int64) (
+ // UpdateColumn writes the column's title, sorting and color. Callers load the column
+ // first, so every field carries a deliberate value, including a sorting of 0.
+ func UpdateColumn(ctx context.Context, column *Column) error {
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	return withColumnEvents(ctx, []int64{column.ProjectID}, func(ctx context.Context) error {
+ 		if _, err := GetProjectByID(ctx, column.ProjectID); err != nil {
+ 			return err
+ 		}
+@@ -305,7 +307,7 @@ func (p *Project) getDefaultColumnWithFallback(ctx context.Context) (*Column, er
+ // If there is no column, it creates a default column and returns it
+ func (p *Project) MustDefaultColumn(ctx context.Context) (*Column, error) {
+ 	var column *Column
+-	err := WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	err := withColumnEvents(ctx, []int64{p.ID}, func(ctx context.Context) error {
+ 		current, err := GetProjectByID(ctx, p.ID)
+ 		if err != nil {
+ 			return err
+@@ -340,7 +342,7 @@ func (p *Project) mustDefaultColumn(ctx context.Context) (*Column, error) {
+ 
+ // SetDefaultColumn represents a column for issues not assigned to one
+ func SetDefaultColumn(ctx context.Context, projectID, columnID int64) error {
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	return withColumnEvents(ctx, []int64{projectID}, func(ctx context.Context) error {
+ 		if _, err := GetProjectByID(ctx, projectID); err != nil {
+ 			return err
+ 		}
+@@ -369,7 +371,7 @@ func MoveColumnsOnProject(ctx context.Context, project *Project, sortedColumnIDs
+ 			return util.ErrorWrap(util.ErrUnprocessableContent, "column sorting %d is out of range", sorting)
+ 		}
+ 	}
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	return withColumnEvents(ctx, []int64{project.ID}, func(ctx context.Context) error {
+ 		if _, err := GetProjectByID(ctx, project.ID); err != nil {
+ 			return err
+ 		}
+diff --git a/models/project/column_events.go b/models/project/column_events.go
+new file mode 100644
+index 0000000..af19277
+--- /dev/null
++++ b/models/project/column_events.go
+@@ -0,0 +1,114 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"slices"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/projectevents"
++)
++
++type columnFact struct {
++	ID        int64  `json:"id"`
++	ProjectID int64  `json:"project_id"`
++	RepoID    int64  `json:"repo_id"`
++	Title     string `json:"title"`
++	Default   bool   `json:"default"`
++	Sorting   int8   `json:"sorting"`
++	Color     string `json:"color"`
++	CreatorID int64  `json:"creator_id"`
++}
++
++func columnFacts(ctx context.Context, projectIDs []int64) (map[int64]*columnFact, error) {
++	facts := make(map[int64]*columnFact)
++	if len(projectIDs) == 0 {
++		return facts, nil
++	}
++	var columns []Column
++	if err := db.GetEngine(ctx).In("project_id", projectIDs).Find(&columns); err != nil {
++		return nil, err
++	}
++	projects, err := GetProjectsMapByIDs(ctx, projectIDs)
++	if err != nil {
++		return nil, err
++	}
++	for _, column := range columns {
++		p := projects[column.ProjectID]
++		if p == nil {
++			return nil, projectevents.ErrInvalidEvent
++		}
++		facts[column.ID] = &columnFact{ID: column.ID, ProjectID: column.ProjectID, RepoID: p.RepoID, Title: column.Title, Default: column.Default, Sorting: column.Sorting, Color: column.Color, CreatorID: column.CreatorID}
++	}
++	return facts, nil
++}
++
++type columnEventKey int64
++
++func withColumnEvents(ctx context.Context, projectIDs []int64, mutate func(context.Context) error) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		var observed []int64
++		for _, id := range projectIDs {
++			if ctx.Value(columnEventKey(id)) == nil {
++				observed = append(observed, id)
++				ctx = context.WithValue(ctx, columnEventKey(id), true)
++			}
++		}
++		before, err := columnFacts(ctx, observed)
++		if err != nil {
++			return err
++		}
++		if err := mutate(ctx); err != nil {
++			return err
++		}
++		after, err := columnFacts(ctx, observed)
++		if err != nil {
++			return err
++		}
++		ids := make([]int64, 0, len(before)+len(after))
++		for id := range before {
++			ids = append(ids, id)
++		}
++		for id := range after {
++			if before[id] == nil {
++				ids = append(ids, id)
++			}
++		}
++		slices.Sort(ids)
++		for _, id := range ids {
++			fact := before[id]
++			if fact == nil {
++				fact = after[id]
++			}
++			if err := recordFact(ctx, "column", fact.RepoID, fact.ProjectID, 0, before[id], after[id]); err != nil {
++				return err
++			}
++		}
++		return nil
++	})
++}
++
++func withColumnEventsForColumn(ctx context.Context, columnID int64, mutate func(context.Context) error) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		column, err := GetColumn(ctx, columnID)
++		if IsErrProjectColumnNotExist(err) {
++			return mutate(ctx)
++		}
++		if err != nil {
++			return err
++		}
++		return withColumnEvents(ctx, []int64{column.ProjectID}, mutate)
++	})
++}
++
++func withRepoColumnEvents(ctx context.Context, repoID int64, mutate func(context.Context) error) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		var ids []int64
++		if err := db.GetEngine(ctx).Table("project").Cols("id").Where("repo_id=?", repoID).Find(&ids); err != nil {
++			return err
++		}
++		return withColumnEvents(ctx, ids, mutate)
++	})
++}
+diff --git a/models/project/column_events_test.go b/models/project/column_events_test.go
+new file mode 100644
+index 0000000..82dbe80
+--- /dev/null
++++ b/models/project/column_events_test.go
+@@ -0,0 +1,156 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project_test
++
++import (
++	"context"
++	"testing"
++
++	"gitea.dev/models/db"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func columnEvents(t *testing.T) []projectevents.Event {
++	t.Helper()
++	var result []projectevents.Event
++	for _, event := range events(t) {
++		if len(event.Kind) >= 7 && event.Kind[:7] == "column." {
++			result = append(result, event)
++		}
++	}
++	return result
++}
++
++func TestColumnEventsTemplateAndEmptyProjectFallback(t *testing.T) {
++	prepareEvents(t)
++	for _, template := range []project_model.TemplateType{project_model.TemplateTypeNone, project_model.TemplateTypeBasicKanban, project_model.TemplateTypeBugTriage} {
++		p := &project_model.Project{RepoID: 1, CreatorID: 2, Type: project_model.TypeRepository, TemplateType: template, Title: "column facts"}
++		head, err := projectevents.Head(t.Context())
++		require.NoError(t, err)
++		require.NoError(t, project_model.NewProject(t.Context(), p))
++		end, err := projectevents.Head(t.Context())
++		require.NoError(t, err)
++		rows, err := projectevents.Read(t.Context(), head, end, 100)
++		require.NoError(t, err)
++		count := 0
++		switch template {
++		case project_model.TemplateTypeBasicKanban:
++			count = 1 + len(setting.Project.ProjectBoardBasicKanbanType)
++		case project_model.TemplateTypeBugTriage:
++			count = 1 + len(setting.Project.ProjectBoardBugTriageType)
++		}
++		require.Len(t, rows, count+1)
++		assert.Equal(t, "project.created", rows[0].Kind)
++		for _, row := range rows[1:] {
++			assert.Equal(t, "column.created", row.Kind)
++			assert.Equal(t, p.ID, row.ProjectID)
++			assert.Equal(t, "null", row.BeforeData)
++		}
++		if template == project_model.TemplateTypeNone {
++			column, err := p.MustDefaultColumn(t.Context())
++			require.NoError(t, err)
++			assert.True(t, column.Default)
++			again, err := p.MustDefaultColumn(t.Context())
++			require.NoError(t, err)
++			assert.Equal(t, column.ID, again.ID)
++			end, err = projectevents.Head(t.Context())
++			require.NoError(t, err)
++			rows, err = projectevents.Read(t.Context(), head, end, 100)
++			require.NoError(t, err)
++			require.Len(t, rows, 2)
++			assert.Equal(t, "column.created", rows[1].Kind)
++		}
++	}
++}
++
++func TestColumnEventsCascadeSinkFailureRollsBackProjectAndRepository(t *testing.T) {
++	for name, run := range map[string]func(context.Context) error{
++		"single":     func(ctx context.Context) error { return project_model.DeleteProjectByID(ctx, 1) },
++		"repository": func(ctx context.Context) error { return project_model.DeleteProjectByRepoID(ctx, 1) },
++	} {
++		t.Run(name, func(t *testing.T) {
++			prepareEvents(t)
++			_, err := db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_cascade_column BEFORE INSERT ON project_event WHEN NEW.kind='column.deleted' BEGIN SELECT RAISE(ABORT, 'column deletion rejected'); END`)
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_cascade_column")
++				assert.NoError(t, err)
++			})
++			require.Error(t, run(t.Context()))
++			unittest.AssertExistsAndLoadBean(t, &project_model.Project{ID: 1})
++			unittest.AssertCount(t, &project_model.Column{ProjectID: 1}, 3)
++			unittest.AssertCount(t, &project_model.ProjectIssue{ProjectID: 1}, 4)
++			assert.Empty(t, events(t))
++		})
++	}
++}
++
++func TestColumnEventsCreateEditDefaultAndNoop(t *testing.T) {
++	prepareEvents(t)
++	column := &project_model.Column{ProjectID: 1, CreatorID: 2, Title: "new"}
++	require.NoError(t, project_model.NewColumn(t.Context(), column))
++	column.Title, column.Color = "changed", "#123456"
++	require.NoError(t, project_model.UpdateColumn(t.Context(), column))
++	require.NoError(t, project_model.UpdateColumn(t.Context(), column))
++	require.NoError(t, project_model.SetDefaultColumn(t.Context(), 1, column.ID))
++	require.NoError(t, project_model.SetDefaultColumn(t.Context(), 1, column.ID))
++	rows := columnEvents(t)
++	require.Len(t, rows, 4)
++	assert.Equal(t, "column.created", rows[0].Kind)
++	assert.Equal(t, rows[0].AfterData, rows[1].BeforeData)
++	for _, row := range rows {
++		assert.EqualValues(t, 1, row.ProjectID)
++		assert.EqualValues(t, 1, row.RepoID)
++	}
++}
++
++func TestColumnEventsFallbackAndReorder(t *testing.T) {
++	prepareEvents(t)
++	_, err := db.GetEngine(t.Context()).Where("project_id=?", 1).Cols("`default`").Update(&project_model.Column{Default: false})
++	require.NoError(t, err)
++	p := unittest.AssertExistsAndLoadBean(t, &project_model.Project{ID: 1})
++	_, err = p.MustDefaultColumn(t.Context())
++	require.NoError(t, err)
++	require.Len(t, columnEvents(t), 1)
++	require.NoError(t, project_model.MoveColumnsOnProject(t.Context(), p, map[int64]int64{1: 2, 2: 1}))
++	rows := columnEvents(t)
++	require.Len(t, rows, 3)
++	var fact struct {
++		Default bool `json:"default"`
++	}
++	require.NoError(t, json.Unmarshal([]byte(rows[0].AfterData), &fact))
++	assert.True(t, fact.Default)
++}
++
++func TestColumnEventsDeletionAndNestedDefaultAreNotDuplicated(t *testing.T) {
++	prepareEvents(t)
++	require.NoError(t, project_model.DeleteColumnWithDestination(t.Context(), 1, 1, 2))
++	rows := columnEvents(t)
++	require.Len(t, rows, 2)
++	assert.Equal(t, "column.deleted", rows[0].Kind)
++	assert.Equal(t, "column.updated", rows[1].Kind)
++	assert.Equal(t, "null", rows[0].AfterData)
++}
++
++func TestColumnEventsSinkFailureRollsBackColumnsAndMembers(t *testing.T) {
++	prepareEvents(t)
++	before := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1})
++	_, err := db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_column_fact BEFORE INSERT ON project_event WHEN NEW.kind LIKE 'column.%' BEGIN SELECT RAISE(ABORT, 'column event rejected'); END`)
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_column_fact")
++		assert.NoError(t, err)
++	})
++	require.Error(t, project_model.DeleteColumnWithDestination(t.Context(), 1, 1, 2))
++	assert.Equal(t, before, unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1}))
++	unittest.AssertExistsAndLoadBean(t, &project_model.Column{ID: 1})
++	assert.Empty(t, events(t))
++}
+diff --git a/models/project/event_baseline.go b/models/project/event_baseline.go
+new file mode 100644
+index 0000000..c36e5a9
+--- /dev/null
++++ b/models/project/event_baseline.go
+@@ -0,0 +1,91 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"slices"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/modules/json"
++
++	"xorm.io/builder"
++)
++
++// ReadEventBaseline requires the caller's Project mutation transaction for a coherent capture.
++func ReadEventBaseline(ctx context.Context, limit int) ([]projectevents.BaselineRow, error) {
++	var count int64
++	for _, model := range []any{new(Project), new(Column), new(ProjectIssue)} {
++		n, err := db.GetEngine(ctx).Count(model)
++		if err != nil {
++			return nil, err
++		}
++		count += n
++	}
++	if limit < 0 || count > int64(limit) {
++		return nil, projectevents.ErrCoverageLimit
++	}
++	projects, err := projectFacts(ctx, builder.NewCond())
++	if err != nil {
++		return nil, err
++	}
++	ids := make([]int64, 0, len(projects))
++	for id := range projects {
++		ids = append(ids, id)
++	}
++	slices.Sort(ids)
++	columns, err := columnFacts(ctx, ids)
++	if err != nil {
++		return nil, err
++	}
++	members, err := membershipFacts(ctx, builder.NewCond())
++	if err != nil {
++		return nil, err
++	}
++	rows := make([]projectevents.BaselineRow, 0, int(count))
++	appendRow := func(kind string, id, repoID, projectID, issueID int64, fact any) error {
++		data, err := json.Marshal(fact)
++		if err != nil {
++			return err
++		}
++		rows = append(rows, projectevents.BaselineRow{Kind: kind, EntityID: id, RepoID: repoID, ProjectID: projectID, IssueID: issueID, Data: string(data)})
++		return nil
++	}
++	for _, id := range ids {
++		fact := projects[id]
++		if err := appendRow("project", id, fact.RepoID, id, 0, fact); err != nil {
++			return nil, err
++		}
++	}
++	ids = ids[:0]
++	for id := range columns {
++		ids = append(ids, id)
++	}
++	slices.Sort(ids)
++	for _, id := range ids {
++		fact := columns[id]
++		if err := appendRow("column", id, fact.RepoID, fact.ProjectID, 0, fact); err != nil {
++			return nil, err
++		}
++	}
++	ids = ids[:0]
++	for id := range members {
++		ids = append(ids, id)
++	}
++	slices.Sort(ids)
++	for _, id := range ids {
++		fact := members[id]
++		if projects[fact.ProjectID] == nil {
++			return nil, projectevents.ErrCoverageIntegrity
++		}
++		if err := appendRow("membership", id, fact.RepoID, fact.ProjectID, fact.IssueID, fact); err != nil {
++			return nil, err
++		}
++	}
++	if len(rows) != int(count) {
++		return nil, projectevents.ErrCoverageIntegrity
++	}
++	return rows, nil
++}
+diff --git a/models/project/events_test.go b/models/project/events_test.go
+index f38757b..59f6e19 100644
+--- a/models/project/events_test.go
++++ b/models/project/events_test.go
+@@ -79,8 +79,11 @@ func TestProjectEventsColumnDeletionRecordsEveryMovedMember(t *testing.T) {
+ 	prepareEvents(t)
+ 	require.NoError(t, project_model.DeleteColumnWithDestination(t.Context(), 1, 1, 2))
+ 	rows := events(t)
+-	require.Len(t, rows, 2)
+-	for _, row := range rows {
++	require.Len(t, rows, 4)
++	assert.Equal(t, "column.deleted", rows[2].Kind)
++	assert.Equal(t, "null", rows[2].AfterData)
++	assert.Equal(t, "column.updated", rows[3].Kind)
++	for _, row := range rows[:2] {
+ 		assert.Equal(t, "membership.updated", row.Kind)
+ 	}
+ 	assert.EqualValues(t, 1, rows[0].IssueID)
+@@ -98,16 +101,22 @@ func TestProjectEventsDeleteProjectAndBulkRepositoryCascade(t *testing.T) {
+ 			prepareEvents(t)
+ 			require.NoError(t, run(t.Context()))
+ 			rows := events(t)
+-			require.Len(t, rows, 5)
++			require.Len(t, rows, 8)
+ 			for _, row := range rows[:4] {
+ 				assert.Equal(t, "membership.deleted", row.Kind)
+ 				assert.Equal(t, "null", row.AfterData)
+ 			}
+-			assert.Equal(t, "project.deleted", rows[4].Kind)
+-			assert.Equal(t, "null", rows[4].AfterData)
++			for _, row := range rows[4:7] {
++				assert.Equal(t, "column.deleted", row.Kind)
++				assert.Equal(t, "null", row.AfterData)
++				assert.EqualValues(t, 1, row.ProjectID)
++				assert.EqualValues(t, 1, row.RepoID)
++			}
++			assert.Equal(t, "project.deleted", rows[7].Kind)
++			assert.Equal(t, "null", rows[7].AfterData)
+ 			if name == "single" {
+ 				require.NoError(t, run(t.Context()))
+-				assert.Len(t, events(t), 5)
++				assert.Len(t, events(t), 8)
+ 			}
+ 		})
+ 	}
+@@ -177,8 +186,16 @@ func TestProjectEventsUnassignedDeletionLegacyMoveAndReorder(t *testing.T) {
+ 			if name == "unassigned" {
+ 				expected = 2
+ 			}
+-			require.Len(t, rows, expected)
+-			for _, row := range rows {
++			columnCount := 0
++			if name != "reorder" {
++				columnCount = 1
++			}
++			require.Len(t, rows, expected+columnCount)
++			if columnCount > 0 {
++				assert.Equal(t, "column.deleted", rows[expected].Kind)
++				assert.Equal(t, "null", rows[expected].AfterData)
++			}
++			for _, row := range rows[:expected] {
+ 				assert.Equal(t, "membership.updated", row.Kind)
+ 				assert.NotEqual(t, "null", row.AfterData)
+ 			}
+diff --git a/models/project/mutation.go b/models/project/mutation.go
+index 7ef59f5..30e884c 100644
+--- a/models/project/mutation.go
++++ b/models/project/mutation.go
+@@ -126,7 +126,7 @@ func ReorderProjectColumnIssues(ctx context.Context, projectID, columnID int64,
+ }
+ 
+ func DeleteColumnWithDestination(ctx context.Context, projectID, columnID, destinationID int64) error {
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++	return withColumnEvents(ctx, []int64{projectID}, func(ctx context.Context) error {
+ 		if _, err := GetProjectByID(ctx, projectID); err != nil {
+ 			return err
+ 		}
+diff --git a/models/project/project.go b/models/project/project.go
+index 067e50b..fa311ed 100644
+--- a/models/project/project.go
++++ b/models/project/project.go
+@@ -284,10 +284,10 @@ func NewProject(ctx context.Context, p *Project) error {
+ 			}
+ 		}
+ 
+-		if err := createDefaultColumnsForProject(ctx, p); err != nil {
++		if err := recordNewProject(ctx, p.ID); err != nil {
+ 			return err
+ 		}
+-		return recordNewProject(ctx, p.ID)
++		return createDefaultColumnsForProject(ctx, p)
+ 	})
+ }
+ 
+@@ -470,34 +470,36 @@ func DeleteProjectByID(ctx context.Context, id int64) error {
+ func DeleteProjectByRepoID(ctx context.Context, repoID int64) error {
+ 	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+ 		return withProjectEvents(ctx, builder.Eq{"repo_id": repoID}, func(ctx context.Context) error {
+-			if err := deleteProjectIssues(ctx, builder.In("project_id", builder.Select("id").From("project").Where(builder.Eq{"repo_id": repoID}))); err != nil {
+-				return err
+-			}
+-			switch {
+-			case setting.Database.Type.IsSQLite3():
+-				if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board WHERE project_board.id IN (SELECT project_board.id FROM project_board INNER JOIN project WHERE project.id = project_board.project_id AND project.repo_id = ?)", repoID); err != nil {
+-					return err
+-				}
+-				if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
+-					return err
+-				}
+-			case setting.Database.Type.IsPostgreSQL():
+-				if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board USING project WHERE project.id = project_board.project_id AND project.repo_id = ? ", repoID); err != nil {
++			return withRepoColumnEvents(ctx, repoID, func(ctx context.Context) error {
++				if err := deleteProjectIssues(ctx, builder.In("project_id", builder.Select("id").From("project").Where(builder.Eq{"repo_id": repoID}))); err != nil {
+ 					return err
+ 				}
+-				if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
+-					return err
+-				}
+-			default:
+-				if _, err := db.GetEngine(ctx).Exec("DELETE project_board FROM project_board INNER JOIN project ON project.id = project_board.project_id WHERE project.repo_id = ? ", repoID); err != nil {
+-					return err
++				switch {
++				case setting.Database.Type.IsSQLite3():
++					if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board WHERE project_board.id IN (SELECT project_board.id FROM project_board INNER JOIN project WHERE project.id = project_board.project_id AND project.repo_id = ?)", repoID); err != nil {
++						return err
++					}
++					if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++						return err
++					}
++				case setting.Database.Type.IsPostgreSQL():
++					if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board USING project WHERE project.id = project_board.project_id AND project.repo_id = ? ", repoID); err != nil {
++						return err
++					}
++					if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++						return err
++					}
++				default:
++					if _, err := db.GetEngine(ctx).Exec("DELETE project_board FROM project_board INNER JOIN project ON project.id = project_board.project_id WHERE project.repo_id = ? ", repoID); err != nil {
++						return err
++					}
++					if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++						return err
++					}
+ 				}
+-				if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
+-					return err
+-				}
+-			}
+ 
+-			return updateRepositoryProjectCount(ctx, repoID)
++				return updateRepositoryProjectCount(ctx, repoID)
++			})
+ 		})
+ 	})
+ }
+diff --git a/models/projectevents/coverage.go b/models/projectevents/coverage.go
+new file mode 100644
+index 0000000..19d7ab4
+--- /dev/null
++++ b/models/projectevents/coverage.go
+@@ -0,0 +1,244 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package projectevents
++
++import (
++	"context"
++	"crypto/rand"
++	"crypto/sha256"
++	"encoding/hex"
++	"errors"
++	"strings"
++	"time"
++
++	"gitea.dev/models/db"
++	"gitea.dev/modules/json"
++)
++
++const (
++	MaxCoverageRows  = 10000
++	MaxCoverageBytes = 16 * 1024 * 1024
++)
++
++var (
++	ErrCoverageNotStarted = errors.New("native project event coverage not started")
++	ErrCoverageIntegrity  = errors.New("native project event coverage incomplete or changed")
++	ErrCoverageLimit      = errors.New("complete native project event baseline exceeds limit")
++)
++
++type Coverage struct {
++	ID            int64  `xorm:"pk"`
++	Epoch         string `xorm:"VARCHAR(64) NOT NULL"`
++	Version       int
++	StartSequence int64
++	CapturedUnix  int64
++	RowCount      int
++	SHA256        string `xorm:"'sha256' VARCHAR(64) NOT NULL"`
++}
++
++func (Coverage) TableName() string { return "project_event_coverage" }
++
++type BaselineRow struct {
++	Ordinal   int64  `xorm:"pk" json:"ordinal"`
++	Epoch     string `xorm:"VARCHAR(64) NOT NULL" json:"epoch"`
++	Kind      string `xorm:"VARCHAR(16) NOT NULL" json:"kind"`
++	EntityID  int64  `json:"entity_id"`
++	RepoID    int64  `json:"repo_id"`
++	ProjectID int64  `json:"project_id"`
++	IssueID   int64  `json:"issue_id"`
++	Data      string `xorm:"TEXT NOT NULL" json:"data"`
++}
++
++func (BaselineRow) TableName() string { return "project_event_baseline" }
++
++func init() { db.RegisterModel(new(Coverage)); db.RegisterModel(new(BaselineRow)) }
++
++func baselineDigest(rows []BaselineRow) (string, error) {
++	if len(rows) > MaxCoverageRows {
++		return "", ErrCoverageLimit
++	}
++	seen := make(map[string]map[int64]bool)
++	for i, row := range rows {
++		if row.Ordinal != int64(i+1) || len(row.Epoch) < 26 || len(row.Epoch) > 64 || row.EntityID <= 0 || row.RepoID < 0 || row.ProjectID < 0 || row.IssueID < 0 {
++			return "", ErrCoverageIntegrity
++		}
++		if len(row.Data) > 64*1024 || !json.Valid([]byte(row.Data)) || !strings.HasPrefix(row.Data, "{") {
++			return "", ErrCoverageIntegrity
++		}
++		switch row.Kind {
++		case "project":
++			if row.ProjectID != row.EntityID || row.IssueID != 0 {
++				return "", ErrCoverageIntegrity
++			}
++		case "column":
++			if row.ProjectID <= 0 || row.IssueID != 0 {
++				return "", ErrCoverageIntegrity
++			}
++		case "membership":
++			if row.ProjectID <= 0 || row.IssueID <= 0 {
++				return "", ErrCoverageIntegrity
++			}
++		case "issue":
++			if row.IssueID != row.EntityID || row.ProjectID != 0 {
++				return "", ErrCoverageIntegrity
++			}
++		default:
++			return "", ErrCoverageIntegrity
++		}
++		var identity struct {
++			ID int64 `json:"id"`
++		}
++		if err := json.Unmarshal([]byte(row.Data), &identity); err != nil || identity.ID != row.EntityID {
++			return "", ErrCoverageIntegrity
++		}
++		if seen[row.Kind] == nil {
++			seen[row.Kind] = make(map[int64]bool)
++		}
++		if seen[row.Kind][row.EntityID] {
++			return "", ErrCoverageIntegrity
++		}
++		seen[row.Kind][row.EntityID] = true
++	}
++	raw, err := json.Marshal(rows)
++	if err != nil {
++		return "", err
++	}
++	if len(raw) > MaxCoverageBytes {
++		return "", ErrCoverageLimit
++	}
++	digest := sha256.Sum256(raw)
++	return hex.EncodeToString(digest[:]), nil
++}
++
++func coverageDigest(coverage *Coverage, rows []BaselineRow) (string, error) {
++	rowsDigest, err := baselineDigest(rows)
++	if err != nil {
++		return "", err
++	}
++	metadata := *coverage
++	metadata.SHA256 = ""
++	raw, err := json.Marshal(struct {
++		Coverage   Coverage
++		RowsSHA256 string
++	}{metadata, rowsDigest})
++	if err != nil {
++		return "", err
++	}
++	digest := sha256.Sum256(raw)
++	return hex.EncodeToString(digest[:]), nil
++}
++
++// CreateCoverage is storage-only; the installer must capture all source rows under the Project mutation lock.
++func CreateCoverage(ctx context.Context, seeds []BaselineRow) (*Coverage, error) {
++	if !db.InTransaction(ctx) {
++		return nil, ErrCoverageIntegrity
++	}
++	has, err := db.GetEngine(ctx).Exist(new(Coverage))
++	if err != nil {
++		return nil, err
++	}
++	if has {
++		return nil, ErrCoverageIntegrity
++	}
++	has, err = db.GetEngine(ctx).Exist(new(BaselineRow))
++	if err != nil {
++		return nil, err
++	}
++	if has {
++		return nil, ErrCoverageIntegrity
++	}
++	rows := make([]BaselineRow, len(seeds))
++	epoch := rand.Text()
++	for i, seed := range seeds {
++		seed.Ordinal, seed.Epoch = int64(i+1), epoch
++		rows[i] = seed
++	}
++	head, err := Head(ctx)
++	if err != nil {
++		return nil, err
++	}
++	coverage := &Coverage{ID: 1, Epoch: epoch, Version: 1, StartSequence: head, CapturedUnix: time.Now().UTC().Unix(), RowCount: len(rows)}
++	coverage.SHA256, err = coverageDigest(coverage, rows)
++	if err != nil {
++		return nil, err
++	}
++	for i := range rows {
++		if err := db.Insert(ctx, &rows[i]); err != nil {
++			return nil, err
++		}
++	}
++	if err := db.Insert(ctx, coverage); err != nil {
++		return nil, err
++	}
++	return coverage, nil
++}
++
++func ReadBaseline(ctx context.Context) (*Coverage, []BaselineRow, error) {
++	count, err := db.GetEngine(ctx).Count(new(Coverage))
++	if err != nil {
++		return nil, nil, err
++	}
++	if count == 0 {
++		hasRows, err := db.GetEngine(ctx).Exist(new(BaselineRow))
++		if err != nil {
++			return nil, nil, err
++		}
++		if hasRows {
++			return nil, nil, ErrCoverageIntegrity
++		}
++		return nil, nil, ErrCoverageNotStarted
++	}
++	if count != 1 {
++		return nil, nil, ErrCoverageIntegrity
++	}
++	var coverage Coverage
++	has, err := db.GetEngine(ctx).ID(1).Get(&coverage)
++	if err != nil {
++		return nil, nil, err
++	}
++	if !has {
++		return nil, nil, ErrCoverageIntegrity
++	}
++	if coverage.Version != 1 || len(coverage.Epoch) < 26 || len(coverage.Epoch) > 64 || coverage.StartSequence < 0 || coverage.CapturedUnix <= 0 || coverage.RowCount < 0 || coverage.RowCount > MaxCoverageRows {
++		return nil, nil, ErrCoverageIntegrity
++	}
++	rows := make([]BaselineRow, 0, coverage.RowCount)
++	if err := db.GetEngine(ctx).Asc("ordinal").Limit(MaxCoverageRows + 1).Find(&rows); err != nil {
++		return nil, nil, err
++	}
++	if len(rows) != coverage.RowCount {
++		return nil, nil, ErrCoverageIntegrity
++	}
++	for _, row := range rows {
++		if row.Epoch != coverage.Epoch {
++			return nil, nil, ErrCoverageIntegrity
++		}
++	}
++	digest, err := coverageDigest(&coverage, rows)
++	if err != nil {
++		return nil, nil, err
++	}
++	if coverage.SHA256 != digest {
++		return nil, nil, ErrCoverageIntegrity
++	}
++	head, err := Head(ctx)
++	if err != nil {
++		return nil, nil, err
++	}
++	if head < coverage.StartSequence {
++		return nil, nil, ErrCoverageIntegrity
++	}
++	return &coverage, rows, nil
++}
++
++func ReadCovered(ctx context.Context, epoch string, after, through int64, limit int) ([]Event, error) {
++	coverage, _, err := ReadBaseline(ctx)
++	if err != nil {
++		return nil, err
++	}
++	if epoch != coverage.Epoch || after < coverage.StartSequence {
++		return nil, ErrCoverageIntegrity
++	}
++	return Read(ctx, after, through, limit)
++}
+diff --git a/models/projectevents/coverage_test.go b/models/projectevents/coverage_test.go
+new file mode 100644
+index 0000000..a831da3
+--- /dev/null
++++ b/models/projectevents/coverage_test.go
+@@ -0,0 +1,261 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package projectevents
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/process"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++	"xorm.io/xorm"
++	"xorm.io/xorm/names"
++)
++
++func seed() BaselineRow {
++	return BaselineRow{Kind: "issue", EntityID: 1, RepoID: 1, IssueID: 1, Data: `{"id":1,"is_closed":true}`}
++}
++
++func createBaseline(t *testing.T, seeds []BaselineRow) *Coverage {
++	t.Helper()
++	var coverage *Coverage
++	err := db.WithTx(t.Context(), func(ctx context.Context) error { var err error; coverage, err = CreateCoverage(ctx, seeds); return err })
++	require.NoError(t, err)
++	return coverage
++}
++
++func TestCoverageDigestCompleteCapacityBoundaries(t *testing.T) {
++	rows := make([]BaselineRow, MaxCoverageRows)
++	for i := range rows {
++		id := int64(i + 1)
++		rows[i] = BaselineRow{Ordinal: id, Epoch: strings.Repeat("e", 26), Kind: "issue", EntityID: id, RepoID: 1, IssueID: id, Data: fmt.Sprintf(`{"id":%d}`, id)}
++	}
++	_, err := baselineDigest(rows)
++	require.NoError(t, err)
++	_, err = baselineDigest(append(rows, BaselineRow{}))
++	require.ErrorIs(t, err, ErrCoverageLimit)
++	for i := range rows[:270] {
++		prefix := fmt.Sprintf(`{"id":%d,"value":"`, i+1)
++		rows[i].Data = prefix + strings.Repeat("x", 64*1024-len(prefix)-2) + `"}`
++		assert.Len(t, rows[i].Data, 64*1024)
++	}
++	_, err = baselineDigest(rows[:250])
++	require.NoError(t, err)
++	_, err = baselineDigest(rows[:270])
++	require.ErrorIs(t, err, ErrCoverageLimit)
++}
++
++func TestCoverageProcessRestartRetainsEpochAndRejectsGap(t *testing.T) {
++	if path := *restartDB; path != "" {
++		opts := db.GlobalConnOptions()
++		opts.SQLitePath = path
++		driver, source, err := db.ConnStr(opts)
++		require.NoError(t, err)
++		engine, err := xorm.NewEngine(driver, source)
++		require.NoError(t, err)
++		engine.SetMapper(names.GonicMapper{})
++		previous := db.GetXORMEngineForTesting()
++		db.SetDefaultEngine(t.Context(), engine)
++		defer func() { db.SetDefaultEngine(context.Background(), previous); require.NoError(t, engine.Close()) }()
++		require.NoError(t, engine.Sync2(new(Index), new(Event), new(Coverage), new(BaselineRow)))
++		if *restartStage == "write" {
++			appendFact(t)
++			coverage := createBaseline(t, []BaselineRow{seed()})
++			raw, err := json.Marshal(coverage)
++			require.NoError(t, err)
++			require.NoError(t, os.WriteFile(path+".json", raw, 0o600))
++			appendFact(t)
++		} else {
++			raw, err := os.ReadFile(path + ".json")
++			require.NoError(t, err)
++			var expected Coverage
++			require.NoError(t, json.Unmarshal(raw, &expected))
++			coverage, rows, err := ReadBaseline(t.Context())
++			require.NoError(t, err)
++			assert.Equal(t, &expected, coverage)
++			require.Len(t, rows, 1)
++			assert.Equal(t, seed().Data, rows[0].Data)
++			if *restartStage == "gap" {
++				_, err := engine.Where("sequence=?", 2).Delete(new(Event))
++				require.NoError(t, err)
++				_, err = ReadCovered(t.Context(), coverage.Epoch, coverage.StartSequence, 3, 100)
++				require.ErrorIs(t, err, ErrInvalidEvent)
++			} else {
++				page, err := ReadCovered(t.Context(), coverage.Epoch, coverage.StartSequence, 2, 100)
++				require.NoError(t, err)
++				require.Len(t, page, 1)
++				assert.EqualValues(t, 3, appendFact(t).Sequence)
++			}
++		}
++		t.Log("PROJECT_COVERAGE_RESTART_" + strings.ToUpper(*restartStage) + "_OK")
++		return
++	}
++	executable, err := os.Executable()
++	require.NoError(t, err)
++	path := filepath.Join(t.TempDir(), "coverage-test.db")
++	for _, stage := range []string{"write", "resume", "gap"} {
++		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
++		cmd := process.CommandContext(ctx, executable, "-test.run=^TestCoverageProcessRestartRetainsEpochAndRejectsGap$", "-test.v", "-test.timeout=15s", "-project-event-restart-db="+path, "-project-event-restart-stage="+stage)
++		output, err := cmd.CombinedOutput()
++		cancel()
++		require.NoError(t, err, "%s", output)
++		require.Contains(t, string(output), "PROJECT_COVERAGE_RESTART_"+strings.ToUpper(stage)+"_OK")
++		t.Log("independent coverage process completed:", stage)
++	}
++}
++
++func TestCoverageReadDoesNotInventHistoryOrInitialize(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	_, rows, err := ReadBaseline(t.Context())
++	require.ErrorIs(t, err, ErrCoverageNotStarted)
++	assert.Nil(t, rows)
++	unittest.AssertCount(t, &Coverage{}, 0)
++	unittest.AssertCount(t, &BaselineRow{}, 0)
++}
++
++func TestCoverageImmutableBaselineAnchorsExistingHead(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	appendFact(t)
++	coverage := createBaseline(t, []BaselineRow{seed()})
++	assert.EqualValues(t, 1, coverage.StartSequence)
++	head, err := Head(t.Context())
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, head, "capturing a baseline must not fabricate an event")
++	appendFact(t)
++	stored, rows, err := ReadBaseline(context.Background())
++	require.NoError(t, err)
++	assert.Equal(t, coverage, stored)
++	require.Len(t, rows, 1)
++	assert.Equal(t, seed().Data, rows[0].Data)
++	assert.Equal(t, coverage.Epoch, rows[0].Epoch)
++	page, err := ReadCovered(t.Context(), coverage.Epoch, 1, 2, 100)
++	require.NoError(t, err)
++	require.Len(t, page, 1)
++	_, err = ReadCovered(t.Context(), coverage.Epoch, 0, 2, 100)
++	require.ErrorIs(t, err, ErrCoverageIntegrity)
++	_, err = ReadCovered(t.Context(), "other epoch", 1, 2, 100)
++	require.ErrorIs(t, err, ErrCoverageIntegrity)
++}
++
++func TestCoverageRollbackAndDuplicateStartCannotReplaceBaseline(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	_, err := CreateCoverage(t.Context(), []BaselineRow{seed()})
++	require.ErrorIs(t, err, ErrCoverageIntegrity)
++	sentinel := errors.New("outer rollback")
++	err = db.WithTx(t.Context(), func(ctx context.Context) error {
++		_, err := CreateCoverage(ctx, []BaselineRow{seed()})
++		if err != nil {
++			return err
++		}
++		return sentinel
++	})
++	require.ErrorIs(t, err, sentinel)
++	unittest.AssertCount(t, &Coverage{}, 0)
++	unittest.AssertCount(t, &BaselineRow{}, 0)
++	coverage := createBaseline(t, []BaselineRow{seed()})
++	err = db.WithTx(t.Context(), func(ctx context.Context) error { _, err := CreateCoverage(ctx, nil); return err })
++	require.ErrorIs(t, err, ErrCoverageIntegrity)
++	stored, rows, err := ReadBaseline(t.Context())
++	require.NoError(t, err)
++	assert.Equal(t, coverage, stored)
++	assert.Len(t, rows, 1)
++}
++
++func TestCoverageRejectsCorruptionInsteadOfResetting(t *testing.T) {
++	for name, sql := range map[string]string{
++		"missing row":    "DELETE FROM project_event_baseline",
++		"altered fact":   "UPDATE project_event_baseline SET data='{}'",
++		"wrong epoch":    "UPDATE project_event_baseline SET epoch='another-epoch'",
++		"wrong order":    "UPDATE project_event_baseline SET ordinal=3",
++		"wrong digest":   "UPDATE project_event_coverage SET sha256='changed'",
++		"wrong count":    "UPDATE project_event_coverage SET row_count=2",
++		"future format":  "UPDATE project_event_coverage SET version=2",
++		"changed start":  "UPDATE project_event_coverage SET start_sequence=0",
++		"changed time":   "UPDATE project_event_coverage SET captured_unix=captured_unix+1",
++		"regressed head": "UPDATE project_event_index SET max_index=0 WHERE group_id=1",
++	} {
++		t.Run(name, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			appendFact(t)
++			createBaseline(t, []BaselineRow{seed()})
++			_, err := db.GetEngine(t.Context()).Exec(sql)
++			require.NoError(t, err)
++			_, rows, err := ReadBaseline(t.Context())
++			require.Error(t, err)
++			assert.Nil(t, rows)
++		})
++	}
++}
++
++func TestCoverageMissingOrAdditionalHeaderIsNotUninitialized(t *testing.T) {
++	for _, missing := range []bool{false, true} {
++		t.Run(map[bool]string{false: "extra header", true: "missing header"}[missing], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			coverage := createBaseline(t, []BaselineRow{seed()})
++			if missing {
++				_, err := db.GetEngine(t.Context()).ID(1).Delete(new(Coverage))
++				require.NoError(t, err)
++			} else {
++				coverage.ID = 2
++				require.NoError(t, db.Insert(t.Context(), coverage))
++			}
++			_, rows, err := ReadBaseline(t.Context())
++			require.ErrorIs(t, err, ErrCoverageIntegrity)
++			assert.Nil(t, rows)
++		})
++	}
++}
++
++func TestCoverageDetectsPostBaselineGapButDoesNotClaimEarlierCompleteness(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	appendFact(t)
++	coverage := createBaseline(t, nil)
++	_, err := db.GetEngine(t.Context()).Where("sequence=?", 1).Delete(new(Event))
++	require.NoError(t, err)
++	_, _, err = ReadBaseline(t.Context())
++	require.NoError(t, err, "pre-baseline history is explicitly not certified")
++	appendFact(t)
++	appendFact(t)
++	_, err = db.GetEngine(t.Context()).Where("sequence=?", 2).Delete(new(Event))
++	require.NoError(t, err)
++	rows, err := ReadCovered(t.Context(), coverage.Epoch, 1, 3, 100)
++	require.ErrorIs(t, err, ErrInvalidEvent)
++	assert.Nil(t, rows)
++}
++
++func TestCoverageLimitsAndInvalidSeedsAreAtomic(t *testing.T) {
++	for name, change := range map[string]func([]BaselineRow) []BaselineRow{
++		"count":     func(rows []BaselineRow) []BaselineRow { return make([]BaselineRow, MaxCoverageRows+1) },
++		"kind":      func(rows []BaselineRow) []BaselineRow { rows[0].Kind = "invented"; return rows },
++		"identity":  func(rows []BaselineRow) []BaselineRow { rows[0].Data = `{"id":2}`; return rows },
++		"duplicate": func(rows []BaselineRow) []BaselineRow { return append(rows, rows[0]) },
++		"scalar":    func(rows []BaselineRow) []BaselineRow { rows[0].Data = `1`; return rows },
++		"size": func(rows []BaselineRow) []BaselineRow {
++			rows[0].Data = `{"id":1,"value":"` + strings.Repeat("x", 64*1024) + `"}`
++			return rows
++		},
++	} {
++		t.Run(name, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			err := db.WithTx(t.Context(), func(ctx context.Context) error {
++				_, err := CreateCoverage(ctx, change([]BaselineRow{seed()}))
++				return err
++			})
++			require.Error(t, err)
++			unittest.AssertCount(t, &Coverage{}, 0)
++			unittest.AssertCount(t, &BaselineRow{}, 0)
++		})
++	}
++}
+diff --git a/models/projectevents/event.go b/models/projectevents/event.go
+index f4f39ff..19c18ee 100644
+--- a/models/projectevents/event.go
++++ b/models/projectevents/event.go
+@@ -58,7 +58,7 @@ func Append(ctx context.Context, event *Event) error {
+ 		if event.IssueID <= 0 || event.ProjectID <= 0 {
+ 			return ErrInvalidEvent
+ 		}
+-	case "project.created", "project.updated", "project.deleted":
++	case "project.created", "project.updated", "project.deleted", "column.created", "column.updated", "column.deleted":
+ 		if event.IssueID != 0 || event.ProjectID <= 0 {
+ 			return ErrInvalidEvent
+ 		}
+diff --git a/services/projects/event_coverage.go b/services/projects/event_coverage.go
+new file mode 100644
+index 0000000..6f85d4d
+--- /dev/null
++++ b/services/projects/event_coverage.go
+@@ -0,0 +1,61 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"errors"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/modules/json"
++)
++
++// StartEventCoverage is an internal installation operation, never a read-side or user-authorized feed.
++func StartEventCoverage(ctx context.Context) (*projectevents.Coverage, error) {
++	var result *projectevents.Coverage
++	err := project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		current, _, err := projectevents.ReadBaseline(ctx)
++		if err == nil {
++			result = current
++			return nil
++		}
++		if !errors.Is(err, projectevents.ErrCoverageNotStarted) {
++			return err
++		}
++		rows, err := project_model.ReadEventBaseline(ctx, projectevents.MaxCoverageRows)
++		if err != nil {
++			return err
++		}
++		var ids []int64
++		if err := db.GetEngine(ctx).Table("issue").Cols("id").Asc("id").Limit(projectevents.MaxCoverageRows - len(rows) + 1).Find(&ids); err != nil {
++			return err
++		}
++		if len(ids)+len(rows) > projectevents.MaxCoverageRows {
++			return projectevents.ErrCoverageLimit
++		}
++		for _, id := range ids {
++			fact, err := issues_model.ReadIssueEventFact(ctx, id)
++			if err != nil {
++				return err
++			}
++			if fact == nil {
++				return projectevents.ErrCoverageIntegrity
++			}
++			data, err := json.Marshal(fact)
++			if err != nil {
++				return err
++			}
++			rows = append(rows, projectevents.BaselineRow{Kind: "issue", EntityID: id, RepoID: fact.RepoID, IssueID: id, Data: string(data)})
++		}
++		result, err = projectevents.CreateCoverage(ctx, rows)
++		return err
++	})
++	if err != nil {
++		return nil, err
++	}
++	return result, nil
++}
+diff --git a/services/projects/event_coverage_test.go b/services/projects/event_coverage_test.go
+new file mode 100644
+index 0000000..626f54f
+--- /dev/null
++++ b/services/projects/event_coverage_test.go
+@@ -0,0 +1,165 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"errors"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestEventCoverageCapturesCompleteNativeStateAndIsNotCurrentShadow(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	coverage, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	_, rows, err := projectevents.ReadBaseline(t.Context())
++	require.NoError(t, err)
++	counts := make(map[string]int64)
++	for _, row := range rows {
++		counts[row.Kind]++
++	}
++	for kind, model := range map[string]any{"project": new(project_model.Project), "column": new(project_model.Column), "membership": new(project_model.ProjectIssue), "issue": new(issues_model.Issue)} {
++		n, err := db.GetEngine(t.Context()).Count(model)
++		require.NoError(t, err)
++		assert.Equal(t, n, counts[kind], kind)
++	}
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: 400}, "time_estimate"))
++	require.NoError(t, project_model.SetDefaultColumn(t.Context(), 1, 2))
++	again, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	assert.Equal(t, coverage, again)
++	_, oldRows, err := projectevents.ReadBaseline(t.Context())
++	require.NoError(t, err)
++	assert.Equal(t, rows, oldRows)
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	page, err := projectevents.ReadCovered(t.Context(), coverage.Epoch, coverage.StartSequence, head, 100)
++	require.NoError(t, err)
++	assert.Len(t, page, 3)
++}
++
++func TestEventCoverageOuterRollbackAndSinkFailure(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	sentinel := errors.New("outer rollback")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		_, err := StartEventCoverage(ctx)
++		if err != nil {
++			return err
++		}
++		return sentinel
++	})
++	require.ErrorIs(t, err, sentinel)
++	unittest.AssertCount(t, &projectevents.Coverage{}, 0)
++	unittest.AssertCount(t, &projectevents.BaselineRow{}, 0)
++	_, err = db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_coverage BEFORE INSERT ON project_event_coverage BEGIN SELECT RAISE(ABORT, 'baseline sink rejected'); END`)
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_coverage")
++		assert.NoError(t, err)
++	})
++	_, err = StartEventCoverage(t.Context())
++	require.Error(t, err)
++	unittest.AssertCount(t, &projectevents.Coverage{}, 0)
++	unittest.AssertCount(t, &projectevents.BaselineRow{}, 0)
++}
++
++func TestEventCoverageConcurrentCaptureAndActualMutationAreConsistent(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	var wg sync.WaitGroup
++	errs := make(chan error, 2)
++	wg.Go(func() { _, err := StartEventCoverage(t.Context()); errs <- err })
++	wg.Go(func() {
++		errs <- issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: 400}, "time_estimate")
++	})
++	wg.Wait()
++	close(errs)
++	for err := range errs {
++		require.NoError(t, err)
++	}
++	coverage, rows, err := projectevents.ReadBaseline(t.Context())
++	require.NoError(t, err)
++	var estimate int64 = -1
++	for _, row := range rows {
++		if row.Kind == "issue" && row.IssueID == 1 {
++			var fact struct {
++				TimeEstimate int64 `json:"time_estimate"`
++			}
++			require.NoError(t, json.Unmarshal([]byte(row.Data), &fact))
++			estimate = fact.TimeEstimate
++		}
++	}
++	if coverage.StartSequence == 0 {
++		assert.Zero(t, estimate)
++	} else {
++		assert.EqualValues(t, 1, coverage.StartSequence)
++		assert.EqualValues(t, 400, estimate)
++	}
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	page, err := projectevents.ReadCovered(t.Context(), coverage.Epoch, coverage.StartSequence, head, 100)
++	require.NoError(t, err)
++	assert.Len(t, page, int(head-coverage.StartSequence))
++}
++
++func TestEventCoverageConcurrentStartPreservesOneEpoch(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	var wg sync.WaitGroup
++	results := make(chan *projectevents.Coverage, 2)
++	errs := make(chan error, 2)
++	for range 2 {
++		wg.Go(func() { coverage, err := StartEventCoverage(t.Context()); results <- coverage; errs <- err })
++	}
++	wg.Wait()
++	close(errs)
++	for err := range errs {
++		require.NoError(t, err)
++	}
++	first, second := <-results, <-results
++	assert.Equal(t, first, second)
++	unittest.AssertCount(t, &projectevents.Coverage{}, 1)
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	assert.Zero(t, head)
++}
++
++func TestEventCoverageRejectsOrphansAndCapacityWithoutPartialBaseline(t *testing.T) {
++	for name, mutate := range map[string]func() error{
++		"orphan column": func() error { return db.Insert(t.Context(), &project_model.Column{ProjectID: 999999, Title: "orphan"}) },
++		"orphan membership": func() error {
++			return db.Insert(t.Context(), &project_model.ProjectIssue{ProjectID: 999999, IssueID: 1})
++		},
++		"capacity": func() error {
++			rows := make([]issues_model.Issue, projectevents.MaxCoverageRows+1)
++			for i := range rows {
++				rows[i] = issues_model.Issue{RepoID: 1, Index: int64(i + 10000)}
++			}
++			for start := 0; start < len(rows); start += 100 {
++				if err := db.Insert(t.Context(), rows[start:min(start+100, len(rows))]); err != nil {
++					return err
++				}
++			}
++			return nil
++		},
++	} {
++		t.Run(name, func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			require.NoError(t, mutate())
++			_, err := StartEventCoverage(t.Context())
++			require.Error(t, err)
++			unittest.AssertCount(t, &projectevents.Coverage{}, 0)
++			unittest.AssertCount(t, &projectevents.BaselineRow{}, 0)
++		})
++	}
++}
+-- 
+2.53.0.windows.1
+

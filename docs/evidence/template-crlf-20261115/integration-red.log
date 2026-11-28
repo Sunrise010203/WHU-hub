@@ -1,0 +1,51 @@
+✖ CRLF compatibility metadata scalar resolves source hints and explicitly creates once without leaking frontmatter (294.2936ms)
+✖ CRLF compatibility metadata sequence resolves source hints and explicitly creates once without leaking frontmatter (25.2008ms)
+✔ CRLF compatibility complete raw source still binds revision even when ignored header edit leaves projected metadata unchanged (46.6569ms)
+✔ CRLF compatibility parser does not grant read member explicit metadata write and legacy creation still ignores all hints (21.285ms)
+✔ CRLF compatibility actual native201 followed by header edit returns uncertain without retry or compensation (33.0505ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 3
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1442.2615
+
+✖ failing tests:
+
+test at server\template-metadata.test.ts:153:39
+✖ CRLF compatibility metadata scalar resolves source hints and explicitly creates once without leaking frontmatter (294.2936ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'bug.md' !== 'Bug'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\template-metadata.test.ts:156:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'bug.md',
+    expected: 'Bug',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\template-metadata.test.ts:153:39
+✖ CRLF compatibility metadata sequence resolves source hints and explicitly creates once without leaking frontmatter (25.2008ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'bug.md' !== 'Bug'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\template-metadata.test.ts:156:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'bug.md',
+    expected: 'Bug',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

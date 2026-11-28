@@ -1,0 +1,43 @@
+source-manifest.json: 793 unchanged
+history.json: 3790 unchanged
+Starting native-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794805922941\report.json
+source-manifest.json: 793 unchanged
+history.json: 3790 unchanged
+Starting oauth-final
+PASS Discussions tags OAuth: real four-scope OAuth read author builds actual schema2 topic history accepted root and child before any tag migration
+PASS Discussions tags OAuth: all portals stop consistent offline v2 backup explicit v3 upgrade retains every old SQL row exact and stale binary rollback is not claimed
+PASS Discussions tags OAuth: admin tag lifecycle Unicode rename color archive restore and read-author whole-set classification preserve content history tree and accepted answer
+PASS Discussions tags OAuth: actual 21-topic tag pagination exact AND combined filters and explicit hidden search share current labels and true totals
+PASS Discussions tags OAuth: current lock close hidden category or repository archive and actual announcement downgrade prevent classification without author impersonation
+PASS Discussions tags OAuth: real concurrent HTTP tag rename during final native authorization returns conflict and discards already-loaded search metadata
+PASS Discussions tags OAuth: real before-and-after commit revocations read revocation and promoted-admin metadata uncertainty retain independently verified exactly committed state
+PASS Discussions tags OAuth: offline v3 backup restore and tag feature-off preserve metadata and permit safe old content restore and category moves while blocking tag mutation and filtering
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
++ ]
+- []
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-tags-portal.ts:109:390)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-tags-portal.ts:39:84)
+    at async verifyDiscussionsTagsPortal (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-discussions-tags-portal.ts:106:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:245:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

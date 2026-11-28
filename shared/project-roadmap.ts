@@ -1,4 +1,4 @@
-import type { ProjectIteration } from './project-custom-fields';
+import type { ProjectIteration, ProjectRecurringPeriod } from './project-custom-fields';
 import type { ProjectView } from './project-view';
 
 export type ProjectRoadmapSource = { iterationFieldId: string } | { startFieldId: string; endFieldId: string };
@@ -15,7 +15,7 @@ export interface ProjectRoadmapBar extends ProjectRoadmapBucket {
   visibleEnd: string;
   clippedStart: boolean;
   clippedEnd: boolean;
-  iteration?: ProjectIteration;
+  iteration?: ProjectIteration | ProjectRecurringPeriod;
 }
 export interface ProjectRoadmap {
   view: ProjectView;

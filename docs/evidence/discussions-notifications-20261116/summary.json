@@ -1,0 +1,166 @@
+{
+  "date": "2026-11-16",
+  "baseline": "6231ef4",
+  "planCommit": "1ea2845",
+  "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183",
+  "sourceFiles": 798,
+  "historyFiles": 3869,
+  "rawBytesUnchanged": true,
+  "newTests": 65,
+  "relatedTests": 891,
+  "services": 2901,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794816195159",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794816213375",
+      "report": "discussions-notifications-portal",
+      "groups": 9,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-tags",
+      "instance": "1794816266950",
+      "report": "discussions-tags-portal",
+      "groups": 9,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-restore",
+      "instance": "1794816385831",
+      "report": "discussions-history-restore-portal",
+      "groups": 8,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-search",
+      "instance": "1794816498710",
+      "report": "discussions-search-portal",
+      "groups": 8,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-organization",
+      "instance": "1794816606668",
+      "report": "discussions-organization-portal",
+      "groups": 9,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-governance",
+      "instance": "1794816717263",
+      "report": "discussions-governance-portal",
+      "groups": 10,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-discussions",
+      "instance": "1794816831089",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794816861700",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794816905318",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794816995561",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "ae75daa28f2ae4c4e2f7fcaa01d13fbcf7483183"
+    }
+  ],
+  "capabilityCount": 90,
+  "newCapabilities": 1,
+  "newUi": false,
+  "newScope": false,
+  "newDependencies": false,
+  "schema": 4,
+  "newTables": [
+    "discussion_subscriptions",
+    "discussion_notifications"
+  ],
+  "explicitOfflineUpgradeRequiredForExistingV1V2V3": true,
+  "v3OldRowsSha256": {
+    "before": "f6e1474b70eb7999bb44225489f9bac4c4bfe79a85f1b38c8aa4ee0db183c79c",
+    "after": "f6e1474b70eb7999bb44225489f9bac4c4bfe79a85f1b38c8aa4ee0db183c79c"
+  },
+  "olderValuesPreservedAndStaleConnectionsFailClosedByServiceFixture": true,
+  "rollingUpgradeSupported": false,
+  "apiFlagOffContinuesExistingSubscriptionDelivery": true,
+  "governanceOffV4FailsClosed": true,
+  "businessAndRecipientRowsCommitTogether": true,
+  "onlyOwnSubscriptionsAndReadState": true,
+  "noAdminInboxOverride": true,
+  "noImplicitAuthorSubscriptionOrBackfill": true,
+  "hiddenTopicReplyParentSuppressionIncludesCounts": true,
+  "eventTextSnapshots": false,
+  "maxSubscribersPerTopic": 100,
+  "maxSubscriptionsPerSpace": 10000,
+  "maxRetainedRecipientRowsPerSpace": 100000,
+  "quotaOverflowRejectsWholeBusinessTransaction": true,
+  "readRowsCountAgainstQuota": true,
+  "retentionExportAndQuotaRecoveryManagement": "PENDING",
+  "nativeAuthorizationAtomicWithSql": false,
+  "httpPersistentIdempotency": false,
+  "globalRateLimitOrDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "managedBackupIntegration": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeApiRequests": 1091,
+  "newOAuthNativeProductWrites": 0,
+  "realRevocations": 5,
+  "actualConcurrentEvent": true,
+  "offlineRestoreAndFlagOffDelivery": true,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 1,
+    "topics": 1,
+    "replies": 27,
+    "answers": 1,
+    "history": 3,
+    "tags": 1,
+    "topic_tags": 1,
+    "subscriptions": 2,
+    "notifications": 30
+  },
+  "idOnlyAuditEvents": 57,
+  "quiescedPortalStops": 4,
+  "preFreezeExplorationNotReusedAsFinalEvidence": true,
+  "failuresPreserved": [
+    "Two missing-route404 initial RED tests",
+    "Initial first green run had one incorrect fixture expectation: after an intentional self reply, topic.replyCount naturally increased. Added exact pre-reply subscription-only invariance assertion, then expected only replyCount+1 after the self reply. No product assertion weakened.",
+    "First dispatch patch asserted an else-if anchor but this branch was first if; patch aborted before writing or launching any verifier. Corrected the exact first-if anchor and checked exit codes before actual OAuth launch."
+  ],
+  "remainingF13": [
+    "report workflow",
+    "cross-repository discussions search/full-site index/advanced organization",
+    "global inbox/mail/mentions/ignore and reliable cross-channel delivery",
+    "retention/export/quota recovery, UI/managed backups/non-author/production",
+    "remaining Wiki historical content/restore/safe rename capabilities"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "source": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794824743441\\notifications-v4-restored.sqlite",
+  "policy": {
+    "origin": "http://127.0.0.1:4580",
+    "repoId": 1,
+    "createdAt": "2026-11-16T10:25:50.000Z",
+    "before": "2026-11-16T10:26:23.203Z",
+    "state": "all"
+  },
+  "space": "[1,\"2026-11-16T10:25:50.000Z\"]",
+  "revision": 65,
+  "totalRows": 28,
+  "selectedRows": 28,
+  "generation": "260191404024df97cb521995c8d7366dfb91bca19b6a69cc73f92e551747a8d4",
+  "snapshotSha256": "0f156483e26e0aa4619bb51beb8ad8dcf41a16baf4af235cee8f5c3a43b1ea66",
+  "exportSha256": "86c5e92e2aec100f87ee021f771875cdba063376213cc786f6e75e4f0deaaa1e"
+}

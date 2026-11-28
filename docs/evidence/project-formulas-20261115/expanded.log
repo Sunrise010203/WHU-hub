@@ -1,0 +1,62 @@
+✔ formula flag is independently strict default-off and requires fields plus complete membership (307.0542ms)
+✔ numeric constants and nested stable field references calculate all four operators including zero and missing propagation (159.9837ms)
+✔ invalid formula or bad current constant result null never commits (15.4763ms)
+✔ invalid formula or bad current constant result [] never commits (19.2441ms)
+✔ invalid formula or bad current constant result {} never commits (13.1309ms)
+✔ invalid formula or bad current constant result "1+2" never commits (16.8734ms)
+✔ invalid formula or bad current constant result "process.exit()" never commits (13.2291ms)
+✔ invalid formula or bad current constant result {"fieldId":"bad"} never commits (15.2098ms)
+✔ invalid formula or bad current constant result {"fieldId":"11111111-1111-4111-8111-111111111111","extra":true} never commits (13.0111ms)
+✔ invalid formula or bad current constant result {"op":"pow","left":2,"right":3} never commits (15.5601ms)
+✔ invalid formula or bad current constant result {"op":"add","left":1} never commits (12.7922ms)
+✔ invalid formula or bad current constant result {"op":"divide","left":1,"right":0} never commits (24.164ms)
+✔ invalid formula or bad current constant result 9007199254740992 never commits (12.3865ms)
+✔ invalid formula or bad current constant result {"op":"multiply","left":9007199254740991,"right":2} never commits (24.5079ms)
+✔ formula cannot reference unknown nonnumeric archived cross-scope or self and mutual cycles even without matched cards (113.4837ms)
+✔ formula definitions enforce shared byte node and depth bounds without running strings (16.098ms)
+✔ formula values are read-only even null and mixed patch rolls back native number changes (134.668ms)
+✔ division zero and overflow candidate writes or schema updates roll back and clear can repair missing arithmetic (104.1614ms)
+✔ formula numeric predicates empty sorting and mixed full-tree validation are live and strict (168.3407ms)
+✔ returning native member with dormant zero cannot hide bad arithmetic behind zero matches and source clearing repairs (99.03ms)
+✔ schema restore revalidates active dependency graph while unused archived formula retains history (97.2126ms)
+✔ schema formula edits and numeric values contend on CAS and late schema change during projection returns conflict (124.0669ms)
+✔ formula schema write postcommit revoke reports unknown not false rollback (113.5732ms)
+✔ formula schema write postcommit unit reports unknown not false rollback (126.7912ms)
+✔ formula schema write postcommit logout reports unknown not false rollback (119.0399ms)
+✔ live saved definitions rename reexpression archive graph restart and flag-off do not persist computed results (554.2318ms)
+✔ formula graph never coerces text into a number (0.5776ms)
+✔ formula graph never coerces date into a number (0.1297ms)
+✔ formula graph never coerces single_select into a number (0.089ms)
+✔ formula graph never coerces multi_select into a number (0.1292ms)
+✔ formula graph never coerces iteration into a number (0.103ms)
+✔ formula graph never coerces recurring_iteration into a number (0.0767ms)
+✔ formula numeric fractional and signed-zero semantics explicit AST depth edge and memo graph avoid exponential dependency expansion (0.7144ms)
+✖ formula complete projection budget rejects schema candidate before commit instead of hiding constants with a zero query (7388.2458ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 33
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10856.4969
+
+✖ failing tests:
+
+test at server\project-formulas.test.ts:93:1
+✖ formula complete projection budget rejects schema candidate before commit instead of hiding constants with a zero query (7388.2458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-formulas.test.ts:95:336)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

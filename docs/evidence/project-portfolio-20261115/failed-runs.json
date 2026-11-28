@@ -1,0 +1,10 @@
+[
+  {
+    "name": "oauth-failed-logout",
+    "instance": "1794728107375",
+    "report": "project-portfolio-portal",
+    "completed": false,
+    "checks": 5,
+    "reason": "Stale pre-logout CSRF token correctly rejected before authentication; fixed harness asserts stale403 then anonymous refreshed401."
+  }
+]

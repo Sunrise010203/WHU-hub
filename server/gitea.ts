@@ -64,12 +64,24 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid milestone ID');
     return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/milestones/${id}`, identity, {}, 'json', true);
   }
+  // Only actual404 from this fixed authenticated GET can prove a deleted label absent.
+  async readLabelAfterDelete(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, id: number) {
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid label ID');
+    return this.requestUpstream<unknown>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/labels/${id}`, identity, {}, 'bytes', true);
+  }
+  // Only actual404 from this fixed organization-scoped GET proves absence.
+  async readOrganizationLabelAfterDelete(identity: Identity, login: string, id: number) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(login) || !Number.isSafeInteger(id) || id < 1) throw new Error('Invalid organization label identity');
+    return this.requestUpstream<Buffer>(`/api/v1/orgs/${encodeURIComponent(login)}/labels/${id}`, identity, {}, 'bytes', true);
+  }
   private async requestUpstream<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json', watchMissing = false, maxBytes = 4 * MAX_FILE_BYTES, timeout = 10_000): Promise<{ data: T; headers: Headers; status: number }> {
     try {
       const headers = new Headers(init.headers);
       headers.set('Accept', format === 'json' ? 'application/json' : format === 'text' ? 'text/plain' : 'application/octet-stream');
       if (identity?.accessToken) headers.set('Authorization', `Bearer ${identity.accessToken}`);
       const response = await this.fetcher(this.address(path), { ...init, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout) });
+      // Rejected bodies are never read; release them without masking the original status.
+      if (!response.ok && !(watchMissing && response.status === 404)) await response.body?.cancel().catch(() => {});
       if (response.status >= 300 && response.status < 400) throw new PortalError(502, 'UPSTREAM_REDIRECT', '代码服务返回了意外跳转，请检查服务地址。');
       if (response.status === 401) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
       if (response.status === 403 || (response.status === 404 && !watchMissing)) throw missing();

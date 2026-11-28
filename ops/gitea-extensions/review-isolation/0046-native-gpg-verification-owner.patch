@@ -1,0 +1,146 @@
+From 61e5f31cfbb60958297bc0d7c5305d97a3e23c29 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Thu, 26 Nov 2026 01:24:30 +0800
+Subject: [PATCH] fix(user): stop GPG verification on unavailable owner key
+
+Return 404 for foreign or removed keys, stop after internal failures and constrain the verified-key response to the current owner.
+
+Assisted-by: Codex:GPT-6
+---
+ routers/api/v1/user/gpg_key.go      | 12 +++-
+ routers/api/v1/user/gpg_key_test.go | 90 +++++++++++++++++++++++++++++
+ 2 files changed, 101 insertions(+), 1 deletion(-)
+ create mode 100644 routers/api/v1/user/gpg_key_test.go
+
+diff --git a/routers/api/v1/user/gpg_key.go b/routers/api/v1/user/gpg_key.go
+index 5863777..450172f 100644
+--- a/routers/api/v1/user/gpg_key.go
++++ b/routers/api/v1/user/gpg_key.go
+@@ -223,10 +223,16 @@ func VerifyUserGPGKey(ctx *context.APIContext) {
+ 			ctx.APIError(http.StatusUnprocessableEntity, "The provided GPG key, signature and token do not match or token is out of date. Provide a valid signature for the token: "+token)
+ 			return
+ 		}
+-		ctx.APIErrorInternal(err)
++		if asymkey_model.IsErrGPGKeyNotExist(err) {
++			ctx.APIErrorNotFound()
++		} else {
++			ctx.APIErrorInternal(err)
++		}
++		return
+ 	}
+ 
+ 	keys, err := db.Find[asymkey_model.GPGKey](ctx, asymkey_model.FindGPGKeyOptions{
++		OwnerID:        ctx.Doer.ID,
+ 		KeyID:          form.KeyID,
+ 		IncludeSubKeys: true,
+ 	})
+@@ -238,6 +244,10 @@ func VerifyUserGPGKey(ctx *context.APIContext) {
+ 		}
+ 		return
+ 	}
++	if len(keys) == 0 {
++		ctx.APIErrorNotFound()
++		return
++	}
+ 	ctx.JSON(http.StatusOK, convert.ToGPGKey(keys[0]))
+ }
+ 
+diff --git a/routers/api/v1/user/gpg_key_test.go b/routers/api/v1/user/gpg_key_test.go
+new file mode 100644
+index 0000000..fa8ab5f
+--- /dev/null
++++ b/routers/api/v1/user/gpg_key_test.go
+@@ -0,0 +1,90 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package user
++
++import (
++	"bytes"
++	"net/http"
++	"strings"
++	"testing"
++
++	asymkey_model "gitea.dev/models/asymkey"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/web"
++	"gitea.dev/services/contexttest"
++
++	"github.com/ProtonMail/go-crypto/openpgp"
++	"github.com/ProtonMail/go-crypto/openpgp/armor"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestMain(m *testing.M) { unittest.MainTest(m) }
++
++func TestVerifyUserGPGKeyUnavailable(t *testing.T) {
++	for _, keyID := range []string{"B15431642629B826", "FFFFFFFFFFFFFFFF"} {
++		t.Run(keyID, func(t *testing.T) {
++			unittest.PrepareTestEnv(t)
++			ctx, response := contexttest.MockAPIContext(t, "POST /api/v1/user/gpg_key_verify")
++			contexttest.LoadUser(t, ctx, 2)
++			web.SetForm(ctx, &api.VerifyGPGKeyOption{KeyID: keyID, Signature: "invalid-signature"})
++			assert.NotPanics(t, func() { VerifyUserGPGKey(ctx) })
++			assert.Equal(t, http.StatusNotFound, response.Code)
++			assert.NotContains(t, response.Body.String(), keyID)
++			unittest.AssertExistsAndLoadBean(t, &asymkey_model.GPGKey{ID: 5, OwnerID: 36, Verified: true})
++		})
++	}
++}
++
++func TestVerifyUserGPGKeyLifecycle(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	ctx, _ := contexttest.MockAPIContext(t, "POST /api/v1/user/gpg_key_verify")
++	contexttest.LoadUser(t, ctx, 2)
++	entity, err := openpgp.NewEntity("fixture", "", ctx.Doer.Email, nil)
++	require.NoError(t, err)
++	var public bytes.Buffer
++	writer, err := armor.Encode(&public, openpgp.PublicKeyType, nil)
++	require.NoError(t, err)
++	require.NoError(t, entity.Serialize(writer))
++	require.NoError(t, writer.Close())
++	keys, err := asymkey_model.AddGPGKey(ctx, ctx.Doer.ID, public.String(), "", "")
++	require.NoError(t, err)
++	require.NotEmpty(t, keys)
++	key := keys[0]
++	var signature bytes.Buffer
++	require.NoError(t, openpgp.ArmoredDetachSign(&signature, entity, strings.NewReader(asymkey_model.VerificationToken(ctx.Doer, 1)), nil))
++	for _, tc := range []struct {
++		name, signature string
++		status          int
++		verified        bool
++	}{
++		{"invalid", "invalid-signature", http.StatusUnprocessableEntity, false},
++		{"valid", signature.String(), http.StatusOK, true},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			current, response := contexttest.MockAPIContext(t, "POST /api/v1/user/gpg_key_verify")
++			current.Doer = ctx.Doer
++			web.SetForm(current, &api.VerifyGPGKeyOption{KeyID: key.KeyID, Signature: tc.signature})
++			VerifyUserGPGKey(current)
++			require.Equal(t, tc.status, response.Code)
++			stored, err := asymkey_model.GetGPGKeyForUserByID(current, ctx.Doer.ID, key.ID)
++			require.NoError(t, err)
++			assert.Equal(t, tc.verified, stored.Verified)
++			if tc.status == http.StatusOK {
++				var result api.GPGKey
++				require.NoError(t, json.Unmarshal(response.Body.Bytes(), &result))
++				assert.Equal(t, key.ID, result.ID)
++				assert.True(t, result.Verified)
++			}
++		})
++	}
++	require.NoError(t, asymkey_model.DeleteGPGKey(ctx, ctx.Doer, key.ID))
++	current, response := contexttest.MockAPIContext(t, "POST /api/v1/user/gpg_key_verify")
++	current.Doer = ctx.Doer
++	web.SetForm(current, &api.VerifyGPGKeyOption{KeyID: key.KeyID, Signature: signature.String()})
++	assert.NotPanics(t, func() { VerifyUserGPGKey(current) })
++	assert.Equal(t, http.StatusNotFound, response.Code)
++}
+-- 
+2.53.0.windows.1
+

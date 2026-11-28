@@ -1,0 +1,11 @@
+[
+  {
+    "name": "oauth-failed",
+    "report": "project-planning-portal",
+    "instance": "1794740651147",
+    "completed": false,
+    "checks": 6,
+    "reason": "Expected404 but got409 before final source authorization; instrumented retry proves unreadable source disappears from target blocks, triggering reverse-edge consistency rejection. Six prior groups passed; no outer success report.",
+    "testedSourceCommit": "177a1ba3fae5ebbf395ac30e146a879566fa65c4"
+  }
+]

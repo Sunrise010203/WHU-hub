@@ -1,0 +1,707 @@
+From 3ed5d29ab19e0e4d3bd95b67caab8adb43781af2 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Wed, 25 Nov 2026 10:37:44 +0800
+Subject: [PATCH] fix(auth): keep enforced session provider errors private
+
+Assisted-by: Codex:GPT-6
+---
+ modules/session/db.go                       |   2 +-
+ modules/session/errors.go                   |  59 +++++
+ modules/session/store.go                    |   4 +-
+ modules/session/virtual.go                  |  48 +++-
+ modules/session/virtual_test.go             | 233 ++++++++++++++++++++
+ modules/session/virtual_windows_test.go     |  53 +++++
+ services/auth/user_session_login_test.go    |  21 +-
+ services/auth/user_session_provider_test.go |  87 ++++++++
+ services/auth/user_session_remember_test.go |   2 +-
+ 9 files changed, 493 insertions(+), 16 deletions(-)
+ create mode 100644 modules/session/errors.go
+ create mode 100644 modules/session/virtual_test.go
+ create mode 100644 modules/session/virtual_windows_test.go
+ create mode 100644 services/auth/user_session_provider_test.go
+
+diff --git a/modules/session/db.go b/modules/session/db.go
+index 748c7ec..3082e84 100644
+--- a/modules/session/db.go
++++ b/modules/session/db.go
+@@ -167,7 +167,7 @@ func (p *DBProvider) Count() (int, error) {
+ // GC calls GC to clean expired sessions.
+ func (p *DBProvider) GC() {
+ 	if err := auth.CleanupSessions(dbContext(), p.maxLifetime); err != nil {
+-		log.Printf("session/DB: error garbage collecting: %v", err)
++		log.Printf("session/DB: error garbage collecting: %v", sessionError("db gc", err))
+ 	}
+ }
+ 
+diff --git a/modules/session/errors.go b/modules/session/errors.go
+new file mode 100644
+index 0000000..463d91b
+--- /dev/null
++++ b/modules/session/errors.go
+@@ -0,0 +1,59 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package session
++
++import "gitea.dev/modules/setting"
++
++type privateSessionError struct {
++	operation string
++	cause     error
++}
++
++func (e *privateSessionError) Error() string {
++	return "session " + e.operation + " failed"
++}
++
++func (e *privateSessionError) Unwrap() error {
++	return e.cause
++}
++
++func sessionError(operation string, err error) error {
++	if err == nil || !setting.SessionConfig.EnforceUserSessions {
++		return err
++	}
++	return &privateSessionError{operation: operation, cause: err}
++}
++
++type privateSessionStore struct {
++	RawStore
++	provider *VirtualSessionProvider
++}
++
++func (s *privateSessionStore) Set(key, value any) error {
++	return sessionError("set", s.RawStore.Set(key, value))
++}
++
++func (s *privateSessionStore) Delete(key any) error {
++	return sessionError("delete", s.RawStore.Delete(key))
++}
++
++func (s *privateSessionStore) Flush() error {
++	return sessionError("flush", s.RawStore.Flush())
++}
++
++func (s *privateSessionStore) Release() error {
++	s.provider.lock.RLock()
++	defer s.provider.lock.RUnlock()
++	return sessionError("release", s.RawStore.Release())
++}
++
++func (o *VirtualSessionProvider) privateStore(store RawStore, err error, operation string) (RawStore, error) {
++	if !setting.SessionConfig.EnforceUserSessions {
++		return store, err
++	}
++	if err != nil {
++		return nil, sessionError(operation, err)
++	}
++	return &privateSessionStore{RawStore: store, provider: o}, nil
++}
+diff --git a/modules/session/store.go b/modules/session/store.go
+index 08b1d69..f5f4e30 100644
+--- a/modules/session/store.go
++++ b/modules/session/store.go
+@@ -35,7 +35,7 @@ func DestroyCurrentSession(sess Store, resp http.ResponseWriter, req *http.Reque
+ 		}
+ 	}
+ 	// Regenerate appends a cookie; Destroy must not select the earlier SID.
+-	return sess.Destroy(resp, current)
++	return sessionError("destroy", sess.Destroy(resp, current))
+ }
+ 
+ // RegenerateSession regenerates the underlying session and returns the new store
+@@ -67,7 +67,7 @@ func RegenerateSession(resp http.ResponseWriter, req *http.Request) (Store, erro
+ 	}
+ 	store, err := session.RegenerateSession(resp, req)
+ 	if err != nil {
+-		return nil, err
++		return nil, sessionError("regenerate", err)
+ 	}
+ 	if proof.UserID > 0 {
+ 		expires, err := UserSessionExpiry()
+diff --git a/modules/session/virtual.go b/modules/session/virtual.go
+index c51c5fe..5a059b7 100644
+--- a/modules/session/virtual.go
++++ b/modules/session/virtual.go
+@@ -5,9 +5,14 @@ package session
+ 
+ import (
+ 	"fmt"
++	"log"
++	"os"
++	"path/filepath"
+ 	"sync"
++	"time"
+ 
+ 	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
+ 
+ 	"gitea.com/go-chi/session"
+ 	couchbase "gitea.com/go-chi/session/couchbase"
+@@ -20,10 +25,13 @@ import (
+ type VirtualSessionProvider struct {
+ 	lock     sync.RWMutex
+ 	provider session.Provider
++	fileRoot string
++	lifetime int64
+ }
+ 
+ // Init initializes the cookie session provider with the given config.
+-func (o *VirtualSessionProvider) Init(gcLifetime int64, config string) error {
++func (o *VirtualSessionProvider) Init(gcLifetime int64, config string) (err error) {
++	defer func() { err = sessionError("init", err) }()
+ 	var opts session.Options
+ 	if err := json.Unmarshal([]byte(config), &opts); err != nil {
+ 		return err
+@@ -37,6 +45,8 @@ func (o *VirtualSessionProvider) Init(gcLifetime int64, config string) error {
+ 		o.provider = &session.MemProvider{}
+ 	case "file":
+ 		o.provider = &session.FileProvider{}
++		o.fileRoot = filepath.Clean(opts.ProviderConfig)
++		o.lifetime = gcLifetime
+ 	case "redis":
+ 		o.provider = &RedisProvider{}
+ 	case "db":
+@@ -60,9 +70,10 @@ func (o *VirtualSessionProvider) Read(sid string) (session.RawStore, error) {
+ 	o.lock.RLock()
+ 	defer o.lock.RUnlock()
+ 	if exist, err := o.provider.Exist(sid); err == nil && exist {
+-		return o.provider.Read(sid)
++		store, err := o.provider.Read(sid)
++		return o.privateStore(store, err, "read")
+ 	} else if err != nil {
+-		return nil, fmt.Errorf("check if '%s' exist failed: %w", sid, err)
++		return nil, sessionError("read", fmt.Errorf("check if '%s' exist failed: %w", sid, err))
+ 	}
+ 	kv := make(map[any]any)
+ 	return NewVirtualStore(o, sid, kv), nil
+@@ -77,25 +88,47 @@ func (o *VirtualSessionProvider) Exist(sid string) (bool, error) {
+ func (o *VirtualSessionProvider) Destroy(sid string) error {
+ 	o.lock.Lock()
+ 	defer o.lock.Unlock()
+-	return o.provider.Destroy(sid)
++	return sessionError("destroy", o.provider.Destroy(sid))
+ }
+ 
+ // Regenerate regenerates a session store from old session ID to new one.
+ func (o *VirtualSessionProvider) Regenerate(oldsid, sid string) (session.RawStore, error) {
+ 	o.lock.Lock()
+ 	defer o.lock.Unlock()
+-	return o.provider.Regenerate(oldsid, sid)
++	store, err := o.provider.Regenerate(oldsid, sid)
++	return o.privateStore(store, err, "regenerate")
+ }
+ 
+ // Count counts and returns number of sessions.
+ func (o *VirtualSessionProvider) Count() (int, error) {
+ 	o.lock.RLock()
+ 	defer o.lock.RUnlock()
+-	return o.provider.Count()
++	count, err := o.provider.Count()
++	return count, sessionError("count", err)
+ }
+ 
+ // GC calls GC to clean expired sessions.
+ func (o *VirtualSessionProvider) GC() {
++	if setting.SessionConfig.EnforceUserSessions && o.fileRoot != "" {
++		o.lock.Lock()
++		defer o.lock.Unlock()
++		if info, _ := os.Stat(o.fileRoot); info == nil || !info.IsDir() {
++			return
++		}
++		// The SDK's file GC logs raw paths itself; keep SID filenames private.
++		if err := filepath.Walk(o.fileRoot, func(path string, info os.FileInfo, err error) error {
++			if err != nil {
++				return err
++			}
++			if !info.IsDir() && info.ModTime().Unix()+o.lifetime < time.Now().Unix() {
++				return os.Remove(path)
++			}
++			return nil
++		}); err != nil {
++			log.Print(sessionError("file gc", err))
++		}
++		return
++	}
+ 	o.provider.GC()
+ }
+ 
+@@ -153,7 +186,8 @@ func (s *VirtualStore) ID() string {
+ }
+ 
+ // Release releases resource and save data to provider.
+-func (s *VirtualStore) Release() error {
++func (s *VirtualStore) Release() (err error) {
++	defer func() { err = sessionError("release", err) }()
+ 	s.lock.Lock()
+ 	defer s.lock.Unlock()
+ 	// Now need to lock the provider
+diff --git a/modules/session/virtual_test.go b/modules/session/virtual_test.go
+new file mode 100644
+index 0000000..2104b19
+--- /dev/null
++++ b/modules/session/virtual_test.go
+@@ -0,0 +1,233 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package session
++
++import (
++	"bytes"
++	"errors"
++	"fmt"
++	"log"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++
++	chi_session "gitea.com/go-chi/session"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++const errorTestSID = "abcdef0123456789abcdef0123456789"
++
++func virtualFileOptions(t *testing.T) (chi_session.Options, string) {
++	t.Helper()
++	root := t.TempDir()
++	config, err := json.Marshal(chi_session.Options{Provider: "file", ProviderConfig: root})
++	require.NoError(t, err)
++	return chi_session.Options{Provider: "VirtualSession", ProviderConfig: string(config), CookieName: "session", IDLength: len(errorTestSID), Maxlifetime: 3600, Gclifetime: 86400}, root
++}
++
++func sessionFile(root, sid string) string {
++	return filepath.Join(root, sid[:1], sid[1:2], sid)
++}
++
++func assertPrivateSessionError(t *testing.T, err error) {
++	t.Helper()
++	require.Error(t, err)
++	assert.NotContains(t, err.Error(), errorTestSID)
++	assert.NotContains(t, err.Error(), "remember-secret")
++}
++
++func TestVirtualFileSessionErrorPrivacy(t *testing.T) {
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	for _, operation := range []string{"read", "release", "regenerate", "destroy"} {
++		t.Run(operation, func(t *testing.T) {
++			opts, root := virtualFileOptions(t)
++			var provider VirtualSessionProvider
++			require.NoError(t, provider.Init(opts.Maxlifetime, opts.ProviderConfig))
++			filename := sessionFile(root, errorTestSID)
++			require.NoError(t, os.MkdirAll(filepath.Dir(filename), 0o700))
++			var err error
++			switch operation {
++			case "read":
++				require.NoError(t, os.Mkdir(filename, 0o700))
++				_, err = provider.Read(errorTestSID)
++			case "release":
++				store, readErr := provider.Read(errorTestSID)
++				require.NoError(t, readErr)
++				require.NoError(t, store.Set("remember", "remember-secret"))
++				require.NoError(t, os.Mkdir(filename, 0o700))
++				err = store.Release()
++			case "regenerate":
++				require.NoError(t, os.WriteFile(filename, nil, 0o600))
++				_, err = provider.Regenerate(strings.Repeat("1", len(errorTestSID)), errorTestSID)
++			case "destroy":
++				require.NoError(t, os.Mkdir(filename, 0o700))
++				require.NoError(t, os.WriteFile(filepath.Join(filename, "child"), nil, 0o600))
++				err = provider.Destroy(errorTestSID)
++				var pathErr *os.PathError
++				require.ErrorAs(t, err, &pathErr)
++				assert.Equal(t, filename, pathErr.Path)
++			}
++			assertPrivateSessionError(t, err)
++		})
++	}
++}
++
++func TestVirtualSessionMiddlewareErrorPrivacy(t *testing.T) {
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	var output bytes.Buffer
++	previous := log.Writer()
++	log.SetOutput(&output)
++	t.Cleanup(func() { log.SetOutput(previous) })
++	for _, operation := range []string{"start", "lazy-release", "existing-release", "regenerated-release"} {
++		t.Run(operation, func(t *testing.T) {
++			output.Reset()
++			opts, root := virtualFileOptions(t)
++			filename := sessionFile(root, errorTestSID)
++			require.NoError(t, os.MkdirAll(filepath.Dir(filename), 0o700))
++			switch operation {
++			case "start":
++				require.NoError(t, os.Mkdir(filename, 0o700))
++			case "existing-release", "regenerated-release":
++				require.NoError(t, os.WriteFile(filename, nil, 0o600))
++			}
++			middleware, err := chi_session.Sessioner(opts)
++			require.NoError(t, err)
++			called := false
++			handler := middleware(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
++				called = true
++				store := chi_session.GetSession(req)
++				if operation == "regenerated-release" {
++					store, err = chi_session.RegenerateSession(w, req)
++					require.NoError(t, err)
++					filename = sessionFile(root, store.ID())
++				}
++				require.NoError(t, store.Set("remember", "remember-secret"))
++				if operation != "lazy-release" {
++					require.NoError(t, os.Remove(filename))
++				}
++				require.NoError(t, os.Mkdir(filename, 0o700))
++			}))
++			req := httptest.NewRequest(http.MethodGet, "/", nil)
++			req.AddCookie(&http.Cookie{Name: opts.CookieName, Value: errorTestSID})
++			resp := httptest.NewRecorder()
++			handler.ServeHTTP(resp, req)
++			if operation == "start" {
++				assert.False(t, called)
++				assert.Equal(t, http.StatusInternalServerError, resp.Code)
++			} else {
++				assert.True(t, called)
++			}
++			require.NotEmpty(t, output.String())
++			assert.NotContains(t, output.String(), filepath.Base(filename))
++			assert.NotContains(t, output.String(), "remember-secret")
++			assert.NotContains(t, resp.Body.String(), errorTestSID)
++		})
++	}
++}
++
++func TestSessionErrorCauseAndDisabledBehavior(t *testing.T) {
++	cause := &os.PathError{Op: "open", Path: errorTestSID, Err: os.ErrPermission}
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	err := sessionError("read", cause)
++	assertPrivateSessionError(t, err)
++	assert.ErrorIs(t, err, os.ErrPermission)
++	var pathErr *os.PathError
++	require.ErrorAs(t, err, &pathErr)
++	assert.Same(t, cause, pathErr)
++	assert.NotContains(t, fmt.Sprintf("%+v", err), errorTestSID)
++	assert.NoError(t, sessionError("read", nil))
++	secret := errors.New("remember-secret " + errorTestSID)
++	assertPrivateSessionError(t, sessionError("release", secret))
++	assert.ErrorIs(t, sessionError("release", secret), secret)
++
++	setting.SessionConfig.EnforceUserSessions = false
++	assert.Same(t, cause, sessionError("read", cause))
++	opts, root := virtualFileOptions(t)
++	var provider VirtualSessionProvider
++	require.NoError(t, provider.Init(opts.Maxlifetime, opts.ProviderConfig))
++	store, err := provider.Read(errorTestSID)
++	require.NoError(t, err)
++	_, err = os.Stat(root)
++	require.NoError(t, err)
++	_, err = os.Stat(sessionFile(root, errorTestSID))
++	assert.ErrorIs(t, err, os.ErrNotExist)
++	require.NoError(t, store.Release())
++	_, err = os.Stat(sessionFile(root, errorTestSID))
++	assert.ErrorIs(t, err, os.ErrNotExist)
++	require.NoError(t, store.Set("key", "value"))
++	require.NoError(t, store.Release())
++	store, err = provider.Read(errorTestSID)
++	require.NoError(t, err)
++	_, wrapped := store.(*privateSessionStore)
++	assert.False(t, wrapped)
++	assert.Equal(t, "value", store.Get("key"))
++	require.NoError(t, os.Remove(sessionFile(root, errorTestSID)))
++	require.NoError(t, os.Mkdir(sessionFile(root, errorTestSID), 0o700))
++	_, err = provider.Read(errorTestSID)
++	require.Error(t, err)
++	assert.Contains(t, err.Error(), errorTestSID)
++}
++
++func TestSessionSDKValidationErrorPrivacy(t *testing.T) {
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	opts, _ := virtualFileOptions(t)
++	middleware, err := chi_session.Sessioner(opts)
++	require.NoError(t, err)
++	middleware(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
++		sess := GetContextSession(req)
++		req.Header.Set("Cookie", opts.CookieName+"="+errorTestSID+"invalid")
++		_, err := RegenerateSession(w, req)
++		assertPrivateSessionError(t, err)
++		assert.NotEqual(t, errorTestSID+"invalid", sess.ID())
++	})).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
++}
++
++func TestVirtualFileSessionLifecycle(t *testing.T) {
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	opts, root := virtualFileOptions(t)
++	var provider VirtualSessionProvider
++	require.NoError(t, provider.Init(opts.Maxlifetime, opts.ProviderConfig))
++	store, err := provider.Read(errorTestSID)
++	require.NoError(t, err)
++	require.NoError(t, store.Release())
++	_, err = os.Stat(sessionFile(root, errorTestSID))
++	assert.ErrorIs(t, err, os.ErrNotExist)
++	require.NoError(t, store.Set("key", "value"))
++	require.NoError(t, store.Release())
++	store, err = provider.Read(errorTestSID)
++	require.NoError(t, err)
++	assert.Equal(t, "value", store.Get("key"))
++	require.NoError(t, store.Delete("key"))
++	assert.Nil(t, store.Get("key"))
++	require.NoError(t, store.Set("key", "rotated"))
++	require.NoError(t, store.Release())
++	newSID := strings.Repeat("1", len(errorTestSID))
++	store, err = provider.Regenerate(errorTestSID, newSID)
++	require.NoError(t, err)
++	assert.Equal(t, "rotated", store.Get("key"))
++	require.NoError(t, store.Flush())
++	assert.Nil(t, store.Get("key"))
++	require.NoError(t, store.Set("key", "current"))
++	require.NoError(t, store.Release())
++	count, err := provider.Count()
++	require.NoError(t, err)
++	assert.Equal(t, 1, count)
++	provider.GC()
++	_, err = os.Stat(sessionFile(root, newSID))
++	require.NoError(t, err)
++	old := time.Now().Add(-2 * time.Hour)
++	require.NoError(t, os.Chtimes(sessionFile(root, newSID), old, old))
++	provider.GC()
++	_, err = os.Stat(sessionFile(root, newSID))
++	assert.ErrorIs(t, err, os.ErrNotExist)
++}
+diff --git a/modules/session/virtual_windows_test.go b/modules/session/virtual_windows_test.go
+new file mode 100644
+index 0000000..0bc9fe2
+--- /dev/null
++++ b/modules/session/virtual_windows_test.go
+@@ -0,0 +1,53 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package session
++
++import (
++	"bytes"
++	"log"
++	"os"
++	"path/filepath"
++	"syscall"
++	"testing"
++	"time"
++
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestVirtualSessionFileGCErrorPrivacy(t *testing.T) {
++	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
++	opts, root := virtualFileOptions(t)
++	var provider VirtualSessionProvider
++	require.NoError(t, provider.Init(1, opts.ProviderConfig))
++	filename := sessionFile(root, errorTestSID)
++	require.NoError(t, os.MkdirAll(filepath.Dir(filename), 0o700))
++	require.NoError(t, os.WriteFile(filename, nil, 0o600))
++	old := time.Now().Add(-time.Hour)
++	require.NoError(t, os.Chtimes(filename, old, old))
++	handle, err := syscall.Open(filename, syscall.O_RDONLY, 0)
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		if handle != syscall.InvalidHandle {
++			_ = syscall.CloseHandle(handle)
++		}
++	})
++	var output bytes.Buffer
++	previous := log.Writer()
++	log.SetOutput(&output)
++	t.Cleanup(func() { log.SetOutput(previous) })
++	provider.GC()
++	require.NotEmpty(t, output.String())
++	assert.NotContains(t, output.String(), errorTestSID)
++	_, err = os.Stat(filename)
++	require.NoError(t, err)
++	require.NoError(t, syscall.CloseHandle(handle))
++	handle = syscall.InvalidHandle
++	provider.GC()
++	_, err = os.Stat(filename)
++	assert.ErrorIs(t, err, os.ErrNotExist)
++}
+diff --git a/services/auth/user_session_login_test.go b/services/auth/user_session_login_test.go
+index 2676728..4485682 100644
+--- a/services/auth/user_session_login_test.go
++++ b/services/auth/user_session_login_test.go
+@@ -14,6 +14,7 @@ import (
+ 	"gitea.dev/models/db"
+ 	"gitea.dev/models/unittest"
+ 	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
+ 	"gitea.dev/modules/session"
+ 	"gitea.dev/modules/setting"
+ 	"gitea.dev/modules/test"
+@@ -32,9 +33,19 @@ func sessionRequests(t *testing.T, provider string) func(*http.Cookie, func(http
+ 	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.EnforceUserSessions, true))
+ 	t.Cleanup(test.MockVariableValue(&setting.SessionConfig.Maxlifetime, int64(3600)))
+ 	require.NoError(t, InitUserSessions(t.Context()))
+-	middleware, err := chi_session.Sessioner(chi_session.Options{
++	opts := chi_session.Options{
+ 		Provider: provider, ProviderConfig: t.TempDir(), CookieName: "test-native-session", Maxlifetime: 3600,
+-	})
++	}
++	if provider == "virtual-file" || provider == "virtual-db" {
++		underlying := "file"
++		if provider == "virtual-db" {
++			underlying = "db"
++		}
++		config, err := json.Marshal(chi_session.Options{Provider: underlying, ProviderConfig: opts.ProviderConfig})
++		require.NoError(t, err)
++		opts.Provider, opts.ProviderConfig = "VirtualSession", string(config)
++	}
++	middleware, err := chi_session.Sessioner(opts)
+ 	require.NoError(t, err)
+ 	return func(cookie *http.Cookie, action func(http.ResponseWriter, *http.Request, session.Store)) *http.Cookie {
+ 		req := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(t.Context())
+@@ -65,7 +76,7 @@ func seedSessionUser(t *testing.T, sess session.Store) auth_model.UserSessionPro
+ }
+ 
+ func TestSessionSignInRegistersAfterCompletion(t *testing.T) {
+-	for _, provider := range []string{"file", "db"} {
++	for _, provider := range []string{"file", "db", "virtual-file", "virtual-db"} {
+ 		t.Run(provider, func(t *testing.T) {
+ 			request := sessionRequests(t, provider)
+ 			var proof auth_model.UserSessionProof
+@@ -95,7 +106,7 @@ func TestSessionSignInRegistersAfterCompletion(t *testing.T) {
+ }
+ 
+ func TestSessionProviderRotationAndLateWrite(t *testing.T) {
+-	for _, provider := range []string{"file", "db"} {
++	for _, provider := range []string{"file", "db", "virtual-file", "virtual-db"} {
+ 		t.Run(provider, func(t *testing.T) {
+ 			request := sessionRequests(t, provider)
+ 			var old auth_model.UserSessionProof
+@@ -147,7 +158,7 @@ func TestSessionLegacyRotationDoesNotRegister(t *testing.T) {
+ }
+ 
+ func TestSessionRevocationDuringRegenerate(t *testing.T) {
+-	for _, provider := range []string{"file", "db"} {
++	for _, provider := range []string{"file", "db", "virtual-file", "virtual-db"} {
+ 		t.Run(provider, func(t *testing.T) {
+ 			request := sessionRequests(t, provider)
+ 			var proof auth_model.UserSessionProof
+diff --git a/services/auth/user_session_provider_test.go b/services/auth/user_session_provider_test.go
+new file mode 100644
+index 0000000..55e25c8
+--- /dev/null
++++ b/services/auth/user_session_provider_test.go
+@@ -0,0 +1,87 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package auth
++
++import (
++	"bytes"
++	"errors"
++	"log"
++	"net/http"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/session"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestVirtualDBSessionErrorPrivacy(t *testing.T) {
++	request := sessionRequests(t, "virtual-db")
++	var sid string
++	cookie := request(nil, func(_ http.ResponseWriter, _ *http.Request, sess session.Store) {
++		sid = sess.ID()
++		require.NoError(t, sess.Set("fixture", "value"))
++	})
++	config, err := json.Marshal(map[string]string{"Provider": "db"})
++	require.NoError(t, err)
++	var provider session.VirtualSessionProvider
++	require.NoError(t, provider.Init(3600, string(config)))
++	_, err = provider.Regenerate(sid, sid)
++	require.Error(t, err)
++	assert.NotContains(t, err.Error(), sid)
++	if cause := errors.Unwrap(err); assert.Error(t, cause) {
++		assert.Contains(t, cause.Error(), sid)
++	}
++
++	message := "fixture remember-secret " + sid
++	_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_session_update BEFORE UPDATE ON session BEGIN SELECT RAISE(ABORT, '" + message + "'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() { _, _ = db.GetEngine(t.Context()).Exec("DROP TRIGGER IF EXISTS fail_session_update") })
++	store, err := provider.Read(sid)
++	require.NoError(t, err)
++	require.NoError(t, store.Set("fixture", "changed"))
++	err = store.Release()
++	require.Error(t, err)
++	assert.NotContains(t, err.Error(), sid)
++	assert.NotContains(t, err.Error(), "remember-secret")
++	if cause := errors.Unwrap(err); assert.Error(t, cause) {
++		assert.Contains(t, cause.Error(), message)
++	}
++	var output bytes.Buffer
++	previous := log.Writer()
++	log.SetOutput(&output)
++	t.Cleanup(func() { log.SetOutput(previous) })
++	request(cookie, func(_ http.ResponseWriter, _ *http.Request, sess session.Store) {
++		require.NoError(t, sess.Set("fixture", "changed"))
++	})
++	assert.Contains(t, output.String(), "session(release):")
++	assert.NotContains(t, output.String(), sid)
++	assert.NotContains(t, output.String(), "remember-secret")
++	_, err = db.GetEngine(t.Context()).Exec("DROP TRIGGER fail_session_update")
++	require.NoError(t, err)
++
++	_, err = db.GetEngine(t.Context()).ID(sid).Cols("expiry").Update(&auth_model.Session{Expiry: timeutil.TimeStampNow() - 7200})
++	require.NoError(t, err)
++	_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_session_gc BEFORE DELETE ON session BEGIN SELECT RAISE(ABORT, '" + message + "'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() { _, _ = db.GetEngine(t.Context()).Exec("DROP TRIGGER IF EXISTS fail_session_gc") })
++	output.Reset()
++	provider.GC()
++	assert.Contains(t, output.String(), "session/DB: error garbage collecting:")
++	assert.NotContains(t, output.String(), sid)
++	assert.NotContains(t, output.String(), "remember-secret")
++	has, err := auth_model.ExistSession(t.Context(), sid)
++	require.NoError(t, err)
++	assert.True(t, has)
++	_, err = db.GetEngine(t.Context()).Exec("DROP TRIGGER fail_session_gc")
++	require.NoError(t, err)
++	provider.GC()
++	has, err = auth_model.ExistSession(t.Context(), sid)
++	require.NoError(t, err)
++	assert.False(t, has)
++}
+diff --git a/services/auth/user_session_remember_test.go b/services/auth/user_session_remember_test.go
+index a66ced3..3fc5a1a 100644
+--- a/services/auth/user_session_remember_test.go
++++ b/services/auth/user_session_remember_test.go
+@@ -19,7 +19,7 @@ import (
+ )
+ 
+ func TestSessionRememberRestoresRegisteredFamily(t *testing.T) {
+-	for _, provider := range []string{"file", "db"} {
++	for _, provider := range []string{"file", "db", "virtual-file", "virtual-db"} {
+ 		t.Run(provider, func(t *testing.T) {
+ 			request := sessionRequests(t, provider)
+ 			var old auth_model.UserSessionProof
+-- 
+2.53.0.windows.1
+

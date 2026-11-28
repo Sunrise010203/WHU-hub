@@ -82,9 +82,11 @@ export function CollaborationPage({ me }: { me: MeResponse }) {
   if (repo.isPending) return <Wait />;
   if (repo.error) return <Failure error={repo.error} />;
   const data = repo.data;
-  return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
+  return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
 }
 function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; repo: Repository; section: string; rest: string }) {
+  if (section === 'report') return <ReportProject me={me} repoId={repo.id} />;
+  if (section === 'reports') return <OwnReports me={me} repoId={repo.id} />;
   const projectWorkspace = section === 'projects' && /^([1-9]\d*)\/workspace$/.exec(rest);
   if (projectWorkspace && Number.isSafeInteger(Number(projectWorkspace[1]))) return <ProjectWorkspace key={`${me.user!.id}:${me.user!.login}:${me.csrfToken}:${me.mode}:${repo.id}:${projectWorkspace[1]}`} me={me} repo={repo} projectId={Number(projectWorkspace[1])} />;
   if (section === 'projects') return <RepositoryProjects key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
@@ -244,3 +246,4 @@ function History({ me, repo }: Context) {
   return <><h2>提交历史</h2><label className="collab-filter">历史分支<select value={ref} onChange={e => setParams({ ref: e.target.value, ...explicitView })}>{[...new Set([ref, ...(branches.data?.items || [])])].map(x => <option key={x}>{x}</option>)}</select></label><Failure error={branches.error} />{data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-list">{data.data.items.map(item => <Link className="collab-row" key={item.sha} to={snapshot(item.sha)}><span><strong>{item.message.split('\n')[0]}</strong><small>{item.author} · {stamp(item.createdAt)}</small></span><code>{item.sha.slice(0, 12)}</code></Link>)}{!data.data.items.length && <p className="collab-empty">还没有提交记录。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...explicitView, ...(path ? { path } : {}) })} /></>}</>;
 }
 
+import { OwnReports, ReportProject } from './CommunityFeatures';

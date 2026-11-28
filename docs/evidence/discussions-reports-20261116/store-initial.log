@@ -1,0 +1,21 @@
+✔ visible topic root and second-level reply reporting is private and changes neither content history answer nor subscriptions (17.4138ms)
+✔ administrator triage resolve dismiss and reopen retain an ordered private history while own status has no reviewer notes (5.7278ms)
+✔ normal submission cannot reveal hidden topic reply or parent tree even as admin; original reporter retains only own submitted data (6.2856ms)
+✔ closed locked and category-archived visible content can still be reported without unmoderating or changing its version (4.7366ms)
+✔ one active report per reporter target rejects duplicates atomically and permits a new complaint only after conclusion (5.2695ms)
+✔ nonadmin writer cannot triage and unknown cross-topic cross-space targets or reports disclose nothing (5.0592ms)
+✔ real twenty-row pagination status filter and event pagination use the same authorised set and stable order (15.8079ms)
+✔ submission INSERT INTO discussion_reports failure rolls back the complete report event and revision (3.173ms)
+✔ submission INSERT INTO discussion_report_events failure rolls back the complete report event and revision (3.8206ms)
+✔ submission UPDATE discussion_spaces SET revision=revision+1 failure rolls back the complete report event and revision (3.7348ms)
+✔ transition event or shared CAS failure cannot leave changed status or partial history (3.4049ms)
+✔ COMMIT acknowledgement loss reports unknown while one report and its initial event persist, without retry (2.7797ms)
+✔ existing schema4 needs explicit offline upgrade, preserved rows and flag-off schema5 continue old notification transactions (62.0244ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 494.5874

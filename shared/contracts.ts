@@ -12,7 +12,13 @@ export type RepositoryFilter = 'all' | 'owned' | 'starred';
 export interface StarRankingEntry { rank: number; login: string; name: string; totalStars: number; projectCount: number; projects: Array<{ id: number; name: string; stars: number }> }
 export interface StarRanking { items: StarRankingEntry[]; total: number; page: number; pageSize: number; scannedProjects: number; rankedProjects: number; limited: boolean; asOf: string; viewer: Omit<StarRankingEntry, 'projects'> | null }
 export interface RepositoryAccess { available: boolean; commitSha: string; httpUrl?: string; sshUrl?: string; archiveUrl?: string; reason?: string; nativeLoginRequired?: boolean }
-export interface MeResponse { user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string }
+export interface MeResponse {
+  user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string;
+  collaborationFeatures?: {
+    documentUpload: boolean; documentReviewerRequest: boolean;
+    projectReports: boolean; moderateProjectReports: boolean; publicContributions: boolean;
+  };
+}
 export interface PortalNotification {
   id: number; repoId: number; kind: 'issue' | 'pull'; number: number; title: string;
   state: 'open' | 'closed' | 'merged'; unread: boolean; updatedAt: string;

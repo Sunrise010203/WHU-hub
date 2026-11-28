@@ -1,0 +1,24 @@
+✔ delete exports and explicit preview exist with a target-bound irreversible confirmation (260.7466ms)
+✔ one explicit nonadmin draft or published deletion preserves peers and never reads bytes or changes Release (64.1937ms)
+✔ deletion never starts without all explicit destructive confirmations (39.8885ms)
+✔ delete flag is strict default-off and independent of every other mutation (89.0342ms)
+✔ HEAD is private metadata-only and strict HTTP inputs reject before dispatch (31.9641ms)
+✔ global Origin CSRF anonymous and maintenance guards protect destructive routes (33.0517ms)
+✔ deletion revision binds exact target and intent, not just shared Release snapshot (33.9516ms)
+✔ stale snapshot and replay never delete another attachment or report idempotent success (26.0898ms)
+✔ writer archive draft and explicit Release-unit restrictions apply to both preview and POST (84.0632ms)
+✔ complete100 directory deletes one target but101 or duplicate metadata never dispatch (126.7051ms)
+✔ malformed UTF8 JSON metadata foreign bindings and inconsistent embedded catalog fail closed (96.0446ms)
+✔ download counter is not deletion revision and preview does not read or erase any bytes (25.1162ms)
+✔ late predispatch changes refuse deletion with zero native mutations (176.8995ms)
+✔ every dispatched wrong status malformed ack or connection loss is unknown and never retried (261.4197ms)
+✔ successful native deletion followed by changed peers Release access or logout stays uncertain without compensation (274.2407ms)
+✔ actor token and exact grant changes bind the full operation; postdispatch audit failure is unknown (178.3276ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3045.066

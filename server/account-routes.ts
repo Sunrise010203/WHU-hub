@@ -17,6 +17,9 @@ export function accountRoutes(app: FastifyInstance, adapter: GiteaAdapter | Demo
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ACCOUNT', '演示环境不模拟真实账户管理。');
     return AccountContext.open(adapter, () => options.current(request), options.audit);
   };
+  app.get(root + '/security', async request => {
+    const ctx = await context(request); accountObject(request.query, []); accountNoBody(request); return ctx.security();
+  });
   app.get(root + '/profile', async request => {
     const ctx = await context(request); accountObject(request.query, []); accountNoBody(request); return ctx.profile();
   });

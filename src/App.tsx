@@ -1,4 +1,8 @@
 import { SchoolIdentity } from './SchoolIdentity';
+import DocumentFileHistory from './DocumentFileHistory';
+import DocumentVersionUpload from './DocumentVersionUpload';
+import { ProjectModeration, PublicActivityProfile } from './CommunityFeatures';
+import './ac-workspaces.css';
 import { usePageMotion } from './usePageMotion';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -121,7 +125,9 @@ function Shell({ me }: { me: MeResponse }) {
   const sectionNames: Record<string, string> = {
     '/': mode === 'light' ? '文档工作台' : '代码工作台', '/projects': '我的项目', '/reviews': mode === 'light' ? '小组审核' : '审核队列', '/tools': '全部功能', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/project-tools': '项目工具', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站',
   };
-  const sectionName = location.pathname.startsWith('/repo') ? '项目空间' : sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
+  const sectionName = location.pathname.startsWith('/repo') ? '项目空间' :
+    location.pathname.startsWith('/profile/') ? '个人资料' : location.pathname.startsWith('/moderation/') ? '项目举报受理' :
+      sectionNames['/' + location.pathname.split('/')[1]] || '使用指南';
 
   return (
     <div className="app-layout" data-display-mode={mode} data-sidebar-collapsed={collapsed} style={{ '--sidebar-width': sidebar.width + 'px' } as CSSProperties} onKeyDown={event => {
@@ -150,14 +156,15 @@ function Shell({ me }: { me: MeResponse }) {
           <div className="sidebar-divider" />
           <div className="nav-label">了解与支持</div>
           <nav aria-label="支持导航">
-            <NavLink to="/help" onClick={() => setMenuOpen(false)} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}><BookOpen size={18} /><span>使用指南</span></NavLink>
+            {me.collaborationFeatures?.moderateProjectReports && <NavLink to="/moderation/project-reports" className="nav-item"><ShieldCheck size={20} /><span>项目举报受理</span></NavLink>}
+            <NavLink to="/help" onClick={() => setMenuOpen(false)} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}><BookOpen size={20} /><span>使用指南</span></NavLink>
           </nav>
         </div>
         <div className="sidebar-bottom">
           <div className="sidebar-motto"><SchoolIdentity variant="motto" /></div>
           <div className="user-row">
             <span className="avatar">{me.user?.name.slice(0, 1) || me.user?.login.slice(0, 1)}</span>
-            <span className="user-meta"><strong>{me.user?.name || me.user?.login}</strong><small>{me.mode === 'demo' ? '示例账号' : '@' + me.user?.login}</small></span>
+            <span className="user-meta"><strong>{me.collaborationFeatures?.publicContributions && me.user ? <Link to={`/profile/${encodeURIComponent(me.user.login)}`}>{me.user.name || me.user.login}</Link> : me.user?.name || me.user?.login}</strong><small>{me.mode === 'demo' ? '示例账号' : '@' + me.user?.login}</small></span>
             <button className="icon-button" title="退出登录" aria-label="退出登录" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut size={17} /></button>
           </div>
           {logout.error && <p role="alert" className="inline-error">退出失败：{logout.error instanceof Error ? logout.error.message : '请重试。'}</p>}
@@ -184,6 +191,8 @@ function Shell({ me }: { me: MeResponse }) {
             <Route path="/explore" element={<ProjectsPage me={me} scope="campus" />} />
             <Route path="/leaderboard" element={<StarLeaderboard me={me} />} />
             <Route path="/notifications" element={<Notifications key={me.user!.id} me={me} />} />
+            <Route path="/profile/:login" element={<PublicActivityProfile me={me} />} />
+            <Route path="/moderation/project-reports/*" element={<ProjectModeration me={me} />} />
             <Route path="/project-tools" element={<ProjectTools key={me.user!.id} me={me} />} /><Route path="/organizations" element={<OrganizationMemberships key={me.user!.id} me={me} />} />
             <Route path="/repo/:id" element={<RepoPageView me={me} onDocumentRead={rememberDocument} />} />
             <Route path="/help" element={<HelpPage key={me.user!.id} me={me} />} />
@@ -234,7 +243,7 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
     || root.data?.entries.find(entry => entry.type === 'file' && /\.(txt|csv|tsv)$/i.test(entry.name))?.path
     || root.data?.entries.find(entry => entry.type === 'file' && !!documentKind(entry.path))?.path;
   const browseOnly = params.get('browse') === '1';
-  const path = explicitPath || (light && !folder && !browseOnly ? firstDocument || '' : '');
+  const path = explicitPath || (me.mode === 'demo' && light && !folder && !browseOnly ? firstDocument || '' : '');
   const storageKey = `tree-expanded:${me.user!.id}:${id}:${commit}`;
   const [expandedState, setExpandedState] = useState<{ key: string; paths: string[] }>({ key: '', paths: [] });
   const expanded = expandedState.key === storageKey ? expandedState.paths : readStoredExpansion(storageKey);
@@ -260,7 +269,7 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
         <div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div>
         <div className="repo-heading-actions"><Tag visibility={data.visibility} /><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div>
       </div>
-      <RepositoryNav repo={data} /><ArchivedNotice repo={data} />
+      <RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} />
       <Empty
         title={light ? '这个项目还没有文件' : data.permissions.write ? '上传第一份代码，开始协作' : '等待项目成员上传代码'}
         description={light ? (data.permissions.write && !data.archived ? '先在协作空间添加第一份文件。' : '文件上传后会显示在这里。') : data.permissions.write
@@ -292,19 +301,26 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
       <div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div>
     </div>
     {data.description && <p className="repo-description">{data.description}</p>}
-    <RepositoryNav repo={data} currentFile={path} /><ArchivedNotice repo={data} />
+    <RepositoryNav repo={data} currentFile={path} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} />
     {root.isPending ? <Loading text="正在读取项目文件…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> :
       <LightProjectFiles repo={data} userId={me.user!.id} root={root.data} refName={branch || (/^[a-f\d]{40}$/i.test(requestedRef) ? data.defaultBranch : requestedRef)} refKind={params.get('kind') || undefined} fixed={!!ref} folder={folder} path={path} focused={!!compare && !!path} alternate={view === 'documents'}>
         {path && (file.isPending ? <Loading text="正在读取文件…" /> : file.error ?
           file.error instanceof ApiFailure && file.error.status === 404 ? <p className="light-files-notice" role="alert">这个版本中找不到该文件。 <Link to={`/repo/${id}?${new URLSearchParams({ ...(ref ? { ref: commit } : {}), ...(view === 'documents' ? { view } : {}), browse: '1' })}`}>查看该版本的全部文件</Link></p>
           : <ErrorState error={file.error} retry={() => file.refetch()} />
           : compare ? <DocumentVersionComparison repo={data} userId={me.user!.id} first={file.data} target={compare} back={href()} />
-          : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} compact compareUrl={ref ? href('current') : undefined} />)}
+          : <>
+            {me.mode === 'gitea' && <div className="ac-file-tools" key={`${me.user!.id}:${id}:${path}:${ref || 'current'}`}>
+              {!ref && !data.archived && data.permissions.write && me.collaborationFeatures?.documentUpload &&
+                <DocumentVersionUpload me={me} repo={data} path={path} commit={commit} />}
+              <DocumentFileHistory repoId={data.id} userId={me.user!.id} path={path} commit={commit} />
+            </div>}
+            <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} compact compareUrl={ref ? href('current') : undefined} />
+          </>)}
       </LightProjectFiles>}
     {commit && <FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} />}
     </>;
   }
-  return <><Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link><div className="repository-heading"><div className="repository-title"><span className="large-repo-icon"><Folder size={25} strokeWidth={1.4} /></span><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div><div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div></div><p className="repo-description">{data.description || '这个项目还没有填写描述。'}</p><RepositoryNav repo={data} /><ArchivedNotice repo={data} /><div className="code-actionbar"><div><button className="button secondary directory-toggle" aria-label={treeOpen ? '折叠文件目录' : '展开文件目录'} aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><Files size={18} /><span>文件目录</span></button><RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />{commit && <span className="commit-badge" title={commit}><GitCommitHorizontal size={15} />{commit.slice(0, 8)}</span>}</div><div className="repository-download-actions"><RepositoryDownload repoId={id!} commit={commit} /><button className="button small secondary" disabled={!commit} onClick={copyLink}>{linkCopied ? <Check size={14} /> : <Link2 size={14} />}{linkCopied ? '已复制链接' : '固定版本链接'}</button></div></div>{linkError && <p className="inline-error">复制失败。地址栏已经包含固定版本，可以直接复制。</p>}{root.isPending ? <Loading text="正在读取项目目录…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> : <div ref={codePanel.ref} style={{ '--tree-width': treePanel.width + 'px' } as CSSProperties} className={`code-workspace ${treeOpen ? '' : 'tree-collapsed'}`}>{treeOpen && <aside className="file-tree"><header><span>项目文件</span><button className="icon-button" onClick={() => setExpanded([])} title="折叠所有文件夹" aria-label="折叠所有文件夹"><ChevronsLeft size={15} /></button></header><div className="tree-root"><Folder size={15} /><span>{data.name}</span></div><ul className="tree-list">{root.data.entries.map(entry => <TreeFolder key={entry.path} entry={entry} repoId={id} commit={commit} selected={path} expanded={expanded} toggle={folder => setExpanded(expanded.includes(folder) ? expanded.filter(item => item !== folder) : [...expanded, folder])} openFile={openFile} depth={0} userId={me.user!.id} />)}</ul>{root.data.entries.length === 0 && <p className="tree-loading">项目还没有文件。</p>}<div className="tree-bottom"><LockKeyhole size={12} />依照当前账号权限读取</div></aside>}{treeOpen && <ResizeHandle panel={treePanel} label="调整代码目录宽度" className="tree-resize-handle" />}<div className="code-main"><div className="file-breadcrumb"><Code2 size={14} /><span>{data.name}</span>{path.split('/').filter(Boolean).map((part, index) => <span className="path-part" key={index}><ChevronRight size={12} />{part}</span>)}</div>{!path ? <Empty title="选择一个文件，开始阅读" description={root.data.entries.length ? '从左侧目录打开文件。当前目录与文件将使用同一个提交版本。' : '项目目前为空。连接 Gitea 后可以上传第一份代码。'} /> : file.isPending ? <Loading text="正在读取文件…" /> : file.error ? <ErrorState error={file.error} retry={() => file.refetch()} /> : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} />}</div></div>}<FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} /><div className="code-footnote"><ShieldCheck size={14} /><span>当前为代码浏览。使用上方上传代码、问题讨论与修改审核进行协作。</span></div></>;
+  return <><Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link><div className="repository-heading"><div className="repository-title"><span className="large-repo-icon"><Folder size={25} strokeWidth={1.4} /></span><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div><div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div></div><p className="repo-description">{data.description || '这个项目还没有填写描述。'}</p><RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} /><div className="code-actionbar"><div><button className="button secondary directory-toggle" aria-label={treeOpen ? '折叠文件目录' : '展开文件目录'} aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><Files size={18} /><span>文件目录</span></button><RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />{commit && <span className="commit-badge" title={commit}><GitCommitHorizontal size={15} />{commit.slice(0, 8)}</span>}</div><div className="repository-download-actions"><RepositoryDownload repoId={id!} commit={commit} /><button className="button small secondary" disabled={!commit} onClick={copyLink}>{linkCopied ? <Check size={14} /> : <Link2 size={14} />}{linkCopied ? '已复制链接' : '固定版本链接'}</button></div></div>{linkError && <p className="inline-error">复制失败。地址栏已经包含固定版本，可以直接复制。</p>}{root.isPending ? <Loading text="正在读取项目目录…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> : <div ref={codePanel.ref} style={{ '--tree-width': treePanel.width + 'px' } as CSSProperties} className={`code-workspace ${treeOpen ? '' : 'tree-collapsed'}`}>{treeOpen && <aside className="file-tree"><header><span>项目文件</span><button className="icon-button" onClick={() => setExpanded([])} title="折叠所有文件夹" aria-label="折叠所有文件夹"><ChevronsLeft size={15} /></button></header><div className="tree-root"><Folder size={15} /><span>{data.name}</span></div><ul className="tree-list">{root.data.entries.map(entry => <TreeFolder key={entry.path} entry={entry} repoId={id} commit={commit} selected={path} expanded={expanded} toggle={folder => setExpanded(expanded.includes(folder) ? expanded.filter(item => item !== folder) : [...expanded, folder])} openFile={openFile} depth={0} userId={me.user!.id} />)}</ul>{root.data.entries.length === 0 && <p className="tree-loading">项目还没有文件。</p>}<div className="tree-bottom"><LockKeyhole size={12} />依照当前账号权限读取</div></aside>}{treeOpen && <ResizeHandle panel={treePanel} label="调整代码目录宽度" className="tree-resize-handle" />}<div className="code-main"><div className="file-breadcrumb"><Code2 size={14} /><span>{data.name}</span>{path.split('/').filter(Boolean).map((part, index) => <span className="path-part" key={index}><ChevronRight size={12} />{part}</span>)}</div>{!path ? <Empty title="选择一个文件，开始阅读" description={root.data.entries.length ? '从左侧目录打开文件。当前目录与文件将使用同一个提交版本。' : '项目目前为空。连接 Gitea 后可以上传第一份代码。'} /> : file.isPending ? <Loading text="正在读取文件…" /> : file.error ? <ErrorState error={file.error} retry={() => file.refetch()} /> : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} />}</div></div>}<FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} /><div className="code-footnote"><ShieldCheck size={14} /><span>当前为代码浏览。使用上方上传代码、问题讨论与修改审核进行协作。</span></div></>;
 }
 
 function DesignPage() { return <div className="reading-page design-page"><div className="page-heading"><div><div className="eyebrow">校园气质，融入日常协作</div><h1>清晰，也有温度<span className="heading-period">。</span></h1><p>珞珈代码 · 第一版设计语言与组件参考</p></div></div><div className="design-hero"><div className="section-kicker">LUOJIA · DESIGN NOTES</div><h2>留白，让思想呼吸。<br />秩序，让创造发生。</h2><img src="/luojia-landscape.svg" alt="原创校园意象线稿" /></div><section className="design-section"><h2>01 / 从学校品牌出发</h2><p>品牌色采用武汉大学官方公布的珞珈蓝与珞珈绿。工作台采用冷灰白背景与紧凑布局；校园建筑线描保留在导航与登录页。</p><div className="color-swatches"><div style={{ background: '#002554', color: 'white' }}><strong>珞珈蓝</strong><code>#002554</code></div><div style={{ background: '#115740', color: 'white' }}><strong>珞珈绿</strong><code>#115740</code></div><div style={{ background: '#f8fafc' }}><strong>冷灰白 · 工作区</strong><code>#F8FAFC</code></div></div><p className="source-note">官方品牌参考：<a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">武汉大学官方标识 <ArrowUpRight size={12} /></a>。页头校徽、侧栏校名和校训、登录页组合标识均取自武汉大学标识素材，深色界面使用官方反白版。校园线描用于页面装饰。</p></section><section className="design-section"><h2>02 / 以阅读为中心</h2><div className="type-sample"><h3>每一行代码，都可以成为新的起点。</h3><p>正文和工作台控件采用系统中文无衬线体；登录介绍和空状态保留少量宋体；仓库路径、分支和提交编号使用等宽字体。正文保持清晰对比，代码区域不加入装饰背景。</p><code>const idea = await createTogether();</code></div></section><section className="design-section"><h2>03 / 有明确含义的组件</h2><div className="component-demo"><Link className="button primary" to="/projects"><Folder size={16} />主要操作</Link><Link className="button secondary" to="/help">次要操作 <ArrowRight size={16} /></Link><button className="button secondary" disabled>不可用状态</button><Tag visibility="private" /><Tag visibility="campus" /></div><p>可见性同时使用文字和图标表达。所有交互提供键盘焦点，错误与空状态提供清楚的下一步。</p><div className="demo-empty"><Empty title="想法，正在这里萌芽" description="项目为空时，说明当前状态，并给出可以采取的行动。" action={<Link className="text-link" to="/help">了解如何开始 <ArrowRight size={14} /></Link>} /></div></section></div>; }

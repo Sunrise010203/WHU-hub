@@ -55,13 +55,13 @@ POST /api/portal/v1/repos/:id/pulls/:number/reviewer-requests
 仅上述9字段，action为add/remove，一次仅一个个人。明确确认、Origin/CSRF、全局维护模式和8KiB body限制；写请求不接受查询参数。返回200为核对后的请求集合新快照。
 
 1. 当前用户须有目标仓库**write**，且能读双方；PR作者身份不扩权。Gitea实测允许只读调用者请求审核，但门户刻意收紧为write，不能声称原生其它渠道也已被收紧。
-2. 必须开放、未合并PR，非空/非归档仓库，目标PR功能开启。支持同仓库，以及目标原始仓库+个人直接Fork且作者为Fork owner、双方可见性相同的跨库PR。源Fork本身PR模块可关闭。
-3. 精确仓库ID/owner/name、个人Fork关系、PR作者、双分支/SHA和提交对象前后核对；跨库源ID先从真实PR取得并授权，不能用客户端任意ID探测仓库。
-4. revision是上下文及按ID排序的请求人ID/login投影hash，忽略姓名和列表顺序。添加已请求者/撤销未请求者、旧revision、PR作者请求均在派发前拒绝。
+2. 必须开放、未合并PR，非空/非归档仓库，目标PR功能开启。支持同仓库，以及作者本人拥有的个人Fork到其真实父链上的原始/中间目标；至多16个中间仓库，逐ID证明parent关系、同可见性和当前read，不凭共享commit推断网络。源Fork本身PR模块可关闭。
+3. 精确仓库ID/owner/type/name/createdAt、完整父链incarnation/权限、原生PR ID/作者、双分支/SHA和提交对象前后核对；跨库源ID先从真实PR取得并授权，不能用客户端任意ID探测仓库。内部refs/pull引用不能代替真实来源分支。
+4. revision绑定原actor/token/精确支持grant/origin、完整已观察仓库指纹、PR上下文及按ID排序的请求人ID/login投影，忽略姓名和列表顺序。不能跨账号复用，另一个writer必须自己GET；添加已请求者/撤销未请求者、旧revision、PR作者请求均在派发前拒绝。
 5. 添加需在原生候选完整有界集合中证明相同login+ID：最多20页，每页50，尚未看到短页就拒绝（即使目标已出现在前页；恰好1000个也可能因不能证明终点被拒绝）。候选跨页重复整体拒绝。已知请求人达100时直接拒绝下一次添加，不能先写成101人再因超限无法核对。
 6. 撤销不要求审核人仍是候选，便于清理失去资格的旧请求；但原生 `/users/:login` 必须仍绑定原ID，不能因login被复用而操作新人。
-7. 写前再次检查集合、身份/会话、权限及双版本。只派发一次原生POST/DELETE `/requested_reviewers`，payload只有 `reviewers:[login]`，绝不调用 `/reviews`、compare、合并或自动授予权限。
-8. 成功响应状态必须为201/204，并通过**成功PR读取**确认精确预期集合及所有其它请求人未改变，最终权限和会话仍有效。404不能当作撤销成功。
+7. 写前再次检查集合、身份/会话、完整父链权限及双版本，started审计后再核对。只派发一次原生POST/DELETE `/requested_reviewers`，payload只有 `reviewers:[login]`，绝不调用 `/reviews`、compare、合并或自动授予权限。
+8. 成功响应状态必须为201/204，并通过**成功PR读取**确认精确预期集合及所有其它请求人未改变，completed审计后最终父链权限和会话仍有效。404不能当作撤销成功。
 
 ## 并发与未知结果
 

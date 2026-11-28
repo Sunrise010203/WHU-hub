@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Discussions notifications real OAuth: 16 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "DISCUSSIONS_NOTIFICATION_RETENTION_REAL_OAUTH_API_ONLY"
+}

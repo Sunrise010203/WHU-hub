@@ -1,0 +1,42 @@
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting native-final
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794350024\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting oauth-final
+PASS Issue batch plan OAuth: logout denies old session and unselected ordinary Issue PR identities content branches and all refs remain intact
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794374988\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting legacy-batch
+PASS Issue batch OAuth: actual logout denies future access; original unselected Issue and Git refs remain unchanged
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794422525\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting legacy-content
+PASS Issue/milestone OAuth: revocation invalidates even author access, clears private UI, and logout rejects editor reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794468310\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting legacy-governance
+PASS Issue governance OAuth: existing narrow read UI renders original Issue and comments; revocation clears private content and logout rejects reads
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794513137\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting legacy-form-submit
+PASS Issue form submit OAuth: strict HTTP query HEAD CSRF and logout preserve legacy preview catalog and never dispatch hidden creation
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794538588\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting legacy-markdown
+PASS Markdown Issue OAuth: query HEAD CSRF logout legacy template shape and disabled form submission remain unchanged without extra writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794576983\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Starting legacy-crlf
+PASS Template metadata OAuth: restart rederives current CRLF body and resolved hints from unchanged native source without persisted parse cache
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794794646166\report.json
+source-manifest.json: 761 unchanged
+history.json: 3424 unchanged
+Frozen regression complete

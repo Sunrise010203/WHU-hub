@@ -1,0 +1,29 @@
+✔ candidate paths cover exact native directories but cannot become arbitrary file or workflow writes (0.9327ms)
+✔ Markdown LF and CRLF metadata and body are projected without changing input bytes (6.0988ms)
+✔ supported form rules project using actual existing field semantics (0.9695ms)
+✔ native markdown form fields default to form-only visibility rather than Issue content (0.3679ms)
+✔ malformed unknown duplicate anchored aliased tagged multi-document and unsupported form constructs reject before writing (3.7776ms)
+✔ config requires complete explicit known fields and safe authored URLs with native-required descriptions (1.5987ms)
+✔ control bytes source budget header and explicit required metadata fail closed (0.481ms)
+✔ field uniqueness unsupported attributes and exact array limits are validated before publication (5.812ms)
+✔ decoded YAML scalars cannot hide controls or unsafe contact schemes from source validation (1.499ms)
+✔ management routes default off strict flags independent dependencies and absolute Git path (334.07ms)
+✔ preview binds exact change and source version, exposes real derived semantics but launches no writer (40.9068ms)
+✔ one source create update or history-preserving delete has exact bytes and ID/hash-only audit (116.7526ms)
+✔ config delete preview shows effective fallback or defaults and blocks revealing invalid fallback (50.512ms)
+✔ operation shape no-op existence unknown paths and cross-intent confirmation reject without a writer (54.5113ms)
+✔ late head movement or authority/session/grant change before dispatch refuses mutation (188.8977ms)
+✔ post-dispatch failures authority uncertainty and audit failure never retry or roll back (209.4081ms)
+✔ pre-dispatch audit failure and positive native rejection are not claimed successful or applied (40.0706ms)
+✔ unknown Git delivery audits the actual attempted child SHA rather than the old base head (27.7434ms)
+✔ HTTP preview checks current write, strict query/body and CSRF without generic write enablement (38.0614ms)
+✔ native changed-target projection drift is uncertain and never rolled back; unrelated malformed metadata remains untouched (85.3183ms)
+✔ dedicated worker cannot be called as an arbitrary branch file or scope writer (16.4728ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2410.0188

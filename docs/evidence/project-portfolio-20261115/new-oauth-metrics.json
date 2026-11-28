@@ -1,0 +1,10 @@
+{
+  "completed": true,
+  "checks": 6,
+  "observedNativeRequests": 17926,
+  "productMethods": [
+    "GET"
+  ],
+  "lastProjectReadsPerBaselinePreview": 14,
+  "errors": []
+}

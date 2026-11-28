@@ -1,0 +1,181 @@
+{
+  "date": "2026-11-16",
+  "baseline": "a0fea90",
+  "planCommit": "ebc8c7a",
+  "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348",
+  "frozenSourceFiles": 801,
+  "historyFiles": 4012,
+  "historyRawBytesUnchanged": true,
+  "newTests": 32,
+  "relatedTests": 959,
+  "services": 2962,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794824727524",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794824743441",
+      "report": "discussions-notification-retention-portal",
+      "groups": 16,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-cleanup",
+      "instance": "1794824802295",
+      "report": "discussions-notification-cleanup-portal",
+      "groups": 13,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-notifications",
+      "instance": "1794824846752",
+      "report": "discussions-notifications-portal",
+      "groups": 9,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-tags",
+      "instance": "1794824892593",
+      "report": "discussions-tags-portal",
+      "groups": 9,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-restore",
+      "instance": "1794824936789",
+      "report": "discussions-history-restore-portal",
+      "groups": 8,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-search",
+      "instance": "1794824966631",
+      "report": "discussions-search-portal",
+      "groups": 8,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-organization",
+      "instance": "1794824996649",
+      "report": "discussions-organization-portal",
+      "groups": 9,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-governance",
+      "instance": "1794825026288",
+      "report": "discussions-governance-portal",
+      "groups": 10,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-discussions",
+      "instance": "1794825068661",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794825095806",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794825130669",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794825200220",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "bcf50607cad67447dee81f9d690a94be768b2348"
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 92,
+  "fullF13OrFullBComplete": false,
+  "schema": 4,
+  "newMigration": false,
+  "newTables": [],
+  "newFlags": [],
+  "newScopes": false,
+  "newDependencies": false,
+  "newUi": false,
+  "newCommand": "ops:discussions:retention plan/apply/verify",
+  "operatorAuthority": "local protected filesystem; not online repo admin or OAuth impersonation",
+  "originalDatabaseOpenedReadOnly": true,
+  "inPlaceDeleteOrAutomaticAdoption": false,
+  "completeSnapshotAndIdOnlyExportBeforeCandidate": true,
+  "fullShaConfirmation": true,
+  "exactExpectedCandidateGenerationRecomputed": true,
+  "receiptHashesAloneTrusted": false,
+  "originalPathAndAllTableSourceGenerationChecked": true,
+  "stoppedFlagIsAttestationNotDetection": true,
+  "atomicFilesystemAdoptionOrRestartPrevention": false,
+  "privateArtifactAclVerifiedByTool": false,
+  "explicitReadAndAllPolicies": true,
+  "hiddenInaccessibleAndDisabledSpaceRowsSupported": true,
+  "maxRetainedRowsPerSpace": 100000,
+  "fullQuotaCandidateAdoptionThenFanout": "service fixture; not OAuth or production load",
+  "newManagedDatabaseKey": "DISCUSSIONS_DB_PATH",
+  "configuredFlagOffDatabaseIncluded": true,
+  "realSchema4ManagedBackupAndRestore": "service fixture with non-native Gitea marker; not full-site native disaster recovery",
+  "productionFeatureApprovalExpanded": false,
+  "nativeAtomicWithSqlOrAudit": false,
+  "persistentHttpIdempotency": false,
+  "automaticRetentionScheduler": false,
+  "wholeSiteManagedBackupSignoff": "PENDING",
+  "productionAclDiskLoadStopAdoptSignoff": "PENDING",
+  "nonAuthorAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "newOAuthNativeApiRequests": 1704,
+  "newOAuthNativeProductWrites": 0,
+  "actualRevocations": 8,
+  "quiescedPortalStops": 7,
+  "idOnlyHttpAuditEvents": 69,
+  "offlineRetentionReceiptIsSeparateFromHttpAudit": true,
+  "realOAuthRetentionSelectedRows": 28,
+  "realOAuthFinalNotifications": 3,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 1,
+    "topics": 1,
+    "replies": 31,
+    "answers": 1,
+    "history": 3,
+    "tags": 1,
+    "topic_tags": 1,
+    "subscriptions": 2,
+    "notifications": 3
+  },
+  "failuresPreserved": [
+    "RED: missing retention module.",
+    "First real OAuth attempt: node:sqlite returns null-prototype rows but spread-created expected space rows are ordinary objects. All data values matched; corrected exact JSON field comparison for expected revision+1. Kept the failure log and incomplete report; no product invariant weakened.",
+    "First frozen regression stopped at old governance pageerror: CSS preload after portal closure while browser contexts remained alive. Asset existed; fixed login network-idle and close all contexts before every offline stop, kept error assertion. Refroze source and reran all final gates, never reused old passing gates.",
+    "New fault fixtures additionally assert6 candidate rows after DELETE/revision rollback versus3 after actually committed ACK loss; no dependency on newer DatabaseSync.isTransaction property."
+  ],
+  "remaining": [
+    "production ACL/disk/load/continuous stop-and-adopt and non-author signoff",
+    "whole-site backup review and other independent persistent stores",
+    "automatic retention scheduling and offboarded subscription lifecycle",
+    "report workflow/cross-repository discussion search/advanced organization",
+    "global inbox/mail/mentions/ignore/reliable cross-channel delivery",
+    "UI/Wiki and all remaining F-domain requirements"
+  ]
+}

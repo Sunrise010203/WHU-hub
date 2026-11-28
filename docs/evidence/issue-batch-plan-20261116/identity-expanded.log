@@ -1,0 +1,99 @@
+✔ batch before dispatch binds fixed detached token independently (282.662ms)
+✔ batch before dispatch binds fixed detached grant independently (29.1364ms)
+✔ batch before dispatch binds fixed detached actor independently (17.1117ms)
+✔ batch before dispatch binds refresh detached token independently (17.322ms)
+✔ batch before dispatch binds refresh detached grant independently (21.8564ms)
+✔ batch before dispatch binds refresh detached actor independently (19.5864ms)
+✔ batch after dispatch binds fixed detached token independently (23.038ms)
+✔ batch after dispatch binds fixed detached grant independently (19.4386ms)
+✔ batch after dispatch binds fixed detached actor independently (23.2557ms)
+✔ batch after dispatch binds refresh detached token independently (18.5932ms)
+✔ batch after dispatch binds refresh detached grant independently (18.3329ms)
+✔ batch after dispatch binds refresh detached actor independently (20.6552ms)
+✔ batch audit failure or audit-induced credential change stops dispatch and never claims rollback (84.3601ms)
+✔ multi-change plan before dispatch binds detached fixed token (309.8665ms)
+✔ multi-change plan before dispatch binds detached fixed grant (33.5192ms)
+✔ multi-change plan before dispatch binds detached fixed actor (16.6662ms)
+✔ multi-change plan before dispatch binds detached refresh token (21.0921ms)
+✔ multi-change plan before dispatch binds detached refresh grant (20.3787ms)
+✔ multi-change plan before dispatch binds detached refresh actor (20.9625ms)
+✔ multi-change plan after dispatch binds detached fixed token (22.7099ms)
+✔ multi-change plan after dispatch binds detached fixed grant (14.6252ms)
+✔ multi-change plan after dispatch binds detached fixed actor (18.3937ms)
+✔ multi-change plan after dispatch binds detached refresh token (15.995ms)
+✔ multi-change plan after dispatch binds detached refresh grant (16.0282ms)
+✔ multi-change plan after dispatch binds detached refresh actor (17.2193ms)
+✖ plan audit failures and audit-induced identity changes preserve unknown semantics at every dispatch boundary (18.7352ms)
+✔ plan preview shows distinct explicit per-Issue content and ordered changes without native writes (323.7568ms)
+✔ ordinary writer applies each selected Issue and each explicit step in order while preserving other rows and bindings (47.3315ms)
+✔ content no-op is skipped beside real steps and an all-noop plan is rejected with zero dispatch (32.0765ms)
+✔ plan revision binds each explicit content and target order and rejects late selected-body changes before dispatch (20.3917ms)
+✔ actual earlier content write followed by revocation is unknown and never dispatches metadata or later Issues (28.9336ms)
+✔ new plan flag is default closed and old single-change route never accepts plan payloads (14.2503ms)
+✔ plan flag is exact and cannot be enabled without legacy batch prerequisite (16.2742ms)
+✔ plan metadata-only preview never adds a private body field to its public items (18.2215ms)
+✔ strict plan selection and command validation reject the entire request before any dispatch (27.4994ms)
+✔ forty-one total steps and nine steps on one target are rejected rather than truncated (13.5055ms)
+✔ content limits count UTF8 body bytes and allow explicit empty or boundary body values (22.5627ms)
+✔ static projected binding capacity rejects even an earlier otherwise valid content write before dispatch (22.4962ms)
+✔ complete predicted response budget is checked before a valid small-input plan can commit its first step (16.8463ms)
+✔ twenty distinct targets and forty actual operations are supported without a hidden twenty-first target (369.8651ms)
+✔ all existing metadata variants compose with per-target content without replacing preserved bindings (45.0531ms)
+✔ write archive and unit restrictions apply even to all-noop metadata-only plans (50.121ms)
+✔ changed content instruction order or source invalidates a previously confirmed whole plan (53.8019ms)
+✔ a later step cannot conceal concurrent changes to earlier selected content (18.8699ms)
+✔ strict confirmation CSRF Origin query methods and payload bytes deny before dispatch (20.3154ms)
+✔ batch is strictly independently default-off and never enables old metadata or write modules (331.2531ms)
+✔ batch explicit operation 0 previews and applies in requested order without unrelated changes (35.4682ms)
+✔ batch explicit operation 1 previews and applies in requested order without unrelated changes (31.619ms)
+✔ batch explicit operation 2 previews and applies in requested order without unrelated changes (35.0027ms)
+✔ batch explicit operation 3 previews and applies in requested order without unrelated changes (33.3462ms)
+✔ batch explicit operation 4 previews and applies in requested order without unrelated changes (29.8233ms)
+✔ batch explicit operation 5 previews and applies in requested order without unrelated changes (26.973ms)
+✔ batch explicit operation 6 previews and applies in requested order without unrelated changes (24.4199ms)
+✔ batch explicit operation 7 previews and applies in requested order without unrelated changes (29.1411ms)
+✔ mixed no-ops are explicitly skipped without native dispatch, all-noop apply is rejected (23.9626ms)
+✔ selection and change input are exact bounded non-coercing and require explicit confirmation (19.7148ms)
+✔ current writer nonarchive known Issue unit required even to preview and even when all rows unchanged (71.8926ms)
+✔ PR alias wrong repository duplicate native ID and malformed issue never become a partial batch (93.4482ms)
+✔ candidate provenance unsupported labels and unavailable assignee fail before writes (91.6769ms)
+✔ remove assignee uses current bound login even if no longer in assignable catalog (17.2161ms)
+✔ capacity invalid native bytes statuses and failures are not fake empty complete selections (104.0181ms)
+✔ late selected body or candidate changes discard complete observations and stale confirmations (38.9711ms)
+✔ each dispatch preserves exact minimal operation fields and no native URLs are followed (18.5359ms)
+✔ any dispatched status malformed response or network failure is unknown503 and never retried (131.4749ms)
+✔ actual successful prefix followed by revocation downgrade or unit disable stops all remaining dispatches (72.8292ms)
+✔ unexpected preserved content or earlier item change after successful write is unknown and stops later items (59.0211ms)
+✔ strict HTTP CSRF query body limit anonymous and maintenance never dispatch batches (21.5197ms)
+✔ native metadata aliases must be consistent across selected rows and current target source (46.194ms)
+✔ complete portal snapshot budget includes projected metadata and the final response envelope (17.0963ms)
+✔ exact twenty explicitly selected Issues are supported without selecting a twenty-first implicit row (19.2777ms)
+✔ batch confirmation revision binds repository visibility and owner identity across separate preview and apply requests (27.8343ms)
+ℹ tests 71
+ℹ suites 0
+ℹ pass 70
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2789.0679
+
+✖ failing tests:
+
+test at server\issue-batch-plan-identity.test.ts:19:1
+✖ plan audit failures and audit-induced identity changes preserve unknown semantics at every dispatch boundary (18.7352ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(events.every(e => /^(?:issues:\d+(?:,\d+)*|issue:\d+:(?:content|state):\d+):non-atomic$/.test(e[1])))
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan-identity.test.ts:27:96)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

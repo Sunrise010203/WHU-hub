@@ -1,0 +1,8 @@
+PASS Project members OAuth: real read complete repository directory matches Project membership and excludes another Project without changing legacy placed scope
+PASS Project members OAuth: complete membership has118 fixed native GETs for22 cards with no delegated scope or new product native write
+PASS Project members OAuth: field cells and mixed saved queries use current complete membership but same Issue values never cross Projects
+PASS Project members OAuth: actual Project membership removal hides dormant values and another preserved membership cannot authorize target Project
+PASS Project members OAuth: actual membership change after directory200 and local field version change discard complete zero-match query
+PASS Project members OAuth: last-window both units required even in Issue-only Project and real revoke or committed cell revoke fail closed
+PASS Project members OAuth: HEAD logout flag-off saved definitions and restart persistence preserve scope rather than silently dropping unassigned membership
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794731647844\report.json

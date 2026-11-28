@@ -1,0 +1,5 @@
+PASS Release asset delete native: read member and foreign repository/Release targets cannot delete attachment
+PASS Release asset delete native: nonadmin writer deletes exactly published target, wrong If-Match ignored, repeated metadata and UUID lookup return404
+PASS Release asset delete native: draft deletion and actual archived/disabled Release unit behavior recorded
+PASS Release asset delete native: actual downgrade/revocation deny DELETE while peers and all refs remain intact
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827323475\report.json

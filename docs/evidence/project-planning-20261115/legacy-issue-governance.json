@@ -1,0 +1,63 @@
+{
+  "completed": true,
+  "phase": "existing narrow read UI renders original Issue and comments; revocation clears private content and logout rejects reads",
+  "checks": [
+    "readonly nonauthor reads exact dependency directions; admin-only governance rejects read and ordinary write",
+    "owner pins two Issues; stale revision refused and native ordered list preserved",
+    "nonowner admin locks pinned Issue; read author cannot comment or manage, write member can comment",
+    "owner unpins subject, nonowner admin unpins anchor; content, other pins and Git refs preserved",
+    "disabled Issue unit and archived repository cannot dispatch governance writes; archived relation reads remain valid",
+    "existing narrow read UI renders original Issue and comments; revocation clears private content and logout rejects reads"
+  ],
+  "evidence": {
+    "repoId": 1,
+    "audit": [
+      {
+        "event": "issue.governance.pin",
+        "actor": "1",
+        "detail": "2:true:non-atomic"
+      },
+      {
+        "event": "issue.governance.pin",
+        "actor": "1",
+        "detail": "1:true:non-atomic"
+      },
+      {
+        "event": "issue.governance.lock",
+        "actor": "2",
+        "detail": "1:true:non-atomic"
+      },
+      {
+        "event": "issue.governance.lock",
+        "actor": "1",
+        "detail": "1:false:non-atomic"
+      },
+      {
+        "event": "issue.governance.pin",
+        "actor": "1",
+        "detail": "1:false:non-atomic"
+      },
+      {
+        "event": "issue.governance.pin",
+        "actor": "2",
+        "detail": "2:false:non-atomic"
+      }
+    ]
+  },
+  "errors": [],
+  "screenshots": [
+    "governance-existing-issue-mobile.png"
+  ],
+  "realOAuth": true,
+  "exactScopes": [
+    "write:user",
+    "write:repository",
+    "write:issue",
+    "read:organization"
+  ],
+  "mocked": false,
+  "seededBusinessRows": false,
+  "newGovernanceUi": false,
+  "dependencyWritesImplemented": false,
+  "productionEnabled": false
+}

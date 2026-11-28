@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "CRLF template native: 3 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "TEMPLATE_CRLF_NATIVE_ONLY"
+}

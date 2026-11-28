@@ -1,5 +1,6 @@
 import { projectCustomViewQuery } from './project-custom-view';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
+import { projectViewsDatabase } from './project-view-database';
 import { randomUUID } from 'node:crypto';
 import type { SavedProjectView } from '../shared/project-saved-views';
 import { missing, PortalError } from './domain';
@@ -40,21 +41,7 @@ export function savedViewRevision(value: unknown) { if (typeof value !== 'number
 
 export class ProjectSavedViews {
   private db: DatabaseSync;
-  constructor(file: string, origin: string) {
-    this.db = new DatabaseSync(file);
-    let transaction = false;
-    try {
-      this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;');
-      this.db.exec('BEGIN IMMEDIATE'); transaction = true;
-      this.db.exec(`CREATE TABLE IF NOT EXISTS project_view_origin (id INTEGER PRIMARY KEY CHECK(id=1), origin TEXT NOT NULL, version INTEGER NOT NULL);
-        CREATE TABLE IF NOT EXISTS project_saved_views (id TEXT PRIMARY KEY, scope TEXT NOT NULL, project INTEGER NOT NULL, owner TEXT NOT NULL, visibility TEXT NOT NULL, archived INTEGER NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS project_views_scope ON project_saved_views(scope,project,visibility,owner,archived);`);
-      const stored = this.db.prepare('SELECT origin,version FROM project_view_origin WHERE id=1').get();
-      if (stored && (stored.origin !== origin || stored.version !== 1)) throw Error('Project views database belongs to another Gitea origin or unsupported schema');
-      this.db.prepare('INSERT OR IGNORE INTO project_view_origin VALUES(1,?,1)').run(origin);
-      this.db.exec('COMMIT');
-    } catch (error) { try { if (transaction) this.db.exec('ROLLBACK'); } finally { this.db.close(); } throw error; }
-  }
+  constructor(file: string, origin: string) { this.db = projectViewsDatabase(file, origin); }
   close() { this.db.close(); }
   private owner(scope: SavedViewScope) { return JSON.stringify([scope.actor.id, scope.actor.login]); }
   private project(raw: string): SavedProjectView {

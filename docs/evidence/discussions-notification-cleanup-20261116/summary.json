@@ -1,0 +1,165 @@
+{
+  "date": "2026-11-16",
+  "baseline": "62594ba",
+  "planCommit": "635bad1",
+  "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a",
+  "frozenSourceFiles": 799,
+  "historyFiles": 3937,
+  "historyRawBytesUnchanged": true,
+  "newTests": 29,
+  "relatedTests": 920,
+  "services": 2930,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794821739895",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794821755108",
+      "report": "discussions-notification-cleanup-portal",
+      "groups": 13,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-notifications",
+      "instance": "1794821802466",
+      "report": "discussions-notifications-portal",
+      "groups": 9,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-tags",
+      "instance": "1794821848761",
+      "report": "discussions-tags-portal",
+      "groups": 9,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-restore",
+      "instance": "1794821894065",
+      "report": "discussions-history-restore-portal",
+      "groups": 8,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-search",
+      "instance": "1794821923801",
+      "report": "discussions-search-portal",
+      "groups": 8,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-organization",
+      "instance": "1794821953328",
+      "report": "discussions-organization-portal",
+      "groups": 9,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-governance",
+      "instance": "1794821991862",
+      "report": "discussions-governance-portal",
+      "groups": 10,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-discussions",
+      "instance": "1794822099390",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794822135460",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794822180111",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794822257471",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "b8bc7e5ac0a48b01b34f5d956865c37937b25a4a"
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 91,
+  "fullF13OrFullBComplete": false,
+  "schema": 4,
+  "newMigration": false,
+  "newTables": [],
+  "newFlags": [],
+  "newScopes": false,
+  "newDependencies": false,
+  "newUi": false,
+  "onlyOwnCurrentlyVisibleSelectedRows": true,
+  "maxSelectedIds": 100,
+  "adminCanImpersonateRecipient": false,
+  "atomicSelectionAndDeletionAndRevision": true,
+  "contentHistorySubscriptionAndOtherCopiesPreserved": true,
+  "automaticPruning": false,
+  "undo": false,
+  "readAndUnreadExplicitSelectionAllowed": true,
+  "maxRetainedRowsPerSpace": 100000,
+  "exactFullQuotaCleanupThenNewFanout": "service SQL fixture; not OAuth or production load",
+  "nativeAtomicWithSqlOrAudit": false,
+  "persistentHttpIdempotency": false,
+  "globalRateLimitOrDeadline": false,
+  "administrativeRetentionExportAndQuotaRecovery": "PENDING; hidden/inaccessible/offboarded recipient rows not manageable through this API",
+  "managedBackupIntegration": "PENDING",
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "newOAuthNativeApiRequests": 1496,
+  "newOAuthNativeProductWrites": 0,
+  "actualRevocations": 7,
+  "cleanupRealPrePostRevoke": true,
+  "cleanupConcurrentActualEventConflict": true,
+  "cleanupOfflineRestorePreservedDeletion": true,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 1,
+    "topics": 1,
+    "replies": 28,
+    "answers": 1,
+    "history": 3,
+    "tags": 1,
+    "topic_tags": 1,
+    "subscriptions": 2,
+    "notifications": 28
+  },
+  "idOnlyAuditEvents": 64,
+  "quiescedPortalStops": 4,
+  "failuresPreserved": [
+    "Initial RED: unknown store action400 and missing POST route404.",
+    "Initial TypeScript check: predicate on input.action did not narrow containing union; used explicit discriminants instead.",
+    "Expanded fixtures initially tried reply101 beyond the existing100-reply/topic limit and omitted required native created_at. Corrected to subsequent topic-edit notification and supplied valid repository binding; product limits unchanged.",
+    "Anonymous/logout POST fixtures initially expected401 but middleware correctly rejects missing/stale CSRF403 before identity. Kept403 and separately asserted authenticated GET becomes401 after logout.",
+    "First Git-index integrity check rejected ignored .log files missing from index. Raw missing-index diagnostic retained; explicitly force-added only the new archive, not unrelated ignored files."
+  ],
+  "remaining": [
+    "administrative retention/export/full quota recovery and production operational gate",
+    "reports workflow/cross-repository discussions search/advanced organization",
+    "global inbox/mail/mentions/ignore/reliable cross-channel delivery",
+    "UI/managed backups/non-author and production signoff",
+    "Wiki historical content/restore and all remaining F-domain tasks"
+  ]
+}

@@ -1,0 +1,89 @@
+✔ Markdown application is independently default off and strictly depends only on templates, not form flags (4208.6776ms)
+✔ catalog exposes only complete Markdown projection and actor-bound revision, never native private metadata or forms rules (42.284ms)
+✔ explicit edited title/body preview does not interpolate defaults, merge template content, execute HTML or create an Issue (27.5096ms)
+✔ read member submits only explicit title/body and gets a minimal ordinary open Issue, without template hints (28.4536ms)
+✔ explicit empty and whitespace body and 200-byte UTF8 title/32768-byte body boundaries preserve bytes (33.6294ms)
+✔ missing explicit content bad encoding controls answers extra metadata or confirmation reject before writes (36.8405ms)
+✔ only exact current Markdown filename is usable; empty catalog available, forms are not silently applied (27.8086ms)
+✔ revision binds full raw catalog including hidden forms metadata and array order, but ignores map key order (112.9256ms)
+✖ catalog native malformed shapes UTF8 statuses and limits fail without private or truncated results (13.1737ms)
+✔ archive permits catalog preview but not submit; unavailable read/unit unknown archive or transfer denies (112.7275ms)
+✔ pre-dispatch complete observations detect template or actor changes without any creation (65.4873ms)
+✔ after dispatch any non201 malformed response or transport error is dedicated uncertain503 and never retries or deletes (176.9398ms)
+✔ wrong native or readback identity content ordinary state metadata or second readback never becomes success (287.6172ms)
+✔ realistic successful prefix with final template/archive/unit/revocation/branch/actor/logout change remains applied and uncertain (111.7006ms)
+✔ same explicitly repeated submission creates twice; revision is not a one-use idempotency token (20.0686ms)
+✔ exact actor token supported grant and ID-only audit are bound, audit failure stays uncertain without retry (81.2809ms)
+✔ strict query GET/HEAD body CSRF and maintenance preserve no-store catalog and block writes (28.1254ms)
+✔ new revision envelope is included in the 256KiB catalog budget, not just the legacy projection (31.8886ms)
+✔ CRLF frontmatter is projected but explicit title-body-only creation never implicitly applies its hints (28.8893ms)
+✔ multiline description participates in existing Markdown preview and submission revisions (13.5917ms)
+✔ CRLF metadata scalar hints and literal description become LF-native semantics without changing body or source (5.0872ms)
+✔ CRLF sequence hints quotes commas Unicode and unknown header keys are data not actions (1.6348ms)
+✔ LF native templates forms and ordinary Markdown without a leading CRLF opener are untouched (0.0892ms)
+✔ omitted optional hints keep native null defaults and mixed closing newline preserves the exact body (0.484ms)
+✔ malformed or unsupported CRLF header duplicate never becomes guessed metadata (0.4356ms)
+✔ malformed or unsupported CRLF header alias never becomes guessed metadata (0.9494ms)
+✔ malformed or unsupported CRLF header tag never becomes guessed metadata (0.5146ms)
+✔ malformed or unsupported CRLF header multiple never becomes guessed metadata (0.5218ms)
+✔ malformed or unsupported CRLF header sequence never becomes guessed metadata (0.4926ms)
+✔ malformed or unsupported CRLF header numeric never becomes guessed metadata (0.2433ms)
+✔ malformed or unsupported CRLF header null never becomes guessed metadata (0.1619ms)
+✔ malformed or unsupported CRLF header object never becomes guessed metadata (0.203ms)
+✔ malformed or unsupported CRLF header numericLabel never becomes guessed metadata (0.1776ms)
+✔ malformed or unsupported CRLF header syntax never becomes guessed metadata (0.1528ms)
+✔ unclosed CRLF header fails instead of silently applying empty hints or stripping the body (0.1706ms)
+✔ whole original source is bounded before parsing even when header and body separately fit (0.0689ms)
+✔ original source cannot hide invalid UTF8 or forbidden controls in ignored header fields (0.0875ms)
+✔ metadata application defaults off, has strict dependencies and never changes existing title/body-only contracts (4213.562ms)
+✔ explicit Markdown and form previews include complete resolved metadata without native identities or any creation (62.6228ms)
+✔ both formats create metadata in exactly one native POST and return matching fixed-ID readback (58.2069ms)
+✔ read-only users archive disabled or unknown Issue state cannot preview or dispatch metadata (78.4707ms)
+✔ format flags stay independent and invalid fields confirmations CSRF queries or anonymous access never create (50.3857ms)
+✔ missing unknown duplicate or unsupported labels assignees or ref reject the entire plan without partial application (267.0955ms)
+✔ empty template metadata is explicit empty without candidate or branch lookup, not implicit defaults (20.909ms)
+✔ complete labels read to actual EOF and cap100, complete unpaginated assignees cap100 and never truncate (55.9955ms)
+✔ bad JSON UTF8 totals pages duplicate IDs or HTTP failures discard the metadata plan (120.3892ms)
+✔ entire template proof metadata candidates and branch SHA changes invalidate preview or confirmed revisions (132.6056ms)
+✔ changes between complete candidate observations and final actor unit logout checks discard private preview (127.9015ms)
+✔ changed authenticated actor invalidates the session before confirmed proof can be reused (21.0512ms)
+✔ wrong creation or fixed readback metadata is uncertain after one POST, never corrected or deleted (148.1957ms)
+✔ postdispatch permission unit revocation template changes and logout preserve applied creation with uncertain503 (120.5628ms)
+✔ same confirmed payload may create duplicate Issues; no durable idempotency is advertised (29.7753ms)
+✔ direct contexts bind actor token and exact supported grant, even if refresh returns detached stable objects (95.6528ms)
+✔ supported grant/token changes after dispatch or audit failure never claim success or undo creation (53.7899ms)
+✔ multiline descriptions in both formats do not change resolved metadata or add implicit create fields (33.6587ms)
+✔ CRLF compatibility metadata scalar resolves source hints and explicitly creates once without leaking frontmatter (58.3824ms)
+✔ CRLF compatibility metadata sequence resolves source hints and explicitly creates once without leaking frontmatter (45.3612ms)
+✔ CRLF compatibility complete raw source still binds revision even when ignored header edit leaves projected metadata unchanged (30.8178ms)
+✔ CRLF compatibility parser does not grant read member explicit metadata write and legacy creation still ignores all hints (18.5546ms)
+✔ CRLF compatibility actual native201 followed by header edit returns uncertain without retry or compensation (29.9439ms)
+✔ LF outer template with a CRLF frontmatter example in its body must never be parsed twice (12.5378ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 60
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19557.8876
+
+✖ failing tests:
+
+test at server\markdown-issue-apply.test.ts:84:1
+✖ catalog native malformed shapes UTF8 statuses and limits fail without private or truncated results (13.1737ms)
+  AssertionError [ERR_ASSERTION]: null{"error":{"code":"UPSTREAM_UNAVAILABLE","message":"暂时无法连接代码服务，请稍后重试。"}}
+  
+  502 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\markdown-issue-apply.test.ts:85:852)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 502,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

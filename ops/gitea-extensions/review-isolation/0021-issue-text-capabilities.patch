@@ -1,0 +1,341 @@
+diff --git a/modules/structs/issue_text.go b/modules/structs/issue_text.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..dda50dea274f6a3659feaaf1ab478f989c90dc85
+--- /dev/null
++++ b/modules/structs/issue_text.go
+@@ -0,0 +1,12 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++type IssueTextCapabilities struct {
++	Capability              string `json:"capability"`
++	SharedTitleBodyRevision bool   `json:"shared_title_body_revision"`
++	AtomicTextEdit          bool   `json:"atomic_text_edit"`
++	MaxContentVersion       int    `json:"max_content_version"`
++	LegacyOmittedVersion    string `json:"legacy_omitted_version"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index 2adefdb5af88abfa58dd80baab599bae89aa92a2..f1e4194cf2cd26f4b58f2ae49a6f509ae6f3b4ea 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1496,6 +1496,7 @@ func Routes() *web.Router {
+ 
+ 				m.Get("/editorconfig/{filename}", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetEditorconfig)
+ 				m.Get("/pulls/draft-capabilities", reqToken(), reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypePullRequests), context.ReferencesGitRepo(), repo.GetPullRequestDraftCapabilities)
++				m.Get("/issue-text-capabilities", reqToken(), reqAnyRepoReader(), repo.GetIssueTextCapabilities)
+ 				m.Combo("/pulls/{index}/draft-state", reqToken(), reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypePullRequests), context.ReferencesGitRepo()).
+ 					Get(repo.GetPullRequestDraftState).
+ 					Post(mustNotBeArchived, repo.SetPullRequestDraftState)
+diff --git a/routers/api/v1/repo/issue_text.go b/routers/api/v1/repo/issue_text.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e2e744b9f68559486864085a47c267f31e0aea1
+--- /dev/null
++++ b/routers/api/v1/repo/issue_text.go
+@@ -0,0 +1,47 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"math"
++	"net/http"
++
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++)
++
++func GetIssueTextCapabilities(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/issue-text-capabilities repository repoGetIssueTextCapabilities
++	// ---
++	// summary: Discover shared Issue/PR title and body CAS; this does not grant edit permission
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IssueTextCapabilities"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	if ctx.Req.URL.RawQuery != "" || ctx.Req.ContentLength != 0 || len(ctx.Req.TransferEncoding) != 0 {
++		ctx.APIError(http.StatusBadRequest, "text capabilities do not accept query parameters or a request body")
++		return
++	}
++	ctx.JSON(http.StatusOK, api.IssueTextCapabilities{
++		Capability: "issue-text-cas-v1", SharedTitleBodyRevision: true, AtomicTextEdit: true,
++		MaxContentVersion: math.MaxInt32, LegacyOmittedVersion: "request-snapshot-only",
++	})
++}
+diff --git a/routers/api/v1/swagger/repo.go b/routers/api/v1/swagger/repo.go
+index f5e41cdb76481b336c1abb485790c75f13546235..2df94cb5cee82e965be8fd278a218bb5eeeed94a 100644
+--- a/routers/api/v1/swagger/repo.go
++++ b/routers/api/v1/swagger/repo.go
+@@ -575,3 +575,9 @@ type swaggerPullRequestDraftState struct {
+ 	// in:body
+ 	Body api.PullRequestDraftState `json:"body"`
+ }
++
++// swagger:response IssueTextCapabilities
++type swaggerIssueTextCapabilities struct {
++	// in:body
++	Body api.IssueTextCapabilities `json:"body"`
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index c2e6365a75f9ba1a96f51c51258b3fb244c67e3d..eedd708e90dc22ef55173c47de5f32e0ae676825 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -693,6 +693,16 @@
+         },
+         "description": "IssueTemplates"
+       },
++      "IssueTextCapabilities": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/IssueTextCapabilities"
++            }
++          }
++        },
++        "description": ""
++      },
+       "Label": {
+         "content": {
+           "application/json": {
+@@ -7763,6 +7773,33 @@
+         "type": "array",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "IssueTextCapabilities": {
++        "properties": {
++          "atomic_text_edit": {
++            "type": "boolean",
++            "x-go-name": "AtomicTextEdit"
++          },
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "legacy_omitted_version": {
++            "type": "string",
++            "x-go-name": "LegacyOmittedVersion"
++          },
++          "max_content_version": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "MaxContentVersion"
++          },
++          "shared_title_body_revision": {
++            "type": "boolean",
++            "x-go-name": "SharedTitleBodyRevision"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "Label": {
+         "description": "Label a label to an issue or a pr",
+         "properties": {
+@@ -23606,6 +23643,47 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/issue-text-capabilities": {
++      "get": {
++        "operationId": "repoGetIssueTextCapabilities",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IssueTextCapabilities"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          }
++        },
++        "summary": "Discover shared Issue/PR title and body CAS; this does not grant edit permission",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/issue_config": {
+       "get": {
+         "operationId": "repoGetIssueConfig",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 76251298c466cf43bc6de0d23941eb435b6aef22..738232cc8b8418b53be560d96ae2c7c7cb8f0088 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -10800,6 +10800,46 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/issue-text-capabilities": {
++      "get": {
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Discover shared Issue/PR title and body CAS; this does not grant edit permission",
++        "operationId": "repoGetIssueTextCapabilities",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IssueTextCapabilities"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/issue_config": {
+       "get": {
+         "produces": [
+@@ -31896,6 +31936,33 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "IssueTextCapabilities": {
++      "type": "object",
++      "properties": {
++        "atomic_text_edit": {
++          "type": "boolean",
++          "x-go-name": "AtomicTextEdit"
++        },
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "legacy_omitted_version": {
++          "type": "string",
++          "x-go-name": "LegacyOmittedVersion"
++        },
++        "max_content_version": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "MaxContentVersion"
++        },
++        "shared_title_body_revision": {
++          "type": "boolean",
++          "x-go-name": "SharedTitleBodyRevision"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "Label": {
+       "description": "Label a label to an issue or a pr",
+       "type": "object",
+@@ -36559,6 +36626,12 @@
+         }
+       }
+     },
++    "IssueTextCapabilities": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/IssueTextCapabilities"
++      }
++    },
+     "Label": {
+       "description": "Label",
+       "schema": {
+diff --git a/tests/integration/api_issue_text_capabilities_test.go b/tests/integration/api_issue_text_capabilities_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..7381d851111527b04f7a7b76b916fecbe369b899
+--- /dev/null
++++ b/tests/integration/api_issue_text_capabilities_test.go
+@@ -0,0 +1,37 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"net/http"
++	"strings"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++)
++
++func TestAPIIssueTextCapabilities(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	session := loginUser(t, "user2")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
++	path := "/api/v1/repos/user2/repo2/issue-text-capabilities"
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, path).AddTokenAuth(token), http.StatusOK)
++	assert.Equal(t, "no-store, private", resp.Header().Get("Cache-Control"))
++	assert.Equal(t, map[string]any{
++		"capability": "issue-text-cas-v1", "shared_title_body_revision": true,
++		"atomic_text_edit": true, "max_content_version": float64(2147483647),
++		"legacy_omitted_version": "request-snapshot-only",
++	}, DecodeJSON(t, resp, map[string]any{}))
++	MakeRequest(t, NewRequest(t, http.MethodGet, path+"?version=1").AddTokenAuth(token), http.StatusBadRequest)
++	MakeRequest(t, NewRequestWithBody(t, http.MethodGet, path, strings.NewReader("{}")).SetHeader("Content-Type", "application/json").AddTokenAuth(token), http.StatusBadRequest)
++	MakeRequest(t, NewRequest(t, http.MethodGet, path), http.StatusNotFound)
++	other := loginUser(t, "user4")
++	otherToken := getTokenForLoggedInUser(t, other, auth_model.AccessTokenScopeReadRepository)
++	MakeRequest(t, NewRequest(t, http.MethodGet, path).AddTokenAuth(otherToken), http.StatusNotFound)
++	wrongScope := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadUser)
++	MakeRequest(t, NewRequest(t, http.MethodGet, path).AddTokenAuth(wrongScope), http.StatusForbidden)
++}

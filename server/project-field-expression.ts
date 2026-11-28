@@ -1,6 +1,6 @@
 import type { ProjectCustomField, ProjectFieldExpression, ProjectFieldSort, ProjectFieldValue } from '../shared/project-custom-fields';
 import { projectJson } from './project-json';
-import { projectFieldChanged, projectFieldDate, projectFieldId, projectFieldInvalid, projectFieldSelection, projectFieldText, projectFieldValue } from './project-custom-fields';
+import { projectAssignedPeriod, projectFieldChanged, projectFieldDate, projectFieldId, projectFieldInvalid, projectFieldSelection, projectFieldText, projectFieldValue } from './project-custom-fields';
 import type { ProjectCombinedExpression } from '../shared/project-combined-expression';
 import { missing } from './domain';
 
@@ -35,15 +35,15 @@ export function validateProjectFieldExpression(expr: ProjectFieldExpression, fie
   if ('all' in expr || 'any' in expr) { for (const child of 'all' in expr ? expr.all : expr.any) validateProjectFieldExpression(child, fields); return; }
   if ('not' in expr) { validateProjectFieldExpression(expr.not, fields); return; }
   const field = activeProjectField(fields, expr.fieldId); if (expr.op === 'empty') return;
-  if (['active_on', 'starts_before', 'starts_on_or_after'].includes(expr.op)) { if (field.type !== 'iteration') throw projectFieldInvalid(); projectFieldDate(expr.value); return; }
+  if (['active_on', 'starts_before', 'starts_on_or_after'].includes(expr.op)) { if (field.type !== 'iteration' && field.type !== 'recurring_iteration') throw projectFieldInvalid(); projectFieldDate(expr.value); return; }
   if ((expr.op === 'has_any' || expr.op === 'has_all') && field.type !== 'multi_select') throw projectFieldInvalid();
-  if (expr.op === 'contains' && field.type !== 'text' || ['gt', 'gte', 'lt', 'lte'].includes(expr.op) && field.type !== 'number' && field.type !== 'date') throw projectFieldInvalid();
+  if (expr.op === 'contains' && field.type !== 'text' || ['gt', 'gte', 'lt', 'lte'].includes(expr.op) && field.type !== 'number' && field.type !== 'date' && field.type !== 'formula') throw projectFieldInvalid();
   projectFieldValue(field, expr.value);
 }
 export function matchesProjectFieldExpression(expr: ProjectFieldExpression, values: Record<string, ProjectFieldValue>, fields: ProjectCustomField[] = []): boolean {
   if ('all' in expr) return expr.all.every(e => matchesProjectFieldExpression(e, values, fields)); if ('any' in expr) return expr.any.some(e => matchesProjectFieldExpression(e, values, fields)); if ('not' in expr) return !matchesProjectFieldExpression(expr.not, values, fields);
   const value = values[expr.fieldId]; if (expr.op === 'empty') return value === undefined; if (value === undefined) return false;
-  if (expr.op === 'active_on' || expr.op === 'starts_before' || expr.op === 'starts_on_or_after') { const period = activeProjectField(fields, expr.fieldId).iterations!.find(p => p.id === value)!; return expr.op === 'active_on' ? period.startDate <= expr.value && expr.value < period.endDate : expr.op === 'starts_before' ? period.startDate < expr.value : period.startDate >= expr.value; }
+  if (expr.op === 'active_on' || expr.op === 'starts_before' || expr.op === 'starts_on_or_after') { const period = projectAssignedPeriod(activeProjectField(fields, expr.fieldId), value)!; return expr.op === 'active_on' ? period.startDate <= expr.value && expr.value < period.endDate : expr.op === 'starts_before' ? period.startDate < expr.value : period.startDate >= expr.value; }
   if (expr.op === 'eq') { const wanted = expr.value; return Array.isArray(value) ? Array.isArray(wanted) && value.length === wanted.length && value.every((id, i) => id === wanted[i]) : value === wanted; }
   if (expr.op === 'has_any' || expr.op === 'has_all') { const ids = expr.value as string[], set = value as string[]; return expr.op === 'has_any' ? ids.some(id => set.includes(id)) : ids.every(id => set.includes(id)); }
   if (expr.op === 'contains') return (value as string).toLowerCase().includes((expr.value as string).toLowerCase());

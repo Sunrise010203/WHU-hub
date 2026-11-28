@@ -20,9 +20,10 @@ export interface ProjectViewMetadata {
   assignees: Array<{ id: number; login: string }>;
   milestone: { id: number; title: string; state: 'open' | 'closed' } | null;
 }
-export interface ProjectViewCard extends ProjectCard, ProjectViewMetadata { columnId: number | null; customValues?: Record<string, ProjectFieldValue> }
+export interface ProjectViewCard extends ProjectCard, ProjectViewMetadata { columnId: number | null; requiredMissing?: string[]; customValues?: Record<string, ProjectFieldValue> }
 export interface ProjectView {
   customFields?: ProjectFieldSchema;
+  requiredValidation?: { scope: 'placed-cards' | 'project-members'; missingCards: number; missingValues: number };
   project: RepositoryProject;
   columns: ProjectColumnMetadata[];
   cards: ProjectViewCard[];

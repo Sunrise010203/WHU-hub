@@ -1,0 +1,607 @@
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index ec5423d759d7c352722261df7a381874e3ecc68f..0592247cdaff9f37bb642106ca45607c3d546921 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -440,6 +440,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(361, "Persist structured suggestions and publication intents", v29.AddReviewSuggestions),
+ 		newMigration(362, "Persist independent pull request draft state", v29.AddPullRequestDraftState),
+ 		newMigration(363, "Serialize issue dependency graph mutations", v29.AddIssueDependencyGraphLock),
++		newMigration(364, "Persist structured issue parent duplicate and related edges", v29.AddIssueRelations),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v364.go b/modelmigration/v29/v364.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..bac87a672d845304726e7331b8be1067ba978ff1
+--- /dev/null
++++ b/modelmigration/v29/v364.go
+@@ -0,0 +1,26 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++	"gitea.dev/modules/timeutil"
++
++	"xorm.io/xorm"
++)
++
++func AddIssueRelations(_ context.Context, x base.EngineMigration) error {
++	type issueRelation struct {
++		ID          int64              `xorm:"pk autoincr"`
++		SourceID    int64              `xorm:"UNIQUE(issue_relation) INDEX NOT NULL"`
++		TargetID    int64              `xorm:"UNIQUE(issue_relation) INDEX NOT NULL"`
++		Kind        string             `xorm:"VARCHAR(16) UNIQUE(issue_relation) NOT NULL"`
++		ActorID     int64              `xorm:"NOT NULL"`
++		CreatedUnix timeutil.TimeStamp `xorm:"created"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, new(issueRelation))
++	return err
++}
+diff --git a/modelmigration/v29/v364_test.go b/modelmigration/v29/v364_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..cab622731e02969264337046132a3211ef011bc8
+--- /dev/null
++++ b/modelmigration/v29/v364_test.go
+@@ -0,0 +1,53 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddIssueRelationsPreservesExistingRowsAndReplay(t *testing.T) {
++	type IssueDependency struct {
++		ID           int64 `xorm:"pk autoincr"`
++		IssueID      int64
++		DependencyID int64
++	}
++	type Comment struct {
++		ID      int64 `xorm:"pk autoincr"`
++		Content string
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(IssueDependency), new(Comment))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	_, err := x.Insert(&IssueDependency{IssueID: 1, DependencyID: 2}, &Comment{Content: "original #1 reference"})
++	require.NoError(t, err)
++	beforeDeps, err := x.SQL("SELECT * FROM issue_dependency ORDER BY id").QueryString()
++	require.NoError(t, err)
++	beforeRefs, err := x.SQL("SELECT * FROM comment ORDER BY id").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddIssueRelations(t.Context(), x))
++	_, err = x.Exec("INSERT INTO issue_relation (source_id,target_id,kind,actor_id,created_unix) VALUES (1,2,'related',7,42)")
++	require.NoError(t, err)
++	before, err := x.SQL("SELECT * FROM issue_relation ORDER BY id").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddIssueRelations(t.Context(), x))
++	after, err := x.SQL("SELECT * FROM issue_relation ORDER BY id").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	afterDeps, err := x.SQL("SELECT * FROM issue_dependency ORDER BY id").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, beforeDeps, afterDeps)
++	afterRefs, err := x.SQL("SELECT * FROM comment ORDER BY id").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, beforeRefs, afterRefs)
++	_, err = x.Exec("INSERT INTO issue_relation (source_id,target_id,kind,actor_id,created_unix) VALUES (1,2,'related',7,43)")
++	require.Error(t, err)
++}
+diff --git a/models/fixtures/issue_relation.yml b/models/fixtures/issue_relation.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe51488c7066f6687ef680d6bfaa4f7768ef205c
+--- /dev/null
++++ b/models/fixtures/issue_relation.yml
+@@ -0,0 +1 @@
++[]
+diff --git a/models/issues/relation.go b/models/issues/relation.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..07cd928bc64b615531f18bae18f720fab9b45b94
+--- /dev/null
++++ b/models/issues/relation.go
+@@ -0,0 +1,139 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues
++
++import (
++	"context"
++	"errors"
++
++	"gitea.dev/models/db"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/timeutil"
++
++	"xorm.io/builder"
++)
++
++type IssueRelationKind string
++
++const (
++	IssueRelationParent    IssueRelationKind = "parent"
++	IssueRelationDuplicate IssueRelationKind = "duplicate"
++	IssueRelationRelated   IssueRelationKind = "related"
++)
++
++var (
++	ErrIssueRelationInvalid  = errors.New("invalid structured issue relation")
++	ErrIssueRelationConflict = errors.New("structured issue relation conflicts with current graph")
++	ErrIssueRelationLimit    = errors.New("complete structured issue relation validation exceeds capacity")
++	ErrIssueRelationMissing  = errors.New("structured issue relation does not exist")
++)
++
++type IssueRelation struct {
++	ID          int64              `xorm:"pk autoincr"`
++	SourceID    int64              `xorm:"UNIQUE(issue_relation) INDEX NOT NULL"`
++	TargetID    int64              `xorm:"UNIQUE(issue_relation) INDEX NOT NULL"`
++	Kind        IssueRelationKind  `xorm:"VARCHAR(16) UNIQUE(issue_relation) NOT NULL"`
++	ActorID     int64              `xorm:"NOT NULL"`
++	CreatedUnix timeutil.TimeStamp `xorm:"created"`
++}
++
++func init() { db.RegisterModel(new(IssueRelation)) }
++
++func relationKey(sourceID, targetID int64, kind IssueRelationKind) (int64, int64, error) {
++	if sourceID <= 0 || targetID <= 0 || kind != IssueRelationParent && kind != IssueRelationDuplicate && kind != IssueRelationRelated {
++		return 0, 0, ErrIssueRelationInvalid
++	}
++	if kind == IssueRelationRelated && sourceID > targetID {
++		sourceID, targetID = targetID, sourceID
++	}
++	return sourceID, targetID, nil
++}
++
++func checkIssueRelationChain(ctx context.Context, sourceID, targetID int64, kind IssueRelationKind) error {
++	seen := map[int64]bool{sourceID: true}
++	for range 1024 {
++		if seen[targetID] {
++			return ErrIssueRelationConflict
++		}
++		seen[targetID] = true
++		if _, err := GetIssueByID(ctx, targetID); err != nil {
++			return err
++		}
++		var rows []IssueRelation
++		if err := db.GetEngine(ctx).Where("source_id = ? AND kind = ?", targetID, kind).Limit(2).Find(&rows); err != nil {
++			return err
++		}
++		if len(rows) == 0 {
++			return nil
++		}
++		if len(rows) != 1 {
++			return ErrIssueRelationConflict
++		}
++		targetID = rows[0].TargetID
++	}
++	return ErrIssueRelationLimit
++}
++
++func CreateIssueRelation(ctx context.Context, actorID, sourceID, targetID int64, kind IssueRelationKind) error {
++	sourceID, targetID, err := relationKey(sourceID, targetID, kind)
++	if err != nil || actorID <= 0 || sourceID == targetID {
++		return ErrIssueRelationInvalid
++	}
++	return WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
++		if _, err := user_model.GetUserByID(ctx, actorID); err != nil {
++			return err
++		}
++		for _, id := range []int64{sourceID, targetID} {
++			if _, err := GetIssueByID(ctx, id); err != nil {
++				return err
++			}
++		}
++		query := db.GetEngine(ctx).Where("source_id = ? AND kind = ?", sourceID, kind)
++		if kind == IssueRelationRelated {
++			query = query.And("target_id = ?", targetID)
++		}
++		exists, err := query.Exist(new(IssueRelation))
++		if err != nil {
++			return err
++		}
++		if exists {
++			return ErrIssueRelationConflict
++		}
++		if kind != IssueRelationRelated {
++			if err := checkIssueRelationChain(ctx, sourceID, targetID, kind); err != nil {
++				return err
++			}
++		}
++		return db.Insert(ctx, &IssueRelation{SourceID: sourceID, TargetID: targetID, Kind: kind, ActorID: actorID})
++	})
++}
++
++func RemoveIssueRelation(ctx context.Context, sourceID, targetID int64, kind IssueRelationKind) error {
++	sourceID, targetID, err := relationKey(sourceID, targetID, kind)
++	if err != nil {
++		return err
++	}
++	return WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
++		n, err := db.GetEngine(ctx).Where("source_id = ? AND target_id = ? AND kind = ?", sourceID, targetID, kind).Delete(new(IssueRelation))
++		if err != nil {
++			return err
++		}
++		if n == 0 {
++			return ErrIssueRelationMissing
++		}
++		return nil
++	})
++}
++
++func GetIssueRelations(ctx context.Context, issueID int64) ([]*IssueRelation, error) {
++	if issueID <= 0 {
++		return nil, ErrIssueRelationInvalid
++	}
++	rows := make([]*IssueRelation, 0)
++	err := db.GetEngine(ctx).Where(builder.Or(builder.Eq{"source_id": issueID}, builder.Eq{"target_id": issueID})).OrderBy("id").Limit(501).Find(&rows)
++	if err == nil && len(rows) > 500 {
++		return nil, ErrIssueRelationLimit
++	}
++	return rows, err
++}
+diff --git a/models/issues/relation_test.go b/models/issues/relation_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..af9bde39b822d3983f1eecd23062447d6bd2e41c
+--- /dev/null
++++ b/models/issues/relation_test.go
+@@ -0,0 +1,206 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"context"
++	"errors"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestIssueRelationRoundTripPreservesIssuePullContentStateAndDependencies(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	before, err := db.GetEngine(t.Context()).SQL("SELECT id, repo_id, is_pull, is_closed, name, content FROM issue ORDER BY id").QueryString()
++	require.NoError(t, err)
++	deps, err := db.GetEngine(t.Context()).SQL("SELECT * FROM issue_dependency ORDER BY id").QueryString()
++	require.NoError(t, err)
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	pull := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 3})
++	require.True(t, pull.IsPull)
++	for _, kind := range []issues_model.IssueRelationKind{issues_model.IssueRelationParent, issues_model.IssueRelationDuplicate, issues_model.IssueRelationRelated} {
++		require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, a.ID, b.ID, kind))
++		require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, pull.ID, b.ID, kind))
++		rows, err := issues_model.GetIssueRelations(t.Context(), b.ID)
++		require.NoError(t, err)
++		require.Len(t, rows, 2)
++		for _, row := range rows {
++			assert.Equal(t, kind, row.Kind)
++		}
++		require.NoError(t, issues_model.RemoveIssueRelation(t.Context(), a.ID, b.ID, kind))
++		require.NoError(t, issues_model.RemoveIssueRelation(t.Context(), pull.ID, b.ID, kind))
++	}
++	after, err := db.GetEngine(t.Context()).SQL("SELECT id, repo_id, is_pull, is_closed, name, content FROM issue ORDER BY id").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	afterDeps, err := db.GetEngine(t.Context()).SQL("SELECT * FROM issue_dependency ORDER BY id").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, deps, afterDeps)
++}
++
++func TestIssueRelationRejectsInvalidSelfAndMissingEndpoints(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	for _, input := range []struct {
++		actor, source, target int64
++		kind                  issues_model.IssueRelationKind
++	}{
++		{1, 1, 1, issues_model.IssueRelationParent},
++		{1, 1, 1, issues_model.IssueRelationDuplicate},
++		{1, 1, 1, issues_model.IssueRelationRelated},
++		{0, 1, 2, issues_model.IssueRelationRelated},
++		{999999, 1, 2, issues_model.IssueRelationRelated},
++		{1, 1, 999999, issues_model.IssueRelationRelated},
++		{1, 999999, 2, issues_model.IssueRelationRelated},
++		{1, 1, 2, "text"},
++	} {
++		require.Error(t, issues_model.CreateIssueRelation(t.Context(), input.actor, input.source, input.target, input.kind), "%+v", input)
++	}
++	rows, err := issues_model.GetIssueRelations(t.Context(), 1)
++	require.NoError(t, err)
++	assert.Empty(t, rows)
++}
++
++func TestIssueRelationRelatedIsCanonicalAndRemovalIsSymmetric(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 2, 1, issues_model.IssueRelationRelated))
++	rows, err := issues_model.GetIssueRelations(t.Context(), 1)
++	require.NoError(t, err)
++	require.Len(t, rows, 1)
++	assert.EqualValues(t, 1, rows[0].SourceID)
++	assert.EqualValues(t, 2, rows[0].TargetID)
++	require.ErrorIs(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 2, issues_model.IssueRelationRelated), issues_model.ErrIssueRelationConflict)
++	require.NoError(t, issues_model.RemoveIssueRelation(t.Context(), 1, 2, issues_model.IssueRelationRelated))
++	rows, err = issues_model.GetIssueRelations(t.Context(), 2)
++	require.NoError(t, err)
++	assert.Empty(t, rows)
++	require.ErrorIs(t, issues_model.RemoveIssueRelation(t.Context(), 2, 1, issues_model.IssueRelationRelated), issues_model.ErrIssueRelationMissing)
++}
++
++func TestIssueRelationDirectedGraphsRejectSecondTargetAndTransitiveCycles(t *testing.T) {
++	for _, kind := range []issues_model.IssueRelationKind{issues_model.IssueRelationParent, issues_model.IssueRelationDuplicate} {
++		t.Run(string(kind), func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 2, kind))
++			require.ErrorIs(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 3, kind), issues_model.ErrIssueRelationConflict)
++			require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 2, 3, kind))
++			require.ErrorIs(t, issues_model.CreateIssueRelation(t.Context(), 1, 3, 1, kind), issues_model.ErrIssueRelationConflict)
++			require.ErrorIs(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 2, kind), issues_model.ErrIssueRelationConflict)
++			require.NoError(t, issues_model.RemoveIssueRelation(t.Context(), 1, 2, kind))
++			require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 3, kind))
++		})
++	}
++}
++
++func TestIssueRelationGraphsAreIndependentAndRelatedTrianglesAllowed(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 2, issues_model.IssueRelationParent))
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 2, 1, issues_model.IssueRelationDuplicate))
++	for _, pair := range [][2]int64{{1, 2}, {2, 3}, {3, 1}} {
++		require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, pair[0], pair[1], issues_model.IssueRelationRelated))
++	}
++}
++
++func TestIssueRelationRollbackIncludesGraphCoordinator(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	stop := errors.New("synthetic outer rollback")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		if err := issues_model.CreateIssueRelation(ctx, 1, 1, 2, issues_model.IssueRelationRelated); err != nil {
++			return err
++		}
++		return stop
++	})
++	require.ErrorIs(t, err, stop)
++	rows, err := issues_model.GetIssueRelations(t.Context(), 1)
++	require.NoError(t, err)
++	assert.Empty(t, rows)
++	lock := unittest.AssertExistsAndLoadBean(t, &issues_model.IssueDependencyGraphLock{GroupID: 1}, unittest.OrderBy("group_id"))
++	assert.Zero(t, lock.MaxIndex)
++}
++
++func TestIssueRelationLegacyCyclesAndMultipleParentsRequireExplicitRepair(t *testing.T) {
++	for _, legacy := range [][]*issues_model.IssueRelation{
++		{{SourceID: 2, TargetID: 2, Kind: issues_model.IssueRelationParent, ActorID: 1}},
++		{{SourceID: 2, TargetID: 3, Kind: issues_model.IssueRelationParent, ActorID: 1}, {SourceID: 3, TargetID: 2, Kind: issues_model.IssueRelationParent, ActorID: 1}},
++		{{SourceID: 2, TargetID: 3, Kind: issues_model.IssueRelationParent, ActorID: 1}, {SourceID: 2, TargetID: 4, Kind: issues_model.IssueRelationParent, ActorID: 1}},
++	} {
++		require.NoError(t, unittest.PrepareTestDatabase())
++		require.NoError(t, db.Insert(t.Context(), legacy))
++		require.ErrorIs(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 2, issues_model.IssueRelationParent), issues_model.ErrIssueRelationConflict)
++		for _, row := range legacy {
++			require.NoError(t, issues_model.RemoveIssueRelation(t.Context(), row.SourceID, row.TargetID, row.Kind))
++		}
++		require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 2, issues_model.IssueRelationParent))
++	}
++}
++
++func TestIssueRelationFullReadCapacityAndDirectedChainBudgetRejectWithoutPartialData(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	rows := make([]*issues_model.IssueRelation, 0, 501)
++	for id := int64(100); id < 601; id++ {
++		rows = append(rows, &issues_model.IssueRelation{SourceID: 1, TargetID: id, Kind: issues_model.IssueRelationRelated, ActorID: 1})
++	}
++	require.NoError(t, db.Insert(t.Context(), rows[:500]))
++	got, err := issues_model.GetIssueRelations(t.Context(), 1)
++	require.NoError(t, err)
++	require.Len(t, got, 500)
++	require.NoError(t, db.Insert(t.Context(), rows[500]))
++	got, err = issues_model.GetIssueRelations(t.Context(), 1)
++	require.ErrorIs(t, err, issues_model.ErrIssueRelationLimit)
++	assert.Nil(t, got)
++	require.NoError(t, unittest.PrepareTestDatabase())
++	chain := make([]*issues_model.IssueRelation, 0, 1024)
++	nodes := make([]*issues_model.Issue, 0, 1025)
++	for id := int64(10000); id <= 11024; id++ {
++		nodes = append(nodes, &issues_model.Issue{ID: id, RepoID: 1, Index: id, PosterID: 1, Title: "synthetic chain"})
++		if id < 11024 {
++			chain = append(chain, &issues_model.IssueRelation{SourceID: id, TargetID: id + 1, Kind: issues_model.IssueRelationParent, ActorID: 1})
++		}
++	}
++	require.NoError(t, db.Insert(t.Context(), nodes))
++	require.NoError(t, db.Insert(t.Context(), chain))
++	require.ErrorIs(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 10000, issues_model.IssueRelationParent), issues_model.ErrIssueRelationLimit)
++	got, err = issues_model.GetIssueRelations(t.Context(), 1)
++	require.NoError(t, err)
++	assert.Empty(t, got)
++	require.NoError(t, issues_model.RemoveIssueRelation(t.Context(), 10000, 10001, issues_model.IssueRelationParent))
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 10001, issues_model.IssueRelationParent))
++}
++
++func TestIssueRelationConcurrentIndependentTransactionsCannotCreateACycleOrTwoParents(t *testing.T) {
++	for _, pairs := range [][2][2]int64{{{1, 2}, {2, 1}}, {{1, 2}, {1, 3}}} {
++		require.NoError(t, unittest.PrepareTestDatabase())
++		start := make(chan struct{})
++		results := make(chan error, 2)
++		var ready sync.WaitGroup
++		ready.Add(2)
++		for _, pair := range pairs {
++			go func() {
++				ready.Done()
++				<-start
++				results <- issues_model.CreateIssueRelation(t.Context(), 1, pair[0], pair[1], issues_model.IssueRelationParent)
++			}()
++		}
++		ready.Wait()
++		close(start)
++		successes := 0
++		for range 2 {
++			if <-results == nil {
++				successes++
++			}
++		}
++		assert.Equal(t, 1, successes)
++		var count int64
++		count, err := db.GetEngine(t.Context()).Count(new(issues_model.IssueRelation))
++		require.NoError(t, err)
++		assert.EqualValues(t, 1, count)
++	}
++}
+diff --git a/services/issue/issue.go b/services/issue/issue.go
+index fa7fa472dc41b0840983521669f7a25f15dc6c52..782aebcc5bf3815c02b113582bb339a5f890475b 100644
+--- a/services/issue/issue.go
++++ b/services/issue/issue.go
+@@ -183,6 +183,16 @@ func GetRefEndNamesAndURLs(issues []*issues_model.Issue, repoLink string) (map[i
+ 
+ // deleteIssue deletes the issue
+ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, error) {
++	var attachmentPaths []string
++	err := issues_model.WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
++		var err error
++		attachmentPaths, err = deleteIssueLocked(ctx, issue)
++		return err
++	})
++	return attachmentPaths, err
++}
++
++func deleteIssueLocked(ctx context.Context, issue *issues_model.Issue) ([]string, error) {
+ 	return db.WithTx2(ctx, func(ctx context.Context) ([]string, error) {
+ 		if err := issues_model.LockReviewSuggestionDeletion(ctx, issue.ID, 0); err != nil {
+ 			return nil, err
+@@ -223,6 +233,7 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
+ 			&issues_model.Comment{IssueID: issue.ID},
+ 			&issues_model.IssueLabel{IssueID: issue.ID},
+ 			&issues_model.IssueDependency{IssueID: issue.ID},
++			&issues_model.IssueRelation{SourceID: issue.ID},
+ 			&issues_model.IssueAssignees{IssueID: issue.ID},
+ 			&issues_model.IssueUser{IssueID: issue.ID},
+ 			&activities_model.Notification{IssueID: issue.ID},
+@@ -235,6 +246,7 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
+ 			&issues_model.PullRequest{IssueID: issue.ID},
+ 			&issues_model.Comment{RefIssueID: issue.ID},
+ 			&issues_model.IssueDependency{DependencyID: issue.ID},
++			&issues_model.IssueRelation{TargetID: issue.ID},
+ 			&issues_model.Comment{DependentIssueID: issue.ID},
+ 			&issues_model.IssuePin{IssueID: issue.ID},
+ 		); err != nil {
+diff --git a/services/issue/relation_deletion_test.go b/services/issue/relation_deletion_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..51b6c5ed698065de840be3cb10f5e247db1f4cdd
+--- /dev/null
++++ b/services/issue/relation_deletion_test.go
+@@ -0,0 +1,97 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"context"
++	"errors"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestIssueRelationDeletionCleansBothEndsAndRollsBackTogether(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	for _, kind := range []issues_model.IssueRelationKind{issues_model.IssueRelationParent, issues_model.IssueRelationDuplicate, issues_model.IssueRelationRelated} {
++		require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 4, kind))
++		require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 4, 2, kind))
++	}
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 4})
++	stop := errors.New("synthetic deletion rollback")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		if _, err := deleteIssue(ctx, issue); err != nil {
++			return err
++		}
++		return stop
++	})
++	require.ErrorIs(t, err, stop)
++	rows, err := issues_model.GetIssueRelations(t.Context(), 4)
++	require.NoError(t, err)
++	require.Len(t, rows, 6)
++	unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 4})
++	_, err = deleteIssue(t.Context(), issue)
++	require.NoError(t, err)
++	for _, id := range []int64{1, 2, 4} {
++		rows, err = issues_model.GetIssueRelations(t.Context(), id)
++		require.NoError(t, err)
++		assert.Empty(t, rows)
++	}
++	unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.Error(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 4, issues_model.IssueRelationRelated))
++}
++
++func TestIssueRelationRepositoryDeletionCleansCrossRepositoryEdges(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 1, 4, issues_model.IssueRelationParent))
++	require.NoError(t, issues_model.CreateIssueRelation(t.Context(), 1, 4, 2, issues_model.IssueRelationRelated))
++	_, err := DeleteIssuesByRepoID(t.Context(), 2)
++	require.NoError(t, err)
++	for _, id := range []int64{1, 2, 4} {
++		rows, err := issues_model.GetIssueRelations(t.Context(), id)
++		require.NoError(t, err)
++		assert.Empty(t, rows)
++	}
++}
++
++func TestIssueRelationConcurrentCreationAndDeletionNeverLeavesDanglingEdges(t *testing.T) {
++	for range 4 {
++		require.NoError(t, unittest.PrepareTestDatabase())
++		issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 4})
++		start := make(chan struct{})
++		results := make(chan error, 2)
++		var ready sync.WaitGroup
++		ready.Add(2)
++		go func() {
++			ready.Done()
++			<-start
++			results <- issues_model.CreateIssueRelation(t.Context(), 1, 1, 4, issues_model.IssueRelationParent)
++		}()
++		go func() { ready.Done(); <-start; _, err := deleteIssue(t.Context(), issue); results <- err }()
++		ready.Wait()
++		close(start)
++		successes := 0
++		for range 2 {
++			if <-results == nil {
++				successes++
++			}
++		}
++		require.Positive(t, successes)
++		rows, err := issues_model.GetIssueRelations(t.Context(), 1)
++		require.NoError(t, err)
++		for _, row := range rows {
++			_, err := issues_model.GetIssueByID(t.Context(), row.TargetID)
++			require.NoError(t, err)
++		}
++		if _, err := issues_model.GetIssueByID(t.Context(), 4); issues_model.IsErrIssueNotExist(err) {
++			assert.Empty(t, rows)
++		}
++	}
++}

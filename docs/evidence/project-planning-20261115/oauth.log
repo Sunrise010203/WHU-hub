@@ -1,0 +1,9 @@
+PASS Project planning OAuth: real read actor sees cross-repo and PR dependencies with duplicate Project plans explicitly conflicting rather than silently collapsed
+PASS Project planning OAuth: consistent date recurring and manual schedules produce actual seven-day critical chain with true UTC durations and no stored graph results
+PASS Project planning OAuth: zero matches keep full graph and real live dependency or missing schedule changes alter analysis instead of returning old critical path
+PASS Project planning OAuth: actual outside-Project boundary self-cycle and unselected or redacted private repository dependencies never fabricate a closed network
+PASS Project planning OAuth: later repository native relation reads cannot conceal earlier edge changes even when all display filters match nothing
+PASS Project planning OAuth: final third graph observation rechecks earlier membership and SQL proofs after real native relation reads
+PASS Project planning OAuth: final graph target authorization rejects real earlier repo revocation and disabled PR unit before replaying a graph
+PASS Project planning OAuth: strict CSRF Origin logout independent flag-off and restart preserve actual fields refs and original portfolio without new native product writes or scopes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794741855379\report.json

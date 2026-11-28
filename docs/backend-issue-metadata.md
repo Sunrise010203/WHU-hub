@@ -1,5 +1,7 @@
 # B Issue 元数据接口：标签、负责人、基础里程碑
 
+> 2026-11-21当前：R02.1 B/API原要求已按矩阵本地签收，非全F08/部署；现有高级仓库/组织标签及里程碑生命周期不受本页初版子集限制。负责人新增在核对ID集合外，现也核对回包目标canonical login与写前候选一致，同ID改名仍409未知、单次派发无补偿，不声称原生ID事务。54定向/494相关/3439服务与真实OAuth10/完整贡献30见[R02唯一摘要](evidence/2026-11-20-r02.md)。下方初版记录保留其时点。
+
 日期：2026-11-06。范围为F08的基础元数据子集，**不是全部Issue能力、B全量任务或GitHub对齐完成**。
 
 依据：[批准设计](superpowers/specs/2026-11-06-issue-metadata-design.md)、[实施计划](plans/2026-11-06-issue-metadata-backend.md)。标签原分页方案的[NO_GO记录](backend-issue-labels.md)与[边界调查](backend-issue-label-boundaries.md)保留；本批使用明确批准的有界快照契约，不宣称原生Issue分页已经存在。
@@ -28,6 +30,14 @@
 其它成功状态均200。`BoundedList<T>`是`{items:T[],complete:true}`，不接受page/limit、不返回hasMore、不截断。原生分页列表满20项时保守hasMore=true，下一页可能为空，不提供总数或并发一致快照。
 
 `IssueLabel`保留id/name/color/description/exclusive/archived。`IssueMilestone`保留id/title/description/state/openIssues/closedIssues。用户只返回id/login/name。不透传原生URL、令牌或未声明字段。合成示例见[契约示例](contracts/issue-metadata.examples.json)。
+
+## 状态切换期限保全（2026-11-21）
+
+旧 `PATCH /milestones/:milestoneId` 请求仍仅 `{state}`、成功仍为原六字段；基础开关保持默认关闭，不新增 UI/scope。现在要求当前 Issue 单元明确开启，固定派发与刷新 actor/token/精确支持 grant、当前仓库 write/非归档持续一致。
+
+原生 stock/0022 的省略 `due_on` 会清空期限；不能回传旧期限（会归一化任意时刻并覆盖并发修改）。仅接受原生 GET 明确返回 `X-Gitea-Milestone-State-Only: preserve-v1` 的 `0023` 候选；无证明则 422 `MILESTONE_STATE_UNSUPPORTED`、零派发，无不安全 fallback。两次严格 UTF-8 快照核对期限/定义/计数；预检变化 409 `METADATA_CONTEXT_CHANGED`。
+
+只派发一次精确 `{state}` PATCH，由原生专写状态列；不提交期限/标题/描述/计数。回包须有能力 header，且期限/定义及回读一致；成功审计仍仅 `issue_milestone.state` 和 ID。派发后任何错误、失权、单元关闭、并发变化或审计失败统一 503 `MILESTONE_STATE_UNCERTAIN`，不重试、不恢复期限。原生保全未请求字段，不是完整 metadata CAS 或原子授权；未知时只读核对原编号。管理编辑日期仍按独立日历契约归一化，显式清除仍有效。
 
 ## 输入、容量与来源
 

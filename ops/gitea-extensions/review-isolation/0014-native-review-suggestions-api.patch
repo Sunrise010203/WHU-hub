@@ -1,0 +1,2902 @@
+diff --git a/models/issues/review_suggestion.go b/models/issues/review_suggestion.go
+index e1340a3c3dafafad01995714827f7169739fd27a..9ef432c4180eae3ce7f838cf54f4e92924a47346 100644
+--- a/models/issues/review_suggestion.go
++++ b/models/issues/review_suggestion.go
+@@ -96,6 +96,21 @@ func GetReviewSuggestion(ctx context.Context, issueID, threadID, suggestionID in
+ 	return suggestion, nil
+ }
+ 
++func ListReviewSuggestions(ctx context.Context, issueID, threadID, afterID int64, limit int) ([]*ReviewSuggestion, error) {
++	suggestions := make([]*ReviewSuggestion, 0, limit)
++	err := db.GetEngine(ctx).Where("issue_id = ? AND thread_id = ? AND id > ?", issueID, threadID, afterID).Asc("id").Limit(limit).Find(&suggestions)
++	return suggestions, err
++}
++
++func GetReviewSuggestionIntentForSuggestion(ctx context.Context, issueID, threadID, suggestionID int64) (*ReviewSuggestionIntent, error) {
++	intent := new(ReviewSuggestionIntent)
++	has, err := db.GetEngine(ctx).Where("issue_id = ? AND thread_id = ? AND suggestion_id = ?", issueID, threadID, suggestionID).Get(intent)
++	if err != nil || !has {
++		return nil, err
++	}
++	return intent, nil
++}
++
+ // ReserveReviewSuggestion must commit before any publication can be attempted.
+ func ReserveReviewSuggestion(ctx context.Context, issueID, threadID, suggestionID, expectedRevision int64, candidate ReviewSuggestionIntent) (*ReviewSuggestionIntent, error) {
+ 	if db.InTransaction(ctx) {
+diff --git a/modules/structs/pull_review_suggestion.go b/modules/structs/pull_review_suggestion.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..21c5574cbb0d44d34c634147834594349490a234
+--- /dev/null
++++ b/modules/structs/pull_review_suggestion.go
+@@ -0,0 +1,75 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++type PullReviewSuggestionBinding struct {
++	// required: true
++	Selection *IsolatedPullReviewSelection `json:"selection"`
++	// required: true
++	// minimum: 1
++	ExpectedRevision int64 `json:"expected_revision"`
++	// required: true
++	ReviewID int64 `json:"review_id"`
++	// required: true
++	CommentID int64 `json:"comment_id"`
++	// required: true
++	// minimum: 0
++	ContentVersion *int `json:"content_version"`
++	// required: true
++	CommitID string `json:"commit_id"`
++	// required: true
++	BlobID string `json:"blob_id"`
++	// required: true
++	StartLine int64 `json:"start_line"`
++	// required: true
++	EndLine int64 `json:"end_line"`
++}
++
++type CreatePullReviewSuggestionOptions struct {
++	// required: true
++	Binding *PullReviewSuggestionBinding `json:"binding"`
++	// required: true
++	Replacement *string `json:"replacement"`
++}
++
++type ApplyPullReviewSuggestionOptions struct {
++	// required: true
++	Binding *PullReviewSuggestionBinding `json:"binding"`
++}
++
++type PullReviewSuggestionIntent struct {
++	ID             int64  `json:"id"`
++	ThreadID       int64  `json:"thread_id"`
++	SuggestionID   int64  `json:"suggestion_id"`
++	SourceRepoID   int64  `json:"source_repo_id"`
++	PublisherID    int64  `json:"publisher_id"`
++	ThreadRevision int64  `json:"thread_revision"`
++	OldHead        string `json:"old_head"`
++	NewHead        string `json:"new_head"`
++	// enum: ["PUBLISHING","APPLIED","REJECTED"]
++	State string `json:"state"`
++}
++
++type PullReviewSuggestion struct {
++	ID             int64                       `json:"id"`
++	ThreadID       int64                       `json:"thread_id"`
++	CommentID      int64                       `json:"comment_id"`
++	ContentVersion int                         `json:"content_version"`
++	ThreadRevision int64                       `json:"thread_revision"`
++	CreatorID      int64                       `json:"creator_id"`
++	Replacement    string                      `json:"replacement"`
++	Intent         *PullReviewSuggestionIntent `json:"intent,omitempty"`
++}
++
++type PullReviewSuggestionList struct {
++	ThreadRevision int64                   `json:"thread_revision"`
++	Suggestions    []*PullReviewSuggestion `json:"suggestions"`
++	HasMore        bool                    `json:"has_more"`
++}
++
++type PullReviewSuggestionUncertain struct {
++	Message string                      `json:"message"`
++	Outcome string                      `json:"outcome"`
++	Intent  *PullReviewSuggestionIntent `json:"intent,omitempty"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index eb7758fb7a412f7f9366afcb95a1f1d368ccdfa7..930b3fcbf1a1857a6aee3442ed44529d447e5876 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1540,7 +1540,13 @@ func Routes() *web.Router {
+ 					m.Get("/capabilities", repo.GetPullReviewThreadCapabilities)
+ 					m.Combo("").Get(repo.ListPullReviewThreads).Post(mustNotBeArchived, repo.SubmitThreadedPullReview)
+ 					m.Combo("/{threadid}").Get(repo.GetPullReviewThread).Post(mustNotBeArchived, repo.MutatePullReviewThread)
++					m.Combo("/{threadid}/suggestions").Get(repo.ListPullReviewSuggestions).Post(mustNotBeArchived, repo.CreatePullReviewSuggestion)
++					m.Get("/{threadid}/suggestions/{suggestionid}", repo.GetPullReviewSuggestion)
++					m.Post("/{threadid}/suggestions/{suggestionid}/apply", mustNotBeArchived, repo.ApplyPullReviewSuggestion)
++					m.Get("/{threadid}/suggestion-intents/{intentid}", repo.GetPullReviewSuggestionIntent)
++					m.Post("/{threadid}/suggestion-intents/{intentid}/recover", repo.RecoverPullReviewSuggestionIntent)
+ 				}, reqToken(), reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypePullRequests), context.ReferencesGitRepo())
++				m.Get("/pulls/{index}/review-suggestions/capabilities", reqToken(), reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypePullRequests), context.ReferencesGitRepo(), repo.GetPullReviewSuggestionCapabilities)
+ 				m.Group("/statuses", func() { // "/statuses/{sha}" only accepts commit ID
+ 					m.Combo("/{sha}").Get(repo.GetCommitStatuses).
+ 						Post(reqToken(), reqRepoWriter(unit.TypeCode), bind(api.CreateStatusOption{}), repo.NewCommitStatus)
+diff --git a/routers/api/v1/repo/pull_review_suggestion.go b/routers/api/v1/repo/pull_review_suggestion.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..0be277e453625b8753d73b6d888b91bfa083b4b4
+--- /dev/null
++++ b/routers/api/v1/repo/pull_review_suggestion.go
+@@ -0,0 +1,469 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"net/http"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	"gitea.dev/services/context"
++	"gitea.dev/services/convert"
++	pull_service "gitea.dev/services/pull"
++	files_service "gitea.dev/services/repository/files"
++)
++
++func reviewSuggestionAPIError(ctx *context.APIContext, err error) {
++	switch {
++	case errors.Is(err, issues_model.ErrReviewSuggestionChanged), errors.Is(err, issues_model.ErrReviewSuggestionPending), git.IsErrPushRejected(err), git.IsErrPushOutOfDate(err):
++		ctx.APIError(http.StatusConflict, err.Error())
++	case errors.Is(err, issues_model.ErrReviewSuggestionNotExist):
++		ctx.APIError(http.StatusNotFound, err.Error())
++	default:
++		reviewThreadAPIError(ctx, err)
++	}
++}
++
++func reviewSuggestionBinding(input *api.PullReviewSuggestionBinding) (pull_service.ReviewSuggestionBinding, error) {
++	if input == nil || input.ContentVersion == nil {
++		return pull_service.ReviewSuggestionBinding{}, util.NewInvalidArgumentErrorf("explicit suggestion binding and content_version are required")
++	}
++	return pull_service.ReviewSuggestionBinding{
++		Selection: input.Selection, ExpectedRevision: input.ExpectedRevision, ReviewID: input.ReviewID, CommentID: input.CommentID,
++		ContentVersion: *input.ContentVersion, HeadCommitID: input.CommitID, BlobID: input.BlobID, StartLine: input.StartLine, EndLine: input.EndLine,
++	}, nil
++}
++
++func reviewSuggestionUnknown(ctx *context.APIContext, intent *issues_model.ReviewSuggestionIntent) {
++	var receipt *api.PullReviewSuggestionIntent
++	if intent != nil {
++		receipt, _ = pull_service.ReadReviewSuggestionIntent(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), intent.ID)
++	}
++	ctx.JSON(http.StatusServiceUnavailable, api.PullReviewSuggestionUncertain{
++		Message: "Publication outcome is unknown; inspect the intent, never automatically repeat apply or move refs.", Outcome: "UNKNOWN", Intent: receipt,
++	})
++}
++
++func GetPullReviewSuggestionCapabilities(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-suggestions/capabilities repository repoGetPullReviewSuggestionCapabilities
++	// ---
++	// summary: Identify review-suggestions-v1 exact-head publication and proof-only recovery
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IsolatedPullReviewCapabilities"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++
++	if _, err := pull_service.ListReviewThreads(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), 0, 0, 1); err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, api.IsolatedPullReviewCapabilities{Capability: "review-suggestions-v1"})
++}
++
++func ListPullReviewSuggestions(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions repository repoListPullReviewSuggestions
++	// ---
++	// summary: List immutable suggestions and public intents using a revision-bound ID cursor
++	// description: Continuation pages require expected_revision. Historical reads require current and original source visibility. Ownership tokens are never returned.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: after_id
++	//   in: query
++	//   type: integer
++	//   format: int64
++	// - name: expected_revision
++	//   in: query
++	//   type: integer
++	//   format: int64
++	// - name: limit
++	//   in: query
++	//   type: integer
++	//   format: int64
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewSuggestionList"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++
++	after, limit, ok := reviewThreadPage(ctx)
++	if !ok {
++		return
++	}
++	revision, err := reviewThreadQuery(ctx, "expected_revision", 0)
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	result, err := pull_service.ListReviewSuggestions(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), revision, after, limit)
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, result)
++}
++
++func CreatePullReviewSuggestion(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions repository repoCreatePullReviewSuggestion
++	// ---
++	// summary: Create an immutable structured new-side suggestion
++	// description: Requires explicit native selection, review/comment/content version, thread revision and fixed full source head/blob/inclusive complete-line range. Replacement is required UTF-8 text up to 64 KiB; empty string deletes selected lines, not the file. No Markdown interpretation, code execution or remapping. Consumes a revision. A failed or lost response may follow a commit; inspect the collection and do not automatically retry.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/CreatePullReviewSuggestionOptions"
++	// responses:
++	//   "201":
++	//     "$ref": "#/responses/PullReviewSuggestion"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++
++	var opts api.CreatePullReviewSuggestionOptions
++	if !decodeReviewThreadPayload(ctx, &opts) {
++		return
++	}
++	binding, err := reviewSuggestionBinding(opts.Binding)
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	if opts.Replacement == nil {
++		ctx.APIError(http.StatusBadRequest, "replacement is required, including an explicit empty string for deletion")
++		return
++	}
++	suggestion, err := files_service.CreateReviewSuggestion(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), binding, *opts.Replacement)
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusCreated, convert.ToReviewSuggestion(suggestion, nil))
++}
++
++func GetPullReviewSuggestion(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions/{suggestionid} repository repoGetPullReviewSuggestion
++	// ---
++	// summary: Read a suggestion and discover its single public publication intent
++	// description: Read-only; does not recover or push. A redacted comment removes suggestion text but retains terminal intent receipts accessible by intent ID.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: suggestionid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewSuggestion"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++
++	result, err := pull_service.ReadReviewSuggestion(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), ctx.PathParamInt64("suggestionid"))
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, result)
++}
++
++func ApplyPullReviewSuggestion(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions/{suggestionid}/apply repository repoApplyPullReviewSuggestion
++	// ---
++	// summary: Reserve and publish a suggestion exactly once with the full old-head lease
++	// description: Requires full binding, source Code write and current native protection/state/selection. Never repeats an existing intent. 503 means UNKNOWN even if Git succeeded; discover/read its intent and explicitly recover proof, never replay apply or compensate refs. Intent thread_revision records the reservation, not a promise about the live revision.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: suggestionid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/ApplyPullReviewSuggestionOptions"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewSuggestionIntent"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "503":
++	//     "$ref": "#/responses/PullReviewSuggestionUncertain"
++
++	var opts api.ApplyPullReviewSuggestionOptions
++	if !decodeReviewThreadPayload(ctx, &opts) {
++		return
++	}
++	binding, err := reviewSuggestionBinding(opts.Binding)
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	intent, err := files_service.ApplyReviewSuggestion(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), ctx.PathParamInt64("suggestionid"), binding)
++	if errors.Is(err, files_service.ErrReviewSuggestionUncertain) {
++		reviewSuggestionUnknown(ctx, intent)
++		return
++	}
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, convert.ToReviewSuggestionIntent(intent))
++}
++
++func GetPullReviewSuggestionIntent(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestion-intents/{intentid} repository repoGetPullReviewSuggestionIntent
++	// ---
++	// summary: Read a public durable intent without modifying Git or its receipt
++	// description: Requires current and original source visibility, including after closure, archive or terminal suggestion redaction. Does not return ownership tokens.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: intentid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewSuggestionIntent"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++
++	result, err := pull_service.ReadReviewSuggestionIntent(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), ctx.PathParamInt64("intentid"))
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, result)
++}
++
++func RecoverPullReviewSuggestionIntent(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestion-intents/{intentid}/recover repository repoRecoverPullReviewSuggestionIntent
++	// ---
++	// summary: Prove an existing publication outcome and record only its DB receipt
++	// description: Body must be an empty object. Requires repository write token scope but only current/original source read role, not an open PR or source write. Never pushes. Missing objects, old current head or elapsed time leave PUBLISHING unknown; 503 is not a retry instruction.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: threadid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: intentid
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     type: object
++	//     additionalProperties: false
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/PullReviewSuggestionIntent"
++	//   "400":
++	//     "$ref": "#/responses/validationError"
++	//   "403":
++	//     "$ref": "#/responses/forbidden"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "503":
++	//     "$ref": "#/responses/PullReviewSuggestionUncertain"
++
++	var opts *struct{}
++	if !decodeReviewThreadPayload(ctx, &opts) {
++		return
++	}
++	if opts == nil {
++		ctx.APIError(http.StatusBadRequest, "recovery requires an empty object")
++		return
++	}
++	intent, err := files_service.RecoverReviewSuggestion(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), ctx.PathParamInt64("threadid"), ctx.PathParamInt64("intentid"))
++	if errors.Is(err, files_service.ErrReviewSuggestionUncertain) {
++		reviewSuggestionUnknown(ctx, intent)
++		return
++	}
++	if err != nil {
++		reviewSuggestionAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusOK, convert.ToReviewSuggestionIntent(intent))
++}
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index 63eb2bec1d9769c1e5b766e0a9a009bed2515c50..63da3409fc599127e862ddba7afeec438a659bfc 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -180,6 +180,12 @@ type swaggerParameterBodies struct {
+ 	// in:body
+ 	MutatePullReviewThreadOptions api.MutatePullReviewThreadOptions
+ 
++	// in:body
++	CreatePullReviewSuggestionOptions api.CreatePullReviewSuggestionOptions
++
++	// in:body
++	ApplyPullReviewSuggestionOptions api.ApplyPullReviewSuggestionOptions
++
+ 	// in:body
+ 	CreatePullReviewComment api.CreatePullReviewComment
+ 
+diff --git a/routers/api/v1/swagger/repo.go b/routers/api/v1/swagger/repo.go
+index dc31e067055590620cc2cadc0d3daf2ffacd29b6..6c326d6ff93e1743c51630eb278fcb8b647f544f 100644
+--- a/routers/api/v1/swagger/repo.go
++++ b/routers/api/v1/swagger/repo.go
+@@ -184,6 +184,30 @@ type swaggerResponsePullReviewThreadMutationResult struct {
+ 	Body api.PullReviewThreadMutationResult `json:"body"`
+ }
+ 
++// swagger:response PullReviewSuggestion
++type swaggerResponsePullReviewSuggestion struct {
++	// in:body
++	Body api.PullReviewSuggestion `json:"body"`
++}
++
++// swagger:response PullReviewSuggestionList
++type swaggerResponsePullReviewSuggestionList struct {
++	// in:body
++	Body api.PullReviewSuggestionList `json:"body"`
++}
++
++// swagger:response PullReviewSuggestionIntent
++type swaggerResponsePullReviewSuggestionIntent struct {
++	// in:body
++	Body api.PullReviewSuggestionIntent `json:"body"`
++}
++
++// swagger:response PullReviewSuggestionUncertain
++type swaggerResponsePullReviewSuggestionUncertain struct {
++	// in:body
++	Body api.PullReviewSuggestionUncertain `json:"body"`
++}
++
+ // PullReviewList
+ // swagger:response PullReviewList
+ type swaggerResponsePullReviewList struct {
+diff --git a/services/convert/pull_review_suggestion.go b/services/convert/pull_review_suggestion.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd276a00ae82bde65e721e9fade3b3f00e748709
+--- /dev/null
++++ b/services/convert/pull_review_suggestion.go
+@@ -0,0 +1,26 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package convert
++
++import (
++	issues_model "gitea.dev/models/issues"
++	api "gitea.dev/modules/structs"
++)
++
++func ToReviewSuggestionIntent(intent *issues_model.ReviewSuggestionIntent) *api.PullReviewSuggestionIntent {
++	if intent == nil {
++		return nil
++	}
++	return &api.PullReviewSuggestionIntent{
++		ID: intent.ID, ThreadID: intent.ThreadID, SuggestionID: intent.SuggestionID, SourceRepoID: intent.HeadRepoID,
++		PublisherID: intent.DoerID, ThreadRevision: intent.ThreadRevision, OldHead: intent.OldHead, NewHead: intent.NewHead, State: intent.State,
++	}
++}
++
++func ToReviewSuggestion(suggestion *issues_model.ReviewSuggestion, intent *issues_model.ReviewSuggestionIntent) *api.PullReviewSuggestion {
++	return &api.PullReviewSuggestion{
++		ID: suggestion.ID, ThreadID: suggestion.ThreadID, CommentID: suggestion.CommentID, ContentVersion: suggestion.ContentVersion,
++		ThreadRevision: suggestion.ThreadRevision, CreatorID: suggestion.CreatorID, Replacement: suggestion.Replacement, Intent: ToReviewSuggestionIntent(intent),
++	}
++}
+diff --git a/services/pull/review_suggestion.go b/services/pull/review_suggestion.go
+index dab6848068ceadf04dd2ade8f359fda6d67a6483..3d2d4550fd80645fa782302fcd6c3897214801d5 100644
+--- a/services/pull/review_suggestion.go
++++ b/services/pull/review_suggestion.go
+@@ -6,10 +6,12 @@ package pull
+ import (
+ 	"context"
+ 
++	"gitea.dev/models/db"
+ 	issues_model "gitea.dev/models/issues"
+ 	user_model "gitea.dev/models/user"
+ 	api "gitea.dev/modules/structs"
+ 	"gitea.dev/modules/util"
++	"gitea.dev/services/convert"
+ )
+ 
+ type ReviewSuggestionBinding struct {
+@@ -31,6 +33,79 @@ type ReviewSuggestionState struct {
+ 	Comment *issues_model.Comment
+ }
+ 
++func readReviewSuggestionThread(ctx context.Context, doer *user_model.User, repoID, index, threadID int64) (*issues_model.ReviewThread, error) {
++	pr, current, err := loadReviewThreadPull(ctx, doer, repoID, index, false)
++	if err != nil {
++		return nil, err
++	}
++	thread, err := issues_model.GetReviewThread(ctx, pr.IssueID, threadID)
++	if err != nil {
++		return nil, err
++	}
++	if err := checkReviewThreadVisibility(ctx, pr, thread, current); err != nil {
++		return nil, err
++	}
++	return thread, nil
++}
++
++func ListReviewSuggestions(ctx context.Context, doer *user_model.User, repoID, index, threadID, expectedRevision, afterID int64, limit int) (*api.PullReviewSuggestionList, error) {
++	if afterID < 0 || expectedRevision < 0 || (afterID > 0 && expectedRevision == 0) || limit < 1 || limit > 50 {
++		return nil, util.NewInvalidArgumentErrorf("invalid suggestion cursor, revision or limit")
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*api.PullReviewSuggestionList, error) {
++		thread, err := readReviewSuggestionThread(ctx, doer, repoID, index, threadID)
++		if err != nil {
++			return nil, err
++		}
++		if expectedRevision != 0 && thread.Revision != expectedRevision {
++			return nil, issues_model.ErrReviewThreadChanged
++		}
++		rows, err := issues_model.ListReviewSuggestions(ctx, thread.IssueID, threadID, afterID, limit+1)
++		if err != nil {
++			return nil, err
++		}
++		result := &api.PullReviewSuggestionList{ThreadRevision: thread.Revision, Suggestions: make([]*api.PullReviewSuggestion, 0, min(len(rows), limit)), HasMore: len(rows) > limit}
++		for _, row := range rows[:min(len(rows), limit)] {
++			intent, err := issues_model.GetReviewSuggestionIntentForSuggestion(ctx, thread.IssueID, threadID, row.ID)
++			if err != nil {
++				return nil, err
++			}
++			result.Suggestions = append(result.Suggestions, convert.ToReviewSuggestion(row, intent))
++		}
++		return result, nil
++	})
++}
++
++func ReadReviewSuggestion(ctx context.Context, doer *user_model.User, repoID, index, threadID, suggestionID int64) (*api.PullReviewSuggestion, error) {
++	return db.WithTx2(ctx, func(ctx context.Context) (*api.PullReviewSuggestion, error) {
++		thread, err := readReviewSuggestionThread(ctx, doer, repoID, index, threadID)
++		if err != nil {
++			return nil, err
++		}
++		suggestion, err := issues_model.GetReviewSuggestion(ctx, thread.IssueID, threadID, suggestionID)
++		if err != nil {
++			return nil, err
++		}
++		intent, err := issues_model.GetReviewSuggestionIntentForSuggestion(ctx, thread.IssueID, threadID, suggestionID)
++		if err != nil {
++			return nil, err
++		}
++		return convert.ToReviewSuggestion(suggestion, intent), nil
++	})
++}
++
++func ReadReviewSuggestionIntent(ctx context.Context, doer *user_model.User, repoID, index, threadID, intentID int64) (*api.PullReviewSuggestionIntent, error) {
++	thread, err := readReviewSuggestionThread(ctx, doer, repoID, index, threadID)
++	if err != nil {
++		return nil, err
++	}
++	intent, err := issues_model.GetReviewSuggestionIntent(ctx, thread.IssueID, threadID, intentID)
++	if err != nil {
++		return nil, err
++	}
++	return convert.ToReviewSuggestionIntent(intent), nil
++}
++
+ // LoadReviewSuggestionState revalidates facts used by the separate Git publication service.
+ func LoadReviewSuggestionState(ctx context.Context, doer *user_model.User, repoID, index, threadID int64, binding ReviewSuggestionBinding, activeIntentID int64, changingComment bool) (*ReviewSuggestionState, error) {
+ 	if binding.ExpectedRevision <= 0 || binding.ReviewID <= 0 || binding.CommentID <= 0 || binding.ContentVersion < 0 || binding.Selection == nil {
+diff --git a/services/pull/review_suggestion_test.go b/services/pull/review_suggestion_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f7a880838b19a0734b4f608991d5d7c7c1dcfdfb
+--- /dev/null
++++ b/services/pull/review_suggestion_test.go
+@@ -0,0 +1,102 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull_test
++
++import (
++	"context"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/util"
++	pull_service "gitea.dev/services/pull"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestReviewSuggestionReadScopeAndCursor(t *testing.T) {
++	pr, _, _, isolated := isolatedReviewFixture(t)
++	ctx := t.Context()
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	source := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 2})
++	sourceGit, err := git.OpenRepository(ctx, source)
++	require.NoError(t, err)
++	t.Cleanup(func() { assert.NoError(t, sourceGit.Close()) })
++	const branch = "suggestion-private-source"
++	require.NoError(t, git.FetchRemoteCommit(ctx, source, pr.BaseRepo, isolated.CommitID))
++	require.NoError(t, git.UpdateRef(ctx, sourceGit, git.BranchPrefix+branch, isolated.CommitID))
++	t.Cleanup(func() { assert.NoError(t, git.RemoveRef(context.Background(), sourceGit, git.BranchPrefix+branch)) })
++	_, err = db.GetEngine(ctx).Exec("INSERT INTO access (user_id, repo_id, mode) VALUES (4, 2, 1)")
++	require.NoError(t, err)
++	pr.HeadRepoID, pr.HeadBranch = source.ID, branch
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id", "head_branch"))
++	opts := threadedReviewOptions(isolated)
++	opts.Selection.HeadRepoID, opts.Selection.HeadBranch = source.ID, branch
++	review, _, err := pull_service.SubmitThreadedReview(ctx, doer, pr.BaseRepoID, pr.Index, opts)
++	require.NoError(t, err)
++	thread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	first, err := issues_model.CreateReviewSuggestion(ctx, pr.IssueID, thread.ID, thread.RootCommentID, 1, 0, doer.ID, "first\n")
++	require.NoError(t, err)
++	second, err := issues_model.CreateReviewSuggestion(ctx, pr.IssueID, thread.ID, thread.RootCommentID, 2, 0, doer.ID, "")
++	require.NoError(t, err)
++	intent, err := issues_model.ReserveReviewSuggestion(ctx, pr.IssueID, thread.ID, second.ID, 3, issues_model.ReviewSuggestionIntent{
++		DoerID: doer.ID, OldHead: isolated.CommitID, NewHead: strings.Repeat("d", 40), TreeID: strings.Repeat("e", 40), BlobID: strings.Repeat("f", 40), Token: strings.Repeat("a", 64),
++	})
++	require.NoError(t, err)
++	require.NoError(t, issues_model.CompleteReviewSuggestionIntent(ctx, pr.IssueID, thread.ID, intent.ID, issues_model.ReviewSuggestionRejected))
++	page, err := pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, 0, 1)
++	require.NoError(t, err)
++	require.Len(t, page.Suggestions, 1)
++	assert.True(t, page.HasMore)
++	assert.Equal(t, first.ID, page.Suggestions[0].ID)
++	assert.EqualValues(t, 5, page.ThreadRevision)
++	page, err = pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 5, first.ID, 1)
++	require.NoError(t, err)
++	require.Len(t, page.Suggestions, 1)
++	assert.False(t, page.HasMore)
++	assert.Equal(t, second.ID, page.Suggestions[0].ID)
++	assert.Empty(t, page.Suggestions[0].Replacement)
++	require.NotNil(t, page.Suggestions[0].Intent)
++	assert.Equal(t, issues_model.ReviewSuggestionRejected, page.Suggestions[0].Intent.State)
++	encoded, err := json.Marshal(page)
++	require.NoError(t, err)
++	assert.NotContains(t, string(encoded), "token")
++	assert.NotContains(t, string(encoded), intent.Token)
++	_, err = pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 3, first.ID, 1)
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++	_, err = pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, first.ID, 1)
++	require.Error(t, err)
++	_, err = pull_service.ReadReviewSuggestion(ctx, nil, pr.BaseRepoID, pr.Index, thread.ID, second.ID)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	pr.HeadRepoID, pr.HeadBranch = pr.BaseRepoID, "test_branch"
++	require.NoError(t, pr.UpdateCols(ctx, "head_repo_id", "head_branch"))
++	_, err = pull_service.ReadReviewSuggestion(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, second.ID)
++	require.NoError(t, err)
++	_, err = issues_model.ChangeReviewThreadComment(ctx, doer, pr.IssueID, thread.ID, thread.RootCommentID, 5, "", true)
++	require.NoError(t, err)
++	_, err = pull_service.ReadReviewSuggestion(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, second.ID)
++	require.ErrorIs(t, err, issues_model.ErrReviewSuggestionNotExist)
++	pr.Issue.IsClosed = true
++	require.NoError(t, issues_model.UpdateIssueCols(ctx, pr.Issue, "is_closed"))
++	pr.BaseRepo.IsArchived = true
++	_, err = db.GetEngine(ctx).ID(pr.BaseRepoID).Cols("is_archived").Update(pr.BaseRepo)
++	require.NoError(t, err)
++	_, err = pull_service.ReadReviewSuggestionIntent(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, intent.ID)
++	require.NoError(t, err)
++	_, err = db.GetEngine(ctx).Exec("DELETE FROM access WHERE user_id = 4 AND repo_id = 2")
++	require.NoError(t, err)
++	_, err = pull_service.ListReviewSuggestions(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, 0, 0, 20)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	_, err = pull_service.ReadReviewSuggestion(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, second.ID)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++	_, err = pull_service.ReadReviewSuggestionIntent(ctx, doer, pr.BaseRepoID, pr.Index, thread.ID, intent.ID)
++	require.ErrorIs(t, err, util.ErrPermissionDenied)
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index a91963e4f589f53a9e2468c27afcc171ba6aed3d..3681b98cbc3aa52b2cde2c2b9899a0f15ca50130 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -1118,6 +1118,46 @@
+         },
+         "description": "PullReviewList"
+       },
++      "PullReviewSuggestion": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullReviewSuggestion"
++            }
++          }
++        },
++        "description": ""
++      },
++      "PullReviewSuggestionIntent": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullReviewSuggestionIntent"
++            }
++          }
++        },
++        "description": ""
++      },
++      "PullReviewSuggestionList": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullReviewSuggestionList"
++            }
++          }
++        },
++        "description": ""
++      },
++      "PullReviewSuggestionUncertain": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/PullReviewSuggestionUncertain"
++            }
++          }
++        },
++        "description": ""
++      },
+       "PullReviewThreadList": {
+         "content": {
+           "application/json": {
+@@ -2780,6 +2820,18 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "ApplyPullReviewSuggestionOptions": {
++        "properties": {
++          "binding": {
++            "$ref": "#/components/schemas/PullReviewSuggestionBinding"
++          }
++        },
++        "required": [
++          "binding"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "Attachment": {
+         "description": "Attachment a generic attachment",
+         "properties": {
+@@ -4685,6 +4737,23 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "CreatePullReviewSuggestionOptions": {
++        "properties": {
++          "binding": {
++            "$ref": "#/components/schemas/PullReviewSuggestionBinding"
++          },
++          "replacement": {
++            "type": "string",
++            "x-go-name": "Replacement"
++          }
++        },
++        "required": [
++          "binding",
++          "replacement"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "CreatePullReviewThread": {
+         "properties": {
+           "body": {
+@@ -9404,6 +9473,201 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "PullReviewSuggestion": {
++        "properties": {
++          "comment_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CommentID"
++          },
++          "content_version": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ContentVersion"
++          },
++          "creator_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CreatorID"
++          },
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "intent": {
++            "$ref": "#/components/schemas/PullReviewSuggestionIntent"
++          },
++          "replacement": {
++            "type": "string",
++            "x-go-name": "Replacement"
++          },
++          "thread_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ThreadID"
++          },
++          "thread_revision": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ThreadRevision"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewSuggestionBinding": {
++        "properties": {
++          "blob_id": {
++            "type": "string",
++            "x-go-name": "BlobID"
++          },
++          "comment_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CommentID"
++          },
++          "commit_id": {
++            "type": "string",
++            "x-go-name": "CommitID"
++          },
++          "content_version": {
++            "format": "int64",
++            "minimum": 0,
++            "type": "integer",
++            "x-go-name": "ContentVersion"
++          },
++          "end_line": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "EndLine"
++          },
++          "expected_revision": {
++            "format": "int64",
++            "minimum": 1,
++            "type": "integer",
++            "x-go-name": "ExpectedRevision"
++          },
++          "review_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ReviewID"
++          },
++          "selection": {
++            "$ref": "#/components/schemas/IsolatedPullReviewSelection"
++          },
++          "start_line": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "StartLine"
++          }
++        },
++        "required": [
++          "selection",
++          "expected_revision",
++          "review_id",
++          "comment_id",
++          "content_version",
++          "commit_id",
++          "blob_id",
++          "start_line",
++          "end_line"
++        ],
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewSuggestionIntent": {
++        "properties": {
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "new_head": {
++            "type": "string",
++            "x-go-name": "NewHead"
++          },
++          "old_head": {
++            "type": "string",
++            "x-go-name": "OldHead"
++          },
++          "publisher_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "PublisherID"
++          },
++          "source_repo_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "SourceRepoID"
++          },
++          "state": {
++            "enum": [
++              "PUBLISHING",
++              "APPLIED",
++              "REJECTED"
++            ],
++            "type": "string",
++            "x-go-name": "State"
++          },
++          "suggestion_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "SuggestionID"
++          },
++          "thread_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ThreadID"
++          },
++          "thread_revision": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ThreadRevision"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewSuggestionList": {
++        "properties": {
++          "has_more": {
++            "type": "boolean",
++            "x-go-name": "HasMore"
++          },
++          "suggestions": {
++            "items": {
++              "$ref": "#/components/schemas/PullReviewSuggestion"
++            },
++            "type": "array",
++            "x-go-name": "Suggestions"
++          },
++          "thread_revision": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ThreadRevision"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "PullReviewSuggestionUncertain": {
++        "properties": {
++          "intent": {
++            "$ref": "#/components/schemas/PullReviewSuggestionIntent"
++          },
++          "message": {
++            "type": "string",
++            "x-go-name": "Message"
++          },
++          "outcome": {
++            "type": "string",
++            "x-go-name": "Outcome"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "PullReviewThread": {
+         "properties": {
+           "base_commit_id": {
+@@ -30305,6 +30569,59 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/review-suggestions/capabilities": {
++      "get": {
++        "operationId": "repoGetPullReviewSuggestionCapabilities",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IsolatedPullReviewCapabilities"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Identify review-suggestions-v1 exact-head publication and proof-only recovery",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/review-threads": {
+       "get": {
+         "operationId": "repoListPullReviewThreads",
+@@ -30632,6 +30949,482 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestion-intents/{intentid}": {
++      "get": {
++        "description": "Requires current and original source visibility, including after closure, archive or terminal suggestion redaction. Does not return ownership tokens.",
++        "operationId": "repoGetPullReviewSuggestionIntent",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "intentid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewSuggestionIntent"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Read a public durable intent without modifying Git or its receipt",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestion-intents/{intentid}/recover": {
++      "post": {
++        "description": "Body must be an empty object. Requires repository write token scope but only current/original source read role, not an open PR or source write. Never pushes. Missing objects, old current head or elapsed time leave PUBLISHING unknown; 503 is not a retry instruction.",
++        "operationId": "repoRecoverPullReviewSuggestionIntent",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "intentid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "additionalProperties": false,
++                "type": "object"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewSuggestionIntent"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "503": {
++            "$ref": "#/components/responses/PullReviewSuggestionUncertain"
++          }
++        },
++        "summary": "Prove an existing publication outcome and record only its DB receipt",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions": {
++      "get": {
++        "description": "Continuation pages require expected_revision. Historical reads require current and original source visibility. Ownership tokens are never returned.",
++        "operationId": "repoListPullReviewSuggestions",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "after_id",
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "expected_revision",
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "limit",
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewSuggestionList"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "List immutable suggestions and public intents using a revision-bound ID cursor",
++        "tags": [
++          "repository"
++        ]
++      },
++      "post": {
++        "description": "Requires explicit native selection, review/comment/content version, thread revision and fixed full source head/blob/inclusive complete-line range. Replacement is required UTF-8 text up to 64 KiB; empty string deletes selected lines, not the file. No Markdown interpretation, code execution or remapping. Consumes a revision. A failed or lost response may follow a commit; inspect the collection and do not automatically retry.",
++        "operationId": "repoCreatePullReviewSuggestion",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/CreatePullReviewSuggestionOptions"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "201": {
++            "$ref": "#/components/responses/PullReviewSuggestion"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Create an immutable structured new-side suggestion",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions/{suggestionid}": {
++      "get": {
++        "description": "Read-only; does not recover or push. A redacted comment removes suggestion text but retains terminal intent receipts accessible by intent ID.",
++        "operationId": "repoGetPullReviewSuggestion",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "suggestionid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewSuggestion"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Read a suggestion and discover its single public publication intent",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions/{suggestionid}/apply": {
++      "post": {
++        "description": "Requires full binding, source Code write and current native protection/state/selection. Never repeats an existing intent. 503 means UNKNOWN even if Git succeeded; discover/read its intent and explicitly recover proof, never replay apply or compensate refs. Intent thread_revision records the reservation, not a promise about the live revision.",
++        "operationId": "repoApplyPullReviewSuggestion",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "threadid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "path",
++            "name": "suggestionid",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/ApplyPullReviewSuggestionOptions"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/PullReviewSuggestionIntent"
++          },
++          "400": {
++            "$ref": "#/components/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/components/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "503": {
++            "$ref": "#/components/responses/PullReviewSuggestionUncertain"
++          }
++        },
++        "summary": "Reserve and publish a suggestion exactly once with the full old-head lease",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/reviews": {
+       "get": {
+         "operationId": "repoListPullReviews",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 6ce546f70ece4410a416f82d5365c1d4d44e761d..2dcf406f5e5b2dd19d04898d7dbded2fb4ae9230 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -17425,6 +17425,56 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/pulls/{index}/review-suggestions/capabilities": {
++      "get": {
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Identify review-suggestions-v1 exact-head publication and proof-only recovery",
++        "operationId": "repoGetPullReviewSuggestionCapabilities",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IsolatedPullReviewCapabilities"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/pulls/{index}/review-threads": {
+       "get": {
+         "produces": [
+@@ -17550,8 +17600,410 @@
+         "tags": [
+           "repository"
+         ],
+-        "summary": "Identify review-threads-v1 (not suggestion application)",
+-        "operationId": "repoGetPullReviewThreadCapabilities",
++        "summary": "Identify review-threads-v1 (not suggestion application)",
++        "operationId": "repoGetPullReviewThreadCapabilities",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IsolatedPullReviewCapabilities"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}": {
++      "get": {
++        "description": "Continuation pages require expected_revision. Head/base/selection changes or unavailable refs mark anchors outdated; no line remapping occurs. Current and original source visibility are both required, including historical reads on closed or archived PRs.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Read immutable anchors and a revision-bound comment page",
++        "operationId": "repoGetPullReviewThread",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "after_id",
++            "in": "query"
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "expected_revision",
++            "in": "query"
++          },
++          {
++            "maximum": 50,
++            "minimum": 1,
++            "type": "integer",
++            "name": "limit",
++            "in": "query"
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewThreadSnapshot"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires the current native PR selection and expected thread revision. REPLY requires parent_id/body; EDIT requires comment_id/body; DELETE requires comment_id and empty body; RESOLVE/UNRESOLVE accept neither comment IDs nor content. Unused action fields are rejected. Deleted comments retain parent links and cannot be restored by edit. A lost response is uncertain; do not automatically retry. No Git or suggestion publication occurs.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Perform one versioned thread reply, edit, redaction, resolve or unresolve",
++        "operationId": "repoMutatePullReviewThread",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/MutatePullReviewThreadOptions"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewThreadMutationResult"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestion-intents/{intentid}": {
++      "get": {
++        "description": "Requires current and original source visibility, including after closure, archive or terminal suggestion redaction. Does not return ownership tokens.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Read a public durable intent without modifying Git or its receipt",
++        "operationId": "repoGetPullReviewSuggestionIntent",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "intentid",
++            "in": "path",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewSuggestionIntent"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestion-intents/{intentid}/recover": {
++      "post": {
++        "description": "Body must be an empty object. Requires repository write token scope but only current/original source read role, not an open PR or source write. Never pushes. Missing objects, old current head or elapsed time leave PUBLISHING unknown; 503 is not a retry instruction.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Prove an existing publication outcome and record only its DB receipt",
++        "operationId": "repoRecoverPullReviewSuggestionIntent",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "intentid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "type": "object",
++              "additionalProperties": false
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewSuggestionIntent"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "503": {
++            "$ref": "#/responses/PullReviewSuggestionUncertain"
++          }
++        }
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions": {
++      "get": {
++        "description": "Continuation pages require expected_revision. Historical reads require current and original source visibility. Ownership tokens are never returned.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "List immutable suggestions and public intents using a revision-bound ID cursor",
++        "operationId": "repoListPullReviewSuggestions",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "after_id",
++            "in": "query"
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "expected_revision",
++            "in": "query"
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "limit",
++            "in": "query"
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/PullReviewSuggestionList"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires explicit native selection, review/comment/content version, thread revision and fixed full source head/blob/inclusive complete-line range. Replacement is required UTF-8 text up to 64 KiB; empty string deletes selected lines, not the file. No Markdown interpretation, code execution or remapping. Consumes a revision. A failed or lost response may follow a commit; inspect the collection and do not automatically retry.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Create an immutable structured new-side suggestion",
++        "operationId": "repoCreatePullReviewSuggestion",
+         "parameters": [
+           {
+             "type": "string",
+@@ -17571,29 +18023,53 @@
+             "name": "index",
+             "in": "path",
+             "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "threadid",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/CreatePullReviewSuggestionOptions"
++            }
+           }
+         ],
+         "responses": {
+-          "200": {
+-            "$ref": "#/responses/IsolatedPullReviewCapabilities"
++          "201": {
++            "$ref": "#/responses/PullReviewSuggestion"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
+           },
+           "403": {
+             "$ref": "#/responses/forbidden"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
+           }
+         }
+       }
+     },
+-    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}": {
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions/{suggestionid}": {
+       "get": {
+-        "description": "Continuation pages require expected_revision. Head/base/selection changes or unavailable refs mark anchors outdated; no line remapping occurs. Current and original source visibility are both required, including historical reads on closed or archived PRs.",
++        "description": "Read-only; does not recover or push. A redacted comment removes suggestion text but retains terminal intent receipts accessible by intent ID.",
+         "produces": [
+           "application/json"
+         ],
+         "tags": [
+           "repository"
+         ],
+-        "summary": "Read immutable anchors and a revision-bound comment page",
+-        "operationId": "repoGetPullReviewThread",
++        "summary": "Read a suggestion and discover its single public publication intent",
++        "operationId": "repoGetPullReviewSuggestion",
+         "parameters": [
+           {
+             "type": "string",
+@@ -17624,26 +18100,20 @@
+           {
+             "type": "integer",
+             "format": "int64",
+-            "name": "after_id",
+-            "in": "query"
+-          },
+-          {
+-            "type": "integer",
+-            "format": "int64",
+-            "name": "expected_revision",
+-            "in": "query"
+-          },
+-          {
+-            "maximum": 50,
+-            "minimum": 1,
+-            "type": "integer",
+-            "name": "limit",
+-            "in": "query"
++            "name": "suggestionid",
++            "in": "path",
++            "required": true
+           }
+         ],
+         "responses": {
+           "200": {
+-            "$ref": "#/responses/PullReviewThreadSnapshot"
++            "$ref": "#/responses/PullReviewSuggestion"
++          },
++          "400": {
++            "$ref": "#/responses/validationError"
++          },
++          "403": {
++            "$ref": "#/responses/forbidden"
+           },
+           "404": {
+             "$ref": "#/responses/notFound"
+@@ -17652,9 +18122,11 @@
+             "$ref": "#/responses/error"
+           }
+         }
+-      },
++      }
++    },
++    "/repos/{owner}/{repo}/pulls/{index}/review-threads/{threadid}/suggestions/{suggestionid}/apply": {
+       "post": {
+-        "description": "Requires the current native PR selection and expected thread revision. REPLY requires parent_id/body; EDIT requires comment_id/body; DELETE requires comment_id and empty body; RESOLVE/UNRESOLVE accept neither comment IDs nor content. Unused action fields are rejected. Deleted comments retain parent links and cannot be restored by edit. A lost response is uncertain; do not automatically retry. No Git or suggestion publication occurs.",
++        "description": "Requires full binding, source Code write and current native protection/state/selection. Never repeats an existing intent. 503 means UNKNOWN even if Git succeeded; discover/read its intent and explicitly recover proof, never replay apply or compensate refs. Intent thread_revision records the reservation, not a promise about the live revision.",
+         "consumes": [
+           "application/json"
+         ],
+@@ -17664,8 +18136,8 @@
+         "tags": [
+           "repository"
+         ],
+-        "summary": "Perform one versioned thread reply, edit, redaction, resolve or unresolve",
+-        "operationId": "repoMutatePullReviewThread",
++        "summary": "Reserve and publish a suggestion exactly once with the full old-head lease",
++        "operationId": "repoApplyPullReviewSuggestion",
+         "parameters": [
+           {
+             "type": "string",
+@@ -17693,18 +18165,25 @@
+             "in": "path",
+             "required": true
+           },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "suggestionid",
++            "in": "path",
++            "required": true
++          },
+           {
+             "name": "body",
+             "in": "body",
+             "required": true,
+             "schema": {
+-              "$ref": "#/definitions/MutatePullReviewThreadOptions"
++              "$ref": "#/definitions/ApplyPullReviewSuggestionOptions"
+             }
+           }
+         ],
+         "responses": {
+           "200": {
+-            "$ref": "#/responses/PullReviewThreadMutationResult"
++            "$ref": "#/responses/PullReviewSuggestionIntent"
+           },
+           "400": {
+             "$ref": "#/responses/validationError"
+@@ -17717,6 +18196,9 @@
+           },
+           "409": {
+             "$ref": "#/responses/error"
++          },
++          "503": {
++            "$ref": "#/responses/PullReviewSuggestionUncertain"
+           }
+         }
+       }
+@@ -26216,6 +26698,18 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "ApplyPullReviewSuggestionOptions": {
++      "type": "object",
++      "required": [
++        "binding"
++      ],
++      "properties": {
++        "binding": {
++          "$ref": "#/definitions/PullReviewSuggestionBinding"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "Attachment": {
+       "description": "Attachment a generic attachment",
+       "type": "object",
+@@ -28114,6 +28608,23 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "CreatePullReviewSuggestionOptions": {
++      "type": "object",
++      "required": [
++        "binding",
++        "replacement"
++      ],
++      "properties": {
++        "binding": {
++          "$ref": "#/definitions/PullReviewSuggestionBinding"
++        },
++        "replacement": {
++          "type": "string",
++          "x-go-name": "Replacement"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "CreatePullReviewThread": {
+       "type": "object",
+       "required": [
+@@ -32849,6 +33360,201 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "PullReviewSuggestion": {
++      "type": "object",
++      "properties": {
++        "comment_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CommentID"
++        },
++        "content_version": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ContentVersion"
++        },
++        "creator_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CreatorID"
++        },
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "intent": {
++          "$ref": "#/definitions/PullReviewSuggestionIntent"
++        },
++        "replacement": {
++          "type": "string",
++          "x-go-name": "Replacement"
++        },
++        "thread_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ThreadID"
++        },
++        "thread_revision": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ThreadRevision"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewSuggestionBinding": {
++      "type": "object",
++      "required": [
++        "selection",
++        "expected_revision",
++        "review_id",
++        "comment_id",
++        "content_version",
++        "commit_id",
++        "blob_id",
++        "start_line",
++        "end_line"
++      ],
++      "properties": {
++        "blob_id": {
++          "type": "string",
++          "x-go-name": "BlobID"
++        },
++        "comment_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CommentID"
++        },
++        "commit_id": {
++          "type": "string",
++          "x-go-name": "CommitID"
++        },
++        "content_version": {
++          "type": "integer",
++          "format": "int64",
++          "minimum": 0,
++          "x-go-name": "ContentVersion"
++        },
++        "end_line": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "EndLine"
++        },
++        "expected_revision": {
++          "type": "integer",
++          "format": "int64",
++          "minimum": 1,
++          "x-go-name": "ExpectedRevision"
++        },
++        "review_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ReviewID"
++        },
++        "selection": {
++          "$ref": "#/definitions/IsolatedPullReviewSelection"
++        },
++        "start_line": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "StartLine"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewSuggestionIntent": {
++      "type": "object",
++      "properties": {
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "new_head": {
++          "type": "string",
++          "x-go-name": "NewHead"
++        },
++        "old_head": {
++          "type": "string",
++          "x-go-name": "OldHead"
++        },
++        "publisher_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "PublisherID"
++        },
++        "source_repo_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "SourceRepoID"
++        },
++        "state": {
++          "type": "string",
++          "enum": [
++            "PUBLISHING",
++            "APPLIED",
++            "REJECTED"
++          ],
++          "x-go-name": "State"
++        },
++        "suggestion_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "SuggestionID"
++        },
++        "thread_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ThreadID"
++        },
++        "thread_revision": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ThreadRevision"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewSuggestionList": {
++      "type": "object",
++      "properties": {
++        "has_more": {
++          "type": "boolean",
++          "x-go-name": "HasMore"
++        },
++        "suggestions": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/PullReviewSuggestion"
++          },
++          "x-go-name": "Suggestions"
++        },
++        "thread_revision": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ThreadRevision"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "PullReviewSuggestionUncertain": {
++      "type": "object",
++      "properties": {
++        "intent": {
++          "$ref": "#/definitions/PullReviewSuggestionIntent"
++        },
++        "message": {
++          "type": "string",
++          "x-go-name": "Message"
++        },
++        "outcome": {
++          "type": "string",
++          "x-go-name": "Outcome"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "PullReviewThread": {
+       "type": "object",
+       "properties": {
+@@ -35656,6 +36362,30 @@
+         }
+       }
+     },
++    "PullReviewSuggestion": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullReviewSuggestion"
++      }
++    },
++    "PullReviewSuggestionIntent": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullReviewSuggestionIntent"
++      }
++    },
++    "PullReviewSuggestionList": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullReviewSuggestionList"
++      }
++    },
++    "PullReviewSuggestionUncertain": {
++      "description": "",
++      "schema": {
++        "$ref": "#/definitions/PullReviewSuggestionUncertain"
++      }
++    },
+     "PullReviewThreadList": {
+       "description": "",
+       "schema": {
+diff --git a/tests/integration/api_pull_review_suggestion_publication_test.go b/tests/integration/api_pull_review_suggestion_publication_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..23a89f861a23de1f31fee73c94153bf7de49f56a
+--- /dev/null
++++ b/tests/integration/api_pull_review_suggestion_publication_test.go
+@@ -0,0 +1,229 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"context"
++	"fmt"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"strings"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPIReviewSuggestionPublication(t *testing.T) {
++	for _, lostReceipt := range []bool{false, true} {
++		t.Run(fmt.Sprintf("lostReceipt=%t", lostReceipt), func(t *testing.T) {
++			onGiteaRun(t, func(t *testing.T, _ *url.URL) {
++				ctx := t.Context()
++				pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++				require.NoError(t, pr.LoadBaseRepo(ctx))
++				require.NoError(t, pr.LoadIssue(ctx))
++				require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++					{Ref: git.BranchPrefix + pr.BaseBranch, Files: []git.FastImportFile{{Path: "suggestion.txt", Content: "old 1\nold 2\nlast"}}},
++					{Ref: git.BranchPrefix + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "suggestion.txt", Content: "new 1\nnew 2\nlast"}}},
++				}))
++				repo, err := git.OpenRepository(ctx, pr.BaseRepo)
++				require.NoError(t, err)
++				defer repo.Close()
++				head, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++				require.NoError(t, err)
++				base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++				require.NoError(t, err)
++				require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
++				doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++				require.False(t, doer.IsAdmin)
++				// Already-stale older drafts also remain private and byte-for-byte intact.
++				pending, err := issues_model.CreateReview(ctx, issues_model.CreateReviewOptions{Type: issues_model.ReviewTypePending, Reviewer: doer, Issue: pr.Issue, Content: "private older pending", CommitID: base, Stale: true})
++				require.NoError(t, err)
++				hidden, err := issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: pr.Issue, Repo: pr.BaseRepo, ReviewID: pending.ID, Content: "private older line", TreePath: "suggestion.txt", LineNum: 1, Invalidated: true})
++				require.NoError(t, err)
++				pending, err = issues_model.GetReviewByID(ctx, pending.ID)
++				require.NoError(t, err)
++				hidden, err = issues_model.GetCommentByID(ctx, hidden.ID)
++				require.NoError(t, err)
++				session := loginUser(t, "user4")
++				token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
++				readToken := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
++				rootURL := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d", pr.BaseRepo.OwnerName, pr.BaseRepo.Name, pr.Index)
++				opts := api.SubmitThreadedPullReviewOptions{Selection: isolatedReviewSelectionForPull(pr), Event: api.SubmittedReviewComment, CommitID: head, BaseCommitID: base, Threads: []api.CreatePullReviewThread{
++					{Path: "suggestion.txt", Side: "new", StartLine: 1, EndLine: 2, Body: "new range"},
++					{Path: "suggestion.txt", Side: "new", StartLine: 1, EndLine: 2, Body: "other range"},
++				}}
++				resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, rootURL+"/review-threads", opts).AddTokenAuth(token), http.StatusCreated)
++				created := DecodeJSON(t, resp, &api.ThreadedPullReview{})
++				require.Len(t, created.Threads, 2)
++				thread := created.Threads[0]
++				threadURL := fmt.Sprintf("%s/review-threads/%d", rootURL, thread.ID)
++				collectionURL := threadURL + "/suggestions"
++				version := 0
++				binding := &api.PullReviewSuggestionBinding{Selection: opts.Selection, ExpectedRevision: thread.Revision, ReviewID: created.Review.ID, CommentID: thread.RootCommentID, ContentVersion: &version, CommitID: head, BlobID: thread.BlobID, StartLine: 1, EndLine: 2}
++				replacement := "replacement 1\nreplacement 2\n"
++				create := api.CreatePullReviewSuggestionOptions{Binding: binding, Replacement: &replacement}
++				if !lostReceipt {
++					encoded, err := json.Marshal(create)
++					require.NoError(t, err)
++					for _, payload := range []string{
++						"null", "{}", string(encoded) + " {}", strings.Replace(string(encoded), `"replacement":`, `"unknown":true,"replacement":`, 1),
++						strings.Replace(string(encoded), `"content_version":0`, `"content_version":0,"content_version":0`, 1),
++						strings.Replace(string(encoded), `"content_version":0,`, "", 1),
++						strings.Replace(string(encoded), `"content_version":0`, `"content_version":null`, 1),
++					} {
++						MakeRequest(t, NewRequestWithBody(t, http.MethodPost, collectionURL, strings.NewReader(payload)).SetHeader("Content-Type", "application/json").AddTokenAuth(token), http.StatusBadRequest)
++					}
++					MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, collectionURL, api.CreatePullReviewSuggestionOptions{Binding: binding}).AddTokenAuth(token), http.StatusBadRequest)
++					MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, collectionURL, create).AddTokenAuth(readToken), http.StatusForbidden)
++					MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("%s/review-threads/%d/suggestions", rootURL, created.Threads[1].ID), create).AddTokenAuth(token), http.StatusNotFound)
++					unittest.AssertCount(t, &issues_model.ReviewSuggestion{}, 0)
++					assert.EqualValues(t, 1, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).Revision)
++				}
++				otherBinding := *binding
++				otherBinding.CommentID = created.Threads[1].RootCommentID
++				empty := ""
++				resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("%s/review-threads/%d/suggestions", rootURL, created.Threads[1].ID), api.CreatePullReviewSuggestionOptions{Binding: &otherBinding, Replacement: &empty}).AddTokenAuth(token), http.StatusCreated)
++				assert.Empty(t, DecodeJSON(t, resp, &api.PullReviewSuggestion{}).Replacement)
++				resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, collectionURL, create).AddTokenAuth(token), http.StatusCreated)
++				suggestion := DecodeJSON(t, resp, &api.PullReviewSuggestion{})
++				assert.Equal(t, replacement, suggestion.Replacement)
++				assert.Nil(t, suggestion.Intent)
++				binding.ExpectedRevision = suggestion.ThreadRevision
++				suggestionURL := fmt.Sprintf("%s/%d", collectionURL, suggestion.ID)
++				applyURL := suggestionURL + "/apply"
++				apply := api.ApplyPullReviewSuggestionOptions{Binding: binding}
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, applyURL, map[string]any{"binding": binding, "replacement": "unused"}).AddTokenAuth(token), http.StatusBadRequest)
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, applyURL, apply).AddTokenAuth(readToken), http.StatusForbidden)
++				MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("%s/review-threads/%d/suggestions/%d", rootURL, created.Threads[1].ID, suggestion.ID)).AddTokenAuth(token), http.StatusNotFound)
++				resp = MakeRequest(t, NewRequest(t, http.MethodGet, collectionURL+"?limit=1").AddTokenAuth(readToken), http.StatusOK)
++				page := DecodeJSON(t, resp, &api.PullReviewSuggestionList{})
++				require.Len(t, page.Suggestions, 1)
++				assert.Equal(t, suggestion, page.Suggestions[0])
++				assert.False(t, page.HasMore)
++				assert.Equal(t, binding.ExpectedRevision, page.ThreadRevision)
++				for _, query := range []string{"?limit=0", "?limit=51", "?after_id=-1", "?limit=1&limit=2", fmt.Sprintf("?after_id=%d", suggestion.ID)} {
++					MakeRequest(t, NewRequest(t, http.MethodGet, collectionURL+query).AddTokenAuth(readToken), http.StatusBadRequest)
++				}
++				MakeRequest(t, NewRequest(t, http.MethodGet, collectionURL+"?expected_revision=1").AddTokenAuth(readToken), http.StatusConflict)
++				resp = MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("%s?after_id=%d&expected_revision=%d", collectionURL, suggestion.ID, page.ThreadRevision)).AddTokenAuth(readToken), http.StatusOK)
++				assert.Empty(t, DecodeJSON(t, resp, &api.PullReviewSuggestionList{}).Suggestions)
++				if lostReceipt {
++					if !setting.Database.Type.IsSQLite3() {
++						t.Skip("SQLite receipt failure")
++					}
++					_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER api_suggestion_receipt_loss BEFORE UPDATE OF state ON review_suggestion_intent WHEN NEW.state = 'APPLIED' BEGIN SELECT RAISE(ABORT, 'lost API receipt'); END")
++					require.NoError(t, err)
++					defer func() {
++						_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS api_suggestion_receipt_loss")
++						assert.NoError(t, err)
++					}()
++					resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, applyURL, apply).AddTokenAuth(token), http.StatusServiceUnavailable)
++					unknown := DecodeJSON(t, resp, &api.PullReviewSuggestionUncertain{})
++					assert.Equal(t, "UNKNOWN", unknown.Outcome)
++					require.NotNil(t, unknown.Intent)
++					assert.Equal(t, issues_model.ReviewSuggestionPublishing, unknown.Intent.State)
++					assert.NotContains(t, resp.Body.String(), "token")
++					assert.Equal(t, unknown.Intent.ID, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).ActiveIntentID)
++					_, err = db.GetEngine(ctx).Exec("DROP TRIGGER api_suggestion_receipt_loss")
++					require.NoError(t, err)
++				} else {
++					start := make(chan struct{})
++					responses := make(chan *httptest.ResponseRecorder, 2)
++					for range 2 {
++						req := NewRequestWithJSON(t, http.MethodPost, applyURL, apply).AddTokenAuth(token)
++						go func() { <-start; responses <- MakeRequest(t, req, NoExpectedStatus) }()
++					}
++					close(start)
++					success, conflict := 0, 0
++					for range 2 {
++						response := <-responses
++						switch response.Code {
++						case http.StatusOK:
++							success++
++						case http.StatusConflict:
++							conflict++
++						default:
++							t.Errorf("unexpected apply response %d: %s", response.Code, response.Body.String())
++						}
++					}
++					assert.Equal(t, 1, success)
++					assert.Equal(t, 1, conflict)
++				}
++				unittest.AssertCount(t, &issues_model.ReviewSuggestionIntent{}, 1)
++				resp = MakeRequest(t, NewRequest(t, http.MethodGet, suggestionURL).AddTokenAuth(readToken), http.StatusOK)
++				discovered := DecodeJSON(t, resp, &api.PullReviewSuggestion{})
++				require.NotNil(t, discovered.Intent)
++				assert.NotContains(t, resp.Body.String(), "token")
++				intent := discovered.Intent
++				intentURL := fmt.Sprintf("%s/suggestion-intents/%d", threadURL, intent.ID)
++				recoverURL := intentURL + "/recover"
++				beforeRecovery, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++				require.NoError(t, err)
++				assert.Equal(t, intent.NewHead, beforeRecovery)
++				assert.Equal(t, head, intent.OldHead)
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, applyURL, apply).AddTokenAuth(token), http.StatusConflict)
++				for _, payload := range []string{"null", "[]", `{"retry":true}`, "{} {}"} {
++					MakeRequest(t, NewRequestWithBody(t, http.MethodPost, recoverURL, strings.NewReader(payload)).SetHeader("Content-Type", "application/json").AddTokenAuth(token), http.StatusBadRequest)
++				}
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, recoverURL, map[string]any{}).AddTokenAuth(readToken), http.StatusForbidden)
++				MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("%s/review-threads/%d/suggestion-intents/%d", rootURL, created.Threads[1].ID, intent.ID)).AddTokenAuth(token), http.StatusNotFound)
++				if !lostReceipt {
++					stored := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID})
++					MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, threadURL, api.MutatePullReviewThreadOptions{Selection: opts.Selection, ExpectedRevision: stored.Revision, Action: "DELETE", CommentID: thread.RootCommentID}).AddTokenAuth(token), http.StatusOK)
++					MakeRequest(t, NewRequest(t, http.MethodGet, suggestionURL).AddTokenAuth(readToken), http.StatusNotFound)
++					MakeRequest(t, NewRequest(t, http.MethodGet, intentURL).AddTokenAuth(readToken), http.StatusOK)
++				}
++				_, err = db.GetEngine(ctx).Exec("UPDATE access SET mode = 1 WHERE user_id = 4 AND repo_id = 3")
++				require.NoError(t, err)
++				_, err = db.GetEngine(ctx).Exec("DELETE FROM team_user WHERE uid = 4")
++				require.NoError(t, err)
++				pr.Issue.IsClosed = true
++				require.NoError(t, issues_model.UpdateIssueCols(ctx, pr.Issue, "is_closed"))
++				pr.BaseRepo.IsArchived = true
++				_, err = db.GetEngine(ctx).ID(pr.BaseRepoID).Cols("is_archived").Update(pr.BaseRepo)
++				require.NoError(t, err)
++				resp = MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, recoverURL, map[string]any{}).AddTokenAuth(token), http.StatusOK)
++				recovered := DecodeJSON(t, resp, &api.PullReviewSuggestionIntent{})
++				assert.Equal(t, issues_model.ReviewSuggestionApplied, recovered.State)
++				assert.Equal(t, intent.NewHead, recovered.NewHead)
++				assert.Zero(t, unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID}).ActiveIntentID)
++				MakeRequest(t, NewRequest(t, http.MethodGet, intentURL).AddTokenAuth(readToken), http.StatusOK)
++				afterRecovery, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++				require.NoError(t, err)
++				assert.Equal(t, beforeRecovery, afterRecovery)
++				commit, err := repo.GetCommit(ctx, afterRecovery)
++				require.NoError(t, err)
++				require.Len(t, commit.Parents, 1)
++				assert.Equal(t, head, commit.Parents[0].String())
++				blob, err := commit.GetBlobByPath(ctx, repo, "suggestion.txt")
++				require.NoError(t, err)
++				content, err := blob.GetBlobBytes(ctx, 1024)
++				require.NoError(t, err)
++				assert.Equal(t, replacement+"last", string(content))
++				storedThread := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ID: thread.ID})
++				assert.Equal(t, head, storedThread.HeadCommitID)
++				assert.Equal(t, thread.BlobID, storedThread.BlobID)
++				assert.Equal(t, pending, unittest.AssertExistsAndLoadBean(t, &issues_model.Review{ID: pending.ID}))
++				assert.Equal(t, hidden, unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: hidden.ID}))
++				_, err = db.GetEngine(ctx).Exec("DELETE FROM access WHERE user_id = 4 AND repo_id = 3")
++				require.NoError(t, err)
++				MakeRequest(t, NewRequest(t, http.MethodGet, intentURL).AddTokenAuth(readToken), http.StatusNotFound)
++				MakeRequest(t, NewRequest(t, http.MethodGet, collectionURL).AddTokenAuth(readToken), http.StatusNotFound)
++				MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, recoverURL, map[string]any{}).AddTokenAuth(token), http.StatusNotFound)
++			})
++		})
++	}
++}
+diff --git a/tests/integration/api_pull_review_suggestion_test.go b/tests/integration/api_pull_review_suggestion_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2e4f0fcd050542a9d6740c179230868b5f43307a
+--- /dev/null
++++ b/tests/integration/api_pull_review_suggestion_test.go
+@@ -0,0 +1,23 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"net/http"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/tests"
++
++	"github.com/stretchr/testify/assert"
++)
++
++func TestAPIReviewSuggestionsContract(t *testing.T) {
++	defer tests.PrepareTestEnv(t)()
++	session := loginUser(t, "user4")
++	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
++	resp := MakeRequest(t, NewRequest(t, http.MethodGet, "/api/v1/repos/org3/repo3/pulls/2/review-suggestions/capabilities").AddTokenAuth(token), http.StatusOK)
++	capability := DecodeJSON(t, resp, map[string]string{})
++	assert.Equal(t, "review-suggestions-v1", capability["capability"])
++}

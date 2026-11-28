@@ -1,0 +1,109 @@
+{
+  "baseline": "467a57f",
+  "planCommit": "3ed83aa",
+  "testedSourceCommit": "5ff5bda3f73f0598af43411f336a5481dda80336",
+  "branch": "codex/b-project-recurring-20261115",
+  "sourceFiles": 718,
+  "sourceUnchanged": true,
+  "historyFiles": 2831,
+  "historyRawBytesUnchanged": true,
+  "date": "2026-11-15",
+  "newTests": 37,
+  "services": 2080,
+  "allProjectsAndColumns": 676,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "realOAuthRuns": [
+    {
+      "name": "oauth",
+      "report": "project-recurring-portal",
+      "instance": "1794719176434",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-roadmap",
+      "report": "project-roadmap-portal",
+      "instance": "1794719271374",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-iterations",
+      "report": "project-iterations-portal",
+      "instance": "1794719371547",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794719568251",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794719660098",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-mixed",
+      "report": "project-combined-filters-portal",
+      "instance": "1794719725679",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794719866961",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-multi",
+      "report": "project-multi-select-portal",
+      "instance": "1794719919973",
+      "checks": 9,
+      "completed": true
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 75,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "dateSemantics": "UTC_START_INCLUSIVE_END_EXCLUSIVE",
+  "automaticRecurrence": "IMMUTABLE_UTC_FIXED_DAYS_RULE_LAZY_PERIODS",
+  "periodIndexZeroBased": true,
+  "periodQueryWindowMaxDays": 366,
+  "periodQueryMaxPeriods": 366,
+  "periodQueryRevisionGrowth": false,
+  "manualIterationsUnchanged": true,
+  "actualNativeUnplacedStateAcceptance": false,
+  "noOverallDeadline": true,
+  "noAtomicReadOrRevoke": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "burndown": "NOT_DELIVERED",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "initialTests": {
+    "tests": 30,
+    "passed": 14,
+    "failed": 16
+  },
+  "firstImplementationTests": {
+    "tests": 30,
+    "passed": 29,
+    "failed": 1
+  },
+  "failureFix": "Preserved PROJECT_RECURRING_DISABLED for saved apply before generic date-syntax gate; rules and budgets not relaxed."
+}

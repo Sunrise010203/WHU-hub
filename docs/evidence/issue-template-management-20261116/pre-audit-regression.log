@@ -1,0 +1,24 @@
+source-manifest.json: 817 unchanged
+history.json: 4265 unchanged
+Starting lease-final
+Git lease gate only: inspect GO/NO_GO in git-lease-capabilities.json; not product acceptance.
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794831878105\report.json
+file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/issue-template-management-20261116/fingerprint.mjs:4
+for(const name of ['source-manifest.json','history.json']){const doc=JSON.parse(fs.readFileSync(base+'/'+name));const files=doc.files??doc;for(const row of files)if(sha(fs.readFileSync(row.file))!==row.sha256)throw Error('Changed '+row.file);console.log(name+': '+files.length+' unchanged');}
+                                                                                                                                                                                                                       ^
+
+Error: Changed server/issue-template-management.test.ts
+    at file:///C:/Users/Sunrise/.codex/worktrees/b-backlog-completion/repository/.runtime/b-completion/issue-template-management-20261116/fingerprint.mjs:4:216
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.10.0
+Frozen bytes changed
+At C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\b-completion\issue-template-management-20
+261116\resume.ps1:14 char:20
++  if($LASTEXITCODE){throw 'Frozen bytes changed'}
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Frozen bytes changed:String) [], RuntimeException
+    + FullyQualifiedErrorId : Frozen bytes changed
+ 

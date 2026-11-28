@@ -1,0 +1,1483 @@
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 8d8e2373495807c3f2219e31fa58f4cd4f7af142..42cbf79536048c3c9ff07d1b278f01e8d5b29434 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -442,6 +442,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(363, "Serialize issue dependency graph mutations", v29.AddIssueDependencyGraphLock),
+ 		newMigration(364, "Persist structured issue parent duplicate and related edges", v29.AddIssueRelations),
+ 		newMigration(365, "Add explicit project membership position and mutation lock", v29.AddProjectMembershipPosition),
++		newMigration(366, "Persist transactional project facts", v29.AddProjectEvents),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v366.go b/modelmigration/v29/v366.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f8ebb5108eb20bbc7cde96bf831fd20958ebece9
+--- /dev/null
++++ b/modelmigration/v29/v366.go
+@@ -0,0 +1,32 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++
++	"xorm.io/xorm"
++)
++
++func AddProjectEvents(_ context.Context, x base.EngineMigration) error {
++	type projectEventIndex struct {
++		GroupID  int64 `xorm:"pk"`
++		MaxIndex int64 `xorm:"NOT NULL DEFAULT 0"`
++	}
++	type projectEvent struct {
++		Sequence     int64 `xorm:"pk"`
++		Version      int
++		Kind         string `xorm:"VARCHAR(32) NOT NULL"`
++		RepoID       int64  `xorm:"INDEX"`
++		ProjectID    int64  `xorm:"INDEX"`
++		IssueID      int64  `xorm:"INDEX"`
++		BeforeData   string `xorm:"TEXT NOT NULL"`
++		AfterData    string `xorm:"TEXT NOT NULL"`
++		OccurredUnix int64
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(projectEventIndex), new(projectEvent))
++	return err
++}
+diff --git a/modelmigration/v29/v366_test.go b/modelmigration/v29/v366_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e7ad8dc9bc550772a7eb940adf2fca8dbd7a789
+--- /dev/null
++++ b/modelmigration/v29/v366_test.go
+@@ -0,0 +1,51 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddProjectEventsPreservesFactsAndReplay(t *testing.T) {
++	type ProjectIssue struct {
++		ID        int64 `xorm:"pk"`
++		IssueID   int64
++		ProjectID int64
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(ProjectIssue))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	_, err := x.Insert(&ProjectIssue{ID: 1, IssueID: 2, ProjectID: 3})
++	require.NoError(t, err)
++	require.NoError(t, AddProjectEvents(t.Context(), x))
++	rows, err := x.SQL("SELECT * FROM project_event").QueryString()
++	require.NoError(t, err)
++	assert.Empty(t, rows)
++	_, err = x.Exec("INSERT INTO project_event_index (group_id,max_index) VALUES (1,7)")
++	require.NoError(t, err)
++	_, err = x.Exec("INSERT INTO project_event (sequence,version,kind,repo_id,project_id,issue_id,before_data,after_data,occurred_unix) VALUES (7,1,'membership.created',1,3,2,'null','{}',123)")
++	require.NoError(t, err)
++	before, err := x.SQL("SELECT * FROM project_event").QueryString()
++	require.NoError(t, err)
++	require.NoError(t, AddProjectEvents(t.Context(), x))
++	after, err := x.SQL("SELECT * FROM project_event").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++	var index int64
++	_, err = x.SQL("SELECT max_index FROM project_event_index WHERE group_id=1").Get(&index)
++	require.NoError(t, err)
++	assert.EqualValues(t, 7, index)
++	var member ProjectIssue
++	has, err := x.ID(1).Get(&member)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.EqualValues(t, 2, member.IssueID)
++}
+diff --git a/models/issues/issue_project.go b/models/issues/issue_project.go
+index 33e6aa99918e1212255e21b94dc59693c4b2983f..5abbcb7aac12f47f8a5808dcba4b18288f79d048 100644
+--- a/models/issues/issue_project.go
++++ b/models/issues/issue_project.go
+@@ -95,7 +95,7 @@ func issueAssignOrRemoveProject(ctx context.Context, issue *Issue, doer *user_mo
+ 		issue.Projects = nil
+ 
+ 		if len(projectsToRemove) > 0 {
+-			if _, err := db.GetEngine(ctx).Where("issue_id=?", issue.ID).In("project_id", projectsToRemove).Delete(&project_model.ProjectIssue{}); err != nil {
++			if err := project_model.DeleteAllProjectIssueByIssueIDsAndProjectIDs(ctx, []int64{issue.ID}, projectsToRemove); err != nil {
+ 				return err
+ 			}
+ 			for _, projectID := range projectsToRemove {
+@@ -147,7 +147,7 @@ func issueAssignOrRemoveProject(ctx context.Context, issue *Issue, doer *user_mo
+ 						return err
+ 					}
+ 				}
+-				err = db.Insert(ctx, member)
++				err = project_model.InsertProjectIssue(ctx, member)
+ 				if err != nil {
+ 					return err
+ 				}
+diff --git a/models/project/events.go b/models/project/events.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2181e850df712ddccfb3c301c66cd41ec74e534
+--- /dev/null
++++ b/models/project/events.go
+@@ -0,0 +1,208 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"crypto/sha256"
++	"encoding/hex"
++	"slices"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/modules/json"
++
++	"xorm.io/builder"
++)
++
++type membershipFact struct {
++	ID           int64 `json:"id"`
++	IssueID      int64 `json:"issue_id"`
++	ProjectID    int64 `json:"project_id"`
++	ColumnID     int64 `json:"column_id"`
++	Sorting      int64 `json:"sorting"`
++	Unassigned   bool  `json:"unassigned"`
++	IssueKnown   bool  `json:"issue_known"`
++	RepoID       int64 `json:"repo_id"`
++	IssueIndex   int64 `json:"issue_index"`
++	IsPull       bool  `json:"is_pull"`
++	IsClosed     bool  `json:"is_closed"`
++	TimeEstimate int64 `json:"time_estimate"`
++}
++
++func membershipFacts(ctx context.Context, cond builder.Cond) (map[int64]*membershipFact, error) {
++	var rows []ProjectIssue
++	if err := db.GetEngine(ctx).Where(cond).Find(&rows); err != nil {
++		return nil, err
++	}
++	facts := make(map[int64]*membershipFact, len(rows))
++	for _, row := range rows {
++		var issue struct {
++			RepoID       int64
++			Index        int64
++			IsPull       bool
++			IsClosed     bool
++			TimeEstimate int64
++		}
++		has, err := db.GetEngine(ctx).Table("issue").Select("repo_id, `index`, is_pull, is_closed, time_estimate").Where("id=?", row.IssueID).Get(&issue)
++		if err != nil {
++			return nil, err
++		}
++		facts[row.ID] = &membershipFact{
++			ID: row.ID, IssueID: row.IssueID, ProjectID: row.ProjectID,
++			ColumnID: row.ProjectColumnID, Sorting: row.Sorting, Unassigned: row.Unassigned,
++			IssueKnown: has, RepoID: issue.RepoID, IssueIndex: issue.Index, IsPull: issue.IsPull,
++			IsClosed: issue.IsClosed, TimeEstimate: issue.TimeEstimate,
++		}
++	}
++	return facts, nil
++}
++
++func recordFact(ctx context.Context, kind string, repoID, projectID, issueID int64, before, after any) error {
++	oldData, err := json.Marshal(before)
++	if err != nil {
++		return err
++	}
++	newData, err := json.Marshal(after)
++	if err != nil {
++		return err
++	}
++	if string(oldData) == string(newData) {
++		return nil
++	}
++	action := "updated"
++	if string(oldData) == "null" {
++		action = "created"
++	} else if string(newData) == "null" {
++		action = "deleted"
++	}
++	return projectevents.Append(ctx, &projectevents.Event{Kind: kind + "." + action, RepoID: repoID, ProjectID: projectID, IssueID: issueID, BeforeData: string(oldData), AfterData: string(newData)})
++}
++
++func withMembershipEvents(ctx context.Context, cond builder.Cond, mutate func(context.Context) error) error {
++	before, err := membershipFacts(ctx, cond)
++	if err != nil {
++		return err
++	}
++	if err := mutate(ctx); err != nil {
++		return err
++	}
++	oldIDs := make([]int64, 0, len(before))
++	for id := range before {
++		oldIDs = append(oldIDs, id)
++	}
++	afterCond := cond
++	if len(oldIDs) > 0 {
++		afterCond = builder.Or(cond, builder.In("id", oldIDs))
++	}
++	after, err := membershipFacts(ctx, afterCond)
++	if err != nil {
++		return err
++	}
++	ids := make([]int64, 0, len(before)+len(after))
++	for id := range before {
++		ids = append(ids, id)
++	}
++	for id := range after {
++		if before[id] == nil {
++			ids = append(ids, id)
++		}
++	}
++	slices.Sort(ids)
++	for _, id := range ids {
++		old, current := before[id], after[id]
++		if old != nil && current != nil && old.ID == current.ID && old.ProjectID == current.ProjectID && old.IssueID == current.IssueID && old.ColumnID == current.ColumnID && old.Sorting == current.Sorting && old.Unassigned == current.Unassigned {
++			continue
++		}
++		fact := after[id]
++		if fact == nil {
++			fact = before[id]
++		}
++		if err := recordFact(ctx, "membership", fact.RepoID, fact.ProjectID, fact.IssueID, before[id], after[id]); err != nil {
++			return err
++		}
++	}
++	return nil
++}
++
++func InsertProjectIssue(ctx context.Context, member *ProjectIssue) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		return withMembershipEvents(ctx, builder.Eq{"project_id": member.ProjectID, "issue_id": member.IssueID}, func(ctx context.Context) error { return db.Insert(ctx, member) })
++	})
++}
++
++func DeleteProjectIssuesByIssueID(ctx context.Context, issueID int64) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		return deleteProjectIssues(ctx, builder.Eq{"issue_id": issueID})
++	})
++}
++
++func deleteProjectIssues(ctx context.Context, cond builder.Cond) error {
++	return withMembershipEvents(ctx, cond, func(ctx context.Context) error {
++		_, err := db.GetEngine(ctx).Where(cond).Delete(new(ProjectIssue))
++		return err
++	})
++}
++
++type projectFact struct {
++	ID                int64        `json:"id"`
++	Title             string       `json:"title"`
++	Description       string       `json:"-"`
++	DescriptionSHA256 string       `xorm:"-" json:"description_sha256"`
++	OwnerID           int64        `json:"owner_id"`
++	RepoID            int64        `json:"repo_id"`
++	CreatorID         int64        `json:"creator_id"`
++	IsClosed          bool         `json:"is_closed"`
++	TemplateType      TemplateType `xorm:"'board_type'" json:"template_type"`
++	CardType          CardType     `json:"card_type"`
++	Type              Type         `json:"type"`
++}
++
++func projectFacts(ctx context.Context, cond builder.Cond) (map[int64]*projectFact, error) {
++	facts := make(map[int64]*projectFact)
++	err := db.GetEngine(ctx).Table("project").Select("id,title,description,owner_id,repo_id,creator_id,is_closed,board_type,card_type,type").Where(cond).Find(&facts)
++	for _, fact := range facts {
++		digest := sha256.Sum256([]byte(fact.Description))
++		fact.DescriptionSHA256 = hex.EncodeToString(digest[:])
++	}
++	return facts, err
++}
++
++func withProjectEvents(ctx context.Context, cond builder.Cond, mutate func(context.Context) error) error {
++	before, err := projectFacts(ctx, cond)
++	if err != nil {
++		return err
++	}
++	if err := mutate(ctx); err != nil {
++		return err
++	}
++	after, err := projectFacts(ctx, cond)
++	if err != nil {
++		return err
++	}
++	ids := make([]int64, 0, len(before))
++	for id := range before {
++		ids = append(ids, id)
++	}
++	slices.Sort(ids)
++	for _, id := range ids {
++		fact := before[id]
++		if err := recordFact(ctx, "project", fact.RepoID, fact.ID, 0, fact, after[id]); err != nil {
++			return err
++		}
++	}
++	return nil
++}
++
++func recordNewProject(ctx context.Context, projectID int64) error {
++	facts, err := projectFacts(ctx, builder.Eq{"id": projectID})
++	if err != nil {
++		return err
++	}
++	fact := facts[projectID]
++	if fact == nil {
++		return projectevents.ErrInvalidEvent
++	}
++	return recordFact(ctx, "project", fact.RepoID, fact.ID, 0, nil, fact)
++}
+diff --git a/models/project/events_test.go b/models/project/events_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f38757b2f81b94333903f1a56ac2dabc0f2704e3
+--- /dev/null
++++ b/models/project/events_test.go
+@@ -0,0 +1,256 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project_test
++
++import (
++	"context"
++	"errors"
++	"strings"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++type observedMembership struct {
++	Unassigned   bool  `json:"unassigned"`
++	IssueIndex   int64 `json:"issue_index"`
++	IsPull       bool  `json:"is_pull"`
++	IsClosed     bool  `json:"is_closed"`
++	TimeEstimate int64 `json:"time_estimate"`
++	ColumnID     int64 `json:"column_id"`
++	Sorting      int64 `json:"sorting"`
++}
++
++func prepareEvents(t *testing.T) {
++	t.Helper()
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.NoError(t, db.Insert(t.Context(), &issues_model.Issue{ID: 1, RepoID: 1, Index: 21, IsPull: true, IsClosed: true, TimeEstimate: 7200}))
++}
++
++func events(t *testing.T) []projectevents.Event {
++	t.Helper()
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	rows, err := projectevents.Read(t.Context(), 0, head, 100)
++	require.NoError(t, err)
++	return rows
++}
++
++func TestProjectEventsPositionNoopAndRollback(t *testing.T) {
++	prepareEvents(t)
++	require.NoError(t, project_model.SetProjectIssuePosition(t.Context(), 1, 1, 0, true))
++	rows := events(t)
++	require.Len(t, rows, 1)
++	assert.Equal(t, "membership.updated", rows[0].Kind)
++	assert.EqualValues(t, 1, rows[0].RepoID)
++	var after observedMembership
++	require.NoError(t, json.Unmarshal([]byte(rows[0].AfterData), &after))
++	assert.True(t, after.Unassigned)
++	assert.EqualValues(t, 21, after.IssueIndex)
++	assert.True(t, after.IsPull)
++	assert.True(t, after.IsClosed)
++	assert.EqualValues(t, 7200, after.TimeEstimate)
++	require.NoError(t, project_model.SetProjectIssuePosition(t.Context(), 1, 1, 0, true))
++	assert.Len(t, events(t), 1)
++	sentinel := errors.New("outer failure")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		if err := project_model.SetProjectIssuePosition(ctx, 1, 1, 2, false); err != nil {
++			return err
++		}
++		return sentinel
++	})
++	require.ErrorIs(t, err, sentinel)
++	assert.Len(t, events(t), 1)
++	assert.True(t, unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1}).Unassigned)
++}
++
++func TestProjectEventsColumnDeletionRecordsEveryMovedMember(t *testing.T) {
++	prepareEvents(t)
++	require.NoError(t, project_model.DeleteColumnWithDestination(t.Context(), 1, 1, 2))
++	rows := events(t)
++	require.Len(t, rows, 2)
++	for _, row := range rows {
++		assert.Equal(t, "membership.updated", row.Kind)
++	}
++	assert.EqualValues(t, 1, rows[0].IssueID)
++	assert.EqualValues(t, 2, rows[1].IssueID)
++	assert.NotEqual(t, "null", rows[0].BeforeData)
++	assert.NotEqual(t, "null", rows[0].AfterData)
++}
++
++func TestProjectEventsDeleteProjectAndBulkRepositoryCascade(t *testing.T) {
++	for name, run := range map[string]func(context.Context) error{
++		"single":     func(ctx context.Context) error { return project_model.DeleteProjectByID(ctx, 1) },
++		"repository": func(ctx context.Context) error { return project_model.DeleteProjectByRepoID(ctx, 1) },
++	} {
++		t.Run(name, func(t *testing.T) {
++			prepareEvents(t)
++			require.NoError(t, run(t.Context()))
++			rows := events(t)
++			require.Len(t, rows, 5)
++			for _, row := range rows[:4] {
++				assert.Equal(t, "membership.deleted", row.Kind)
++				assert.Equal(t, "null", row.AfterData)
++			}
++			assert.Equal(t, "project.deleted", rows[4].Kind)
++			assert.Equal(t, "null", rows[4].AfterData)
++			if name == "single" {
++				require.NoError(t, run(t.Context()))
++				assert.Len(t, events(t), 5)
++			}
++		})
++	}
++}
++
++func TestProjectEventsCreateUpdateCloseAndNoop(t *testing.T) {
++	prepareEvents(t)
++	p := &project_model.Project{RepoID: 1, CreatorID: 2, Type: project_model.TypeRepository, Title: "event project"}
++	require.NoError(t, project_model.NewProject(t.Context(), p))
++	p.Title = "changed"
++	require.NoError(t, project_model.UpdateProject(t.Context(), p))
++	require.NoError(t, project_model.UpdateProject(t.Context(), p))
++	require.NoError(t, project_model.ChangeProjectStatusByRepoIDAndID(t.Context(), 1, p.ID, true))
++	require.NoError(t, project_model.ChangeProjectStatusByRepoIDAndID(t.Context(), 1, p.ID, true))
++	rows := events(t)
++	require.Len(t, rows, 3)
++	assert.Equal(t, "project.created", rows[0].Kind)
++	assert.Equal(t, "null", rows[0].BeforeData)
++	assert.Equal(t, "project.updated", rows[1].Kind)
++	assert.Equal(t, "project.updated", rows[2].Kind)
++}
++
++func TestProjectEventsLegacyAssignmentReattachIsANewOccurrence(t *testing.T) {
++	prepareEvents(t)
++	require.NoError(t, db.Insert(t.Context(), &user_model.User{ID: 2, Name: "event-writer", LowerName: "event-writer"}))
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	for _, ids := range [][]int64{{}, {1}, {1}, {}, {1}} {
++		require.NoError(t, issues_model.IssueAssignOrRemoveProject(t.Context(), issue, doer, ids))
++	}
++	rows := events(t)
++	require.Len(t, rows, 4)
++	assert.Equal(t, "membership.deleted", rows[0].Kind)
++	assert.Equal(t, "membership.created", rows[1].Kind)
++	assert.Equal(t, "membership.deleted", rows[2].Kind)
++	assert.Equal(t, "membership.created", rows[3].Kind)
++}
++
++func TestProjectEventsEventSinkFailureRevertsActualPosition(t *testing.T) {
++	prepareEvents(t)
++	_, err := db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_member_event BEFORE INSERT ON project_event BEGIN SELECT RAISE(ABORT, 'event rejected'); END`)
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_member_event")
++		assert.NoError(t, err)
++	})
++	require.Error(t, project_model.SetProjectIssuePosition(t.Context(), 1, 1, 0, true))
++	row := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1})
++	assert.False(t, row.Unassigned)
++	assert.EqualValues(t, 1, row.ProjectColumnID)
++	assert.Empty(t, events(t))
++}
++
++func TestProjectEventsUnassignedDeletionLegacyMoveAndReorder(t *testing.T) {
++	for name, run := range map[string]func(context.Context) error{
++		"unassigned":    func(ctx context.Context) error { return project_model.DeleteColumnWithDestination(ctx, 1, 1, 0) },
++		"legacy delete": func(ctx context.Context) error { return project_model.DeleteColumnByID(ctx, 2) },
++		"reorder": func(ctx context.Context) error {
++			return project_model.ReorderProjectColumnIssues(ctx, 1, 1, []int64{2, 1})
++		},
++	} {
++		t.Run(name, func(t *testing.T) {
++			prepareEvents(t)
++			require.NoError(t, run(t.Context()))
++			rows := events(t)
++			expected := 1
++			if name == "unassigned" {
++				expected = 2
++			}
++			require.Len(t, rows, expected)
++			for _, row := range rows {
++				assert.Equal(t, "membership.updated", row.Kind)
++				assert.NotEqual(t, "null", row.AfterData)
++			}
++		})
++	}
++}
++
++func TestProjectEventsTransferRemovalPreservesOtherMemberships(t *testing.T) {
++	prepareEvents(t)
++	require.NoError(t, db.Insert(t.Context(), &project_model.ProjectIssue{IssueID: 1, ProjectID: 4, ProjectColumnID: 4}))
++	require.NoError(t, project_model.DeleteAllProjectIssueByIssueIDsAndProjectIDs(t.Context(), []int64{1}, []int64{1}))
++	rows := events(t)
++	require.Len(t, rows, 1)
++	assert.Equal(t, "membership.deleted", rows[0].Kind)
++	unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{IssueID: 1, ProjectID: 4})
++	for _, ids := range []struct{ issues, projects []int64 }{{nil, []int64{4}}, {[]int64{1}, nil}} {
++		require.NoError(t, project_model.DeleteAllProjectIssueByIssueIDsAndProjectIDs(t.Context(), ids.issues, ids.projects))
++	}
++	assert.Len(t, events(t), 1)
++	unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{IssueID: 1, ProjectID: 4})
++}
++
++func TestProjectEventsConcurrentPositionsFormACommittedChain(t *testing.T) {
++	prepareEvents(t)
++	var wg sync.WaitGroup
++	errs := make(chan error, 8)
++	for i := range 8 {
++		wg.Go(func() {
++			column := int64(2)
++			unassigned := i%2 == 0
++			if unassigned {
++				column = 0
++			}
++			errs <- project_model.SetProjectIssuePosition(t.Context(), 1, 1, column, unassigned)
++		})
++	}
++	wg.Wait()
++	close(errs)
++	for err := range errs {
++		require.NoError(t, err)
++	}
++	rows := events(t)
++	require.NotEmpty(t, rows)
++	for i, row := range rows {
++		assert.EqualValues(t, i+1, row.Sequence)
++		assert.Equal(t, "membership.updated", row.Kind)
++		if i > 0 {
++			assert.Equal(t, rows[i-1].AfterData, row.BeforeData)
++		}
++	}
++	var last observedMembership
++	require.NoError(t, json.Unmarshal([]byte(rows[len(rows)-1].AfterData), &last))
++	member := unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ID: 1})
++	assert.Equal(t, member.Unassigned, last.Unassigned)
++	assert.Equal(t, member.ProjectColumnID, last.ColumnID)
++	assert.Equal(t, member.Sorting, last.Sorting)
++}
++
++func TestProjectEventsLargeDescriptionUsesDigestWithoutRejectingLegacyWrite(t *testing.T) {
++	prepareEvents(t)
++	p := &project_model.Project{RepoID: 1, CreatorID: 2, Type: project_model.TypeRepository, Title: "large definition", Description: strings.Repeat("x", 128*1024)}
++	require.NoError(t, project_model.NewProject(t.Context(), p))
++	p.Description += "y"
++	require.NoError(t, project_model.UpdateProject(t.Context(), p))
++	require.NoError(t, project_model.ChangeProjectStatus(t.Context(), p, true))
++	rows := events(t)
++	require.Len(t, rows, 3)
++	for _, row := range rows {
++		assert.Less(t, len(row.BeforeData)+len(row.AfterData), 4096)
++		assert.NotContains(t, row.AfterData, p.Description)
++		assert.Contains(t, row.AfterData, "description_sha256")
++	}
++	stored := unittest.AssertExistsAndLoadBean(t, &project_model.Project{ID: p.ID})
++	assert.Equal(t, p.Description, stored.Description)
++}
+diff --git a/models/project/issue.go b/models/project/issue.go
+index 568517833f98b94e49ba2da2d0f786a88987770d..bd742c8f070e3a5db7f20241a66596da48250a85 100644
+--- a/models/project/issue.go
++++ b/models/project/issue.go
+@@ -10,6 +10,8 @@ import (
+ 
+ 	"gitea.dev/models/db"
+ 	"gitea.dev/modules/util"
++
++	"xorm.io/builder"
+ )
+ 
+ // ProjectIssue saves relation from issue to a project
+@@ -31,8 +33,7 @@ func init() {
+ }
+ 
+ func deleteProjectIssuesByProjectID(ctx context.Context, projectID int64) error {
+-	_, err := db.GetEngine(ctx).Where("project_id=?", projectID).Delete(&ProjectIssue{})
+-	return err
++	return deleteProjectIssues(ctx, builder.Eq{"project_id": projectID})
+ }
+ 
+ // columnIssueIDs lists the project_board_id values a column claims. Rows written before
+@@ -110,21 +111,25 @@ func moveIssuesToAnotherColumn(ctx context.Context, oldColumn, newColumn *Column
+ 		return util.ErrorWrap(util.ErrUnprocessableContent, "project column sorting exhausted")
+ 	}
+ 	return db.WithTx(ctx, func(ctx context.Context) error {
+-		for i, issue := range movedIssues {
+-			issue.ProjectColumnID = newColumn.ID
+-			issue.Sorting = nextSorting + int64(i)
+-			if _, err := db.GetEngine(ctx).ID(issue.ID).Cols("project_board_id", "sorting").Update(issue); err != nil {
+-				return err
++		return withMembershipEvents(ctx, builder.Eq{"project_id": oldColumn.ProjectID, "unassigned": false}.And(builder.In("project_board_id", columnIssueIDs(oldColumn))), func(ctx context.Context) error {
++			for i, issue := range movedIssues {
++				issue.ProjectColumnID = newColumn.ID
++				issue.Sorting = nextSorting + int64(i)
++				if _, err := db.GetEngine(ctx).ID(issue.ID).Cols("project_board_id", "sorting").Update(issue); err != nil {
++					return err
++				}
+ 			}
+-		}
+-		return nil
++			return nil
++		})
+ 	})
+ }
+ 
+ // DeleteAllProjectIssueByIssueIDsAndProjectIDs delete all project's issues by issue's and project's ids
+ func DeleteAllProjectIssueByIssueIDsAndProjectIDs(ctx context.Context, issueIDs, projectIDs []int64) error {
++	if len(issueIDs) == 0 || len(projectIDs) == 0 {
++		return nil
++	}
+ 	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+-		_, err := db.GetEngine(ctx).In("project_id", projectIDs).In("issue_id", issueIDs).Delete(&ProjectIssue{})
+-		return err
++		return deleteProjectIssues(ctx, builder.In("project_id", projectIDs).And(builder.In("issue_id", issueIDs)))
+ 	})
+ }
+diff --git a/models/project/mutation.go b/models/project/mutation.go
+index 24133e4de56439f8fe2d62aa7130fa96d1952ade..7ef59f5c8ade3be6b3a0bd90a5bc30cbae9a0703 100644
+--- a/models/project/mutation.go
++++ b/models/project/mutation.go
+@@ -8,6 +8,8 @@ import (
+ 	"errors"
+ 
+ 	"gitea.dev/models/db"
++
++	"xorm.io/builder"
+ )
+ 
+ type MutationLock struct {
+@@ -48,74 +50,78 @@ func WithProjectMutationLock(ctx context.Context, f func(context.Context) error)
+ 
+ func SetProjectIssuePosition(ctx context.Context, projectID, issueID, columnID int64, unassigned bool) error {
+ 	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+-		if _, err := GetProjectByID(ctx, projectID); err != nil {
+-			return err
+-		}
+-		if issueID <= 0 || (unassigned && columnID != 0) || (!unassigned && columnID <= 0) {
+-			return ErrProjectMembershipConflict
+-		}
+-		var rows []ProjectIssue
+-		if err := db.GetEngine(ctx).Where("project_id=? AND issue_id=?", projectID, issueID).Limit(2).Find(&rows); err != nil {
+-			return err
+-		}
+-		if len(rows) != 1 {
+-			return ErrProjectMembershipConflict
+-		}
+-		row := rows[0]
+-		var sorting int64
+-		if !unassigned {
+-			column, err := GetColumnByIDAndProjectID(ctx, columnID, projectID)
+-			if err != nil {
++		return withMembershipEvents(ctx, builder.Eq{"project_id": projectID, "issue_id": issueID}, func(ctx context.Context) error {
++			if _, err := GetProjectByID(ctx, projectID); err != nil {
+ 				return err
+ 			}
+-			if row.ProjectColumnID == columnID && !row.Unassigned {
+-				return nil
++			if issueID <= 0 || (unassigned && columnID != 0) || (!unassigned && columnID <= 0) {
++				return ErrProjectMembershipConflict
+ 			}
+-			sorting, err = GetColumnIssueNextSorting(ctx, column)
+-			if err != nil {
++			var rows []ProjectIssue
++			if err := db.GetEngine(ctx).Where("project_id=? AND issue_id=?", projectID, issueID).Limit(2).Find(&rows); err != nil {
+ 				return err
+ 			}
+-		}
+-		row.ProjectColumnID, row.Unassigned, row.Sorting = columnID, unassigned, sorting
+-		_, err := db.GetEngine(ctx).ID(row.ID).Cols("project_board_id", "unassigned", "sorting").Update(&row)
+-		return err
++			if len(rows) != 1 {
++				return ErrProjectMembershipConflict
++			}
++			row := rows[0]
++			var sorting int64
++			if !unassigned {
++				column, err := GetColumnByIDAndProjectID(ctx, columnID, projectID)
++				if err != nil {
++					return err
++				}
++				if row.ProjectColumnID == columnID && !row.Unassigned {
++					return nil
++				}
++				sorting, err = GetColumnIssueNextSorting(ctx, column)
++				if err != nil {
++					return err
++				}
++			}
++			row.ProjectColumnID, row.Unassigned, row.Sorting = columnID, unassigned, sorting
++			_, err := db.GetEngine(ctx).ID(row.ID).Cols("project_board_id", "unassigned", "sorting").Update(&row)
++			return err
++		})
+ 	})
+ }
+ 
+ func ReorderProjectColumnIssues(ctx context.Context, projectID, columnID int64, issueIDs []int64) error {
+ 	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+-		if _, err := GetProjectByID(ctx, projectID); err != nil {
+-			return err
+-		}
+-		column, err := GetColumnByIDAndProjectID(ctx, columnID, projectID)
+-		if err != nil {
+-			return err
+-		}
+-		rows, err := column.GetIssues(ctx)
+-		if err != nil {
+-			return err
+-		}
+-		if len(rows) != len(issueIDs) {
+-			return ErrProjectMembershipConflict
+-		}
+-		members := make(map[int64]int64, len(rows))
+-		for _, row := range rows {
+-			if _, exists := members[row.IssueID]; exists {
+-				return ErrProjectMembershipConflict
++		return withMembershipEvents(ctx, builder.Eq{"project_id": projectID, "project_board_id": columnID, "unassigned": false}.Or(builder.Eq{"project_id": projectID, "project_board_id": 0, "unassigned": false}), func(ctx context.Context) error {
++			if _, err := GetProjectByID(ctx, projectID); err != nil {
++				return err
+ 			}
+-			members[row.IssueID] = row.ID
+-		}
+-		for sorting, issueID := range issueIDs {
+-			id, exists := members[issueID]
+-			if !exists {
+-				return ErrProjectMembershipConflict
++			column, err := GetColumnByIDAndProjectID(ctx, columnID, projectID)
++			if err != nil {
++				return err
+ 			}
+-			delete(members, issueID)
+-			if _, err := db.GetEngine(ctx).ID(id).Cols("sorting").Update(&ProjectIssue{Sorting: int64(sorting)}); err != nil {
++			rows, err := column.GetIssues(ctx)
++			if err != nil {
+ 				return err
+ 			}
+-		}
+-		return nil
++			if len(rows) != len(issueIDs) {
++				return ErrProjectMembershipConflict
++			}
++			members := make(map[int64]int64, len(rows))
++			for _, row := range rows {
++				if _, exists := members[row.IssueID]; exists {
++					return ErrProjectMembershipConflict
++				}
++				members[row.IssueID] = row.ID
++			}
++			for sorting, issueID := range issueIDs {
++				id, exists := members[issueID]
++				if !exists {
++					return ErrProjectMembershipConflict
++				}
++				delete(members, issueID)
++				if _, err := db.GetEngine(ctx).ID(id).Cols("sorting").Update(&ProjectIssue{Sorting: int64(sorting)}); err != nil {
++					return err
++				}
++			}
++			return nil
++		})
+ 	})
+ }
+ 
+@@ -132,10 +138,13 @@ func DeleteColumnWithDestination(ctx context.Context, projectID, columnID, desti
+ 			return ErrProjectMembershipConflict
+ 		}
+ 		if destinationID == 0 {
+-			if _, err := db.GetEngine(ctx).Where("project_id=? AND unassigned=?", projectID, false).
+-				In("project_board_id", columnIssueIDs(column)).
+-				Cols("project_board_id", "unassigned", "sorting").
+-				Update(&ProjectIssue{Unassigned: true}); err != nil {
++			if err := withMembershipEvents(ctx, builder.Eq{"project_id": projectID, "unassigned": false}.And(builder.In("project_board_id", columnIssueIDs(column))), func(ctx context.Context) error {
++				_, err := db.GetEngine(ctx).Where("project_id=? AND unassigned=?", projectID, false).
++					In("project_board_id", columnIssueIDs(column)).
++					Cols("project_board_id", "unassigned", "sorting").
++					Update(&ProjectIssue{Unassigned: true})
++				return err
++			}); err != nil {
+ 				return err
+ 			}
+ 		} else {
+diff --git a/models/project/project.go b/models/project/project.go
+index 5c9bcfed7e313a6a346e29190ec6163153579337..067e50b9ea04f5ba3168034e53706a38c525091b 100644
+--- a/models/project/project.go
++++ b/models/project/project.go
+@@ -284,7 +284,10 @@ func NewProject(ctx context.Context, p *Project) error {
+ 			}
+ 		}
+ 
+-		return createDefaultColumnsForProject(ctx, p)
++		if err := createDefaultColumnsForProject(ctx, p); err != nil {
++			return err
++		}
++		return recordNewProject(ctx, p.ID)
+ 	})
+ }
+ 
+@@ -344,21 +347,23 @@ func GetAllProjectsIDsByOwnerIDAndType(ctx context.Context, ownerID int64, proje
+ // UpdateProject updates project properties
+ func UpdateProject(ctx context.Context, p *Project) error {
+ 	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+-		if _, err := GetProjectByID(ctx, p.ID); err != nil {
+-			return err
+-		}
++		return withProjectEvents(ctx, builder.Eq{"id": p.ID}, func(ctx context.Context) error {
++			if _, err := GetProjectByID(ctx, p.ID); err != nil {
++				return err
++			}
+ 
+-		if !IsCardTypeValid(p.CardType) {
+-			p.CardType = CardTypeTextOnly
+-		}
++			if !IsCardTypeValid(p.CardType) {
++				p.CardType = CardTypeTextOnly
++			}
+ 
+-		p.Title = util.EllipsisDisplayString(p.Title, 255)
+-		_, err := db.GetEngine(ctx).ID(p.ID).Cols(
+-			"title",
+-			"description",
+-			"card_type",
+-		).Update(p)
+-		return err
++			p.Title = util.EllipsisDisplayString(p.Title, 255)
++			_, err := db.GetEngine(ctx).ID(p.ID).Cols(
++				"title",
++				"description",
++				"card_type",
++			).Update(p)
++			return err
++		})
+ 	})
+ }
+ 
+@@ -417,82 +422,82 @@ func ChangeProjectStatus(ctx context.Context, p *Project, isClosed bool) error {
+ }
+ 
+ func changeProjectStatus(ctx context.Context, p *Project, isClosed bool) error {
+-	p.IsClosed = isClosed
+-	p.ClosedDateUnix = timeutil.TimeStampNow()
+-	count, err := db.GetEngine(ctx).ID(p.ID).Where("repo_id = ? AND is_closed = ?", p.RepoID, !isClosed).Cols("is_closed", "closed_date_unix").Update(p)
+-	if err != nil {
+-		return err
+-	}
+-	if count < 1 {
+-		return nil
+-	}
+-
+-	return updateRepositoryProjectCount(ctx, p.RepoID)
+-}
+-
+-// DeleteProjectByID deletes a project from a repository. if it's not in a database
+-// transaction, it will start a new database transaction
+-func DeleteProjectByID(ctx context.Context, id int64) error {
+-	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+-		p, err := GetProjectByID(ctx, id)
++	return withProjectEvents(ctx, builder.Eq{"id": p.ID}, func(ctx context.Context) error {
++		p.IsClosed = isClosed
++		p.ClosedDateUnix = timeutil.TimeStampNow()
++		count, err := db.GetEngine(ctx).ID(p.ID).Where("repo_id = ? AND is_closed = ?", p.RepoID, !isClosed).Cols("is_closed", "closed_date_unix").Update(p)
+ 		if err != nil {
+-			if IsErrProjectNotExist(err) {
+-				return nil
+-			}
+-			return err
+-		}
+-
+-		if err := deleteProjectIssuesByProjectID(ctx, id); err != nil {
+ 			return err
+ 		}
+-
+-		if err := deleteColumnByProjectID(ctx, id); err != nil {
+-			return err
+-		}
+-
+-		if _, err = db.GetEngine(ctx).ID(p.ID).Delete(new(Project)); err != nil {
+-			return err
++		if count < 1 {
++			return nil
+ 		}
+ 
+ 		return updateRepositoryProjectCount(ctx, p.RepoID)
+ 	})
+ }
+ 
+-func DeleteProjectByRepoID(ctx context.Context, repoID int64) error {
++// DeleteProjectByID deletes a project from a repository. if it's not in a database
++// transaction, it will start a new database transaction
++func DeleteProjectByID(ctx context.Context, id int64) error {
+ 	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
+-		switch {
+-		case setting.Database.Type.IsSQLite3():
+-			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_issue WHERE project_issue.id IN (SELECT project_issue.id FROM project_issue INNER JOIN project WHERE project.id = project_issue.project_id AND project.repo_id = ?)", repoID); err != nil {
+-				return err
+-			}
+-			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board WHERE project_board.id IN (SELECT project_board.id FROM project_board INNER JOIN project WHERE project.id = project_board.project_id AND project.repo_id = ?)", repoID); err != nil {
+-				return err
+-			}
+-			if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++		return withProjectEvents(ctx, builder.Eq{"id": id}, func(ctx context.Context) error {
++			p, err := GetProjectByID(ctx, id)
++			if err != nil {
++				if IsErrProjectNotExist(err) {
++					return nil
++				}
+ 				return err
+ 			}
+-		case setting.Database.Type.IsPostgreSQL():
+-			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_issue USING project WHERE project.id = project_issue.project_id AND project.repo_id = ? ", repoID); err != nil {
+-				return err
+-			}
+-			if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board USING project WHERE project.id = project_board.project_id AND project.repo_id = ? ", repoID); err != nil {
++
++			if err := deleteProjectIssuesByProjectID(ctx, id); err != nil {
+ 				return err
+ 			}
+-			if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++
++			if err := deleteColumnByProjectID(ctx, id); err != nil {
+ 				return err
+ 			}
+-		default:
+-			if _, err := db.GetEngine(ctx).Exec("DELETE project_issue FROM project_issue INNER JOIN project ON project.id = project_issue.project_id WHERE project.repo_id = ? ", repoID); err != nil {
++
++			if _, err = db.GetEngine(ctx).ID(p.ID).Delete(new(Project)); err != nil {
+ 				return err
+ 			}
+-			if _, err := db.GetEngine(ctx).Exec("DELETE project_board FROM project_board INNER JOIN project ON project.id = project_board.project_id WHERE project.repo_id = ? ", repoID); err != nil {
++
++			return updateRepositoryProjectCount(ctx, p.RepoID)
++		})
++	})
++}
++
++func DeleteProjectByRepoID(ctx context.Context, repoID int64) error {
++	return WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		return withProjectEvents(ctx, builder.Eq{"repo_id": repoID}, func(ctx context.Context) error {
++			if err := deleteProjectIssues(ctx, builder.In("project_id", builder.Select("id").From("project").Where(builder.Eq{"repo_id": repoID}))); err != nil {
+ 				return err
+ 			}
+-			if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
+-				return err
++			switch {
++			case setting.Database.Type.IsSQLite3():
++				if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board WHERE project_board.id IN (SELECT project_board.id FROM project_board INNER JOIN project WHERE project.id = project_board.project_id AND project.repo_id = ?)", repoID); err != nil {
++					return err
++				}
++				if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++					return err
++				}
++			case setting.Database.Type.IsPostgreSQL():
++				if _, err := db.GetEngine(ctx).Exec("DELETE FROM project_board USING project WHERE project.id = project_board.project_id AND project.repo_id = ? ", repoID); err != nil {
++					return err
++				}
++				if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++					return err
++				}
++			default:
++				if _, err := db.GetEngine(ctx).Exec("DELETE project_board FROM project_board INNER JOIN project ON project.id = project_board.project_id WHERE project.repo_id = ? ", repoID); err != nil {
++					return err
++				}
++				if _, err := db.GetEngine(ctx).Table("project").Where("repo_id = ? ", repoID).Delete(&Project{}); err != nil {
++					return err
++				}
+ 			}
+-		}
+ 
+-		return updateRepositoryProjectCount(ctx, repoID)
++			return updateRepositoryProjectCount(ctx, repoID)
++		})
+ 	})
+ }
+diff --git a/models/projectevents/event.go b/models/projectevents/event.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3561106c03253478a9dd174fa250937856b3d5b
+--- /dev/null
++++ b/models/projectevents/event.go
+@@ -0,0 +1,115 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package projectevents
++
++import (
++	"context"
++	"errors"
++	"strings"
++	"time"
++
++	"gitea.dev/models/db"
++	"gitea.dev/modules/json"
++)
++
++type Index struct {
++	GroupID  int64 `xorm:"pk"`
++	MaxIndex int64 `xorm:"NOT NULL DEFAULT 0"`
++}
++
++func (Index) TableName() string { return "project_event_index" }
++
++type Event struct {
++	Sequence     int64 `xorm:"pk"`
++	Version      int
++	Kind         string `xorm:"VARCHAR(32) NOT NULL"`
++	RepoID       int64  `xorm:"INDEX"`
++	ProjectID    int64  `xorm:"INDEX"`
++	IssueID      int64  `xorm:"INDEX"`
++	BeforeData   string `xorm:"TEXT NOT NULL"`
++	AfterData    string `xorm:"TEXT NOT NULL"`
++	OccurredUnix int64
++}
++
++func (Event) TableName() string { return "project_event" }
++
++func init() { db.RegisterModel(new(Index)); db.RegisterModel(new(Event)) }
++
++var ErrInvalidEvent = errors.New("invalid transactional project event")
++
++func Append(ctx context.Context, event *Event) error {
++	if !db.InTransaction(ctx) || event == nil || event.Sequence != 0 || event.ProjectID <= 0 || event.RepoID < 0 || event.IssueID < 0 {
++		return ErrInvalidEvent
++	}
++	if !json.Valid([]byte(event.BeforeData)) || !json.Valid([]byte(event.AfterData)) {
++		return ErrInvalidEvent
++	}
++	if len(event.BeforeData)+len(event.AfterData) > 64*1024 || event.BeforeData == event.AfterData {
++		return ErrInvalidEvent
++	}
++	for _, data := range []string{event.BeforeData, event.AfterData} {
++		if data != "null" && !strings.HasPrefix(data, "{") {
++			return ErrInvalidEvent
++		}
++	}
++	switch event.Kind {
++	case "membership.created", "membership.updated", "membership.deleted":
++		if event.IssueID <= 0 {
++			return ErrInvalidEvent
++		}
++	case "project.created", "project.updated", "project.deleted":
++		if event.IssueID != 0 {
++			return ErrInvalidEvent
++		}
++	default:
++		return ErrInvalidEvent
++	}
++	_, suffix, _ := strings.Cut(event.Kind, ".")
++	if (suffix == "created" && (event.BeforeData != "null" || event.AfterData == "null")) ||
++		(suffix == "deleted" && (event.BeforeData == "null" || event.AfterData != "null")) ||
++		(suffix == "updated" && (event.BeforeData == "null" || event.AfterData == "null")) {
++		return ErrInvalidEvent
++	}
++	sequence, err := db.GetNextResourceIndex(ctx, "project_event_index", 1)
++	if err != nil {
++		return err
++	}
++	event.Sequence, event.Version, event.OccurredUnix = sequence, 1, time.Now().UTC().Unix()
++	return db.Insert(ctx, event)
++}
++
++func Head(ctx context.Context) (int64, error) {
++	var index Index
++	_, err := db.GetEngine(ctx).ID(1).Get(&index)
++	if err == nil && index.MaxIndex < 0 {
++		return 0, ErrInvalidEvent
++	}
++	return index.MaxIndex, err
++}
++
++func Read(ctx context.Context, after, through int64, limit int) ([]Event, error) {
++	if after < 0 || through < after || limit < 1 || limit > 100 {
++		return nil, ErrInvalidEvent
++	}
++	head, err := Head(ctx)
++	if err != nil {
++		return nil, err
++	}
++	if through > head {
++		return nil, ErrInvalidEvent
++	}
++	rows := make([]Event, 0, limit)
++	if err := db.GetEngine(ctx).Where("sequence>? AND sequence<=?", after, through).OrderBy("sequence").Limit(limit).Find(&rows); err != nil {
++		return nil, err
++	}
++	if int64(len(rows)) != min(through-after, int64(limit)) {
++		return nil, ErrInvalidEvent
++	}
++	for i, row := range rows {
++		if row.Sequence != after+int64(i)+1 || row.Version != 1 {
++			return nil, ErrInvalidEvent
++		}
++	}
++	return rows, nil
++}
+diff --git a/models/projectevents/event_test.go b/models/projectevents/event_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..ef1d1e1231e973d56386d80573b1a6d5893dca50
+--- /dev/null
++++ b/models/projectevents/event_test.go
+@@ -0,0 +1,227 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package projectevents
++
++import (
++	"context"
++	"errors"
++	"flag"
++	"os"
++	"path/filepath"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/process"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++	"xorm.io/xorm"
++	"xorm.io/xorm/names"
++)
++
++func TestMain(m *testing.M) {
++	unittest.MainTest(m, &unittest.TestOptions{FixtureFiles: []string{}})
++}
++
++func fact() *Event {
++	return &Event{Kind: "membership.created", RepoID: 1, ProjectID: 1, IssueID: 1, BeforeData: "null", AfterData: `{"id":1}`}
++}
++
++func appendFact(t *testing.T) *Event {
++	t.Helper()
++	e := fact()
++	require.NoError(t, db.WithTx(t.Context(), func(ctx context.Context) error { return Append(ctx, e) }))
++	return e
++}
++
++func TestProjectEventPersistsAndCanBeReadFromFreshContext(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	e := appendFact(t)
++	assert.EqualValues(t, 1, e.Sequence)
++	assert.Equal(t, 1, e.Version)
++	assert.Positive(t, e.OccurredUnix)
++	head, err := Head(t.Context())
++	require.NoError(t, err)
++	assert.EqualValues(t, 1, head)
++	rows, err := Read(context.Background(), 0, head, 10)
++	require.NoError(t, err)
++	require.Len(t, rows, 1)
++	assert.Equal(t, *e, rows[0])
++}
++
++func TestProjectEventRollbackIncludesSequence(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	appendFact(t)
++	sentinel := errors.New("outer mutation failed")
++	err := db.WithTx(t.Context(), func(ctx context.Context) error {
++		require.NoError(t, db.WithTx(ctx, func(ctx context.Context) error { return Append(ctx, fact()) }))
++		return sentinel
++	})
++	require.ErrorIs(t, err, sentinel)
++	assert.EqualValues(t, 2, appendFact(t).Sequence)
++	rows, err := Read(t.Context(), 0, 2, 10)
++	require.NoError(t, err)
++	assert.Len(t, rows, 2)
++}
++
++func TestProjectEventRepeatedFactsAreNotPayloadDeduplicated(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	for want := int64(1); want <= 3; want++ {
++		assert.Equal(t, want, appendFact(t).Sequence)
++	}
++	rows, err := Read(t.Context(), 0, 3, 10)
++	require.NoError(t, err)
++	assert.Len(t, rows, 3)
++}
++
++func TestProjectEventFixedHorizonAndPaging(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	appendFact(t)
++	appendFact(t)
++	horizon, err := Head(t.Context())
++	require.NoError(t, err)
++	appendFact(t)
++	page, err := Read(t.Context(), 0, horizon, 1)
++	require.NoError(t, err)
++	require.Len(t, page, 1)
++	assert.EqualValues(t, 1, page[0].Sequence)
++	page, err = Read(t.Context(), page[0].Sequence, horizon, 10)
++	require.NoError(t, err)
++	require.Len(t, page, 1)
++	assert.EqualValues(t, 2, page[0].Sequence)
++}
++
++func TestProjectEventConcurrentWritersHaveNoCommittedGaps(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	var wg sync.WaitGroup
++	errs := make(chan error, 8)
++	for range 8 {
++		wg.Go(func() { errs <- db.WithTx(t.Context(), func(ctx context.Context) error { return Append(ctx, fact()) }) })
++	}
++	wg.Wait()
++	close(errs)
++	for err := range errs {
++		require.NoError(t, err)
++	}
++	rows, err := Read(t.Context(), 0, 8, 100)
++	require.NoError(t, err)
++	require.Len(t, rows, 8)
++	for i, row := range rows {
++		assert.EqualValues(t, i+1, row.Sequence)
++	}
++}
++
++func TestProjectEventRejectsInvalidOrUnboundedInput(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	require.ErrorIs(t, Append(t.Context(), fact()), ErrInvalidEvent)
++	for name, change := range map[string]func(*Event){
++		"kind":         func(e *Event) { e.Kind = "invented" },
++		"identity":     func(e *Event) { e.IssueID = 0 },
++		"same fact":    func(e *Event) { e.BeforeData = e.AfterData },
++		"invalid JSON": func(e *Event) { e.AfterData = "{" },
++		"scalar JSON":  func(e *Event) { e.AfterData = "true" },
++		"oversize":     func(e *Event) { e.AfterData = `{"value":"` + strings.Repeat("x", 64*1024) + `"}` },
++	} {
++		t.Run(name, func(t *testing.T) {
++			e := fact()
++			change(e)
++			err := db.WithTx(t.Context(), func(ctx context.Context) error { return Append(ctx, e) })
++			require.ErrorIs(t, err, ErrInvalidEvent)
++		})
++	}
++	for _, args := range [][3]int64{{-1, 0, 1}, {2, 1, 1}, {0, 0, 0}, {0, 0, 101}} {
++		_, err := Read(t.Context(), args[0], args[1], int(args[2]))
++		require.Error(t, err)
++	}
++	head, err := Head(t.Context())
++	require.NoError(t, err)
++	assert.Zero(t, head)
++}
++
++func TestProjectEventStorageFailureRollsBackNativeMutation(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	_, err := db.GetEngine(t.Context()).Exec(`CREATE TRIGGER reject_project_event BEFORE INSERT ON project_event BEGIN SELECT RAISE(ABORT, 'event sink rejected'); END`)
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER reject_project_event")
++		assert.NoError(t, err)
++	})
++	err = db.WithTx(t.Context(), func(ctx context.Context) error {
++		if _, err := db.GetEngine(ctx).Exec("INSERT INTO project_event_index (group_id,max_index) VALUES (9,99)"); err != nil {
++			return err
++		}
++		return Append(ctx, fact())
++	})
++	require.Error(t, err)
++	var row Index
++	has, err := db.GetEngine(t.Context()).ID(9).Get(&row)
++	require.NoError(t, err)
++	assert.False(t, has)
++}
++
++func TestProjectEventReadRejectsMissingRows(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	appendFact(t)
++	appendFact(t)
++	_, err := db.GetEngine(t.Context()).Where("sequence=?", 1).Delete(new(Event))
++	require.NoError(t, err)
++	_, err = Read(t.Context(), 0, 2, 100)
++	require.ErrorIs(t, err, ErrInvalidEvent)
++}
++
++var (
++	restartDB    = flag.String("project-event-restart-db", "", "isolated journal restart test database")
++	restartStage = flag.String("project-event-restart-stage", "", "isolated journal restart stage")
++)
++
++func TestProjectEventProcessRestart(t *testing.T) {
++	if path := *restartDB; path != "" {
++		opts := db.GlobalConnOptions()
++		opts.SQLitePath = path
++		driver, source, err := db.ConnStr(opts)
++		require.NoError(t, err)
++		engine, err := xorm.NewEngine(driver, source)
++		require.NoError(t, err)
++		engine.SetMapper(names.GonicMapper{})
++		previous := db.GetXORMEngineForTesting()
++		db.SetDefaultEngine(t.Context(), engine)
++		defer func() { db.SetDefaultEngine(context.Background(), previous); require.NoError(t, engine.Close()) }()
++		require.NoError(t, engine.Sync2(new(Index), new(Event)))
++		if *restartStage == "write" {
++			assert.EqualValues(t, 1, appendFact(t).Sequence)
++			sentinel := errors.New("uncommitted before process exit")
++			err := db.WithTx(t.Context(), func(ctx context.Context) error {
++				if err := Append(ctx, fact()); err != nil {
++					return err
++				}
++				return sentinel
++			})
++			require.ErrorIs(t, err, sentinel)
++			t.Log("PROJECT_EVENT_RESTART_WRITE_OK")
++		} else {
++			rows, err := Read(t.Context(), 0, 1, 100)
++			require.NoError(t, err)
++			require.Len(t, rows, 1)
++			assert.EqualValues(t, 2, appendFact(t).Sequence)
++			t.Log("PROJECT_EVENT_RESTART_RESUME_OK")
++		}
++		return
++	}
++	executable, err := os.Executable()
++	require.NoError(t, err)
++	path := filepath.Join(t.TempDir(), "project-event-test.db")
++	for _, stage := range []string{"write", "resume"} {
++		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
++		cmd := process.CommandContext(ctx, executable, "-test.run=^TestProjectEventProcessRestart$", "-test.v", "-test.timeout=15s", "-project-event-restart-db="+path, "-project-event-restart-stage="+stage)
++		output, err := cmd.CombinedOutput()
++		cancel()
++		require.NoError(t, err, "%s", output)
++		require.Contains(t, string(output), "PROJECT_EVENT_RESTART_"+strings.ToUpper(stage)+"_OK")
++		t.Log("independent process completed:", stage)
++	}
++}
+diff --git a/services/issue/issue.go b/services/issue/issue.go
+index 9189590141e2eb451afe40e70bea5f9c5892e74c..5b2a69aa9a0731925d362a348db7a3b8d29fa351 100644
+--- a/services/issue/issue.go
++++ b/services/issue/issue.go
+@@ -206,6 +206,9 @@ func deleteIssueLocked(ctx context.Context, issue *issues_model.Issue) ([]string
+ 		if err := issues_model.LockReviewSuggestionDeletion(ctx, issue.ID, 0); err != nil {
+ 			return nil, err
+ 		}
++		if err := project_model.DeleteProjectIssuesByIssueID(ctx, issue.ID); err != nil {
++			return nil, err
++		}
+ 		if _, err := db.GetEngine(ctx).ID(issue.ID).NoAutoCondition().Delete(issue); err != nil {
+ 			return nil, err
+ 		}
+@@ -250,7 +253,6 @@ func deleteIssueLocked(ctx context.Context, issue *issues_model.Issue) ([]string
+ 			&issues_model.IssueWatch{IssueID: issue.ID},
+ 			&issues_model.Stopwatch{IssueID: issue.ID},
+ 			&issues_model.TrackedTime{IssueID: issue.ID},
+-			&project_model.ProjectIssue{IssueID: issue.ID},
+ 			&repo_model.Attachment{IssueID: issue.ID},
+ 			&issues_model.PullRequest{IssueID: issue.ID},
+ 			&issues_model.Comment{RefIssueID: issue.ID},
+diff --git a/services/issue/project_events_test.go b/services/issue/project_events_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2ea584ef803e3c3817cb897b6e409f940fa428e5
+--- /dev/null
++++ b/services/issue/project_events_test.go
+@@ -0,0 +1,83 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"context"
++	"errors"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestProjectEventIssueDeletionRetainsOriginalIdentityAndRollsBack(t *testing.T) {
++	for _, rollback := range []bool{false, true} {
++		t.Run(map[bool]string{false: "commit", true: "rollback"}[rollback], func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++			sentinel := errors.New("late deletion failure")
++			err := db.WithTx(t.Context(), func(ctx context.Context) error {
++				if _, err := deleteIssue(ctx, issue); err != nil {
++					return err
++				}
++				if rollback {
++					return sentinel
++				}
++				return nil
++			})
++			if rollback {
++				require.ErrorIs(t, err, sentinel)
++			} else {
++				require.NoError(t, err)
++			}
++			head, err := projectevents.Head(t.Context())
++			require.NoError(t, err)
++			rows, err := projectevents.Read(t.Context(), 0, head, 100)
++			require.NoError(t, err)
++			if rollback {
++				assert.Empty(t, rows)
++				unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++				unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{IssueID: 1})
++				return
++			}
++			require.Len(t, rows, 1)
++			assert.Equal(t, "membership.deleted", rows[0].Kind)
++			assert.Equal(t, issue.RepoID, rows[0].RepoID)
++			var before struct {
++				IssueKnown bool  `json:"issue_known"`
++				IssueIndex int64 `json:"issue_index"`
++			}
++			require.NoError(t, json.Unmarshal([]byte(rows[0].BeforeData), &before))
++			assert.True(t, before.IssueKnown)
++			assert.Equal(t, issue.Index, before.IssueIndex)
++			unittest.AssertNotExistsBean(t, &issues_model.Issue{ID: 1})
++		})
++	}
++}
++
++func TestProjectEventRepositoryIssueCleanupIncludesMembershipTombstones(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	var members []project_model.ProjectIssue
++	require.NoError(t, db.GetEngine(t.Context()).Table("project_issue").Join("INNER", "issue", "issue.id=project_issue.issue_id").Where("issue.repo_id=?", 1).Select("project_issue.*").Find(&members))
++	require.NotEmpty(t, members)
++	_, err := DeleteIssuesByRepoID(t.Context(), 1)
++	require.NoError(t, err)
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	rows, err := projectevents.Read(t.Context(), 0, head, 100)
++	require.NoError(t, err)
++	require.Len(t, rows, len(members))
++	for _, row := range rows {
++		assert.Equal(t, "membership.deleted", row.Kind)
++		assert.EqualValues(t, 1, row.RepoID)
++	}
++}

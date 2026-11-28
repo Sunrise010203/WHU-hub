@@ -1,0 +1,52 @@
+✔ source proof is independently default off and strict with templates dependency (300.3654ms)
+✔ complete fixed source proof preserves malformed ignored nested and CRLF bytes without fetching unrelated blobs (38.0695ms)
+✔ empty proven tree and native null mean empty candidates, not private404 fallback (21.3221ms)
+✔ candidate paths are exact and all case-sensitive native directories are retained (29.1391ms)
+✔ unproven duplicate nested or foreign native catalog file names reject whole proof (114.4772ms)
+✔ tree must be complete structurally valid and exactly rehash to every directory including root (142.5591ms)
+✔ candidate symlink or submodule and symlink ancestors are not followed (46.9765ms)
+✔ source bytes sha base64 size UTF8 controls and upstream status are fail closed (141.9759ms)
+✔ file count individual and total source budgets reject without partial output (40.7623ms)
+✔ actual head changes or stable head with native listing change between rounds discard source (34.6634ms)
+✔ late authority changes discard private bytes, archived read is allowed and Issue disabled is denied (104.6778ms)
+✔ HEAD strict HTTP unknown query body and logout do not add write routes (21.7855ms)
+✔ source initial fixed/refreshed token mismatch denies before native source reads (17.782ms)
+✔ source initial fixed/refreshed grant mismatch denies before native source reads (14.328ms)
+✔ source initial fixed/refreshed actor mismatch denies before native source reads (13.4309ms)
+✔ source initial fixed/refreshed unsupported mismatch denies before native source reads (16.5834ms)
+✔ final source observation discards bytes after fixed-token mutation (17.5238ms)
+✖ final source observation discards bytes after fresh-token mutation (24.6754ms)
+✔ final source observation discards bytes after fixed-grant mutation (20.1434ms)
+✔ final source observation discards bytes after fresh-grant mutation (22.0255ms)
+✔ final source observation discards bytes after actor mutation (19.3877ms)
+✔ final source observation discards bytes after unsupported mutation (15.9766ms)
+✔ scope reordering is equivalent; actor token exact grant and source metadata bind revision (27.1878ms)
+✔ capacity boundary accepts full 32KiB source but rejects complete repository at1000 entries (35.7888ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 23
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2587.7401
+
+✖ failing tests:
+
+test at server\issue-template-sources.test.ts:136:106
+✖ final source observation discards bytes after fresh-token mutation (24.6754ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(f.tokens.every(token => token === 'Bearer original'))
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-template-sources.test.ts:143:144)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "oauth",
+    "report": "project-portfolio-portal",
+    "instance": "1794728399897",
+    "checks": 6,
+    "completed": true
+  },
+  {
+    "name": "legacy-roadmap",
+    "report": "project-roadmap-portal",
+    "instance": "1794728603561",
+    "checks": 7,
+    "completed": true
+  },
+  {
+    "name": "legacy-recurring",
+    "report": "project-recurring-portal",
+    "instance": "1794728695510",
+    "checks": 6,
+    "completed": true
+  },
+  {
+    "name": "legacy-membership",
+    "report": "project-membership-portal",
+    "instance": "1794728764369",
+    "checks": 7,
+    "completed": true
+  },
+  {
+    "name": "legacy-fields",
+    "report": "project-custom-fields-portal",
+    "instance": "1794728857327",
+    "checks": 9,
+    "completed": true
+  },
+  {
+    "name": "legacy-mixed",
+    "report": "project-combined-filters-portal",
+    "instance": "1794728920395",
+    "checks": 7,
+    "completed": true
+  },
+  {
+    "name": "legacy-saved",
+    "report": "project-saved-views-portal",
+    "instance": "1794729052129",
+    "checks": 7,
+    "completed": true
+  },
+  {
+    "name": "legacy-formulas",
+    "report": "project-formulas-portal",
+    "instance": "1794729087285",
+    "checks": 6,
+    "completed": true
+  },
+  {
+    "name": "legacy-defaults",
+    "report": "project-defaults-portal",
+    "instance": "1794729236207",
+    "checks": 7,
+    "completed": true
+  },
+  {
+    "name": "legacy-required",
+    "report": "project-required-portal",
+    "instance": "1794729429976",
+    "checks": 7,
+    "completed": true
+  }
+]

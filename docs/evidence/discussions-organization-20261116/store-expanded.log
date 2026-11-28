@@ -1,0 +1,32 @@
+✔ rename preserves category id kind archived ordering topic content versions and exact history (9.0727ms)
+✔ rename uniqueness includes archived categories, permits own case-only change and rejects exact no-op (2.1431ms)
+✔ moves question to question without converting content or losing independent references (3.5135ms)
+✔ moves question to conversation without converting content or losing independent references (2.7509ms)
+✔ moves question to announcement without converting content or losing independent references (2.9239ms)
+✔ moves conversation to question without converting content or losing independent references (2.3212ms)
+✔ moves conversation to conversation without converting content or losing independent references (2.3578ms)
+✔ moves conversation to announcement without converting content or losing independent references (3.0013ms)
+✔ moves announcement to question without converting content or losing independent references (2.4796ms)
+✔ moves announcement to conversation without converting content or losing independent references (2.6448ms)
+✔ moves announcement to announcement without converting content or losing independent references (2.1121ms)
+✔ clearAnswer is exact state confirmation, not permission to discard unrelated relationships (2.1995ms)
+✔ admin moves hidden locked closed topic out of archived source without exposing or unlocking it; archived target rejects (3.095ms)
+✔ moving into announcement applies current category author permissions and moving back restores read-author edit (2.5998ms)
+✔ reader including original author cannot rename or move; stale revision and same-category have no effects (1.9404ms)
+✔ cross-space category/topic IDs and recycled repo identity cannot move or rename original objects (2.02ms)
+✔ new organization commands cannot operate on schema1 connection (0.6655ms)
+✔ strict rename and move parsing rejects unknown keys types unsafe text IDs and oversized names (1.3256ms)
+✔ two schema2 connections enforce space CAS across rename and move without adding history (42.0569ms)
+✔ failure after changing category but before clearing answer rolls back both and revision (2.4287ms)
+✔ failed revision update rolls back both category name and uniqueness key (1.7245ms)
+✔ actual move COMMIT with lost acknowledgement is uncertain but category and answer transaction persists once (1.8242ms)
+✔ admin renames category without replacing topic identity kind order or prior content history (282.4908ms)
+✔ cross-kind move requires explicit accepted-answer clearing and retains replies history author and content version (31.1282ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1272.8126

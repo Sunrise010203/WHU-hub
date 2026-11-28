@@ -1,0 +1,10 @@
+✔ selected own read and unread notification copies delete atomically without content subscription or peer changes (10.3167ms)
+✔ notification cleanup HTTP route returns only selected IDs and one revision with ID-only audit (222.4274ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 717.9553

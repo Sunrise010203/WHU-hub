@@ -1,0 +1,46 @@
+✔ SQL batch commits multiple identities exactly once and legacy single cell shares same CAS (4.1146ms)
+✔ SQL batch last-value leaves exact original document and revision (1.1684ms)
+✔ SQL batch last-field leaves exact original document and revision (0.325ms)
+✔ SQL batch candidate leaves exact original document and revision (0.555ms)
+✔ SQL batch duplicate leaves exact original document and revision (0.2918ms)
+✔ SQL batch too-many leaves exact original document and revision (0.2617ms)
+✔ SQL batch empty leaves exact original document and revision (0.2662ms)
+✔ bulk flag is independently default off strict and depends on fields plus complete membership (317.8046ms)
+✔ single transaction patches placed Issue PR and fixture-only unassigned members in request order without native writes (68.5961ms)
+✔ strict explicit body rejects duplicate coerced foreign identity unknown keys query and size before any SQL write (21.6832ms)
+✔ nonmember or missing target 27 prevents earlier valid target changes (49.9562ms)
+✔ nonmember or missing target 99 prevents earlier valid target changes (45.1077ms)
+✔ late invalid number value rolls back every selected card (42.2346ms)
+✔ late invalid text value rolls back every selected card (41.7396ms)
+✔ late invalid date value rolls back every selected card (42.8958ms)
+✔ late invalid single_select value rolls back every selected card (41.529ms)
+✔ late invalid multi_select value rolls back every selected card (37.8431ms)
+✔ late invalid iteration value rolls back every selected card (39.4312ms)
+✔ late invalid recurring_iteration value rolls back every selected card (50.3511ms)
+✔ twenty targets succeed once while twenty-one are refused without partial changes (59.9688ms)
+✔ bulk and single-cell concurrent requests cannot both consume the same project revision (45.943ms)
+✔ required clear in last patch rejects all cards and never silently initializes defaults (168.6141ms)
+✔ formula remains derived and a late direct assignment rolls back prior input change (58.7997ms)
+✔ precommit real-member removal during second directory observation prevents any local changes (41.4813ms)
+✔ postcommit member never leaks partial batch and committed revision remains reconcilable (132.2537ms)
+✔ postcommit revoked never leaks partial batch and committed revision remains reconcilable (161.7039ms)
+✔ postcommit readonly never leaks partial batch and committed revision remains reconcilable (166.0919ms)
+✔ postcommit unit never leaks partial batch and committed revision remains reconcilable (150.3135ms)
+✔ two independent live SQLite connections contend on one batch revision and survive restart (51.0049ms)
+✔ defaults remain configuration rather than silently populating untouched fields in batch (87.9594ms)
+✔ archived field and archived option in last patch reject first patch without advancing revision (86.2032ms)
+✔ full unscreened candidate budget is enforced inside SQL transaction despite a valid small request (339.9926ms)
+✔ precommit readonly denies batch without touching existing values (76.3966ms)
+✔ precommit archived denies batch without touching existing values (60.8915ms)
+✔ precommit issue denies batch without touching existing values (56.311ms)
+✔ precommit pull denies batch without touching existing values (58.5159ms)
+✔ precommit revoked denies batch without touching existing values (77.2154ms)
+✔ bulk CSRF Origin logout and unknown selector cannot bypass strict existing write gates (46.4464ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3639.745

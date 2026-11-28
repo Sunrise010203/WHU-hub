@@ -9,12 +9,23 @@ import { createMilestone, issueMilestone, listMilestones, milestoneState, setMil
 import { labelSnapshot, mutateLabel } from './label-lifecycle';
 import { milestoneSnapshot, mutateMilestone, openMilestoneContext } from './milestone-lifecycle';
 import { IssueBatch } from './issue-batch';
+import { advancedLabelCatalog, advancedLabelSnapshot, applyAdvancedLabelChange, createAdvancedLabel, mutateAdvancedLabel, openAdvancedLabelContext, previewAdvancedLabelChange } from './issue-advanced-labels';
 
 export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: {
   env: NodeJS.ProcessEnv; requireUser(request: FastifyRequest): Promise<Identity>;
   access(request: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit;
 }) {
   const batchEnabled = metadataFlag(options.env, 'WEB_ISSUE_BATCH_ENABLED');
+  const batchPlanEnabled = metadataFlag(options.env, 'WEB_ISSUE_BATCH_PLAN_ENABLED');
+  if (batchPlanEnabled && !batchEnabled) throw new Error('WEB_ISSUE_BATCH_PLAN_ENABLED requires WEB_ISSUE_BATCH_ENABLED');
+  for (const action of ['preview', 'apply'] as const) app.post('/api/portal/v1/repos/:id/issues/batch-plan/' + action, { bodyLimit: 128 * 1024 }, async request => {
+    await options.requireUser(request);
+    if (!batchPlanEnabled) throw new PortalError(503, 'ISSUE_BATCH_PLAN_DISABLED', '当前环境未开放Issue多变更批量计划。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_BATCH', '演示环境不模拟真实批量编辑。');
+    metadataInput(request.query, []);
+    const c = await MetadataContext.open(adapter, metadataId((request.params as Record<string, string>).id), id => options.access(request, id), options.audit, true);
+    const batch = new IssueBatch(c); return action === 'preview' ? batch.previewPlan(request.body) : batch.applyPlan(request.body);
+  });
   for (const action of ['preview', 'apply'] as const) app.post('/api/portal/v1/repos/:id/issues/batch/' + action, { bodyLimit: 16 * 1024 }, async request => {
     await options.requireUser(request);
     if (!batchEnabled) throw new PortalError(503, 'ISSUE_BATCH_DISABLED', '当前环境未开放Issue批量编辑。');
@@ -25,6 +36,21 @@ export function issueMetadataRoutes(app: FastifyInstance, adapter: GiteaAdapter 
   });
   const enabled = { labels: metadataFlag(options.env, 'WEB_ISSUE_LABELS_ENABLED'), lifecycle: metadataFlag(options.env, 'WEB_LABEL_LIFECYCLE_ENABLED'), assignees: metadataFlag(options.env, 'WEB_ISSUE_ASSIGNEES_ENABLED'), milestones: metadataFlag(options.env, 'WEB_ISSUE_MILESTONES_ENABLED') }, root = '/api/portal/v1/repos/:id';
   if (enabled.lifecycle && !enabled.labels) throw new Error('WEB_LABEL_LIFECYCLE_ENABLED requires WEB_ISSUE_LABELS_ENABLED');
+  const advancedLabels = metadataFlag(options.env, 'WEB_ISSUE_ADVANCED_LABELS_ENABLED');
+  if (advancedLabels && !enabled.labels) throw new Error('WEB_ISSUE_ADVANCED_LABELS_ENABLED requires WEB_ISSUE_LABELS_ENABLED');
+  for (const [method, path] of [['GET', '/labels/catalog'], ['POST', '/labels/management'], ['GET', '/labels/:labelId/management'], ['PATCH', '/labels/:labelId/management'], ['POST', '/labels/:labelId/management/delete'], ['POST', '/issues/:number/labels/preview'], ['POST', '/issues/:number/labels/apply']] as const) app.route({ method, url: root + path, bodyLimit: 16 * 1024, handler: async (request, reply) => {
+    await options.requireUser(request);
+    if (!advancedLabels) throw new PortalError(503, 'ISSUE_ADVANCED_LABELS_DISABLED', '当前环境未开放完整Issue标签管理。');
+    if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_ISSUE_METADATA', '演示环境不模拟真实标签管理。');
+    metadataInput(request.query, []);
+    if (method === 'GET' && (request.body !== undefined || Number(request.headers['content-length'] || 0) > 0 || request.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
+    const p = request.params as Record<string, string>, id = metadataId(p.id), labelId = p.labelId === undefined ? undefined : metadataId(p.labelId), number = p.number === undefined ? undefined : metadataId(p.number);
+    const c = await openAdvancedLabelContext(adapter, id, repo => options.access(request, repo), options.audit, path !== '/labels/catalog');
+    if (path === '/labels/catalog') return advancedLabelCatalog(c);
+    if (number !== undefined) return path.endsWith('/preview') ? previewAdvancedLabelChange(c, number, request.body) : applyAdvancedLabelChange(c, number, request.body);
+    if (labelId !== undefined) return method === 'GET' ? advancedLabelSnapshot(c, labelId) : mutateAdvancedLabel(c, labelId, request.body, method === 'POST');
+    return reply.code(201).send(await createAdvancedLabel(c, request.body));
+  } });
   const milestoneLifecycle = metadataFlag(options.env, 'WEB_MILESTONE_LIFECYCLE_ENABLED');
   if (milestoneLifecycle && !enabled.milestones) throw new Error('WEB_MILESTONE_LIFECYCLE_ENABLED requires WEB_ISSUE_MILESTONES_ENABLED');
   type Module = keyof typeof enabled;

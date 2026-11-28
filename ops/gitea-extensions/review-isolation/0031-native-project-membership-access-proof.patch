@@ -1,0 +1,239 @@
+diff --git a/modules/structs/project_membership.go b/modules/structs/project_membership.go
+index 7b11f7712c96abad903bdaafd1b06bd3fe6a8c85..4f941c9e277e1bad268280073fca10824c51c2c2 100644
+--- a/modules/structs/project_membership.go
++++ b/modules/structs/project_membership.go
+@@ -60,6 +60,7 @@ type ProjectMembershipIssue struct {
+ // swagger:model
+ type ProjectMembershipContext struct {
+ 	Capability         string `json:"capability"`
++	ProjectsWrite      bool   `json:"projects_write"`
+ 	RepositoryID       int64  `json:"repository_id"`
+ 	Owner              string `json:"owner"`
+ 	Repository         string `json:"repository"`
+diff --git a/routers/api/v1/shared/project_membership.go b/routers/api/v1/shared/project_membership.go
+index 8107e491c421b52a9dd0b3382ef9db8adf95c4a3..c050edf6f4971fd8283928cc0b92a741e29483ad 100644
+--- a/routers/api/v1/shared/project_membership.go
++++ b/routers/api/v1/shared/project_membership.go
+@@ -39,7 +39,7 @@ func GetReliableProjectMembership(ctx *context.APIContext) {
+ 	// swagger:operation GET /repos/{owner}/{repo}/projects/{id}/membership/reliable repository repoReadReliableProjectMembership
+ 	// ---
+ 	// summary: Read complete repository-project membership and a selected native issue or pull
+-	// description: Capability project-membership-guarded-v1. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.
++	// description: Capability project-membership-guarded-v1 with X-Gitea-Project-Membership-Access unit-v1. projects_write proves current Projects unit write independently of Code push and is bound into the actor content revision; archived, closed and missing projects remain separate conditions. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.
+ 	// produces:
+ 	// - application/json
+ 	// parameters:
+@@ -93,6 +93,7 @@ func GetReliableProjectMembership(ctx *context.APIContext) {
+ 		return
+ 	}
+ 	ctx.Resp.Header().Set("X-Gitea-Project-Membership", "guarded-v1")
++	ctx.Resp.Header().Set("X-Gitea-Project-Membership-Access", "unit-v1")
+ 	ctx.JSON(http.StatusOK, value)
+ }
+ 
+@@ -159,5 +160,6 @@ func MutateReliableProjectMembership(ctx *context.APIContext) {
+ 		return
+ 	}
+ 	ctx.Resp.Header().Set("X-Gitea-Project-Membership", "guarded-v1")
++	ctx.Resp.Header().Set("X-Gitea-Project-Membership-Access", "unit-v1")
+ 	ctx.JSON(http.StatusOK, value)
+ }
+diff --git a/routers/api/v1/shared/project_membership_test.go b/routers/api/v1/shared/project_membership_test.go
+index 47a176e37c3584e7846bbec46d9a47439fd6de82..2649ef668ae5a8c3ab67cffea5d348f6db734a32 100644
+--- a/routers/api/v1/shared/project_membership_test.go
++++ b/routers/api/v1/shared/project_membership_test.go
+@@ -43,6 +43,7 @@ func TestReliableProjectMembershipAPIRoundTrip(t *testing.T) {
+ 	GetReliableProjectMembership(ctx)
+ 	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+ 	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Project-Membership"))
++	require.Equal(t, "unit-v1", response.Header().Get("X-Gitea-Project-Membership-Access"))
+ 	require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
+ 	var before api.ProjectMembershipContext
+ 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &before))
+@@ -53,6 +54,7 @@ func TestReliableProjectMembershipAPIRoundTrip(t *testing.T) {
+ 	MutateReliableProjectMembership(ctx)
+ 	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+ 	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Project-Membership"))
++	require.Equal(t, "unit-v1", response.Header().Get("X-Gitea-Project-Membership-Access"))
+ 	var after api.ProjectMembershipContext
+ 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &after))
+ 	require.Len(t, after.Members, 5)
+@@ -62,6 +64,7 @@ func TestReliableProjectMembershipAPIRoundTrip(t *testing.T) {
+ 	MutateReliableProjectMembership(ctx)
+ 	require.Equal(t, http.StatusConflict, response.Code, response.Body.String())
+ 	require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++	require.Empty(t, response.Header().Get("X-Gitea-Project-Membership-Access"))
+ }
+ 
+ func TestReliableProjectMembershipAPIRejectsInvalidSelectionAndBodies(t *testing.T) {
+@@ -71,6 +74,7 @@ func TestReliableProjectMembershipAPIRejectsInvalidSelectionAndBodies(t *testing
+ 		GetReliableProjectMembership(ctx)
+ 		require.Equal(t, http.StatusBadRequest, response.Code, query)
+ 		require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++		require.Empty(t, response.Header().Get("X-Gitea-Project-Membership-Access"))
+ 	}
+ 	for _, mode := range []string{"body", "chunked"} {
+ 		ctx, response := membershipAPIContext(t, "GET", "target_id=0", "{}")
+@@ -86,6 +90,7 @@ func TestReliableProjectMembershipAPIRejectsInvalidSelectionAndBodies(t *testing
+ 		MutateReliableProjectMembership(ctx)
+ 		require.Equal(t, http.StatusBadRequest, response.Code, body)
+ 		require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++		require.Empty(t, response.Header().Get("X-Gitea-Project-Membership-Access"))
+ 	}
+ 	for _, mode := range []string{"query", "media", "large", "invalid utf8"} {
+ 		ctx, response := membershipAPIContext(t, "POST", "", `{}`)
+@@ -137,6 +142,7 @@ func TestReliableProjectMembershipAPICurrentAuthorizationAndCapacity(t *testing.
+ 			require.Equal(t, expected, response.Code, response.Body.String())
+ 			require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
+ 			require.Empty(t, response.Header().Get("X-Gitea-Project-Membership"))
++			require.Empty(t, response.Header().Get("X-Gitea-Project-Membership-Access"))
+ 		})
+ 	}
+ }
+diff --git a/services/projects/membership.go b/services/projects/membership.go
+index 990ee6c18121b56f99da50c0d84f27b83016a8ed..ec57cd000a67c4c6de17ede4ec6eea20087258f0 100644
+--- a/services/projects/membership.go
++++ b/services/projects/membership.go
+@@ -78,7 +78,7 @@ func projectMembershipContext(ctx context.Context, actor *user_model.User, repoI
+ 	if !utf8.ValidString(repo.Name) || !utf8.ValidString(repo.Owner.Name) {
+ 		return nil, ErrMembershipContextUnavailable
+ 	}
+-	value := &api.ProjectMembershipContext{Capability: "project-membership-guarded-v1", RepositoryID: repoID, Owner: repo.Owner.Name, Repository: repo.Name, RepositoryArchived: repo.IsArchived, ProjectID: projectID, TargetID: targetID, Columns: []api.ProjectMembershipColumn{}, Members: []api.ProjectMembershipRow{}, OtherMemberships: []api.ProjectMembershipRow{}, Issues: []api.ProjectMembershipIssue{}, Complete: true}
++	value := &api.ProjectMembershipContext{Capability: "project-membership-guarded-v1", ProjectsWrite: permission.CanWrite(unit.TypeProjects), RepositoryID: repoID, Owner: repo.Owner.Name, Repository: repo.Name, RepositoryArchived: repo.IsArchived, ProjectID: projectID, TargetID: targetID, Columns: []api.ProjectMembershipColumn{}, Members: []api.ProjectMembershipRow{}, OtherMemberships: []api.ProjectMembershipRow{}, Issues: []api.ProjectMembershipIssue{}, Complete: true}
+ 	project, err := project_model.GetProjectByID(ctx, projectID)
+ 	if err != nil && !project_model.IsErrProjectNotExist(err) {
+ 		return nil, err
+diff --git a/services/projects/membership_access_test.go b/services/projects/membership_access_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..e321e1388419f9d21fb31c353802986ef2c3363d
+--- /dev/null
++++ b/services/projects/membership_access_test.go
+@@ -0,0 +1,80 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"strconv"
++	"testing"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/organization"
++	"gitea.dev/models/perm"
++	access_model "gitea.dev/models/perm/access"
++	project_model "gitea.dev/models/project"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++
++	"github.com/stretchr/testify/require"
++)
++
++func TestReliableProjectAccessProofUsesCurrentProjectsUnitNotCodePush(t *testing.T) {
++	for _, projectsWrite := range []bool{true, false} {
++		t.Run(strconv.FormatBool(projectsWrite), func(t *testing.T) {
++			prepareMembership(t)
++			actor := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++			_, err := db.GetEngine(t.Context()).ID(2).Cols("authorize").Update(&organization.Team{AccessMode: perm.AccessModeNone})
++			require.NoError(t, err)
++			_, err = db.GetEngine(t.Context()).Where("team_id=?", 2).Cols("access_mode").Update(&organization.TeamUnit{AccessMode: perm.AccessModeRead})
++			require.NoError(t, err)
++			_, err = db.GetEngine(t.Context()).Where("team_id=? AND type=?", 2, unit.TypeProjects).Delete(new(organization.TeamUnit))
++			require.NoError(t, err)
++			mode := perm.AccessModeRead
++			if projectsWrite {
++				mode = perm.AccessModeWrite
++			} else {
++				_, err = db.GetEngine(t.Context()).Where("team_id=? AND type=?", 2, unit.TypeCode).Cols("access_mode").Update(&organization.TeamUnit{AccessMode: perm.AccessModeWrite})
++				require.NoError(t, err)
++			}
++			require.NoError(t, db.Insert(t.Context(), &organization.TeamUnit{OrgID: 3, TeamID: 2, Type: unit.TypeProjects, AccessMode: mode}))
++			repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 3})
++			permission, err := access_model.GetDoerRepoPermission(t.Context(), repo, actor)
++			require.NoError(t, err)
++			require.Equal(t, !projectsWrite, permission.CanWrite(unit.TypeCode))
++			require.Equal(t, projectsWrite, permission.CanWrite(unit.TypeProjects))
++			require.False(t, permission.CanWrite(unit.TypeIssues))
++			require.False(t, permission.CanWrite(unit.TypePullRequests))
++			p := &project_model.Project{RepoID: 3, Type: project_model.TypeRepository, Title: "Unit-specific permission"}
++			require.NoError(t, project_model.NewProject(t.Context(), p))
++			before, err := ReadProjectMembershipContext(t.Context(), actor, 3, p.ID, 6)
++			require.NoError(t, err)
++			raw, err := json.Marshal(before)
++			require.NoError(t, err)
++			var proof map[string]any
++			require.NoError(t, json.Unmarshal(raw, &proof))
++			require.Equal(t, projectsWrite, proof["projects_write"])
++			opts := api.ProjectMembershipMutation{Operation: "attach", TargetID: 6, Position: &api.ProjectMembershipPosition{Unassigned: true}, ExpectedRevision: before.Revision}
++			_, err = MutateProjectMembership(t.Context(), actor, 3, p.ID, opts)
++			if !projectsWrite {
++				require.ErrorIs(t, err, ErrMembershipContextUnavailable)
++				unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{ProjectID: p.ID})
++				return
++			}
++			require.NoError(t, err)
++			live, err := ReadProjectMembershipContext(t.Context(), actor, 3, p.ID, 6)
++			require.NoError(t, err)
++			_, err = db.GetEngine(t.Context()).Where("team_id=? AND type=?", 2, unit.TypeProjects).Cols("access_mode").Update(&organization.TeamUnit{AccessMode: perm.AccessModeRead})
++			require.NoError(t, err)
++			after, err := ReadProjectMembershipContext(t.Context(), actor, 3, p.ID, 6)
++			require.NoError(t, err)
++			require.NotEqual(t, live.Revision, after.Revision)
++			_, err = MutateProjectMembership(t.Context(), actor, 3, p.ID, api.ProjectMembershipMutation{Operation: "detach", TargetID: 6, ExpectedRevision: live.Revision})
++			require.ErrorIs(t, err, ErrMembershipContextUnavailable)
++			unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{ProjectID: p.ID, IssueID: 6, Unassigned: true})
++		})
++	}
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 2802884334cabd1c797d7f25979abfe2287034c6..4160749ba35ec8d669870657b92f85a0e9a7fe51 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -9522,6 +9522,10 @@
+             "type": "integer",
+             "x-go-name": "ProjectID"
+           },
++          "projects_write": {
++            "type": "boolean",
++            "x-go-name": "ProjectsWrite"
++          },
+           "repository": {
+             "type": "string",
+             "x-go-name": "Repository"
+@@ -30855,7 +30859,7 @@
+     },
+     "/repos/{owner}/{repo}/projects/{id}/membership/reliable": {
+       "get": {
+-        "description": "Capability project-membership-guarded-v1. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.",
++        "description": "Capability project-membership-guarded-v1 with X-Gitea-Project-Membership-Access unit-v1. projects_write proves current Projects unit write independently of Code push and is bound into the actor content revision; archived, closed and missing projects remain separate conditions. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.",
+         "operationId": "repoReadReliableProjectMembership",
+         "parameters": [
+           {
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 1eb72f35d561e4e756e38b7853cb133ba5056c96..d65f0d36d523e9030645dd7109d1b4a0e24935ea 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -16825,7 +16825,7 @@
+     },
+     "/repos/{owner}/{repo}/projects/{id}/membership/reliable": {
+       "get": {
+-        "description": "Capability project-membership-guarded-v1. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.",
++        "description": "Capability project-membership-guarded-v1 with X-Gitea-Project-Membership-Access unit-v1. projects_write proves current Projects unit write independently of Code push and is bound into the actor content revision; archived, closed and missing projects remain separate conditions. At most 1000 current members, 10000 total member rows and 100 same-repository projects. Explicit unassigned is distinct from legacy zero. Rank is a signed decimal string. Missing projects return exists false, which is not causal deletion evidence. No default column is created. Not an authorization transaction or ABA version.",
+         "produces": [
+           "application/json"
+         ],
+@@ -34105,6 +34105,10 @@
+           "format": "int64",
+           "x-go-name": "ProjectID"
+         },
++        "projects_write": {
++          "type": "boolean",
++          "x-go-name": "ProjectsWrite"
++        },
+         "repository": {
+           "type": "string",
+           "x-go-name": "Repository"

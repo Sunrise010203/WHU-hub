@@ -1,0 +1,48 @@
+✔ CRLF metadata scalar hints and literal description become LF-native semantics without changing body or source (5.2002ms)
+✔ CRLF sequence hints quotes commas Unicode and unknown header keys are data not actions (1.3443ms)
+✔ LF native templates forms and ordinary Markdown without a leading CRLF opener are untouched (0.1037ms)
+✔ omitted optional hints keep native null defaults and mixed closing newline preserves the exact body (0.4964ms)
+✔ malformed or unsupported CRLF header duplicate never becomes guessed metadata (0.4351ms)
+✔ malformed or unsupported CRLF header alias never becomes guessed metadata (0.8565ms)
+✔ malformed or unsupported CRLF header tag never becomes guessed metadata (0.4317ms)
+✔ malformed or unsupported CRLF header multiple never becomes guessed metadata (0.2692ms)
+✔ malformed or unsupported CRLF header sequence never becomes guessed metadata (0.3856ms)
+✔ malformed or unsupported CRLF header numeric never becomes guessed metadata (0.2239ms)
+✔ malformed or unsupported CRLF header null never becomes guessed metadata (0.1504ms)
+✔ malformed or unsupported CRLF header object never becomes guessed metadata (0.2858ms)
+✔ malformed or unsupported CRLF header numericLabel never becomes guessed metadata (0.1834ms)
+✔ malformed or unsupported CRLF header syntax never becomes guessed metadata (0.1619ms)
+✔ unclosed CRLF header fails instead of silently applying empty hints or stripping the body (0.182ms)
+✔ whole original source is bounded before parsing even when header and body separately fit (0.1043ms)
+✔ original source cannot hide invalid UTF8 or forbidden controls in ignored header fields (0.0799ms)
+✔ metadata application defaults off, has strict dependencies and never changes existing title/body-only contracts (359.6811ms)
+✔ explicit Markdown and form previews include complete resolved metadata without native identities or any creation (59.464ms)
+✔ both formats create metadata in exactly one native POST and return matching fixed-ID readback (58.0248ms)
+✔ read-only users archive disabled or unknown Issue state cannot preview or dispatch metadata (71.9545ms)
+✔ format flags stay independent and invalid fields confirmations CSRF queries or anonymous access never create (43.8411ms)
+✔ missing unknown duplicate or unsupported labels assignees or ref reject the entire plan without partial application (233.118ms)
+✔ empty template metadata is explicit empty without candidate or branch lookup, not implicit defaults (22.5819ms)
+✔ complete labels read to actual EOF and cap100, complete unpaginated assignees cap100 and never truncate (50.2668ms)
+✔ bad JSON UTF8 totals pages duplicate IDs or HTTP failures discard the metadata plan (115.2977ms)
+✔ entire template proof metadata candidates and branch SHA changes invalidate preview or confirmed revisions (109.5328ms)
+✔ changes between complete candidate observations and final actor unit logout checks discard private preview (116.5486ms)
+✔ changed authenticated actor invalidates the session before confirmed proof can be reused (19.9174ms)
+✔ wrong creation or fixed readback metadata is uncertain after one POST, never corrected or deleted (140.4645ms)
+✔ postdispatch permission unit revocation template changes and logout preserve applied creation with uncertain503 (101.6387ms)
+✔ same confirmed payload may create duplicate Issues; no durable idempotency is advertised (28.1209ms)
+✔ direct contexts bind actor token and exact supported grant, even if refresh returns detached stable objects (88.0092ms)
+✔ supported grant/token changes after dispatch or audit failure never claim success or undo creation (51.7848ms)
+✔ multiline descriptions in both formats do not change resolved metadata or add implicit create fields (32.6236ms)
+✔ CRLF compatibility metadata scalar resolves source hints and explicitly creates once without leaking frontmatter (57.5246ms)
+✔ CRLF compatibility metadata sequence resolves source hints and explicitly creates once without leaking frontmatter (39.2288ms)
+✔ CRLF compatibility complete raw source still binds revision even when ignored header edit leaves projected metadata unchanged (33.1622ms)
+✔ CRLF compatibility parser does not grant read member explicit metadata write and legacy creation still ignores all hints (18.0449ms)
+✔ CRLF compatibility actual native201 followed by header edit returns uncertain without retry or compensation (28.439ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3000.8333

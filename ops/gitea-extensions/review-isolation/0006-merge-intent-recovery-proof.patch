@@ -1,0 +1,699 @@
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index 8e57f65643086e3d6d173e1463f0b11dc4a8a2dc..c760a8cf2fa81e043daacf76a362d8216382aec0 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -435,6 +435,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(356, "Add index on action_run commit_sha", v29.AddActionRunCommitSHAIndex),
+ 		newMigration(357, "Normalize legacy team authorize values", v29.NormalizeLegacyTeamAuthorize),
+ 		newMigration(358, "Bind isolated reviews to their exact commit", v29.AddReviewCommitBound),
++		newMigration(359, "Record the original base of merge intents", v29.AddMergeIntentBaseCommitID),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v359.go b/modelmigration/v29/v359.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f36bb63fb8859a192dc1b73546a1e595ca45b6c3
+--- /dev/null
++++ b/modelmigration/v29/v359.go
+@@ -0,0 +1,20 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++
++	"xorm.io/xorm"
++)
++
++func AddMergeIntentBaseCommitID(_ context.Context, x base.EngineMigration) error {
++	type pullRequest struct {
++		MergeIntentBaseCommitID string `xorm:"VARCHAR(64) NOT NULL DEFAULT ''"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(pullRequest))
++	return err
++}
+diff --git a/modelmigration/v29/v359_test.go b/modelmigration/v29/v359_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..1318e71c1e00eb6f994706af3b9a0f90709f767a
+--- /dev/null
++++ b/modelmigration/v29/v359_test.go
+@@ -0,0 +1,52 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"strings"
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddMergeIntentBaseCommitID(t *testing.T) {
++	type PullRequest struct {
++		ID             int64 `xorm:"pk"`
++		HasMerged      bool
++		MergedCommitID string
++		MergerID       int64
++		MergedUnix     int64
++		MergeBase      string
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(PullRequest))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	old := []PullRequest{
++		{ID: 1, MergedCommitID: strings.Repeat("a", 40), MergerID: 2, MergedUnix: 123, MergeBase: strings.Repeat("b", 40)},
++		{ID: 2, HasMerged: true, MergedCommitID: strings.Repeat("c", 64), MergerID: 3, MergedUnix: 456},
++		{ID: 3},
++	}
++	_, err := x.Insert(old)
++	require.NoError(t, err)
++	require.NoError(t, AddMergeIntentBaseCommitID(t.Context(), x))
++	var after []PullRequest
++	require.NoError(t, x.OrderBy("id").Find(&after))
++	assert.Equal(t, old, after)
++	var bases []string
++	require.NoError(t, x.SQL("SELECT merge_intent_base_commit_id FROM pull_request ORDER BY id").Find(&bases))
++	assert.Equal(t, []string{"", "", ""}, bases)
++	_, err = x.Exec("UPDATE pull_request SET merge_intent_base_commit_id = ? WHERE id = 1", strings.Repeat("d", 64))
++	require.NoError(t, err)
++	require.NoError(t, AddMergeIntentBaseCommitID(t.Context(), x))
++	var base string
++	has, err := x.SQL("SELECT merge_intent_base_commit_id FROM pull_request WHERE id = 1").Get(&base)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.Equal(t, strings.Repeat("d", 64), base)
++}
+diff --git a/models/issues/pull.go b/models/issues/pull.go
+index 80d2a4154d7285682b3daec98a1c1ae8f7fb4f98..ad170fba0dd1b902fb5d42fc0462d0b7b2c8ccc8 100644
+--- a/models/issues/pull.go
++++ b/models/issues/pull.go
+@@ -144,11 +144,12 @@ type PullRequest struct {
+ 	MergeBase           string `xorm:"VARCHAR(64)"`
+ 	AllowMaintainerEdit bool   `xorm:"NOT NULL DEFAULT false"`
+ 
+-	HasMerged      bool               `xorm:"INDEX"`
+-	MergedCommitID string             `xorm:"VARCHAR(64)"`
+-	MergerID       int64              `xorm:"INDEX"`
+-	Merger         *user_model.User   `xorm:"-"`
+-	MergedUnix     timeutil.TimeStamp `xorm:"updated INDEX"`
++	HasMerged               bool               `xorm:"INDEX"`
++	MergedCommitID          string             `xorm:"VARCHAR(64)"`
++	MergeIntentBaseCommitID string             `xorm:"VARCHAR(64) NOT NULL DEFAULT ''"`
++	MergerID                int64              `xorm:"INDEX"`
++	Merger                  *user_model.User   `xorm:"-"`
++	MergedUnix              timeutil.TimeStamp `xorm:"updated INDEX"`
+ 
+ 	isHeadRepoLoaded bool `xorm:"-"`
+ 
+diff --git a/services/pull/check.go b/services/pull/check.go
+index 48ab332ed368311b78a2f257aecde06fa9d66a2b..7c42a42c2fe8dd6f742fb3d48e4cd33f687f7187 100644
+--- a/services/pull/check.go
++++ b/services/pull/check.go
+@@ -390,6 +390,9 @@ func getMergerForManuallyMergedPullRequest(ctx context.Context, pr *issues_model
+ // manuallyMergedByPushedCommit checks if a pull request got manually merged
+ // When a pull request got manually merged mark the pull request as merged
+ func manuallyMergedByPushedCommit(ctx context.Context, pr *issues_model.PullRequest) bool {
++	if pr.MergedCommitID != "" {
++		return false // Pending intents must pass recovery, not manual-merge autodetection.
++	}
+ 	if err := pr.LoadBaseRepo(ctx); err != nil {
+ 		log.Error("%-v LoadBaseRepo: %v", pr, err)
+ 		return false
+diff --git a/services/pull/merge.go b/services/pull/merge.go
+index cd2f294ebee56eb9ae36a40f2326bdbc6719cd3a..3074cd1ac5823891a34802501e3ee0ca239d30bf 100644
+--- a/services/pull/merge.go
++++ b/services/pull/merge.go
+@@ -254,12 +254,14 @@ func addTestPullRequestTaskAfterWebOperation(pr *issues_model.PullRequest, doer
+ 	})
+ }
+ 
+-func recordMergeIntent(ctx context.Context, pr *issues_model.PullRequest, doer *user_model.User, commitID string, wasAutoMerged bool) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		pr.MergedUnix = timeutil.TimeStampNow()
+-		pr.MergedCommitID = commitID
+-		pr.MergerID = doer.ID
+-		_, err := db.GetEngine(ctx).ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merger_id").Update(pr)
++func recordMergeIntent(ctx context.Context, pr *issues_model.PullRequest, doer *user_model.User, commitID, baseCommitID string, wasAutoMerged bool) error {
++	intent := *pr
++	intent.MergedUnix = timeutil.TimeStampNow()
++	intent.MergedCommitID = commitID
++	intent.MergeIntentBaseCommitID = baseCommitID
++	intent.MergerID = doer.ID
++	err := db.WithTx(ctx, func(ctx context.Context) error {
++		_, err := db.GetEngine(ctx).ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merge_intent_base_commit_id", "merger_id").Update(&intent)
+ 		if err != nil {
+ 			return err
+ 		}
+@@ -278,20 +280,29 @@ func recordMergeIntent(ctx context.Context, pr *issues_model.PullRequest, doer *
+ 		}
+ 		return nil
+ 	})
++	if err == nil {
++		pr.MergedUnix, pr.MergedCommitID, pr.MergeIntentBaseCommitID, pr.MergerID = intent.MergedUnix, intent.MergedCommitID, intent.MergeIntentBaseCommitID, intent.MergerID
++	}
++	return err
+ }
+ 
+ // clearMergeIntent reverts recordMergeIntent after the merged commit failed to reach the base repo
+ func clearMergeIntent(ctx context.Context, pr *issues_model.PullRequest) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		pr.MergedUnix, pr.MergedCommitID, pr.MergerID = 0, "", 0
+-		if _, err := db.GetEngine(ctx).NoAutoTime().ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merger_id").Update(pr); err != nil {
++	err := db.WithTx(ctx, func(ctx context.Context) error {
++		if _, err := db.GetEngine(ctx).NoAutoTime().ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merge_intent_base_commit_id", "merger_id").Update(new(issues_model.PullRequest)); err != nil {
+ 			return err
+ 		}
+ 		_, err := db.GetEngine(ctx).Where("pull_id=?", pr.ID).Cols("merged_commit_id").Update(&pull_model.AutoMerge{})
+ 		return err
+ 	})
++	if err == nil {
++		pr.MergedUnix, pr.MergedCommitID, pr.MergeIntentBaseCommitID, pr.MergerID = 0, "", "", 0
++	}
++	return err
+ }
+ 
++var ErrMergeRecoveryUncertain = errors.New("merge intent lacks its original base; manual reconciliation required")
++
+ func hasPullRequestCommitBeenMerged(ctx context.Context, pr *issues_model.PullRequest) (bool, error) {
+ 	if pr.MergedCommitID == "" {
+ 		return false, nil
+@@ -299,8 +310,20 @@ func hasPullRequestCommitBeenMerged(ctx context.Context, pr *issues_model.PullRe
+ 	if err := pr.LoadBaseRepo(ctx); err != nil {
+ 		return false, err
+ 	}
+-	// the recorded commit is missing from the base repo if the push never succeeded, then it is not merged
+-	return git.IsCommitInBranch(ctx, pr.BaseRepo, pr.MergedCommitID, pr.BaseBranch)
++	if merged, err := git.IsCommitInBranch(ctx, pr.BaseRepo, pr.MergedCommitID, pr.BaseBranch); err != nil || !merged {
++		return false, err
++	}
++	if pr.MergeIntentBaseCommitID == "" {
++		return false, ErrMergeRecoveryUncertain
++	}
++	// A commit already on the original base cannot prove that this attempt pushed anything.
++	err := gitcmd.NewCommand("merge-base", "--is-ancestor").AddDynamicArguments(pr.MergedCommitID, pr.MergeIntentBaseCommitID).WithRepo(pr.BaseRepo).RunWithStderr(ctx)
++	if err == nil {
++		return false, nil
++	} else if gitcmd.IsErrorExitCode(err, 1) {
++		return true, nil
++	}
++	return false, err
+ }
+ 
+ // Merge merges pull request to base repository.
+@@ -351,12 +374,12 @@ func Merge(outerCtx context.Context, prID int64, doer *user_model.User, mergeSty
+ 				expectedHeadCommitID:        expectedHeadCommitID,
+ 				checkFetchedHeadProtections: true,
+ 				forceMerge:                  forceMerge && !wasAutoMerged,
+-				onMergedIntoTempBase: func(commitID string) error {
+-					return recordMergeIntent(ctx, pr, doer, commitID, wasAutoMerged)
++				onMergedIntoTempBase: func(commitID, baseCommitID string) error {
++					return recordMergeIntent(ctx, pr, doer, commitID, baseCommitID, wasAutoMerged)
+ 				},
+ 			})
+ 			if err != nil {
+-				// Approval rejection precedes push, even when an empty PR's commit is already on base.
++				// Protection rejection precedes push, even when an empty PR's commit is already on base.
+ 				if merged, checkErr := hasPullRequestCommitBeenMerged(ctx, pr); pr.MergedCommitID != "" && (errors.Is(err, ErrNotReadyToMerge) || (checkErr == nil && !merged)) {
+ 					if clearErr := clearMergeIntent(ctx, pr); clearErr != nil {
+ 						log.Error("Unable to clear merge intent of %-v: %v", pr, clearErr)
+@@ -447,7 +470,7 @@ func handleCloseCrossReferences(ctx context.Context, pr *issues_model.PullReques
+ 
+ type mergeAndPushOptions struct {
+ 	expectedHeadCommitID        string
+-	onMergedIntoTempBase        func(commitID string) error
++	onMergedIntoTempBase        func(commitID, baseCommitID string) error
+ 	checkFetchedHeadProtections bool
+ 	forceMerge                  bool
+ }
+@@ -526,7 +549,7 @@ func doMergeAndPush(ctx context.Context, pr *issues_model.PullRequest, doer *use
+ 	}
+ 
+ 	if opts.onMergedIntoTempBase != nil {
+-		if err := opts.onMergedIntoTempBase(mergeCommitID); err != nil {
++		if err := opts.onMergedIntoTempBase(mergeCommitID, mergeBaseSHA); err != nil {
+ 			return "", err
+ 		}
+ 	}
+diff --git a/services/pull/merge_codeowner_test.go b/services/pull/merge_codeowner_test.go
+index c5d09c6b3f4fea97fc718c222afef2128fdea870..732172445f5081d5730f82b4a375bbddba660db8 100644
+--- a/services/pull/merge_codeowner_test.go
++++ b/services/pull/merge_codeowner_test.go
+@@ -51,7 +51,7 @@ func TestMergeCodeownerApprovalUsesFetchedHead(t *testing.T) {
+ 			require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
+ 			stop := errors.New("stop before push")
+ 			reached := false
+-			opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string) error { reached = true; return stop }}
++			opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string, string) error { reached = true; return stop }}
+ 			_, err = doMergeAndPush(ctx, pr, doer, "merge", "code owner", opts)
+ 			require.ErrorIs(t, err, ErrNotReadyToMerge)
+ 			assert.False(t, reached)
+@@ -104,7 +104,7 @@ func TestMergeCodeownerApprovalRecheckedBeforePush(t *testing.T) {
+ 	reached := false
+ 	_, err = doMergeAndPush(ctx, pr, doer, "merge", "code owner", mergeAndPushOptions{
+ 		checkFetchedHeadProtections: true,
+-		onMergedIntoTempBase: func(string) error {
++		onMergedIntoTempBase: func(string, string) error {
+ 			reached = true
+ 			return issues_model.DismissReview(ctx, review, true)
+ 		},
+diff --git a/services/pull/merge_recovery_test.go b/services/pull/merge_recovery_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..1a68df8ae70de4b53ca0a5e96eebd22e2e29fbc1
+--- /dev/null
++++ b/services/pull/merge_recovery_test.go
+@@ -0,0 +1,189 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package pull
++
++import (
++	"context"
++	"fmt"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	pull_model "gitea.dev/models/pull"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestRejectedMergeIntentSurvivesCleanupFailure(t *testing.T) {
++	for _, auto := range []bool{false, true} {
++		for _, empty := range []bool{false, true} {
++			t.Run(fmt.Sprintf("auto=%t/empty=%t", auto, empty), func(t *testing.T) {
++				pr, doer, repo, _, _, _ := mergeReviewFixture(t, "")
++				ctx := t.Context()
++				base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++				require.NoError(t, err)
++				if empty {
++					require.NoError(t, git.UpdateRef(ctx, repo, git.BranchPrefix+pr.HeadBranch, base))
++					require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), base))
++					reviewer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++					_, _, err = issues_model.SubmitIsolatedReview(ctx, reviewer, pr.Issue, issues_model.ReviewTypeApprove, "empty head reviewed", base, true, nil)
++					require.NoError(t, err)
++				}
++				_, err = db.GetEngine(ctx).ID(8).Cols("config").Update(&repo_model.RepoUnit{Config: &repo_model.PullRequestsConfig{AllowFastForwardOnly: true, AutodetectManualMerge: true}})
++				require.NoError(t, err)
++				cleanupTable, cleanupCondition := "pull_request", "NEW.id"
++				if auto {
++					require.NoError(t, pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleFastForwardOnly, "", false))
++					cleanupTable, cleanupCondition = "pull_auto_merge", "NEW.pull_id"
++				}
++				_, err = db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_revoke_at_intent AFTER UPDATE OF merged_commit_id ON pull_request WHEN NEW.id = %d AND NEW.merged_commit_id <> '' BEGIN UPDATE review SET dismissed = 1 WHERE issue_id = %d; END", pr.ID, pr.IssueID))
++				require.NoError(t, err)
++				_, err = db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_fail_intent_cleanup BEFORE UPDATE OF merged_commit_id ON %s WHEN %s = %d AND NEW.merged_commit_id = '' BEGIN SELECT RAISE(ABORT, 'injected intent cleanup failure'); END", cleanupTable, cleanupCondition, pr.ID))
++				require.NoError(t, err)
++				t.Cleanup(func() {
++					for _, trigger := range []string{"r01_revoke_at_intent", "r01_fail_intent_cleanup"} {
++						_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER " + trigger)
++						assert.NoError(t, err)
++					}
++				})
++				require.ErrorIs(t, Merge(ctx, pr.ID, doer, repo_model.MergeStyleFastForwardOnly, "", "rejected before push", auto, false), ErrNotReadyToMerge)
++				stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++				require.False(t, stored.HasMerged)
++				require.NotEmpty(t, stored.MergedCommitID)
++				require.Equal(t, base, stored.MergeIntentBaseCommitID)
++				require.ErrorContains(t, clearMergeIntent(ctx, stored), "injected intent cleanup failure")
++				require.NotEmpty(t, stored.MergedCommitID)
++				require.Equal(t, base, stored.MergeIntentBaseCommitID)
++				if auto {
++					scheduled := unittest.AssertExistsAndLoadBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++					require.Equal(t, stored.MergedCommitID, scheduled.MergedCommitID)
++				}
++				merged, err := hasPullRequestCommitBeenMerged(ctx, stored)
++				require.NoError(t, err)
++				require.False(t, merged, "a failed cleanup is not evidence of a successful push")
++				require.NoError(t, stored.LoadAttributes(ctx))
++				restored, err := restoreInterruptedMerge(ctx, stored)
++				require.NoError(t, err)
++				require.False(t, restored)
++				require.False(t, manuallyMergedByPushedCommit(ctx, stored), "manual fallback must not revive a rejected intent")
++				require.ErrorIs(t, Merge(ctx, pr.ID, doer, repo_model.MergeStyleFastForwardOnly, "", "retry rejected attempt", auto, false), ErrNotReadyToMerge)
++				stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++				assert.False(t, stored.HasMerged)
++				issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID})
++				assert.False(t, issue.IsClosed)
++				current, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++				require.NoError(t, err)
++				assert.Equal(t, base, current)
++			})
++		}
++	}
++}
++
++func TestMergeIntentRecoveryRequiresNewReachability(t *testing.T) {
++	pr, doer, repo, _, _, head := mergeReviewFixture(t, "")
++	ctx := t.Context()
++	base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	require.NoError(t, recordMergeIntent(ctx, pr, doer, head, base, false))
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	merged, err := hasPullRequestCommitBeenMerged(ctx, stored)
++	require.NoError(t, err)
++	require.False(t, merged)
++	require.NoError(t, git.UpdateRef(ctx, repo, git.BranchPrefix+pr.BaseBranch, head))
++	stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	merged, err = hasPullRequestCommitBeenMerged(ctx, stored)
++	require.NoError(t, err)
++	require.True(t, merged)
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{{Ref: git.BranchPrefix + pr.BaseBranch, Parent: head, Files: []git.FastImportFile{{Path: "later.txt", Content: "later push\n"}}}}))
++	later, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	merged, err = hasPullRequestCommitBeenMerged(ctx, stored)
++	require.NoError(t, err)
++	require.True(t, merged, "a later target update must not prevent recovery")
++	for _, original := range []string{head, later} {
++		stored.MergeIntentBaseCommitID = original
++		merged, err = hasPullRequestCommitBeenMerged(ctx, stored)
++		require.NoError(t, err)
++		require.False(t, merged, "equality and existing ancestors are both no-op candidates")
++	}
++	stored.MergeIntentBaseCommitID = strings.Repeat("f", 40)
++	merged, err = hasPullRequestCommitBeenMerged(ctx, stored)
++	require.Error(t, err)
++	require.False(t, merged)
++	stored.MergeIntentBaseCommitID = base
++	require.NoError(t, git.UpdateRef(ctx, repo, git.BranchPrefix+pr.BaseBranch, base))
++	merged, err = hasPullRequestCommitBeenMerged(ctx, stored)
++	require.NoError(t, err)
++	require.False(t, merged, "an unreachable candidate must not close a PR")
++	require.NoError(t, clearMergeIntent(ctx, stored))
++	assert.Empty(t, stored.MergeIntentBaseCommitID)
++	stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	assert.Empty(t, stored.MergeIntentBaseCommitID)
++}
++
++func TestLegacyMergeIntentRecoveryFailsClosed(t *testing.T) {
++	pr, doer, repo, _, _, _ := mergeReviewFixture(t, "")
++	ctx := t.Context()
++	base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	require.NoError(t, recordMergeIntent(ctx, pr, doer, base, "", false))
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	merged, err := hasPullRequestCommitBeenMerged(ctx, stored)
++	require.ErrorIs(t, err, ErrMergeRecoveryUncertain)
++	require.False(t, merged)
++	require.NoError(t, stored.LoadAttributes(ctx))
++	restored, err := restoreInterruptedMerge(ctx, stored)
++	require.ErrorIs(t, err, ErrMergeRecoveryUncertain)
++	require.False(t, restored)
++	require.False(t, manuallyMergedByPushedCommit(ctx, stored))
++	require.ErrorIs(t, Merge(ctx, pr.ID, doer, repo_model.MergeStyleMerge, "", "cannot infer legacy intent", false, false), ErrMergeRecoveryUncertain)
++	stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++	assert.False(t, stored.HasMerged)
++	assert.Equal(t, base, stored.MergedCommitID)
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID})
++	assert.False(t, issue.IsClosed)
++}
++
++func TestMergeIntentTransactionDoesNotLeakMemoryState(t *testing.T) {
++	for _, clearing := range []bool{false, true} {
++		t.Run(fmt.Sprintf("clearing=%t", clearing), func(t *testing.T) {
++			pr, doer, repo, _, _, head := mergeReviewFixture(t, "")
++			ctx := t.Context()
++			base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++			require.NoError(t, err)
++			require.NoError(t, pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleMerge, "", false))
++			if clearing {
++				require.NoError(t, recordMergeIntent(ctx, pr, doer, head, base, true))
++			}
++			before := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++			scheduledBefore := unittest.AssertExistsAndLoadBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++			_, err = db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_fail_auto_intent BEFORE UPDATE OF merged_commit_id ON pull_auto_merge WHEN NEW.pull_id = %d BEGIN SELECT RAISE(ABORT, 'injected auto intent failure'); END", pr.ID))
++			require.NoError(t, err)
++			t.Cleanup(func() {
++				_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER r01_fail_auto_intent")
++				assert.NoError(t, err)
++			})
++			if clearing {
++				err = clearMergeIntent(ctx, pr)
++			} else {
++				err = recordMergeIntent(ctx, pr, doer, head, base, true)
++			}
++			require.ErrorContains(t, err, "injected auto intent failure")
++			after := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++			assert.Equal(t, before, after)
++			assert.Equal(t, before.MergedCommitID, pr.MergedCommitID)
++			assert.Equal(t, before.MergedUnix, pr.MergedUnix)
++			assert.Equal(t, before.MergerID, pr.MergerID)
++			assert.Equal(t, before.MergeIntentBaseCommitID, pr.MergeIntentBaseCommitID)
++			scheduledAfter := unittest.AssertExistsAndLoadBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++			assert.Equal(t, scheduledBefore, scheduledAfter)
++		})
++	}
++}
+diff --git a/services/pull/merge_review_test.go b/services/pull/merge_review_test.go
+index 267097d1c3f60c1f0566fb30be3af9097a090030..e471dead42336c356bb64084783e486ea5ff77dc 100644
+--- a/services/pull/merge_review_test.go
++++ b/services/pull/merge_review_test.go
+@@ -89,7 +89,7 @@ func TestMergeCommitBoundApprovalUsesFetchedHead(t *testing.T) {
+ 	require.EqualValues(t, 1, issues_model.GetGrantedApprovalsCount(ctx, pb, pr))
+ 	reached := false
+ 	stop := errors.New("stop before push")
+-	opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string) error {
++	opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string, string) error {
+ 		reached = true
+ 		return stop
+ 	}}
+@@ -119,7 +119,7 @@ func TestMergeCommitBoundApprovalRecheckedBeforePush(t *testing.T) {
+ 	reached := false
+ 	_, err = doMergeAndPush(ctx, pr, doer, "merge", "review bound", mergeAndPushOptions{
+ 		checkFetchedHeadProtections: true,
+-		onMergedIntoTempBase: func(string) error {
++		onMergedIntoTempBase: func(string, string) error {
+ 			reached = true
+ 			_, err := db.GetEngine(ctx).ID(review.ID).Cols("dismissed").Update(&issues_model.Review{Dismissed: true})
+ 			return err
+diff --git a/services/pull/merge_status_test.go b/services/pull/merge_status_test.go
+index dc085e7f78b6323a546f861931f36c2b84a51cb5..4419e6bec8bbb2305afa12b48b056c11822ef773 100644
+--- a/services/pull/merge_status_test.go
++++ b/services/pull/merge_status_test.go
+@@ -55,7 +55,7 @@ func TestMergeCommitStatusUsesFetchedHead(t *testing.T) {
+ 	require.Equal(t, oldHead.Tree().ID, newHead.Tree().ID)
+ 	reached := false
+ 	stop := errors.New("stop before push")
+-	opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string) error { reached = true; return stop }}
++	opts := mergeAndPushOptions{checkFetchedHeadProtections: true, onMergedIntoTempBase: func(string, string) error { reached = true; return stop }}
+ 	_, err = doMergeAndPush(ctx, pr, doer, "merge", "status for selected input", opts)
+ 	require.ErrorIs(t, err, ErrNotReadyToMerge)
+ 	assert.False(t, reached)
+diff --git a/services/pull/merge_test.go b/services/pull/merge_test.go
+index bb489e43c59e93ef6bd0be63e7ef4e478ef8f239..cfc73b48e83912ea4d34a4261c7852a3d7cdb5f3 100644
+--- a/services/pull/merge_test.go
++++ b/services/pull/merge_test.go
+@@ -146,7 +146,7 @@ func TestMergeIntentWithMissingCommit(t *testing.T) {
+ 	require.NoError(t, unittest.PrepareTestDatabase())
+ 	ctx := t.Context()
+ 	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
+-	require.NoError(t, recordMergeIntent(ctx, pr, &user_model.User{ID: 2}, strings.Repeat("a", 40), false))
++	require.NoError(t, recordMergeIntent(ctx, pr, &user_model.User{ID: 2}, strings.Repeat("a", 40), strings.Repeat("b", 40), false))
+ 
+ 	merged, err := hasPullRequestCommitBeenMerged(ctx, pr)
+ 	require.NoError(t, err)
+diff --git a/tests/integration/pull_merge_recovery_test.go b/tests/integration/pull_merge_recovery_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a4971ae2e7d8cb5c0fb7aac311ec11692cf8bed
+--- /dev/null
++++ b/tests/integration/pull_merge_recovery_test.go
+@@ -0,0 +1,181 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"fmt"
++	"net/url"
++	"testing"
++	"time"
++
++	"gitea.dev/models/db"
++	git_model "gitea.dev/models/git"
++	issues_model "gitea.dev/models/issues"
++	pull_model "gitea.dev/models/pull"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/queue"
++	"gitea.dev/modules/test"
++	pull_service "gitea.dev/services/pull"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func mergeRecoveryFixture(t *testing.T, empty bool) (*issues_model.PullRequest, *user_model.User, *git.Repository, string, string) {
++	t.Helper()
++	ctx := t.Context()
++	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
++	require.NoError(t, pr.LoadBaseRepo(ctx))
++	require.NoError(t, pr.LoadIssue(ctx))
++	require.NoError(t, pr.Issue.LoadAttributes(ctx))
++	require.NoError(t, git.ForceFastImport(ctx, pr.BaseRepo, []git.FastImportCommit{
++		{Ref: git.BranchPrefix + pr.BaseBranch, Files: []git.FastImportFile{{Path: "recovery.txt", Content: "base\n"}}},
++		{Ref: git.BranchPrefix + pr.HeadBranch, Parent: ":1", Files: []git.FastImportFile{{Path: "recovery.txt", Content: "head\n"}}},
++	}))
++	repo, err := git.OpenRepository(ctx, pr.BaseRepo)
++	require.NoError(t, err)
++	base, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++	require.NoError(t, err)
++	head, err := repo.GetBranchCommitID(ctx, pr.HeadBranch)
++	require.NoError(t, err)
++	if empty {
++		head = base
++		require.NoError(t, git.UpdateRef(ctx, repo, git.BranchPrefix+pr.HeadBranch, head))
++	}
++	require.NoError(t, git.UpdateRef(ctx, repo, pr.GetGitHeadRefName(), head))
++	_, err = db.GetEngine(ctx).ID(8).Cols("config").Update(&repo_model.RepoUnit{Config: &repo_model.PullRequestsConfig{AllowMerge: true, AllowFastForwardOnly: true, AutodetectManualMerge: true}})
++	require.NoError(t, err)
++	require.NoError(t, db.Insert(ctx, &git_model.ProtectedBranch{RepoID: pr.BaseRepoID, RuleName: pr.BaseBranch, RequiredApprovals: 1, BlockAdminMergeOverride: true}))
++	reviewer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	_, _, err = issues_model.SubmitIsolatedReview(ctx, reviewer, pr.Issue, issues_model.ReviewTypeApprove, "recovery candidate reviewed", head, true, nil)
++	require.NoError(t, err)
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	return pr, doer, repo, base, head
++}
++
++func TestPullMergeRecoveryAfterActualPush(t *testing.T) {
++	for _, c := range []struct {
++		name        string
++		style       repo_model.MergeStyle
++		auto, retry bool
++	}{
++		{"merge retry", repo_model.MergeStyleMerge, false, true},
++		{"ff background", repo_model.MergeStyleFastForwardOnly, false, false},
++		{"auto merge background", repo_model.MergeStyleMerge, true, false},
++		{"auto ff retry", repo_model.MergeStyleFastForwardOnly, true, true},
++	} {
++		t.Run(c.name, func(t *testing.T) {
++			onGiteaRun(t, func(t *testing.T, _ *url.URL) {
++				if c.retry {
++					defer test.MockVariableValue(&pull_service.AddPullRequestToCheckQueue, func(int64) {})() // Isolate retry from the background recovery contender.
++				}
++				pr, doer, repo, base, head := mergeRecoveryFixture(t, false)
++				defer repo.Close()
++				ctx := t.Context()
++				if c.auto {
++					require.NoError(t, pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, c.style, "recover actual push", false))
++				}
++				_, err := db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_fail_merge_finalization BEFORE UPDATE OF has_merged ON pull_request WHEN NEW.id = %d AND NEW.has_merged = 1 BEGIN SELECT RAISE(ABORT, 'injected merge finalization failure'); END", pr.ID))
++				require.NoError(t, err)
++				defer func() {
++					_, err := db.GetEngine(ctx).Exec("DROP TRIGGER IF EXISTS r01_fail_merge_finalization")
++					assert.NoError(t, err)
++				}()
++				require.ErrorContains(t, pull_service.Merge(ctx, pr.ID, doer, c.style, head, "recover actual push", c.auto, false), "injected merge finalization failure")
++				require.NoError(t, queue.GetManager().FlushAll(ctx, 5*time.Second))
++				stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++				require.False(t, stored.HasMerged)
++				require.Equal(t, base, stored.MergeIntentBaseCommitID)
++				candidate, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++				require.NoError(t, err)
++				require.Equal(t, stored.MergedCommitID, candidate)
++				require.NotEqual(t, base, candidate)
++				if c.style == repo_model.MergeStyleMerge {
++					commit, err := repo.GetCommit(ctx, candidate)
++					require.NoError(t, err)
++					require.Len(t, commit.Parents, 2)
++					require.Equal(t, head, commit.Parents[1].String())
++				} else {
++					require.Equal(t, head, candidate)
++				}
++				if c.auto {
++					scheduled := unittest.AssertExistsAndLoadBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++					require.Equal(t, candidate, scheduled.MergedCommitID)
++				}
++				_, err = db.GetEngine(ctx).Exec("DROP TRIGGER r01_fail_merge_finalization")
++				require.NoError(t, err)
++				_, err = db.GetEngine(ctx).Where("issue_id = ?", pr.IssueID).Cols("dismissed").Update(&issues_model.Review{Dismissed: true})
++				require.NoError(t, err)
++				if c.retry {
++					require.NoError(t, pull_service.Merge(ctx, pr.ID, doer, c.style, head, "recover without another push", c.auto, false))
++				} else {
++					pull_service.InitializePullRequests(ctx)
++				}
++				require.NoError(t, queue.GetManager().FlushAll(ctx, 5*time.Second))
++				stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++				assert.True(t, stored.HasMerged)
++				assert.Equal(t, candidate, stored.MergedCommitID)
++				issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID})
++				assert.True(t, issue.IsClosed)
++				unittest.AssertNotExistsBean(t, &pull_model.AutoMerge{PullID: pr.ID})
++				current, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++				require.NoError(t, err)
++				assert.Equal(t, candidate, current)
++			})
++		})
++	}
++}
++
++func TestPullRejectedNoopMergeRecovery(t *testing.T) {
++	for _, auto := range []bool{false, true} {
++		t.Run(fmt.Sprintf("auto=%t", auto), func(t *testing.T) {
++			onGiteaRun(t, func(t *testing.T, _ *url.URL) {
++				pr, doer, repo, base, head := mergeRecoveryFixture(t, true)
++				defer repo.Close()
++				ctx := t.Context()
++				table, key := "pull_request", "NEW.id"
++				if auto {
++					require.NoError(t, pull_model.ScheduleAutoMerge(ctx, doer, pr.ID, repo_model.MergeStyleFastForwardOnly, "", false))
++					table, key = "pull_auto_merge", "NEW.pull_id"
++				}
++				_, err := db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_recovery_revoke AFTER UPDATE OF merged_commit_id ON pull_request WHEN NEW.id = %d AND NEW.merged_commit_id <> '' BEGIN UPDATE review SET dismissed = 1 WHERE issue_id = %d; END", pr.ID, pr.IssueID))
++				require.NoError(t, err)
++				_, err = db.GetEngine(ctx).Exec(fmt.Sprintf("CREATE TRIGGER r01_recovery_cleanup BEFORE UPDATE OF merged_commit_id ON %s WHEN %s = %d AND NEW.merged_commit_id = '' BEGIN SELECT RAISE(ABORT, 'injected cleanup failure'); END", table, key, pr.ID))
++				require.NoError(t, err)
++				defer func() {
++					for _, trigger := range []string{"r01_recovery_revoke", "r01_recovery_cleanup"} {
++						_, err := db.GetEngine(ctx).Exec("DROP TRIGGER IF EXISTS " + trigger)
++						assert.NoError(t, err)
++					}
++				}()
++				require.ErrorIs(t, pull_service.Merge(ctx, pr.ID, doer, repo_model.MergeStyleFastForwardOnly, head, "rejected noop", auto, false), pull_service.ErrNotReadyToMerge)
++				pull_service.InitializePullRequests(ctx)
++				require.NoError(t, queue.GetManager().FlushAll(ctx, 5*time.Second))
++				require.ErrorIs(t, pull_service.Merge(ctx, pr.ID, doer, repo_model.MergeStyleFastForwardOnly, head, "rejected retry", auto, false), pull_service.ErrNotReadyToMerge)
++				stored := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++				require.False(t, stored.HasMerged)
++				require.Equal(t, base, stored.MergeIntentBaseCommitID)
++				issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: pr.IssueID})
++				require.False(t, issue.IsClosed)
++				for _, trigger := range []string{"r01_recovery_revoke", "r01_recovery_cleanup"} {
++					_, err := db.GetEngine(ctx).Exec("DROP TRIGGER " + trigger)
++					require.NoError(t, err)
++				}
++				reviewer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++				_, _, err = issues_model.SubmitIsolatedReview(ctx, reviewer, pr.Issue, issues_model.ReviewTypeApprove, "fresh approval after rejection", head, true, nil)
++				require.NoError(t, err)
++				require.NoError(t, pull_service.Merge(ctx, pr.ID, doer, repo_model.MergeStyleFastForwardOnly, head, "approved noop", auto, false))
++				require.NoError(t, queue.GetManager().FlushAll(ctx, 5*time.Second))
++				stored = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: pr.ID})
++				assert.True(t, stored.HasMerged)
++				current, err := repo.GetBranchCommitID(ctx, pr.BaseBranch)
++				require.NoError(t, err)
++				assert.Equal(t, base, current)
++			})
++		})
++	}
++}

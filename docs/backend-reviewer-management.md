@@ -6,7 +6,7 @@
 
 `WEB_PR_REVIEWER_MANAGEMENT_ENABLED=false`、`WEB_PR_REVIEWER_MANAGEMENT_WRITE_ENABLED=false`独立默认关闭；write依赖read，不依赖/启用旧个人路由，不改OAuth scope或UI。真OAuth验证使用原四scope，组织写权限只属于独立虚构fixture provisioner。目标必须当前非空、未归档的组织仓库，PR单元开启且open/unmerged。read可读取，write须普通目标仓库write，不要求org owner或审核团队成员。
 
-旧[个人审核人请求](backend-pr-reviewer-requests.md)的输出、分页与遇非空团队422不变。新路径支持团队存在时继续管理个人请求。支持同仓与既有直接个人Fork范围；后者来源owner必须individual、匹配作者/直接parent/同visibility，双端当前read。仅private/campus范围，不扩所有Fork。
+旧[个人审核人请求](backend-pr-reviewer-requests.md)的输出、分页与遇非空团队422不变。新路径支持团队存在时继续管理个人请求。支持同仓与个人Fork到真实父链上的组织目标；后者来源owner必须individual并匹配作者，至多16个中间仓库逐ID证明parent/同visibility/当前read。中间父仓库可为organization，但不能把它误当个人来源。仅private/campus范围，不扩所有Fork。
 
 ## 读取
 
@@ -30,9 +30,9 @@ POST /api/portal/v1/repos/:id/pulls/:number/reviewer-management
 
 恰好十字段（无query）：headRepoId:number、base、head、kind:"user"|"team"、action:"add"|"remove"、targetId:number、targetName:string、expectedRevision:64位hex、nonAtomic:true、confirm:true。JSON字符串数组不能冒充kind/action。继续沿用登录、CSRF、维护守卫和8KiB正文预算。
 
-派发前重核revision、选定ID/原生login或name和其它请求；add必须完整当前候选，拒绝作者/已有请求/满集合。remove必须已请求：允许团队已不再绑定仓库、个人已不再候选，但仍严格核验原生身份，不猜slug/改名/路径。
+revision另绑定原actor/token/精确支持grant/origin、完整已观察仓库incarnation/权限及精确原生PR ID，不能跨actor复用；另一个writer须自己GET。派发前及started审计后重核revision、完整父链、选定ID/原生login或name和其它请求；add必须完整当前候选，拒绝作者/已有请求/满集合。remove必须已请求：允许团队已不再绑定仓库、个人已不再候选，但仍严格核验原生身份，不猜slug/改名/路径。
 
-只派发一次目标PR原生requested_reviewers POST或DELETE，payload恰好`{reviewers:[login]}`或`{team_reviewers:[nativeName]}`。POST要求201、严格字节JSON单个REQUEST_REVIEW并匹配选定ID；DELETE要求204且空字节。回读选定变更、其它请求保留、团队资格/catalog不变及双端当前资格。审计仅`reviewer_management.<kind>.<action>.started|completed|uncertain`，沿既有repo/actor/head列，detail为`PRnumber:targetID`，不记名字/token/内容。
+只派发一次目标PR原生requested_reviewers POST或DELETE，payload恰好`{reviewers:[login]}`或`{team_reviewers:[nativeName]}`。POST要求201、严格字节JSON单个REQUEST_REVIEW并匹配选定ID；DELETE要求204且空字节。回读选定变更、其它请求保留、团队资格/catalog不变，completed审计后再验完整父链当前资格。审计仅`reviewer_management.<kind>.<action>.started|completed|uncertain`，沿既有repo/actor/head列，detail为`PRnumber:targetID`，不记名字/token/内容。
 
 ## 失败与限制
 

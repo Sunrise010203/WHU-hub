@@ -1,0 +1,64 @@
+PASS create + settings + branch list
+PASS private authorization + members + role mapping
+PASS Issue list/detail/comment/close/reopen
+PASS PR list/detail + Issue separation + diff + comments
+PASS portal review NO_GO + native fixture review read + stale merge rejection
+PASS real merge + commits + pinned file + access revocation
+PASS real squash merge
+PASS real rebase merge
+PASS B: branch creation uses pinned commit, not moving main; duplicate branch is rejected
+PASS B: create/update/delete including Unicode paths are one real atomic commit
+PASS B: invalid operation rolls back the entire multi-file request
+B concurrent HTTP statuses: 201, 403
+PASS B: simultaneous edits to the same blob accept exactly one writer
+PASS B: a previously valid but now stale blob is rejected without changing branch head
+PASS B: blob SHA does NOT enforce whole-branch expected-head concurrency
+PASS B: read-only member cannot create branches or commit files through native API
+PASS B: protected main refuses owner writes through single- and multi-file APIs
+PASS B: private fork retains parent relation and read-only upstream access can open cross-fork PR
+PASS B: line review records path, line and commit on a real cross-fork PR
+PASS B: removing collaborator denies the next upstream read
+PASS B refs: schema identifies fixed-ref creation fields and no documented conditional deletion parameter
+PASS B refs: Unicode slash branch is created at the exact old commit after main advances
+PASS B refs: lightweight tag exposes the fixed target commit as both ref object and commit SHA
+PASS B refs: annotated Unicode tag has a distinct tag object SHA and a peeled fixed commit SHA
+PASS B refs: same short name can identify different branch and tag commits; explicit namespaces disambiguate
+PASS B refs: duplicate branch and lightweight/annotated tag creation never moves an existing ref
+PASS B refs: simultaneous same-name branches with different targets have one winner and no overwrite
+PASS B refs: simultaneous same-name tags with different targets have one winner and no overwrite
+PASS B refs: branch and tag pagination covers a static ref set without duplicates or missing names
+PASS B refs: read-only member can read private refs but cannot create branches or tags
+PASS B refs: ordinary writer cannot create branch or tag names denied by native protection rules
+PASS B refs: revocation blocks the next private branch/tag list and detail reads
+PASS B forks: schema documents accepted Fork and branch-tracking PR inputs without a creation SHA precondition
+PASS B forks: unrelated identity cannot read or Fork an inaccessible private upstream
+PASS B forks: same-name non-Fork collision is rejected and never adopted or overwritten
+PASS B forks: accepted private Fork becomes readable with exact parent, owner, repo ID and baseline SHA
+PASS B forks: read-only upstream contributor owns a writable Fork but cannot change upstream refs
+PASS B forks: duplicate Fork is rejected without changing source ID, relation or refs
+PASS B forks: read-only upstream actor creates a cross-Fork PR with verified dual repo IDs and current SHAs
+PASS B forks: duplicate open PR request is rejected and does not create a second PR
+PASS B forks: owner-colon-branch cannot select a branch existing only in an unrelated repository
+PASS B forks: open PR follows later source commits while old immutable content remains addressable
+PASS B forks: revoked actor cannot read upstream repository, refs, files or PR, nor Fork or open a new PR
+PASS B forks: post-revocation Fork visibility and old-copy retention are classified without assuming deletion
+PASS B fixed Fork Diff: current schema declares fixed-SHA raw comparisons and both dot modes
+PASS B fixed Fork Diff: full-SHA three-dot diff excludes upstream-only changes while two-dot includes them
+PASS B fixed Fork Diff: binary changes are markers, not applicable binary payloads or file contents
+C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:89
+      throw new PortalError(502, 'UPSTREAM_UNAVAILABLE', '暂时无法连接代码服务，请稍后重试。');
+            ^
+
+PortalError: 暂时无法连接代码服务，请稍后重试。
+    at GiteaAdapter.requestUpstream (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\gitea.ts:89:13)
+    at async send (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-fork-diff-capabilities.ts:13:93)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-fork-diff-capabilities.ts:59:7)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-fork-diff-capabilities.ts:15:68)
+    at async verifyForkDiffCapabilities (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-fork-diff-capabilities.ts:57:5)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:655:17) {
+  status: 502,
+  code: 'UPSTREAM_UNAVAILABLE',
+  upstreamStatus: undefined
+}
+
+Node.js v26.10.0

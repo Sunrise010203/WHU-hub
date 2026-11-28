@@ -1,0 +1,1 @@
+{"status":"ABORTED_AFTER_COMPLETED_FIRST_OAUTH","testedSourceCommit":"1fe2a6f","reason":"Self-review added failing LF-outer/CRLF-body counterexample. Source SHA check detected changed test source after the first OAuth; remaining legacy chains were not started. Initial green counts do not prove final source."}

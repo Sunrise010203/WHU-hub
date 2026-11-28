@@ -1,0 +1,15 @@
+{
+  "passed": [
+    "create + settings + branch list",
+    "private authorization + members + role mapping",
+    "Issue list/detail/comment/close/reopen",
+    "PR list/detail + Issue separation + diff + comments",
+    "portal review NO_GO + native fixture review read + stale merge rejection",
+    "readiness accepts public Gitea health with required sign-in, not an anonymous version probe",
+    "B auto PR append: 8 real OAuth/Git portal checks",
+    "real OAuth + exact scopes + portal UI create/Issue/comment/history"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "AUTO_PR_APPEND_PORTAL_ONLY"
+}

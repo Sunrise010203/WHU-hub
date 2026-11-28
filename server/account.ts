@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AccountKey, AccountKeyKind, AccountProfile } from '../shared/account';
+import type { AccountKey, AccountKeyKind, AccountProfile, AccountSecurity } from '../shared/account';
 import { missing, PortalError, type Identity } from './domain';
 import { GiteaAdapter } from './gitea';
 import { writeFlag, requireManagementGrant } from './management-auth';
@@ -123,6 +123,12 @@ export class AccountContext {
     return this.adapter.request<T>('/api/v1/user/' + path, this.identity, { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
   }
   async profile() { const result = nativeProfile((await this.send('settings')).data); await this.fresh(); return result; }
+  async security(): Promise<AccountSecurity> {
+    await this.fresh(); const root = this.adapter.config.giteaUrl + '/user/settings';
+    return { account: { id: this.actor.id, login: this.actor.login }, authentication: 'native-session', native: {
+      applicationsUrl: root + '/applications', securityUrl: root + '/security', sessionsUrl: root + '/security/sessions',
+    } };
+  }
   private async write<T>(event: string, detail: string, run: () => Promise<T>) {
     await this.fresh();
     try { const result = await run(); await this.fresh(); this.audit?.(event, this.actor.id, detail); return result; }

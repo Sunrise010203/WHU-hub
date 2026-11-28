@@ -1,0 +1,49 @@
+✖ admin creates edits archives and restores independent tags while read author classifies without changing content or history (301.5981ms)
+✖ empty replacement of an already empty topic tag set is a recognized no-op rather than a missing endpoint (24.1645ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1310.6656
+
+✖ failing tests:
+
+test at server\discussions-tags.test.ts:16:1
+✖ admin creates edits archives and restores independent tags while read author classifies without changing content or history (301.5981ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/tags not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.ok (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-tags.test.ts:10:121)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-tags.test.ts:17:37)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussions-tags.test.ts:24:1
+✖ empty replacement of an already empty topic tag set is a recognized no-op rather than a missing endpoint (24.1645ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/topics/9d60b715-0bc2-4b0a-8b04-e1f28637ff5a/tags not found","error":"Not Found","statusCode":404}
+  
+  404 !== 422
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-tags.test.ts:25:122)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 422,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

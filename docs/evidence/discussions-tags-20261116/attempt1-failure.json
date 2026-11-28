@@ -1,0 +1,12 @@
+{
+  "instance": "phase2-isolated-1794805936545",
+  "testedSourceCommit": "4c081d4b1f97780e52b8fcb5ef6e426385962d03",
+  "phase": "CSRF Origin strict IDs logout private HEAD and full original native Issue PR refs and SQLite relationships remain intact",
+  "checksPassed": 8,
+  "errors": [
+    "Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css"
+  ],
+  "completed": false,
+  "cssAssetExistsAfterBuild": true,
+  "classification": "Browser preload failure observed after artificial portal restarts; assertion remains, contexts will close before server stop and each login awaits networkidle; no failed result reused as final evidence."
+}

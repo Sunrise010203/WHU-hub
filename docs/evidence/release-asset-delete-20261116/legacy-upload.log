@@ -1,0 +1,5 @@
+PASS Release asset upload OAuth: exact four-scope nonadmin writer uploads published nonUTF8 draft empty and1MiB255byte named files with actor-bound revisions
+PASS Release asset upload OAuth: original21 attachments Release and refs retained and new published file downloads exact opaque bytes with no other writes enabled
+PASS Release asset upload OAuth: independent archive and Release unit foreign bindings downgrade and actual revocation deny management and uploads
+PASS Release asset upload OAuth: strict HTTP base64 size CSRF empty HEAD logout and375px existing workspace retain no upload UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827527103\report.json

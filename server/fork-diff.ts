@@ -3,12 +3,13 @@ import { GiteaAdapter } from './gitea';
 import { mapPull } from './collaboration';
 import { MAX_FILE_BYTES, MAX_FILE_LINES, missing, PortalError, validCommit, type Identity } from './domain';
 import { newName } from './refs';
+import { forkReadAuthority } from './fork-read-authority';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 const invalid = () => new PortalError(400, 'INVALID_FORK_DIFF_REQUEST', '请提供准确的仓库编号和两个完整提交编号。');
 const bad = () => new PortalError(502, 'INVALID_FORK_DIFF_RESPONSE', '代码服务未返回完整、有效的固定版本差异。');
 const stale = () => new PortalError(409, 'STALE_FORK_DIFF', 'PR 身份或版本已变化，请刷新后重新查看差异。');
-const unsupported = () => new PortalError(422, 'UNSUPPORTED_FORK_DIFF', '当前仅支持开放、未合并的直接 Fork PR 固定差异。');
+const unsupported = () => new PortalError(422, 'UNSUPPORTED_FORK_DIFF', '当前仅支持开放、未合并的真实父链内Fork PR 固定差异。');
 export function forkDiffId(value: unknown): number {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) throw invalid(); return Number(value);
 }
@@ -51,21 +52,16 @@ function rawDiff(bytes: Buffer): string {
 
 export async function forkDiff(adapter: GiteaAdapter, id: number, number: number, input: ReturnType<typeof validateForkDiff>, access: Access): Promise<ForkPullDiff> {
   if (![id, number].every(x => Number.isSafeInteger(x) && x > 0)) throw invalid();
-  const initial = await access(id), identity = initial.identity, actor = { id: identity.user.id, login: identity.user.login };
-  const authorized = async (repoId: number) => {
-    const current = await access(repoId);
-    if (current.identity.user.id !== actor.id || current.identity.user.login !== actor.login || !current.repo.permissions.read) throw missing();
-    if (current.repo.id !== repoId) throw bad(); return current.repo;
-  };
-  const shape = (repo: Repository) => { if (!Number.isSafeInteger(repo.ownerId) || repo.ownerId! <= 0 || !repo.owner || !repo.name || typeof repo.fork !== 'boolean') throw bad(); };
-  const send = async <T>(repo: Repository, suffix: string) => (await adapter.request<T>(rootOf(repo) + suffix, identity)).data;
+  const authority = await forkReadAuthority(adapter, id, access, { bad, stale }), { initial, identity, read: authorized } = authority;
+  const send = async <T>(repo: Repository, suffix: string) => { await authority.fresh(); const response = await adapter.request<T>(rootOf(repo) + suffix, identity); await authority.fresh(); return response.data; };
   const load = async () => {
     const target = await authorized(id), pr = mapPull(await send(target, `/pulls/${number}`));
     if (pr.number !== number || pr.baseRepoId !== id) throw bad();
     if (pr.headRepoId === id) throw unsupported();
-    const source = await authorized(pr.headRepoId); shape(target); shape(source);
-    if (source.fork !== true || source.parentId !== id || source.visibility !== target.visibility) throw missing();
-    if (target.fork !== false) throw unsupported();
+    const source = await authorized(pr.headRepoId);
+    if (source.fork !== true || !Number.isSafeInteger(source.parentId) || source.parentId! <= 0 || source.visibility !== target.visibility) throw missing();
+    if (target.fork && (!Number.isSafeInteger(target.parentId) || target.parentId! <= 0 || target.parentId === id)) throw unsupported();
+    await authority.lineage(target, source);
     try { newName(pr.base); newName(pr.head); } catch { throw unsupported(); }
     return { pr, target, source };
   };
@@ -87,6 +83,7 @@ export async function forkDiff(adapter: GiteaAdapter, id: number, number: number
     const commit = await send<{ sha: string }>(repo, `/git/commits/${sha}?stat=false&verification=false&files=false`); if (commit?.sha !== sha) throw bad();
   }
   await branches(); await verify();
+  await authority.fresh();
   const response = await adapter.request<Buffer>(`${rootOf(target)}/compare/${input.base}...${input.head}?output=diff`, identity, {}, 'bytes');
   if (response.status !== 200 || !/^text\/plain(?:;|$)/i.test(response.headers.get('content-type') || '')) throw bad();
   const text = rawDiff(response.data);
@@ -94,5 +91,6 @@ export async function forkDiff(adapter: GiteaAdapter, id: number, number: number
   // Last access includes portal-session validation. No content is returned if logout raced with retrieval.
   const finalTarget = await authorized(id), finalSource = await authorized(source.id);
   if (!sameRepo(target, finalTarget) || !sameRepo(source, finalSource)) throw stale();
+  await authority.fresh();
   return { number, baseRepoId: id, headRepoId: source.id, baseBranch: pr.base, headBranch: pr.head, baseSha: input.base, headSha: input.head, comparison: 'three-dot', text };
 }

@@ -1,0 +1,17 @@
+[WebServer] (node:50200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:45568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:48608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:48504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [desktop] › tests\browser\workbench.spec.ts:11:1 › home metadata and commit links come from the authorised repository APIs (1.8s)
+  ok 2 [desktop] › tests\browser\workbench.spec.ts:28:1 › guide collapses, can be hidden persistently, and is recoverable (2.7s)
+  ok 3 [desktop] › tests\browser\workbench.spec.ts:45:1 › four projects fill the available columns across widths without phantom tracks (1.7s)
+  ok 4 [desktop] › tests\browser\workbench.spec.ts:66:1 › failed aggregate reads show recovery rather than a false zero (2.6s)
+
+  4 passed (15.4s)

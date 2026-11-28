@@ -1,0 +1,133 @@
+✖ plan preview shows distinct explicit per-Issue content and ordered changes without native writes (2370.741ms)
+✖ ordinary writer applies each selected Issue and each explicit step in order while preserving other rows and bindings (35.6476ms)
+✖ content no-op is skipped beside real steps and an all-noop plan is rejected with zero dispatch (42.4686ms)
+✖ plan revision binds each explicit content and target order and rejects late selected-body changes before dispatch (42.9576ms)
+✖ actual earlier content write followed by revocation is unknown and never dispatches metadata or later Issues (38.6554ms)
+✖ new plan flag is default closed and old single-change route never accepts plan payloads (40.1401ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3575.0337
+
+✖ failing tests:
+
+test at server\issue-batch-plan.test.ts:15:1
+✖ plan preview shows distinct explicit per-Issue content and ordered changes without native writes (2370.741ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issues/batch-plan/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at preview (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:11:83)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:16:52)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-batch-plan.test.ts:21:1
+✖ ordinary writer applies each selected Issue and each explicit step in order while preserving other rows and bindings (35.6476ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issues/batch-plan/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at preview (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:11:83)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async confirmed (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:13:143)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:22:98)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-batch-plan.test.ts:34:1
+✖ content no-op is skipped beside real steps and an all-noop plan is rejected with zero dispatch (42.4686ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issues/batch-plan/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at preview (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:11:83)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async confirmed (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:13:143)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:36:52)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-batch-plan.test.ts:39:1
+✖ plan revision binds each explicit content and target order and rejects late selected-body changes before dispatch (42.9576ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issues/batch-plan/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at preview (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:11:83)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async confirmed (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:13:143)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:40:52)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-batch-plan.test.ts:43:1
+✖ actual earlier content write followed by revocation is unknown and never dispatches metadata or later Issues (38.6554ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issues/batch-plan/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at preview (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:11:83)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async confirmed (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:13:143)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:44:52)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\issue-batch-plan.test.ts:48:1
+✖ new plan flag is default closed and old single-change route never accepts plan payloads (40.1401ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/issues/batch-plan/preview not found","error":"Not Found","statusCode":404}
+  
+  404 !== 503
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\issue-batch-plan.test.ts:49:114)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

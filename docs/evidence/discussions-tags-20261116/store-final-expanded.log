@@ -1,0 +1,25 @@
+✔ 100 tags includes archived capacity and preserves every prior row when 101st rejects (16.1264ms)
+✔ 50 UTF16 name boundary Unicode literal case-only rename and color edits retain tag identity archive bindings and strict uniqueness (3.0492ms)
+✔ ten-tag complete replacement accepts boundary rejects duplicate overflow stale and no-op permutations without history loss (3.8044ms)
+✔ taxonomy is admin only; assignment requires target author or admin, not another writer, and current announcement author permission (3.0126ms)
+✔ unknown and cross-space tags reject full replacement atomically and search treats them as empty without existence distinction (3.0606ms)
+✔ tag operations preserve accepted tree pin and history and remain across category move author restore and governance changes (3.6415ms)
+✔ DELETE FROM discussion_topic_tags failure rolls back complete prior bindings and shared revision (2.3449ms)
+✔ INSERT INTO discussion_topic_tags failure rolls back complete prior bindings and shared revision (2.0793ms)
+✔ UPDATE discussion_spaces SET revision=revision+1 failure rolls back complete prior bindings and shared revision (2.2025ms)
+✔ actual tag COMMIT with lost acknowledgement returns unknown but stores exactly one binding and one revision (1.9865ms)
+✔ explicit schema1 to3 upgrade preserves every old row and closes stale connections without implicit upgrade (45.8298ms)
+✔ explicit schema2 to3 upgrade preserves every old row and closes stale connections without implicit upgrade (44.8873ms)
+✔ migration DDL failure rolls back schema tables metadata and all existing v2 business rows (28.1677ms)
+✔ migration actual COMMIT followed by lost ACK never claims rollback and requires schema inspection before reopen (50.0428ms)
+✔ new v3 binary with tag flag off preserves metadata and old writes including moves and historical restore without allowing tag commands or queries (47.0662ms)
+✔ two connections serialize concurrent taxonomy revisions and WAL snapshot keeps tag metadata and topic projection coherent (49.69ms)
+✔ tag metadata filter narrows before complete text budget and does not add label name to text search (99.8373ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 672.707

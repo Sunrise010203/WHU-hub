@@ -1,5 +1,15 @@
 # Discussions 私有举报与处理工作流
 
+> Main integration: discussion reports remain a separate historical candidate from project reports; production stays prohibited.
+
+冻结源码与失败保全见[本批回执](evidence/2026-11-16-discussions-reports.md)。本批仅1个集成限定能力，94→95子项；非95完整包或全B。
+
+
+## 范围与启用
+
+本能力只提供独立讨论的成员举报、本人查询、管理员明确私有队列及处理历史，不是完整 Discussions、全站通知或全 B。学校统一登录不在范围内；没有新 UI、生产部署、真实配置或业务库操作。A/C 非作者和生产签收仍待。
+
+- `WEB_INDEPENDENT_DISCUSSIONS_REPORTS_ENABLED=false`，独立严格布尔，依赖独立讨论及 governance 开关；不依赖 tags、notifications API 开关，不扩张既有生产批准清单。
 > 历史候选：用户后续要求已将本轮 B2 改为[整个项目举报](backend-project-reports.md)。下文仅保留原讨论举报的实现说明与历史验收，不是本轮启用入口；开关保持关闭，不自动转换或迁移旧记录。
 
 ## 范围与启用

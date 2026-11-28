@@ -1,0 +1,1063 @@
+From a8bf87ad67498fe2950969b0a0cbb335796582c1 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Mon, 23 Nov 2026 13:11:44 +0800
+Subject: [PATCH] feat(projects): conditionally assign empty native member
+ assignee set
+
+Assisted-by: Codex:GPT-6
+---
+ modules/structs/project_assignee.go           |  26 ++
+ routers/api/v1/api.go                         |   1 +
+ routers/api/v1/shared/project_assignee.go     |  79 +++++
+ .../api/v1/shared/project_assignee_test.go    |  83 +++++
+ routers/api/v1/swagger/options.go             |   3 +
+ routers/api/v1/swagger/project.go             |   7 +
+ services/projects/assignee.go                 | 158 ++++++++++
+ services/projects/assignee_test.go            | 285 ++++++++++++++++++
+ templates/swagger/v1-openapi3.generated.json  | 145 +++++++++
+ templates/swagger/v1-swagger.generated.json   | 138 +++++++++
+ 10 files changed, 925 insertions(+)
+ create mode 100644 modules/structs/project_assignee.go
+ create mode 100644 routers/api/v1/shared/project_assignee.go
+ create mode 100644 routers/api/v1/shared/project_assignee_test.go
+ create mode 100644 services/projects/assignee.go
+ create mode 100644 services/projects/assignee_test.go
+
+diff --git a/modules/structs/project_assignee.go b/modules/structs/project_assignee.go
+new file mode 100644
+index 0000000..e6813b8
+--- /dev/null
++++ b/modules/structs/project_assignee.go
+@@ -0,0 +1,26 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++// ProjectAssigneeMutation is one empty-set conditional write, not an idempotency key.
++// swagger:model
++type ProjectAssigneeMutation struct {
++	ExpectedRevision string `json:"expected_revision"`
++	MemberID         int64  `json:"member_id"`
++	TargetID         int64  `json:"target_id"`
++	AssigneeID       int64  `json:"assignee_id"`
++	AssigneeLogin    string `json:"assignee_login"`
++}
++
++// ProjectAssigneeResult reports whether this transaction applied or preserved an existing set.
++// swagger:model
++type ProjectAssigneeResult struct {
++	Capability    string                    `json:"capability"`
++	MemberID      int64                     `json:"member_id"`
++	AssigneeID    int64                     `json:"assignee_id"`
++	AssigneeLogin string                    `json:"assignee_login"`
++	Applied       bool                      `json:"applied"`
++	AssigneeIDs   []int64                   `json:"assignee_ids"`
++	Membership    *ProjectMembershipContext `json:"membership"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index 21d3a9f..c1b759b 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1777,6 +1777,7 @@ func Routes() *web.Router {
+ 					m.Get("/events/reliable", reqToken(), shared.GetReliableProjectEvents)
+ 					m.Get("/{id}/membership/reliable", reqToken(), shared.GetReliableProjectMembership)
+ 					m.Post("/{id}/membership/reliable", reqToken(), reqRepoWriter(unit.TypeProjects), mustNotBeArchived, shared.MutateReliableProjectMembership)
++					m.Post("/{id}/assignee/reliable", reqToken(), reqRepoWriter(unit.TypeProjects), mustNotBeArchived, shared.AssignReliableProjectMemberIfEmpty)
+ 					addProjectRoutes(m, reqToken(), reqRepoWriter(unit.TypeProjects), mustNotBeArchived)
+ 				}, reqRepoReader(unit.TypeProjects), mustEnableRepoProjects)
+ 			}, repoAssignment(), checkTokenPublicOnly())
+diff --git a/routers/api/v1/shared/project_assignee.go b/routers/api/v1/shared/project_assignee.go
+new file mode 100644
+index 0000000..d6ac7e1
+--- /dev/null
++++ b/routers/api/v1/shared/project_assignee.go
+@@ -0,0 +1,79 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package shared
++
++import (
++	"errors"
++	"mime"
++	"net/http"
++
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	project_service "gitea.dev/services/projects"
++)
++
++func AssignReliableProjectMemberIfEmpty(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/projects/{id}/assignee/reliable repository repoAssignReliableProjectMemberIfEmpty
++	// ---
++	// summary: Add one current assignable user only while this native member has no assignees
++	// description: Capability project-assignee-empty-v1. The actor-bound complete membership revision and stable member row, issue and user IDs plus exact login are required. Current Projects write and the selected Issue or Pull unit write are checked inside the common native mutation transaction. Existing assignees are preserved without a write. Conditional insertion, native comment and actual issue event share one transaction. Notifications follow commit, not durable exactly-once delivery. Not an idempotency key or authorization-atomic guarantee; uncertain outcomes require read-only reconciliation, never blind retry.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: id
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/ProjectAssigneeMutation"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/ProjectAssigneeResult"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	mediaType, _, err := mime.ParseMediaType(ctx.Req.Header.Get("Content-Type"))
++	if err != nil || mediaType != "application/json" || ctx.Req.URL.RawQuery != "" {
++		ctx.APIError(http.StatusBadRequest, "invalid conditional assignee payload")
++		return
++	}
++	var opts api.ProjectAssigneeMutation
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 4096))
++	if err := decoder.Decode(&opts); err != nil {
++		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
++			ctx.APIError(http.StatusRequestEntityTooLarge, "conditional assignee payload limit")
++		} else {
++			ctx.APIError(http.StatusBadRequest, "invalid conditional assignee payload")
++		}
++		return
++	}
++	result, err := project_service.AssignProjectMemberIfEmpty(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("id"), opts)
++	if err != nil {
++		projectMembershipReliableError(ctx, err)
++		return
++	}
++	ctx.Resp.Header().Set("X-Gitea-Project-Assignee", "empty-v1")
++	ctx.JSON(http.StatusOK, result)
++}
+diff --git a/routers/api/v1/shared/project_assignee_test.go b/routers/api/v1/shared/project_assignee_test.go
+new file mode 100644
+index 0000000..86ad216
+--- /dev/null
++++ b/routers/api/v1/shared/project_assignee_test.go
+@@ -0,0 +1,83 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package shared
++
++import (
++	"io"
++	"net/http"
++	"strings"
++	"testing"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	project_service "gitea.dev/services/projects"
++
++	"github.com/stretchr/testify/require"
++)
++
++func TestReliableProjectAssigneeAPIActualConditionalWriteAndPreserve(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	ctx, _ := membershipAPIContext(t, "GET", "target_id=5", "")
++	before, err := project_service.ReadProjectMembershipContext(ctx, ctx.Doer, 1, 1, 5)
++	require.NoError(t, err)
++	var memberID int64
++	for _, m := range before.Members {
++		if m.IssueID == 5 {
++			memberID = m.ID
++		}
++	}
++	opts := api.ProjectAssigneeMutation{ExpectedRevision: before.Revision, MemberID: memberID, TargetID: 5, AssigneeID: ctx.Doer.ID, AssigneeLogin: ctx.Doer.Name}
++	body, err := json.Marshal(opts)
++	require.NoError(t, err)
++	ctx, response := membershipAPIContext(t, "POST", "", string(body))
++	AssignReliableProjectMemberIfEmpty(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.Equal(t, "empty-v1", response.Header().Get("X-Gitea-Project-Assignee"))
++	require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
++	var result api.ProjectAssigneeResult
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &result))
++	require.True(t, result.Applied)
++	opts.ExpectedRevision = result.Membership.Revision
++	body, err = json.Marshal(opts)
++	require.NoError(t, err)
++	ctx, response = membershipAPIContext(t, "POST", "", string(body))
++	AssignReliableProjectMemberIfEmpty(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &result))
++	require.False(t, result.Applied)
++	require.Equal(t, []int64{ctx.Doer.ID}, result.AssigneeIDs)
++}
++
++func TestReliableProjectAssigneeAPIRejectsMalformedWithoutWrites(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	for _, body := range []string{`{}`, `null`, `[]`, `{"extra":true}`, `{"member_id":1,"member_id":2}`, `{"member_id":1,"member_\u0069d":2}`, `{} {}`, `{"member_id":1.5}`} {
++		ctx, response := membershipAPIContext(t, "POST", "", body)
++		AssignReliableProjectMemberIfEmpty(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, body)
++		require.Empty(t, response.Header().Get("X-Gitea-Project-Assignee"))
++	}
++	for _, mode := range []string{"query", "media", "large", "invalid-utf8"} {
++		ctx, response := membershipAPIContext(t, "POST", "", `{}`)
++		switch mode {
++		case "query":
++			ctx.Req.URL.RawQuery = "force=true"
++		case "media":
++			ctx.Req.Header.Set("Content-Type", "text/plain")
++		case "large":
++			ctx.Req.Body = io.NopCloser(strings.NewReader(strings.Repeat(" ", 4097)))
++		case "invalid-utf8":
++			ctx.Req.Body = io.NopCloser(strings.NewReader("{\"assignee_login\":\"" + string([]byte{0xff}) + "\"}"))
++		}
++		AssignReliableProjectMemberIfEmpty(ctx)
++		status := http.StatusBadRequest
++		if mode == "large" {
++			status = http.StatusRequestEntityTooLarge
++		}
++		require.Equal(t, status, response.Code, mode)
++		require.Empty(t, response.Header().Get("X-Gitea-Project-Assignee"))
++	}
++	unittest.AssertNotExistsBean(t, &issues_model.IssueAssignees{IssueID: 5})
++}
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index 25f0644..bb1b911 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -24,6 +24,9 @@ type swaggerParameterBodies struct {
+ 	// in:body
+ 	ProjectMembershipMutation api.ProjectMembershipMutation
+ 
++	// in:body
++	ProjectAssigneeMutation api.ProjectAssigneeMutation
++
+ 	// in:body
+ 	IssueTemplateProjectionRequest api.IssueTemplateProjectionRequest
+ 	// in:body
+diff --git a/routers/api/v1/swagger/project.go b/routers/api/v1/swagger/project.go
+index a750a3f..06a9745 100644
+--- a/routers/api/v1/swagger/project.go
++++ b/routers/api/v1/swagger/project.go
+@@ -48,3 +48,10 @@ type swaggerResponseProjectEventPage struct {
+ 	// in:body
+ 	Body api.ProjectEventPage `json:"body"`
+ }
++
++// ProjectAssigneeResult
++// swagger:response ProjectAssigneeResult
++type swaggerResponseProjectAssigneeResult struct {
++	// in:body
++	Body api.ProjectAssigneeResult `json:"body"`
++}
+diff --git a/services/projects/assignee.go b/services/projects/assignee.go
+new file mode 100644
+index 0000000..b8d2b1c
+--- /dev/null
++++ b/services/projects/assignee.go
+@@ -0,0 +1,158 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"slices"
++	"strings"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	project_model "gitea.dev/models/project"
++	user_model "gitea.dev/models/user"
++	api "gitea.dev/modules/structs"
++	issue_service "gitea.dev/services/issue"
++	notify_service "gitea.dev/services/notify"
++)
++
++func projectAssigneeIDs(ctx context.Context, issueID int64) ([]int64, error) {
++	var rows []issues_model.IssueAssignees
++	if err := db.GetEngine(ctx).Where("issue_id=?", issueID).OrderBy("assignee_id").Limit(51).Find(&rows); err != nil {
++		return nil, err
++	}
++	if len(rows) > 50 {
++		return nil, ErrMembershipContextLimit
++	}
++	ids := make([]int64, 0, len(rows))
++	for _, row := range rows {
++		if row.AssigneeID <= 0 || len(ids) > 0 && ids[len(ids)-1] == row.AssigneeID {
++			return nil, ErrMembershipContextUnavailable
++		}
++		ids = append(ids, row.AssigneeID)
++	}
++	return ids, nil
++}
++
++func projectAssigneeActors(ctx context.Context, actor *user_model.User, issue *issues_model.Issue, opts api.ProjectAssigneeMutation) (*user_model.User, *user_model.User, error) {
++	doer, err := user_model.GetUserByID(ctx, actor.ID)
++	if err != nil || !doer.IsActive || doer.ProhibitLogin || doer.IsOrganization() {
++		return nil, nil, ErrMembershipContextUnavailable
++	}
++	if err := issue.LoadRepo(ctx); err != nil {
++		return nil, nil, err
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, issue.Repo, doer)
++	if err != nil {
++		return nil, nil, err
++	}
++	if !permission.CanWriteIssuesOrPulls(issue.IsPull) {
++		return nil, nil, ErrMembershipContextUnavailable
++	}
++	assignee, err := user_model.GetUserByID(ctx, opts.AssigneeID)
++	if err != nil || !assignee.IsActive || assignee.ProhibitLogin || assignee.IsOrganization() || assignee.Name != opts.AssigneeLogin || user_model.IsUserBlockedBy(ctx, doer, assignee.ID) {
++		return nil, nil, ErrMembershipContextUnavailable
++	}
++	valid, err := access_model.CanBeAssigned(ctx, assignee, issue.Repo)
++	if err != nil {
++		return nil, nil, err
++	}
++	if !valid {
++		return nil, nil, ErrMembershipContextUnavailable
++	}
++	return doer, assignee, nil
++}
++
++// AssignProjectMemberIfEmpty owns its commit so notifications cannot escape an outer rollback.
++// It is not an idempotent operation; an uncertain response must not be retried blindly.
++func AssignProjectMemberIfEmpty(ctx context.Context, actor *user_model.User, repoID, projectID int64, opts api.ProjectAssigneeMutation) (*api.ProjectAssigneeResult, error) {
++	if db.InTransaction(ctx) || actor == nil || actor.ID <= 0 || opts.MemberID <= 0 || opts.TargetID <= 0 || opts.AssigneeID <= 0 || opts.AssigneeLogin == "" || len(opts.AssigneeLogin) > 255 || len(opts.ExpectedRevision) != 64 || strings.Trim(opts.ExpectedRevision, "0123456789abcdef") != "" {
++		return nil, ErrMembershipOperation
++	}
++	var result *api.ProjectAssigneeResult
++	var issue *issues_model.Issue
++	var doer, assignee *user_model.User
++	var comment *issues_model.Comment
++	err := project_model.WithProjectMutationLock(ctx, func(ctx context.Context) error {
++		before, err := projectMembershipContext(ctx, actor, repoID, projectID, opts.TargetID, true)
++		if err != nil {
++			return err
++		}
++		if before.Revision != opts.ExpectedRevision || !before.Exists || before.RepositoryArchived || before.Project.IsClosed || !slices.ContainsFunc(before.Members, func(row api.ProjectMembershipRow) bool {
++			return row.ID == opts.MemberID && row.IssueID == opts.TargetID
++		}) {
++			return ErrMembershipContextChanged
++		}
++		issue, err = issues_model.GetIssueByID(ctx, opts.TargetID)
++		if err != nil {
++			return err
++		}
++		doer, assignee, err = projectAssigneeActors(ctx, actor, issue, opts)
++		if err != nil {
++			return err
++		}
++		ids, err := projectAssigneeIDs(ctx, issue.ID)
++		if err != nil {
++			return err
++		}
++		result = &api.ProjectAssigneeResult{Capability: "project-assignee-empty-v1", MemberID: opts.MemberID, AssigneeID: assignee.ID, AssigneeLogin: assignee.Name, AssigneeIDs: ids, Membership: before}
++		if len(ids) > 0 {
++			return nil
++		}
++		comment, err = issue_service.AddAssigneeIfNotAssigned(ctx, issue, doer, assignee)
++		if err != nil {
++			return err
++		}
++		if comment == nil {
++			return ErrMembershipContextChanged
++		}
++		after, err := projectMembershipContext(ctx, actor, repoID, projectID, opts.TargetID, true)
++		if err != nil {
++			return err
++		}
++		if err := preserveMembershipEndpoints(ctx, before, true); err != nil {
++			return err
++		}
++		expected := *before
++		expected.Issues = slices.Clone(before.Issues)
++		for i := range expected.Issues {
++			if expected.Issues[i].Issue.ID == opts.TargetID {
++				j := slices.IndexFunc(after.Issues, func(row api.ProjectMembershipIssue) bool { return row.Issue.ID == opts.TargetID })
++				if j < 0 {
++					return ErrMembershipContextChanged
++				}
++				expected.Issues[i].UpdatedUnix = after.Issues[j].UpdatedUnix
++			}
++		}
++		revision, err := membershipRevision(actor.ID, expected)
++		if err != nil {
++			return err
++		}
++		if revision != after.Revision {
++			return ErrMembershipContextChanged
++		}
++		ids, err = projectAssigneeIDs(ctx, issue.ID)
++		if err != nil {
++			return err
++		}
++		if len(ids) != 1 || ids[0] != assignee.ID {
++			return ErrMembershipContextChanged
++		}
++		if _, _, err := projectAssigneeActors(ctx, actor, issue, opts); err != nil {
++			return err
++		}
++		result.Applied = true
++		result.AssigneeIDs = ids
++		result.Membership = after
++		return nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	if result.Applied {
++		notify_service.IssueChangeAssignee(ctx, doer, issue, assignee, false, comment)
++	}
++	return result, nil
++}
+diff --git a/services/projects/assignee_test.go b/services/projects/assignee_test.go
+new file mode 100644
+index 0000000..6de5764
+--- /dev/null
++++ b/services/projects/assignee_test.go
+@@ -0,0 +1,285 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"sync"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/organization"
++	"gitea.dev/models/perm"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	api "gitea.dev/modules/structs"
++
++	"github.com/stretchr/testify/require"
++)
++
++func assigneeOptions(t *testing.T, actor *user_model.User, targetID, assigneeID int64) api.ProjectAssigneeMutation {
++	t.Helper()
++	before, err := ReadProjectMembershipContext(t.Context(), actor, 1, 1, targetID)
++	require.NoError(t, err)
++	var memberID int64
++	for _, row := range before.Members {
++		if row.IssueID == targetID {
++			memberID = row.ID
++		}
++	}
++	require.Positive(t, memberID)
++	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: assigneeID})
++	return api.ProjectAssigneeMutation{ExpectedRevision: before.Revision, MemberID: memberID, TargetID: targetID, AssigneeID: assigneeID, AssigneeLogin: user.Name}
++}
++
++func TestProjectAssigneeConditionalActualIssueAndPull(t *testing.T) {
++	for _, id := range []int64{5, 2} {
++		t.Run(string(rune('0'+id)), func(t *testing.T) {
++			actor := prepareMembership(t)
++			opts := assigneeOptions(t, actor, id, actor.ID)
++			head, err := projectevents.Head(t.Context())
++			require.NoError(t, err)
++			result, err := AssignProjectMemberIfEmpty(t.Context(), actor, 1, 1, opts)
++			require.NoError(t, err)
++			require.True(t, result.Applied)
++			require.Equal(t, "project-assignee-empty-v1", result.Capability)
++			require.Equal(t, []int64{actor.ID}, result.AssigneeIDs)
++			require.Equal(t, opts.MemberID, result.MemberID)
++			live := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: id})
++			require.NoError(t, live.LoadAssignees(t.Context()))
++			require.Len(t, live.Assignees, 1)
++			require.Equal(t, actor.ID, live.Assignees[0].ID)
++			last, err := projectevents.Head(t.Context())
++			require.NoError(t, err)
++			events, err := projectevents.Read(t.Context(), head, last, 10)
++			require.NoError(t, err)
++			require.Len(t, events, 1)
++			require.Equal(t, "issue.updated", events[0].Kind)
++			require.Equal(t, id, events[0].IssueID)
++			require.Equal(t, opts.MemberID, unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{IssueID: id, ProjectID: 1}).ID)
++		})
++	}
++}
++
++func TestProjectAssigneeConditionalPreservesExistingEvenAfterObservation(t *testing.T) {
++	actor := prepareMembership(t)
++	opts := assigneeOptions(t, actor, 5, actor.ID)
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 5})
++	_, _, err := issues_model.ToggleIssueAssignee(t.Context(), issue, actor, 1)
++	require.NoError(t, err)
++	// Assignee changes are intentionally not a membership revision: the atomic empty check decides.
++	live := assigneeOptions(t, actor, 5, actor.ID)
++	opts.ExpectedRevision = live.ExpectedRevision
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	comments, err := db.GetEngine(t.Context()).Where("issue_id=?", 5).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	result, err := AssignProjectMemberIfEmpty(t.Context(), actor, 1, 1, opts)
++	require.NoError(t, err)
++	require.False(t, result.Applied)
++	require.Equal(t, []int64{1}, result.AssigneeIDs)
++	last, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	require.Equal(t, head, last)
++	afterComments, err := db.GetEngine(t.Context()).Where("issue_id=?", 5).Count(new(issues_model.Comment))
++	require.NoError(t, err)
++	require.Equal(t, comments, afterComments)
++}
++
++func TestProjectAssigneeConditionalRejectsStaleIdentityAndUnavailableActors(t *testing.T) {
++	for _, mode := range []string{"old-member", "revision", "target-login", "target-disabled", "target-no-access", "target-organization", "actor-disabled", "closed", "archived"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareMembership(t)
++			opts := assigneeOptions(t, actor, 5, actor.ID)
++			switch mode {
++			case "old-member":
++				_, err := db.GetEngine(t.Context()).ID(opts.MemberID).Delete(new(project_model.ProjectIssue))
++				require.NoError(t, err)
++				require.NoError(t, db.Insert(t.Context(), &project_model.ProjectIssue{ProjectID: 1, IssueID: 5, Unassigned: true}))
++				fresh := assigneeOptions(t, actor, 5, actor.ID)
++				opts.ExpectedRevision = fresh.ExpectedRevision
++			case "revision":
++				opts.ExpectedRevision = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
++			case "target-login":
++				opts.AssigneeLogin += "-renamed"
++			case "target-disabled":
++				opts = assigneeOptions(t, actor, 5, 1)
++				_, err := db.GetEngine(t.Context()).ID(1).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++				require.NoError(t, err)
++			case "target-no-access":
++				_, err := db.GetEngine(t.Context()).ID(1).Cols("is_private").Update(&repo_model.Repository{IsPrivate: true})
++				require.NoError(t, err)
++				opts = assigneeOptions(t, actor, 5, 4)
++			case "target-organization":
++				opts = assigneeOptions(t, actor, 5, 3)
++			case "actor-disabled":
++				_, err := db.GetEngine(t.Context()).ID(actor.ID).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++				require.NoError(t, err)
++			case "closed":
++				_, err := db.GetEngine(t.Context()).ID(1).Cols("is_closed").Update(&project_model.Project{IsClosed: true})
++				require.NoError(t, err)
++			case "archived":
++				_, err := db.GetEngine(t.Context()).ID(1).Cols("is_archived").Update(&repo_model.Repository{IsArchived: true})
++				require.NoError(t, err)
++			}
++			_, err := AssignProjectMemberIfEmpty(t.Context(), actor, 1, 1, opts)
++			require.Error(t, err)
++			unittest.AssertNotExistsBean(t, &issues_model.IssueAssignees{IssueID: 5})
++		})
++	}
++}
++
++func TestProjectAssigneeConditionalRejectsOuterTransactionBeforeEffects(t *testing.T) {
++	actor := prepareMembership(t)
++	opts := assigneeOptions(t, actor, 5, actor.ID)
++	require.NoError(t, db.WithTx(t.Context(), func(ctx context.Context) error {
++		_, err := AssignProjectMemberIfEmpty(ctx, actor, 1, 1, opts)
++		require.ErrorIs(t, err, ErrMembershipOperation)
++		return nil
++	}))
++	unittest.AssertNotExistsBean(t, &issues_model.IssueAssignees{IssueID: 5})
++}
++
++func TestProjectAssigneeConditionalJournalFailureRollsBackAssignmentCommentAndTimestamp(t *testing.T) {
++	actor := prepareMembership(t)
++	opts := assigneeOptions(t, actor, 5, actor.ID)
++	before := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 5})
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_conditional_assignee_event BEFORE INSERT ON project_event BEGIN SELECT RAISE(ABORT, 'conditional event failure'); END")
++	require.NoError(t, err)
++	defer func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER fail_conditional_assignee_event")
++		require.NoError(t, err)
++	}()
++	_, err = AssignProjectMemberIfEmpty(t.Context(), actor, 1, 1, opts)
++	require.Error(t, err)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueAssignees{IssueID: 5})
++	after := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 5})
++	require.Equal(t, before.NumComments, after.NumComments)
++	require.Equal(t, before.UpdatedUnix, after.UpdatedUnix)
++	last, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	require.Equal(t, head, last)
++}
++
++func TestProjectAssigneeConditionalTwoWorkersHaveOnlyOneEmptySetWinner(t *testing.T) {
++	actor := prepareMembership(t)
++	options := []api.ProjectAssigneeMutation{assigneeOptions(t, actor, 5, actor.ID), assigneeOptions(t, actor, 5, 1)}
++	start := make(chan struct{})
++	var ready sync.WaitGroup
++	ready.Add(2)
++	type answer struct {
++		value *api.ProjectAssigneeResult
++		err   error
++	}
++	results := make(chan answer, 2)
++	for _, opts := range options {
++		go func() {
++			ready.Done()
++			<-start
++			value, err := AssignProjectMemberIfEmpty(t.Context(), actor, 1, 1, opts)
++			results <- answer{value, err}
++		}()
++	}
++	ready.Wait()
++	close(start)
++	applied := 0
++	for range 2 {
++		r := <-results
++		if r.err == nil {
++			if r.value.Applied {
++				applied++
++			}
++		} else {
++			require.ErrorIs(t, r.err, ErrMembershipContextChanged)
++		}
++	}
++	require.Equal(t, 1, applied)
++	ids, err := issues_model.GetAssigneeIDsByIssue(t.Context(), 5)
++	require.NoError(t, err)
++	require.Len(t, ids, 1)
++}
++
++func TestProjectAssigneeConditionalRequiresSelectedUnitWriteNotOnlyProjectsOrCode(t *testing.T) {
++	for _, isPull := range []bool{false, true} {
++		t.Run(map[bool]string{false: "issue", true: "pull"}[isPull], func(t *testing.T) {
++			prepareMembership(t)
++			actor := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++			_, err := db.GetEngine(t.Context()).ID(2).Cols("authorize").Update(&organization.Team{AccessMode: perm.AccessModeNone})
++			require.NoError(t, err)
++			_, err = db.GetEngine(t.Context()).Where("team_id=?", 2).Cols("access_mode").Update(&organization.TeamUnit{AccessMode: perm.AccessModeRead})
++			require.NoError(t, err)
++			for _, u := range []unit.Type{unit.TypeCode, unit.TypeProjects} {
++				_, err = db.GetEngine(t.Context()).Where("team_id=? AND type=?", 2, u).Delete(new(organization.TeamUnit))
++				require.NoError(t, err)
++				require.NoError(t, db.Insert(t.Context(), &organization.TeamUnit{OrgID: 3, TeamID: 2, Type: u, AccessMode: perm.AccessModeWrite}))
++			}
++			// Use the real repository issue, changing only fixture type for the two unit branches.
++			_, err = db.GetEngine(t.Context()).ID(6).Cols("is_pull").Update(&issues_model.Issue{IsPull: isPull})
++			require.NoError(t, err)
++			p := &project_model.Project{RepoID: 3, Type: project_model.TypeRepository, Title: "Selected unit write required"}
++			require.NoError(t, project_model.NewProject(t.Context(), p))
++			require.NoError(t, db.Insert(t.Context(), &project_model.ProjectIssue{IssueID: 6, ProjectID: p.ID, Unassigned: true}))
++			before, err := ReadProjectMembershipContext(t.Context(), actor, 3, p.ID, 6)
++			require.NoError(t, err)
++			require.True(t, before.ProjectsWrite)
++			opts := api.ProjectAssigneeMutation{ExpectedRevision: before.Revision, MemberID: before.Members[0].ID, TargetID: 6, AssigneeID: actor.ID, AssigneeLogin: actor.Name}
++			_, err = AssignProjectMemberIfEmpty(t.Context(), actor, 3, p.ID, opts)
++			require.ErrorIs(t, err, ErrMembershipContextUnavailable)
++		})
++	}
++}
++
++func TestProjectAssigneeConditionalOrdinaryManualAssignmentIsNeverRemoved(t *testing.T) {
++	actor := prepareMembership(t)
++	opts := assigneeOptions(t, actor, 5, actor.ID)
++	start := make(chan struct{})
++	results := make(chan error, 2)
++	go func() { <-start; _, err := AssignProjectMemberIfEmpty(t.Context(), actor, 1, 1, opts); results <- err }()
++	go func() {
++		<-start
++		issue, err := issues_model.GetIssueByID(t.Context(), 5)
++		if err == nil {
++			_, _, err = issues_model.ToggleIssueAssignee(t.Context(), issue, actor, 1)
++		}
++		results <- err
++	}()
++	close(start)
++	for range 2 {
++		err := <-results
++		if err != nil {
++			require.ErrorIs(t, err, ErrMembershipContextChanged)
++		}
++	}
++	unittest.AssertExistsAndLoadBean(t, &issues_model.IssueAssignees{IssueID: 5, AssigneeID: 1})
++	ids, err := issues_model.GetAssigneeIDsByIssue(t.Context(), 5)
++	require.NoError(t, err)
++	require.Contains(t, ids, int64(1))
++	require.LessOrEqual(t, len(ids), 2)
++}
++
++func TestProjectAssigneeConditionalCommentFailureRollsBackAssignmentAndJournal(t *testing.T) {
++	actor := prepareMembership(t)
++	opts := assigneeOptions(t, actor, 5, actor.ID)
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	_, err = db.GetEngine(t.Context()).Exec("CREATE TRIGGER fail_conditional_assignee_comment BEFORE INSERT ON comment BEGIN SELECT RAISE(ABORT, 'conditional comment failure'); END")
++	require.NoError(t, err)
++	defer func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER fail_conditional_assignee_comment")
++		require.NoError(t, err)
++	}()
++	_, err = AssignProjectMemberIfEmpty(t.Context(), actor, 1, 1, opts)
++	require.Error(t, err)
++	unittest.AssertNotExistsBean(t, &issues_model.IssueAssignees{IssueID: 5})
++	last, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	require.Equal(t, head, last)
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index fd6fc4b..d176a7d 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -1040,6 +1040,16 @@
+         },
+         "description": "Project"
+       },
++      "ProjectAssigneeResult": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/ProjectAssigneeResult"
++            }
++          }
++        },
++        "description": "ProjectAssigneeResult"
++      },
+       "ProjectColumn": {
+         "content": {
+           "application/json": {
+@@ -9375,6 +9385,76 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "ProjectAssigneeMutation": {
++        "properties": {
++          "assignee_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "AssigneeID"
++          },
++          "assignee_login": {
++            "type": "string",
++            "x-go-name": "AssigneeLogin"
++          },
++          "expected_revision": {
++            "type": "string",
++            "x-go-name": "ExpectedRevision"
++          },
++          "member_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "MemberID"
++          },
++          "target_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "TargetID"
++          }
++        },
++        "title": "ProjectAssigneeMutation is one empty-set conditional write, not an idempotency key.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectAssigneeResult": {
++        "properties": {
++          "applied": {
++            "type": "boolean",
++            "x-go-name": "Applied"
++          },
++          "assignee_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "AssigneeID"
++          },
++          "assignee_ids": {
++            "items": {
++              "format": "int64",
++              "type": "integer"
++            },
++            "type": "array",
++            "x-go-name": "AssigneeIDs"
++          },
++          "assignee_login": {
++            "type": "string",
++            "x-go-name": "AssigneeLogin"
++          },
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "member_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "MemberID"
++          },
++          "membership": {
++            "$ref": "#/components/schemas/ProjectMembershipContext"
++          }
++        },
++        "title": "ProjectAssigneeResult reports whether this transaction applied or preserved an existing set.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "ProjectColumn": {
+         "description": "ProjectColumn represents a project column (board)",
+         "properties": {
+@@ -30293,6 +30373,71 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/projects/{id}/assignee/reliable": {
++      "post": {
++        "description": "Capability project-assignee-empty-v1. The actor-bound complete membership revision and stable member row, issue and user IDs plus exact login are required. Current Projects write and the selected Issue or Pull unit write are checked inside the common native mutation transaction. Existing assignees are preserved without a write. Conditional insertion, native comment and actual issue event share one transaction. Notifications follow commit, not durable exactly-once delivery. Not an idempotency key or authorization-atomic guarantee; uncertain outcomes require read-only reconciliation, never blind retry.",
++        "operationId": "repoAssignReliableProjectMemberIfEmpty",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "id",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/ProjectAssigneeMutation"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/ProjectAssigneeResult"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Add one current assignable user only while this native member has no assignees",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/projects/{id}/columns": {
+       "get": {
+         "operationId": "repoListProjectColumns",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index 25c3247..d910f1c 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -16200,6 +16200,68 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/projects/{id}/assignee/reliable": {
++      "post": {
++        "description": "Capability project-assignee-empty-v1. The actor-bound complete membership revision and stable member row, issue and user IDs plus exact login are required. Current Projects write and the selected Issue or Pull unit write are checked inside the common native mutation transaction. Existing assignees are preserved without a write. Conditional insertion, native comment and actual issue event share one transaction. Notifications follow commit, not durable exactly-once delivery. Not an idempotency key or authorization-atomic guarantee; uncertain outcomes require read-only reconciliation, never blind retry.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Add one current assignable user only while this native member has no assignees",
++        "operationId": "repoAssignReliableProjectMemberIfEmpty",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "id",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/ProjectAssigneeMutation"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/ProjectAssigneeResult"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/projects/{id}/columns": {
+       "get": {
+         "produces": [
+@@ -33995,6 +34057,76 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "ProjectAssigneeMutation": {
++      "type": "object",
++      "title": "ProjectAssigneeMutation is one empty-set conditional write, not an idempotency key.",
++      "properties": {
++        "assignee_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "AssigneeID"
++        },
++        "assignee_login": {
++          "type": "string",
++          "x-go-name": "AssigneeLogin"
++        },
++        "expected_revision": {
++          "type": "string",
++          "x-go-name": "ExpectedRevision"
++        },
++        "member_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "MemberID"
++        },
++        "target_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "TargetID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectAssigneeResult": {
++      "type": "object",
++      "title": "ProjectAssigneeResult reports whether this transaction applied or preserved an existing set.",
++      "properties": {
++        "applied": {
++          "type": "boolean",
++          "x-go-name": "Applied"
++        },
++        "assignee_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "AssigneeID"
++        },
++        "assignee_ids": {
++          "type": "array",
++          "items": {
++            "type": "integer",
++            "format": "int64"
++          },
++          "x-go-name": "AssigneeIDs"
++        },
++        "assignee_login": {
++          "type": "string",
++          "x-go-name": "AssigneeLogin"
++        },
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "member_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "MemberID"
++        },
++        "membership": {
++          "$ref": "#/definitions/ProjectMembershipContext"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "ProjectColumn": {
+       "description": "ProjectColumn represents a project column (board)",
+       "type": "object",
+@@ -38139,6 +38271,12 @@
+         "$ref": "#/definitions/Project"
+       }
+     },
++    "ProjectAssigneeResult": {
++      "description": "ProjectAssigneeResult",
++      "schema": {
++        "$ref": "#/definitions/ProjectAssigneeResult"
++      }
++    },
+     "ProjectColumn": {
+       "description": "ProjectColumn",
+       "schema": {
+-- 
+2.53.0.windows.1
+

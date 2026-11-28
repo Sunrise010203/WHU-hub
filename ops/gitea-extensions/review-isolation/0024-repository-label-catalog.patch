@@ -1,0 +1,159 @@
+diff --git a/models/issues/label_catalog.go b/models/issues/label_catalog.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..e1a487a8823f000a1bb5b4c1bac31db7103c692e
+--- /dev/null
++++ b/models/issues/label_catalog.go
+@@ -0,0 +1,31 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues
++
++import (
++	"context"
++
++	"gitea.dev/models/db"
++
++	"xorm.io/builder"
++)
++
++// FindRepositoryLabelCatalog lists only labels usable in the current repository.
++// The caller must derive ownerID and ownerIsOrg from the authorized repository.
++func FindRepositoryLabelCatalog(ctx context.Context, repoID, ownerID int64, ownerIsOrg bool, options db.ListOptions) ([]*Label, int64, error) {
++	if repoID <= 0 || ownerID <= 0 {
++		return nil, 0, ErrRepoLabelNotExist{0, repoID}
++	}
++	cond := builder.Eq{"repo_id": repoID, "org_id": 0}
++	var scope builder.Cond = cond
++	if ownerIsOrg {
++		scope = builder.Or(cond, builder.Eq{"repo_id": 0, "org_id": ownerID})
++	}
++	labels := make([]*Label, 0)
++	session := db.GetEngine(ctx).Where(scope).Asc("id")
++	defer session.Close()
++	db.SetSessionPagination(session, &options)
++	count, err := session.FindAndCount(&labels)
++	return labels, count, err
++}
+diff --git a/models/issues/label_catalog_test.go b/models/issues/label_catalog_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..505d2ca9f18d019ff79ff0e336064ac25caa439d
+--- /dev/null
++++ b/models/issues/label_catalog_test.go
+@@ -0,0 +1,51 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestRepositoryLabelCatalog(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	for _, org := range []bool{false, true} {
++		t.Run(map[bool]string{false: "personal", true: "organization"}[org], func(t *testing.T) {
++			all, total, err := issues_model.FindRepositoryLabelCatalog(t.Context(), 1, 3, org, db.ListOptions{Page: 1, PageSize: 100})
++			require.NoError(t, err)
++			require.Len(t, all, int(total))
++			require.NotEmpty(t, all)
++			foundShared := false
++			for i, l := range all {
++				assert.True(t, l.RepoID == 1 && l.OrgID == 0 || org && l.RepoID == 0 && l.OrgID == 3)
++				if i > 0 {
++					assert.Less(t, all[i-1].ID, l.ID)
++				}
++				foundShared = foundShared || l.OrgID == 3
++			}
++			assert.Equal(t, org, foundShared)
++			for page := 1; page <= len(all)+1; page++ {
++				rows, n, e := issues_model.FindRepositoryLabelCatalog(t.Context(), 1, 3, org, db.ListOptions{Page: page, PageSize: 1})
++				require.NoError(t, e)
++				assert.Equal(t, total, n)
++				if page <= len(all) {
++					require.Len(t, rows, 1)
++					assert.Equal(t, all[page-1].ID, rows[0].ID)
++				} else {
++					assert.Empty(t, rows)
++				}
++			}
++		})
++	}
++	_, _, err := issues_model.FindRepositoryLabelCatalog(t.Context(), 0, 3, true, db.ListOptions{Page: 1, PageSize: 20})
++	require.Error(t, err)
++	_, _, err = issues_model.FindRepositoryLabelCatalog(t.Context(), 1, 0, true, db.ListOptions{Page: 1, PageSize: 20})
++	require.Error(t, err)
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index 814fd9638f720c3f3fe801368105abdfa01b5373..e23a04e1c4837ab20f700e27fbf0e971b6726edc 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1753,6 +1753,7 @@ func Routes() *web.Router {
+ 					})
+ 				}, mustEnableIssuesOrPulls)
+ 				m.Group("/labels", func() {
++					m.Get("/catalog", reqToken(), reqRepoReader(unit.TypeIssues), repo.ListRepositoryLabelCatalog)
+ 					m.Combo("").Get(repo.ListLabels).
+ 						Post(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), bind(api.CreateLabelOption{}), repo.CreateLabel)
+ 					m.Combo("/{id}").Get(repo.GetLabel).
+diff --git a/routers/api/v1/repo/label_catalog.go b/routers/api/v1/repo/label_catalog.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b45e2f1952109f23ede94d1dcf47c1f9fc3ba922
+--- /dev/null
++++ b/routers/api/v1/repo/label_catalog.go
+@@ -0,0 +1,47 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"net/http"
++
++	issues_model "gitea.dev/models/issues"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/routers/api/v1/utils"
++	"gitea.dev/services/context"
++	"gitea.dev/services/convert"
++)
++
++type repositoryLabelCatalogEntry struct {
++	Label          *api.Label `json:"label"`
++	RepositoryID   int64      `json:"repository_id"`
++	OrganizationID int64      `json:"organization_id"`
++}
++
++type repositoryLabelCatalog struct {
++	RepositoryID int64                         `json:"repository_id"`
++	OwnerID      int64                         `json:"owner_id"`
++	OwnerType    api.UserTypeString            `json:"owner_type"`
++	Labels       []repositoryLabelCatalogEntry `json:"labels"`
++}
++
++// ListRepositoryLabelCatalog is a read-only, repository-authorized source catalog.
++// It deliberately does not change repository label definition management routes.
++func ListRepositoryLabelCatalog(ctx *context.APIContext) {
++	repo, owner := ctx.Repo.Repository, ctx.Repo.Owner
++	labels, count, err := issues_model.FindRepositoryLabelCatalog(ctx, repo.ID, owner.ID, owner.IsOrganization(), utils.GetListOptions(ctx))
++	if err != nil {
++		ctx.APIErrorInternal(err)
++		return
++	}
++	ownerType := convert.UserTypeToString(owner.Type)
++	result := repositoryLabelCatalog{RepositoryID: repo.ID, OwnerID: owner.ID, OwnerType: ownerType, Labels: make([]repositoryLabelCatalogEntry, 0, len(labels))}
++	for _, label := range labels {
++		result.Labels = append(result.Labels, repositoryLabelCatalogEntry{Label: convert.ToLabel(label, repo, owner), RepositoryID: label.RepoID, OrganizationID: label.OrgID})
++	}
++	ctx.RespHeader().Set("Cache-Control", "no-store, private")
++	ctx.RespHeader().Set("X-Gitea-Label-Catalog", "repo-owner-v1")
++	ctx.SetTotalCountHeader(count)
++	ctx.JSON(http.StatusOK, result)
++}

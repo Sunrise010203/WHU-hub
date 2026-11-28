@@ -35,7 +35,8 @@ export async function verifyPrReviewThreads(adapter: GiteaAdapter, service: Gite
       assert.ok(Number.isSafeInteger(selected) && selected > 0); assert.equal(comments[0].pull_request_review_id, review.id);
       const page1 = (await send(pr + `/reviews/${review.id}/comments?page=1&limit=1`)).data, page2 = (await send(pr + `/reviews/${review.id}/comments?page=2&limit=1`)).data;
       observations.pagination = { page1: page1.map((v: any) => v.id), page2: page2.map((v: any) => v.id) };
-      assert.deepEqual(page1, comments); assert.deepEqual(page2, comments); // Native ignores pagination: use a single bounded full collection.
+      const byId = (items: any[]) => [...items].sort((a, b) => a.id - b.id);
+      assert.deepEqual(byId(page1), byId(comments)); assert.deepEqual(byId(page2), byId(comments)); // Native ignores pagination and does not promise collection ordering; retain every record and field.
     });
     await step('resolve/unresolve changes selected thread without publishing another pending draft', async () => {
       observations.resolveStatus = (await send(root + `/pulls/comments/${selected}/resolve`, owner, undefined, 'POST')).status;

@@ -165,7 +165,7 @@ test('archived repositories keep board reading without exposing new write contro
 test('board is readable on desktop, tablet and narrow dark screens in both modes, with keyboard scrolling and reduced motion', async ({ page }, info) => {
   await login(page); await catalog(page); await page.route('**/api/portal/v1/repos/1/projects/5', route => route.fulfill({ json: board() }));
   await page.goto('/repo/1/projects/5'); await expect(page.locator('.board-task')).toHaveCount(2);
-  for (const [width, theme, mode] of [[1440, 'light', '专业 Git'], [768, 'light', '轻量模式'], [375, 'dark', '专业 Git'], [375, 'dark', '轻量模式']] as const) {
+  for (const [width, theme, mode] of [[1440, 'light', '代码协作'], [768, 'light', '文档协作'], [375, 'dark', '代码协作'], [375, 'dark', '文档协作']] as const) {
     await page.setViewportSize({ width, height: 1000 }); await appearance(page, theme); await page.getByRole('radio', { name: mode, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await expect(page.locator('.board-task').first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

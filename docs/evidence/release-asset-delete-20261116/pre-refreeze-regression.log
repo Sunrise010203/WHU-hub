@@ -1,0 +1,67 @@
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting native-delete
+PASS Release asset delete native: actual downgrade/revocation deny DELETE while peers and all refs remain intact
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826676212\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting native-exit
+PASS organization self-exit native: self-removal after explicit native owner promotion measured separately
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826702602\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting oauth-final
+PASS Release asset delete OAuth: strict confirmations CSRF Origin empty HEAD logout and independent flags remain enforced
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826716964\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-rename
+PASS Release asset rename OAuth: strict HTTP CSRF empty HEAD logout and375px existing workspace remain compatible with no rename UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826796747\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-upload
+PASS Release asset upload OAuth: strict HTTP base64 size CSRF empty HEAD logout and375px existing workspace retain no upload UI
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826892064\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-assets
+PASS Release assets OAuth: strict query body range and logout reject requests with no new UI and no product writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794826969498\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-management
+PASS management portal: 375px management layout and logout revoke portal write access
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794827018682\report.json
+source-manifest.json: 805 unchanged
+history.json: 4113 unchanged
+Starting legacy-organizations
+PASS B organization native: separate approved fixture-only provisioner creates 21 private orgs and private direct-member teams
+PASS B organization native: real OAuth exact four scopes and notification five scopes read the same personal sets without organization write grants
+PASS B organization native: personal org and team pagination20/1/0 preserves exact distinct fixture IDs and stable minimal fields
+PASS B organization native: outsiders see no private memberships; org owner personal team list does not imply membership in hidden teams
+PASS B organizations real OAuth: exact original four-scope product login reads private personal orgs and minimal teams without URLs/email/roles
+PASS B organizations real OAuth: both personal lists paginate20/1/0 with complete known IDs, no total or snapshot promise
+PASS B organizations real OAuth: independent owner and outsider actual OAuth receive only their personal memberships, never hidden private team
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+503 !== 404
+
+    at <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-organizations.ts:51:16)
+    at async step (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-organizations.ts:18:68)
+    at async verifyOrganizations (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-organizations.ts:46:5)
+    at async verifyOrganizationCapabilities (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-organization-capabilities.ts:96:51)
+    at async <anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\scripts\verify-collaboration.ts:580:17) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 503,
+  expected: 404,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.10.0

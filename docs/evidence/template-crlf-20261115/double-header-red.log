@@ -1,0 +1,31 @@
+✖ LF outer template with a CRLF frontmatter example in its body must never be parsed twice (305.5361ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1370.5356
+
+✖ failing tests:
+
+test at server\template-metadata.test.ts:178:1
+✖ LF outer template with a CRLF frontmatter example in its body must never be parsed twice (305.5361ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'Inner example'
+  - 'Bug'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\template-metadata.test.ts:182:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Inner example',
+    expected: 'Bug',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

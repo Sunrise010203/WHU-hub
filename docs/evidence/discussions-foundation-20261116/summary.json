@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-16",
+  "baseline": "dbdbdc6",
+  "planCommit": "f067b4d",
+  "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f",
+  "sourceFiles": 769,
+  "historyFiles": 3494,
+  "rawBytesUnchanged": true,
+  "newTests": 47,
+  "relatedTests": 520,
+  "services": 2530,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794797004123",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794797017421",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794797043856",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794797079369",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794797150944",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "eea20d271f84d5b257daf5b8a984e14841983a5f"
+    }
+  ],
+  "capabilityCount": 84,
+  "newCapabilities": 1,
+  "newUi": false,
+  "newScope": false,
+  "newDependencies": false,
+  "newDedicatedSqliteSchema": 1,
+  "newTables": 6,
+  "localSqlAtomicity": true,
+  "nativeAuthorizationAtomicWithSql": false,
+  "nativeCas": false,
+  "reliableAuditDelivery": false,
+  "globalRateLimitOrDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "managedBackupIntegration": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeApiRequests": 364,
+  "newOAuthNativeProductWrites": 0,
+  "realRevocations": 2,
+  "offlineBackupRestore": true,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 2,
+    "topics": 3,
+    "replies": 5,
+    "answers": 1
+  },
+  "idOnlyAuditEvents": 18,
+  "nativeInstalledVersion": "28.2.0",
+  "independentCoreOnly": true,
+  "remainingF13": [
+    "author editing/history",
+    "pin/lock/close/hide/restore moderation",
+    "category rename/topic move",
+    "search/subscriptions/reliable notifications",
+    "UI/non-author/production",
+    "remaining Wiki capabilities"
+  ],
+  "failuresPreserved": [
+    "Three initial API tests fail at missing routes 404; downstream assertions were not executed",
+    "Core runtime3 pass but TypeScript discriminated union for archive|restore is not narrowed; split variants, retain behavior",
+    "Expanded29/31: test cleanup hook removed directories before SQLite close hooks on Windows; register cleanup last, preserve product checks",
+    "First real OAuth502: installed native created_at contains +08:00; strict Z-only parser rejected it. Add valid offset/same-instant and invalid calendar tests, normalize exact RFC3339 to UTC; no numeric/time fallback",
+    "Pre-freeze Demo test used nonexistent sunrise fixture account, fixed only test account to lin; no product guard relaxed"
+  ],
+  "isolationCorrection": "Initial production-path negative tests used inherited campus default during app initialization; existing campus.sqlite last-write remained 2026-11-11, no business commands were executed. Tests now explicitly use memory campus/security stores. No claim of pre-test byte fingerprint for that DB."
+}

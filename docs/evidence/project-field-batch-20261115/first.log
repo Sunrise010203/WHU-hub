@@ -1,0 +1,56 @@
+✔ SQL batch commits multiple identities exactly once and legacy single cell shares same CAS (3.7713ms)
+✔ SQL batch last-value leaves exact original document and revision (0.7332ms)
+✔ SQL batch last-field leaves exact original document and revision (0.3137ms)
+✔ SQL batch candidate leaves exact original document and revision (0.2929ms)
+✔ SQL batch duplicate leaves exact original document and revision (0.2213ms)
+✔ SQL batch too-many leaves exact original document and revision (0.2381ms)
+✔ SQL batch empty leaves exact original document and revision (0.2091ms)
+✔ bulk flag is independently default off strict and depends on fields plus complete membership (322.7114ms)
+✔ single transaction patches placed Issue PR and fixture-only unassigned members in request order without native writes (67.5687ms)
+✔ strict explicit body rejects duplicate coerced foreign identity unknown keys query and size before any SQL write (20.8515ms)
+✔ nonmember or missing target 27 prevents earlier valid target changes (45.422ms)
+✔ nonmember or missing target 99 prevents earlier valid target changes (46.6848ms)
+✔ late invalid number value rolls back every selected card (44.1984ms)
+✔ late invalid text value rolls back every selected card (43.4832ms)
+✔ late invalid date value rolls back every selected card (41.4882ms)
+✔ late invalid single_select value rolls back every selected card (43.3155ms)
+✔ late invalid multi_select value rolls back every selected card (40.2096ms)
+✔ late invalid iteration value rolls back every selected card (38.5728ms)
+✔ late invalid recurring_iteration value rolls back every selected card (54.9866ms)
+✔ twenty targets succeed once while twenty-one are refused without partial changes (61.219ms)
+✔ bulk and single-cell concurrent requests cannot both consume the same project revision (50.2044ms)
+✔ required clear in last patch rejects all cards and never silently initializes defaults (164.5042ms)
+✔ formula remains derived and a late direct assignment rolls back prior input change (58.4238ms)
+✖ precommit real-member removal during second directory observation prevents any local changes (29.0442ms)
+✔ postcommit member never leaks partial batch and committed revision remains reconcilable (135.5507ms)
+✔ postcommit revoked never leaks partial batch and committed revision remains reconcilable (120.7146ms)
+✔ postcommit readonly never leaks partial batch and committed revision remains reconcilable (116.6744ms)
+✔ postcommit unit never leaks partial batch and committed revision remains reconcilable (144.8077ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 27
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2756.7153
+
+✖ failing tests:
+
+test at server\project-field-batch.test.ts:33:1
+✖ precommit real-member removal during second directory observation prevents any local changes (29.0442ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  8 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-field-batch.test.ts:33:439)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 8,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

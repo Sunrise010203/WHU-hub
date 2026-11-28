@@ -1,0 +1,27 @@
+{
+  "completed": false,
+  "checks": [
+    "fresh private organization and two direct-member teams created through native API"
+  ],
+  "evidence": {
+    "initial": {
+      "orgId": 4,
+      "teamIds": [
+        2,
+        3
+      ],
+      "membership": {
+        "org": true,
+        "teams": [
+          2,
+          3
+        ]
+      }
+    }
+  },
+  "nativeOnly": true,
+  "realOAuth": false,
+  "productionEnabled": false,
+  "mockedResponses": false,
+  "credentialsRecorded": false
+}

@@ -42,3 +42,17 @@ defaultIndex只供A提示原生建议。**预览和提交绝不替用户填写�
 - 原生归档和关闭Issue单元后目录仍200；门户独立校验当前单元和写入资格。真实私有read成员撤销后原生404。
 
 [验证回执](evidence/2026-11-14-issue-form-presentation.md)。仅本地提交，不push/合main/部署/启用，新增1限定兼容能力，累计61个能力/修复子项，不是61完整包或F08/全B完成。完整表单条件/校验/配置、其它元数据类型/模板管理、CRLF frontmatter、可靠依赖写/子任务/重复/批量/高级治理、A/C新UI/非作者/容量/生产及其它F域继续保留；学校SSO排除。
+
+## R02.1 扩展规则（本地B/API已纳入逐项验收）
+
+沿用独立默认关闭的 `WEB_ISSUE_FORM_PRESENTATION_ENABLED`，不自动启用提交、元数据应用或生产。关闭时旧规则拒绝边界不变；没有新属性的响应保持旧形状。A 前端未改动。
+
+- `input.validations.is_number/regex` 投影为 `isNumber/regex`。数字是有限十进制/科学记数法，拒绝十六进制、Infinity、溢出、外围空格；不复刻原生浏览器隐式 `step=1`，因此 API 可接受有限小数。两项同时声明时门户均在服务端验证，不沿用原生 number 输入忽略 pattern 的行为。
+- 正则固定 Unicode `v`、全串匹配；语法不合法明确422，不能像原生浏览器那样静默忽略。可选空答案不触发匹配，required 仍检查非空。普通预览/提交、显式元数据预览/提交共享同一校验和正文，管理预览/发布前也校验正则可编译性。
+- 不可信正则仅在短命 Node 子进程编译/执行，stdin 传数据、固定代码/可执行文件、无shell、不继承凭据/NODE_OPTIONS。单规则2048字节、单input答案8192字节、每批30项/256KiB；每服务进程最多2个同时执行、1秒到期终止、V8 old-space32MiB及stdout/stderr各4KiB限制。等待自有子进程close后才释放名额；超时/繁忙/异常503，不自动重试。
+- 这是请求线程及独立V8故障隔离，不是OS级内存/网络沙箱或多实例全站配额。现有默认关闭与C的真实生产隔离/容量门禁不放宽。
+- `dropdown.attributes.list` 生成按源选项顺序排列的Markdown列表；`hide_label` 只省略字段标题，不丢正文或取消校验；旧render围栏/显式defaultIndex提示规则保留。
+- 字段与checkbox选项保留原始下标，额外用`formVisible:false`表达不显示于表单，`includeInBody`控制正文；不通过删除选项重编号。字段空visibility按原生缺省处理；选项空visibility仍form可见、content不可见。隐藏必填字段/原生会拒绝的隐藏必填选项在源校验中拒绝。
+- visibility只是展示/正文控制，不是授权或服务端只读约束。所有非markdown字段仍使用显式答案；value/default只作提示，不替调用者自动填入，包括隐藏字段。保留现有成员权限和title/body-only与显式元数据的分离。
+
+原生真实HTTP矩阵已证实：number/pattern主要是浏览器约束，直接POST可绕过；原生非法pattern被忽略、缺省答案不自动采用源value。上述门户规则是明确的服务端契约，不宣称原生渲染字节或所有HTML隐式校验完全等价。完整R02.1已在后续legacy语义消费/生命周期及最终原要求审计后本地B/API签收；本节规则本身不是完整签收依据，见[R02唯一摘要](evidence/2026-11-20-r02.md)。

@@ -1,0 +1,43 @@
+✔ defaults strict independent default-off dependency and HTTP payload gates (310.9196ms)
+✔ typed text defaults persist only after explicit initialization and clear never reads as fallback (193.3904ms)
+✔ typed number defaults persist only after explicit initialization and clear never reads as fallback (222.7758ms)
+✔ typed date defaults persist only after explicit initialization and clear never reads as fallback (144.7748ms)
+✔ typed single_select defaults persist only after explicit initialization and clear never reads as fallback (144.0743ms)
+✔ typed multi_select defaults persist only after explicit initialization and clear never reads as fallback (140.22ms)
+✔ typed iteration defaults persist only after explicit initialization and clear never reads as fallback (149.8085ms)
+✔ typed recurring_iteration defaults persist only after explicit initialization and clear never reads as fallback (152.927ms)
+✔ invalid number default "1" does not commit (41.5039ms)
+✔ invalid number default 9007199254740992 does not commit (39.5735ms)
+✔ invalid text default "\u0000" does not commit (39.4844ms)
+✔ invalid date default "2028-02-30" does not commit (39.9315ms)
+✔ invalid single_select default "11111111-1111-4111-8111-111111111111" does not commit (39.5635ms)
+✔ invalid multi_select default [] does not commit (41.5609ms)
+✔ invalid iteration default "11111111-1111-4111-8111-111111111111" does not commit (40.3834ms)
+✔ invalid recurring_iteration default -1 does not commit (38.2828ms)
+✔ invalid formula default 1 does not commit (54.2734ms)
+✔ strict default and initialization bodies have no shadow create or update path (40.4008ms)
+✔ initialize all missing active values preserves existing zero text and arrays while defaults change nonretroactively (154.1311ms)
+✔ single_select default blocks referenced option period archive until cleared and stable rename retains config (60.096ms)
+✔ multi_select default blocks referenced option period archive until cleared and stable rename retains config (66.3542ms)
+✔ iteration default blocks referenced option period archive until cleared and stable rename retains config (56.5717ms)
+✔ archived definitions keep defaults but cannot be configured or initialized and restore resumes them (94.4124ms)
+✔ current membership PR issue alias dormant values and CAS are enforced for initialization (146.9274ms)
+✔ candidate default initialization computes formulas and division zero rollback is atomic (161.7733ms)
+✔ default config and values survive restart with flag off while disabled type cannot be assigned through defaults (214.1904ms)
+✔ defaults cannot bypass disabled multi_select gate (112.4431ms)
+✔ defaults cannot bypass disabled iteration gate (105.9369ms)
+✔ defaults cannot bypass disabled recurring_iteration gate (78.7143ms)
+✔ default postcommit revoke returns unknown with stored SQL revision not rollback (73.3814ms)
+✔ default postcommit unit returns unknown with stored SQL revision not rollback (88.7736ms)
+✔ default postcommit logout returns unknown with stored SQL revision not rollback (78.8812ms)
+✔ initialize postcommit revoke returns unknown with stored SQL revision not rollback (71.1985ms)
+✔ initialize postcommit unit returns unknown with stored SQL revision not rollback (94.8843ms)
+✔ initialize postcommit logout returns unknown with stored SQL revision not rollback (110.8595ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4610.3568

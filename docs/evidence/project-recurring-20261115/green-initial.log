@@ -1,0 +1,61 @@
+✔ recurring flag defaults off is strict and requires custom fields (286.9028ms)
+✔ cycle zero leap-day gap and boundary dates are exact and reads never increase schema revision (33.4811ms)
+✔ recurrence generates far beyond twenty periods without persisted enumeration and preserves stable IDs on rename (26.537ms)
+✔ invalid recurrence null never commits (17.9666ms)
+✔ invalid recurrence [] never commits (18.9995ms)
+✔ invalid recurrence {} never commits (15.7694ms)
+✔ invalid recurrence "daily" never commits (19.0655ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":0,"gapDays":1} never commits (13.2547ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":367,"gapDays":1} never commits (16.5702ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":1.5,"gapDays":1} never commits (12.1048ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":-1} never commits (16.9572ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":367} never commits (12.4183ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":"0"} never commits (15.2597ms)
+✔ invalid recurrence {"startDate":"2027-02-29","durationDays":2,"gapDays":1} never commits (12.2992ms)
+✔ invalid recurrence {"startDate":"0000-01-01","durationDays":2,"gapDays":1} never commits (15.8686ms)
+✔ invalid recurrence {"startDate":"9999-12-31","durationDays":2,"gapDays":1} never commits (12.4688ms)
+✔ invalid recurrence {"startDate":"2028-02-28","durationDays":2,"gapDays":1,"extra":true} never commits (16.3213ms)
+✔ rule cannot change after creation, other field types cannot carry recurrence, zero is not empty and numeric strings cannot coerce (76.185ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query on=2027-02-29 (20.1335ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query on=2028-02-28&windowStart=2028-02-28&windowEnd=2028-03-01 (13.5652ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query windowStart=2028-02-28 (21.9641ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query windowStart=2028-02-28&windowEnd=2028-02-28 (12.6602ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query windowStart=2028-01-01&windowEnd=2029-01-02 (13.449ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query bad=true (11.5737ms)
+✔ period endpoint rejects ambiguous invalid or unbounded query on=2028-02-28&on=2028-03-01 (14.5993ms)
+✔ default UTC today is explicit one-time context and empty pre-anchor windows stay empty (13.0614ms)
+✔ date predicates mixed full-tree validation and index chronological sorting integrate without manual iteration flag (84.8346ms)
+✖ saved query restart flag-off archive and restore keep immutable historical assignment and live roadmap (122.9953ms)
+✔ period schema revision and last native read permission are rechecked even with no matching period (24.687ms)
+✔ recurring SQL assignment and rename CAS contend without partial changes and strict read semantics hold (30.7007ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 29
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2085.8602
+
+✖ failing tests:
+
+test at server\project-recurring.test.ts:54:1
+✖ saved query restart flag-off archive and restore keep immutable historical assignment and live roadmap (122.9953ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'PROJECT_ITERATIONS_DISABLED'
+  - 'PROJECT_RECURRING_DISABLED'
+             ^
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-recurring.test.ts:62:166)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'PROJECT_ITERATIONS_DISABLED',
+    expected: 'PROJECT_RECURRING_DISABLED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

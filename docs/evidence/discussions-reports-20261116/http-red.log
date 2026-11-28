@@ -1,0 +1,89 @@
+✖ reporter workflow and explicit moderator queue are distinct private HTTP views and do not mutate native content (762.6705ms)
+✖ reporting flag is independently default off strictly boolean and dependent only on governance (30.9717ms)
+✖ strict report and triage fields reject forged identities statuses invalid UUID control text and unknown queries (36.4563ms)
+✖ CSRF Origin HEAD logout anonymous maintenance and archived repository apply to report submission and triage (26.2177ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2049.1577
+
+✖ failing tests:
+
+test at server\discussions-reports.test.ts:15:1
+✖ reporter workflow and explicit moderator queue are distinct private HTTP views and do not mutate native content (762.6705ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/topics/0c0ecfaa-ca49-4f3c-897b-b91d7f498525/reports not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.ok (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports.test.ts:10:121)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports.test.ts:17:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussions-reports.test.ts:25:1
+✖ reporting flag is independently default off strictly boolean and dependent only on governance (30.9717ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'DISCUSSIONS_REPORTS_DISABLED'
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports.test.ts:27:96)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'DISCUSSIONS_REPORTS_DISABLED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussions-reports.test.ts:33:1
+✖ strict report and triage fields reject forged identities statuses invalid UUID control text and unknown queries (36.4563ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports.test.ts:35:398)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussions-reports.test.ts:44:1
+✖ CSRF Origin HEAD logout anonymous maintenance and archived repository apply to report submission and triage (26.2177ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-reports.test.ts:47:69)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,67 @@
+✔ portfolio defaults off and leaves old single Project view available (283.9311ms)
+✔ portfolio flag is strict and requires roadmap (18.0395ms)
+✔ same Issue in two Projects retains separate UUID mappings values and common UTC axes with cross-repo PR (184.5664ms)
+✔ manual and recurring sources share an axis but not same-name identities (140.8519ms)
+✔ query filters native custom mixed and unassigned only after complete validation (83.9791ms)
+✔ strict portfolio input rejects empty (28.1351ms)
+✔ strict portfolio input rejects six (18.6687ms)
+✔ strict portfolio input rejects duplicate (19.7702ms)
+✔ strict portfolio input rejects repo-string (16.3657ms)
+✔ strict portfolio input rejects project-zero (19.5134ms)
+✔ strict portfolio input rejects unknown (15.6301ms)
+✔ strict portfolio input rejects target-window (19.7831ms)
+✔ strict portfolio input rejects query-window (15.7993ms)
+✔ strict portfolio input rejects query-scale (20.4009ms)
+✔ strict portfolio input rejects placed-only (27.0556ms)
+✔ strict portfolio input rejects query-number (15.3167ms)
+✔ strict portfolio input rejects query-array (19.0982ms)
+✔ strict portfolio input rejects source-both (15.0619ms)
+✔ strict portfolio input rejects source-extra (22.4532ms)
+✔ strict portfolio input rejects same-date (14.6126ms)
+✔ strict portfolio input rejects window (18.7289ms)
+✔ strict portfolio input rejects scale (14.1667ms)
+✖ HTTP preview requires session Origin CSRF no query and enforces body limit (20.139ms)
+✔ all targets preauthorized before first card read: revoke (19.6641ms)
+✔ all targets preauthorized before first card read: project (24.0402ms)
+✔ all targets preauthorized before first card read: issue (17.9431ms)
+✔ all targets preauthorized before first card read: pull (25.2805ms)
+✔ all targets preauthorized before first card read: wrong-project (17.9686ms)
+✔ later target cannot hide earlier target change: schema (55.1055ms)
+✔ later target cannot hide earlier target change: value (83.1703ms)
+✔ later target cannot hide earlier target change: title (57.0927ms)
+✔ later target cannot hide earlier target change: member (68.2254ms)
+✔ later target cannot hide earlier target change: repo (33.031ms)
+✔ later target cannot hide earlier target change: issue (36.7064ms)
+✔ later target cannot hide earlier target change: pull (38.4029ms)
+✔ later target cannot hide earlier target change: revoke (37.2664ms)
+✔ later target cannot hide earlier target change: actor (33.0413ms)
+✔ later target cannot hide earlier target change: logout (35.6076ms)
+✔ unmatched invalid dates in any group reject the whole portfolio (47.5937ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 38
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2575.1708
+
+✖ failing tests:
+
+test at server\project-portfolio.test.ts:54:1
+✖ HTTP preview requires session Origin CSRF no query and enforces body limit (20.139ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 401
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\project-portfolio.test.ts:56:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,24 @@
+{
+  "currentBatchGiteaClosed": true,
+  "testListenersClosed": true,
+  "existingServicesStopped": false,
+  "forceStoppedProcesses": [
+    19520
+  ],
+  "ownFixtureStopReason": "Initial harness flag patch failed; unrecognized flag fell through to unrelated default isolated chain. This run is not feature acceptance.",
+  "instanceIds": [
+    "1794803482018",
+    "1794803660668",
+    "1794803846401",
+    "1794803863931",
+    "1794803894069",
+    "1794803925392",
+    "1794803955609",
+    "1794804057100",
+    "1794804085143",
+    "1794804118761",
+    "1794804228935"
+  ],
+  "liveBatchProcesses": [],
+  "listeners": []
+}

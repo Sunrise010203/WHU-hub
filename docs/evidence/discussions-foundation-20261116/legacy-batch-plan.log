@@ -1,0 +1,10 @@
+PASS Issue batch plan OAuth: exact four-scope ordinary writer has actor-bound plan while read member and real PR alias are denied before writes
+PASS Issue batch plan OAuth: writer applies seven ordered content and metadata steps across distinct Issues preserving exact empty and Unicode CRLF bodies and unrelated bindings
+PASS Issue batch plan OAuth: all-noop rejects and mixed existing bindings skip; explicit removals compose without replacing preserved metadata
+PASS Issue batch plan OAuth: actual Issue200 followed by concurrent body edit invalidates the whole plan without returning private partial content
+PASS Issue batch plan OAuth: strict confirmation content provenance query CSRF Origin HEAD archive and Issue unit guard the whole selection
+PASS Issue batch plan OAuth: actual successful step 1 followed by revocation returns unknown with applied prefix and stops all later dispatch without compensation
+PASS Issue batch plan OAuth: actual successful step 7 followed by revocation returns unknown with applied prefix and stops all later dispatch without compensation
+PASS Issue batch plan OAuth: restart rederives actual native values and disabled plan does not alter the existing single-change batch API
+PASS Issue batch plan OAuth: logout denies old session and unselected ordinary Issue PR identities content branches and all refs remain intact
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794797043856\report.json

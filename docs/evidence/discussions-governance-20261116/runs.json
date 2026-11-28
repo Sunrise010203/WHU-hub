@@ -1,0 +1,44 @@
+[
+  {
+    "name": "native-final",
+    "instance": "1794799389616",
+    "report": "independent-discussions-native",
+    "groups": 4,
+    "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794799403258",
+    "report": "discussions-governance-portal",
+    "groups": 10,
+    "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+  },
+  {
+    "name": "legacy-discussions",
+    "instance": "1794799504535",
+    "report": "independent-discussions-portal",
+    "groups": 8,
+    "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+  },
+  {
+    "name": "legacy-batch-plan",
+    "instance": "1794799532785",
+    "report": "issue-batch-plan-portal",
+    "groups": 9,
+    "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+  },
+  {
+    "name": "legacy-custom-fields",
+    "instance": "1794799566475",
+    "report": "project-custom-fields-portal",
+    "groups": 9,
+    "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+  },
+  {
+    "name": "legacy-wiki",
+    "instance": "1794799634284",
+    "report": "wiki-unicode-write-portal",
+    "groups": 7,
+    "testedSourceCommit": "a759ab2e59ae162c37fbff85f86cd030b136f8f2"
+  }
+]

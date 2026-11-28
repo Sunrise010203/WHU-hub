@@ -65,3 +65,4 @@ test('different current actors including admin cannot inspect or mark another re
   f.identity.user.id = 2; f.identity.user.login = 'member'; await f.ok('/notifications/' + f.notificationId + '/read', { revision: 5, read: true });
   assert.deepEqual(JSON.parse(f.audits.at(-1)[3]), { revision: 6, notificationId: f.notificationId, read: true, action: 'notification-read' }); assert.ok(f.audits.every(row => !/PRIVATE|unit-token|oauthScopes|email|"body"|"title"/.test(row[3])));
 });
+

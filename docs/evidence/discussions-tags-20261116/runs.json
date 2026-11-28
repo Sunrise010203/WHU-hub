@@ -1,0 +1,72 @@
+[
+  {
+    "name": "native-final",
+    "instance": "1794806339675",
+    "report": "independent-discussions-native",
+    "groups": 4,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "oauth-final",
+    "instance": "1794806356614",
+    "report": "discussions-tags-portal",
+    "groups": 9,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-restore",
+    "instance": "1794806402843",
+    "report": "discussions-history-restore-portal",
+    "groups": 8,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-search",
+    "instance": "1794806430027",
+    "report": "discussions-search-portal",
+    "groups": 8,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-organization",
+    "instance": "1794806457916",
+    "report": "discussions-organization-portal",
+    "groups": 9,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-governance",
+    "instance": "1794806487891",
+    "report": "discussions-governance-portal",
+    "groups": 10,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-discussions",
+    "instance": "1794806589580",
+    "report": "independent-discussions-portal",
+    "groups": 8,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-batch-plan",
+    "instance": "1794806615297",
+    "report": "issue-batch-plan-portal",
+    "groups": 9,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-custom-fields",
+    "instance": "1794806649913",
+    "report": "project-custom-fields-portal",
+    "groups": 9,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  },
+  {
+    "name": "legacy-wiki",
+    "instance": "1794806721348",
+    "report": "wiki-unicode-write-portal",
+    "groups": 7,
+    "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+  }
+]

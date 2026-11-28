@@ -6,8 +6,10 @@ import type { DemoAdapter } from './demo';
 import { missing, PortalError, type Identity } from './domain';
 import { OrganizationInvitations } from './organization-invitations';
 import { OrganizationManagement, orgBody, orgId } from './organization-management';
+import { organizationLabelRoutes } from './organization-label-routes';
 
 export function organizationManagementRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { enabled: boolean; env: NodeJS.ProcessEnv; current(r: FastifyRequest): Promise<Identity>; audit(event: string, actor: number, detail: string): void }) {
+  organizationLabelRoutes(app, adapter, options);
   let store: OrganizationInvitations | undefined;
   if (options.enabled && adapter instanceof GiteaAdapter) {
     const file = options.env.ORGANIZATION_DB_PATH || (options.env.NODE_ENV === 'test' ? ':memory:' : path.resolve('.runtime/organization-invitations.sqlite'));

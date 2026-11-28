@@ -1,0 +1,20 @@
+✔ source proof is independently default off and strict with templates dependency (283.9624ms)
+✔ complete fixed source proof preserves malformed ignored nested and CRLF bytes without fetching unrelated blobs (29.9926ms)
+✔ empty proven tree and native null mean empty candidates, not private404 fallback (26.6555ms)
+✔ candidate paths are exact and all case-sensitive native directories are retained (23.087ms)
+✔ unproven duplicate nested or foreign native catalog file names reject whole proof (110.0669ms)
+✔ tree must be complete structurally valid and exactly rehash to every directory including root (131.6068ms)
+✔ candidate symlink or submodule and symlink ancestors are not followed (42.6984ms)
+✔ source bytes sha base64 size UTF8 controls and upstream status are fail closed (152.9383ms)
+✔ file count individual and total source budgets reject without partial output (44.2097ms)
+✔ actual head changes or stable head with native listing change between rounds discard source (33.6367ms)
+✔ late authority changes discard private bytes, archived read is allowed and Issue disabled is denied (114.9567ms)
+✔ HEAD strict HTTP unknown query body and logout do not add write routes (24.0887ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2042.2788

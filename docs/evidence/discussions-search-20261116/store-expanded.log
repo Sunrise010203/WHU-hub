@@ -1,0 +1,20 @@
+✔ literal Unicode lowercase substring matching includes current title body and nested replies without SQL wildcard or expression syntax (11.3812ms)
+✔ all metadata filters combine with AND and unanswered means questions only, not conversations or announcements (3.7244ms)
+✔ normal hidden tree cannot affect matching totals reply counts accepted state or most-replies order while moderator includes it explicitly (4.3105ms)
+✔ metadata filters and search immediately reflect moves edits archives and restored content without stale history or cache (3.7555ms)
+✔ all sorts have stable ties and real multi-page totals, do not force pinned ordering, and page overflow is empty (6.6517ms)
+✔ query parser strictly rejects unknown duplicate malformed and noncanonical filters while normalizing only documented text defaults (0.5413ms)
+✔ unknown and foreign category filters return empty without distinguishing existence or importing another space (2.0762ms)
+✔ search is read-only and missing or disabled space never creates stored rows; schema1 cannot bypass governance (3.0797ms)
+✔ 32MiB whole candidate text budget is inclusive, rejects plus one byte before returning even zero matches, and honors metadata/hidden scope (51.9243ms)
+✔ WAL dual connection mutation between budget and count cannot mix visibility snapshots; returned revision proves old snapshot (41.207ms)
+✔ search finds current title body and visible nested replies once without returning body or matching private historical text (287.8767ms)
+✔ normal admin search excludes hidden topics and hidden parent reply trees from match total counts and answered; explicit moderation can inspect (34.0677ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1267.3478

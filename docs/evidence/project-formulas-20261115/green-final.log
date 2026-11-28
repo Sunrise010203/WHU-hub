@@ -1,0 +1,42 @@
+✔ formula flag is independently strict default-off and requires fields plus complete membership (335.1504ms)
+✔ numeric constants and nested stable field references calculate all four operators including zero and missing propagation (181.7289ms)
+✔ invalid formula or bad current constant result null never commits (15.6365ms)
+✔ invalid formula or bad current constant result [] never commits (20.4576ms)
+✔ invalid formula or bad current constant result {} never commits (13.2986ms)
+✔ invalid formula or bad current constant result "1+2" never commits (17.0775ms)
+✔ invalid formula or bad current constant result "process.exit()" never commits (13.6876ms)
+✔ invalid formula or bad current constant result {"fieldId":"bad"} never commits (15.6384ms)
+✔ invalid formula or bad current constant result {"fieldId":"11111111-1111-4111-8111-111111111111","extra":true} never commits (14.4262ms)
+✔ invalid formula or bad current constant result {"op":"pow","left":2,"right":3} never commits (16.517ms)
+✔ invalid formula or bad current constant result {"op":"add","left":1} never commits (12.5903ms)
+✔ invalid formula or bad current constant result {"op":"divide","left":1,"right":0} never commits (22.4158ms)
+✔ invalid formula or bad current constant result 9007199254740992 never commits (13.7403ms)
+✔ invalid formula or bad current constant result {"op":"multiply","left":9007199254740991,"right":2} never commits (28.0531ms)
+✔ formula cannot reference unknown nonnumeric archived cross-scope or self and mutual cycles even without matched cards (113.0517ms)
+✔ formula definitions enforce shared byte node and depth bounds without running strings (15.4611ms)
+✔ formula values are read-only even null and mixed patch rolls back native number changes (159.4673ms)
+✔ division zero and overflow candidate writes or schema updates roll back and clear can repair missing arithmetic (116.9525ms)
+✔ formula numeric predicates empty sorting and mixed full-tree validation are live and strict (209.2695ms)
+✔ returning native member with dormant zero cannot hide bad arithmetic behind zero matches and source clearing repairs (99.2085ms)
+✔ schema restore revalidates active dependency graph while unused archived formula retains history (83.8824ms)
+✔ schema formula edits and numeric values contend on CAS and late schema change during projection returns conflict (95.4937ms)
+✔ formula schema write postcommit revoke reports unknown not false rollback (92.7458ms)
+✔ formula schema write postcommit unit reports unknown not false rollback (105.4202ms)
+✔ formula schema write postcommit logout reports unknown not false rollback (97.2814ms)
+✔ live saved definitions rename reexpression archive graph restart and flag-off do not persist computed results (483.6471ms)
+✔ formula graph never coerces text into a number (0.4542ms)
+✔ formula graph never coerces date into a number (0.0895ms)
+✔ formula graph never coerces single_select into a number (0.0505ms)
+✔ formula graph never coerces multi_select into a number (0.0364ms)
+✔ formula graph never coerces iteration into a number (0.0367ms)
+✔ formula graph never coerces recurring_iteration into a number (0.0372ms)
+✔ formula numeric fractional and signed-zero semantics explicit AST depth edge and memo graph avoid exponential dependency expansion (0.4026ms)
+✔ formula complete projection budget rejects schema candidate before commit instead of hiding constants with a zero query (2598.1509ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6107.0521

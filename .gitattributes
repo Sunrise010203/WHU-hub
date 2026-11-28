@@ -195,3 +195,134 @@
 /docs/evidence/project-roadmap-20261115/** -text whitespace=cr-at-eol
 /docs/evidence/project-roadmap-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 /docs/evidence/project-roadmap-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-recurring-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-recurring-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-recurring-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-formulas-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-formulas-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-formulas-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-defaults-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-defaults-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-defaults-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-required-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-required-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-required-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-portfolio-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-portfolio-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-portfolio-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/project-portfolio-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-saved-roadmaps-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-saved-roadmaps-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-saved-roadmaps-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/project-saved-roadmaps-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-planning-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-planning-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-planning-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/project-planning-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-unassigned-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-unassigned-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+
+/docs/evidence/project-field-batch-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/project-field-batch-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/project-field-batch-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/project-field-batch-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/template-crlf-20261115/** -text whitespace=cr-at-eol
+/docs/evidence/template-crlf-20261115/**/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/template-crlf-20261115/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/template-crlf-20261115/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/template-crlf-20261115/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-batch-plan-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/issue-batch-plan-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-batch-plan-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/issue-batch-plan-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-foundation-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-foundation-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-foundation-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-foundation-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-governance-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-governance-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-governance-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-governance-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-organization-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-organization-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-organization-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-organization-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-search-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-search-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-search-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-search-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-history-restore-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-history-restore-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-history-restore-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-history-restore-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-tags-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-tags-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-tags-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-tags-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-notifications-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-notifications-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-notifications-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-notifications-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-notification-cleanup-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-notification-cleanup-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-notification-cleanup-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-notification-cleanup-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-notification-retention-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-notification-retention-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-notification-retention-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-notification-retention-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-notification-retention-20261116/*.py whitespace=-blank-at-eof,cr-at-eol
+
+# Unified patches need their literal context prefixes and stable LF bytes.
+/ops/gitea-extensions/review-isolation/*.patch -text whitespace=-blank-at-eol,-space-before-tab
+
+/docs/evidence/release-asset-delete-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/release-asset-delete-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/release-asset-delete-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/release-asset-delete-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-template-sources-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/issue-template-sources-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-template-sources-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/issue-template-sources-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/issue-template-management-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/issue-template-management-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/issue-template-management-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/issue-template-management-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/issue-template-management-20261116/*.py whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/discussions-reports-20261116/** -text whitespace=cr-at-eol
+/docs/evidence/discussions-reports-20261116/*.log whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-reports-20261116/*.mjs whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-reports-20261116/*.ps1 whitespace=-blank-at-eof,cr-at-eol
+/docs/evidence/discussions-reports-20261116/*.py whitespace=-blank-at-eof,cr-at-eol
+
+/docs/evidence/r02-dependency-graph-20261121-artifacts.csv -text
+
+/docs/evidence/r02-reliable-dependencies-20261121-artifacts.csv -text
+
+/docs/evidence/r02-dependencies-portal-context-20261121-artifacts.csv -text
+
+/docs/evidence/r02-dependencies-portal-20261121-artifacts.csv -text
+
+/docs/evidence/r02-structured-relations-model-20261121-artifacts.csv -text

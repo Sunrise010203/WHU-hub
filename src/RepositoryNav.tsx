@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ClipboardList, Flag } from 'lucide-react';
 import type { Repository } from '../shared/contracts';
 import { useDisplayMode } from './DisplayMode';
 import { canOpenProjectTool, categoryNames, categoryOrder, projectToolHref, toolLabel, workspaceTools, type WorkspaceTool } from './workspace-tool-catalog';
@@ -11,7 +12,14 @@ const primary = {
   professional: ['reader', 'code-upload', 'issues', 'pulls', 'commits', 'refs'],
 };
 
-export function RepositoryNav({ repo, currentFile }: { repo: Repository; currentFile?: string }) {
+const reportTools: ProjectTool[] = [
+  { id: 'report', project: 'report', label: '举报此项目', hint: '向平台举报此项目', category: 'admin', icon: Flag },
+  { id: 'reports', project: 'reports', label: '我的举报', hint: '查看在此项目提交的举报', category: 'admin', icon: ClipboardList },
+];
+
+const terms: Record<string, string> = { reader: 'Code', 'code-upload': 'Upload files', issues: 'Issues', pulls: 'Pull Requests', commits: 'Commits' };
+
+export function RepositoryNav({ repo, currentFile, reports }: { repo: Repository; currentFile?: string; reports?: boolean }) {
   const root = `/repo/${repo.id}`;
   const { mode } = useDisplayMode();
   const location = useLocation();
@@ -25,7 +33,8 @@ export function RepositoryNav({ repo, currentFile }: { repo: Repository; current
     document.addEventListener('pointerdown', closeOutside);
     return () => document.removeEventListener('pointerdown', closeOutside);
   }, []);
-  const tools = workspaceTools.filter((tool): tool is ProjectTool => 'project' in tool && canOpenProjectTool(tool, repo));
+  const tools = [...workspaceTools, ...(reports ? reportTools : [])]
+    .filter((tool): tool is ProjectTool => 'project' in tool && canOpenProjectTool(tool, repo));
   const direct = primary[mode].flatMap(id => tools.find(tool => tool.id === id) ?? []);
   const more = tools.filter(tool => !direct.includes(tool));
   const active = (tool: ProjectTool) => {
@@ -48,9 +57,12 @@ export function RepositoryNav({ repo, currentFile }: { repo: Repository; current
     if (primaryLink && tool.id === 'commits') to = root + '/commits';
     if (primaryLink && tool.id === 'code-upload') to = root + '/upload';
     const selected = active(tool);
+    const label = labelFor(tool, primaryLink);
+    const term = mode === 'professional' ? terms[tool.id] : undefined;
     return <Link key={tool.id} to={to} aria-current={selected ? 'page' : undefined} className={selected ? 'selected' : 'repo-nav-button'}
+      title={term ? `${label} · ${term}` : undefined}
       onClick={event => { const details = event.currentTarget.closest('details'); if (details) { details.open = false; details.querySelector('summary')?.focus({ preventScroll: true }); } }}>
-      <tool.icon size={16} aria-hidden="true" />{labelFor(tool, primaryLink)}
+      <tool.icon size={16} aria-hidden="true" />{label}
     </Link>;
   };
   return <nav className={`repository-nav repository-nav-light repository-nav-${mode}`} aria-label="项目导航">

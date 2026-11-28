@@ -1,0 +1,1008 @@
+diff --git a/modelmigration/migrations.go b/modelmigration/migrations.go
+index c760a8cf2fa81e043daacf76a362d8216382aec0..3fe1f59b880facb686504edd38fc384bfe67ed7a 100644
+--- a/modelmigration/migrations.go
++++ b/modelmigration/migrations.go
+@@ -436,6 +436,7 @@ func prepareMigrationTasks() []*migration {
+ 		newMigration(357, "Normalize legacy team authorize values", v29.NormalizeLegacyTeamAuthorize),
+ 		newMigration(358, "Bind isolated reviews to their exact commit", v29.AddReviewCommitBound),
+ 		newMigration(359, "Record the original base of merge intents", v29.AddMergeIntentBaseCommitID),
++		newMigration(360, "Persist explicit review threads and fixed ranges", v29.AddReviewThreads),
+ 	}
+ 	return preparedMigrations
+ }
+diff --git a/modelmigration/v29/v360.go b/modelmigration/v29/v360.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ce352af86c64beb9687ef2a6045ce6a7e184a95
+--- /dev/null
++++ b/modelmigration/v29/v360.go
+@@ -0,0 +1,45 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"context"
++
++	"gitea.dev/modelmigration/base"
++
++	"xorm.io/xorm"
++)
++
++func AddReviewThreads(_ context.Context, x base.EngineMigration) error {
++	type review struct {
++		Threaded bool `xorm:"NOT NULL DEFAULT false"`
++	}
++	type comment struct {
++		ThreadID  int64 `xorm:"INDEX NOT NULL DEFAULT 0"`
++		ReplyToID int64 `xorm:"NOT NULL DEFAULT 0"`
++	}
++	type reviewThread struct {
++		ID            int64  `xorm:"pk autoincr"`
++		IssueID       int64  `xorm:"INDEX NOT NULL"`
++		ReviewID      int64  `xorm:"INDEX NOT NULL"`
++		RootCommentID int64  `xorm:"INDEX NOT NULL DEFAULT 0"`
++		HeadCommitID  string `xorm:"VARCHAR(64) NOT NULL"`
++		PullRequestID int64
++		BaseRepoID    int64
++		HeadRepoID    int64
++		BaseBranch    string `xorm:"VARCHAR(255) NOT NULL"`
++		HeadBranch    string `xorm:"VARCHAR(255) NOT NULL"`
++		BaseCommitID  string `xorm:"VARCHAR(64) NOT NULL"`
++		MergeBaseID   string `xorm:"VARCHAR(64) NOT NULL"`
++		BlobID        string `xorm:"VARCHAR(64) NOT NULL"`
++		Path          string `xorm:"VARCHAR(4000) NOT NULL"`
++		Side          string `xorm:"VARCHAR(3) NOT NULL"`
++		StartLine     int64
++		EndLine       int64
++		Revision      int64 `xorm:"NOT NULL DEFAULT 1"`
++		ResolveDoerID int64 `xorm:"NOT NULL DEFAULT 0"`
++	}
++	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreConstrains: true, IgnoreDropIndices: true}, new(review), new(comment), new(reviewThread))
++	return err
++}
+diff --git a/modelmigration/v29/v360_test.go b/modelmigration/v29/v360_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..398009a28b591169c25303a04e032b3aca3d7524
+--- /dev/null
++++ b/modelmigration/v29/v360_test.go
+@@ -0,0 +1,90 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package v29
++
++import (
++	"testing"
++
++	"gitea.dev/modelmigration/migrationtest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAddReviewThreads(t *testing.T) {
++	type Review struct {
++		ID          int64 `xorm:"pk"`
++		IssueID     int64
++		Type        int
++		Content     string `xorm:"TEXT"`
++		CommitID    string
++		CommitBound bool
++	}
++	type Comment struct {
++		ID       int64 `xorm:"pk"`
++		IssueID  int64
++		ReviewID int64
++		Content  string `xorm:"TEXT"`
++		Line     int64
++		TreePath string
++	}
++	x, cleanup := migrationtest.PrepareTestEnv(t, 0, new(Review), new(Comment))
++	defer cleanup()
++	if x == nil || t.Failed() {
++		return
++	}
++	beforeReview := &Review{ID: 1, IssueID: 2, Content: "hidden pending", CommitID: "original"}
++	beforeComment := &Comment{ID: 1, IssueID: 2, ReviewID: 1, Content: "hidden line", Line: -2, TreePath: "fixed.txt"}
++	_, err := x.Insert(beforeReview, beforeComment)
++	require.NoError(t, err)
++	require.NoError(t, AddReviewThreads(t.Context(), x))
++	var afterReview Review
++	var afterComment Comment
++	has, err := x.ID(1).Get(&afterReview)
++	require.NoError(t, err)
++	require.True(t, has)
++	has, err = x.ID(1).Get(&afterComment)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.Equal(t, *beforeReview, afterReview)
++	assert.Equal(t, *beforeComment, afterComment)
++	var managed bool
++	has, err = x.SQL("SELECT threaded FROM review WHERE id = 1").Get(&managed)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.False(t, managed)
++	var links struct {
++		ThreadID  int64
++		ReplyToID int64
++	}
++	has, err = x.SQL("SELECT thread_id, reply_to_id FROM comment WHERE id = 1").Get(&links)
++	require.NoError(t, err)
++	require.True(t, has)
++	assert.Zero(t, links.ThreadID)
++	assert.Zero(t, links.ReplyToID)
++	var count int
++	_, err = x.SQL("SELECT COUNT(*) FROM review_thread").Get(&count)
++	require.NoError(t, err)
++	assert.Zero(t, count, "legacy rows must not be inferred into threads")
++	_, err = x.Exec("INSERT INTO review_thread (issue_id, review_id, root_comment_id, head_commit_id, base_commit_id, merge_base_id, blob_id, path, side, start_line, end_line, revision, resolve_doer_id, pull_request_id, base_repo_id, head_repo_id, base_branch, head_branch) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", 2, 3, 4, "fixed head", "fixed base", "fixed merge base", "fixed blob", "fixed.txt", "old", 1, 3, 7, 9, 1, 1, 2, "master", "topic")
++	require.NoError(t, err)
++	threadBefore, err := x.SQL("SELECT * FROM review_thread").QueryString()
++	require.NoError(t, err)
++	require.Len(t, threadBefore, 1)
++	_, err = x.Exec("UPDATE review SET threaded = ? WHERE id = 1", true)
++	require.NoError(t, err)
++	_, err = x.Exec("UPDATE comment SET thread_id = 11, reply_to_id = 12 WHERE id = 1")
++	require.NoError(t, err)
++	require.NoError(t, AddReviewThreads(t.Context(), x))
++	_, err = x.SQL("SELECT threaded FROM review WHERE id = 1").Get(&managed)
++	require.NoError(t, err)
++	assert.True(t, managed)
++	_, err = x.SQL("SELECT thread_id, reply_to_id FROM comment WHERE id = 1").Get(&links)
++	require.NoError(t, err)
++	assert.EqualValues(t, 11, links.ThreadID)
++	assert.EqualValues(t, 12, links.ReplyToID)
++	threadAfter, err := x.SQL("SELECT * FROM review_thread").QueryString()
++	require.NoError(t, err)
++	assert.Equal(t, threadBefore, threadAfter)
++}
+diff --git a/models/issues/comment.go b/models/issues/comment.go
+index bf636d874bfac97e62b03c9483394030e6b0f8f1..d6fd05be29afb7e16b4abbe712612478c925d566 100644
+--- a/models/issues/comment.go
++++ b/models/issues/comment.go
+@@ -314,6 +314,8 @@ type Comment struct {
+ 
+ 	Review      *Review `xorm:"-"`
+ 	ReviewID    int64   `xorm:"index"`
++	ThreadID    int64   `xorm:"INDEX NOT NULL DEFAULT 0"`
++	ReplyToID   int64   `xorm:"NOT NULL DEFAULT 0"`
+ 	Invalidated bool
+ 
+ 	// Reference an issue or pull from another comment, issue or PR
+@@ -816,6 +818,11 @@ func (c *Comment) TimelineRequestedReviewTr(locale translation.Locale, createdSt
+ // CreateComment creates comment with context
+ func CreateComment(ctx context.Context, opts *CreateCommentOptions) (_ *Comment, err error) {
+ 	return db.WithTx2(ctx, func(ctx context.Context) (*Comment, error) {
++		if opts.Type == CommentTypeCode && opts.threadID == 0 {
++			if err := requireUnmanagedReview(ctx, opts.ReviewID); err != nil {
++				return nil, err
++			}
++		}
+ 		var LabelID int64
+ 		if opts.Label != nil {
+ 			LabelID = opts.Label.ID
+@@ -860,6 +867,8 @@ func CreateComment(ctx context.Context, opts *CreateCommentOptions) (_ *Comment,
+ 			DependentIssueID: opts.DependentIssueID,
+ 			TreePath:         opts.TreePath,
+ 			ReviewID:         opts.ReviewID,
++			ThreadID:         opts.threadID,
++			ReplyToID:        opts.replyToID,
+ 			Patch:            opts.Patch,
+ 			RefRepoID:        opts.RefRepoID,
+ 			RefIssueID:       opts.RefIssueID,
+@@ -1021,6 +1030,8 @@ type CreateCommentOptions struct {
+ 	LineNum            int64
+ 	TreePath           string
+ 	ReviewID           int64
++	threadID           int64
++	replyToID          int64
+ 	Content            string
+ 	Attachments        []string // UUIDs of attachments
+ 	RefRepoID          int64
+@@ -1154,6 +1165,9 @@ func UpdateCommentInvalidate(ctx context.Context, c *Comment) error {
+ 
+ // UpdateComment updates information of comment.
+ func UpdateComment(ctx context.Context, c *Comment, contentVersion int, doer *user_model.User) error {
++	if err := CheckUnversionedCommentWrite(ctx, c.ID); err != nil {
++		return err
++	}
+ 	return db.WithTx(ctx, func(ctx context.Context) error {
+ 		c.ContentVersion = contentVersion + 1
+ 
+@@ -1173,6 +1187,9 @@ func UpdateComment(ctx context.Context, c *Comment, contentVersion int, doer *us
+ 
+ // DeleteComment deletes the comment
+ func DeleteComment(ctx context.Context, comment *Comment) error {
++	if err := CheckUnversionedCommentWrite(ctx, comment.ID); err != nil {
++		return err
++	}
+ 	e := db.GetEngine(ctx)
+ 	if _, err := e.ID(comment.ID).NoAutoCondition().Delete(comment); err != nil {
+ 		return err
+diff --git a/models/issues/review.go b/models/issues/review.go
+index 62a899c8b325e9e13ba364d39e979a5dfd6e3e9f..bf3ea23cddb1ab92632bc63fc871bc607652503c 100644
+--- a/models/issues/review.go
++++ b/models/issues/review.go
+@@ -137,6 +137,7 @@ type Review struct {
+ 	Official    bool   `xorm:"NOT NULL DEFAULT false"`
+ 	CommitID    string `xorm:"VARCHAR(64)"`
+ 	CommitBound bool   `xorm:"NOT NULL DEFAULT false"`
++	Threaded    bool   `xorm:"NOT NULL DEFAULT false"`
+ 	Stale       bool   `xorm:"NOT NULL DEFAULT false"`
+ 	Dismissed   bool   `xorm:"NOT NULL DEFAULT false"`
+ 
+@@ -272,6 +273,7 @@ type CreateReviewOptions struct {
+ 	Official     bool
+ 	CommitID     string
+ 	CommitBound  bool
++	threaded     bool
+ 	Stale        bool
+ }
+ 
+@@ -394,6 +396,7 @@ func CreateReview(ctx context.Context, opts CreateReviewOptions) (*Review, error
+ 			Official:     opts.Official,
+ 			CommitID:     opts.CommitID,
+ 			CommitBound:  opts.CommitBound,
++			Threaded:     opts.threaded,
+ 			Stale:        opts.Stale,
+ 		}
+ 
+@@ -471,7 +474,7 @@ func IsContentEmptyErr(err error) bool {
+ 
+ // SubmitReview creates a review out of the existing pending review or creates a new one if no pending review exist
+ func SubmitReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string) (*Review, *Comment, error) {
+-	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, true, nil)
++	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, true, nil, nil)
+ }
+ 
+ type IsolatedReviewCodeComment struct {
+@@ -487,10 +490,10 @@ func SubmitIsolatedReview(ctx context.Context, doer *user_model.User, issue *Iss
+ 	if _, err := hex.DecodeString(commitID); err != nil || (len(commitID) != 40 && len(commitID) != 64) {
+ 		return nil, nil, util.NewInvalidArgumentErrorf("isolated review requires a full commit ID")
+ 	}
+-	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, false, codeComments)
++	return submitReview(ctx, doer, issue, reviewType, content, commitID, stale, attachmentUUIDs, false, codeComments, nil)
+ }
+ 
+-func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string, reusePending bool, codeComments []IsolatedReviewCodeComment) (*Review, *Comment, error) {
++func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, commitID string, stale bool, attachmentUUIDs []string, reusePending bool, codeComments []IsolatedReviewCodeComment, threads []ReviewThreadInput) (*Review, *Comment, error) {
+ 	ctx, committer, err := db.TxContext(ctx)
+ 	if err != nil {
+ 		return nil, nil, err
+@@ -510,7 +513,7 @@ func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, revi
+ 			return nil, nil, err
+ 		}
+ 
+-		if reviewType != ReviewTypeApprove && len(strings.TrimSpace(content)) == 0 && len(codeComments) == 0 {
++		if reviewType != ReviewTypeApprove && len(strings.TrimSpace(content)) == 0 && len(codeComments) == 0 && len(threads) == 0 {
+ 			return nil, nil, ContentEmptyErr{}
+ 		}
+ 
+@@ -537,6 +540,7 @@ func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, revi
+ 			Official:    official,
+ 			CommitID:    commitID,
+ 			CommitBound: !reusePending,
++			threaded:    len(threads) > 0,
+ 			Stale:       stale,
+ 		}); err != nil {
+ 			return nil, nil, err
+@@ -601,6 +605,12 @@ func submitReview(ctx context.Context, doer *user_model.User, issue *Issue, revi
+ 		}
+ 	}
+ 
++	for _, input := range threads {
++		if err := createReviewThread(ctx, doer, issue, review, input); err != nil {
++			return nil, nil, err
++		}
++	}
++
+ 	// try to remove team review request if need
+ 	if issue.Repo.Owner.IsOrganization() && (reviewType == ReviewTypeApprove || reviewType == ReviewTypeReject) {
+ 		teamReviewRequests := make([]*Review, 0, 10)
+@@ -975,6 +985,9 @@ func RemoveTeamReviewRequest(ctx context.Context, issue *Issue, reviewer *organi
+ 
+ // MarkConversation Add or remove Conversation mark for a code comment
+ func MarkConversation(ctx context.Context, comment *Comment, doer *user_model.User, isResolve bool) (err error) {
++	if err := CheckUnversionedCommentWrite(ctx, comment.ID); err != nil {
++		return err
++	}
+ 	if comment.Type != CommentTypeCode {
+ 		return nil
+ 	}
+@@ -1036,6 +1049,9 @@ func CanMarkConversation(ctx context.Context, issue *Issue, doer *user_model.Use
+ 
+ // DeleteReview delete a review and it's code comments
+ func DeleteReview(ctx context.Context, r *Review) error {
++	if err := requireUnmanagedReview(ctx, r.ID); err != nil {
++		return err
++	}
+ 	return db.WithTx(ctx, func(ctx context.Context) error {
+ 		if r.ID == 0 {
+ 			return errors.New("review is not allowed to be 0")
+diff --git a/models/issues/review_thread.go b/models/issues/review_thread.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..24a7799fbb8d8031b97d494ca820e3402b846704
+--- /dev/null
++++ b/models/issues/review_thread.go
+@@ -0,0 +1,249 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues
++
++import (
++	"context"
++	"encoding/hex"
++	"errors"
++	"math"
++	"strings"
++	"unicode/utf8"
++
++	"gitea.dev/models/db"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/util"
++)
++
++var (
++	ErrReviewThreadNotExist        = errors.New("review thread does not exist in this pull request")
++	ErrReviewThreadChanged         = errors.New("review thread revision changed")
++	ErrReviewThreadVersionRequired = errors.New("managed review threads require a versioned operation")
++)
++
++type ReviewThreadAnchor struct {
++	PullRequestID int64
++	BaseRepoID    int64
++	HeadRepoID    int64
++	BaseBranch    string `xorm:"VARCHAR(255) NOT NULL"`
++	HeadBranch    string `xorm:"VARCHAR(255) NOT NULL"`
++	BaseCommitID  string `xorm:"VARCHAR(64) NOT NULL"`
++	MergeBaseID   string `xorm:"VARCHAR(64) NOT NULL"`
++	BlobID        string `xorm:"VARCHAR(64) NOT NULL"`
++	Path          string `xorm:"VARCHAR(4000) NOT NULL"`
++	Side          string `xorm:"VARCHAR(3) NOT NULL"`
++	StartLine     int64
++	EndLine       int64
++}
++
++type ReviewThreadInput struct {
++	ReviewThreadAnchor
++	Content string
++	Patch   string
++}
++
++type ReviewThread struct {
++	ID                 int64  `xorm:"pk autoincr"`
++	IssueID            int64  `xorm:"INDEX NOT NULL"`
++	ReviewID           int64  `xorm:"INDEX NOT NULL"`
++	RootCommentID      int64  `xorm:"INDEX NOT NULL DEFAULT 0"`
++	HeadCommitID       string `xorm:"VARCHAR(64) NOT NULL"`
++	ReviewThreadAnchor `xorm:"extends"`
++	Revision           int64 `xorm:"NOT NULL DEFAULT 1"`
++	ResolveDoerID      int64 `xorm:"NOT NULL DEFAULT 0"`
++}
++
++func init() {
++	db.RegisterModel(new(ReviewThread))
++}
++
++func validThreadObjectID(id string, length int) bool {
++	_, err := hex.DecodeString(id)
++	return err == nil && len(id) == length && (length == 40 || length == 64) && id == strings.ToLower(id) && strings.Trim(id, "0") != ""
++}
++
++func validThreadContent(content string) bool {
++	return utf8.ValidString(content) && len(content) <= 64*1024 && strings.TrimSpace(content) != ""
++}
++
++func validateReviewThread(input ReviewThreadInput, head string) error {
++	if !validThreadObjectID(head, len(head)) || !validThreadObjectID(input.BaseCommitID, len(head)) ||
++		input.PullRequestID <= 0 || input.BaseRepoID <= 0 || input.HeadRepoID <= 0 ||
++		input.BaseBranch == "" || input.HeadBranch == "" || len(input.BaseBranch) > 255 || len(input.HeadBranch) > 255 ||
++		!utf8.ValidString(input.BaseBranch) || !utf8.ValidString(input.HeadBranch) ||
++		strings.ContainsAny(input.BaseBranch+input.HeadBranch, "\x00\r\n") ||
++		!validThreadObjectID(input.MergeBaseID, len(head)) || !validThreadObjectID(input.BlobID, len(head)) ||
++		(input.Side != "old" && input.Side != "new") || input.StartLine <= 0 || input.EndLine < input.StartLine ||
++		!utf8.ValidString(input.Path) || input.Path == "" || len(input.Path) > 4000 || strings.ContainsAny(input.Path, "\\\x00\r\n") ||
++		strings.HasPrefix(input.Path, "/") || strings.Contains(input.Path, ":") || !validThreadContent(input.Content) {
++		return util.NewInvalidArgumentErrorf("invalid fixed review thread anchor or content")
++	}
++	for part := range strings.SplitSeq(input.Path, "/") {
++		if part == "" || part == "." || part == ".." {
++			return util.NewInvalidArgumentErrorf("invalid review thread path")
++		}
++	}
++	return nil
++}
++
++// SubmitThreadedReview creates only explicit new roots; Git and authorization checks belong to the service.
++func SubmitThreadedReview(ctx context.Context, doer *user_model.User, issue *Issue, reviewType ReviewType, content, head string, inputs []ReviewThreadInput) (*Review, *Comment, error) {
++	if reviewType != ReviewTypeApprove && reviewType != ReviewTypeReject && reviewType != ReviewTypeComment {
++		return nil, nil, util.NewInvalidArgumentErrorf("threaded review must be submitted")
++	}
++	if doer == nil || doer.ID <= 0 || issue == nil || issue.ID <= 0 || !issue.IsPull || len(inputs) == 0 || len(inputs) > 100 ||
++		!utf8.ValidString(content) || len(content) > 64*1024 {
++		return nil, nil, util.NewInvalidArgumentErrorf("invalid threaded review")
++	}
++	for _, input := range inputs {
++		if err := validateReviewThread(input, head); err != nil {
++			return nil, nil, err
++		}
++		if input.BaseCommitID != inputs[0].BaseCommitID || input.MergeBaseID != inputs[0].MergeBaseID {
++			return nil, nil, util.NewInvalidArgumentErrorf("thread anchors must share one comparison")
++		}
++		if input.PullRequestID != inputs[0].PullRequestID || input.BaseRepoID != inputs[0].BaseRepoID || input.HeadRepoID != inputs[0].HeadRepoID ||
++			input.BaseBranch != inputs[0].BaseBranch || input.HeadBranch != inputs[0].HeadBranch {
++			return nil, nil, util.NewInvalidArgumentErrorf("thread anchors must share one pull request selection")
++		}
++	}
++	return submitReview(ctx, doer, issue, reviewType, content, head, false, nil, false, nil, inputs)
++}
++
++func createReviewThread(ctx context.Context, doer *user_model.User, issue *Issue, review *Review, input ReviewThreadInput) error {
++	thread := &ReviewThread{IssueID: issue.ID, ReviewID: review.ID, HeadCommitID: review.CommitID, ReviewThreadAnchor: input.ReviewThreadAnchor, Revision: 1}
++	if err := db.Insert(ctx, thread); err != nil {
++		return err
++	}
++	comment, err := createReviewThreadComment(ctx, doer, issue, thread, 0, input.Content, input.Patch)
++	if err != nil {
++		return err
++	}
++	thread.RootCommentID = comment.ID
++	_, err = db.GetEngine(ctx).ID(thread.ID).Cols("root_comment_id").Update(thread)
++	return err
++}
++
++func createReviewThreadComment(ctx context.Context, doer *user_model.User, issue *Issue, thread *ReviewThread, parentID int64, content, patch string) (*Comment, error) {
++	line := thread.EndLine
++	commit := thread.HeadCommitID
++	if thread.Side == "old" {
++		line = -line
++		commit = thread.MergeBaseID
++	}
++	comment, err := CreateComment(ctx, &CreateCommentOptions{
++		Type: CommentTypeCode, Doer: doer, Issue: issue, Repo: issue.Repo,
++		ReviewID: thread.ReviewID, Content: content, TreePath: thread.Path, LineNum: line,
++		CommitSHA: commit, Patch: patch, threadID: thread.ID, replyToID: parentID,
++	})
++	if err == nil && thread.ResolveDoerID != 0 {
++		comment.ResolveDoerID = thread.ResolveDoerID
++		_, err = db.GetEngine(ctx).ID(comment.ID).Cols("resolve_doer_id").Update(comment)
++	}
++	return comment, err
++}
++
++func GetReviewThread(ctx context.Context, issueID, threadID int64) (*ReviewThread, error) {
++	thread := new(ReviewThread)
++	has, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ?", threadID, issueID).Get(thread)
++	if err != nil {
++		return nil, err
++	}
++	if !has {
++		return nil, ErrReviewThreadNotExist
++	}
++	return thread, nil
++}
++
++func advanceReviewThread(ctx context.Context, issueID, threadID, expectedRevision int64) (*ReviewThread, error) {
++	if expectedRevision <= 0 || expectedRevision == math.MaxInt64 {
++		return nil, ErrReviewThreadChanged
++	}
++	affected, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND revision = ?", threadID, issueID, expectedRevision).
++		Cols("revision").Update(&ReviewThread{Revision: expectedRevision + 1})
++	if err != nil {
++		return nil, err
++	}
++	if affected != 1 {
++		return nil, ErrReviewThreadChanged
++	}
++	return GetReviewThread(ctx, issueID, threadID)
++}
++
++func ReplyReviewThread(ctx context.Context, doer *user_model.User, issueID, threadID, parentID, expectedRevision int64, content string) (*Comment, error) {
++	if doer == nil || doer.ID <= 0 || !validThreadContent(content) {
++		return nil, util.NewInvalidArgumentErrorf("invalid review thread reply")
++	}
++	return db.WithTx2(ctx, func(ctx context.Context) (*Comment, error) {
++		thread, err := advanceReviewThread(ctx, issueID, threadID, expectedRevision)
++		if err != nil {
++			return nil, err
++		}
++		parent := new(Comment)
++		has, err := db.GetEngine(ctx).Where("id = ? AND issue_id = ? AND thread_id = ? AND review_id = ? AND type = ?",
++			parentID, issueID, thread.ID, thread.ReviewID, CommentTypeCode).Get(parent)
++		if err != nil {
++			return nil, err
++		}
++		if !has {
++			return nil, util.NewInvalidArgumentErrorf("reply parent is not in this thread")
++		}
++		issue, err := GetIssueByID(ctx, issueID)
++		if err != nil {
++			return nil, err
++		}
++		if err := issue.LoadRepo(ctx); err != nil {
++			return nil, err
++		}
++		return createReviewThreadComment(ctx, doer, issue, thread, parent.ID, content, "")
++	})
++}
++
++func ResolveReviewThread(ctx context.Context, doer *user_model.User, issueID, threadID, expectedRevision int64, resolved bool) error {
++	if doer == nil || doer.ID <= 0 {
++		return util.NewInvalidArgumentErrorf("invalid review thread resolver")
++	}
++	return db.WithTx(ctx, func(ctx context.Context) error {
++		thread, err := advanceReviewThread(ctx, issueID, threadID, expectedRevision)
++		if err != nil {
++			return err
++		}
++		if resolved {
++			thread.ResolveDoerID = doer.ID
++		} else {
++			thread.ResolveDoerID = 0
++		}
++		if _, err = db.GetEngine(ctx).ID(thread.ID).Cols("resolve_doer_id").Update(thread); err != nil {
++			return err
++		}
++		_, err = db.GetEngine(ctx).Where("thread_id = ? AND issue_id = ?", thread.ID, issueID).
++			Cols("resolve_doer_id").Update(&Comment{ResolveDoerID: thread.ResolveDoerID})
++		return err
++	})
++}
++
++func requireUnmanagedReview(ctx context.Context, reviewID int64) error {
++	if reviewID == 0 {
++		return nil
++	}
++	managed, err := db.GetEngine(ctx).Where("id = ? AND threaded = ?", reviewID, true).Exist(new(Review))
++	if err != nil {
++		return err
++	}
++	if managed {
++		return ErrReviewThreadVersionRequired
++	}
++	return nil
++}
++
++func CheckUnversionedCommentWrite(ctx context.Context, commentID int64) error {
++	stored, err := GetCommentByID(ctx, commentID)
++	if err != nil {
++		return err
++	}
++	if stored.ThreadID != 0 {
++		return ErrReviewThreadVersionRequired
++	}
++	return requireUnmanagedReview(ctx, stored.ReviewID)
++}
+diff --git a/models/issues/review_thread_test.go b/models/issues/review_thread_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce234732d6a342e17da1f67af41e2c72dfebe43a
+--- /dev/null
++++ b/models/issues/review_thread_test.go
+@@ -0,0 +1,324 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"context"
++	"errors"
++	"math"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/setting"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestReviewThreadSchema(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	exists, err := db.GetEngine(t.Context()).IsTableExist("review_thread")
++	require.NoError(t, err)
++	require.True(t, exists, "native threads need persisted identity, not path/line grouping")
++}
++
++func threadInput() issues_model.ReviewThreadInput {
++	return issues_model.ReviewThreadInput{
++		ReviewThreadAnchor: issues_model.ReviewThreadAnchor{
++			PullRequestID: 1, BaseRepoID: 1, HeadRepoID: 1, BaseBranch: "master", HeadBranch: "branch1",
++			BaseCommitID: strings.Repeat("b", 40), MergeBaseID: strings.Repeat("c", 40), BlobID: strings.Repeat("d", 40),
++			Path: "src/fixed.txt", Side: "new", StartLine: 2, EndLine: 4,
++		}, Content: "explicit root", Patch: "@@ -1,4 +1,4 @@\n",
++	}
++}
++
++func threadFixture(t *testing.T, inputs ...issues_model.ReviewThreadInput) (*issues_model.Issue, *user_model.User, *issues_model.Review, []*issues_model.ReviewThread) {
++	t.Helper()
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.NoError(t, issue.LoadAttributes(t.Context()))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	review, _, err := issues_model.SubmitThreadedReview(t.Context(), doer, issue, issues_model.ReviewTypeComment, "", strings.Repeat("a", 40), inputs)
++	require.NoError(t, err)
++	require.True(t, review.Threaded)
++	require.True(t, review.CommitBound)
++	var threads []*issues_model.ReviewThread
++	require.NoError(t, db.GetEngine(t.Context()).Where("review_id = ?", review.ID).Asc("id").Find(&threads))
++	require.Len(t, threads, len(inputs))
++	return issue, doer, review, threads
++}
++
++func TestReviewThreadIdentityAndFixedRanges(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	old := threadInput()
++	old.Side = "old"
++	issue, doer, review, threads := threadFixture(t, threadInput(), threadInput(), old)
++	for i, thread := range threads {
++		assert.Equal(t, issue.ID, thread.IssueID)
++		assert.Equal(t, review.ID, thread.ReviewID)
++		assert.Equal(t, review.CommitID, thread.HeadCommitID)
++		assert.EqualValues(t, 1, thread.Revision)
++		want := threadInput().ReviewThreadAnchor
++		if i == 2 {
++			want = old.ReviewThreadAnchor
++		}
++		assert.Equal(t, want, thread.ReviewThreadAnchor)
++		root, err := issues_model.GetCommentByID(t.Context(), thread.RootCommentID)
++		require.NoError(t, err)
++		assert.Equal(t, thread.ID, root.ThreadID)
++		assert.Zero(t, root.ReplyToID)
++		assert.Equal(t, review.ID, root.ReviewID)
++		if i == 2 {
++			assert.EqualValues(t, -4, root.Line)
++			assert.Equal(t, thread.MergeBaseID, root.CommitSHA)
++		} else {
++			assert.EqualValues(t, 4, root.Line)
++			assert.Equal(t, thread.HeadCommitID, root.CommitSHA)
++		}
++	}
++	require.NotEqual(t, threads[0].ID, threads[1].ID)
++	reply, err := issues_model.ReplyReviewThread(t.Context(), doer, issue.ID, threads[0].ID, threads[0].RootCommentID, 1, "first reply")
++	require.NoError(t, err)
++	assert.Equal(t, threads[0].RootCommentID, reply.ReplyToID)
++	nested, err := issues_model.ReplyReviewThread(t.Context(), doer, issue.ID, threads[0].ID, reply.ID, 2, "nested reply")
++	require.NoError(t, err)
++	assert.Equal(t, reply.ID, nested.ReplyToID)
++	assert.Equal(t, threads[0].ID, nested.ThreadID)
++	require.NoError(t, issues_model.ResolveReviewThread(t.Context(), doer, issue.ID, threads[0].ID, 3, true))
++	for _, id := range []int64{threads[0].RootCommentID, reply.ID, nested.ID} {
++		c, err := issues_model.GetCommentByID(t.Context(), id)
++		require.NoError(t, err)
++		assert.Equal(t, doer.ID, c.ResolveDoerID)
++	}
++	unrelated, err := issues_model.GetReviewThread(t.Context(), issue.ID, threads[1].ID)
++	require.NoError(t, err)
++	assert.Zero(t, unrelated.ResolveDoerID)
++	assert.EqualValues(t, 1, unrelated.Revision)
++	afterResolve, err := issues_model.ReplyReviewThread(t.Context(), doer, issue.ID, threads[0].ID, reply.ID, 4, "reply while resolved")
++	require.NoError(t, err)
++	assert.Equal(t, doer.ID, afterResolve.ResolveDoerID)
++	require.NoError(t, issues_model.ResolveReviewThread(t.Context(), doer, issue.ID, threads[0].ID, 5, false))
++	stored, err := issues_model.GetReviewThread(t.Context(), issue.ID, threads[0].ID)
++	require.NoError(t, err)
++	assert.Zero(t, stored.ResolveDoerID)
++	assert.EqualValues(t, 6, stored.Revision)
++	assert.Equal(t, threads[0].ReviewThreadAnchor, stored.ReviewThreadAnchor)
++	_, err = issues_model.GetReviewThread(t.Context(), issue.ID+1, stored.ID)
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadNotExist)
++}
++
++func TestReviewThreadParentAndRevisionIsolation(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue, doer, _, threads := threadFixture(t, threadInput(), threadInput())
++	legacy := unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: 1})
++	for _, parent := range []int64{threads[1].RootCommentID, legacy.ID, math.MaxInt64} {
++		_, err := issues_model.ReplyReviewThread(t.Context(), doer, issue.ID, threads[0].ID, parent, 1, "wrong parent")
++		require.Error(t, err)
++		stored, err := issues_model.GetReviewThread(t.Context(), issue.ID, threads[0].ID)
++		require.NoError(t, err)
++		assert.Equal(t, threads[0], stored)
++	}
++	for _, revision := range []int64{0, -1, 2, math.MaxInt64} {
++		_, err := issues_model.ReplyReviewThread(t.Context(), doer, issue.ID, threads[0].ID, threads[0].RootCommentID, revision, "stale")
++		require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++		require.ErrorIs(t, issues_model.ResolveReviewThread(t.Context(), doer, issue.ID, threads[0].ID, revision, true), issues_model.ErrReviewThreadChanged)
++	}
++	_, err := issues_model.ReplyReviewThread(t.Context(), doer, issue.ID+1, threads[0].ID, threads[0].RootCommentID, 1, "wrong PR")
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++	_, err = issues_model.ReplyReviewThread(t.Context(), doer, issue.ID, threads[0].ID, threads[0].RootCommentID, 1, "valid")
++	require.NoError(t, err)
++	require.ErrorIs(t, issues_model.ResolveReviewThread(t.Context(), doer, issue.ID, threads[0].ID, 1, true), issues_model.ErrReviewThreadChanged)
++}
++
++func TestReviewThreadConcurrentCAS(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue, doer, _, threads := threadFixture(t, threadInput())
++	for round := int64(1); round <= 6; round++ {
++		start := make(chan struct{})
++		results := make(chan error, 2)
++		for contender := range 2 {
++			go func() {
++				<-start
++				if contender == 0 {
++					_, err := issues_model.ReplyReviewThread(t.Context(), doer, issue.ID, threads[0].ID, threads[0].RootCommentID, round, "concurrent reply")
++					results <- err
++				} else {
++					results <- issues_model.ResolveReviewThread(t.Context(), doer, issue.ID, threads[0].ID, round, round%2 == 1)
++				}
++			}()
++		}
++		close(start)
++		errs := []error{<-results, <-results}
++		successes := 0
++		for _, err := range errs {
++			if err == nil {
++				successes++
++			} else {
++				require.ErrorIs(t, err, issues_model.ErrReviewThreadChanged)
++			}
++		}
++		require.Equal(t, 1, successes, "one expected revision permits exactly one writer")
++		stored, err := issues_model.GetReviewThread(t.Context(), issue.ID, threads[0].ID)
++		require.NoError(t, err)
++		assert.Equal(t, round+1, stored.Revision)
++		var comments []*issues_model.Comment
++		require.NoError(t, db.GetEngine(t.Context()).Where("thread_id = ?", stored.ID).Find(&comments))
++		for _, c := range comments {
++			assert.Equal(t, stored.ResolveDoerID, c.ResolveDoerID)
++		}
++	}
++}
++
++func TestReviewThreadLegacyMutationGuards(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue, doer, review, threads := threadFixture(t, threadInput())
++	root, err := issues_model.GetCommentByID(t.Context(), threads[0].RootCommentID)
++	require.NoError(t, err)
++	for _, id := range []int64{root.ID, unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ReviewID: review.ID, Type: issues_model.CommentTypeReview}).ID} {
++		forged := &issues_model.Comment{ID: id, Type: issues_model.CommentTypeCode, Content: "unversioned overwrite"}
++		require.ErrorIs(t, issues_model.UpdateComment(t.Context(), forged, 0, doer), issues_model.ErrReviewThreadVersionRequired)
++		require.ErrorIs(t, issues_model.DeleteComment(t.Context(), forged), issues_model.ErrReviewThreadVersionRequired)
++		require.ErrorIs(t, issues_model.MarkConversation(t.Context(), forged, doer, true), issues_model.ErrReviewThreadVersionRequired)
++	}
++	require.ErrorIs(t, issues_model.DeleteReview(t.Context(), &issues_model.Review{ID: review.ID}), issues_model.ErrReviewThreadVersionRequired)
++	_, err = issues_model.CreateComment(t.Context(), &issues_model.CreateCommentOptions{Type: issues_model.CommentTypeCode, Doer: doer, Issue: issue, Repo: issue.Repo, ReviewID: review.ID, Content: "legacy reply", TreePath: root.TreePath, LineNum: root.Line})
++	require.ErrorIs(t, err, issues_model.ErrReviewThreadVersionRequired)
++	stored, err := issues_model.GetCommentByID(t.Context(), root.ID)
++	require.NoError(t, err)
++	assert.Equal(t, root, stored)
++}
++
++func TestReviewThreadRollbackAndPendingPreservation(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	pending := unittest.AssertExistsAndLoadBean(t, &issues_model.Review{ID: 4})
++	before, err := issues_model.FindComments(ctx, &issues_model.FindCommentsOptions{ReviewID: pending.ID, ListOptions: db.ListOptionsAll})
++	require.NoError(t, err)
++	issue, doer, _, threads := threadFixture(t, threadInput())
++	rollback := errors.New("rollback whole operation")
++	var rolledBackID int64
++	err = db.WithTx(ctx, func(ctx context.Context) error {
++		review, _, err := issues_model.SubmitThreadedReview(ctx, doer, issue, issues_model.ReviewTypeApprove, "new review", strings.Repeat("e", 40), []issues_model.ReviewThreadInput{threadInput(), threadInput()})
++		require.NoError(t, err)
++		rolledBackID = review.ID
++		_, err = issues_model.ReplyReviewThread(ctx, doer, issue.ID, threads[0].ID, threads[0].RootCommentID, 1, "rollback reply")
++		require.NoError(t, err)
++		require.NoError(t, issues_model.ResolveReviewThread(ctx, doer, issue.ID, threads[0].ID, 2, true))
++		return rollback
++	})
++	require.ErrorIs(t, err, rollback)
++	unittest.AssertNotExistsBean(t, &issues_model.Review{ID: rolledBackID})
++	unittest.AssertNotExistsBean(t, &issues_model.ReviewThread{ReviewID: rolledBackID})
++	unittest.AssertNotExistsBean(t, &issues_model.Comment{ReviewID: rolledBackID})
++	stored, err := issues_model.GetReviewThread(ctx, issue.ID, threads[0].ID)
++	require.NoError(t, err)
++	assert.Equal(t, threads[0], stored)
++	assert.Equal(t, 1, unittest.GetCount(t, &issues_model.Comment{ThreadID: stored.ID}))
++	afterPending, err := issues_model.GetReviewByID(ctx, pending.ID)
++	require.NoError(t, err)
++	assert.Equal(t, pending, afterPending)
++	after, err := issues_model.FindComments(ctx, &issues_model.FindCommentsOptions{ReviewID: pending.ID, ListOptions: db.ListOptionsAll})
++	require.NoError(t, err)
++	assert.Equal(t, before, after)
++}
++
++func TestReviewThreadInvalidAnchors(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue, doer, _, _ := threadFixture(t, threadInput())
++	before := unittest.GetCount(t, &issues_model.Review{})
++	for name, mutate := range map[string]func(*issues_model.ReviewThreadInput){
++		"missing selection": func(i *issues_model.ReviewThreadInput) { i.PullRequestID = 0 },
++		"retarget":          func(i *issues_model.ReviewThreadInput) { i.BaseBranch = "other" },
++		"different source":  func(i *issues_model.ReviewThreadInput) { i.HeadRepoID = 2 },
++		"missing branch":    func(i *issues_model.ReviewThreadInput) { i.HeadBranch = "" },
++		"backward":          func(i *issues_model.ReviewThreadInput) { i.EndLine = 1 },
++		"zero":              func(i *issues_model.ReviewThreadInput) { i.StartLine = 0 },
++		"side":              func(i *issues_model.ReviewThreadInput) { i.Side = "both" },
++		"blob":              func(i *issues_model.ReviewThreadInput) { i.BlobID = "deadbeef" },
++		"zero blob":         func(i *issues_model.ReviewThreadInput) { i.BlobID = strings.Repeat("0", 40) },
++		"mixed hash":        func(i *issues_model.ReviewThreadInput) { i.MergeBaseID = strings.Repeat("c", 64) },
++		"parent":            func(i *issues_model.ReviewThreadInput) { i.Path = "src/../file" },
++		"absolute":          func(i *issues_model.ReviewThreadInput) { i.Path = "/file" },
++		"windows":           func(i *issues_model.ReviewThreadInput) { i.Path = "C:/file" },
++		"nul":               func(i *issues_model.ReviewThreadInput) { i.Path = "a\x00b" },
++		"utf8":              func(i *issues_model.ReviewThreadInput) { i.Path = string([]byte{0xff}) },
++		"empty":             func(i *issues_model.ReviewThreadInput) { i.Content = " \n" },
++		"large":             func(i *issues_model.ReviewThreadInput) { i.Content = strings.Repeat("x", 64*1024+1) },
++	} {
++		t.Run(name, func(t *testing.T) {
++			input := threadInput()
++			mutate(&input)
++			_, _, err := issues_model.SubmitThreadedReview(t.Context(), doer, issue, issues_model.ReviewTypeComment, "", strings.Repeat("a", 40), []issues_model.ReviewThreadInput{threadInput(), input})
++			require.Error(t, err)
++		})
++	}
++	for _, event := range []issues_model.ReviewType{issues_model.ReviewTypePending, issues_model.ReviewTypeRequest} {
++		_, _, err := issues_model.SubmitThreadedReview(t.Context(), doer, issue, event, "", strings.Repeat("a", 40), []issues_model.ReviewThreadInput{threadInput()})
++		require.Error(t, err)
++	}
++	assert.Equal(t, before, unittest.GetCount(t, &issues_model.Review{}))
++}
++
++func TestReviewThreadSingleLineSHA256(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.NoError(t, issue.LoadAttributes(t.Context()))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	input := threadInput()
++	input.StartLine, input.EndLine = 1, 1
++	input.BaseCommitID = strings.Repeat("b", 64)
++	input.MergeBaseID = strings.Repeat("c", 64)
++	input.BlobID = strings.Repeat("d", 64)
++	review, _, err := issues_model.SubmitThreadedReview(t.Context(), doer, issue, issues_model.ReviewTypeComment, "", strings.Repeat("a", 64), []issues_model.ReviewThreadInput{input})
++	require.NoError(t, err)
++	stored := unittest.AssertExistsAndLoadBean(t, &issues_model.ReviewThread{ReviewID: review.ID})
++	assert.Equal(t, input.ReviewThreadAnchor, stored.ReviewThreadAnchor)
++	assert.Equal(t, strings.Repeat("a", 64), stored.HeadCommitID)
++}
++
++func TestReviewThreadDatabaseFailureRollsBack(t *testing.T) {
++	if !setting.Database.Type.IsSQLite3() {
++		t.Skip("SQLite failure injection")
++	}
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	issue, doer, _, threads := threadFixture(t, threadInput())
++	beforeReviews := unittest.GetCount(t, &issues_model.Review{})
++	beforeComments := unittest.GetCount(t, &issues_model.Comment{})
++	beforeThreads := unittest.GetCount(t, &issues_model.ReviewThread{})
++	_, err := db.GetEngine(ctx).Exec("CREATE TRIGGER r01_thread_insert_failure BEFORE INSERT ON comment WHEN NEW.content = 'reject thread write' BEGIN SELECT RAISE(ABORT, 'thread write failure'); END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS r01_thread_insert_failure")
++		assert.NoError(t, err)
++		_, err = db.GetEngine(context.Background()).Exec("DROP TRIGGER IF EXISTS r01_thread_resolve_failure")
++		assert.NoError(t, err)
++	})
++	input := threadInput()
++	input.Content = "reject thread write"
++	_, _, err = issues_model.SubmitThreadedReview(ctx, doer, issue, issues_model.ReviewTypeApprove, "atomic review", strings.Repeat("e", 40), []issues_model.ReviewThreadInput{threadInput(), input})
++	require.ErrorContains(t, err, "thread write failure")
++	assert.Equal(t, beforeReviews, unittest.GetCount(t, &issues_model.Review{}))
++	assert.Equal(t, beforeComments, unittest.GetCount(t, &issues_model.Comment{}))
++	assert.Equal(t, beforeThreads, unittest.GetCount(t, &issues_model.ReviewThread{}))
++	_, err = issues_model.ReplyReviewThread(ctx, doer, issue.ID, threads[0].ID, threads[0].RootCommentID, 1, input.Content)
++	require.ErrorContains(t, err, "thread write failure")
++	stored, err := issues_model.GetReviewThread(ctx, issue.ID, threads[0].ID)
++	require.NoError(t, err)
++	assert.Equal(t, threads[0], stored)
++	_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER r01_thread_resolve_failure BEFORE UPDATE OF resolve_doer_id ON comment WHEN NEW.thread_id > 0 BEGIN SELECT RAISE(ABORT, 'thread resolve failure'); END")
++	require.NoError(t, err)
++	err = issues_model.ResolveReviewThread(ctx, doer, issue.ID, threads[0].ID, 1, true)
++	require.ErrorContains(t, err, "thread resolve failure")
++	stored, err = issues_model.GetReviewThread(ctx, issue.ID, threads[0].ID)
++	require.NoError(t, err)
++	assert.Equal(t, threads[0], stored)
++	root, err := issues_model.GetCommentByID(ctx, stored.RootCommentID)
++	require.NoError(t, err)
++	assert.Zero(t, root.ResolveDoerID)
++	assert.Equal(t, beforeComments, unittest.GetCount(t, &issues_model.Comment{}))
++}
+diff --git a/services/issue/comments.go b/services/issue/comments.go
+index 649f4bfd180239d32d710f9c92c712d7a0785b0b..6c1b62d5c7c9758bbd7da4e5e98a19186e7e8e1e 100644
+--- a/services/issue/comments.go
++++ b/services/issue/comments.go
+@@ -96,6 +96,9 @@ func CreateIssueComment(ctx context.Context, doer *user_model.User, repo *repo_m
+ 
+ // UpdateComment updates information of comment.
+ func UpdateComment(ctx context.Context, c *issues_model.Comment, contentVersion int, doer *user_model.User, oldContent string) error {
++	if err := issues_model.CheckUnversionedCommentWrite(ctx, c.ID); err != nil {
++		return err
++	}
+ 	if err := c.LoadIssue(ctx); err != nil {
+ 		return err
+ 	}
+diff --git a/services/issue/issue.go b/services/issue/issue.go
+index d039c40609516d4c68b98b306b1a743f2ff4f25a..4db5c31da7b344dbf548b9a68fbb183e37e85e27 100644
+--- a/services/issue/issue.go
++++ b/services/issue/issue.go
+@@ -231,6 +231,7 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
+ 		// delete all database data still assigned to this issue
+ 		if err := db.DeleteBeans(ctx,
+ 			&issues_model.ContentHistory{IssueID: issue.ID},
++			&issues_model.ReviewThread{IssueID: issue.ID},
+ 			&issues_model.Comment{IssueID: issue.ID},
+ 			&issues_model.IssueLabel{IssueID: issue.ID},
+ 			&issues_model.IssueDependency{IssueID: issue.ID},
+diff --git a/services/issue/review_thread_test.go b/services/issue/review_thread_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..42181c7781726b9b259cf50f658ece3a0d5fbc22
+--- /dev/null
++++ b/services/issue/review_thread_test.go
+@@ -0,0 +1,69 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func managedThreadFixture(t *testing.T) (*issues_model.Issue, *user_model.User, *issues_model.Comment) {
++	t.Helper()
++	ctx := t.Context()
++	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2})
++	require.NoError(t, issue.LoadAttributes(ctx))
++	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++	review, _, err := issues_model.SubmitThreadedReview(ctx, doer, issue, issues_model.ReviewTypeComment, "", strings.Repeat("a", 40), []issues_model.ReviewThreadInput{{
++		ReviewThreadAnchor: issues_model.ReviewThreadAnchor{
++			PullRequestID: 1, BaseRepoID: 1, HeadRepoID: 1, BaseBranch: "master", HeadBranch: "branch1",
++			BaseCommitID: strings.Repeat("b", 40), MergeBaseID: strings.Repeat("c", 40), BlobID: strings.Repeat("d", 40),
++			Path: "fixed.txt", Side: "new", StartLine: 1, EndLine: 2,
++		}, Content: "explicit root",
++	}})
++	require.NoError(t, err)
++	var thread issues_model.ReviewThread
++	has, err := db.GetEngine(ctx).Where("review_id = ?", review.ID).Get(&thread)
++	require.NoError(t, err)
++	require.True(t, has)
++	root, err := issues_model.GetCommentByID(ctx, thread.RootCommentID)
++	require.NoError(t, err)
++	return issue, doer, root
++}
++
++func TestManagedThreadRejectsLegacyEditBeforeHistory(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	ctx := t.Context()
++	_, doer, root := managedThreadFixture(t)
++	before := unittest.GetCount(t, &issues_model.ContentHistory{CommentID: root.ID})
++	oldContent := root.Content
++	root.Content = "unversioned overwrite"
++	require.ErrorIs(t, UpdateComment(ctx, root, 0, doer, oldContent), issues_model.ErrReviewThreadVersionRequired)
++	assert.Equal(t, before, unittest.GetCount(t, &issues_model.ContentHistory{CommentID: root.ID}), "rejected edits must not create history")
++	stored, err := issues_model.GetCommentByID(ctx, root.ID)
++	require.NoError(t, err)
++	assert.Equal(t, oldContent, stored.Content)
++	assert.Zero(t, stored.ContentVersion)
++}
++
++func TestManagedThreadIssueDeletionCleansAnchors(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	issue, _, root := managedThreadFixture(t)
++	unrelated := &issues_model.ReviewThread{IssueID: 3, ReviewID: 123, Revision: 7}
++	require.NoError(t, db.Insert(t.Context(), unrelated))
++	_, err := deleteIssue(t.Context(), issue)
++	require.NoError(t, err)
++	unittest.AssertNotExistsBean(t, &issues_model.Comment{ID: root.ID})
++	unittest.AssertNotExistsBean(t, &issues_model.ReviewThread{ID: root.ThreadID})
++	stored, err := issues_model.GetReviewThread(t.Context(), unrelated.IssueID, unrelated.ID)
++	require.NoError(t, err)
++	assert.Equal(t, unrelated, stored)
++}

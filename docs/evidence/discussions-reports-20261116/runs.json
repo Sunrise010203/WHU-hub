@@ -1,0 +1,129 @@
+[
+  {
+    "label": "oauth-development-3",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835200642",
+    "finalFrozenAcceptance": false,
+    "scope": "DISCUSSIONS_REPORTS_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions reports real OAuth: 11 groups"
+    ]
+  },
+  {
+    "label": "reports-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835413852",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_REPORTS_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions reports real OAuth: 11 groups"
+    ]
+  },
+  {
+    "label": "retention-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835473500",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_NOTIFICATION_RETENTION_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions notifications real OAuth: 16 groups"
+    ]
+  },
+  {
+    "label": "notifications-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835536195",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_NOTIFICATIONS_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions notifications real OAuth: 9 groups"
+    ]
+  },
+  {
+    "label": "tags-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835581016",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_TAGS_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions tags real OAuth: 9 groups"
+    ]
+  },
+  {
+    "label": "history-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835624784",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_HISTORY_RESTORE_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions history restoration real OAuth: 8 groups"
+    ]
+  },
+  {
+    "label": "search-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835654094",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_SEARCH_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions search real OAuth: 8 groups"
+    ]
+  },
+  {
+    "label": "organization-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835683945",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_ORGANIZATION_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions organization real OAuth: 9 groups"
+    ]
+  },
+  {
+    "label": "governance-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835712391",
+    "finalFrozenAcceptance": true,
+    "scope": "DISCUSSIONS_GOVERNANCE_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Discussions governance real OAuth: 10 groups"
+    ]
+  },
+  {
+    "label": "base-final",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835755290",
+    "finalFrozenAcceptance": true,
+    "scope": "INDEPENDENT_DISCUSSIONS_REAL_OAUTH_API_ONLY",
+    "passed": [
+      "Independent Discussions real OAuth: 8 groups"
+    ]
+  },
+  {
+    "label": "oauth-development-1",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835043500",
+    "finalFrozenAcceptance": false,
+    "completed": false,
+    "phase": "report submission and state transitions alone do not change any business history target tags subscriptions or notification rows",
+    "checks": [
+      "real schema4 HTTP tree history answer tags subscription and event; stopped writers offline backup explicit schema5 upgrade preserves every old row",
+      "actual read members report topic root child; own projection and explicit private moderation queue have no admin own bypass or target snapshots",
+      "durable triage resolve reopen dismiss, private notes, immutable submissions and real current admin promotion downgrade",
+      "actual HTTP report list and private event history paginate beyond20 with stable order and exact filters; duplicate-active reopening rejects atomically",
+      "same revision actual HTTP reports to different targets have one commit one409 and stale loaded own and moderation reads are discarded",
+      "hidden parent child topic cannot be newly reported even by admin; own submitted data remains available without hidden content; visible locked closed archived-category targets remain reportable",
+      "real native precommit revoke writes nothing; postcommit revoke503 leaves exactly one report independently verified with no retry",
+      "real admin final native downgrade triage503 preserves one private event; loaded moderator read downgraded during await reveals only error"
+    ],
+    "harnessReportExists": false
+  },
+  {
+    "label": "oauth-development-2",
+    "work": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794835108168",
+    "finalFrozenAcceptance": false,
+    "completed": false,
+    "phase": "fully stopped schema5 retention includes private report generation without deleting it; new-path restore and feature-off business retain reports and notification delivery",
+    "checks": [
+      "real schema4 HTTP tree history answer tags subscription and event; stopped writers offline backup explicit schema5 upgrade preserves every old row",
+      "actual read members report topic root child; own projection and explicit private moderation queue have no admin own bypass or target snapshots",
+      "durable triage resolve reopen dismiss, private notes, immutable submissions and real current admin promotion downgrade",
+      "actual HTTP report list and private event history paginate beyond20 with stable order and exact filters; duplicate-active reopening rejects atomically",
+      "same revision actual HTTP reports to different targets have one commit one409 and stale loaded own and moderation reads are discarded",
+      "hidden parent child topic cannot be newly reported even by admin; own submitted data remains available without hidden content; visible locked closed archived-category targets remain reportable",
+      "real native precommit revoke writes nothing; postcommit revoke503 leaves exactly one report independently verified with no retry",
+      "real admin final native downgrade triage503 preserves one private event; loaded moderator read downgraded during await reveals only error",
+      "report submission and state transitions alone do not change any business history target tags subscriptions or notification rows"
+    ],
+    "harnessReportExists": false
+  }
+]

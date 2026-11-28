@@ -89,8 +89,10 @@ SQLite 状态：`pending → accepted → applying → applied`，另有 `declin
 
 `POST /repos/:id/pulls/:number/fork-merge` 严格输入 `{headRepoId,baseSha,headSha,baseBranch,headBranch,method:"merge",confirm:true}`。200 返回 `{merged:true,number,baseRepoId,headRepoId,headSha}`。
 
-独立默认关闭的路由，**不放宽旧同仓库 merge/review/state guard**。仅直接 Fork，目标非 Fork、双方可读且可见性一致/非归档，目标需写权限；核对父仓库关系、PR ID/分支/完整 SHA、当前两端 branch/commit、固定来源检查及原生保护。私有上游 owner 不天然有权读贡献者的私有 Fork，必须具备显式来源读取授权，不自动加人。
+独立默认关闭的路由，**不放宽旧同仓库 merge/review/state guard**。`4727724`于2026-11-18局部冻结通过，支持真实父链内Fork到所选原始/中间目标，至多16个中间仓库逐ID证明parent/同可见性及当前read；非归档、目标write，不能用目标owner身份替代源/中间read或自动加人。绑定原actor/token/精确支持grant/origin及完整已观察仓库incarnation/权限、准确原生PR ID/作者/分支/完整SHA，guard后再复核才派发。45定向、3262服务/377相关、真实OAuth9及旧完整链30通过；实际5次POST中3明确成功、1应用后未知、1原生405未知且只读确认未合并，不将未知算成功；详见[R01唯一摘要](evidence/2026-11-17-r01.md)，不代表完整R01.6或生产启用。
 
-只使用普通 merge，发送原生 `head_commit_id`（原生原子来源校验）、`force_merge:false`、`merge_when_checks_succeed:false`、`delete_branch_after_merge:false`。目标 base SHA 是预检，**不存在原生 base CAS**；目标可按原生保护和合并策略推进，不承诺观察 base 上的不可变快照合并。原生明确409返回 `FORK_MERGE_REJECTED`；传输/读回/权限不确定返回 `FORK_MERGE_UNCERTAIN`。始终读取原 PR，不自动重新发起合并。
+只使用普通 merge，发送原生 `head_commit_id`（原生原子来源校验）、`force_merge:false`、`merge_when_checks_succeed:false`、`delete_branch_after_merge:false`。目标 base SHA 是预检，**不存在原生 base CAS**；目标可按原生保护和合并策略推进，不承诺观察 base 上的不可变快照合并。成功须读回准确原PR merged/closed、固定merge_commit_sha及普通双父/第二父为所选来源head、目标实际branch和来源原branch，最终完整父链仍授权。原有ID/hash-only合并事实审计后再终检，不把已写入审计当200回执保证。
+
+仅合并POST本身的明确原生409返回409 `FORK_MERGE_REJECTED`；传输/后续读回409/权限或身份变化/审计异常均沿用409 `FORK_MERGE_UNCERTAIN`，可能已经合并，不将其说成拒绝或成功。只派发一次，始终只读核对原PR，不重试或回滚/补偿。此旧合并未知错误契约与其它入口503未知不同，调用者须按code展示不可重发语义。
 
 仍不开放跨 Fork review 写入、自动同步或删除来源。原生保护保持不变；验收使用独立账号的原生审核，而不是弱化规则让测试通过。

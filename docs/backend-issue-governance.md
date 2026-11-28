@@ -1,5 +1,7 @@
 # Issue 关联读取与管理员治理
 
+> 2026-11-15后续：[跨项目原生依赖与计划关键路径](backend-project-planning.md)已接通完整所选成员/直接边界关系与闭合一致计划DAG分析；64专项、新真实OAuth8及受影响旧链通过，见[回执](evidence/2026-11-15-project-planning.md)。独立默认关闭，无新关系库/原生产品写/UI；不是全站递归闭包/可靠依赖写/资源日历或完整F09/全B，原子性及非作者/生产容量仍缺。以下保留原契约和历史时点。
+
 ## 范围与开关
 
 两个独立默认关闭的开关：`WEB_ISSUE_RELATIONS_ENABLED=false`、`WEB_ISSUE_GOVERNANCE_ENABLED=false`。只支持Gitea当前仓库普通Issue，不增加OAuth scope，不改旧详情、评论、状态、metadata或内容编辑接口。全部要求登录、private no-store；写入还需Origin/CSRF与维护模式许可。无新增关系/治理UI，Demo不模拟成功。

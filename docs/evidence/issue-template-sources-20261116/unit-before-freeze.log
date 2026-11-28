@@ -1,0 +1,33 @@
+✔ source proof is independently default off and strict with templates dependency (317.5771ms)
+✔ complete fixed source proof preserves malformed ignored nested and CRLF bytes without fetching unrelated blobs (38.7731ms)
+✔ empty proven tree and native null mean empty candidates, not private404 fallback (29.9075ms)
+✔ candidate paths are exact and all case-sensitive native directories are retained (27.152ms)
+✔ unproven duplicate nested or foreign native catalog file names reject whole proof (114.5665ms)
+✔ tree must be complete structurally valid and exactly rehash to every directory including root (196.6543ms)
+✔ candidate symlink or submodule and symlink ancestors are not followed (90.884ms)
+✔ source bytes sha base64 size UTF8 controls and upstream status are fail closed (163.5461ms)
+✔ file count individual and total source budgets reject without partial output (53.7267ms)
+✔ actual head changes or stable head with native listing change between rounds discard source (35.0058ms)
+✔ late authority changes discard private bytes, archived read is allowed and Issue disabled is denied (112.1077ms)
+✔ HEAD strict HTTP unknown query body and logout do not add write routes (40.0957ms)
+✔ strict HEAD body identifiers and Demo environment never simulate native source proof (40.2133ms)
+✔ source initial fixed/refreshed token mismatch denies before native source reads (14.6671ms)
+✔ source initial fixed/refreshed grant mismatch denies before native source reads (16.2135ms)
+✔ source initial fixed/refreshed actor mismatch denies before native source reads (13.2168ms)
+✔ source initial fixed/refreshed unsupported mismatch denies before native source reads (17.1095ms)
+✔ final source observation discards bytes after fixed-token mutation (15.1748ms)
+✔ final source observation discards bytes after fresh-token mutation (16.8645ms)
+✔ final source observation discards bytes after fixed-grant mutation (13.8577ms)
+✔ final source observation discards bytes after fresh-grant mutation (14.2972ms)
+✔ final source observation discards bytes after actor mutation (18.4617ms)
+✔ final source observation discards bytes after unsupported mutation (16.3072ms)
+✔ scope reordering is equivalent; actor token exact grant and source metadata bind revision (32.1402ms)
+✔ capacity boundary accepts full 32KiB source but rejects complete repository at1000 entries (54.1182ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2679.1716

@@ -1,0 +1,169 @@
+{
+  "date": "2026-11-16",
+  "baseline": "73f571f",
+  "planCommit": "1e7a8e2",
+  "productImplementationCommit": "4c081d4",
+  "browserLifecycleFixCommit": "c6d7caa",
+  "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af",
+  "sourceFiles": 793,
+  "historyFiles": 3790,
+  "rawBytesUnchanged": true,
+  "newTests": 100,
+  "relatedTests": 826,
+  "services": 2836,
+  "typesAndBuild": "PASS",
+  "workbench": 4,
+  "realRuns": [
+    {
+      "name": "native-final",
+      "instance": "1794806339675",
+      "report": "independent-discussions-native",
+      "groups": 4,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "oauth-final",
+      "instance": "1794806356614",
+      "report": "discussions-tags-portal",
+      "groups": 9,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-restore",
+      "instance": "1794806402843",
+      "report": "discussions-history-restore-portal",
+      "groups": 8,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-search",
+      "instance": "1794806430027",
+      "report": "discussions-search-portal",
+      "groups": 8,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-organization",
+      "instance": "1794806457916",
+      "report": "discussions-organization-portal",
+      "groups": 9,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-governance",
+      "instance": "1794806487891",
+      "report": "discussions-governance-portal",
+      "groups": 10,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-discussions",
+      "instance": "1794806589580",
+      "report": "independent-discussions-portal",
+      "groups": 8,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-batch-plan",
+      "instance": "1794806615297",
+      "report": "issue-batch-plan-portal",
+      "groups": 9,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-custom-fields",
+      "instance": "1794806649913",
+      "report": "project-custom-fields-portal",
+      "groups": 9,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    },
+    {
+      "name": "legacy-wiki",
+      "instance": "1794806721348",
+      "report": "wiki-unicode-write-portal",
+      "groups": 7,
+      "testedSourceCommit": "c6d7caaa074f5d9fe4742f405b47a8ab127eb9af"
+    }
+  ],
+  "capabilityCount": 89,
+  "newCapabilities": 1,
+  "newUi": false,
+  "newScope": false,
+  "newDependencies": false,
+  "newSchema": true,
+  "schema": 3,
+  "newTables": [
+    "discussion_tags",
+    "discussion_topic_tags"
+  ],
+  "explicitOfflineUpgradeRequiredForExistingV1V2": true,
+  "v2OldRowsSha256": {
+    "before": "ccd0da3a3a60ee7a5e699cd05d9225ddbdea6184d9bdde9e4b31ce4833a7a982",
+    "after": "ccd0da3a3a60ee7a5e699cd05d9225ddbdea6184d9bdde9e4b31ce4833a7a982"
+  },
+  "v1OldValuesPreservedByServiceFixture": true,
+  "staleV2ConnectionsFailClosed": true,
+  "rollingUpgradeSupported": false,
+  "tagFlagOffNewBinaryPreservesReadMetadataAndOldWrites": true,
+  "governanceOffV3FailsClosed": true,
+  "adminTaxonomyAndAuthorOrAdminClassification": true,
+  "completeAndFilterBeforeTextBudget": true,
+  "maxTagsIncludingArchivedPerSpace": 100,
+  "maxTagsPerTopic": 10,
+  "tagNamePartOfFullText": false,
+  "contentVersionAndHistoryUnaffectedByTagOperations": true,
+  "nativeAuthorizationAtomicWithSql": false,
+  "nativeCas": false,
+  "globalRateLimitOrDeadline": false,
+  "nonAuthorAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "managedBackupIntegration": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "enabledInProduction": false,
+  "newOAuthNativeApiRequests": 1327,
+  "newOAuthNativeProductWrites": 0,
+  "realRevocations": 4,
+  "realConcurrentRenameBeforeFinalRead": true,
+  "offlineRestoreAndFlagOff": true,
+  "sqlCounts": {
+    "spaces": 1,
+    "categories": 3,
+    "topics": 22,
+    "replies": 2,
+    "answers": 1,
+    "history": 5,
+    "tags": 3,
+    "topic_tags": 23
+  },
+  "idOnlyAuditEvents": 82,
+  "tagAuditEvents": 35,
+  "quiescedPortalStops": 4,
+  "firstFrozenAttempt": {
+    "instance": "phase2-isolated-1794805936545",
+    "testedSourceCommit": "4c081d4b1f97780e52b8fcb5ef6e426385962d03",
+    "phase": "CSRF Origin strict IDs logout private HEAD and full original native Issue PR refs and SQLite relationships remain intact",
+    "checksPassed": 8,
+    "errors": [
+      "Unable to preload CSS for http://127.0.0.1:4480/assets/campus-DLNfS3Kx.css"
+    ],
+    "completed": false,
+    "cssAssetExistsAfterBuild": true,
+    "classification": "Browser preload failure observed after artificial portal restarts; assertion remains, contexts will close before server stop and each login awaits networkidle; no failed result reused as final evidence."
+  },
+  "firstFrozenPassesReusedAsAcceptance": false,
+  "remainingF13": [
+    "subscriptions/reliable notifications/report workflow",
+    "cross-repository search/full-site index/advanced organization",
+    "UI/operations/non-author/production",
+    "remaining Wiki capabilities"
+  ],
+  "failuresPreserved": [
+    "Two initial missing-route404 RED tests",
+    "First store run had two Windows EPERM cleanup-hook-order failures after functional checks; callbacks reordered to close all SQLite handles before removing new test directories. Original failed fixture directories remain ignored under .runtime, not packaged.",
+    "Old unsupported-schema99 test rejected but with incorrect shape-error classification due to >=2 history-table inference; inference now explicitly recognizes 2/3. No old assertion was weakened."
+  ],
+  "firstFrozenFailure": "All eight tag business groups passed but a browser CSS preload error failed the final assertion. Asset exists in build. Browser contexts now close before test app stops and every login waits networkidle; errors assertion not weakened. All tests and ten chains rerun on c6d7caa, no first-attempt green reused.",
+  "preFreezeExploration": "oauth-initial passed nine groups; final frozen verifier strengthens flag-off search to require exact total1 and exact persisted tags, with no optional fallback. All ten final chains rerun on frozen source."
+}

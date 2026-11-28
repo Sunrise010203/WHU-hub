@@ -1,0 +1,34 @@
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Starting native-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794800722646\report.json
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Starting oauth-final
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794800737946\report.json
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Starting legacy-governance
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794800767129\report.json
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Starting legacy-discussions
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794800868570\report.json
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Starting legacy-batch-plan
+PASS Issue batch plan OAuth: logout denies old session and unselected ordinary Issue PR identities content branches and all refs remain intact
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794800895741\report.json
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Starting legacy-custom-fields
+PASS Project fields OAuth: strict CSRF HEAD logout persistence and feature-off saved query fail closed without opening native writes
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794800927405\report.json
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Starting legacy-wiki
+PASS Wiki Unicode write OAuth: actual private revocation logout and independent actor access preserve unrelated original pages and ordinary refs
+隔离验证全部通过；报告：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794800990175\report.json
+source-manifest.json: 779 unchanged
+history.json: 3612 unchanged
+Frozen regression complete

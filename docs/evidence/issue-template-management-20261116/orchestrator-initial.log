@@ -1,0 +1,1 @@
+Initial frozen regression: unit20, related368, services3025, tsc passed. Vite built in8.87s; its PLUGIN_TIMINGS stderr warning caused PowerShell ErrorActionPreference Stop to abort wrapper before browser/native acceptance. build-final.log retained. Resume reruns build with Continue and explicit LASTEXITCODE checks; no product source change.

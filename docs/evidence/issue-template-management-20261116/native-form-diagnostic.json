@@ -1,0 +1,103 @@
+{
+  "ownDisposableWork": "C:\\Users\\Sunrise\\.codex\\worktrees\\b-backlog-completion\\repository\\.runtime\\phase2-isolated-1794830860503",
+  "terminalAttemptRestartedForReadOnlyDiagnosis": true,
+  "rows": [
+    {
+      "name": "bug.md",
+      "title": "",
+      "about": "---\r\nname: Edited bug\r\nabout: Report a reproducible bug\r\ntitle: \"[Bug] \"\r\nref…",
+      "labels": null,
+      "assignees": null,
+      "ref": "refs/heads/",
+      "content": "---\r\nname: Edited bug\r\nabout: Report a reproducible bug\r\ntitle: \"[Bug] \"\r\nref: main\r\n---\r\n## Description\r\nSynthetic authored body.\r\n",
+      "body": null,
+      "file_name": ".gitea/ISSUE_TEMPLATE/bug.md"
+    },
+    {
+      "name": "Synthetic form",
+      "title": "",
+      "about": "All supported field types",
+      "labels": null,
+      "assignees": null,
+      "ref": "refs/heads/",
+      "content": "",
+      "body": [
+        {
+          "type": "markdown",
+          "id": "intro",
+          "attributes": {
+            "value": "Synthetic instructions"
+          },
+          "validations": null,
+          "visible": [
+            "form"
+          ]
+        },
+        {
+          "type": "input",
+          "id": "title",
+          "attributes": {
+            "label": "Summary"
+          },
+          "validations": {
+            "required": true
+          },
+          "visible": [
+            "form",
+            "content"
+          ]
+        },
+        {
+          "type": "textarea",
+          "id": "code",
+          "attributes": {
+            "render": "typescript",
+            "value": "let x = 1;",
+            "label": "Code"
+          },
+          "validations": null,
+          "visible": [
+            "form",
+            "content"
+          ]
+        },
+        {
+          "type": "dropdown",
+          "id": "version",
+          "attributes": {
+            "label": "Version",
+            "options": [
+              "one",
+              "two"
+            ],
+            "default": 1
+          },
+          "validations": null,
+          "visible": [
+            "form",
+            "content"
+          ]
+        },
+        {
+          "type": "checkboxes",
+          "id": "agree",
+          "attributes": {
+            "label": "Checks",
+            "options": [
+              {
+                "label": "Confirmed",
+                "required": true
+              }
+            ]
+          },
+          "validations": null,
+          "visible": [
+            "form",
+            "content"
+          ]
+        }
+      ],
+      "file_name": ".github/ISSUE_TEMPLATE/form.yaml"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-15",
+  "baseline": "b8fc17a",
+  "planCommit": "d0bb0e1",
+  "testedSourceCommit": "979c577eeac50507a3f2533f4eaec9109a28943c",
+  "branch": "codex/b-project-required-20261115",
+  "sourceFiles": 726,
+  "sourceUnchanged": true,
+  "historyFiles": 2987,
+  "historyRawBytesUnchanged": true,
+  "newTests": 37,
+  "services": 2188,
+  "allProjectsAndColumns": 784,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "realOAuthRuns": [
+    {
+      "name": "oauth",
+      "report": "project-required-portal",
+      "instance": "1794725424996",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-defaults",
+      "report": "project-defaults-portal",
+      "instance": "1794725631920",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-formulas",
+      "report": "project-formulas-portal",
+      "instance": "1794725829956",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794726036221",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-multi",
+      "report": "project-multi-select-portal",
+      "instance": "1794726117784",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-iterations",
+      "report": "project-iterations-portal",
+      "instance": "1794726331567",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-recurring",
+      "report": "project-recurring-portal",
+      "instance": "1794726557255",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794726643017",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794726733270",
+      "checks": 7,
+      "completed": true
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 78,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "requiredEnforcement": "PORTAL_TARGET_VALUES_PLUS_COMPLETE_ACTIVATION_RESTORE_GATE",
+  "globalNativeAtomicEnforcement": false,
+  "nativeNewMembersMayBeMissing": true,
+  "requiredValidationStored": false,
+  "readTimeInitialization": false,
+  "automaticNewMemberInitialization": false,
+  "formulaResultStorage": false,
+  "actualNativeUnplacedStateAcceptance": false,
+  "noOverallDeadline": true,
+  "noAtomicReadOrRevoke": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "newOAuthObservedNativeRequests": 20155,
+  "findings": [
+    "Initial30 all red due to absent required routes; first implementation30/30.",
+    "Preimplementation design review allowed explicit required:false on archived writable fields; otherwise a missing member could prevent restore with no direct way to relax the archived rule.",
+    "Expanded capacity test36/37: independent unit-store fixture guessed a different Gitea origin, correctly rejected by origin binding. Read actual origin from that disposable fixture, changed no product guard; final37/37."
+  ]
+}

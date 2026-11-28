@@ -1,0 +1,5 @@
+PASS Project planning native: cross private-repository dependencies reverse direction and explicit empty page observed by real reader
+PASS Project planning native: actual PR relationship support statuses and Issue alias identities recorded without assuming schema support
+PASS Project planning native: target and source revoke behavior observed independently; endpoint authorization cannot be inferred from list
+PASS Project planning native: same Issue multiple Projects and native archived disabled-unit behavior observed with refs unchanged
+隔离原生探测执行完成；GO/NO_GO见能力报告，非产品验收：C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\.runtime\phase2-isolated-1794740628284\report.json

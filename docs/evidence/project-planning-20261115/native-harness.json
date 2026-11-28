@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Project planning native: 4 groups; read adapter only, dependency product writes still unimplemented"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "PROJECT_PLANNING_NATIVE_ONLY"
+}

@@ -50,3 +50,4 @@ test('governance audits state and target IDs, never edited or historical content
   const last = f.audits.at(-1); assert.equal(last[0], 'discussions.moderate-topic'); assert.equal(last[1], 10); assert.equal(last[2], 2); assert.deepEqual(JSON.parse(last[3]), { revision: 5, topicId: f.topicId, action: 'moderate-topic', field: 'hidden', value: true });
   assert.ok(f.audits.every(row => !/PRIVATE|unit-token|email|oauthScopes|"body"|"title"/.test(row[3])));
 });
+

@@ -1,0 +1,122 @@
+{
+  "baseline": "5f779cb",
+  "planCommit": "8272e47",
+  "testedSourceCommit": "75c714ef2efac6e9965c4d973e40e6db0b150de3",
+  "branch": "codex/b-project-formulas-20261115",
+  "sourceFiles": 721,
+  "sourceUnchanged": true,
+  "historyFiles": 2877,
+  "historyRawBytesUnchanged": true,
+  "date": "2026-11-15",
+  "newTests": 34,
+  "services": 2114,
+  "allProjectsAndColumns": 710,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "realOAuthRuns": [
+    {
+      "name": "oauth",
+      "report": "project-formulas-portal",
+      "instance": "1794721262976",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-recurring",
+      "report": "project-recurring-portal",
+      "instance": "1794721490049",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-roadmap",
+      "report": "project-roadmap-portal",
+      "instance": "1794721554788",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-iterations",
+      "report": "project-iterations-portal",
+      "instance": "1794721647669",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794721884027",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794721972562",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-mixed",
+      "report": "project-combined-filters-portal",
+      "instance": "1794722033438",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794722163178",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-multi",
+      "report": "project-multi-select-portal",
+      "instance": "1794722199220",
+      "checks": 9,
+      "completed": true
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 76,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "formulaLanguage": "BOUNDED_NUMERIC_AST_CONSTANT_FIELD_ADD_SUBTRACT_MULTIPLY_DIVIDE",
+  "formulaAstMaxBytes": 4096,
+  "formulaAstMaxNodes": 50,
+  "formulaAstMaxDepth": 6,
+  "supplementalDeepJsonBytes": 16057,
+  "supplementalDeepJsonStatus": 400,
+  "formulaResultStorage": false,
+  "formulaResultCaching": false,
+  "formulaCandidatesFullMembership": true,
+  "actualNativeUnplacedStateAcceptance": false,
+  "noOverallDeadline": true,
+  "noAtomicReadOrRevoke": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "burndown": "NOT_DELIVERED",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "initialTests": {
+    "tests": 20,
+    "passed": 13,
+    "failed": 7
+  },
+  "firstImplementationTests": {
+    "tests": 20,
+    "passed": 19,
+    "failed": 1
+  },
+  "findings": [
+    "Type-check fixture needed manual-date syntax flag before expecting formula/date type400 instead of syntax-disabled503.",
+    "Postcommit fixtures initially triggered at nativeProject7 before SQL; changed oracle to observed committed SQLite revision, not request-count guess.",
+    "Both first capacity fixtures remained below256KiB; legal shared1024-byte label plus valid49-node formulas actually reached candidate cap. Product limit unchanged."
+  ]
+}

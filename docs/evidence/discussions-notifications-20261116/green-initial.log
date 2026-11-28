@@ -1,0 +1,43 @@
+✖ read member manages only own subscription without altering topic and receives no notification for self actions (303.9183ms)
+✔ notification APIs default off without implicitly enabling governance or changing existing schema2 DTO (24.8707ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1394.3615
+
+✖ failing tests:
+
+test at server\discussions-notifications.test.ts:14:1
+✖ read member manages only own subscription without altering topic and receives no notification for self actions (303.9183ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      answerId: null,
+      author: {
+        id: 2,
+        login: 'member'
+  ...
+      },
+  +   replyCount: 1,
+  -   replyCount: 0,
+      tags: [],
+      title: 'Original'
+    }
+  
+      at TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-notifications.test.ts:19:62)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { id: '24a20857-ad4e-4e8e-910b-2708cadb9e05', categoryId: '737d34b7-04fd-42b5-bd71-8b855b88b329', title: 'Original', body: 'PRIVATE-BODY', author: { id: 2, login: 'member' }, createdAt: '2026-11-16T05:35:24.735Z', replyCount: 1, answerId: null, contentVersion: 1, moderation: { pinned: false, locked: false, closed: false, hidden: false }, tags: [] },
+    expected: { id: '24a20857-ad4e-4e8e-910b-2708cadb9e05', categoryId: '737d34b7-04fd-42b5-bd71-8b855b88b329', title: 'Original', body: 'PRIVATE-BODY', author: { id: 2, login: 'member' }, createdAt: '2026-11-16T05:35:24.735Z', replyCount: 0, answerId: null, contentVersion: 1, moderation: { pinned: false, locked: false, closed: false, hidden: false }, tags: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

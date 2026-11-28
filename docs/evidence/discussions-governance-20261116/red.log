@@ -1,0 +1,70 @@
+✖ author edits precise content with retained original version and does not alter replies or author identity (255.9421ms)
+✖ admin lock and author close enforce old basic reply and answer routes without hiding readable content (22.101ms)
+✖ hiding accepted root reply suppresses its child and clears answer atomically; explicit admin view and restore retain bytes (26.8137ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1256.8104
+
+✖ failing tests:
+
+test at server\discussions-governance.test.ts:15:1
+✖ author edits precise content with retained original version and does not alter replies or author identity (255.9421ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/topics/4f12b0af-e98f-48cf-8562-278d14a26065/content not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.ok (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-governance.test.ts:9:100)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-governance.test.ts:17:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussions-governance.test.ts:22:1
+✖ admin lock and author close enforce old basic reply and answer routes without hiding readable content (22.101ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/topics/7ef5ac9b-7586-4702-ae23-ef9ee892a2c8/moderation not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.ok (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-governance.test.ts:9:100)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-governance.test.ts:24:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at server\discussions-governance.test.ts:31:1
+✖ hiding accepted root reply suppresses its child and clears answer atomically; explicit admin view and restore retain bytes (26.8137ms)
+  AssertionError [ERR_ASSERTION]: {"message":"Route POST:/api/portal/v1/repos/10/discussions/topics/777c356f-c350-405e-ade1-9364719f14e4/replies/de803c2b-f2d2-4c1d-bdfe-8eaf2f60620c/moderation not found","error":"Not Found","statusCode":404}
+  
+  404 !== 200
+  
+      at Object.ok (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-governance.test.ts:9:100)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\Sunrise\.codex\worktrees\b-backlog-completion\repository\server\discussions-governance.test.ts:34:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

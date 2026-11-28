@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "Discussions search real OAuth: 8 groups"
+  ],
+  "giteaPort": 4580,
+  "isolated": true,
+  "scope": "DISCUSSIONS_SEARCH_REAL_OAUTH_API_ONLY"
+}

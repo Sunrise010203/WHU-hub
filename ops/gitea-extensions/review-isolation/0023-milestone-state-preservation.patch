@@ -1,0 +1,238 @@
+diff --git a/models/issues/milestone_state_preserve_test.go b/models/issues/milestone_state_preserve_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..0054cad8d391a4a61a95311274b66c7ace8821e3
+--- /dev/null
++++ b/models/issues/milestone_state_preserve_test.go
+@@ -0,0 +1,41 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issues_test
++
++import (
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/timeutil"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestMilestoneStatePreservesDeadlineAndCurrentFields(t *testing.T) {
++	for _, deadline := range []timeutil.TimeStamp{0, 1843964645, 1844006399} {
++		t.Run(deadline.AsTime().String(), func(t *testing.T) {
++			require.NoError(t, unittest.PrepareTestDatabase())
++			m := unittest.AssertExistsAndLoadBean(t, &issues_model.Milestone{ID: 1})
++			m.DeadlineUnix = deadline
++			m.Name = "concurrent title"
++			m.Content = "concurrent description"
++			_, err := db.GetEngine(t.Context()).ID(m.ID).Cols("name", "content", "deadline_unix").Update(m)
++			require.NoError(t, err)
++			for _, closed := range []bool{true, true, false, false} {
++				require.NoError(t, issues_model.ChangeMilestoneStatusByRepoIDAndID(t.Context(), m.RepoID, m.ID, closed))
++				stored, err := issues_model.GetMilestoneByRepoID(t.Context(), m.RepoID, m.ID)
++				require.NoError(t, err)
++				assert.Equal(t, deadline, stored.DeadlineUnix)
++				assert.Equal(t, m.Name, stored.Name)
++				assert.Equal(t, m.Content, stored.Content)
++				assert.Equal(t, closed, stored.IsClosed)
++			}
++			err = issues_model.ChangeMilestoneStatusByRepoIDAndID(t.Context(), m.RepoID+100, m.ID, true)
++			assert.True(t, issues_model.IsErrMilestoneNotExist(err))
++		})
++	}
++}
+diff --git a/modules/structs/issue_milestone.go b/modules/structs/issue_milestone.go
+index dd8bdc6cda7410b6888f5d5d901b5ff7556a90a0..7892f67717fad5474d297bd35952fd8346f59539 100644
+--- a/modules/structs/issue_milestone.go
++++ b/modules/structs/issue_milestone.go
+@@ -5,6 +5,8 @@ package structs
+ 
+ import (
+ 	"time"
++
++	"gitea.dev/modules/json"
+ )
+ 
+ // Milestone milestone is a collection of issues on one repository
+@@ -55,5 +57,27 @@ type EditMilestoneOption struct {
+ 	// enum: ["open","closed"]
+ 	State *string `json:"state"`
+ 	// Deadline is the updated due date for the milestone
+-	Deadline *time.Time `json:"due_on"`
++	Deadline  *time.Time `json:"due_on"`
++	stateOnly bool
++}
++
++// IsStateOnly distinguishes an exact JSON state patch from an explicit deadline clear.
++func (o *EditMilestoneOption) IsStateOnly() bool {
++	return o.stateOnly
++}
++
++func (o *EditMilestoneOption) UnmarshalJSON(data []byte) error {
++	type plain EditMilestoneOption
++	var value plain
++	if err := json.Unmarshal(data, &value); err != nil {
++		return err
++	}
++	var fields map[string]any
++	if err := json.Unmarshal(data, &fields); err != nil {
++		return err
++	}
++	*o = EditMilestoneOption(value)
++	_, hasState := fields["state"]
++	o.stateOnly = hasState && len(fields) == 1 && o.State != nil
++	return nil
+ }
+diff --git a/modules/structs/issue_milestone_state_test.go b/modules/structs/issue_milestone_state_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..eb826a52a223a3e6b6f18a5be7f058b21da477ab
+--- /dev/null
++++ b/modules/structs/issue_milestone_state_test.go
+@@ -0,0 +1,34 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++import (
++	"testing"
++
++	"gitea.dev/modules/json"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestEditMilestoneStateOnlyJSON(t *testing.T) {
++	for _, tc := range []struct {
++		body string
++		want bool
++	}{
++		{`{"state":"closed"}`, true},
++		{`{"state":"open"}`, true},
++		{`{"state":"closed","due_on":null}`, false},
++		{`{"state":"closed","title":""}`, false},
++		{`{"state":"closed","description":null}`, false},
++		{`{"state":null}`, false},
++		{`{}`, false},
++	} {
++		t.Run(tc.body, func(t *testing.T) {
++			var option EditMilestoneOption
++			require.NoError(t, json.Unmarshal([]byte(tc.body), &option))
++			assert.Equal(t, tc.want, option.IsStateOnly())
++		})
++	}
++}
+diff --git a/routers/api/v1/repo/milestone.go b/routers/api/v1/repo/milestone.go
+index 2b19d43b889fc169de60af7c0183f890650e338c..748cc0cd523450c94d33c3cd16e97dfc2dde9665 100644
+--- a/routers/api/v1/repo/milestone.go
++++ b/routers/api/v1/repo/milestone.go
+@@ -115,6 +115,7 @@ func GetMilestone(ctx *context.APIContext) {
+ 		return
+ 	}
+ 
++	ctx.RespHeader().Set("X-Gitea-Milestone-State-Only", "preserve-v1")
+ 	ctx.JSON(http.StatusOK, convert.ToAPIMilestone(milestone))
+ }
+ 
+@@ -212,6 +213,25 @@ func EditMilestone(ctx *context.APIContext) {
+ 	if ctx.Written() {
+ 		return
+ 	}
++	if form.IsStateOnly() {
++		if *form.State != "open" && *form.State != "closed" {
++			ctx.APIError(http.StatusUnprocessableEntity, "invalid milestone state")
++			return
++		}
++		// Update only state columns, never a stale copy of deadline/content/counters.
++		if err := issues_model.ChangeMilestoneStatusByRepoIDAndID(ctx, ctx.Repo.Repository.ID, milestone.ID, *form.State == "closed"); err != nil {
++			ctx.APIErrorAuto(err)
++			return
++		}
++		stored, err := issues_model.GetMilestoneByRepoID(ctx, ctx.Repo.Repository.ID, milestone.ID)
++		if err != nil {
++			ctx.APIErrorAuto(err)
++			return
++		}
++		ctx.RespHeader().Set("X-Gitea-Milestone-State-Only", "preserve-v1")
++		ctx.JSON(http.StatusOK, convert.ToAPIMilestone(stored))
++		return
++	}
+ 
+ 	if len(form.Title) > 0 {
+ 		milestone.Name = form.Title
+diff --git a/routers/api/v1/repo/milestone_state_test.go b/routers/api/v1/repo/milestone_state_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2578eb1804e9ed266d9bcd20a7e8ced6656d315c
+--- /dev/null
++++ b/routers/api/v1/repo/milestone_state_test.go
+@@ -0,0 +1,65 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"net/http"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/timeutil"
++	"gitea.dev/modules/web"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestEditMilestoneStateOnlyPreservesDeadline(t *testing.T) {
++	for _, tc := range []struct {
++		body     string
++		deadline timeutil.TimeStamp
++		code     int
++		preserve bool
++	}{
++		{`{"state":"closed"}`, 1843964645, http.StatusOK, true},
++		{`{"state":"open"}`, 1843964645, http.StatusOK, true},
++		{`{"state":"closed"}`, 0, http.StatusOK, true},
++		{`{"state":"closed","due_on":null}`, 1843964645, http.StatusOK, false},
++		{`{"state":"invalid"}`, 1843964645, http.StatusUnprocessableEntity, true},
++	} {
++		t.Run(tc.body+tc.deadline.AsTime().String(), func(t *testing.T) {
++			unittest.PrepareTestEnv(t)
++			m := unittest.AssertExistsAndLoadBean(t, &issues_model.Milestone{ID: 1})
++			m.DeadlineUnix = tc.deadline
++			_, err := db.GetEngine(t.Context()).ID(m.ID).Cols("deadline_unix").Update(m)
++			require.NoError(t, err)
++			ctx, response := contexttest.MockAPIContext(t, "PATCH /user2/repo1/milestones/1")
++			contexttest.LoadRepo(t, ctx, m.RepoID)
++			contexttest.LoadUser(t, ctx, 2)
++			ctx.SetPathParam("id", "1")
++			var option api.EditMilestoneOption
++			require.NoError(t, json.Unmarshal([]byte(tc.body), &option))
++			web.SetForm(ctx, &option)
++			EditMilestone(ctx)
++			require.Equal(t, tc.code, response.Code, response.Body.String())
++			stored, err := issues_model.GetMilestoneByRepoID(t.Context(), m.RepoID, m.ID)
++			require.NoError(t, err)
++			assert.Equal(t, m.Name, stored.Name)
++			assert.Equal(t, m.Content, stored.Content)
++			if tc.preserve {
++				assert.Equal(t, m.DeadlineUnix, stored.DeadlineUnix)
++			} else {
++				assert.Zero(t, stored.DeadlineUnix)
++			}
++			if tc.code == http.StatusOK && option.IsStateOnly() {
++				assert.Equal(t, "preserve-v1", response.Header().Get("X-Gitea-Milestone-State-Only"))
++			}
++		})
++	}
++}

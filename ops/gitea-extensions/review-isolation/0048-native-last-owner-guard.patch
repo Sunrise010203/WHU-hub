@@ -1,0 +1,138 @@
+From 03f14c217378bb96b72a8d5189941a6729ff89c9 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Thu, 26 Nov 2026 19:17:46 +0800
+Subject: [PATCH] fix(org): check current owners inside member removal
+ transaction
+
+Assisted-by: Codex:GPT-6
+---
+ services/org/team.go                   | 38 +++++++++++++--
+ services/org/team_member_guard_test.go | 64 ++++++++++++++++++++++++++
+ 2 files changed, 97 insertions(+), 5 deletions(-)
+ create mode 100644 services/org/team_member_guard_test.go
+
+diff --git a/services/org/team.go b/services/org/team.go
+index 4c4c7cb..3435761 100644
+--- a/services/org/team.go
++++ b/services/org/team.go
+@@ -311,17 +311,45 @@ func AddTeamMember(ctx context.Context, team *organization.Team, user *user_mode
+ 
+ func removeTeamMember(ctx context.Context, team *organization.Team, user *user_model.User) error {
+ 	e := db.GetEngine(ctx)
+-	isMember, err := organization.IsTeamMember(ctx, team.OrgID, team.ID, user.ID)
++	// Serialize removals before trusting any preloaded membership or counter.
++	if _, err := e.Exec("UPDATE `team` SET num_members = num_members WHERE id = ?", team.ID); err != nil {
++		return err
++	}
++	currentRead := setting.Database.Type.IsMySQL() || setting.Database.Type.IsPostgreSQL()
++	fresh := new(organization.Team)
++	query := e.Where("id = ?", team.ID)
++	if currentRead {
++		query.ForUpdate()
++	}
++	if exists, err := query.Get(fresh); err != nil {
++		return err
++	} else if !exists || fresh.OrgID != team.OrgID {
++		return organization.ErrTeamNotExist{TeamID: team.ID}
++	}
++	query = e.Where("org_id = ? AND team_id = ? AND uid = ?", fresh.OrgID, team.ID, user.ID)
++	if currentRead {
++		query.ForUpdate()
++	}
++	isMember, err := query.Get(new(organization.TeamUser))
+ 	if err != nil || !isMember {
+ 		return err
+ 	}
+ 
+-	// Check if the user to delete is the last member in owner team.
+-	if team.IsOwnerTeam() && team.NumMembers == 1 {
+-		return organization.ErrLastOrgOwner{UID: user.ID}
++	if fresh.IsOwnerTeam() {
++		// Actual owner rows, not a cached counter, decide whether one may leave.
++		var owners []organization.TeamUser
++		query = e.Where("org_id = ? AND team_id = ?", fresh.OrgID, team.ID).Limit(2)
++		if currentRead {
++			query.ForUpdate()
++		}
++		if err := query.Find(&owners); err != nil {
++			return err
++		} else if len(owners) < 2 {
++			return organization.ErrLastOrgOwner{UID: user.ID}
++		}
+ 	}
+ 
+-	team.NumMembers--
++	team.NumMembers = fresh.NumMembers - 1
+ 
+ 	repos, err := repo_model.GetTeamRepositories(ctx, &repo_model.SearchTeamRepoOptions{
+ 		TeamID: team.ID,
+diff --git a/services/org/team_member_guard_test.go b/services/org/team_member_guard_test.go
+new file mode 100644
+index 0000000..c3c333e
+--- /dev/null
++++ b/services/org/team_member_guard_test.go
+@@ -0,0 +1,64 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package org
++
++import (
++	"testing"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/organization"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestRemoveTeamMemberStaleOwnerSnapshot(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	first := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	second := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	team := unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: 1})
++	require.NoError(t, AddTeamMember(t.Context(), team, second))
++	teamA := unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: 1})
++	teamB := unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: 1})
++	require.Equal(t, 2, teamA.NumMembers)
++	require.Equal(t, 2, teamB.NumMembers)
++	require.NoError(t, RemoveTeamMember(t.Context(), teamA, first))
++	err := RemoveTeamMember(t.Context(), teamB, second)
++	count, countErr := db.GetEngine(t.Context()).Count(&organization.TeamUser{TeamID: team.ID})
++	require.NoError(t, countErr)
++	t.Logf("second removal error=%v remaining owners=%d", err, count)
++	assert.True(t, organization.IsErrLastOrgOwner(err))
++	assert.Equal(t, int64(1), count)
++	unittest.AssertExistsAndLoadBean(t, &organization.TeamUser{TeamID: team.ID, UID: second.ID})
++	unittest.CheckConsistencyFor(t, &organization.Team{ID: team.ID})
++}
++
++func TestRemoveTeamMemberDoesNotTrustOwnerCounter(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	team := unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: 1})
++	_, err := db.GetEngine(t.Context()).Where("id = ?", team.ID).Cols("num_members").Update(&organization.Team{NumMembers: 2})
++	require.NoError(t, err)
++	team.NumMembers = 2
++	err = RemoveTeamMember(t.Context(), team, owner)
++	assert.True(t, organization.IsErrLastOrgOwner(err))
++	unittest.AssertExistsAndLoadBean(t, &organization.TeamUser{TeamID: team.ID, UID: owner.ID})
++	unittest.AssertExistsAndLoadBean(t, &organization.OrgUser{OrgID: team.OrgID, UID: owner.ID})
++}
++
++func TestRemoveTeamMemberStaleOrdinaryCounter(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	first := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	second := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++	teamA := unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: 2})
++	teamB := unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: 2})
++	require.NoError(t, RemoveTeamMember(t.Context(), teamA, first))
++	require.NoError(t, RemoveTeamMember(t.Context(), teamB, second))
++	unittest.AssertNotExistsBean(t, &organization.TeamUser{TeamID: teamA.ID})
++	team := unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: teamA.ID})
++	assert.Zero(t, team.NumMembers)
++	unittest.CheckConsistencyFor(t, &organization.Team{ID: team.ID})
++}

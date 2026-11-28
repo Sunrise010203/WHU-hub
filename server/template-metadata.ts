@@ -4,6 +4,8 @@ import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataBad, metadataInput, metadataInvalid, metadataLimit, metadataNumber, metadataUsers } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
 import { parseLabel } from './issue-labels';
+import { exclusiveLabelScope } from './issue-advanced-labels';
+import { repositoryLabelCatalog } from './repository-label-catalog';
 import { newName } from './refs';
 import { issueTemplates, type IssueTemplatesProof } from './issue-templates';
 import { previewIssueForm } from './issue-forms';
@@ -44,30 +46,22 @@ class TemplateMetadataContext {
     const b = Buffer.from(r.data), value = b.toString('utf8'); if (!Buffer.from(value).equals(b)) throw metadataBad();
     let data: any; try { data = JSON.parse(value); } catch { throw metadataBad(); } return { data, headers: r.headers };
   }
-  private async labels() {
-    const rows: ReturnType<typeof labelRows> = []; let total: number | undefined;
-    for (let page = 1; page <= 6; page++) {
-      const r = await this.read(`/labels?page=${page}&limit=20`), count = r.headers.get('x-total-count'); if (count === null || !/^(0|[1-9]\d*)$/.test(count) || !Number.isSafeInteger(Number(count))) throw metadataBad();
-      if (Number(count) > 100) throw metadataLimit(); if (total !== undefined && total !== Number(count)) throw changed(); total = Number(count);
-      const batch = labelRows(r.data); rows.push(...batch); if (rows.length > 100) throw metadataLimit(); if (rows.length > total || new Set(rows.map(l => l.id)).size !== rows.length) throw metadataBad();
-      if (!batch.length) { if (rows.length !== total) throw metadataBad(); return rows.sort((a, b) => a.id - b.id); }
-    }
-    throw metadataLimit();
-  }
   private async observe(v: Record<string, unknown>) {
     await this.access(); let proof!: IssueTemplatesProof; const catalog = await issueTemplates(this.c, p => { proof = p; });
     if (proof.revision !== v.templateRevision) throw changed(); const i = catalog.templates.findIndex(t => t.fileName === v.fileName && t.format === v.format); if (i < 0) throw new PortalError(404, 'ISSUE_TEMPLATE_NOT_FOUND', '当前项目没有此模板。');
     const template = catalog.templates[i], raw = proof.rows[i], names = raw.assignees === null ? [] : raw.assignees;
     if (!Array.isArray(names) || names.some(n => typeof n !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(n))) throw unsupported(); if (names.length > 50) throw metadataLimit();
     if (new Set(names.map((n: string) => n.toLowerCase())).size !== names.length || new Set(template.labels).size !== template.labels.length) throw unsupported();
-    const labels = template.labels.length ? await this.labels() : [], users = names.length ? userRows((await this.read('/assignees')).data).sort((a, b) => a.id - b.id) : [];
-    const metadata: TemplateIssueMetadata = { labels: template.labels.map(name => { const matches = labels.filter(l => l.name === name); if (matches.length !== 1 || matches[0].exclusive || matches[0].archived || /\/|::/.test(name)) throw unsupported(); return { id: matches[0].id, name }; }), assignees: names.map((name: string) => { const u = users.find(u => u.login.toLowerCase() === name.toLowerCase()); if (!u) throw unsupported(); return u; }), ref: null };
+    const labelCatalog = template.labels.length ? await repositoryLabelCatalog(this.c, 100) : null, labels = labelCatalog?.labels || [], users = names.length ? userRows((await this.read('/assignees')).data).sort((a, b) => a.id - b.id) : [];
+    const selected = template.labels.map(name => { const matches = labels.filter(l => l.name === name); if (matches.length !== 1 || matches[0].archived) throw unsupported(); return matches[0]; });
+    const scopes = selected.map(exclusiveLabelScope).filter(Boolean); if (new Set(scopes).size !== scopes.length) throw unsupported();
+    const metadata: TemplateIssueMetadata = { labels: selected.map(({ id, name }) => ({ id, name })), assignees: names.map((name: string) => { const u = users.find(u => u.login.toLowerCase() === name.toLowerCase()); if (!u) throw unsupported(); return u; }), ref: null };
     if (template.ref !== '' && template.ref !== 'refs/heads/') {
       if (!template.ref.startsWith('refs/heads/')) throw unsupported(); const name = template.ref.slice(11); try { if (newName(name) !== name) throw unsupported(); } catch { throw unsupported(); }
       const b = (await this.read('/branches/' + encodeURIComponent(name))).data;
       if (!b || typeof b !== 'object' || Array.isArray(b) || b.name !== name || typeof b.commit?.id !== 'string' || !/^[a-f0-9]{40}$/.test(b.commit.id) || /^0+$/.test(b.commit.id)) throw metadataBad(); metadata.ref = { name: template.ref, commitSha: b.commit.id };
     }
-    await this.access(); return { metadata, labels, users, templateRevision: proof.revision };
+    await this.access(); return { metadata, labels, sources: labelCatalog?.sources || [], ownerType: labelCatalog?.ownerType || null, users, templateRevision: proof.revision };
   }
   async preview(raw: unknown): Promise<TemplateMetadataPreview> {
     const v = input(raw); await this.access();

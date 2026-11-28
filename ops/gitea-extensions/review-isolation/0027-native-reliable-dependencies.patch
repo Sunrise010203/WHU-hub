@@ -1,0 +1,1442 @@
+diff --git a/models/issues/dependency.go b/models/issues/dependency.go
+index 90ea7d5b91b8ef4cd329075b9ec4a9aa1e2de2a7..a269d9a1be69dcee57752dd74d9d0bf88b7ea42b 100644
+--- a/models/issues/dependency.go
++++ b/models/issues/dependency.go
+@@ -122,10 +122,7 @@ const (
+ 
+ // CreateIssueDependency creates a new dependency for an issue
+ func CreateIssueDependency(ctx context.Context, user *user_model.User, issue, dep *Issue) error {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		if err := lockIssueDependencyGraph(ctx); err != nil {
+-			return err
+-		}
++	return WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
+ 		// Check if it already exists
+ 		exists, err := issueDepExists(ctx, issue.ID, dep.ID)
+ 		if err != nil {
+@@ -153,10 +150,7 @@ func CreateIssueDependency(ctx context.Context, user *user_model.User, issue, de
+ 
+ // RemoveIssueDependency removes a dependency from an issue
+ func RemoveIssueDependency(ctx context.Context, user *user_model.User, issue, dep *Issue, depType DependencyType) (err error) {
+-	return db.WithTx(ctx, func(ctx context.Context) error {
+-		if err := lockIssueDependencyGraph(ctx); err != nil {
+-			return err
+-		}
++	return WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
+ 		var issueDepToDelete IssueDependency
+ 
+ 		switch depType {
+diff --git a/models/issues/dependency_graph.go b/models/issues/dependency_graph.go
+index ecf2f6971b5db2138ef05f0d11172a18f0d2a3d6..0f148f63e451d30b081b648b8faf7d8473abe381 100644
+--- a/models/issues/dependency_graph.go
++++ b/models/issues/dependency_graph.go
+@@ -21,6 +21,21 @@ func init() {
+ 
+ var ErrDependencyGraphLimit = errors.New("issue dependency reachability exceeds the complete validation budget")
+ 
++type issueDependencyGraphLockKey struct{}
++
++// WithIssueDependencyGraphLock keeps validation and model writes in one graph transaction.
++func WithIssueDependencyGraphLock(ctx context.Context, f func(context.Context) error) error {
++	return db.WithTx(ctx, func(ctx context.Context) error {
++		if ctx.Value(issueDependencyGraphLockKey{}) == nil {
++			if err := lockIssueDependencyGraph(ctx); err != nil {
++				return err
++			}
++			ctx = context.WithValue(ctx, issueDependencyGraphLockKey{}, true)
++		}
++		return f(ctx)
++	})
++}
++
+ func lockIssueDependencyGraph(ctx context.Context) error {
+ 	if !db.InTransaction(ctx) {
+ 		return errors.New("issue dependency graph lock requires a transaction")
+diff --git a/modules/structs/issue_dependency.go b/modules/structs/issue_dependency.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b304d99c2457d0fba8ba737e8cd6b872729b1174
+--- /dev/null
++++ b/modules/structs/issue_dependency.go
+@@ -0,0 +1,44 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++// IssueDependencyNode identifies an authorized native endpoint without relying on URLs.
++// swagger:model
++type IssueDependencyNode struct {
++	ID           int64  `json:"id"`
++	RepositoryID int64  `json:"repository_id"`
++	Owner        string `json:"owner"`
++	Repository   string `json:"repository"`
++	Number       int64  `json:"number"`
++	Kind         string `json:"kind"`
++	Title        string `json:"title"`
++	State        string `json:"state"`
++}
++
++// IssueDependencyContext confirms the complete direct graph and the selected candidate.
++// swagger:model
++type IssueDependencyContext struct {
++	Capability             string                `json:"capability"`
++	Issue                  IssueDependencyNode   `json:"issue"`
++	Dependency             IssueDependencyNode   `json:"dependency"`
++	Dependencies           []IssueDependencyNode `json:"dependencies"`
++	Blocks                 []IssueDependencyNode `json:"blocks"`
++	RepositoryArchived     bool                  `json:"repository_archived"`
++	DependenciesEnabled    bool                  `json:"dependencies_enabled"`
++	CrossRepositoryEnabled bool                  `json:"cross_repository_enabled"`
++	Revision               string                `json:"revision"`
++	Complete               bool                  `json:"complete"`
++}
++
++// IssueDependencyMutation changes one edge against an actor-bound context revision.
++// swagger:model
++type IssueDependencyMutation struct {
++	// required: true
++	DependencyID int64 `json:"dependency_id"`
++	// required: true
++	// enum: add,remove
++	Operation string `json:"operation"`
++	// required: true
++	ExpectedRevision string `json:"expected_revision"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index e23a04e1c4837ab20f700e27fbf0e971b6726edc..0d1a2a3a0bab9d7f87bb35e366064459dd64f83e 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1731,6 +1731,9 @@ func Routes() *web.Router {
+ 								Patch(reqToken(), mustNotBeArchived, bind(api.EditAttachmentOptions{}), repo.EditIssueAttachment).
+ 								Delete(reqToken(), mustNotBeArchived, repo.DeleteIssueAttachment)
+ 						}, mustEnableAttachments)
++						m.Combo("/dependencies/reliable").
++							Get(reqToken(), repo.GetReliableIssueDependencies).
++							Post(reqToken(), repo.MutateReliableIssueDependency)
+ 						m.Combo("/dependencies").
+ 							Get(repo.GetIssueDependencies).
+ 							Post(reqToken(), mustNotBeArchived, bind(api.IssueMeta{}), repo.CreateIssueDependency).
+diff --git a/routers/api/v1/repo/issue_dependency_reliable.go b/routers/api/v1/repo/issue_dependency_reliable.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..652fde8c2129127400015ec14bd057844a2b5b84
+--- /dev/null
++++ b/routers/api/v1/repo/issue_dependency_reliable.go
+@@ -0,0 +1,157 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"mime"
++	"net/http"
++	"net/url"
++	"strconv"
++
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	issue_service "gitea.dev/services/issue"
++)
++
++func issueDependencyReliableError(ctx *context.APIContext, err error) {
++	switch {
++	case errors.Is(err, issue_service.ErrDependencyOperation):
++		ctx.APIError(http.StatusBadRequest, "invalid dependency mutation")
++	case errors.Is(err, issue_service.ErrDependencyContextUnavailable):
++		ctx.APIErrorNotFound()
++	case errors.Is(err, issue_service.ErrDependencyPolicy):
++		ctx.APIError(http.StatusUnprocessableEntity, "dependency policy denies mutation")
++	case errors.Is(err, issues_model.ErrDependencyGraphLimit):
++		ctx.APIError(http.StatusRequestEntityTooLarge, "complete dependency validation limit")
++	case errors.Is(err, issue_service.ErrDependencyContextChanged), issues_model.IsErrCircularDependency(err), issues_model.IsErrDependencyExists(err), issues_model.IsErrDependencyNotExists(err):
++		ctx.APIError(http.StatusConflict, "dependency context conflicts")
++	default:
++		ctx.APIErrorInternal(err)
++	}
++}
++
++func GetReliableIssueDependencies(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/issues/{index}/dependencies/reliable issue issueReadReliableDependencyContext
++	// ---
++	// summary: Read a complete authorized direct dependency context for an issue and candidate
++	// description: Capability issue-dependencies-guarded-v1. Rejects hidden or missing endpoints and more than 500 direct edges. Not an authorization transaction or event/ABA version.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: dependency_id
++	//   in: query
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IssueDependencyContext"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	query, queryErr := url.ParseQuery(ctx.Req.URL.RawQuery)
++	values := query["dependency_id"]
++	if queryErr != nil || len(query) != 1 || len(values) != 1 || ctx.Req.ContentLength != 0 || len(ctx.Req.TransferEncoding) != 0 {
++		ctx.APIError(http.StatusBadRequest, "invalid dependency context selection")
++		return
++	}
++	id, err := strconv.ParseInt(values[0], 10, 64)
++	if err != nil || id <= 0 || strconv.FormatInt(id, 10) != values[0] {
++		ctx.APIError(http.StatusBadRequest, "invalid dependency context selection")
++		return
++	}
++	value, err := issue_service.ReadIssueDependencyContext(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), id)
++	if err != nil {
++		issueDependencyReliableError(ctx, err)
++		return
++	}
++	ctx.Resp.Header().Set("X-Gitea-Issue-Dependencies", "guarded-v1")
++	ctx.JSON(http.StatusOK, value)
++}
++
++func MutateReliableIssueDependency(ctx *context.APIContext) {
++	// swagger:operation POST /repos/{owner}/{repo}/issues/{index}/dependencies/reliable issue issueMutateReliableDependency
++	// ---
++	// summary: Change one native dependency under the shared graph lock and expected context
++	// description: Requires source write and read access to every returned endpoint. Returns the committed context. No retry or idempotency guarantee; reconcile uncertain outcomes with read-only requests.
++	// consumes:
++	// - application/json
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: index
++	//   in: path
++	//   type: integer
++	//   format: int64
++	//   required: true
++	// - name: body
++	//   in: body
++	//   required: true
++	//   schema:
++	//     "$ref": "#/definitions/IssueDependencyMutation"
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/IssueDependencyContext"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	//   "422":
++	//     "$ref": "#/responses/validationError"
++
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	mediaType, _, err := mime.ParseMediaType(ctx.Req.Header.Get("Content-Type"))
++	if err != nil || mediaType != "application/json" || ctx.Req.URL.RawQuery != "" {
++		ctx.APIError(http.StatusBadRequest, "invalid dependency mutation payload")
++		return
++	}
++	var opts api.IssueDependencyMutation
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 4*1024))
++	if err := decoder.Decode(&opts); err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid dependency mutation payload")
++		return
++	}
++	value, err := issue_service.MutateIssueDependency(ctx, ctx.Doer, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"), opts)
++	if err != nil {
++		issueDependencyReliableError(ctx, err)
++		return
++	}
++	ctx.Resp.Header().Set("X-Gitea-Issue-Dependencies", "guarded-v1")
++	ctx.JSON(http.StatusOK, value)
++}
+diff --git a/routers/api/v1/repo/issue_dependency_reliable_test.go b/routers/api/v1/repo/issue_dependency_reliable_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d9d8d21ae0ebcf6fe5607f754dbc88b756b656e
+--- /dev/null
++++ b/routers/api/v1/repo/issue_dependency_reliable_test.go
+@@ -0,0 +1,100 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	"gitea.dev/services/contexttest"
++
++	"github.com/stretchr/testify/require"
++)
++
++func reliableDependencyAPIContext(t *testing.T, method, query, body string) (*context.APIContext, *httptest.ResponseRecorder) {
++	t.Helper()
++	ctx, response := contexttest.MockAPIContext(t, method+" /api/v1/repos/user2/repo1/issues/1/dependencies/reliable")
++	ctx.Req.URL.RawQuery = query
++	contexttest.LoadUser(t, ctx, 2)
++	contexttest.LoadRepo(t, ctx, 1)
++	ctx.SetPathParam("index", "1")
++	ctx.Req.Body = io.NopCloser(strings.NewReader(body))
++	ctx.Req.ContentLength = int64(len(body))
++	ctx.Req.Header.Set("Content-Type", "application/json")
++	return ctx, response
++}
++
++func TestReliableDependencyAPIReadAndMutate(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	u := unittest.AssertExistsAndLoadBean(t, &repo_model.RepoUnit{RepoID: 1, Type: unit.TypeIssues})
++	u.IssuesConfig().EnableDependencies = true
++	require.NoError(t, repo_model.UpdateRepoUnitConfig(t.Context(), u))
++	ctx, response := reliableDependencyAPIContext(t, "GET", "dependency_id=2", "")
++	GetReliableIssueDependencies(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Issue-Dependencies"))
++	require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
++	var before api.IssueDependencyContext
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &before))
++	require.True(t, before.Complete)
++	require.Equal(t, "pull", before.Dependency.Kind)
++	body, err := json.Marshal(api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: before.Revision})
++	require.NoError(t, err)
++	for _, malformed := range []string{string(body[:len(body)-1]) + `,"extra":true}`, string(body[:len(body)-1]) + `,"operation":"remove"}`, string(body) + `{}`} {
++		ctx, response = reliableDependencyAPIContext(t, "POST", "", malformed)
++		MutateReliableIssueDependency(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, response.Body.String())
++		unittest.AssertCount(t, &issues_model.IssueDependency{}, 0)
++	}
++	ctx, response = reliableDependencyAPIContext(t, "POST", "", string(body))
++	MutateReliableIssueDependency(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	require.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Issue-Dependencies"))
++	var after api.IssueDependencyContext
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &after))
++	require.Equal(t, []api.IssueDependencyNode{before.Dependency}, after.Dependencies)
++	ctx, response = reliableDependencyAPIContext(t, "POST", "", string(body))
++	MutateReliableIssueDependency(ctx)
++	require.Equal(t, http.StatusConflict, response.Code, response.Body.String())
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 1)
++	unittest.AssertCount(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency}, 2)
++}
++
++func TestReliableDependencyAPIStrictInputs(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	for _, query := range []string{"", "dependency_id=0", "dependency_id=02", "dependency_id=2&dependency_id=3", "dependency_id=2&page=1", "dependency_id=2&bad=%GG", "dependency_id=9223372036854775808"} {
++		ctx, response := reliableDependencyAPIContext(t, "GET", query, "")
++		GetReliableIssueDependencies(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, query)
++		require.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
++		require.Empty(t, response.Header().Get("X-Gitea-Issue-Dependencies"))
++	}
++	ctx, response := reliableDependencyAPIContext(t, "GET", "dependency_id=2", "{}")
++	GetReliableIssueDependencies(ctx)
++	require.Equal(t, http.StatusBadRequest, response.Code)
++	for _, body := range []string{"null", "[]", "{}", `{"dependency_id":2,"operation":"add","expected_revision":"bad"}`, `{"dependency_id":2,"extra":true}`, `{} {}`, strings.Repeat(" ", 4097) + `{}`} {
++		ctx, response := reliableDependencyAPIContext(t, "POST", "", body)
++		MutateReliableIssueDependency(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, body[:min(len(body), 100)])
++		require.Empty(t, response.Header().Get("X-Gitea-Issue-Dependencies"))
++	}
++	for _, selection := range []struct{ query, media string }{{"page=1", "application/json"}, {"bad=%GG", "application/json"}, {"", "text/plain"}} {
++		ctx, response := reliableDependencyAPIContext(t, "POST", selection.query, "{}")
++		ctx.Req.Header.Set("Content-Type", selection.media)
++		MutateReliableIssueDependency(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code)
++	}
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 0)
++	unittest.AssertCount(t, &issues_model.Comment{Type: issues_model.CommentTypeAddDependency}, 0)
++}
+diff --git a/routers/api/v1/swagger/issue.go b/routers/api/v1/swagger/issue.go
+index 618e295c1b54a72b5ace2d01354757e2de661efa..7e0421d464e3a8ececf309750de7ac1205ed51a1 100644
+--- a/routers/api/v1/swagger/issue.go
++++ b/routers/api/v1/swagger/issue.go
+@@ -21,6 +21,13 @@ type swaggerResponseIssueList struct {
+ 	Body []api.Issue `json:"body"`
+ }
+ 
++// IssueDependencyContext
++// swagger:response IssueDependencyContext
++type swaggerResponseIssueDependencyContext struct {
++	// in:body
++	Body api.IssueDependencyContext `json:"body"`
++}
++
+ // Comment
+ // swagger:response Comment
+ type swaggerResponseComment struct {
+diff --git a/routers/api/v1/swagger/options.go b/routers/api/v1/swagger/options.go
+index 369a4d3af3e08abacf976674c4278dd540d38a90..d3daeadfcd1ad3e6fdeac5efdbc506553d98e45b 100644
+--- a/routers/api/v1/swagger/options.go
++++ b/routers/api/v1/swagger/options.go
+@@ -15,6 +15,9 @@ import (
+ 
+ // swagger:parameters parameterBodies
+ type swaggerParameterBodies struct {
++	// in:body
++	IssueDependencyMutation api.IssueDependencyMutation
++
+ 	// in:body
+ 	IssueTemplateProjectionRequest api.IssueTemplateProjectionRequest
+ 	// in:body
+diff --git a/services/issue/dependency.go b/services/issue/dependency.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f933dee26e15c990189f1ae0146ded1a71aee079
+--- /dev/null
++++ b/services/issue/dependency.go
+@@ -0,0 +1,207 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"cmp"
++	"context"
++	"crypto/sha256"
++	"encoding/hex"
++	"errors"
++	"slices"
++	"strings"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++)
++
++var (
++	ErrDependencyContextUnavailable = errors.New("complete issue dependency context unavailable")
++	ErrDependencyContextChanged     = errors.New("issue dependency context changed")
++	ErrDependencyPolicy             = errors.New("issue dependency policy denies mutation")
++	ErrDependencyOperation          = errors.New("invalid issue dependency mutation")
++)
++
++func dependencyRevision(actorID int64, value api.IssueDependencyContext) (string, error) {
++	value.Revision = ""
++	encoded, err := json.Marshal(struct {
++		ActorID int64                      `json:"actor_id"`
++		Context api.IssueDependencyContext `json:"context"`
++	}{actorID, value})
++	if err != nil {
++		return "", err
++	}
++	digest := sha256.Sum256(encoded)
++	return hex.EncodeToString(digest[:]), nil
++}
++
++func dependencyNode(issue *issues_model.Issue) api.IssueDependencyNode {
++	kind, state := "issue", "open"
++	if issue.IsPull {
++		kind = "pull"
++	}
++	if issue.IsClosed {
++		state = "closed"
++	}
++	return api.IssueDependencyNode{ID: issue.ID, RepositoryID: issue.RepoID, Owner: issue.Repo.OwnerName, Repository: issue.Repo.Name, Number: issue.Index, Kind: kind, Title: issue.Title, State: state}
++}
++
++func dependencyContext(ctx context.Context, actor *user_model.User, repoID, index, dependencyID int64, write bool) (*api.IssueDependencyContext, *issues_model.Issue, *issues_model.Issue, error) {
++	if actor == nil || actor.ID <= 0 || repoID <= 0 || index <= 0 || dependencyID <= 0 {
++		return nil, nil, nil, ErrDependencyContextUnavailable
++	}
++	doer, err := user_model.GetUserByID(ctx, actor.ID)
++	if err != nil || !doer.IsActive || doer.ProhibitLogin || doer.IsOrganization() {
++		return nil, nil, nil, ErrDependencyContextUnavailable
++	}
++	source, err := issues_model.GetIssueByIndex(ctx, repoID, index)
++	if err != nil {
++		return nil, nil, nil, ErrDependencyContextUnavailable
++	}
++	loaded := map[int64]*issues_model.Issue{}
++	repositories := map[int64]*repo_model.Repository{}
++	permissions := map[int64]access_model.Permission{}
++	load := func(id int64, supplied *issues_model.Issue) (*issues_model.Issue, error) {
++		if issue, ok := loaded[id]; ok {
++			return issue, nil
++		}
++		issue := supplied
++		if issue == nil {
++			issue, err = issues_model.GetIssueByID(ctx, id)
++			if err != nil {
++				return nil, ErrDependencyContextUnavailable
++			}
++		}
++		permission, ok := permissions[issue.RepoID]
++		if ok {
++			issue.Repo = repositories[issue.RepoID]
++		} else {
++			if err := issue.LoadRepo(ctx); err != nil {
++				return nil, ErrDependencyContextUnavailable
++			}
++			if err := issue.Repo.LoadOwner(ctx); err != nil {
++				return nil, ErrDependencyContextUnavailable
++			}
++			permission, err = access_model.GetDoerRepoPermission(ctx, issue.Repo, doer)
++			if err != nil {
++				return nil, err
++			}
++			repositories[issue.RepoID], permissions[issue.RepoID] = issue.Repo, permission
++		}
++		if !permission.CanReadIssuesOrPulls(issue.IsPull) || (write && id == source.ID && !permission.CanWriteIssuesOrPulls(issue.IsPull)) {
++			return nil, ErrDependencyContextUnavailable
++		}
++		loaded[id] = issue
++		return issue, nil
++	}
++	if _, err := load(source.ID, source); err != nil {
++		return nil, nil, nil, err
++	}
++	dependency, err := load(dependencyID, nil)
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	var edges []issues_model.IssueDependency
++	if err := db.GetEngine(ctx).Where("issue_id = ? OR dependency_id = ?", source.ID, source.ID).OrderBy("id").Limit(501).Find(&edges); err != nil {
++		return nil, nil, nil, err
++	}
++	if len(edges) > 500 {
++		return nil, nil, nil, issues_model.ErrDependencyGraphLimit
++	}
++	value := &api.IssueDependencyContext{Capability: "issue-dependencies-guarded-v1", Issue: dependencyNode(source), Dependency: dependencyNode(dependency), Dependencies: []api.IssueDependencyNode{}, Blocks: []api.IssueDependencyNode{}, RepositoryArchived: source.Repo.IsArchived, DependenciesEnabled: source.Repo.IsDependenciesEnabled(ctx), CrossRepositoryEnabled: setting.Service.AllowCrossRepositoryDependencies, Complete: true}
++	for _, edge := range edges {
++		otherID := edge.IssueID
++		if otherID == source.ID {
++			otherID = edge.DependencyID
++		}
++		other, err := load(otherID, nil)
++		if err != nil {
++			return nil, nil, nil, err
++		}
++		if edge.IssueID == source.ID {
++			value.Dependencies = append(value.Dependencies, dependencyNode(other))
++		}
++		if edge.DependencyID == source.ID {
++			value.Blocks = append(value.Blocks, dependencyNode(other))
++		}
++	}
++	compare := func(a, b api.IssueDependencyNode) int { return cmp.Compare(a.ID, b.ID) }
++	slices.SortFunc(value.Dependencies, compare)
++	slices.SortFunc(value.Blocks, compare)
++	value.Revision, err = dependencyRevision(doer.ID, *value)
++	return value, source, dependency, err
++}
++
++func ReadIssueDependencyContext(ctx context.Context, doer *user_model.User, repoID, index, dependencyID int64) (*api.IssueDependencyContext, error) {
++	first, _, _, err := dependencyContext(ctx, doer, repoID, index, dependencyID, false)
++	if err != nil {
++		return nil, err
++	}
++	second, _, _, err := dependencyContext(ctx, doer, repoID, index, dependencyID, false)
++	if err != nil {
++		return nil, err
++	}
++	if first.Revision != second.Revision {
++		return nil, ErrDependencyContextChanged
++	}
++	return second, nil
++}
++
++func MutateIssueDependency(ctx context.Context, doer *user_model.User, repoID, index int64, opts api.IssueDependencyMutation) (*api.IssueDependencyContext, error) {
++	if opts.DependencyID <= 0 || (opts.Operation != "add" && opts.Operation != "remove") || len(opts.ExpectedRevision) != 64 || strings.Trim(opts.ExpectedRevision, "0123456789abcdef") != "" {
++		return nil, ErrDependencyOperation
++	}
++	var result *api.IssueDependencyContext
++	err := issues_model.WithIssueDependencyGraphLock(ctx, func(ctx context.Context) error {
++		before, source, dependency, err := dependencyContext(ctx, doer, repoID, index, opts.DependencyID, true)
++		if err != nil {
++			return err
++		}
++		if before.Revision != opts.ExpectedRevision || before.RepositoryArchived {
++			return ErrDependencyContextChanged
++		}
++		if !before.DependenciesEnabled || (opts.Operation == "add" && source.RepoID != dependency.RepoID && !before.CrossRepositoryEnabled) {
++			return ErrDependencyPolicy
++		}
++		expected := *before
++		expected.Dependencies = slices.Clone(before.Dependencies)
++		if opts.Operation == "add" {
++			err = issues_model.CreateIssueDependency(ctx, doer, source, dependency)
++			expected.Dependencies = append(expected.Dependencies, before.Dependency)
++			slices.SortFunc(expected.Dependencies, func(a, b api.IssueDependencyNode) int { return cmp.Compare(a.ID, b.ID) })
++		} else {
++			err = issues_model.RemoveIssueDependency(ctx, doer, source, dependency, issues_model.DependencyTypeBlockedBy)
++			expected.Dependencies = slices.DeleteFunc(expected.Dependencies, func(n api.IssueDependencyNode) bool { return n.ID == dependency.ID })
++			if source.ID == dependency.ID {
++				expected.Blocks = slices.DeleteFunc(slices.Clone(before.Blocks), func(n api.IssueDependencyNode) bool { return n.ID == source.ID })
++			}
++		}
++		if err != nil {
++			return err
++		}
++		after, _, _, err := dependencyContext(ctx, doer, repoID, index, opts.DependencyID, true)
++		if err != nil {
++			return err
++		}
++		revision, err := dependencyRevision(doer.ID, expected)
++		if err != nil {
++			return err
++		}
++		if after.Revision != revision {
++			return ErrDependencyContextChanged
++		}
++		result = after
++		return nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	return result, nil
++}
+diff --git a/services/issue/dependency_test.go b/services/issue/dependency_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4758e35fab589cb5762186058f2dc9cb73885f92
+--- /dev/null
++++ b/services/issue/dependency_test.go
+@@ -0,0 +1,244 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package issue
++
++import (
++	"context"
++	"errors"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/test"
++
++	"github.com/stretchr/testify/require"
++)
++
++func prepareReliableDependencies(t *testing.T) *user_model.User {
++	t.Helper()
++	unittest.PrepareTestEnv(t)
++	t.Cleanup(test.MockVariableValue(&setting.Service.AllowCrossRepositoryDependencies, true))
++	for _, repoID := range []int64{1, 2} {
++		u := unittest.AssertExistsAndLoadBean(t, &repo_model.RepoUnit{RepoID: repoID, Type: unit.TypeIssues})
++		u.IssuesConfig().EnableDependencies = true
++		require.NoError(t, repo_model.UpdateRepoUnitConfig(t.Context(), u))
++	}
++	return unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
++}
++
++func reliableDependencyCounts(t *testing.T) [3]int64 {
++	t.Helper()
++	edges, err := db.GetEngine(t.Context()).Count(&issues_model.IssueDependency{})
++	require.NoError(t, err)
++	comments, err := db.GetEngine(t.Context()).Count(&issues_model.Comment{})
++	require.NoError(t, err)
++	var counter int64
++	_, err = db.GetEngine(t.Context()).SQL("SELECT COALESCE(MAX(max_index), 0) FROM issue_dependency_graph_lock").Get(&counter)
++	require.NoError(t, err)
++	return [3]int64{edges, comments, counter}
++}
++
++func TestReliableDependencyServiceNativeRoundTrip(t *testing.T) {
++	doer := prepareReliableDependencies(t)
++	before, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.NoError(t, err)
++	require.Equal(t, "issue-dependencies-guarded-v1", before.Capability)
++	require.True(t, before.Complete)
++	require.EqualValues(t, 1, before.Issue.ID)
++	require.Equal(t, "pull", before.Dependency.Kind)
++	require.Empty(t, before.Dependencies)
++	counts := reliableDependencyCounts(t)
++	after, err := MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: before.Revision})
++	require.NoError(t, err)
++	require.Equal(t, []api.IssueDependencyNode{before.Dependency}, after.Dependencies)
++	require.Equal(t, before.Issue, after.Issue)
++	require.NotEqual(t, before.Revision, after.Revision)
++	require.Equal(t, [3]int64{counts[0] + 1, counts[1] + 2, counts[2] + 1}, reliableDependencyCounts(t))
++	current, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.NoError(t, err)
++	require.Equal(t, after, current)
++	_, err = MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: current.Revision})
++	require.True(t, issues_model.IsErrDependencyExists(err))
++	removed, err := MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "remove", ExpectedRevision: current.Revision})
++	require.NoError(t, err)
++	require.Equal(t, before, removed)
++	require.Equal(t, [3]int64{counts[0], counts[1] + 4, counts[2] + 2}, reliableDependencyCounts(t))
++	_, err = MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "remove", ExpectedRevision: removed.Revision})
++	require.True(t, issues_model.IsErrDependencyNotExists(err))
++	require.Equal(t, [3]int64{counts[0], counts[1] + 4, counts[2] + 2}, reliableDependencyCounts(t))
++}
++
++func TestReliableDependencyServiceRejectsStaleIdentityStateAndGraph(t *testing.T) {
++	for _, change := range []string{"state", "title", "actor", "route", "candidate", "other-channel", "policy", "archive"} {
++		t.Run(change, func(t *testing.T) {
++			doer := prepareReliableDependencies(t)
++			before, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++			require.NoError(t, err)
++			repoID, index, dependencyID := int64(1), int64(1), int64(2)
++			switch change {
++			case "state":
++				_, err = db.GetEngine(t.Context()).ID(2).Cols("is_closed").Update(&issues_model.Issue{IsClosed: true})
++			case "title":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("name").Update(&issues_model.Issue{Title: "Changed title"})
++			case "actor":
++				doer = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
++			case "route":
++				repoID = 2
++			case "candidate":
++				dependencyID = 3
++			case "other-channel":
++				a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++				b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 5})
++				err = issues_model.CreateIssueDependency(t.Context(), doer, a, b)
++			case "policy":
++				setting.Service.AllowCrossRepositoryDependencies = false
++			case "archive":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("is_archived").Update(&repo_model.Repository{IsArchived: true})
++			}
++			require.NoError(t, err)
++			counts := reliableDependencyCounts(t)
++			value, err := MutateIssueDependency(t.Context(), doer, repoID, index, api.IssueDependencyMutation{DependencyID: dependencyID, Operation: "add", ExpectedRevision: before.Revision})
++			require.ErrorIs(t, err, ErrDependencyContextChanged)
++			require.Nil(t, value)
++			require.Equal(t, counts, reliableDependencyCounts(t))
++		})
++	}
++}
++
++func TestReliableDependencyServiceNoHiddenPartialContext(t *testing.T) {
++	doer := prepareReliableDependencies(t)
++	reader := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 10})
++	visible, err := ReadIssueDependencyContext(t.Context(), reader, 1, 1, 2)
++	require.NoError(t, err)
++	_, err = MutateIssueDependency(t.Context(), reader, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: visible.Revision})
++	require.ErrorIs(t, err, ErrDependencyContextUnavailable)
++	for _, id := range []int64{6, 9223372036854775807} {
++		value, err := ReadIssueDependencyContext(t.Context(), reader, 1, 1, id)
++		require.ErrorIs(t, err, ErrDependencyContextUnavailable)
++		require.Nil(t, value)
++	}
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 6})
++	require.NoError(t, issues_model.CreateIssueDependency(t.Context(), doer, a, b))
++	value, err := ReadIssueDependencyContext(t.Context(), reader, 1, 1, 2)
++	require.ErrorIs(t, err, ErrDependencyContextUnavailable)
++	require.Nil(t, value)
++	owner, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.NoError(t, err)
++	require.EqualValues(t, 6, owner.Dependencies[0].ID)
++	require.NoError(t, db.Insert(t.Context(), &issues_model.IssueDependency{UserID: doer.ID, IssueID: 1, DependencyID: 9223372036854775807}))
++	value, err = ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.ErrorIs(t, err, ErrDependencyContextUnavailable)
++	require.Nil(t, value)
++	counts := reliableDependencyCounts(t)
++	_, err = db.GetEngine(t.Context()).ID(doer.ID).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++	require.NoError(t, err)
++	_, err = MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: owner.Revision})
++	require.ErrorIs(t, err, ErrDependencyContextUnavailable)
++	require.Equal(t, counts, reliableDependencyCounts(t))
++}
++
++func TestReliableDependencyServicePolicyAndLegacyRepair(t *testing.T) {
++	doer := prepareReliableDependencies(t)
++	setting.Service.AllowCrossRepositoryDependencies = false
++	value, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 4)
++	require.NoError(t, err)
++	_, err = MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 4, Operation: "add", ExpectedRevision: value.Revision})
++	require.ErrorIs(t, err, ErrDependencyPolicy)
++	a := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	b := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 4})
++	require.NoError(t, issues_model.CreateIssueDependency(t.Context(), doer, a, b))
++	value, err = ReadIssueDependencyContext(t.Context(), doer, 1, 1, 4)
++	require.NoError(t, err)
++	_, err = MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 4, Operation: "remove", ExpectedRevision: value.Revision})
++	require.NoError(t, err)
++	require.NoError(t, db.Insert(t.Context(), &issues_model.IssueDependency{UserID: doer.ID, IssueID: 1, DependencyID: 1}))
++	value, err = ReadIssueDependencyContext(t.Context(), doer, 1, 1, 1)
++	require.NoError(t, err)
++	_, err = MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 1, Operation: "remove", ExpectedRevision: value.Revision})
++	require.NoError(t, err)
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 0)
++	u := unittest.AssertExistsAndLoadBean(t, &repo_model.RepoUnit{RepoID: 1, Type: unit.TypeIssues})
++	u.IssuesConfig().EnableDependencies = false
++	require.NoError(t, repo_model.UpdateRepoUnitConfig(t.Context(), u))
++	value, err = ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.NoError(t, err)
++	_, err = MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: value.Revision})
++	require.ErrorIs(t, err, ErrDependencyPolicy)
++}
++
++func TestReliableDependencyServiceRollbackAndCycle(t *testing.T) {
++	doer := prepareReliableDependencies(t)
++	before, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.NoError(t, err)
++	counts := reliableDependencyCounts(t)
++	stop := errors.New("rollback reliable dependency")
++	err = db.WithTx(t.Context(), func(ctx context.Context) error {
++		_, err := MutateIssueDependency(ctx, doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: before.Revision})
++		if err != nil {
++			return err
++		}
++		return stop
++	})
++	require.ErrorIs(t, err, stop)
++	require.Equal(t, counts, reliableDependencyCounts(t))
++	for _, pair := range [][2]int64{{1, 2}, {2, 3}, {3, 1}} {
++		ctx, err := ReadIssueDependencyContext(t.Context(), doer, 1, pair[0], pair[1])
++		require.NoError(t, err)
++		_, err = MutateIssueDependency(t.Context(), doer, 1, pair[0], api.IssueDependencyMutation{DependencyID: pair[1], Operation: "add", ExpectedRevision: ctx.Revision})
++		if pair[0] == 3 {
++			require.True(t, issues_model.IsErrCircularDependency(err))
++		} else {
++			require.NoError(t, err)
++		}
++	}
++	unittest.AssertCount(t, &issues_model.IssueDependency{}, 2)
++}
++
++func TestReliableDependencyServiceCapacityAndInvalid(t *testing.T) {
++	doer := prepareReliableDependencies(t)
++	before := reliableDependencyCounts(t)
++	for _, opts := range []api.IssueDependencyMutation{{DependencyID: 2, Operation: "add", ExpectedRevision: "bad"}, {DependencyID: 2, Operation: "set", ExpectedRevision: strings.Repeat("0", 64)}, {DependencyID: -1, Operation: "add", ExpectedRevision: strings.Repeat("0", 64)}} {
++		_, err := MutateIssueDependency(t.Context(), doer, 1, 1, opts)
++		require.ErrorIs(t, err, ErrDependencyOperation)
++	}
++	require.Equal(t, before, reliableDependencyCounts(t))
++	rows := make([]*issues_model.IssueDependency, 501)
++	for i := range rows {
++		rows[i] = &issues_model.IssueDependency{UserID: doer.ID, IssueID: 1, DependencyID: int64(i + 100)}
++	}
++	require.NoError(t, db.Insert(t.Context(), rows))
++	value, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.ErrorIs(t, err, issues_model.ErrDependencyGraphLimit)
++	require.Nil(t, value)
++}
++
++func TestReliableDependencyServiceCapacityRollbackAtCompleteBoundary(t *testing.T) {
++	doer := prepareReliableDependencies(t)
++	nodes := make([]*issues_model.Issue, 500)
++	edges := make([]*issues_model.IssueDependency, len(nodes))
++	for i := range nodes {
++		id := int64(10000 + i)
++		nodes[i] = &issues_model.Issue{ID: id, RepoID: 1, Index: id, PosterID: doer.ID, Title: "Synthetic capacity fixture"}
++		edges[i] = &issues_model.IssueDependency{UserID: doer.ID, IssueID: 1, DependencyID: id}
++	}
++	require.NoError(t, db.Insert(t.Context(), nodes))
++	require.NoError(t, db.Insert(t.Context(), edges))
++	before, err := ReadIssueDependencyContext(t.Context(), doer, 1, 1, 2)
++	require.NoError(t, err)
++	require.Len(t, before.Dependencies, 500)
++	counts := reliableDependencyCounts(t)
++	after, err := MutateIssueDependency(t.Context(), doer, 1, 1, api.IssueDependencyMutation{DependencyID: 2, Operation: "add", ExpectedRevision: before.Revision})
++	require.ErrorIs(t, err, issues_model.ErrDependencyGraphLimit)
++	require.Nil(t, after)
++	require.Equal(t, counts, reliableDependencyCounts(t))
++	unittest.AssertNotExistsBean(t, &issues_model.IssueDependency{IssueID: 1, DependencyID: 2})
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 63aaaac9c013841989093c8b47b47d741cd8356f..143f0e65dd57ff3ca091fa1304e225ea0fa94b3c 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -667,6 +667,16 @@
+         },
+         "description": "IssueDeadline"
+       },
++      "IssueDependencyContext": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/IssueDependencyContext"
++            }
++          }
++        },
++        "description": "IssueDependencyContext"
++      },
+       "IssueList": {
+         "content": {
+           "application/json": {
+@@ -7663,6 +7673,128 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "IssueDependencyContext": {
++        "properties": {
++          "blocks": {
++            "items": {
++              "$ref": "#/components/schemas/IssueDependencyNode"
++            },
++            "type": "array",
++            "x-go-name": "Blocks"
++          },
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "complete": {
++            "type": "boolean",
++            "x-go-name": "Complete"
++          },
++          "cross_repository_enabled": {
++            "type": "boolean",
++            "x-go-name": "CrossRepositoryEnabled"
++          },
++          "dependencies": {
++            "items": {
++              "$ref": "#/components/schemas/IssueDependencyNode"
++            },
++            "type": "array",
++            "x-go-name": "Dependencies"
++          },
++          "dependencies_enabled": {
++            "type": "boolean",
++            "x-go-name": "DependenciesEnabled"
++          },
++          "dependency": {
++            "$ref": "#/components/schemas/IssueDependencyNode"
++          },
++          "issue": {
++            "$ref": "#/components/schemas/IssueDependencyNode"
++          },
++          "repository_archived": {
++            "type": "boolean",
++            "x-go-name": "RepositoryArchived"
++          },
++          "revision": {
++            "type": "string",
++            "x-go-name": "Revision"
++          }
++        },
++        "title": "IssueDependencyContext confirms the complete direct graph and the selected candidate.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueDependencyMutation": {
++        "properties": {
++          "dependency_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "DependencyID"
++          },
++          "expected_revision": {
++            "type": "string",
++            "x-go-name": "ExpectedRevision"
++          },
++          "operation": {
++            "enum": [
++              "add",
++              "remove"
++            ],
++            "type": "string",
++            "x-go-name": "Operation"
++          }
++        },
++        "required": [
++          "dependency_id",
++          "operation",
++          "expected_revision"
++        ],
++        "title": "IssueDependencyMutation changes one edge against an actor-bound context revision.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "IssueDependencyNode": {
++        "properties": {
++          "id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ID"
++          },
++          "kind": {
++            "type": "string",
++            "x-go-name": "Kind"
++          },
++          "number": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "Number"
++          },
++          "owner": {
++            "type": "string",
++            "x-go-name": "Owner"
++          },
++          "repository": {
++            "type": "string",
++            "x-go-name": "Repository"
++          },
++          "repository_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "RepositoryID"
++          },
++          "state": {
++            "type": "string",
++            "x-go-name": "State"
++          },
++          "title": {
++            "type": "string",
++            "x-go-name": "Title"
++          }
++        },
++        "title": "IssueDependencyNode identifies an authorized native endpoint without relying on URLs.",
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "IssueFormField": {
+         "description": "IssueFormField represents a form field",
+         "properties": {
+@@ -26311,6 +26443,135 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/issues/{index}/dependencies/reliable": {
++      "get": {
++        "description": "Capability issue-dependencies-guarded-v1. Rejects hidden or missing endpoints and more than 500 direct edges. Not an authorization transaction or event/ABA version.",
++        "operationId": "issueReadReliableDependencyContext",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "in": "query",
++            "name": "dependency_id",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IssueDependencyContext"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Read a complete authorized direct dependency context for an issue and candidate",
++        "tags": [
++          "issue"
++        ]
++      },
++      "post": {
++        "description": "Requires source write and read access to every returned endpoint. Returns the committed context. No retry or idempotency guarantee; reconcile uncertain outcomes with read-only requests.",
++        "operationId": "issueMutateReliableDependency",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "index",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          }
++        ],
++        "requestBody": {
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/IssueDependencyMutation"
++              }
++            }
++          },
++          "required": true,
++          "x-originalParamName": "body"
++        },
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/IssueDependencyContext"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          },
++          "422": {
++            "$ref": "#/components/responses/validationError"
++          }
++        },
++        "summary": "Change one native dependency under the shared graph lock and expected context",
++        "tags": [
++          "issue"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/issues/{index}/labels": {
+       "delete": {
+         "operationId": "issueClearLabels",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index a3ed5775a49bdb2f374af13345d067c739f1c237..47daa641b3c0f26314ecd05964c6f39070a3554e 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -13153,6 +13153,127 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/issues/{index}/dependencies/reliable": {
++      "get": {
++        "description": "Capability issue-dependencies-guarded-v1. Rejects hidden or missing endpoints and more than 500 direct edges. Not an authorization transaction or event/ABA version.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "issue"
++        ],
++        "summary": "Read a complete authorized direct dependency context for an issue and candidate",
++        "operationId": "issueReadReliableDependencyContext",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "dependency_id",
++            "in": "query",
++            "required": true
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IssueDependencyContext"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          }
++        }
++      },
++      "post": {
++        "description": "Requires source write and read access to every returned endpoint. Returns the committed context. No retry or idempotency guarantee; reconcile uncertain outcomes with read-only requests.",
++        "consumes": [
++          "application/json"
++        ],
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "issue"
++        ],
++        "summary": "Change one native dependency under the shared graph lock and expected context",
++        "operationId": "issueMutateReliableDependency",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "integer",
++            "format": "int64",
++            "name": "index",
++            "in": "path",
++            "required": true
++          },
++          {
++            "name": "body",
++            "in": "body",
++            "required": true,
++            "schema": {
++              "$ref": "#/definitions/IssueDependencyMutation"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/IssueDependencyContext"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          },
++          "422": {
++            "$ref": "#/responses/validationError"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/issues/{index}/labels": {
+       "get": {
+         "produces": [
+@@ -31916,6 +32037,128 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "IssueDependencyContext": {
++      "type": "object",
++      "title": "IssueDependencyContext confirms the complete direct graph and the selected candidate.",
++      "properties": {
++        "blocks": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/IssueDependencyNode"
++          },
++          "x-go-name": "Blocks"
++        },
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "complete": {
++          "type": "boolean",
++          "x-go-name": "Complete"
++        },
++        "cross_repository_enabled": {
++          "type": "boolean",
++          "x-go-name": "CrossRepositoryEnabled"
++        },
++        "dependencies": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/IssueDependencyNode"
++          },
++          "x-go-name": "Dependencies"
++        },
++        "dependencies_enabled": {
++          "type": "boolean",
++          "x-go-name": "DependenciesEnabled"
++        },
++        "dependency": {
++          "$ref": "#/definitions/IssueDependencyNode"
++        },
++        "issue": {
++          "$ref": "#/definitions/IssueDependencyNode"
++        },
++        "repository_archived": {
++          "type": "boolean",
++          "x-go-name": "RepositoryArchived"
++        },
++        "revision": {
++          "type": "string",
++          "x-go-name": "Revision"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueDependencyMutation": {
++      "type": "object",
++      "title": "IssueDependencyMutation changes one edge against an actor-bound context revision.",
++      "required": [
++        "dependency_id",
++        "operation",
++        "expected_revision"
++      ],
++      "properties": {
++        "dependency_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "DependencyID"
++        },
++        "expected_revision": {
++          "type": "string",
++          "x-go-name": "ExpectedRevision"
++        },
++        "operation": {
++          "type": "string",
++          "enum": [
++            "add",
++            "remove"
++          ],
++          "x-go-name": "Operation"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "IssueDependencyNode": {
++      "type": "object",
++      "title": "IssueDependencyNode identifies an authorized native endpoint without relying on URLs.",
++      "properties": {
++        "id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ID"
++        },
++        "kind": {
++          "type": "string",
++          "x-go-name": "Kind"
++        },
++        "number": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "Number"
++        },
++        "owner": {
++          "type": "string",
++          "x-go-name": "Owner"
++        },
++        "repository": {
++          "type": "string",
++          "x-go-name": "Repository"
++        },
++        "repository_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "RepositoryID"
++        },
++        "state": {
++          "type": "string",
++          "x-go-name": "State"
++        },
++        "title": {
++          "type": "string",
++          "x-go-name": "Title"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "IssueFormField": {
+       "description": "IssueFormField represents a form field",
+       "type": "object",
+@@ -36803,6 +37046,12 @@
+         "$ref": "#/definitions/IssueDeadline"
+       }
+     },
++    "IssueDependencyContext": {
++      "description": "IssueDependencyContext",
++      "schema": {
++        "$ref": "#/definitions/IssueDependencyContext"
++      }
++    },
+     "IssueList": {
+       "description": "IssueList",
+       "schema": {

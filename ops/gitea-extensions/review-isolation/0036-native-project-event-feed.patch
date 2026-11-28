@@ -1,0 +1,1557 @@
+From 8a103ab55067132f3b568672dcba87b2477a3b3c Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Mon, 23 Nov 2026 11:52:01 +0800
+Subject: [PATCH] feat(projects): expose currently authorized native event
+ pages
+
+Assisted-by: Codex:GPT-6
+---
+ cmd/admin.go                                 |   1 +
+ cmd/admin_project_events.go                  |  38 +++
+ cmd/admin_project_events_test.go             |  44 +++
+ modules/structs/project_events.go            |  36 +++
+ routers/api/v1/api.go                        |   1 +
+ routers/api/v1/shared/project_events.go      | 105 ++++++
+ routers/api/v1/shared/project_events_test.go |  93 ++++++
+ routers/api/v1/swagger/project.go            |   7 +
+ services/projects/event_cursor.go            |  79 +++++
+ services/projects/event_cursor_test.go       |  58 ++++
+ services/projects/event_feed.go              | 321 +++++++++++++++++++
+ services/projects/event_feed_test.go         | 237 ++++++++++++++
+ templates/swagger/v1-openapi3.generated.json | 187 +++++++++++
+ templates/swagger/v1-swagger.generated.json  | 180 +++++++++++
+ 14 files changed, 1387 insertions(+)
+ create mode 100644 cmd/admin_project_events.go
+ create mode 100644 cmd/admin_project_events_test.go
+ create mode 100644 modules/structs/project_events.go
+ create mode 100644 routers/api/v1/shared/project_events.go
+ create mode 100644 routers/api/v1/shared/project_events_test.go
+ create mode 100644 services/projects/event_cursor.go
+ create mode 100644 services/projects/event_cursor_test.go
+ create mode 100644 services/projects/event_feed.go
+ create mode 100644 services/projects/event_feed_test.go
+
+diff --git a/cmd/admin.go b/cmd/admin.go
+index 6d9a198..ce76682 100644
+--- a/cmd/admin.go
++++ b/cmd/admin.go
+@@ -27,6 +27,7 @@ func newAdminCommand() *cli.Command {
+ 			newRegenerateCommand(),
+ 			newAuthCommand(),
+ 			newSendMailCommand(),
++			newProjectEventCommand(),
+ 		},
+ 	}
+ }
+diff --git a/cmd/admin_project_events.go b/cmd/admin_project_events.go
+new file mode 100644
+index 0000000..86dfd97
+--- /dev/null
++++ b/cmd/admin_project_events.go
+@@ -0,0 +1,38 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package cmd
++
++import (
++	"context"
++	"errors"
++	"fmt"
++
++	"gitea.dev/modules/setting"
++	project_service "gitea.dev/services/projects"
++
++	"github.com/urfave/cli/v3"
++)
++
++func newProjectEventCommand() *cli.Command {
++	return &cli.Command{Name: "project-events", Usage: "Explicit native Project history coverage installation", Commands: []*cli.Command{{
++		Name: "start", Usage: "Capture a complete bounded baseline, or retain the existing valid epoch; never reset history",
++		Flags: []cli.Flag{&cli.BoolFlag{Name: "confirm", Usage: "Confirm this explicit installation operation against the configured database"}},
++		Action: func(ctx context.Context, c *cli.Command) error {
++			if !c.Bool("confirm") || c.Args().Len() != 0 {
++				return errors.New("project event coverage requires --confirm and no positional arguments")
++			}
++			if !setting.IsInTesting {
++				if err := initDB(ctx); err != nil {
++					return err
++				}
++			}
++			coverage, err := project_service.StartEventCoverage(ctx)
++			if err != nil {
++				return err
++			}
++			_, err = fmt.Fprintf(c.Root().Writer, "Project event coverage ready: epoch=%s start=%d observed_unix=%d rows=%d\n", coverage.Epoch, coverage.StartSequence, coverage.CapturedUnix, coverage.RowCount)
++			return err
++		},
++	}}}
++}
+diff --git a/cmd/admin_project_events_test.go b/cmd/admin_project_events_test.go
+new file mode 100644
+index 0000000..f73f901
+--- /dev/null
++++ b/cmd/admin_project_events_test.go
+@@ -0,0 +1,44 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package cmd
++
++import (
++	"bytes"
++	"testing"
++
++	"gitea.dev/models/db"
++	"gitea.dev/models/projectevents"
++	"gitea.dev/models/unittest"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestProjectEventCommandRequiresExplicitConfirmationAndRetainsEpoch(t *testing.T) {
++	require.NoError(t, unittest.PrepareTestDatabase())
++	var output bytes.Buffer
++	command := newProjectEventCommand()
++	command.Writer = &output
++	require.Error(t, command.Run(t.Context(), []string{"project-events", "start"}))
++	unittest.AssertCount(t, &projectevents.Coverage{}, 0)
++	for range 2 {
++		command := newProjectEventCommand()
++		command.Writer = &output
++		require.NoError(t, command.Run(t.Context(), []string{"project-events", "start", "--confirm"}))
++	}
++	lines := bytes.Split(bytes.TrimSpace(output.Bytes()), []byte("\n"))
++	require.Len(t, lines, 2)
++	assert.Equal(t, lines[0], lines[1])
++	unittest.AssertCount(t, &projectevents.Coverage{}, 1)
++	head, err := projectevents.Head(t.Context())
++	require.NoError(t, err)
++	assert.Zero(t, head)
++	_, err = db.GetEngine(t.Context()).ID(1).Cols("sha256").Update(&projectevents.Coverage{SHA256: "corrupt"})
++	require.NoError(t, err)
++	output.Reset()
++	command = newProjectEventCommand()
++	command.Writer = &output
++	require.ErrorIs(t, command.Run(t.Context(), []string{"project-events", "start", "--confirm"}), projectevents.ErrCoverageIntegrity)
++	assert.Empty(t, output.String())
++}
+diff --git a/modules/structs/project_events.go b/modules/structs/project_events.go
+new file mode 100644
+index 0000000..1bd36f8
+--- /dev/null
++++ b/modules/structs/project_events.go
+@@ -0,0 +1,36 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package structs
++
++type ProjectEventBaseline struct {
++	Key       string `json:"key"`
++	Kind      string `json:"kind"`
++	EntityID  int64  `json:"entity_id"`
++	ProjectID int64  `json:"project_id"`
++	IssueID   int64  `json:"issue_id"`
++	Data      string `json:"data"`
++}
++
++type ProjectEventRecord struct {
++	Key          string `json:"key"`
++	Kind         string `json:"kind"`
++	ProjectID    int64  `json:"project_id"`
++	IssueID      int64  `json:"issue_id"`
++	BeforeData   string `json:"before_data"`
++	AfterData    string `json:"after_data"`
++	ObservedUnix int64  `json:"observed_unix"`
++}
++
++type ProjectEventPage struct {
++	Capability           string                 `json:"capability"`
++	ActorID              int64                  `json:"actor_id"`
++	RepositoryID         int64                  `json:"repository_id"`
++	Epoch                string                 `json:"epoch"`
++	CoverageObservedUnix int64                  `json:"coverage_observed_unix"`
++	BaselinePresent      bool                   `json:"baseline_present"`
++	Baseline             []ProjectEventBaseline `json:"baseline"`
++	Events               []ProjectEventRecord   `json:"events"`
++	NextCursor           string                 `json:"next_cursor"`
++	CaughtUp             bool                   `json:"caught_up"`
++}
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index bc7b17d..21d3a9f 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1774,6 +1774,7 @@ func Routes() *web.Router {
+ 						Delete(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), repo.DeleteMilestone)
+ 				})
+ 				m.Group("/projects", func() {
++					m.Get("/events/reliable", reqToken(), shared.GetReliableProjectEvents)
+ 					m.Get("/{id}/membership/reliable", reqToken(), shared.GetReliableProjectMembership)
+ 					m.Post("/{id}/membership/reliable", reqToken(), reqRepoWriter(unit.TypeProjects), mustNotBeArchived, shared.MutateReliableProjectMembership)
+ 					addProjectRoutes(m, reqToken(), reqRepoWriter(unit.TypeProjects), mustNotBeArchived)
+diff --git a/routers/api/v1/shared/project_events.go b/routers/api/v1/shared/project_events.go
+new file mode 100644
+index 0000000..ecaa128
+--- /dev/null
++++ b/routers/api/v1/shared/project_events.go
+@@ -0,0 +1,105 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package shared
++
++import (
++	"errors"
++	"net/http"
++	"net/url"
++
++	"gitea.dev/models/projectevents"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/services/context"
++	project_service "gitea.dev/services/projects"
++)
++
++func projectEventError(ctx *context.APIContext, err error) {
++	switch {
++	case errors.Is(err, project_service.ErrEventFeedCursor):
++		ctx.APIError(http.StatusBadRequest, "invalid project event cursor")
++	case errors.Is(err, project_service.ErrEventFeedUnavailable):
++		ctx.APIErrorNotFound()
++	case errors.Is(err, projectevents.ErrCoverageNotStarted), errors.Is(err, projectevents.ErrCoverageIntegrity), errors.Is(err, projectevents.ErrInvalidEvent):
++		ctx.APIError(http.StatusConflict, "project event coverage unavailable")
++	case errors.Is(err, projectevents.ErrCoverageLimit):
++		ctx.APIError(http.StatusRequestEntityTooLarge, "complete project event coverage limit")
++	default:
++		ctx.APIErrorInternal(err)
++	}
++}
++
++func GetReliableProjectEvents(ctx *context.APIContext) {
++	// swagger:operation GET /repos/{owner}/{repo}/projects/events/reliable repository repoReadReliableProjectEvents
++	// ---
++	// summary: Read currently authorized repository Project facts from an explicit coverage baseline
++	// description: Capability project-events-guarded-v1. Initial read includes the immutable repository baseline, subsequent reads use opaque actor/repository/epoch-bound cursors. Each page validates at most 100 raw journal rows; an empty events array is not caught up unless caught_up is true. Caught-up cursors follow a new fixed horizon on the next read. Repository Projects plus both Issue and Pull read permissions are required currently, including for tombstones; personal/organization Projects and other repositories are excluded. Reads never initialize coverage. Baseline bounds are 10000 global rows and 16 MiB encoded before projection, not production capacity guarantees. JSON fact payloads are inert strings. No global positions or hashes are exposed. Stable keys change on SECRET_KEY rotation; replay may repeat facts, not exactly-once delivery. Coverage before installation and portal SQL field history are not certified.
++	// produces:
++	// - application/json
++	// parameters:
++	// - name: owner
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: repo
++	//   in: path
++	//   type: string
++	//   required: true
++	// - name: cursor
++	//   in: query
++	//   type: string
++	// responses:
++	//   "200":
++	//     "$ref": "#/responses/ProjectEventPage"
++	//   "400":
++	//     "$ref": "#/responses/error"
++	//   "404":
++	//     "$ref": "#/responses/notFound"
++	//   "409":
++	//     "$ref": "#/responses/error"
++	//   "413":
++	//     "$ref": "#/responses/error"
++	ctx.Resp.Header().Set("Cache-Control", "no-store, private")
++	query, err := url.ParseQuery(ctx.Req.URL.RawQuery)
++	if err != nil || len(query) > 1 || len(query) == 1 && (len(query["cursor"]) != 1 || query.Get("cursor") == "") || ctx.Req.ContentLength != 0 || len(ctx.Req.TransferEncoding) != 0 {
++		ctx.APIError(http.StatusBadRequest, "invalid project event selection")
++		return
++	}
++	var cursor *project_service.RepositoryEventCursor
++	if len(query) != 0 {
++		cursor, err = project_service.DecodeRepositoryEventCursor(query.Get("cursor"))
++		if err != nil {
++			projectEventError(ctx, err)
++			return
++		}
++	}
++	page, err := project_service.ReadRepositoryEventPage(ctx, ctx.Doer, ctx.Repo.Repository.ID, cursor, 100)
++	if err != nil {
++		projectEventError(ctx, err)
++		return
++	}
++	next, err := project_service.EncodeRepositoryEventCursor(page.Cursor)
++	if err != nil {
++		projectEventError(ctx, err)
++		return
++	}
++	value := &api.ProjectEventPage{Capability: "project-events-guarded-v1", ActorID: page.Cursor.ActorID, RepositoryID: page.Cursor.RepositoryID, Epoch: page.Cursor.Epoch, CoverageObservedUnix: page.CoverageObservedUnix, BaselinePresent: cursor == nil, Baseline: []api.ProjectEventBaseline{}, Events: []api.ProjectEventRecord{}, NextCursor: next, CaughtUp: page.CaughtUp}
++	for _, row := range page.Baseline {
++		key, err := project_service.RepositoryEventKey(page.Cursor.Epoch, page.Cursor.RepositoryID, "baseline."+row.Kind, row.EntityID)
++		if err != nil {
++			projectEventError(ctx, err)
++			return
++		}
++		value.Baseline = append(value.Baseline, api.ProjectEventBaseline{Key: key, Kind: row.Kind, EntityID: row.EntityID, ProjectID: row.ProjectID, IssueID: row.IssueID, Data: row.Data})
++	}
++	for _, row := range page.Events {
++		key, err := project_service.RepositoryEventKey(page.Cursor.Epoch, page.Cursor.RepositoryID, "event", row.Sequence)
++		if err != nil {
++			projectEventError(ctx, err)
++			return
++		}
++		value.Events = append(value.Events, api.ProjectEventRecord{Key: key, Kind: row.Kind, ProjectID: row.ProjectID, IssueID: row.IssueID, BeforeData: row.BeforeData, AfterData: row.AfterData, ObservedUnix: row.OccurredUnix})
++	}
++	ctx.Resp.Header().Set("X-Gitea-Project-Events", "guarded-v1")
++	ctx.JSON(http.StatusOK, value)
++}
+diff --git a/routers/api/v1/shared/project_events_test.go b/routers/api/v1/shared/project_events_test.go
+new file mode 100644
+index 0000000..fa2fced
+--- /dev/null
++++ b/routers/api/v1/shared/project_events_test.go
+@@ -0,0 +1,93 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package shared
++
++import (
++	"net/http"
++	"net/url"
++	"strings"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/projectevents"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/test"
++	project_service "gitea.dev/services/projects"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestProjectEventAPIExplicitCoverageOpaqueCursorAndStableReplay(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	defer test.MockVariableValue(&setting.SecretKey, strings.Repeat("s", 64))()
++	ctx, response := membershipAPIContext(t, "GET", "", "")
++	GetReliableProjectEvents(ctx)
++	require.Equal(t, http.StatusConflict, response.Code, response.Body.String())
++	assert.Empty(t, response.Header().Get("X-Gitea-Project-Events"))
++	unittest.AssertCount(t, &projectevents.Coverage{}, 0)
++	_, err := project_service.StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	ctx, response = membershipAPIContext(t, "GET", "", "")
++	GetReliableProjectEvents(ctx)
++	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++	assert.Equal(t, "guarded-v1", response.Header().Get("X-Gitea-Project-Events"))
++	assert.Equal(t, "no-store, private", response.Header().Get("Cache-Control"))
++	var first api.ProjectEventPage
++	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &first))
++	assert.True(t, first.BaselinePresent)
++	assert.NotEmpty(t, first.Baseline)
++	assert.Empty(t, first.Events)
++	assert.True(t, first.CaughtUp)
++	for _, key := range []string{`"Sequence"`, `"Through"`, `"After"`, `"start_sequence"`, `"row_count"`, `"sha256"`, `"ordinal"`} {
++		assert.NotContains(t, response.Body.String(), key)
++	}
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: 300}, "time_estimate"))
++	var last api.ProjectEventPage
++	for range 2 {
++		ctx, response = membershipAPIContext(t, "GET", "cursor="+url.QueryEscape(first.NextCursor), "")
++		GetReliableProjectEvents(ctx)
++		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
++		var next api.ProjectEventPage
++		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &next))
++		assert.False(t, next.BaselinePresent)
++		assert.Empty(t, next.Baseline)
++		require.Len(t, next.Events, 1)
++		assert.Equal(t, "issue.updated", next.Events[0].Kind)
++		assert.Len(t, next.Events[0].Key, 64)
++		if len(last.Events) != 0 {
++			assert.Equal(t, last.Events, next.Events)
++		}
++		last = next
++	}
++}
++
++func TestProjectEventAPIRejectsInputsAndCurrentRevocationWithoutSuccessProof(t *testing.T) {
++	unittest.PrepareTestEnv(t)
++	defer test.MockVariableValue(&setting.SecretKey, strings.Repeat("s", 64))()
++	_, err := project_service.StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	for _, query := range []string{"cursor=", "unknown=1", "cursor=a&cursor=b", "cursor=a&extra=1", "cursor=invalid$", "cursor=%zz"} {
++		ctx, response := membershipAPIContext(t, "GET", query, "")
++		GetReliableProjectEvents(ctx)
++		require.Equal(t, http.StatusBadRequest, response.Code, response.Body.String())
++		assert.Empty(t, response.Header().Get("X-Gitea-Project-Events"))
++	}
++	ctx, response := membershipAPIContext(t, "GET", "", "unexpected")
++	GetReliableProjectEvents(ctx)
++	require.Equal(t, http.StatusBadRequest, response.Code)
++	_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, unit.TypePullRequests).Delete(new(repo_model.RepoUnit))
++	require.NoError(t, err)
++	ctx, response = membershipAPIContext(t, "GET", "", "")
++	GetReliableProjectEvents(ctx)
++	require.Equal(t, http.StatusNotFound, response.Code, response.Body.String())
++	assert.Empty(t, response.Header().Get("X-Gitea-Project-Events"))
++	assert.NotContains(t, response.Body.String(), "baseline")
++}
+diff --git a/routers/api/v1/swagger/project.go b/routers/api/v1/swagger/project.go
+index c0aef1c..a750a3f 100644
+--- a/routers/api/v1/swagger/project.go
++++ b/routers/api/v1/swagger/project.go
+@@ -41,3 +41,10 @@ type swaggerResponseProjectMembershipContext struct {
+ 	// in:body
+ 	Body api.ProjectMembershipContext `json:"body"`
+ }
++
++// ProjectEventPage
++// swagger:response ProjectEventPage
++type swaggerResponseProjectEventPage struct {
++	// in:body
++	Body api.ProjectEventPage `json:"body"`
++}
+diff --git a/services/projects/event_cursor.go b/services/projects/event_cursor.go
+new file mode 100644
+index 0000000..b29e245
+--- /dev/null
++++ b/services/projects/event_cursor.go
+@@ -0,0 +1,79 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"crypto/aes"
++	"crypto/cipher"
++	"crypto/hmac"
++	"crypto/sha256"
++	"encoding/base64"
++	"encoding/hex"
++	"strconv"
++
++	"gitea.dev/modules/json"
++	"gitea.dev/modules/setting"
++)
++
++const eventCursorDomain = "gitea-project-events-cursor-v1"
++
++func eventCursorCipher() (cipher.AEAD, error) {
++	if len(setting.SecretKey) < 32 {
++		return nil, ErrEventFeedUnavailable
++	}
++	key := sha256.Sum256([]byte(eventCursorDomain + "\x00" + setting.SecretKey))
++	block, err := aes.NewCipher(key[:])
++	if err != nil {
++		return nil, err
++	}
++	return cipher.NewGCMWithRandomNonce(block)
++}
++
++func EncodeRepositoryEventCursor(cursor RepositoryEventCursor) (string, error) {
++	aead, err := eventCursorCipher()
++	if err != nil {
++		return "", err
++	}
++	raw, err := json.Marshal(cursor)
++	if err != nil {
++		return "", err
++	}
++	if len(raw) > 1024 {
++		return "", ErrEventFeedCursor
++	}
++	return base64.RawURLEncoding.EncodeToString(aead.Seal(nil, nil, raw, []byte(eventCursorDomain))), nil
++}
++
++func DecodeRepositoryEventCursor(token string) (*RepositoryEventCursor, error) {
++	if token == "" || len(token) > 2048 {
++		return nil, ErrEventFeedCursor
++	}
++	raw, err := base64.RawURLEncoding.Strict().DecodeString(token)
++	if err != nil || base64.RawURLEncoding.EncodeToString(raw) != token {
++		return nil, ErrEventFeedCursor
++	}
++	aead, err := eventCursorCipher()
++	if err != nil {
++		return nil, err
++	}
++	plain, err := aead.Open(nil, nil, raw, []byte(eventCursorDomain))
++	if err != nil {
++		return nil, ErrEventFeedCursor
++	}
++	var cursor RepositoryEventCursor
++	if json.Unmarshal(plain, &cursor) != nil {
++		return nil, ErrEventFeedCursor
++	}
++	return &cursor, nil
++}
++
++func RepositoryEventKey(epoch string, repoID int64, kind string, nativeID int64) (string, error) {
++	if len(setting.SecretKey) < 32 {
++		return "", ErrEventFeedUnavailable
++	}
++	key := sha256.Sum256([]byte("gitea-project-events-id-v1\x00" + setting.SecretKey))
++	mac := hmac.New(sha256.New, key[:])
++	_, _ = mac.Write([]byte(epoch + "\x00" + strconv.FormatInt(repoID, 10) + "\x00" + kind + "\x00" + strconv.FormatInt(nativeID, 10)))
++	return hex.EncodeToString(mac.Sum(nil)), nil
++}
+diff --git a/services/projects/event_cursor_test.go b/services/projects/event_cursor_test.go
+new file mode 100644
+index 0000000..64af3ee
+--- /dev/null
++++ b/services/projects/event_cursor_test.go
+@@ -0,0 +1,58 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"encoding/base64"
++	"strings"
++	"testing"
++
++	"gitea.dev/modules/setting"
++	"gitea.dev/modules/test"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestEventCursorAuthenticatedOpaqueDurableAndDomainSeparated(t *testing.T) {
++	defer test.MockVariableValue(&setting.SecretKey, strings.Repeat("s", 64))()
++	cursor := RepositoryEventCursor{ActorID: 2, RepositoryID: 1, Epoch: strings.Repeat("epoch", 8), After: 123456789, Through: 987654321}
++	first, err := EncodeRepositoryEventCursor(cursor)
++	require.NoError(t, err)
++	second, err := EncodeRepositoryEventCursor(cursor)
++	require.NoError(t, err)
++	assert.NotEqual(t, first, second)
++	raw, err := base64.RawURLEncoding.DecodeString(first)
++	require.NoError(t, err)
++	assert.NotContains(t, string(raw), cursor.Epoch)
++	assert.NotContains(t, string(raw), "123456789")
++	read, err := DecodeRepositoryEventCursor(first)
++	require.NoError(t, err)
++	assert.Equal(t, cursor, *read)
++	raw[len(raw)-1] ^= 1
++	_, err = DecodeRepositoryEventCursor(base64.RawURLEncoding.EncodeToString(raw))
++	require.ErrorIs(t, err, ErrEventFeedCursor)
++	for _, bad := range []string{"", first + "=", "invalid$", strings.Repeat("x", 2049)} {
++		_, err := DecodeRepositoryEventCursor(bad)
++		require.ErrorIs(t, err, ErrEventFeedCursor)
++	}
++	id, err := RepositoryEventKey(cursor.Epoch, 1, "event", 10)
++	require.NoError(t, err)
++	for _, other := range []struct {
++		epoch string
++		repo  int64
++		kind  string
++		id    int64
++	}{{cursor.Epoch, 2, "event", 10}, {cursor.Epoch, 1, "baseline.issue", 10}, {cursor.Epoch, 1, "event", 11}, {"other epoch", 1, "event", 10}} {
++		otherID, err := RepositoryEventKey(other.epoch, other.repo, other.kind, other.id)
++		require.NoError(t, err)
++		assert.NotEqual(t, id, otherID)
++	}
++	setting.SecretKey = strings.Repeat("r", 64)
++	_, err = DecodeRepositoryEventCursor(first)
++	require.ErrorIs(t, err, ErrEventFeedCursor)
++	setting.SecretKey = "short"
++	_, err = EncodeRepositoryEventCursor(cursor)
++	require.ErrorIs(t, err, ErrEventFeedUnavailable)
++}
+diff --git a/services/projects/event_feed.go b/services/projects/event_feed.go
+new file mode 100644
+index 0000000..fff932b
+--- /dev/null
++++ b/services/projects/event_feed.go
+@@ -0,0 +1,321 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"errors"
++	"strings"
++	"unicode/utf8"
++
++	"gitea.dev/models/db"
++	access_model "gitea.dev/models/perm/access"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++)
++
++var (
++	ErrEventFeedUnavailable = errors.New("complete repository project event feed unavailable")
++	ErrEventFeedCursor      = errors.New("invalid repository project event cursor")
++)
++
++type RepositoryEventCursor struct {
++	ActorID      int64
++	RepositoryID int64
++	Epoch        string
++	After        int64
++	Through      int64
++}
++
++// RepositoryEventPage is internal; its global positions must not be exposed as an HTTP representation.
++type RepositoryEventPage struct {
++	Cursor               RepositoryEventCursor
++	CoverageObservedUnix int64
++	Baseline             []projectevents.BaselineRow
++	Events               []projectevents.Event
++	CaughtUp             bool
++}
++
++type eventRepositoryAccess struct {
++	ActorID, RepositoryID, OwnerID   int64
++	Owner, Name                      string
++	Private, Archived, ProjectsWrite bool
++}
++
++func eventFeedAccess(ctx context.Context, actor *user_model.User, repoID int64) (*eventRepositoryAccess, error) {
++	if actor == nil || actor.ID <= 0 || repoID <= 0 {
++		return nil, ErrEventFeedUnavailable
++	}
++	doer, err := user_model.GetUserByID(ctx, actor.ID)
++	if err != nil || !doer.IsActive || doer.ProhibitLogin || doer.IsOrganization() {
++		return nil, ErrEventFeedUnavailable
++	}
++	repo, err := repo_model.GetRepositoryByID(ctx, repoID)
++	if err != nil {
++		return nil, ErrEventFeedUnavailable
++	}
++	if err := repo.LoadOwner(ctx); err != nil {
++		return nil, ErrEventFeedUnavailable
++	}
++	permission, err := access_model.GetDoerRepoPermission(ctx, repo, doer)
++	if err != nil {
++		return nil, err
++	}
++	if !permission.CanRead(unit.TypeProjects) || !permission.CanReadIssuesOrPulls(false) || !permission.CanReadIssuesOrPulls(true) {
++		return nil, ErrEventFeedUnavailable
++	}
++	projectUnit, err := repo.GetUnit(ctx, unit.TypeProjects)
++	if err != nil || !projectUnit.ProjectsConfig().IsProjectsAllowed(repo_model.ProjectsModeRepo) || !utf8.ValidString(repo.Name) || !utf8.ValidString(repo.Owner.Name) {
++		return nil, ErrEventFeedUnavailable
++	}
++	return &eventRepositoryAccess{ActorID: doer.ID, RepositoryID: repo.ID, OwnerID: repo.OwnerID, Owner: repo.Owner.Name, Name: repo.Name, Private: repo.IsPrivate, Archived: repo.IsArchived, ProjectsWrite: permission.CanWrite(unit.TypeProjects)}, nil
++}
++
++type eventFactIdentity struct {
++	ID         int64              `json:"id"`
++	RepoID     int64              `json:"repo_id"`
++	ProjectID  int64              `json:"project_id"`
++	IssueID    int64              `json:"issue_id"`
++	OwnerID    int64              `json:"owner_id"`
++	Type       project_model.Type `json:"type"`
++	Index      int64              `json:"index"`
++	IssueIndex int64              `json:"issue_index"`
++	IssueKnown bool               `json:"issue_known"`
++}
++
++func eventIdentity(data string) (*eventFactIdentity, error) {
++	var value eventFactIdentity
++	if !strings.HasPrefix(data, "{") || len(data) > 64*1024 || json.Unmarshal([]byte(data), &value) != nil || value.ID <= 0 || value.RepoID < 0 || value.ProjectID < 0 || value.IssueID < 0 {
++		return nil, ErrEventFeedUnavailable
++	}
++	return &value, nil
++}
++
++type eventProjectOrigin struct {
++	RepositoryID, OwnerID int64
++	Type                  project_model.Type
++	CreatedSequence       int64
++}
++
++func projectEventOrigin(fact *eventFactIdentity, sequence int64) eventProjectOrigin {
++	return eventProjectOrigin{RepositoryID: fact.RepoID, OwnerID: fact.OwnerID, Type: fact.Type, CreatedSequence: sequence}
++}
++
++type eventScope struct {
++	ctx                    context.Context
++	repoID, start, through int64
++	projects               map[int64]eventProjectOrigin
++}
++
++func (scope *eventScope) projectOrigin(projectID int64) (eventProjectOrigin, error) {
++	if origin, ok := scope.projects[projectID]; ok {
++		return origin, nil
++	}
++	var created []projectevents.Event
++	if err := db.GetEngine(scope.ctx).Where("project_id=? AND kind=? AND sequence>? AND sequence<=?", projectID, "project.created", scope.start, scope.through).Asc("sequence").Limit(2).Find(&created); err != nil {
++		return eventProjectOrigin{}, err
++	}
++	if len(created) != 1 {
++		return eventProjectOrigin{}, ErrEventFeedUnavailable
++	}
++	row := created[0]
++	fact, err := eventIdentity(row.AfterData)
++	if err != nil || row.Version != 1 || row.IssueID != 0 || row.BeforeData != "null" || fact.ID != projectID || fact.RepoID != row.RepoID {
++		return eventProjectOrigin{}, ErrEventFeedUnavailable
++	}
++	origin := projectEventOrigin(fact, row.Sequence)
++	scope.projects[projectID] = origin
++	return origin, nil
++}
++
++func (scope *eventScope) includes(kind string, repoID, projectID, issueID, sequence int64, data string) (bool, error) {
++	if kind == "issue" && repoID != scope.repoID {
++		return false, nil
++	}
++	if kind != "issue" {
++		origin, err := scope.projectOrigin(projectID)
++		if err != nil {
++			return false, err
++		}
++		if origin.RepositoryID != scope.repoID {
++			return false, nil
++		}
++		if origin.OwnerID != 0 || origin.Type != project_model.TypeRepository || sequence < origin.CreatedSequence {
++			return false, ErrEventFeedUnavailable
++		}
++	}
++	fact, err := eventIdentity(data)
++	if err != nil {
++		return false, err
++	}
++	if fact.RepoID != scope.repoID || repoID != scope.repoID {
++		return false, ErrEventFeedUnavailable
++	}
++	switch kind {
++	case "project":
++		origin, err := scope.projectOrigin(projectID)
++		if err != nil {
++			return false, err
++		}
++		if fact.ID != projectID || issueID != 0 || projectEventOrigin(fact, origin.CreatedSequence) != origin {
++			return false, ErrEventFeedUnavailable
++		}
++	case "column":
++		if fact.ProjectID != projectID || issueID != 0 {
++			return false, ErrEventFeedUnavailable
++		}
++	case "membership":
++		if fact.ProjectID != projectID || fact.IssueID != issueID || issueID <= 0 || !fact.IssueKnown || fact.IssueIndex <= 0 {
++			return false, ErrEventFeedUnavailable
++		}
++	case "issue":
++		if fact.ID != issueID || projectID != 0 || fact.Index <= 0 {
++			return false, ErrEventFeedUnavailable
++		}
++	default:
++		return false, ErrEventFeedUnavailable
++	}
++	return true, nil
++}
++
++func (scope *eventScope) includesEvent(row projectevents.Event) (bool, error) {
++	kind, action, _ := strings.Cut(row.Kind, ".")
++	if row.Version != 1 || row.Sequence <= scope.start || row.Sequence > scope.through || row.OccurredUnix <= 0 || len(row.BeforeData)+len(row.AfterData) > 64*1024 {
++		return false, ErrEventFeedUnavailable
++	}
++	switch action {
++	case "created", "imported":
++		if action == "imported" && kind != "issue" || row.BeforeData != "null" || row.AfterData == "null" {
++			return false, ErrEventFeedUnavailable
++		}
++	case "updated":
++		if row.BeforeData == "null" || row.AfterData == "null" || row.BeforeData == row.AfterData {
++			return false, ErrEventFeedUnavailable
++		}
++	case "deleted":
++		if row.BeforeData == "null" || row.AfterData != "null" {
++			return false, ErrEventFeedUnavailable
++		}
++	default:
++		return false, ErrEventFeedUnavailable
++	}
++	if kind != "project" && kind != "column" && kind != "membership" && kind != "issue" {
++		return false, ErrEventFeedUnavailable
++	}
++	var included bool
++	var previousID int64
++	for _, data := range []string{row.BeforeData, row.AfterData} {
++		if data == "null" {
++			continue
++		}
++		matches, err := scope.includes(kind, row.RepoID, row.ProjectID, row.IssueID, row.Sequence, data)
++		if err != nil {
++			return false, err
++		}
++		if previousID != 0 && matches != included {
++			return false, ErrEventFeedUnavailable
++		}
++		if matches {
++			fact, err := eventIdentity(data)
++			if err != nil {
++				return false, err
++			}
++			if previousID != 0 && previousID != fact.ID {
++				return false, ErrEventFeedUnavailable
++			}
++			previousID = fact.ID
++		}
++		included = matches
++	}
++	return included, nil
++}
++
++func ReadRepositoryEventPage(ctx context.Context, actor *user_model.User, repoID int64, cursor *RepositoryEventCursor, limit int) (*RepositoryEventPage, error) {
++	if limit < 1 || limit > 100 {
++		return nil, ErrEventFeedCursor
++	}
++	if db.InTransaction(ctx) {
++		return nil, ErrEventFeedUnavailable
++	}
++	access, err := eventFeedAccess(ctx, actor, repoID)
++	if err != nil {
++		return nil, err
++	}
++	var page *RepositoryEventPage
++	err = db.WithTx(ctx, func(ctx context.Context) error {
++		coverage, baseline, err := projectevents.ReadBaseline(ctx)
++		if err != nil {
++			return err
++		}
++		head, err := projectevents.Head(ctx)
++		if err != nil {
++			return err
++		}
++		selected := RepositoryEventCursor{ActorID: access.ActorID, RepositoryID: repoID, Epoch: coverage.Epoch, After: coverage.StartSequence, Through: head}
++		if cursor != nil {
++			selected = *cursor
++			if selected.ActorID != access.ActorID || selected.RepositoryID != repoID || selected.Epoch != coverage.Epoch || selected.After < coverage.StartSequence || selected.After > selected.Through || selected.Through > head {
++				return ErrEventFeedCursor
++			}
++			if selected.After == selected.Through {
++				selected.Through = head
++			}
++		}
++		scope := &eventScope{ctx: ctx, repoID: repoID, start: coverage.StartSequence, through: selected.Through, projects: make(map[int64]eventProjectOrigin)}
++		for _, row := range baseline {
++			if row.Kind != "project" {
++				continue
++			}
++			fact, err := eventIdentity(row.Data)
++			if err != nil || fact.ID != row.EntityID || fact.RepoID != row.RepoID {
++				return ErrEventFeedUnavailable
++			}
++			scope.projects[fact.ID] = projectEventOrigin(fact, coverage.StartSequence)
++		}
++		value := &RepositoryEventPage{Cursor: selected, CoverageObservedUnix: coverage.CapturedUnix, Baseline: []projectevents.BaselineRow{}, Events: []projectevents.Event{}}
++		if cursor == nil {
++			for _, row := range baseline {
++				matches, err := scope.includes(row.Kind, row.RepoID, row.ProjectID, row.IssueID, coverage.StartSequence, row.Data)
++				if err != nil {
++					return err
++				}
++				if matches {
++					value.Baseline = append(value.Baseline, row)
++				}
++			}
++		}
++		rows, err := projectevents.ReadCovered(ctx, selected.Epoch, selected.After, selected.Through, limit)
++		if err != nil {
++			return err
++		}
++		for _, row := range rows {
++			matches, err := scope.includesEvent(row)
++			if err != nil {
++				return err
++			}
++			if matches {
++				value.Events = append(value.Events, row)
++			}
++			value.Cursor.After = row.Sequence
++		}
++		value.CaughtUp = value.Cursor.After == value.Cursor.Through
++		page = value
++		return nil
++	})
++	if err != nil {
++		return nil, err
++	}
++	current, err := eventFeedAccess(ctx, actor, repoID)
++	if err != nil {
++		return nil, err
++	}
++	if *current != *access {
++		return nil, ErrEventFeedUnavailable
++	}
++	return page, nil
++}
+diff --git a/services/projects/event_feed_test.go b/services/projects/event_feed_test.go
+new file mode 100644
+index 0000000..9cc197e
+--- /dev/null
++++ b/services/projects/event_feed_test.go
+@@ -0,0 +1,237 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package project
++
++import (
++	"context"
++	"testing"
++
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	project_model "gitea.dev/models/project"
++	"gitea.dev/models/projectevents"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/json"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestEventFeedReadNeverStartsCoverage(t *testing.T) {
++	actor := prepareMembership(t)
++	page, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 100)
++	require.ErrorIs(t, err, projectevents.ErrCoverageNotStarted)
++	assert.Nil(t, page)
++	unittest.AssertCount(t, &projectevents.Coverage{}, 0)
++	unittest.AssertCount(t, &projectevents.BaselineRow{}, 0)
++}
++
++func TestEventFeedCurrentActorAndAllUnitsRequired(t *testing.T) {
++	for _, mode := range []string{"stale actor", "private repository", "project unit", "issues unit", "pull unit", "owner projects only"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareMembership(t)
++			_, err := StartEventCoverage(t.Context())
++			require.NoError(t, err)
++			switch mode {
++			case "stale actor":
++				_, err = db.GetEngine(t.Context()).ID(actor.ID).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++			case "private repository":
++				_, err = db.GetEngine(t.Context()).ID(1).Cols("is_private").Update(&repo_model.Repository{IsPrivate: true})
++				actor = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 10})
++			case "owner projects only":
++				_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, unit.TypeProjects).Cols("config").Update(&repo_model.RepoUnit{Config: &repo_model.ProjectsConfig{ProjectsMode: repo_model.ProjectsModeOwner}})
++			default:
++				kind := map[string]unit.Type{"project unit": unit.TypeProjects, "issues unit": unit.TypeIssues, "pull unit": unit.TypePullRequests}[mode]
++				_, err = db.GetEngine(t.Context()).Where("repo_id=? AND type=?", 1, kind).Delete(new(repo_model.RepoUnit))
++			}
++			require.NoError(t, err)
++			page, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 100)
++			require.ErrorIs(t, err, ErrEventFeedUnavailable)
++			assert.Nil(t, page)
++		})
++	}
++}
++
++func TestEventFeedBaselineAndEventsExcludePersonalProjectsAndOtherRepositories(t *testing.T) {
++	actor := prepareMembership(t)
++	personal := &project_model.Project{OwnerID: 10, CreatorID: 10, Type: project_model.TypeIndividual, Title: "private personal board"}
++	require.NoError(t, project_model.NewProject(t.Context(), personal))
++	require.NoError(t, project_model.InsertProjectIssue(t.Context(), &project_model.ProjectIssue{ProjectID: personal.ID, IssueID: 1, Unassigned: true}))
++	_, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	require.NoError(t, project_model.SetProjectIssuePosition(t.Context(), personal.ID, 1, 0, true))
++	require.NoError(t, project_model.DeleteProjectByID(t.Context(), personal.ID))
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 6, TimeEstimate: 600}, "time_estimate"))
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: 500}, "time_estimate"))
++	page, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 100)
++	require.NoError(t, err)
++	require.NotEmpty(t, page.Baseline)
++	for _, row := range page.Baseline {
++		assert.EqualValues(t, 1, row.RepoID)
++		assert.NotEqual(t, personal.ID, row.ProjectID)
++	}
++	require.Len(t, page.Events, 1)
++	assert.Equal(t, "issue.updated", page.Events[0].Kind)
++	assert.EqualValues(t, 1, page.Events[0].IssueID)
++	assert.True(t, page.CaughtUp)
++}
++
++func TestEventFeedCursorCannotCrossActorRepositoryOrCoverageEpoch(t *testing.T) {
++	actor := prepareMembership(t)
++	_, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	first, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 100)
++	require.NoError(t, err)
++	for name, change := range map[string]func(*RepositoryEventCursor){
++		"actor":      func(c *RepositoryEventCursor) { c.ActorID++ },
++		"repository": func(c *RepositoryEventCursor) { c.RepositoryID++ },
++		"epoch":      func(c *RepositoryEventCursor) { c.Epoch = "other epoch" },
++		"future":     func(c *RepositoryEventCursor) { c.After++; c.Through++ },
++		"negative":   func(c *RepositoryEventCursor) { c.After = -1 },
++	} {
++		t.Run(name, func(t *testing.T) {
++			cursor := first.Cursor
++			change(&cursor)
++			page, err := ReadRepositoryEventPage(t.Context(), actor, 1, &cursor, 100)
++			require.ErrorIs(t, err, ErrEventFeedCursor)
++			assert.Nil(t, page)
++		})
++	}
++}
++
++func TestEventFeedFixedHorizonAndFollowCommittedTail(t *testing.T) {
++	actor := prepareMembership(t)
++	_, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	for _, estimate := range []int64{100, 200} {
++		require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: estimate}, "time_estimate"))
++	}
++	first, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 1)
++	require.NoError(t, err)
++	require.Len(t, first.Events, 1)
++	assert.False(t, first.CaughtUp)
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: 300}, "time_estimate"))
++	second, err := ReadRepositoryEventPage(t.Context(), actor, 1, &first.Cursor, 1)
++	require.NoError(t, err)
++	assert.Equal(t, first.Cursor.Through, second.Cursor.Through)
++	assert.True(t, second.CaughtUp)
++	assert.Empty(t, second.Baseline)
++	third, err := ReadRepositoryEventPage(t.Context(), actor, 1, &second.Cursor, 1)
++	require.NoError(t, err)
++	require.Len(t, third.Events, 1)
++	assert.Greater(t, third.Cursor.Through, second.Cursor.Through)
++	assert.True(t, third.CaughtUp)
++}
++
++func TestEventFeedDeletedProjectOriginAndUnknownMembershipFailClosed(t *testing.T) {
++	actor := prepareMembership(t)
++	_, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	p := &project_model.Project{RepoID: 1, Type: project_model.TypeRepository, CreatorID: actor.ID, Title: "created after baseline"}
++	require.NoError(t, project_model.NewProject(t.Context(), p))
++	require.NoError(t, project_model.InsertProjectIssue(t.Context(), &project_model.ProjectIssue{ProjectID: p.ID, IssueID: 1, Unassigned: true}))
++	require.NoError(t, project_model.DeleteProjectByID(t.Context(), p.ID))
++	first, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 1)
++	require.NoError(t, err)
++	second, err := ReadRepositoryEventPage(t.Context(), actor, 1, &first.Cursor, 100)
++	require.NoError(t, err)
++	require.Len(t, second.Events, 3)
++	assert.Equal(t, "membership.created", second.Events[0].Kind)
++	assert.Equal(t, "membership.deleted", second.Events[1].Kind)
++	assert.Equal(t, "project.deleted", second.Events[2].Kind)
++	bad, err := json.Marshal(map[string]any{"id": 7777, "issue_id": 99999, "project_id": 1, "repo_id": 0, "issue_known": false})
++	require.NoError(t, err)
++	require.NoError(t, project_model.WithProjectMutationLock(t.Context(), func(ctx context.Context) error {
++		return projectevents.Append(ctx, &projectevents.Event{Kind: "membership.created", RepoID: 0, ProjectID: 1, IssueID: 99999, BeforeData: "null", AfterData: string(bad)})
++	}))
++	page, err := ReadRepositoryEventPage(t.Context(), actor, 1, &second.Cursor, 100)
++	require.ErrorIs(t, err, ErrEventFeedUnavailable)
++	assert.Nil(t, page)
++}
++
++func TestEventFeedEmptyFilteredPageAdvancesAndRechecksCurrentRevocation(t *testing.T) {
++	actor := prepareMembership(t)
++	_, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 6, TimeEstimate: 100}, "time_estimate"))
++	require.NoError(t, issues_model.UpdateIssueCols(t.Context(), &issues_model.Issue{ID: 1, TimeEstimate: 200}, "time_estimate"))
++	first, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 1)
++	require.NoError(t, err)
++	assert.Empty(t, first.Events)
++	assert.False(t, first.CaughtUp)
++	assert.EqualValues(t, 1, first.Cursor.After)
++	second, err := ReadRepositoryEventPage(t.Context(), actor, 1, &first.Cursor, 1)
++	require.NoError(t, err)
++	require.Len(t, second.Events, 1)
++	assert.EqualValues(t, 1, second.Events[0].IssueID)
++	_, err = db.GetEngine(t.Context()).ID(actor.ID).Cols("prohibit_login").Update(&user_model.User{ProhibitLogin: true})
++	require.NoError(t, err)
++	page, err := ReadRepositoryEventPage(t.Context(), actor, 1, &second.Cursor, 100)
++	require.ErrorIs(t, err, ErrEventFeedUnavailable)
++	assert.Nil(t, page)
++}
++
++func TestEventFeedDeletionIdentityDoesNotRequireSurvivingIssue(t *testing.T) {
++	actor := prepareMembership(t)
++	_, err := StartEventCoverage(t.Context())
++	require.NoError(t, err)
++	require.NoError(t, issues_model.WithIssueEvent(t.Context(), 1, func(ctx context.Context) error {
++		if err := project_model.DeleteProjectIssuesByIssueID(ctx, 1); err != nil {
++			return err
++		}
++		_, err := db.GetEngine(ctx).ID(1).Delete(new(issues_model.Issue))
++		return err
++	}))
++	page, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 100)
++	require.NoError(t, err)
++	require.Len(t, page.Events, 2)
++	assert.Equal(t, "membership.deleted", page.Events[0].Kind)
++	assert.Equal(t, "issue.deleted", page.Events[1].Kind)
++	assert.EqualValues(t, 1, page.Events[1].RepoID)
++	assert.Equal(t, "null", page.Events[1].AfterData)
++}
++
++func TestEventFeedMissingOriginGapAndInvalidSelectionReturnNoPartialPage(t *testing.T) {
++	for _, mode := range []string{"missing origin", "gap", "changed identity", "nil actor", "invalid limit", "nested transaction"} {
++		t.Run(mode, func(t *testing.T) {
++			actor := prepareMembership(t)
++			_, err := StartEventCoverage(t.Context())
++			require.NoError(t, err)
++			p := &project_model.Project{RepoID: 1, Type: project_model.TypeRepository, Title: "new"}
++			require.NoError(t, project_model.NewProject(t.Context(), p))
++			require.NoError(t, project_model.InsertProjectIssue(t.Context(), &project_model.ProjectIssue{ProjectID: p.ID, IssueID: 1, Unassigned: true}))
++			first, err := ReadRepositoryEventPage(t.Context(), actor, 1, nil, 1)
++			require.NoError(t, err)
++			limit := 100
++			switch mode {
++			case "missing origin":
++				_, err = db.GetEngine(t.Context()).Where("sequence=?", 1).Delete(new(projectevents.Event))
++			case "gap":
++				_, err = db.GetEngine(t.Context()).Where("sequence=?", 2).Delete(new(projectevents.Event))
++			case "changed identity":
++				_, err = db.GetEngine(t.Context()).Where("sequence=?", 2).Cols("after_data").Update(&projectevents.Event{AfterData: `{"id":77,"issue_id":1,"project_id":1,"repo_id":3,"issue_known":true}`})
++			case "nil actor":
++				actor = nil
++			case "invalid limit":
++				limit = 101
++			}
++			require.NoError(t, err)
++			if mode == "nested transaction" {
++				require.NoError(t, db.WithTx(t.Context(), func(ctx context.Context) error {
++					page, err := ReadRepositoryEventPage(ctx, actor, 1, &first.Cursor, limit)
++					require.ErrorIs(t, err, ErrEventFeedUnavailable)
++					assert.Nil(t, page)
++					return nil
++				}))
++				return
++			}
++			page, err := ReadRepositoryEventPage(t.Context(), actor, 1, &first.Cursor, limit)
++			require.Error(t, err)
++			assert.Nil(t, page)
++		})
++	}
++}
+diff --git a/templates/swagger/v1-openapi3.generated.json b/templates/swagger/v1-openapi3.generated.json
+index 4160749..fd6fc4b 100644
+--- a/templates/swagger/v1-openapi3.generated.json
++++ b/templates/swagger/v1-openapi3.generated.json
+@@ -1063,6 +1063,16 @@
+         },
+         "description": "ProjectColumnList"
+       },
++      "ProjectEventPage": {
++        "content": {
++          "application/json": {
++            "schema": {
++              "$ref": "#/components/schemas/ProjectEventPage"
++            }
++          }
++        },
++        "description": "ProjectEventPage"
++      },
+       "ProjectList": {
+         "content": {
+           "application/json": {
+@@ -9413,6 +9423,131 @@
+         "type": "object",
+         "x-go-package": "gitea.dev/modules/structs"
+       },
++      "ProjectEventBaseline": {
++        "properties": {
++          "data": {
++            "type": "string",
++            "x-go-name": "Data"
++          },
++          "entity_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "EntityID"
++          },
++          "issue_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "IssueID"
++          },
++          "key": {
++            "type": "string",
++            "x-go-name": "Key"
++          },
++          "kind": {
++            "type": "string",
++            "x-go-name": "Kind"
++          },
++          "project_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ProjectID"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectEventPage": {
++        "properties": {
++          "actor_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ActorID"
++          },
++          "baseline": {
++            "items": {
++              "$ref": "#/components/schemas/ProjectEventBaseline"
++            },
++            "type": "array",
++            "x-go-name": "Baseline"
++          },
++          "baseline_present": {
++            "type": "boolean",
++            "x-go-name": "BaselinePresent"
++          },
++          "capability": {
++            "type": "string",
++            "x-go-name": "Capability"
++          },
++          "caught_up": {
++            "type": "boolean",
++            "x-go-name": "CaughtUp"
++          },
++          "coverage_observed_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "CoverageObservedUnix"
++          },
++          "epoch": {
++            "type": "string",
++            "x-go-name": "Epoch"
++          },
++          "events": {
++            "items": {
++              "$ref": "#/components/schemas/ProjectEventRecord"
++            },
++            "type": "array",
++            "x-go-name": "Events"
++          },
++          "next_cursor": {
++            "type": "string",
++            "x-go-name": "NextCursor"
++          },
++          "repository_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "RepositoryID"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
++      "ProjectEventRecord": {
++        "properties": {
++          "after_data": {
++            "type": "string",
++            "x-go-name": "AfterData"
++          },
++          "before_data": {
++            "type": "string",
++            "x-go-name": "BeforeData"
++          },
++          "issue_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "IssueID"
++          },
++          "key": {
++            "type": "string",
++            "x-go-name": "Key"
++          },
++          "kind": {
++            "type": "string",
++            "x-go-name": "Kind"
++          },
++          "observed_unix": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ObservedUnix"
++          },
++          "project_id": {
++            "format": "int64",
++            "type": "integer",
++            "x-go-name": "ProjectID"
++          }
++        },
++        "type": "object",
++        "x-go-package": "gitea.dev/modules/structs"
++      },
+       "ProjectMembershipColumn": {
+         "properties": {
+           "color": {
+@@ -29950,6 +30085,58 @@
+         ]
+       }
+     },
++    "/repos/{owner}/{repo}/projects/events/reliable": {
++      "get": {
++        "description": "Capability project-events-guarded-v1. Initial read includes the immutable repository baseline, subsequent reads use opaque actor/repository/epoch-bound cursors. Each page validates at most 100 raw journal rows; an empty events array is not caught up unless caught_up is true. Caught-up cursors follow a new fixed horizon on the next read. Repository Projects plus both Issue and Pull read permissions are required currently, including for tombstones; personal/organization Projects and other repositories are excluded. Reads never initialize coverage. Baseline bounds are 10000 global rows and 16 MiB encoded before projection, not production capacity guarantees. JSON fact payloads are inert strings. No global positions or hashes are exposed. Stable keys change on SECRET_KEY rotation; replay may repeat facts, not exactly-once delivery. Coverage before installation and portal SQL field history are not certified.",
++        "operationId": "repoReadReliableProjectEvents",
++        "parameters": [
++          {
++            "in": "path",
++            "name": "owner",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "path",
++            "name": "repo",
++            "required": true,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "in": "query",
++            "name": "cursor",
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/components/responses/ProjectEventPage"
++          },
++          "400": {
++            "$ref": "#/components/responses/error"
++          },
++          "404": {
++            "$ref": "#/components/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/components/responses/error"
++          },
++          "413": {
++            "$ref": "#/components/responses/error"
++          }
++        },
++        "summary": "Read currently authorized repository Project facts from an explicit coverage baseline",
++        "tags": [
++          "repository"
++        ]
++      }
++    },
+     "/repos/{owner}/{repo}/projects/{id}": {
+       "delete": {
+         "operationId": "repoDeleteProject",
+diff --git a/templates/swagger/v1-swagger.generated.json b/templates/swagger/v1-swagger.generated.json
+index d65f0d3..25c3247 100644
+--- a/templates/swagger/v1-swagger.generated.json
++++ b/templates/swagger/v1-swagger.generated.json
+@@ -16007,6 +16007,55 @@
+         }
+       }
+     },
++    "/repos/{owner}/{repo}/projects/events/reliable": {
++      "get": {
++        "description": "Capability project-events-guarded-v1. Initial read includes the immutable repository baseline, subsequent reads use opaque actor/repository/epoch-bound cursors. Each page validates at most 100 raw journal rows; an empty events array is not caught up unless caught_up is true. Caught-up cursors follow a new fixed horizon on the next read. Repository Projects plus both Issue and Pull read permissions are required currently, including for tombstones; personal/organization Projects and other repositories are excluded. Reads never initialize coverage. Baseline bounds are 10000 global rows and 16 MiB encoded before projection, not production capacity guarantees. JSON fact payloads are inert strings. No global positions or hashes are exposed. Stable keys change on SECRET_KEY rotation; replay may repeat facts, not exactly-once delivery. Coverage before installation and portal SQL field history are not certified.",
++        "produces": [
++          "application/json"
++        ],
++        "tags": [
++          "repository"
++        ],
++        "summary": "Read currently authorized repository Project facts from an explicit coverage baseline",
++        "operationId": "repoReadReliableProjectEvents",
++        "parameters": [
++          {
++            "type": "string",
++            "name": "owner",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "repo",
++            "in": "path",
++            "required": true
++          },
++          {
++            "type": "string",
++            "name": "cursor",
++            "in": "query"
++          }
++        ],
++        "responses": {
++          "200": {
++            "$ref": "#/responses/ProjectEventPage"
++          },
++          "400": {
++            "$ref": "#/responses/error"
++          },
++          "404": {
++            "$ref": "#/responses/notFound"
++          },
++          "409": {
++            "$ref": "#/responses/error"
++          },
++          "413": {
++            "$ref": "#/responses/error"
++          }
++        }
++      }
++    },
+     "/repos/{owner}/{repo}/projects/{id}": {
+       "get": {
+         "produces": [
+@@ -33994,6 +34043,131 @@
+       },
+       "x-go-package": "gitea.dev/modules/structs"
+     },
++    "ProjectEventBaseline": {
++      "type": "object",
++      "properties": {
++        "data": {
++          "type": "string",
++          "x-go-name": "Data"
++        },
++        "entity_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "EntityID"
++        },
++        "issue_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "IssueID"
++        },
++        "key": {
++          "type": "string",
++          "x-go-name": "Key"
++        },
++        "kind": {
++          "type": "string",
++          "x-go-name": "Kind"
++        },
++        "project_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ProjectID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectEventPage": {
++      "type": "object",
++      "properties": {
++        "actor_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ActorID"
++        },
++        "baseline": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/ProjectEventBaseline"
++          },
++          "x-go-name": "Baseline"
++        },
++        "baseline_present": {
++          "type": "boolean",
++          "x-go-name": "BaselinePresent"
++        },
++        "capability": {
++          "type": "string",
++          "x-go-name": "Capability"
++        },
++        "caught_up": {
++          "type": "boolean",
++          "x-go-name": "CaughtUp"
++        },
++        "coverage_observed_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "CoverageObservedUnix"
++        },
++        "epoch": {
++          "type": "string",
++          "x-go-name": "Epoch"
++        },
++        "events": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/ProjectEventRecord"
++          },
++          "x-go-name": "Events"
++        },
++        "next_cursor": {
++          "type": "string",
++          "x-go-name": "NextCursor"
++        },
++        "repository_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "RepositoryID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
++    "ProjectEventRecord": {
++      "type": "object",
++      "properties": {
++        "after_data": {
++          "type": "string",
++          "x-go-name": "AfterData"
++        },
++        "before_data": {
++          "type": "string",
++          "x-go-name": "BeforeData"
++        },
++        "issue_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "IssueID"
++        },
++        "key": {
++          "type": "string",
++          "x-go-name": "Key"
++        },
++        "kind": {
++          "type": "string",
++          "x-go-name": "Kind"
++        },
++        "observed_unix": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ObservedUnix"
++        },
++        "project_id": {
++          "type": "integer",
++          "format": "int64",
++          "x-go-name": "ProjectID"
++        }
++      },
++      "x-go-package": "gitea.dev/modules/structs"
++    },
+     "ProjectMembershipColumn": {
+       "type": "object",
+       "title": "ProjectMembershipColumn identifies every native column, including its exact order.",
+@@ -37980,6 +38154,12 @@
+         }
+       }
+     },
++    "ProjectEventPage": {
++      "description": "ProjectEventPage",
++      "schema": {
++        "$ref": "#/definitions/ProjectEventPage"
++      }
++    },
+     "ProjectList": {
+       "description": "ProjectList",
+       "schema": {
+-- 
+2.53.0.windows.1
+

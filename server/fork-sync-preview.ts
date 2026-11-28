@@ -2,15 +2,15 @@ import type { ForkSyncPreview, Repository } from '../shared/contracts';
 import type { GiteaAdapter } from './gitea';
 import { missing, PortalError, validCommit, type Identity } from './domain';
 import { newName } from './refs';
+import { forkReadAuthority } from './fork-read-authority';
 
 type Access = (id: number) => Promise<{ identity: Identity; repo: Repository }>;
 const invalid = () => new PortalError(400, 'INVALID_FORK_SYNC_PREVIEW_REQUEST', '请提供双仓库的准确分支和完整提交编号。');
 const bad = () => new PortalError(502, 'INVALID_FORK_SYNC_PREVIEW_RESPONSE', '代码服务未返回完整有效的提交父图。');
 const stale = () => new PortalError(409, 'STALE_FORK_SYNC_PREVIEW', '仓库或分支版本已变化，请刷新后重新查看。');
 const large = () => new PortalError(413, 'FORK_SYNC_PREVIEW_TOO_LARGE', '提交父图超过预览预算，不能判断同步关系。');
-const unsupported = () => new PortalError(422, 'UNSUPPORTED_FORK_SYNC_PREVIEW', '当前仅支持非空、非归档原始仓库与直接 Fork。');
+const unsupported = () => new PortalError(422, 'UNSUPPORTED_FORK_SYNC_PREVIEW', '当前仅支持非空、非归档真实父链内的 Fork。');
 const rootOf = (repo: Repository) => `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
-const sameRepo = (a: Repository, b: Repository) => a.id === b.id && a.ownerId === b.ownerId && a.owner === b.owner && a.name === b.name && a.visibility === b.visibility && a.fork === b.fork && a.parentId === b.parentId;
 
 export function forkSyncPreviewEnabled(env: NodeJS.ProcessEnv): boolean {
   const value = env.WEB_FORK_SYNC_PREVIEW_ENABLED;
@@ -31,25 +31,18 @@ export async function forkSyncPreview(adapter: GiteaAdapter, id: number, forkId:
   if (![id, forkId].every(x => Number.isSafeInteger(x) && x > 0) || id === forkId) throw invalid();
   const deadline = Date.now() + 30000;
   const budget = () => { if (Date.now() >= deadline) throw new PortalError(503, 'FORK_SYNC_PREVIEW_TIMEOUT', '提交父图读取超时，未判断同步关系。'); };
-  const read = async <T>(fn: () => Promise<T>) => { budget(); const result = await fn(); budget(); return result; };
-  const initial = await read(() => access(id)), identity = initial.identity, actorId = identity.user.id, login = identity.user.login;
+  let check = () => {};
+  const read = async <T>(fn: () => Promise<T>) => { budget(); check(); const result = await fn(); budget(); check(); return result; };
+  const authority = await forkReadAuthority(adapter, id, repoId => read(() => access(repoId)), { bad, stale, identity: missing }), identity = authority.identity;
+  check = authority.check;
   const authorized = async (repoId: number) => {
-    const current = await read(() => access(repoId));
-    if (current.identity.user.id !== actorId || current.identity.user.login !== login || !current.repo.permissions.read) throw missing();
-    const repo = current.repo;
-    if (repo.id !== repoId || !Number.isSafeInteger(repo.ownerId) || repo.ownerId! <= 0 || !repo.owner || !repo.name || typeof repo.fork !== 'boolean' || typeof repo.archived !== 'boolean') throw bad();
+    const repo = await read(() => authority.read(repoId));
     if (repo.archived || repo.empty !== false) throw unsupported(); return repo;
   };
   const upstream = await authorized(id), fork = await authorized(forkId);
-  const relation = (u: Repository, f: Repository) => {
-    if (u.fork !== false) throw unsupported();
-    if (f.fork !== true || f.parentId !== id || u.visibility !== f.visibility) throw missing();
-  };
-  relation(upstream, fork); if (!sameRepo(initial.repo, upstream)) throw stale();
-  const verifyAccess = async () => {
-    const u = await authorized(id), f = await authorized(forkId); relation(u, f);
-    if (!sameRepo(upstream, u) || !sameRepo(fork, f)) throw stale();
-  };
+  if (fork.fork !== true || upstream.visibility !== fork.visibility) throw missing();
+  await read(() => authority.lineage(upstream, fork));
+  const verifyAccess = () => read(() => authority.fresh());
   const branches = async () => {
     for (const [repo, name, sha] of [[upstream, input.upstreamBranch, input.upstream], [fork, input.forkBranch, input.fork]] as const) {
       const r = await read(() => adapter.request<{ name: string; commit: { id: string } }>(rootOf(repo) + '/branches/' + encodeURIComponent(name), identity));
@@ -60,27 +53,48 @@ export async function forkSyncPreview(adapter: GiteaAdapter, id: number, forkId:
   let bytes = 0;
   // No shared cache: every SHA is proved in its own repository, including shared ancestors.
   const graphs = [new Map<string, string[]>(), new Map<string, string[]>()];
-  const commit = async (repo: Repository, graph: Map<string, string[]>, sha: string) => {
-    if (graph.has(sha)) return graph.get(sha)!;
-    if (graph.size >= 128) throw large();
-    const r = await read(() => adapter.request<Buffer>(rootOf(repo) + '/git/commits/' + sha + '?stat=false&verification=false&files=false', identity, {}, 'bytes'));
+  const json = async (path: string) => {
+    const r = await read(() => adapter.request<Buffer>(path, identity, {}, 'bytes'));
     if (r.status !== 200 || !/^application\/json(?:;|$)/i.test(r.headers.get('content-type') || '')) throw bad();
     bytes += r.data.byteLength; if (bytes > 8 * 1024 * 1024) throw large();
-    let data: any; try { data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(r.data)); } catch { throw bad(); }
-    if (data?.sha !== sha || !Array.isArray(data.parents)) throw bad(); if (data.parents.length > 16) throw large();
+    try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(r.data)); } catch { throw bad(); }
+  };
+  const parentList = (data: any, sha: string) => {
+    if (typeof sha !== 'string' || !/^[a-f0-9]{40}$/.test(sha) || data?.sha !== sha || !Array.isArray(data.parents)) throw bad(); if (data.parents.length > 16) throw large();
     const parents: string[] = data.parents.map((p: any) => { if (typeof p?.sha !== 'string' || !/^[a-f0-9]{40}$/.test(p.sha) || p.sha === sha) throw bad(); return p.sha; });
     if (new Set(parents).size !== parents.length) throw bad();
+    return parents;
+  };
+  const commit = async (repo: Repository, graph: Map<string, string[]>, sha: string) => {
+    if (graph.has(sha)) return graph.get(sha)!;
+    if (graph.size >= 4096) throw large();
+    const parents = parentList(await json(rootOf(repo) + '/git/commits/' + sha + '?stat=false&verification=false&files=false'), sha);
     graph.set(sha, parents); return parents;
   };
   const walk = async (repo: Repository, graph: Map<string, string[]>, head: string) => {
+    const listed = new Map<string, string[]>();
+    for (let page = 1; ; page++) {
+      const values = await json(rootOf(repo) + `/commits?sha=${head}&page=${page}&limit=50&stat=false&verification=false&files=false`);
+      if (!Array.isArray(values) || values.length > 50 || page === 1 && values[0]?.sha !== head) throw bad();
+      if (listed.size + values.length > 4096) throw large();
+      for (const value of values) {
+        const sha = value?.sha, parents = parentList(value, sha);
+        if (listed.has(sha) || graph.has(sha) && JSON.stringify(graph.get(sha)) !== JSON.stringify(parents)) throw bad();
+        listed.set(sha, parents);
+      }
+      if (values.length < 50) break;
+    }
+    graph.clear(); for (const [sha, parents] of listed) graph.set(sha, parents);
     const active = new Set<string>(), done = new Set<string>();
     const visit = async (sha: string): Promise<void> => {
       if (active.has(sha)) throw bad(); if (done.has(sha)) return;
-      active.add(sha); const parents = await commit(repo, graph, sha);
+      if (!graph.has(sha)) { await commit(repo, graph, sha); throw bad(); } // Missing native objects retain404; incomplete successful pages never get patched into a graph.
+      active.add(sha); const parents = graph.get(sha)!;
       for (const parent of parents) await visit(parent);
       active.delete(sha); done.add(sha);
     };
     await visit(head);
+    if (done.size !== graph.size) throw bad();
   };
   await commit(upstream, graphs[0], input.upstream); await commit(fork, graphs[1], input.fork);
   if (input.upstream !== input.fork) { await walk(upstream, graphs[0], input.upstream); await walk(fork, graphs[1], input.fork); }

@@ -1,0 +1,1 @@
+First legacy orchestration launch failed before spawning a test: PowerShell HOME is read-only (case-insensitive variable). Renamed local helper variable to batch; no product source, environment, services or assertions changed.

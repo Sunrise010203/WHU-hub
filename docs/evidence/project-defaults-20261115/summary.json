@@ -1,0 +1,103 @@
+{
+  "date": "2026-11-15",
+  "baseline": "be939e8",
+  "planCommit": "f0da145",
+  "testedSourceCommit": "c64480a5863d2d26da2aa2a681124fb36ceb95f5",
+  "branch": "codex/b-project-defaults-20261115",
+  "sourceFiles": 723,
+  "sourceUnchanged": true,
+  "historyFiles": 2933,
+  "historyRawBytesUnchanged": true,
+  "newTests": 37,
+  "services": 2151,
+  "allProjectsAndColumns": 747,
+  "typesAndBuild": "PASS",
+  "workbenchBrowser": 4,
+  "realOAuthRuns": [
+    {
+      "name": "oauth",
+      "report": "project-defaults-portal",
+      "instance": "1794723447057",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-formulas",
+      "report": "project-formulas-portal",
+      "instance": "1794723655543",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-fields",
+      "report": "project-custom-fields-portal",
+      "instance": "1794723812362",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-multi",
+      "report": "project-multi-select-portal",
+      "instance": "1794723881247",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-iterations",
+      "report": "project-iterations-portal",
+      "instance": "1794724094942",
+      "checks": 9,
+      "completed": true
+    },
+    {
+      "name": "legacy-recurring",
+      "report": "project-recurring-portal",
+      "instance": "1794724299485",
+      "checks": 6,
+      "completed": true
+    },
+    {
+      "name": "legacy-membership",
+      "report": "project-membership-portal",
+      "instance": "1794724366678",
+      "checks": 7,
+      "completed": true
+    },
+    {
+      "name": "legacy-saved",
+      "report": "project-saved-views-portal",
+      "instance": "1794724457253",
+      "checks": 7,
+      "completed": true
+    }
+  ],
+  "newCapabilities": 1,
+  "capabilityCount": 77,
+  "newProductNativeWrites": 0,
+  "newScopes": false,
+  "newDatabase": false,
+  "newUi": false,
+  "defaultInitialization": "EXPLICIT_SINGLE_CURRENT_MEMBER_MISSING_KEYS_ONLY",
+  "readTimeFallback": false,
+  "automaticNewMemberInitialization": false,
+  "requiredFields": "NOT_DELIVERED",
+  "formulaResultStorage": false,
+  "newCandidatesFullMembership": true,
+  "actualNativeUnplacedStateAcceptance": false,
+  "noOverallDeadline": true,
+  "noAtomicReadOrRevoke": true,
+  "nonAuthorAcceptance": "PENDING",
+  "productionCapacityAcceptance": "PENDING",
+  "productionAcceptance": "PENDING",
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "productionEnabled": false,
+  "findings": [
+    "Initial35 all failed due to absent routes. First attempted edit hit Python locale decoding error; second35 red unchanged behavior, not another product regression.",
+    "First implementation26/35: eight fixture calls used field schema from a cell result, and formula constant fixture incorrectly expected no derived values. Corrected test oracles, not product behavior.",
+    "Capacity fixture first36/37 and debug0/1: final legal max title still247961 bytes, below budget. Added a second valid shared label to reach actual bound; product caps unchanged.",
+    "A Projects run briefly overlapped service verification and was interrupted. Partial log and green overlapping service run preserved; final full service and Projects/type/build/workbench were rerun serially and passed.",
+    "First documentation-link integrity check rejected root-doc relative links reused in docs/plans. Corrected only new plan links to ../; source unchanged."
+  ]
+}
