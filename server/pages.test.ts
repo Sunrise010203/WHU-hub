@@ -1,5 +1,9 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { createApp } from './app';
 import { CampusStore } from './campus-store';
 import { createPagesApp, loadPagesConfig } from './pages';
@@ -18,6 +22,114 @@ async function login(app: Awaited<ReturnType<typeof createApp>>, user = 'lin') {
   const r = await app.inject({ method: 'POST', url: '/auth/demo', headers: { cookie: String(anon.headers['set-cookie']).split(';')[0], origin, 'x-csrf-token': anon.json().csrfToken }, payload: { login: user } });
   return { cookie: String(r.headers['set-cookie']).split(';')[0], origin, 'x-csrf-token': r.json().csrfToken };
 }
+
+async function fixedPublicationFixture(t: TestContext, options: { initialSource?: boolean; dbPath?: string } = {}) {
+  const adapter = new DemoAdapter(), snapshot = adapter.snapshot.bind(adapter);
+  const hooks: { duringSnapshot?: () => void | Promise<void> } = {};
+  adapter.snapshot = async (...args) => {
+    const hook = hooks.duringSnapshot; delete hooks.duringSnapshot;
+    await hook?.();
+    return snapshot(...args);
+  };
+  const app = await createApp({ env: { ...env, CAMPUS_DB_PATH: options.dbPath }, demoAdapter: adapter, staticRoot: false, pagesListen: false });
+  t.after(() => app.close());
+  const headers = await login(app);
+  const commitSha = (await app.inject({ url: '/api/portal/v1/repos/1/tree?ref=main', headers })).json().commitSha;
+  const putSource = (expectedRevision: string | null, directory = 'site') => app.inject({ method: 'PUT', url: '/api/portal/v1/sites/1/source', headers, payload: { branch: 'main', directory, expectedRevision, confirmPublic: true } });
+  const publish = (expectedActiveId: string | null, directory = 'site') => app.inject({ method: 'POST', url: '/api/portal/v1/sites/1/deployments', headers, payload: { commitSha, directory, confirmPublic: true, expectedActiveId } });
+  const redeploy = (expectedRevision: string) => app.inject({ method: 'POST', url: '/api/portal/v1/sites/1/redeploy', headers, payload: { expectedRevision, confirmPublic: true } });
+  const site = async () => {
+    const response = await app.inject({ url: '/api/portal/v1/sites/1', headers });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json();
+  };
+  if (options.initialSource !== false) {
+    const initial = await putSource(null);
+    assert.equal(initial.statusCode, 200, initial.body);
+    assert.ok(initial.json().activeId);
+  }
+  return { adapter, hooks, putSource, publish, redeploy, site };
+}
+
+test('fixed Pages rejects invalid files or lost final authorization without pausing the current source', async t => {
+  const f = await fixedPublicationFixture(t), before = await f.site();
+  const invalid = await f.publish(before.activeId, 'missing-folder');
+  assert.equal(invalid.statusCode, 413, invalid.body);
+  assert.deepEqual(await f.site(), before);
+  f.hooks.duringSnapshot = () => f.adapter.setVisibility(1, 'private');
+  const denied = await f.publish(before.activeId);
+  assert.equal(denied.statusCode, 403, denied.body);
+  assert.deepEqual(await f.site(), before);
+});
+
+test('fixed Pages does not overwrite a source edited or created during packaging', async t => {
+  for (const initialSource of [false, true]) await t.test(`initial source: ${initialSource}`, async t => {
+    const f = await fixedPublicationFixture(t, { initialSource }), before = await f.site();
+    let configured;
+    f.hooks.duringSnapshot = async () => {
+      const response = await f.putSource(before.source?.revision ?? null, 'missing-folder');
+      assert.equal(response.statusCode, 200, response.body);
+      configured = response.json();
+      assert.equal(configured.activeId, before.activeId);
+      assert.equal(configured.source.enabled, true);
+    };
+    const conflicted = await f.publish(before.activeId);
+    assert.equal(conflicted.statusCode, 409, conflicted.body);
+    assert.equal(conflicted.json().error.code, 'SOURCE_CHANGED');
+    assert.deepEqual(await f.site(), configured);
+  });
+});
+
+test('fixed and branch Pages deployments cannot overwrite the first committed version', async t => {
+  await t.test('branch commits while fixed deployment is still packaging', async t => {
+    const f = await fixedPublicationFixture(t), before = await f.site();
+    let winner;
+    f.hooks.duringSnapshot = async () => {
+      const branch = await f.redeploy(before.source.revision);
+      assert.equal(branch.statusCode, 200, branch.body);
+      winner = branch.json(); assert.notEqual(winner.activeId, before.activeId);
+    };
+    const fixed = await f.publish(before.activeId);
+    assert.equal(fixed.statusCode, 409, fixed.body);
+    assert.equal(fixed.json().error.code, 'SITE_CHANGED');
+    assert.deepEqual(await f.site(), winner);
+  });
+  await t.test('fixed commits while branch deployment is still packaging', async t => {
+    const f = await fixedPublicationFixture(t), before = await f.site();
+    let fixedId: string | undefined;
+    f.hooks.duringSnapshot = async () => {
+      const fixed = await f.publish(before.activeId);
+      assert.equal(fixed.statusCode, 201, fixed.body);
+      const site = fixed.json();
+      assert.notEqual(site.activeId, before.activeId);
+      assert.equal(site.source.enabled, false);
+      fixedId = site.activeId;
+    };
+    const branch = await f.redeploy(before.source.revision);
+    assert.equal(branch.statusCode, 200, branch.body);
+    assert.ok(fixedId);
+    assert.equal(branch.json().activeId, fixedId);
+    assert.equal(branch.json().runs[0].status, 'cancelled');
+  });
+});
+
+test('fixed Pages rolls back release artifacts and source pause together on a SQLite failure', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'pages-fixed-transaction-')), dbPath = join(dir, 'campus.sqlite');
+  try {
+    await t.test('pause statement is aborted', async t => {
+      const f = await fixedPublicationFixture(t, { dbPath }), before = await f.site();
+      const db = new DatabaseSync(dbPath);
+      try {
+        db.exec(`CREATE TRIGGER refuse_pause AFTER UPDATE ON pages_sources
+          WHEN json_extract(NEW.data, '$.enabled') = 0 BEGIN SELECT RAISE(ABORT, 'fixture pause failure'); END`);
+        const failed = await f.publish(before.activeId);
+        assert.equal(failed.statusCode, 500, failed.body);
+        assert.deepEqual(await f.site(), before);
+        assert.equal(db.prepare('SELECT COUNT(*) AS count FROM static_files').get()?.count, before.deployments[0].fileCount);
+      } finally { db.close(); }
+    });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('pages: rejects same origin, unsafe production hostnames and invalid configuration', () => {
   assert.equal(loadPagesConfig({}, origin, false), null);
@@ -76,7 +188,9 @@ test('pages: failed snapshot validation or a permission change leaves previous p
     const value = await snapshot(...args), readBytes = value.readBytes!;
     if (fault === 'symlink') value.entries.push({ path: 'site/link.html', name: 'link.html', type: 'symlink', size: 1 });
     if (fault === 'sensitive') value.entries.push({ path: 'site/.env', name: '.env', type: 'file', size: 1 });
-    if (fault === 'size') value.entries.push({ path: 'site/large.png', name: 'large.png', type: 'file', size: 1024 * 1024 + 1 });
+    if (fault === 'no-index') value.entries = value.entries.filter(entry => entry.path !== 'site/index.html');
+    if (fault === 'count') for (let i = 0; i < 201; i++) value.entries.push({ path: `site/file-${i}.txt`, name: `file-${i}.txt`, type: 'file', size: 1 });
+    if (fault === 'size') value.entries.push({ path: 'site/large.png', name: 'large.png', type: 'file', size: 5 * 1024 * 1024 + 1 });
     if (fault === 'truncated') value.truncated = true;
     if (fault === 'private') value.readBytes = async path => { const bytes = await readBytes(path); adapter.setVisibility(1, 'private'); return bytes; };
     return value;
@@ -85,8 +199,10 @@ test('pages: failed snapshot validation or a permission change leaves previous p
   const headers = await login(app), commitSha = (await app.inject({ url: '/api/portal/v1/repos/1/tree?ref=main', headers })).json().commitSha;
   const publish = (expectedActiveId: string | null, directory = 'site') => app.inject({ method: 'POST', url: '/api/portal/v1/sites/1/deployments', headers, payload: { commitSha, directory, confirmPublic: true, expectedActiveId } });
   const first = await publish(null); assert.equal(first.statusCode, 201, first.body); const activeId = first.json().activeId;
-  for (fault of ['symlink', 'sensitive', 'size', 'truncated', 'private']) {
+  const guidance = { 'no-index': /index\.html.*检查所选/, count: /200 个文件.*删减/, size: /5 MiB.*20 MiB.*删减/ } as const;
+  for (fault of ['symlink', 'sensitive', 'no-index', 'count', 'size', 'truncated', 'private']) {
     const failed = await publish(activeId); assert.ok(failed.statusCode >= 400, fault);
+    if (fault in guidance) assert.match(failed.json().error.message, guidance[fault as keyof typeof guidance]);
     assert.equal((await app.inject({ url: '/api/portal/v1/sites/1', headers })).json().activeId, activeId);
   }
   const withdrawn = await app.inject({ method: 'POST', url: '/api/portal/v1/sites/1/activate', headers, payload: { activeId: null, expectedActiveId: activeId, confirmPublic: true } });
