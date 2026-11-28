@@ -100,22 +100,27 @@ export class CampusStore {
   }
   pauseSource(repo: number) {
     const source = this.source(repo);
-    if (source) this.saveSource({ ...source, enabled: false, revision: randomUUID(), updatedAt: new Date().toISOString() }, source.revision);
+    if (source) this.saveSource({ ...source, enabled: false, retry: undefined, revision: randomUUID(), updatedAt: new Date().toISOString() }, source.revision);
   }
-  checked(source: PagesSource, sha: string | null) {
-    if (this.source(source.repositoryId)?.revision !== source.revision) return;
-    this.saveSource({ ...source, checkedAt: new Date().toISOString(), lastCommitSha: sha }, source.revision);
+  checked(source: PagesSource, sha: string | null, retry: PagesSource['retry']) {
+    const current = this.source(source.repositoryId);
+    if (current?.revision !== source.revision) return false;
+    this.saveSource({ ...current, checkedAt: new Date().toISOString(), lastCommitSha: sha, retry }, source.revision);
+    return true;
   }
   runs(repo: number): PagesRun[] { return this.db.prepare('SELECT data FROM pages_runs WHERE repo=? ORDER BY rowid DESC').all(repo).map(row => JSON.parse(String(row.data))); }
   saveRun(run: PagesRun) {
     this.db.prepare('INSERT INTO pages_runs VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').run(run.id, run.repositoryId, JSON.stringify(run));
     this.db.prepare('DELETE FROM pages_runs WHERE repo=? AND id NOT IN(SELECT id FROM pages_runs WHERE repo=? ORDER BY rowid DESC LIMIT 20)').run(run.repositoryId, run.repositoryId);
   }
-  publish(value: StaticDeployment, files: Array<{ path: string; mime: string; bytes: Buffer }>, expected: string | null, sourceRevision?: string) {
+  publish(value: StaticDeployment, files: Array<{ path: string; mime: string; bytes: Buffer }>, expected: string | null, guard?: { mode: 'branch'; revision: string } | { mode: 'fixed'; revision: string | null }) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       if (this.active(value.repositoryId) !== expected) throw new PortalError(409, 'SITE_CHANGED', '站点状态已变化，请刷新后重新确认。');
-      if (sourceRevision !== undefined && (this.source(value.repositoryId)?.revision !== sourceRevision || !this.source(value.repositoryId)?.enabled)) throw new PortalError(409, 'SOURCE_CHANGED', '发布源已变化。');
+      if (guard) {
+        const source = this.source(value.repositoryId);
+        if ((source?.revision ?? null) !== guard.revision || guard.mode === 'branch' && !source?.enabled) throw new PortalError(409, 'SOURCE_CHANGED', '发布源已变化，请刷新后重新确认。');
+      }
       this.db.prepare('INSERT INTO static_deployments VALUES(?,?,?)').run(value.id, value.repositoryId, JSON.stringify(value));
       const insert = this.db.prepare('INSERT INTO static_files VALUES(?,?,?,?)');
       for (const file of files) insert.run(value.id, file.path, file.mime, file.bytes);
@@ -124,6 +129,7 @@ export class CampusStore {
         this.db.prepare('DELETE FROM static_files WHERE deployment=?').run(old.id);
         this.db.prepare('DELETE FROM static_deployments WHERE id=?').run(old.id);
       }
+      if (guard?.mode === 'fixed') this.pauseSource(value.repositoryId);
       this.db.exec('COMMIT');
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }

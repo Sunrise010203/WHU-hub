@@ -34,7 +34,7 @@ export default function PagesSettings({ me, repo }: { me: MeResponse; repo: Repo
         <section className="campus-panel pages-live" aria-label="Pages 发布状态"><span className={`campus-state ${data.activeId ? '' : 'muted'}`}>{data.activeId ? '站点已发布' : '站点未发布 / 已撤下'}</span>
           <h3>{data.activeId ? '你的网站已上线' : '从选择发布分支开始'}</h3>
           {data.activeId && <a className="campus-site-link text-link" href={data.url} target="_blank" rel="noreferrer">{data.url}<ExternalLink size={15} /></a>}
-          <p className="campus-muted">{status.data.maintenance ? '维护模式：自动检测、部署与公开访问已暂停。' : data.source?.enabled && status.data.automatic ? `自动部署已开启 · 每 ${status.data.pollSeconds || 30} 秒检测 ${data.source.branch} 分支` : '自动部署未开启或已暂停。回滚、手动固定版本发布及撤下都会暂停自动更新。'}{data.source?.checkedAt && ` · 上次检测 ${stamp(data.source.checkedAt)}`}</p>
+          <p className="campus-muted">{status.data.maintenance ? '维护模式：自动检测、部署与公开访问已暂停。' : data.source?.enabled && status.data.automatic ? `自动部署已开启 · 每 ${status.data.pollSeconds || 30} 秒检测 ${data.source.branch} 分支` : '自动部署未开启或已暂停。回滚、成功发布固定版本及撤下都会暂停自动更新。'}{data.source?.checkedAt && ` · 上次检测 ${stamp(data.source.checkedAt)}`}</p>
           {latest && <p className="campus-muted">最近运行：{runLabel[latest.status]}{latest.commitSha && ` · @${latest.commitSha.slice(0, 8)}`} · {stamp(latest.startedAt)}。部署失败不会替换上一个可用版本；权限或公开范围变化将暂停并撤下。</p>}
           <button className="button secondary small" disabled={site.isFetching} onClick={() => site.refetch()}><RefreshCw size={14} />刷新状态</button>
         </section>
@@ -45,7 +45,7 @@ export default function PagesSettings({ me, repo }: { me: MeResponse; repo: Repo
           {data.deployments.length > 0 && <><label className="campus-check"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />我确认切换或撤下站点，并暂停自动部署。恢复自动更新需要重新保存发布源。</label>{data.activeId && <button className="button secondary" disabled={busy || !confirmed || !!site.error} onClick={() => action.mutate(null)}>撤下站点</button>}<h3>发布历史</h3>{data.deployments.map(item => <article className="campus-deployment" key={item.id}><div><strong>{item.id === data.activeId ? '当前版本' : '历史版本'} · @{item.commitSha.slice(0, 8)}</strong><p>{stamp(item.createdAt)} · /{item.directory || ''} · {item.fileCount} 个文件</p></div>{item.id !== data.activeId && <button className="button secondary small" disabled={!eligible || busy || !confirmed || !!site.error} onClick={() => action.mutate(item.id)}>恢复此版本</button>}</article>)}</>}
           <CampusError error={action.error} />{action.isSuccess && <p role="status" className="campus-success">站点状态已更新，请核对最新部署记录。</p>}
         </section>
-        <section className="campus-panel"><h3>部署记录与日志</h3><p className="campus-muted">保留最近 20 次运行及最近 5 个成功版本。相同提交不重复自动部署；修复后可手动重新部署。</p>{!data.runs?.length && <p className="campus-muted">还没有分支部署记录。</p>}{data.runs?.map(run => <RunLog run={run} key={run.id} />)}</section>
+        <section className="campus-panel"><h3>部署记录与日志</h3><p className="campus-muted">保留最近 20 次运行及最近 5 个成功版本。代码服务临时故障最多自动重试两次；文件不合规时，请修复后提交或手动重新部署。</p>{!data.runs?.length && <p className="campus-muted">还没有分支部署记录。</p>}{data.runs?.map(run => <RunLog run={run} key={run.id} />)}</section>
       </>}
     </>}
     <p className="campus-muted">直接托管已完成的网页，不运行 Jekyll、npm 或其他构建脚本。支持本地资源、模块、JSON 请求和 HTTPS CDN；沙箱不提供 Cookie、localStorage、Service Worker 或表单提交。站点内容面向互联网，请勿提交秘密。</p>

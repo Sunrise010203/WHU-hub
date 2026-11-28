@@ -159,6 +159,15 @@ test('Pages settings: save branch source, real resources, failed source retains 
     await site.goto(first.url); await expect(site.getByText('网页资源已加载：JavaScript 模块与 JSON 请求正常。', { exact: true })).toBeVisible();
     await expect(site.locator('h1')).toHaveCSS('color', 'rgb(17, 87, 64)');
     expect((await site.request.get(`${first.url}missing`)).status()).toBe(404);
+    await page.goto('/sites'); await pickVersion(page, '1');
+    await page.getByLabel('静态目录', { exact: true }).fill('missing-folder');
+    await page.getByRole('checkbox', { name: /我已检查此目录/ }).check();
+    await page.getByRole('button', { name: '发布所选版本' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: '没有找到静态文件' })).toBeVisible();
+    const afterRejected = await (await page.request.get('/api/portal/v1/sites/1')).json();
+    expect(afterRejected.activeId).toBe(first.activeId);
+    expect(afterRejected.source).toMatchObject({ enabled: true, revision: first.source.revision });
+    await page.goto('/repo/1/settings/pages');
     await page.getByLabel('发布目录', { exact: true }).fill('docs'); await sourceConsent.check(); await page.getByRole('button', { name: '保存并部署', exact: true }).click();
     await expect(page.locator('.pages-run').first()).toContainText('部署失败');
     expect((await (await page.request.get('/api/portal/v1/sites/1')).json()).activeId).toBe(first.activeId);

@@ -20,6 +20,7 @@ export interface PagesSource {
   repositoryId: number; revision: string; branch: string; directory: string; enabled: boolean;
   repositoryOwner: string; repositoryOwnerId: number | null; configuredBy: number;
   updatedAt: string; checkedAt: string | null; lastCommitSha: string | null;
+  retry?: { commitSha: string; retriesUsed: number; notBefore: number };
 }
 export interface PagesRun {
   id: string; repositoryId: number; sourceRevision: string; branch: string; directory: string;

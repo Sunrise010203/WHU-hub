@@ -130,13 +130,13 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
     const body = campusBody(request.body, ['commitSha', 'directory', 'confirmPublic', 'expectedActiveId']), previous = expected(body);
     if (store.active(id) !== previous) throw new PortalError(409, 'SITE_CHANGED', '站点状态已变化，请刷新后重新确认。');
     const commitSha = validCommit(body.commitSha), directory = staticDirectory(body.directory);
+    const sourceRevision = store.source(id)?.revision ?? null;
     await reader();
-    store.pauseSource(id);
     const { files, bytes } = await readStaticFiles(adapter, identity, id, commitSha, directory);
     const final = await manage(request, id, true);
     if (identity.user.id !== final.identity.user.id || repo.ownerId !== final.repo.ownerId || repo.owner !== final.repo.owner || repo.name !== final.repo.name) throw missing();
     const value: StaticDeployment = { id: randomUUID(), repositoryId: id, repositoryName: `${repo.owner}/${repo.name}`, repositoryOwnerId: final.repo.ownerId ?? null, commitSha, directory, createdAt: new Date().toISOString(), fileCount: files.length, bytes };
-    store.publish(value, files, previous); return reply.code(201).send(site(id));
+    store.publish(value, files, previous, { mode: 'fixed', revision: sourceRevision }); return reply.code(201).send(site(id));
   });
   app.post<{ Params: { id: string } }>('/api/portal/v1/sites/:id/activate', async request => {
     requireConfig();

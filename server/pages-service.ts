@@ -60,6 +60,7 @@ const failureMessage = (error: unknown) => {
   if (code === 'SITE_TOO_LARGE' || code === 'FILE_TOO_LARGE') return `无法读取完整发布目录，或资源超限（${pagesLimits.files} 个文件、单文件 ${pagesLimits.fileMiB} MiB、合计 ${pagesLimits.siteMiB} MiB）。请检查所选分支和目录，或删减静态资源。`;
   return '读取或发布失败，请检查分支、目录和 Pages 只读服务账号；旧公开版本保持不变。';
 };
+const retryMinutes = [1, 5];
 
 export class PagesPublisher {
   private work = new Map<number, Promise<void>>();
@@ -85,7 +86,7 @@ export class PagesPublisher {
     const previous = this.store.active(id);
     const run: PagesRun = { id: randomUUID(), repositoryId: id, sourceRevision: source.revision, branch: source.branch, directory: source.directory,
       commitSha: null, trigger, status: 'running', startedAt: new Date().toISOString(), finishedAt: null, deploymentId: null, log: ['检查已授权的公开项目与发布分支。'] };
-    let checkingProject = true;
+    let checkingProject = true, retriesUsed = 0;
     try {
       const identity = await this.reader(), repo = await publishableRepository(this.adapter, identity, id); sameOwner(source, repo);
       if (this.adapter instanceof GiteaAdapter && (!Number.isSafeInteger(source.repositoryOwnerId) || Number(source.repositoryOwnerId) <= 0)) throw new PortalError(403, 'SITE_AUTHORIZATION_REQUIRED', '旧发布源需要重新授权。');
@@ -99,24 +100,43 @@ export class PagesPublisher {
         if (!tree.branches.includes(source.branch)) throw new PortalError(400, 'INVALID_BRANCH', '请选择已有分支。');
         commitSha = validCommit(tree.commitSha);
       }
-      this.store.checked(source, commitSha);
-      if (trigger === 'push' && source.lastCommitSha === commitSha) return;
-      run.commitSha = commitSha; run.log.push(`固定提交 ${commitSha}，读取 /${source.directory || ''}。`); this.store.saveRun(run);
+      const scheduled = source.retry?.commitSha === commitSha ? source.retry : undefined;
+      if (trigger === 'push' && source.lastCommitSha === commitSha && (!scheduled || Date.now() < scheduled.notBefore)) {
+        this.store.checked(source, commitSha, scheduled);
+        return;
+      }
+      if (!this.store.checked(source, commitSha, undefined)) throw new PortalError(409, 'SOURCE_CHANGED', '发布源已变化。');
+      if (trigger === 'push' && scheduled) retriesUsed = scheduled.retriesUsed + 1;
+      run.commitSha = commitSha;
+      if (retriesUsed) run.log.push(`开始第 ${retriesUsed} 次自动重试。`);
+      run.log.push(`固定提交 ${commitSha}，读取 /${source.directory || ''}。`); this.store.saveRun(run);
       const { files, bytes } = await readStaticFiles(this.adapter, identity, id, commitSha, source.directory);
       checkingProject = true;
       const final = await publishableRepository(this.adapter, identity, id); sameOwner(source, final);
       checkingProject = false;
       if (this.store.source(id)?.revision !== source.revision || !this.store.source(id)?.enabled) throw new PortalError(409, 'SOURCE_CHANGED', '发布源已变化。');
       const deployment: StaticDeployment = { id: randomUUID(), repositoryId: id, repositoryName: `${final.owner}/${final.name}`, repositoryOwnerId: final.ownerId ?? null, commitSha, directory: source.directory, createdAt: new Date().toISOString(), fileCount: files.length, bytes };
-      this.store.publish(deployment, files, previous, source.revision); run.deploymentId = deployment.id;
+      this.store.publish(deployment, files, previous, { mode: 'branch', revision: source.revision }); run.deploymentId = deployment.id;
       this.finish(run, 'succeeded', `已校验 ${files.length} 个文件（${bytes} 字节），原子切换完成。未执行任何构建脚本。`);
     } catch (error) {
       const code = error instanceof PortalError ? error.code : '';
       if (['SOURCE_CHANGED', 'SITE_CHANGED'].includes(code) || this.store.source(id)?.revision !== source.revision) return this.finish(run, 'cancelled', '发布源或当前站点已被其他操作改变，本次部署取消，未覆盖现有版本。');
       const withdraw = ['SITE_VISIBILITY', 'SITE_OWNER_CHANGED', 'SITE_AUTHORIZATION_REQUIRED'].includes(code) || checkingProject && ['NOT_FOUND', 'SESSION_EXPIRED'].includes(code);
-      if (withdraw) { this.store.pauseSource(id); this.store.activate(id, null, this.store.active(id)); }
-      this.store.checked(source, run.commitSha);
-      this.finish(run, 'failed', !withdraw && ['NOT_FOUND', 'SESSION_EXPIRED'].includes(code) ? '无法读取分支或网页文件；请检查发布源。旧公开版本保持不变。' : failureMessage(error));
+      let message = !withdraw && ['NOT_FOUND', 'SESSION_EXPIRED'].includes(code) ? '无法读取分支或网页文件；请检查发布源。旧公开版本保持不变。' : failureMessage(error);
+      if (withdraw) {
+        this.store.pauseSource(id); this.store.activate(id, null, this.store.active(id));
+      } else {
+        let retry = run.commitSha ? undefined : source.retry;
+        if (trigger !== 'manual' && run.commitSha && ['UPSTREAM_BUSY', 'UPSTREAM_UNAVAILABLE'].includes(code)) {
+          const minutes = retryMinutes[retriesUsed];
+          if (minutes) {
+            retry = { commitSha: run.commitSha, retriesUsed, notBefore: Date.now() + minutes * 60_000 };
+            message += ` 已安排第 ${retriesUsed + 1} 次自动重试，最早 ${minutes} 分钟后执行。`;
+          } else message += ' 自动重试已达上限，可手动重新部署。';
+        }
+        this.store.checked(source, run.commitSha ?? source.lastCommitSha, retry);
+      }
+      this.finish(run, 'failed', message);
     }
   }
 }
