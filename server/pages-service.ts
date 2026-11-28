@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { PagesRun, PagesSource, StaticDeployment } from '../shared/campus';
+import { pagesLimits, type PagesRun, type PagesSource, type StaticDeployment } from '../shared/campus';
 import type { Repository } from '../shared/contracts';
 import { CampusStore } from './campus-store';
 import { PortalError, validCommit, type Identity, type RepositoryAdapter } from './domain';
@@ -55,9 +55,9 @@ export class PagesPublicAccess {
 const failureMessage = (error: unknown) => {
   const code = error instanceof PortalError ? error.code : '';
   if (['SITE_VISIBILITY', 'SITE_OWNER_CHANGED', 'SITE_AUTHORIZATION_REQUIRED', 'NOT_FOUND', 'SESSION_EXPIRED'].includes(code)) return '项目不可访问、权限/所有者或公开授权发生变化；已暂停自动部署并撤下站点，请管理员重新检查。';
-  if (code === 'INDEX_REQUIRED') return '发布目录缺少 index.html，请检查分支及目录。';
+  if (code === 'INDEX_REQUIRED') return '发布目录缺少 index.html，请检查所选分支和目录。';
   if (['UNSAFE_STATIC_FILE', 'UNSAFE_STATIC_DIRECTORY'].includes(code)) return '目录包含不支持或敏感文件；请只提交已导出的网页资源。';
-  if (code === 'SITE_TOO_LARGE' || code === 'FILE_TOO_LARGE') return '网页文件数量或大小超过上限（200 文件、单文件 1 MiB、合计 5 MiB）。';
+  if (code === 'SITE_TOO_LARGE' || code === 'FILE_TOO_LARGE') return `无法读取完整发布目录，或资源超限（${pagesLimits.files} 个文件、单文件 ${pagesLimits.fileMiB} MiB、合计 ${pagesLimits.siteMiB} MiB）。请检查所选分支和目录，或删减静态资源。`;
   return '读取或发布失败，请检查分支、目录和 Pages 只读服务账号；旧公开版本保持不变。';
 };
 

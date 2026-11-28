@@ -4,6 +4,7 @@ import { expectSignedIn } from './ui-helpers';
 
 const evidence = 'test-results/campus/evidence';
 mkdirSync(evidence, { recursive: true });
+const pagesRequirements = /index\.html.*200 个文件.*单文件.*1 MiB.*合计.*5 MiB.*本地构建/;
 async function login(page: Page, user = 'lin') {
   await page.goto('/');
   await page.getByRole('button', { name: user === 'zhou' ? '周老师' : user === 'chen' ? '陈同学' : '进入示例工作台', exact: true }).click();
@@ -73,6 +74,7 @@ test('challenge: student claims before submitting, teacher sees claimant and acc
 
 test('static hosting: publish, open real isolated origin, update, rollback and withdraw', async ({ page, browser }) => {
   await login(page); await page.goto('/sites'); await pickVersion(page, '1');
+  await expect(page.getByText(pagesRequirements)).toBeVisible();
   await page.getByRole('checkbox', { name: /我已检查此目录/ }).check();
   await page.getByRole('button', { name: '发布所选版本' }).click();
   await expect(page.getByRole('heading', { name: '站点已发布', exact: true })).toBeVisible();
@@ -83,6 +85,11 @@ test('static hosting: publish, open real isolated origin, update, rollback and w
     expect(await site.evaluate(() => { try { return document.cookie; } catch { return 'isolated'; } })).toBe('isolated');
     expect(await site.evaluate(() => { try { localStorage.setItem('portal', 'x'); return 'unsafe'; } catch { return 'isolated'; } })).toBe('isolated');
     const response = await site.request.get(url!); expect(response.headers()['content-security-policy']).toContain('sandbox allow-scripts');
+    const root = await site.request.head(new URL('/', url!).href, { maxRedirects: 0 });
+    expect(root.status()).toBe(404);
+    expect(root.headers()['content-security-policy']).toContain('sandbox allow-scripts');
+    expect(root.headers()['cache-control']).toBe('no-store');
+    expect(root.headers()['set-cookie']).toBeUndefined();
     await page.getByRole('checkbox', { name: /我已检查此目录/ }).check(); await page.getByRole('button', { name: '发布所选版本' }).click();
     await expect(page.locator('.campus-deployment')).toHaveCount(2);
     await page.getByRole('checkbox', { name: /我已检查此目录/ }).check(); await page.getByRole('button', { name: '恢复此版本' }).click();
@@ -112,21 +119,36 @@ test('home AI: explicit simulated model, no project required, consent gates send
   await page.getByRole('button', { name: '清空对话' }).click(); await expect(page.getByRole('heading', { name: '网页入门', exact: true })).toHaveCount(0);
 });
 
-test('mobile: new pages fit screen and navigation exposes four entry points', async ({ page }) => {
+test('mobile: campus pages fit the screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await login(page);
   await page.screenshot({ path: `${evidence}/mobile-home.png`, fullPage: true });
   for (const path of ['/teaching', '/challenges', '/sites']) {
     await page.goto(path); await expect(page.locator('h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
-  await page.getByRole('button', { name: '打开导航' }).click();
-  for (const name of ['首页', '课程作业', '揭榜挂帅', '静态网站']) await expect(page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name, exact: true })).toBeVisible();
 });
+
+for (const width of [1440, 390]) {
+  test(`Pages navigation: both modes open static hosting at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 }); await login(page);
+    for (const mode of ['文档协作', '代码协作']) {
+      await page.goto('/');
+      const modeSwitch = page.getByRole('radio', { name: mode, exact: true });
+      await modeSwitch.click(); await expect(modeSwitch).toHaveAttribute('aria-checked', 'true');
+      if (width === 390) await page.getByRole('button', { name: '打开导航' }).click();
+      await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '静态网站', exact: true }).click();
+      await expect(page).toHaveURL(/\/sites$/);
+      await expect(page.getByRole('heading', { name: '静态网站托管', exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    }
+  });
+}
 
 test('Pages settings: save branch source, real resources, failed source retains site, rollback pauses updates', async ({ page, browser }) => {
   await login(page); await page.goto('/repo/1/settings');
   await page.getByRole('navigation', { name: '项目设置分类' }).getByRole('link', { name: 'Pages', exact: true }).click();
   await expect(page.getByRole('heading', { name: '把项目变成可以访问的网站' })).toBeVisible();
+  await expect(page.getByText(pagesRequirements)).toBeVisible();
   const sourceConsent = page.getByRole('checkbox', { name: /我同意将此分支当前及后续提交/ });
   await page.getByLabel('发布目录', { exact: true }).fill('site');
   await expect(page.getByRole('button', { name: '保存并部署', exact: true })).toBeDisabled();

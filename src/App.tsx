@@ -132,8 +132,8 @@ function Shell({ me }: { me: MeResponse }) {
     { to: '/', icon: Home, text: '工作台', end: true },
     { to: '/projects', icon: Folder, text: '我的项目', end: false },
     { to: '/reviews', icon: GitPullRequest, text: '小组审核', end: false },
-    ...codeLinks.filter(item => ['/teaching', '/notifications', '/explore', '/organizations'].includes(item.to))
-      .sort((a, b) => ['/teaching', '/notifications', '/explore', '/organizations'].indexOf(a.to) - ['/teaching', '/notifications', '/explore', '/organizations'].indexOf(b.to)),
+    ...codeLinks.filter(item => ['/teaching', '/sites', '/notifications', '/explore', '/organizations'].includes(item.to))
+      .sort((a, b) => ['/teaching', '/sites', '/notifications', '/explore', '/organizations'].indexOf(a.to) - ['/teaching', '/sites', '/notifications', '/explore', '/organizations'].indexOf(b.to)),
   ];
   const sectionNames: Record<string, string> = {
     '/': mode === 'light' ? '文档工作台' : '首页', '/projects': '我的项目', '/reviews': '小组审核', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/project-tools': '项目工具', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站',

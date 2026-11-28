@@ -76,6 +76,8 @@ test('pages: failed snapshot validation or a permission change leaves previous p
     const value = await snapshot(...args), readBytes = value.readBytes!;
     if (fault === 'symlink') value.entries.push({ path: 'site/link.html', name: 'link.html', type: 'symlink', size: 1 });
     if (fault === 'sensitive') value.entries.push({ path: 'site/.env', name: '.env', type: 'file', size: 1 });
+    if (fault === 'no-index') value.entries = value.entries.filter(entry => entry.path !== 'site/index.html');
+    if (fault === 'count') for (let i = 0; i < 201; i++) value.entries.push({ path: `site/file-${i}.txt`, name: `file-${i}.txt`, type: 'file', size: 1 });
     if (fault === 'size') value.entries.push({ path: 'site/large.png', name: 'large.png', type: 'file', size: 1024 * 1024 + 1 });
     if (fault === 'truncated') value.truncated = true;
     if (fault === 'private') value.readBytes = async path => { const bytes = await readBytes(path); adapter.setVisibility(1, 'private'); return bytes; };
@@ -85,8 +87,10 @@ test('pages: failed snapshot validation or a permission change leaves previous p
   const headers = await login(app), commitSha = (await app.inject({ url: '/api/portal/v1/repos/1/tree?ref=main', headers })).json().commitSha;
   const publish = (expectedActiveId: string | null, directory = 'site') => app.inject({ method: 'POST', url: '/api/portal/v1/sites/1/deployments', headers, payload: { commitSha, directory, confirmPublic: true, expectedActiveId } });
   const first = await publish(null); assert.equal(first.statusCode, 201, first.body); const activeId = first.json().activeId;
-  for (fault of ['symlink', 'sensitive', 'size', 'truncated', 'private']) {
+  const guidance = { 'no-index': /index\.html.*检查所选/, count: /200 个文件.*删减/, size: /1 MiB.*5 MiB.*删减/ } as const;
+  for (fault of ['symlink', 'sensitive', 'no-index', 'count', 'size', 'truncated', 'private']) {
     const failed = await publish(activeId); assert.ok(failed.statusCode >= 400, fault);
+    if (fault in guidance) assert.match(failed.json().error.message, guidance[fault as keyof typeof guidance]);
     assert.equal((await app.inject({ url: '/api/portal/v1/sites/1', headers })).json().activeId, activeId);
   }
   const withdrawn = await app.inject({ method: 'POST', url: '/api/portal/v1/sites/1/activate', headers, payload: { activeId: null, expectedActiveId: activeId, confirmPublic: true } });

@@ -44,7 +44,7 @@ npm run ops:accept:c -- --with-browser-regression
 |---|---|---|
 | 可重复的独立验收 | `npm run ops:accept:c` | 每轮新夹具；C 保存证据，B 处理业务缺陷，A 处理页面缺陷 |
 | 持续的本机协作开发 | `npm run dev:collaboration -- --no-browser` | 现有启动器使用门户 4280 / Gitea 3180 和本副本 `.runtime`；先确认端口未被其他副本占用，不能将“可达”当作当前源码版本证明 |
-| 已授权环境的只读摘要 | `npm run ops:status` | 仅检查门户 `/health`、`/ready` 和 Gitea `/api/healthz`；不发送 OAuth/监控凭据，不检查用户登录或 Agent |
+| 已授权环境的只读摘要 | `npm run ops:status` | 检查门户 `/health`、`/ready` 和 Gitea `/api/healthz`；配置 Pages 时额外检查其独立 HTTPS 入口；不发送凭据，不检查用户登录或 Agent |
 | 正式运行 | 待校方/团队明确 | 部署形态、域名、TLS、身份、数据盘、备份位置、值守人均未由本轮落实 |
 
 `ops:status` 只使用已经注入的进程环境，不自动读取 `.env`。如需受保护环境文件，可使用 Node 的显式 `--env-file`，例如：
@@ -54,6 +54,8 @@ node --env-file=已授权配置文件 --import tsx scripts/runtime-status.ts
 ```
 
 不要把真实配置值或展开后的 Compose 配置放进聊天和 Git。`/health` 只说明进程存活，`/ready` 只说明有限依赖就绪，都不是用户流程/权限/数据恢复的验收。
+
+未设置 `PAGES_ORIGIN` 时不探测 Pages。设置后，`pages-proxy` 检查要求独立 HTTPS 主机，仅向根路径发送一次匿名 `HEAD /`：3 秒超时、不跟随重定向、不读取正文。期望返回 404，保留不含 `allow-same-origin` 的 CSP `sandbox`、`Cache-Control: no-store`，并且不返回 `Set-Cookie`。配置无效、请求失败或响应不符合要求时，该项为 `FAIL`，命令非零退出。这只验证根路径经过代理后的响应，不验证 Gitea 读取身份、站点内容路由、站点间隔离或容量；仍须在获授权的环境分别验收。
 
 学校统一身份仍是外部条件。成员 C 负责协议、基础配置与停用联动的运行面，B 负责账号映射/业务授权；测试用 Gitea 账号不等于接入学校认证。
 

@@ -14,6 +14,7 @@ export interface CampusSubmission {
 export interface CampusSubmissionDetail extends CampusSubmission { files: Array<{ path: string; content: string }> }
 export interface CampusTaskDetail { task: CampusTask; claimed: boolean; claims: CampusClaim[] }
 export interface CodeVersion { repositoryId: number; commitSha: string; paths: string[] }
+export const pagesLimits = { files: 200, fileMiB: 1, siteMiB: 5 } as const;
 export interface StaticDeployment { id: string; repositoryId: number; repositoryName: string; repositoryOwnerId?: number | null; commitSha: string; directory: string; createdAt: string; fileCount: number; bytes: number }
 export interface PagesSource {
   repositoryId: number; revision: string; branch: string; directory: string; enabled: boolean;

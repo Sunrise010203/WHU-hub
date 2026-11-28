@@ -1,5 +1,9 @@
 import { extname } from 'node:path';
+import { pagesLimits } from '../shared/campus';
 import { PortalError, validPath, type Identity, type RepositoryAdapter } from './domain';
+
+const maxFileBytes = pagesLimits.fileMiB * 1024 ** 2, maxSiteBytes = pagesLimits.siteMiB * 1024 ** 2;
+const sizeGuidance = `单文件上限 ${pagesLimits.fileMiB} MiB，站点合计上限 ${pagesLimits.siteMiB} MiB，请删减静态资源后重试。`;
 
 export const pagesMime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -18,9 +22,10 @@ export function staticDirectory(value: unknown) {
 }
 export async function readStaticFiles(adapter: RepositoryAdapter, identity: Identity, id: number, commitSha: string, directory: string) {
   const snapshot = await adapter.snapshot(identity, id, commitSha);
-  if (snapshot.truncated || !snapshot.readBytes) throw new PortalError(413, 'SITE_TOO_LARGE', '无法完整读取静态文件清单。');
+  if (snapshot.truncated || !snapshot.readBytes) throw new PortalError(413, 'SITE_TOO_LARGE', '无法完整读取静态文件清单，请选择文件较少且可完整读取的提交。');
   const prefix = directory ? directory + '/' : '', entries = snapshot.entries.filter(entry => entry.type !== 'dir' && entry.path.startsWith(prefix));
-  if (!entries.length || entries.length > 200) throw new PortalError(413, 'SITE_TOO_LARGE', '静态目录需包含 1 到 200 个文件。');
+  if (!entries.length) throw new PortalError(413, 'SITE_TOO_LARGE', '没有找到静态文件，请检查所选提交和目录。');
+  if (entries.length > pagesLimits.files) throw new PortalError(413, 'SITE_TOO_LARGE', `发布目录最多包含 ${pagesLimits.files} 个文件，请删减静态资源后重试。`);
   const files: Array<{ path: string; mime: string; bytes: Buffer }> = []; let bytes = 0;
   for (const entry of entries) {
     const relative = entry.path.slice(prefix.length);
@@ -28,11 +33,11 @@ export async function readStaticFiles(adapter: RepositoryAdapter, identity: Iden
     if (entry.type === 'file' && /^(?:\.nojekyll|\.gitignore|readme(?:\.md)?|license(?:\.md|\.txt)?)$/i.test(relative)) continue;
     const path = staticPath(relative);
     if (entry.type !== 'file') throw new PortalError(400, 'UNSAFE_STATIC_FILE', '静态目录不允许符号链接或子模块。');
-    if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > 1024 * 1024 || bytes + entry.size > 5 * 1024 * 1024) throw new PortalError(413, 'SITE_TOO_LARGE', '单文件上限 1 MiB，站点合计上限 5 MiB。');
+    if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > maxFileBytes || bytes + entry.size > maxSiteBytes) throw new PortalError(413, 'SITE_TOO_LARGE', sizeGuidance);
     const data = await snapshot.readBytes(entry.path); bytes += Math.max(data.byteLength, entry.size);
-    if (data.byteLength > 1024 * 1024 || bytes > 5 * 1024 * 1024) throw new PortalError(413, 'SITE_TOO_LARGE', '静态文件实际大小超过限制。');
+    if (data.byteLength > maxFileBytes || bytes > maxSiteBytes) throw new PortalError(413, 'SITE_TOO_LARGE', sizeGuidance);
     files.push({ path, mime: pagesMime[extname(path).toLowerCase()], bytes: data });
   }
-  if (!files.some(file => file.path === 'index.html')) throw new PortalError(400, 'INDEX_REQUIRED', '发布目录必须包含 index.html。');
+  if (!files.some(file => file.path === 'index.html')) throw new PortalError(400, 'INDEX_REQUIRED', '发布目录必须包含 index.html，请检查所选提交和目录。');
   return { files, bytes };
 }

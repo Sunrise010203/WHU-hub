@@ -14,7 +14,10 @@ export function loadPagesConfig(env: NodeJS.ProcessEnv, portalOrigin: string, pr
   if (!env.PAGES_ORIGIN) return null;
   const url = new URL(env.PAGES_ORIGIN), portal = new URL(portalOrigin);
   const local = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
-  if (url.origin !== env.PAGES_ORIGIN || url.username || url.password || !['http:', 'https:'].includes(url.protocol) || url.origin === portal.origin || url.protocol !== 'https:' && !local || production && (url.protocol !== 'https:' || url.hostname === portal.hostname || local)) throw new Error('PAGES_ORIGIN requires a separate HTTP(S) origin; production requires HTTPS on a different non-loopback hostname');
+  const hostname = url.hostname.replace(/\.$/, ''), portalHostname = portal.hostname.replace(/\.$/, '');
+  const productionLocal = local || hostname === 'localhost' || hostname.endsWith('.localhost') ||
+    /^127(?:\.\d+){3}$/.test(hostname) || /^\[::ffff:7f[\da-f]{2}:[\da-f]+\]$/.test(hostname);
+  if (url.origin !== env.PAGES_ORIGIN || url.username || url.password || !['http:', 'https:'].includes(url.protocol) || url.origin === portal.origin || url.protocol !== 'https:' && !local || production && (url.protocol !== 'https:' || hostname === portalHostname || productionLocal)) throw new Error('PAGES_ORIGIN requires a separate HTTP(S) origin; production requires HTTPS on a different non-loopback hostname');
   const port = Number(env.PAGES_PORT || (local && url.port ? url.port : 4182));
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PAGES_PORT must be a valid port');
   const host = env.PAGES_HOST || '127.0.0.1';

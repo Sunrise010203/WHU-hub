@@ -1,4 +1,5 @@
 import { loadConfig } from '../server/app';
+import { loadPagesConfig } from '../server/pages';
 import { pathToFileURL } from 'node:url';
 
 export async function runtimeStatus(env: NodeJS.ProcessEnv, fetcher: typeof fetch = fetch) {
@@ -18,6 +19,24 @@ export async function runtimeStatus(env: NodeJS.ProcessEnv, fetcher: typeof fetc
       ok = JSON.parse(Buffer.concat(chunks).toString('utf8')).status === expected;
     } catch { /* Do not disclose upstream text or URLs. */ }
     checks.push({ name, result: ok ? 'PASS' : 'FAIL' });
+  }
+  if (env.PAGES_ORIGIN) {
+    let ok = false;
+    try {
+      const pages = loadPagesConfig(env, config.portalOrigin, true);
+      if (pages) {
+        const response = await fetcher(pages.origin + '/', { method: 'HEAD', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(3_000) });
+        const sandboxed = response.headers.get('content-security-policy')?.split(',').some(policy => {
+          // A duplicate directive within one policy does not override its first occurrence.
+          const sandbox = policy.split(';').map(directive => directive.trim().toLowerCase().split(/\s+/)).find(([name]) => name === 'sandbox');
+          return sandbox && !sandbox.includes('allow-same-origin');
+        });
+        const cache = response.headers.get('cache-control')?.replace(/"(?:[^"\\]|\\.)*(?:"|$)/g, '""');
+        const noStore = cache?.split(',').some(directive => directive.trim().toLowerCase() === 'no-store');
+        ok = response.status === 404 && sandboxed === true && noStore === true && !response.headers.has('set-cookie');
+      }
+    } catch { /* Do not disclose configured origins or upstream details. */ }
+    checks.push({ name: 'pages-proxy', result: ok ? 'PASS' : 'FAIL' });
   }
   return { ok: checks.every(c => c.result === 'PASS'), checks, userOAuthVerified: false, agentExecutionVerified: false };
 }

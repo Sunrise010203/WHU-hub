@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink, Globe2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { MeResponse, RepoPage } from '../shared/contracts';
-import type { CodeVersion, PagesStatus, StaticSite } from '../shared/campus';
+import { pagesLimits, type CodeVersion, type PagesStatus, type StaticSite } from '../shared/campus';
 import { API, request } from './api';
 import { CampusError } from './Campus';
 import CodeVersionPicker from './CodeVersionPicker';
@@ -24,7 +24,7 @@ export default function StaticSites({ me }: { me: MeResponse }) {
     {status.isPending && <p role="status">正在读取托管配置…</p>}<CampusError error={status.error} />
     {status.data && !status.data.configured && <section className="campus-panel"><h2>静态托管尚未配置</h2><p>请管理员设置独立访问源 PAGES_ORIGIN 后重启。生产环境必须使用不同主机名与 HTTPS，不能在平台登录域名下直接运行用户网页。</p></section>}
     {status.data?.configured && <><section className="campus-panel"><h2>发布或更新站点</h2><p className="campus-muted">独立访问源：{status.data.origin} · 不运行构建脚本或后端程序。</p><CodeVersionPicker me={me} value={version} selectFiles={false} adminOnly disabled={operation.isPending} onChange={value => { setVersion(value); setConfirmed(false); operation.reset(); }} />
-      <label className="campus-field">静态目录<input value={directory} disabled={operation.isPending} placeholder="site（留空表示仓库根目录）" onChange={event => { setDirectory(event.target.value); setConfirmed(false); }} /><small>目录中必须包含 index.html；仅包含 HTML/CSS/JS/JSON/TXT、图片和网页字体。单文件 1 MiB、站点 5 MiB、最多 200 个文件。</small></label>
+      <label className="campus-field">静态目录<input aria-label="静态目录" aria-describedby="static-site-requirements" value={directory} disabled={operation.isPending} placeholder="site（留空表示仓库根目录）" onChange={event => { setDirectory(event.target.value); setConfirmed(false); }} /><small id="static-site-requirements">目录须包含 index.html，最多 {pagesLimits.files} 个文件，单文件最多 {pagesLimits.fileMiB} MiB，合计最多 {pagesLimits.siteMiB} MiB。框架项目请先在本地构建，再选择静态产物目录。</small></label>
       {version && site.isPending && <p role="status">正在读取站点状态…</p>}<CampusError error={site.error} />
       <label className="campus-check"><input type="checkbox" checked={confirmed} disabled={!site.data || operation.isPending} onChange={event => setConfirmed(event.target.checked)} />我已检查此目录的所有文件，同意将其公开至互联网上的独立站点。更新、回滚或撤下将立即切换当前链接；发布记录中的快照不随仓库修改自动变化。</label>
       <div className="campus-actions"><button type="button" className="button primary" disabled={!available || !version} onClick={() => operation.mutate(undefined)}>{operation.isPending ? '正在处理…' : '发布所选版本'}</button>{site.data?.activeId && <button type="button" className="button secondary" disabled={!available} onClick={() => operation.mutate(null)}>撤下站点</button>}</div><CampusError error={operation.error} />{operation.isSuccess && <p role="status" className="campus-success">站点状态已更新。</p>}
