@@ -1,5 +1,5 @@
 import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useAppearance } from './Appearance';
@@ -19,6 +19,8 @@ function DocumentImage({ src, alt }: { src: string; alt?: string }) {
   return failed ? <span className="document-image-note">图片暂不可用{alt ? `：${alt}` : ''}</span> : <img src={src} alt={alt || ''} loading="lazy" onError={() => setFailed(true)} />;
 }
 export default function DocumentMarkdown({ text, repoId, commit, path }: { text: string; repoId: string; commit: string; path: string }) {
+  const [params] = useSearchParams();
+  const view = params.get('view');
   const local = (href: string) => {
     try { const url = new URL(href, `https://repository.invalid/${path}`); if (url.origin !== 'https://repository.invalid') return null; const name = decodeURIComponent(url.pathname.slice(1)); return name && !/[\\\x00-\x1f]/.test(name) ? { path: name, hash: url.hash } : null; } catch { return null; }
   };
@@ -30,7 +32,7 @@ export default function DocumentMarkdown({ text, repoId, commit, path }: { text:
       if (!href) return <>{children}</>;
       if (href.startsWith('#')) return <a href={href}>{children}</a>;
       if (/^https?:\/\//i.test(href)) { try { const url = new URL(href); if (!url.username && !url.password) return <a href={url.href} target="_blank" rel="noopener noreferrer">{children}</a>; } catch {} return <>{children}</>; }
-      const target = local(href); return target ? <Link to={`/repo/${repoId}?${new URLSearchParams({ ref: commit, path: target.path })}${target.hash}`}>{children}</Link> : <>{children}</>;
+      const target = local(href); return target ? <Link to={`/repo/${repoId}?${new URLSearchParams({ ref: commit, path: target.path, ...(view === 'documents' || view === 'code' ? { view } : {}) })}${target.hash}`}>{children}</Link> : <>{children}</>;
     },
     img: ({ src, alt }) => {
       const target = typeof src === 'string' ? local(src) : null;

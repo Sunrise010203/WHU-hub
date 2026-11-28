@@ -12,7 +12,7 @@ DEFAULT_THEME = luojia
 
 原生服务会缓存 CSS 6 小时。`scripts/native-gitea.mjs` 按主题内容的 SHA256 前 16 位生成 `luojia-palette-<revision>.css`，并从 `header.tmpl.example` 生成头部链接；样式更新会使用新地址，让已有缓存的浏览器也能获得完整主题。此链接仅对 `luojia` 主题启用。部署到其他实例时也需生成这一版本文件及头部模板，不能只覆盖旧 CSS 文件。自定义模板更新后重启 Gitea，原项目数据保持不变。
 
-`public/assets/img/logo.svg` 是本项目原创标志，和门户中的标志一致，不是学校官方校徽。`options/locale/locale_zh-CN.ini` 只覆盖少量中文术语；升级时核对这些键是否仍有效。
+`public/assets/img/logo.svg` 是原生 Gitea 主题使用的项目标志。门户的武汉大学标识素材见 [UI 设计与品牌依据](../../docs/design.md)。`options/locale/locale_zh-CN.ini` 只覆盖少量中文术语；升级时核对这些键是否仍有效。
 
 `templates/custom/*.tmpl.example` 是返回门户的导航模板。正式门户域名确定后，将 `__PORTAL_ORIGIN__` 替换为该 HTTPS 来源，再去掉 `.example` 后缀并放到 Gitea 的同名目录。本地启动脚本自动生成指向 `http://127.0.0.1:4280` 的模板；可用 `NATIVE_PORTAL_ORIGIN` 指定其他本地门户。
 

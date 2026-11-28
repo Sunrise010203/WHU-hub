@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, FilePlus2, Upload, X } from 'lucide-react';
 import type { AutoPrResult, AutoPrState, MeResponse, Repository, WebChangeResult } from '../shared/contracts';
@@ -22,7 +22,10 @@ function Difference({ file }: { file: PreviewFile }) {
 }
 
 export default function WebUpload({ me, repo }: { me: MeResponse; repo: Repository }) {
-  const { mode } = useDisplayMode();
+  const { mode: workspace } = useDisplayMode();
+  const [params] = useSearchParams();
+  const view = params.get('view');
+  const mode = view === 'documents' ? 'light' : view === 'code' ? 'professional' : workspace;
   const nextStep = useNextStep();
   const draftKey = uploadDraftKey(me.mode + ':' + me.giteaUrl, me.user!.id, repo.id);
   const [restored, setRestored] = useState(() => readUploadDraft(draftKey));
@@ -210,16 +213,18 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   const stage = result ? 3 : conflict || prepared?.files.some(file => file.conflict) ? 1 : prepared ? 2 : files.length ? 1 : 0;
   const cycle = auto?.state === 'closed' && auto.pull?.merged;
   const canSubmit = !!prepared && !prepared.unavailable && prepared.files.length > 0 && confirmed && message.trim().length > 0 && !/[\r\n\x00-\x1f\x7f]/.test(message) && !pending && !conflict && !prepared.files.some(file => file.conflict) && me.mode === 'gitea' && (workflow === 'professional' || !!auto && (cycle ? cycleConfirmed : auto.state !== 'closed' && auto.state !== 'orphaned' && (auto.state !== 'open' || auto.appendSupported)));
+  const requestedDraft = mode === 'light' ? '新建文档送审草稿' : '新建代码提交草稿';
   return <>
-    <div className="upload-page-summary"><h2>网页修改</h2><p>本次草稿使用{workflow === 'light' ? '文档协作，提交给小组审核。' : '代码协作，提交到独立新分支。'}切换顶栏模式不会改变这份草稿的目标。</p><button className="button primary" onClick={() => setOpen(true)}>继续编辑文件</button> <button className="button secondary" disabled={!!pending || !!busy} onClick={newDraft}>按当前模式新建草稿</button></div>
+    <div className="upload-page-summary"><h2>网页修改</h2><p>本次草稿使用{workflow === 'light' ? '文档协作，提交给小组审核。' : '代码协作，提交到独立新分支。'}切换顶栏模式不会改变这份草稿的目标。</p><button className="button primary" onClick={() => setOpen(true)}>继续编辑文件</button> <button className="button secondary" disabled={!!pending || !!busy} onClick={newDraft}>{view ? requestedDraft : '按当前模式新建草稿'}</button></div>
     {motion.present && createPortal(<div className="upload-overlay overlay-motion" data-state={motion.state} onPointerDown={event => { outsidePress.current = event.target === event.currentTarget; }} onClick={event => { if (event.target === event.currentTarget && outsidePress.current && !current.current.submitting) setOpen(false); outsidePress.current = false; }}><section className="upload-drawer overlay-slide-right" role="dialog" aria-modal="true" aria-labelledby="upload-title"><header className="upload-heading"><div><h2 id="upload-title">上传与网页修改</h2><p><code>{repo.owner}/{repo.name}</code> · {workflow === 'light' ? '文档协作' : '代码协作'}</p></div><button className="icon-button" ref={close} disabled={!!busy} onClick={() => setOpen(false)} aria-label="收起上传面板"><X size={20} /></button></header>
       <div className="upload-body">{workflow === 'light' && <ol className="upload-progress" aria-label="上传进度">{['选择文件', '核对差异', '提交审核'].map((label, i) => <li key={label} aria-current={stage === i ? 'step' : undefined}><span>{i < stage ? '✓' : i + 1}</span>{label}</li>)}</ol>}
         <p className="upload-budget">{workflow === 'light' ? '当前可送审文本文件（如 TXT、Markdown、CSV）。Word、PDF 和演示稿暂不支持网页送审。' : '最多 8 个文本文件，单个 48 KiB。请勿上传密码或密钥。'}</p><details className="upload-limits" open={workflow === 'professional' ? true : undefined}><summary>支持的文件与大小限制</summary><p>仅支持 UTF-8 文本，总内容 192 KiB。最多 8 个文件，单个 48 KiB。不支持二进制、符号链接、子模块或工作流配置。请勿上传密码或密钥。</p></details>
+        {view && mode !== workflow && !result && <p className="collab-notice">当前继续使用原草稿的提交方式。 <button type="button" className="text-link" disabled={!!busy || !!pending} onClick={newDraft}>{requestedDraft}</button></p>}
         {me.mode === 'demo' && <p className="collab-notice">示例环境可选择文件、编辑并预览差异；真实提交未启用，不会创建分支或审核。</p>}
         <a className="text-link" href={`/help?topic=${pending ? 'uncertain' : conflict ? 'conflicts' : workflow === 'light' ? 'light-upload' : 'professional-upload'}&repo=${repo.id}`} target="_blank" rel="noopener noreferrer">上传说明与排障（新标签页）</a>
         {pending && <section className="upload-warning" role="alert"><h3>上次操作的结果待核对</h3><p>目标 <code>{pending.branch}</code>。当前页面已锁定重复提交，刷新或切换模式不会自动重发。</p><button className="button secondary" disabled={!!busy} onClick={reconcile}>核对原目标状态</button><Link to={`/repo/${repo.id}/pulls`}>查看审核列表</Link><Link to={`/repo/${repo.id}/commits?ref=${encodeURIComponent(pending.branch)}`}>查看目标提交</Link>{checkedState && <p>{checkedState}</p>}</section>}
         {restored && !result && (files.length > 0 || message) && <div className="upload-draft-restored" role="status"><span>已恢复当前标签页中的未提交草稿 · {files.length} 个文件。请重新核对差异。<small>刷新页面或退出登录后会清除；未保存为长期浏览器记录。</small></span><button type="button" className="text-link" disabled={!!busy || !!pending} onClick={newDraft}>丢弃草稿</button></div>}
-        <div className="upload-workspace"><div className="upload-editor">
+        <div className="upload-workspace" data-workflow={workflow}><div className="upload-editor">
         {!result && <fieldset className="upload-fields" disabled={!!busy || !!pending}>
           <div className="upload-dropzone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!busy && !pending) void dropFiles(event.dataTransfer).then(addFiles).catch(failure => setError(failure.message)); }}><Upload size={24} aria-hidden="true" /><strong>拖入文件或文件夹</strong><div className="upload-pickers"><label className="button secondary">选择文件<input type="file" multiple aria-label="选择上传文件" onChange={event => { void addFiles(Array.from(event.currentTarget.files || [])); event.currentTarget.value = ''; }} /></label><label className="button secondary">选择文件夹<input type="file" multiple aria-label="选择上传文件夹" ref={element => { folderInput.current = element; element?.setAttribute('webkitdirectory', ''); }} onChange={event => { void addFiles(Array.from(event.currentTarget.files || [])); event.currentTarget.value = ''; }} /></label></div>{workflow === 'professional' && <small>自动跳过 node_modules、__pycache__、.DS_Store 和 .git。</small>}</div>
           <div className="upload-file-actions"><button type="button" className="text-link" onClick={() => { if (files.length >= 8) { setError('一次最多 8 个文件。'); return; } invalidate(); setFiles(items => [...items, { key: crypto.randomUUID(), path: '', content: '', remove: false, editing: true }]); }}><FilePlus2 size={15} />新增文本文件</button><button type="button" className="text-link" onClick={() => { if (files.length >= 8) { setError('一次最多 8 个文件。'); return; } invalidate(); setFiles(items => [...items, { key: crypto.randomUUID(), path: '', content: '', remove: true }]); }}>添加删除项</button><span>{files.length}/8 个文件</span></div>

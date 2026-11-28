@@ -8,10 +8,7 @@
 .app-layout .sidebar-bottom { flex-shrink: 0; margin-top: 0; padding-top: 10px; }
 .app-layout .sidebar .nav-item { min-height: 38px; padding-block: 8px; }
 .app-layout .sidebar .sidebar-divider { margin-block: 14px; }
-.app-layout .sidebar-quote { height: 100px; }
 .app-layout .sidebar .user-row { padding-block: 12px; }
-@media (max-height: 850px) { .app-layout .sidebar-quote { height: 44px; } .app-layout .sidebar-quote img { display: none; } }
-@media (max-height: 620px) { .app-layout .sidebar-quote { display: none; } }
 
 .selection-track, .sidebar-navigation, .project-tabs { position: relative; isolation: isolate; overflow: clip; }
 .sliding-selection {

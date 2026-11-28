@@ -112,7 +112,7 @@ test('home AI: explicit simulated model, no project required, consent gates send
   await page.getByRole('button', { name: '清空对话' }).click(); await expect(page.getByRole('heading', { name: '网页入门', exact: true })).toHaveCount(0);
 });
 
-test('mobile: new pages fit screen and navigation exposes four entry points', async ({ page }) => {
+test('mobile: campus pages fit the screen and stay discoverable in More', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await login(page);
   await page.screenshot({ path: `${evidence}/mobile-home.png`, fullPage: true });
   for (const path of ['/teaching', '/challenges', '/sites']) {
@@ -120,7 +120,8 @@ test('mobile: new pages fit screen and navigation exposes four entry points', as
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
   await page.getByRole('button', { name: '打开导航' }).click();
-  for (const name of ['首页', '课程作业', '揭榜挂帅', '静态网站']) await expect(page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name, exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '更多', exact: true }).click();
+  for (const name of ['课程作业', '揭榜挂帅', '静态网站']) await expect(page.getByRole('main').getByRole('link', { name: new RegExp(name) })).toBeVisible();
 });
 
 test('Pages settings: save branch source, real resources, failed source retains site, rollback pauses updates', async ({ page, browser }) => {

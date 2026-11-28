@@ -206,16 +206,22 @@ function PullTools({ me, repo, pr }: Context & { pr: PullRequest }) {
 }
 function History({ me, repo }: Context) {
   const [params, setParams] = useSearchParams(), ref = params.get('ref') || repo.defaultBranch, page = Math.max(1, Number(params.get('page')) || 1);
-  const light = useDisplayMode().mode === 'light', path = params.get('path') || '';
+  const { mode } = useDisplayMode();
+  const view = params.get('view');
+  const explicitView: Record<string, string> = view === 'documents' || view === 'code' ? { view } : {};
+  const light = view === 'documents' || (view !== 'code' && mode === 'light');
+  const path = params.get('path') || '';
   const selectionKey = JSON.stringify([ref, path]);
   const [selection, setSelection] = useState<{ key: string; entries: Commit[] }>({ key: '', entries: [] });
   const picked = selection.key === selectionKey ? selection.entries : [];
   const titleOf = (item: Commit) => item.message.split('\n')[0] || '项目版本';
-  const compareHref = picked.length === 2 ? `/repo/${repo.id}?${new URLSearchParams({ ref: picked[0].sha, compare: picked[1].sha, branch: ref, path })}` : '';
+  const snapshot = (sha: string) => `/repo/${repo.id}?${new URLSearchParams({ ref: sha, ...explicitView, ...(!/^[a-f\d]{40}$/i.test(ref) ? { branch: ref } : {}), ...(path ? { path } : {}) })}`;
+  const compareHref = picked.length === 2 ? `/repo/${repo.id}?${new URLSearchParams({ ref: picked[0].sha, compare: picked[1].sha, branch: ref, path, ...explicitView })}` : '';
   const branches = useRead<{ items: string[] }>(me, `/repos/${repo.id}/branches`, !light), data = useRead<PageResult<Commit>>(me, `/repos/${repo.id}/commits?${new URLSearchParams({ ref, page: String(page) })}`);
   const canPick = !!path && !!data.data && (data.data.items.length > 1 || page > 1 || data.data.hasMore || picked.length > 0);
   if (light) return <section className="light-version-list" aria-labelledby="light-version-title">
     <h2 id="light-version-title">项目版本</h2>
+    {!path && <p className="muted">要对比同一份文件的两版，先 <Link className="text-link" to={`/repo/${repo.id}?${new URLSearchParams({ browse: '1', ...explicitView, ...(params.has('ref') ? { ref } : {}) })}`}>选择要对比的文件</Link>。</p>}
     {canPick && <div className="light-version-selection">
       <div><strong>{path}</strong><p>{picked.length ? picked.map(titleOf).join(' / ') : '选两版，比较同一份文件。'}</p></div>
       {compareHref ? <Link className="button primary" to={compareHref}>对比所选版本</Link>
@@ -229,15 +235,15 @@ function History({ me, repo }: Context) {
           {canPick && <input type="checkbox" aria-label={`选择版本：${titleOf(item)}（${item.sha.slice(0, 8)}）`} checked={checked}
             disabled={!checked && picked.length >= 2}
             onChange={event => setSelection({ key: selectionKey, entries: event.target.checked ? [...picked, item].slice(0, 2) : picked.filter(entry => entry.sha !== item.sha) })} />}
-          <Link className="light-version-link" to={`/repo/${repo.id}?${new URLSearchParams({ ref: item.sha, ...(!/^[a-f\d]{40}$/i.test(ref) ? { branch: ref } : {}), ...(path ? { path } : {}) })}`}><span><strong>{titleOf(item)}</strong><small>{item.author} · {stamp(item.createdAt)}</small></span><small>查看版本</small></Link>
+          <Link className="light-version-link" to={snapshot(item.sha)}><span><strong>{titleOf(item)}</strong><small>{item.author} · {stamp(item.createdAt)}</small></span><small>查看版本</small></Link>
         </div>;
       })}
         {!data.data.items.length && <p className="collab-empty">还没有版本记录。</p>}
       </div>
-      {(page > 1 || data.data.hasMore) && <Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...(path ? { path } : {}) })} />}
+      {(page > 1 || data.data.hasMore) && <Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...explicitView, ...(path ? { path } : {}) })} />}
     </>}
   </section>;
-  return <><h2>提交历史</h2><label className="collab-filter">历史分支<select value={ref} onChange={e => setParams({ ref: e.target.value })}>{[...new Set([ref, ...(branches.data?.items || [])])].map(x => <option key={x}>{x}</option>)}</select></label><Failure error={branches.error} />{data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-list">{data.data.items.map(item => <Link className="collab-row" key={item.sha} to={`/repo/${repo.id}?ref=${encodeURIComponent(item.sha)}`}><span><strong>{item.message.split('\n')[0]}</strong><small>{item.author} · {stamp(item.createdAt)}</small></span><code>{item.sha.slice(0, 12)}</code></Link>)}{!data.data.items.length && <p className="collab-empty">还没有提交记录。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next) })} /></>}</>;
+  return <><h2>提交历史</h2><label className="collab-filter">历史分支<select value={ref} onChange={e => setParams({ ref: e.target.value, ...explicitView })}>{[...new Set([ref, ...(branches.data?.items || [])])].map(x => <option key={x}>{x}</option>)}</select></label><Failure error={branches.error} />{data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-list">{data.data.items.map(item => <Link className="collab-row" key={item.sha} to={snapshot(item.sha)}><span><strong>{item.message.split('\n')[0]}</strong><small>{item.author} · {stamp(item.createdAt)}</small></span><code>{item.sha.slice(0, 12)}</code></Link>)}{!data.data.items.length && <p className="collab-empty">还没有提交记录。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...explicitView, ...(path ? { path } : {}) })} /></>}</>;
 }
 
 import { OwnReports, ReportProject } from './CommunityFeatures';

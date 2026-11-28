@@ -4,7 +4,7 @@ test('trial upload reads a complete fixed commit snapshot without enabling real 
   const endpoint='/api/portal/v1/repos/1/fixed-tree';
   expect((await page.request.get(endpoint+'?commit='+'a'.repeat(40))).status()).toBe(401);
   await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click();
-  await expect(page.locator('.home-grid .repository-card').first()).toBeVisible();
+  await expect(page.getByRole('heading',{name:'文档工作台',exact:true})).toBeVisible();
   const root=await(await page.request.get('/api/portal/v1/repos/1/tree?ref=main&path=')).json();
   const snapshot=await page.request.get(endpoint+'?commit='+root.commitSha);
   expect(snapshot.status()).toBe(200);
@@ -21,5 +21,5 @@ test('trial upload reads a complete fixed commit snapshot without enabling real 
   await page.getByLabel('提交说明',{exact:true}).fill('Preview only');
   await page.getByRole('button',{name:'核对文件差异'}).click();
   await expect(page.getByRole('heading',{name:'提交前核对',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'上传代码并提交审核',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'上传文件并提交审核',exact:true})).toBeDisabled();
 });

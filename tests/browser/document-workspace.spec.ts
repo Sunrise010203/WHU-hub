@@ -14,7 +14,7 @@ test('the two workspaces change home and navigation without losing the open file
   const document = page.getByLabel('课程报告.txt 文件内容');
   await expect(document).toBeVisible();
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
-  await expect(navigation.getByRole('link', { name: '静态网站', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: '审核队列', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/repo\/4\?.*path=/);
   await expect(document).toBeVisible();
   await expect(page.getByRole('separator', { name: '调整代码目录宽度' })).toBeVisible();
