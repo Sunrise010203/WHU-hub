@@ -27,7 +27,6 @@
 .display-mode-controls .git-terms > summary { font-size:12px; }
 .app-layout .resize-handle::before { width:4px; left:2px; height:32px; top:calc(50% - 16px); opacity:1; }
 .app-layout .resize-handle:hover, .app-layout .resize-handle:focus-visible, .app-layout .resize-handle.is-dragging { background:var(--ui-selected); }
-html[data-theme="dark"] .sidebar-quote img { opacity:.13; }
 .markdown-view-switch button:not([aria-pressed="true"]) { color:var(--ui-muted); }
 .star-leaderboard .state-card p { color:var(--ui-muted); }
 @media(max-width:600px) { .page-skeleton { grid-template-columns:1fr; } }

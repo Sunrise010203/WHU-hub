@@ -1,0 +1,61 @@
+.brand-mark .luojia-mark {
+  object-fit: contain;
+}
+
+.app-layout .sidebar-campus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  color: var(--ui-muted);
+}
+
+.sidebar-campus-name {
+  display: block;
+  width: 51px;
+  max-width: 35%;
+  height: auto;
+}
+
+.sidebar-campus > span {
+  border-inline-start: 1px solid var(--ui-edge);
+  padding-inline-start: 6px;
+}
+
+.sidebar-motto {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding-block: 12px 18px;
+}
+
+.sidebar-motto img {
+  display: block;
+  width: 98px;
+  max-width: 75%;
+  height: auto;
+}
+
+.login-footer {
+  align-items: center;
+}
+
+.login-footer .school-signature img {
+  display: block;
+  width: 152px;
+  height: auto;
+}
+
+@media (max-height: 850px) {
+  .sidebar-motto { padding-block: 6px 10px; }
+  .sidebar-motto img { width: 74px; }
+}
+
+@media (max-height: 620px) {
+  .sidebar-motto { display: none; }
+}
+
+@media (max-width: 740px) {
+  .app-layout .sidebar-campus { display: none; }
+  .login-footer .school-signature img { width: 130px; }
+}

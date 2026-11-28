@@ -1,6 +1,6 @@
 .light-project-files{min-width:0;margin-top:20px;border:1px solid var(--edge-dfe5eb,#dfe5eb);border-radius:12px;background:var(--surface-ffffff,#fff)}
 .light-files-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:16px 20px}
-.light-files-top h2{font-size:20px;margin:0}
+.light-files-top h2{font-size:20px;margin:0;color:var(--ui-text)}
 .light-files-top p{margin:4px 0 0;font-size:13px;color:var(--ink-526171,#526171)}
 .light-files-top p a,.light-files-notice a,.light-files-folders a{color:var(--ink-115740,#115740);text-decoration:underline;text-underline-offset:3px}
 .light-files-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -11,8 +11,10 @@
 .light-files-list a>span{flex:1;min-width:0}
 .light-files-list small,.light-other-files summary span{font-size:12px;color:var(--ink-526171,#526171);white-space:nowrap}
 .light-files-list svg{flex:none}
-.light-files-list a:hover,.light-files-list a[aria-current=true]{background:var(--surface-eef4f0,#eef4f0)}
-.light-files-list a[aria-current=true]{box-shadow:inset 3px 0 var(--ink-115740,#115740);font-weight:650}
+.light-files-list a:hover{background:var(--ui-soft)}
+.light-files-list a[aria-current=true]{background:var(--ui-selected);color:var(--ui-text);box-shadow:inset 3px 0 var(--ui-accent);font-weight:650}
+.light-files-list a>svg{color:var(--ui-muted)}
+.light-files-list a[aria-current=true]>svg{color:var(--ui-accent)}
 .light-files-list a:focus-visible{outline-offset:-3px}
 .light-other-files{border-top:1px solid var(--edge-dfe5eb,#dfe5eb)}
 .light-other-files>summary{padding:10px 20px;cursor:pointer;color:var(--ink-526171,#526171);font-size:14px;min-height:44px}
@@ -22,7 +24,7 @@
 .light-files-notice{margin:0;padding:16px 20px;font-size:14px}
 .light-files-preview>.state-card{margin:16px}
 .light-file-reading{min-width:0}
-.light-file-reading .file-toolbar{padding:12px 20px;flex-wrap:wrap;gap:8px 14px}
+.light-file-reading .file-toolbar{padding:12px 20px;flex-wrap:wrap;gap:8px 14px;background:var(--ui-soft);border-color:var(--ui-edge)}
 .light-file-reading .file-toolbar strong{white-space:normal;overflow-wrap:anywhere;font-size:15px}
 .light-file-reading .file-toolbar>div:first-child{min-width:0}
 .light-file-reading .light-plain-text{font-family:inherit;font-size:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:18px 20px;max-height:34rem;overflow:auto}

@@ -19,10 +19,11 @@ type Props = {
   folder: string;
   path: string;
   focused?: boolean;
+  alternate?: boolean;
   children?: ReactNode;
 };
 
-export default function LightProjectFiles({ repo, userId, root, refName, refKind, fixed, folder, path, focused = false, children }: Props) {
+export default function LightProjectFiles({ repo, userId, root, refName, refKind, fixed, folder, path, focused = false, alternate = false, children }: Props) {
   const base = `/repo/${repo.id}`, commit = root.commitSha;
   const directory = useQuery({
     queryKey: ['tree', userId, String(repo.id), commit, folder],
@@ -32,12 +33,13 @@ export default function LightProjectFiles({ repo, userId, root, refName, refKind
   const listing = folder ? directory.data : root;
   const validListing = listing?.commitSha === commit && listing.path === folder;
   const parts = folder.split('/').filter(Boolean);
-  const href = (target: Record<string, string>) => {
-    const query = new URLSearchParams(fixed ? { ref: commit, branch: refName, ...(refKind === 'tag' ? { kind: 'tag' } : {}) } : {});
+  const href = (target: Record<string, string>, pin = fixed) => {
+    const query = new URLSearchParams({ ...(alternate ? { view: 'documents' } : {}), ...(pin ? { ref: commit, branch: refName, ...(refKind === 'tag' ? { kind: 'tag' } : {}) } : {}) });
     for (const [key, value] of Object.entries(target)) if (value) query.set(key, value);
     return query.size ? `${base}?${query}` : base;
   };
   const versions = new URLSearchParams({ ref: refKind === 'tag' ? commit : refName });
+  if (alternate) versions.set('view', 'documents');
   if (path) versions.set('path', path);
   const isDocument = (entry: TreeResponse['entries'][number]) => entry.type === 'file' && !!documentKind(entry.path);
   const isFolder = (entry: TreeResponse['entries'][number]) => entry.type === 'dir' && !/^(?:src|tests?|scripts|node_modules|\.github|\.gitea)$/i.test(entry.name);
@@ -58,10 +60,10 @@ export default function LightProjectFiles({ repo, userId, root, refName, refKind
     <div className="light-files-top">
       <div>
         <h2 id="light-project-files-title">项目文件</h2>
-        <p>{fixed ? <>指定版本 · <Link to={path ? `${base}?${new URLSearchParams({ path })}` : base}>返回当前版本</Link></> : '当前版本'}</p>
+        <p>{fixed ? <>固定版本 <code>{commit.slice(0, 8)}</code> · <Link to={href({ path }, false)}>返回当前版本</Link></> : '当前版本'}</p>
       </div>
       <div className="light-files-actions">
-        {repo.permissions.write && !repo.archived && !fixed && <Link className="button secondary" to={`${base}/upload`}><Upload size={20} aria-hidden="true" />添加文件</Link>}
+        {repo.permissions.write && !repo.archived && !fixed && <Link className="button primary" to={`${base}/upload${alternate ? '?view=documents' : ''}`}><Upload size={16} aria-hidden="true" />上传文件</Link>}
         <Link className="button secondary" to={`${base}/commits?${versions}`}><History size={20} aria-hidden="true" />查看项目版本</Link>
         {commit && <RepositoryDownload repoId={String(repo.id)} commit={commit} />}
       </div>

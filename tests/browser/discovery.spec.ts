@@ -35,7 +35,8 @@ const ranking: StarRanking = { items: [
 ], total: 3, page: 1, pageSize: 20, scannedProjects: 6, rankedProjects: 5, limited: false, asOf: '2026-11-08T08:00:00.000Z', viewer: { rank: 1, login: 'lin', name: '林同学', totalStars: 63, projectCount: 2 } };
 test('leaderboard shows aggregate totals, tied ranks, project drilldown and global-rank-preserving user search', async ({ page }) => {
   await page.route('**/api/portal/v1/discovery/leaderboard?*', route => { const q = new URL(route.request().url()).searchParams.get('query') || ''; const items = ranking.items.filter(p => `${p.name} ${p.login}`.includes(q)); return route.fulfill({ json: { ...ranking, items, total: items.length } }); });
-  await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: 'Star 排行', exact: true }).click();
+  await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '更多', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: /Star 排行/ }).click();
   await expect(page.getByRole('heading', { name: 'Star 排行', exact: true })).toBeVisible(); await expect(page.locator('.ranking-total')).toHaveText(['63', '42', '42']); await expect(page.locator('.ranking-number')).toHaveText(['1', '2', '2']);
   await page.getByRole('button', { name: /展开 lin 的项目/ }).click(); await expect(page.getByRole('region', { name: 'lin 的计入项目' })).toBeVisible(); await expect(page.getByRole('link', { name: /luojia-campus-guide/ })).toHaveAttribute('href', '/repo/1');
   await page.getByRole('searchbox', { name: '搜索排行榜用户' }).fill('周'); await expect(page.locator('.ranking-number')).toHaveText(['2']);

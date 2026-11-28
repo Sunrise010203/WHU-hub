@@ -1,45 +1,83 @@
-import { NavLink, useLocation } from 'react-router-dom';
-import { Code2, Files, Upload, MessageSquare, GitPullRequest, GitCommitHorizontal, GitBranch, GitFork, Package, Users, ShieldCheck, Kanban, Flag, ClipboardList } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ClipboardList, Flag } from 'lucide-react';
 import type { Repository } from '../shared/contracts';
 import { useDisplayMode } from './DisplayMode';
+import { canOpenProjectTool, categoryNames, categoryOrder, projectToolHref, toolLabel, workspaceTools, type WorkspaceTool } from './workspace-tool-catalog';
 import './collaboration.css';
-export function RepositoryNav({ repo, reports }: { repo: Repository; reports?: boolean }) {
-  const root = `/repo/${repo.id}`, { mode } = useDisplayMode(), location = useLocation();
-  const items = [
-    { to: root, label: mode === 'light' ? '文件' : '代码', icon: mode === 'light' ? Files : Code2, end: true },
-    ...(repo.permissions.write && !repo.archived ? [{ to: `${root}/upload`, label: '上传代码', icon: Upload }] : []),
-    { to: `${root}/issues`, label: '问题讨论', icon: MessageSquare },
-    { to: `${root}/pulls`, label: mode === 'light' ? '文件审核' : '修改审核', icon: GitPullRequest },
-    { to: `${root}/projects`, label: '任务看板', icon: Kanban },
-    { to: `${root}/commits`, label: '提交历史', icon: GitCommitHorizontal },
-    { to: `${root}/refs`, label: '分支与标签', icon: GitBranch },
-    { to: `${root}/forks`, label: 'Fork 协作', icon: GitFork },
-    { to: `${root}/releases`, label: '版本发布', icon: Package },
-    { to: `${root}/milestones`, label: '里程碑', icon: GitCommitHorizontal },
-    { to: `${root}/lifecycle`, label: '模板与所有权', icon: Users },
-    { to: `${root}/builds`, label: '构建诊断', icon: ShieldCheck },
-    { to: `${root}/security`, label: '安全与自动化', icon: ShieldCheck },
-    ...(repo.permissions.write && !repo.archived ? [{ to: `${root}/agent`, label: 'Coding Agent', icon: Code2 }] : []),
-    ...(repo.permissions.admin ? [{ to: `${root}/members`, label: '成员管理', icon: Users }, { to: `${root}/settings`, label: '项目设置', icon: ShieldCheck }] : [])
-  ];
-  const reportItems = reports && repo.permissions.read ? [
-    { to: `${root}/report`, label: '举报此项目', icon: Flag, end: true },
-    { to: `${root}/reports`, label: '我的举报', icon: ClipboardList },
-  ] : [];
-  const terms: Record<string, string> = { '代码': 'Code', '上传代码': 'Upload files', '问题讨论': 'Issues', '修改审核': 'Pull Requests', '提交历史': 'Commits' };
-  const fileSubpage = mode === 'light' && [`${root}/upload`, `${root}/commits`].includes(location.pathname);
-  const render = ({ to, label, icon: Icon, end }: typeof items[number]) => <NavLink key={to} to={to} end={end} title={mode === 'professional' && terms[label] ? `${label} · ${terms[label]}` : undefined} className={({ isActive }) => isActive || (to === root && fileSubpage) ? 'selected' : 'repo-nav-button'} onClick={event => { const details = event.currentTarget.closest('details'); if (details) details.open = false; }}><Icon size={16} aria-hidden="true" />{label}</NavLink>;
-  const main = items.filter(item => [root, `${root}/issues`, `${root}/pulls`].includes(item.to));
-  // Keep the current destination labeled on older direct links, but don't promote developer tools in light mode.
-  const lightExtras = ['projects', 'milestones', 'members', 'settings'].map(section => `${root}/${section}`);
-  const more = items.filter(item => !main.includes(item) && ![`${root}/upload`, `${root}/commits`].includes(item.to)
-    && (lightExtras.includes(item.to) || location.pathname === item.to || location.pathname.startsWith(item.to + '/')));
-  const current = more.find(item => location.pathname === item.to || location.pathname.startsWith(item.to + '/'));
-  const overflow = [...(mode === 'light' ? more : []), ...reportItems];
-  return <nav className={`repository-nav ${mode === 'light' ? 'repository-nav-light' : ''}`} aria-label="项目导航">
-    {(mode === 'professional' ? items : main).map(render)}
-    {(mode === 'light' || overflow.length > 0) && <details className="repo-nav-more" onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
-      <summary>{current ? `更多 · ${current.label}` : '更多'}</summary><div className="repo-more-links">{overflow.map(render)}</div>
-    </details>}
+
+type ProjectTool = Extract<WorkspaceTool, { project: string }>;
+const primary = {
+  light: ['documents', 'pulls', 'issues'],
+  professional: ['reader', 'code-upload', 'issues', 'pulls', 'commits', 'refs'],
+};
+
+const reportTools: ProjectTool[] = [
+  { id: 'report', project: 'report', label: '举报此项目', hint: '向平台举报此项目', category: 'admin', icon: Flag },
+  { id: 'reports', project: 'reports', label: '我的举报', hint: '查看在此项目提交的举报', category: 'admin', icon: ClipboardList },
+];
+
+const terms: Record<string, string> = { reader: 'Code', 'code-upload': 'Upload files', issues: 'Issues', pulls: 'Pull Requests', commits: 'Commits' };
+
+export function RepositoryNav({ repo, currentFile, reports }: { repo: Repository; currentFile?: string; reports?: boolean }) {
+  const root = `/repo/${repo.id}`;
+  const { mode } = useDisplayMode();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      const details = menu.current;
+      if (details?.open && !details.contains(event.target as Node)) details.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
+  const tools = [...workspaceTools, ...(reports ? reportTools : [])]
+    .filter((tool): tool is ProjectTool => 'project' in tool && canOpenProjectTool(tool, repo));
+  const direct = primary[mode].flatMap(id => tools.find(tool => tool.id === id) ?? []);
+  const more = tools.filter(tool => !direct.includes(tool));
+  const active = (tool: ProjectTool) => {
+    const expected = tool.project ? root + '/' + tool.project : root;
+    const here = location.pathname === expected || (!!tool.project && location.pathname.startsWith(expected + '/') &&
+      !tools.some(item => item.project !== tool.project && location.pathname === root + '/' + item.project));
+    if (!here) return false;
+    const view = params.get('view');
+    const defaultView = mode === 'light' ? 'documents' : 'code';
+    return !tool.view || tool.view === (view === 'documents' || view === 'code' ? view : defaultView);
+  };
+  const activeExtra = more.find(active);
+  const labelFor = (tool: ProjectTool, primaryLink: boolean) =>
+    primaryLink && tool.id === 'documents' ? '文件' : primaryLink && tool.id === 'reader' ? '代码' : toolLabel(tool, mode);
+  const render = (tool: ProjectTool, primaryLink: boolean) => {
+    const seed = new URLSearchParams(params);
+    if (currentFile && !seed.has('path')) seed.set('path', currentFile);
+    let to = projectToolHref(tool, repo.id, seed);
+    if (primaryLink && tool.project === '') to = root;
+    if (primaryLink && tool.id === 'commits') to = root + '/commits';
+    if (primaryLink && tool.id === 'code-upload') to = root + '/upload';
+    const selected = active(tool);
+    const label = labelFor(tool, primaryLink);
+    const term = mode === 'professional' ? terms[tool.id] : undefined;
+    return <Link key={tool.id} to={to} aria-current={selected ? 'page' : undefined} className={selected ? 'selected' : 'repo-nav-button'}
+      title={term ? `${label} · ${term}` : undefined}
+      onClick={event => { const details = event.currentTarget.closest('details'); if (details) { details.open = false; details.querySelector('summary')?.focus({ preventScroll: true }); } }}>
+      <tool.icon size={16} aria-hidden="true" />{label}
+    </Link>;
+  };
+  return <nav className={`repository-nav repository-nav-light repository-nav-${mode}`} aria-label="项目导航">
+    {direct.map(tool => render(tool, true))}
+    <details ref={menu} className="repo-nav-more" onKeyDown={event => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
+      <summary aria-label="更多项目功能">{activeExtra ? `更多 · ${toolLabel(activeExtra, mode)}` : '更多'}</summary>
+      <div className="repo-more-links repo-more-catalog" aria-label="更多项目功能">
+        {categoryOrder[mode].map(category => {
+          const list = more.filter(tool => tool.category === category);
+          return list.length > 0 && <div key={category} className="repo-more-group" data-tool-category={category}>
+            <p>{categoryNames[category]}</p>
+            <div className="repo-more-group-links">{list.map(tool => render(tool, false))}</div>
+          </div>;
+        })}
+      </div>
+    </details>
   </nav>;
 }

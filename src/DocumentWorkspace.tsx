@@ -1,10 +1,12 @@
+import { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ChevronRight, FileText, Folder, Plus } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronRight, CircleCheck, FileText, Folder, Plus } from 'lucide-react';
 import type { MeResponse, WorkspaceRepository } from '../shared/contracts';
 import { PagePending } from './PagePending';
 import RepositorySearch, { useRepositoryQuery } from './RepositorySearch';
 import { Visibility } from './RepositoryCard';
 import { useWorkspaceRepositories } from './Workbench';
+import { useDisplayMode } from './DisplayMode';
 import './document-workspace.css';
 
 export type RecentDocument = { repoId: number; path: string };
@@ -23,7 +25,8 @@ function ProjectRows({ items }: { items: WorkspaceRepository[] }) {
   </li>)}</ul>;
 }
 
-export default function DocumentWorkspace({ me, view, recent = [] }: { me: MeResponse; view: View; recent?: RecentDocument[] }) {
+export default function DocumentWorkspace({ me, view, recent = [], shortcuts }: { me: MeResponse; view: View; recent?: RecentDocument[]; shortcuts?: ReactNode }) {
+  const { mode } = useDisplayMode();
   const search = useRepositoryQuery();
   const directSearch = view === 'projects';
   const page = view === 'home' ? 1 : search.page;
@@ -40,19 +43,21 @@ export default function DocumentWorkspace({ me, view, recent = [] }: { me: MeRes
     .filter(review => review.state === 'open' && !review.merged)
     .map(review => ({ repository, review }))).sort((a, b) => Date.parse(b.review.updatedAt) - Date.parse(a.review.updatedAt));
   const maxPage = Math.max(1, Math.ceil((data.data?.total ?? 0) / limit));
-  const title = view === 'home' ? '文档工作台' : view === 'projects' ? '我的项目' : '小组审核';
-  const reviewBlock = () => <section className="doc-desk-section" aria-labelledby="doc-desk-reviews">
+  const title = view === 'home' ? '文档工作台' : view === 'projects' ? '我的项目' : mode === 'light' ? '小组审核' : '审核队列';
+  const reviewBlock = () => <section className="doc-desk-section doc-desk-review" aria-labelledby="doc-desk-reviews">
     {view === 'home' && <header><h2 id="doc-desk-reviews">小组待审核</h2><Link className="text-link" to="/reviews">查看审核 <ArrowRight size={15} /></Link></header>}
     {view === 'reviews' && <h2 className="visually-hidden" id="doc-desk-reviews">项目待审核列表</h2>}
-    <p className="doc-desk-scope">{view === 'home' ? '最近更新的项目中仍未处理的审核。' : '显示本页项目的待审核事项，包含你发出的审核。'}</p>
+    <div className="doc-desk-review-body">
     {pending.length ? <ul className="doc-desk-list">{pending.slice(0, view === 'home' ? 4 : pending.length).map(({ repository, review }) => <li key={`${repository.id}:${review.number}`}>
       <Link to={`/repo/${repository.id}/pulls/${review.number}`}>
         <span className="doc-desk-row-icon"><BookOpen size={18} aria-hidden="true" /></span>
         <span className="doc-desk-row-main"><strong>{review.title}</strong><span>{repository.name} · {review.author.id === me.user!.id ? '你提交的' : review.author.name}</span></span>
         <ChevronRight className="doc-desk-chevron" size={16} aria-hidden="true" />
       </Link>
-    </li>)}</ul> : <p className="doc-desk-empty">这些项目暂无待审核事项。</p>}
+    </li>)}</ul> : <p className="doc-desk-review-empty"><CircleCheck size={18} aria-hidden="true" />这些项目暂无待审核事项。</p>}
+    <p className="doc-desk-scope">{view === 'home' ? '仅统计最近更新的项目。' : '显示本页项目的待审核事项，包含你发出的审核。'}</p>
     {view === 'reviews' && items.some(item => item.reviews.hasMore) && <p className="doc-desk-scope">部分项目还有更多记录，请打开项目内的审核列表查看。</p>}
+    </div>
   </section>;
 
   return <div className="document-desk">
@@ -60,6 +65,7 @@ export default function DocumentWorkspace({ me, view, recent = [] }: { me: MeRes
       <h1>{title}</h1>
       {view !== 'reviews' && <Link className="button primary" to="/projects/new"><Plus size={16} aria-hidden="true" />创建项目</Link>}
     </header>
+    {view === 'home' && shortcuts}
     {directSearch && <RepositorySearch state={search} scope="mine" />}
     {data.isPending ? <PagePending /> : data.error ? <div className="doc-desk-empty" role="alert">
       暂时无法读取项目。 <button className="text-link" onClick={() => void data.refetch()}>重试</button>

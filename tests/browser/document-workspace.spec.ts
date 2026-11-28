@@ -6,7 +6,7 @@ test('the two workspaces change home and navigation without losing the open file
   const navigation = page.getByRole('navigation', { name: '主要导航' });
   await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   await expect(navigation.getByRole('link', { name: '小组审核', exact: true })).toBeVisible();
-  await expect(navigation.getByRole('link', { name: '静态网站', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: '静态网站', exact: true })).toHaveCount(0);
   await page.locator('.doc-desk-list').getByRole('link', { name: /digital-humanities/ }).click();
   await expect(page.getByLabel('课程报告.txt 文件内容')).toBeVisible();
   await navigation.getByRole('link', { name: '工作台', exact: true }).click();
@@ -14,7 +14,7 @@ test('the two workspaces change home and navigation without losing the open file
   const document = page.getByLabel('课程报告.txt 文件内容');
   await expect(document).toBeVisible();
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
-  await expect(navigation.getByRole('link', { name: '静态网站', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: '审核队列', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/repo\/4\?.*path=/);
   await expect(document).toBeVisible();
   await expect(page.getByRole('separator', { name: '调整代码目录宽度' })).toBeVisible();

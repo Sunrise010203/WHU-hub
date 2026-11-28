@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ChevronDown, GitPullRequest, LoaderCircle, Plus, Search, X } from 'lucide-react';
@@ -33,7 +33,7 @@ function CollaborationGuide({ dismiss }: { dismiss: () => void }) {
   </section>;
 }
 
-export default function Workbench({ me, overview = false }: { me: MeResponse; overview?: boolean }) {
+export default function Workbench({ me, overview = false, shortcuts }: { me: MeResponse; overview?: boolean; shortcuts?: ReactNode }) {
   const search = useRepositoryQuery(), { page, sort } = search, userId = me.user!.id;
   const query = overview ? '' : search.query, filter = overview ? 'all' : search.filter;
   const mine = useWorkspaceRepositories(userId, overview ? '' : query, overview ? 1 : page, overview ? 'updated' : sort, overview ? 'all' : filter, overview ? 4 : 12);
@@ -43,11 +43,17 @@ export default function Workbench({ me, overview = false }: { me: MeResponse; ov
   const recent = mine.data?.items || [], pages = Math.max(1, Math.ceil((mine.data?.total || 0) / 12));
   const openPulls = recent.flatMap(item => item.reviews.items.filter(pr => pr.state === 'open' && !pr.merged).map(pr => ({ pr, repo: item.repository }))).sort((a, b) => Date.parse(b.pr.updatedAt) - Date.parse(a.pr.updatedAt));
   return <div className={`workbench project-home${overview ? ' home-overview' : ''}`}>
-    <div className="workbench-heading"><div><h1 id="workbench-projects-title">我的项目</h1><span className="count-pill">{overview ? '最近 4 个' : mine.data?.total ?? '—'}</span></div><Link className="button primary" to="/projects/new"><Plus size={16} />创建项目</Link></div>
-    <div className="project-home-toolbar">{overview ? <Link className="text-link" to="/projects">查看全部项目与筛选<ArrowRight size={14} /></Link> : <RepositorySearch state={search} scope="mine" />}<button className="text-link" aria-label={guideHidden ? "显示协作指引" : "收起协作指引"} aria-expanded={!guideHidden} onClick={() => showGuide(guideHidden)}>协作指引</button><Link className="text-link" to="/help">使用指南</Link></div>
+    <header className="project-home-header">
+    <div className="workbench-heading"><div><h1 id={overview ? undefined : 'workbench-projects-title'}>{overview ? '代码工作台' : '我的项目'}</h1>{!overview && <span className="count-pill">{mine.data?.total ?? '—'}</span>}</div><Link className="button primary" to="/projects/new"><Plus size={16} />创建项目</Link></div>
+    <div className="project-home-toolbar">{!overview && <RepositorySearch state={search} scope="mine" />}<button className="text-link" aria-label={guideHidden ? "显示协作指引" : "收起协作指引"} aria-expanded={!guideHidden} onClick={() => showGuide(guideHidden)}>协作指引</button><Link className="text-link" to="/help">使用指南</Link></div>
+    </header>
+    {shortcuts}
     {!guideHidden && <CollaborationGuide dismiss={() => showGuide(false)} />}
-    <details className="project-review-overview"><summary><GitPullRequest size={15} />{mine.isPending ? '正在读取审核概览…' : mine.error ? '审核概览暂不可用' : `本页待合并审核 · ${openPulls.length}${recent.some(item => item.reviews.hasMore) ? '+' : ''}`}</summary><section aria-label="待合并审核"><p className="widget-scope">仅当前页 {recent.length} 个项目，不代表指派给你的审核。</p>{mine.isPending ? <Pending /> : mine.error ? <Failed retry={() => mine.refetch()} /> : openPulls.length ? <ul className="workbench-pull-list">{openPulls.slice(0, 5).map(({ pr, repo }) => <li key={`${repo.id}:${pr.number}`}><Link to={`/repo/${repo.id}/pulls/${pr.number}`}><GitPullRequest size={15} /><span><strong>{pr.title}</strong><small>{repo.name} #{pr.number}</small></span></Link></li>)}</ul> : <p className="widget-empty">这些项目暂无待合并审核。</p>}{(openPulls.length > 5 || recent.some(item => item.reviews.hasMore)) && <p className="widget-scope">此处最多显示 5 条，完整列表请进入项目的修改审核。</p>}</section></details>
-    <section aria-labelledby="workbench-projects-title">{mine.isPending ? <Pending /> : mine.error ? <Failed retry={() => mine.refetch()} /> : recent.length ? <div className="repo-grid home-grid">{recent.map(item => <RepositoryCard key={item.repository.id} repo={item.repository} workspace={item} userId={userId} />)}</div> : <div className="workbench-empty"><h3>{query ? '没有找到匹配的项目' : filter === 'starred' ? '还没有可显示的收藏项目' : filter === 'owned' ? '还没有你创建的项目' : '还没有参与的项目'}</h3><p>{query ? '试试更短的名称，或清空搜索。' : '创建项目，或请负责人邀请你加入。'}</p>{query || filter !== 'all' ? <button className="text-link" onClick={search.reset}>{query ? '清空搜索' : '清除筛选'}</button> : <Link className="button primary" to="/projects/new">创建第一个项目</Link>}</div>}</section>
+    <details className="project-review-overview" data-has-reviews={openPulls.length > 0}><summary><GitPullRequest size={15} />{mine.isPending ? '正在读取审核概览…' : mine.error ? '审核概览暂不可用' : `本页待合并审核 · ${openPulls.length}${recent.some(item => item.reviews.hasMore) ? '+' : ''}`}</summary><section aria-label="待合并审核"><p className="widget-scope">仅当前页 {recent.length} 个项目，不代表指派给你的审核。</p>{mine.isPending ? <Pending /> : mine.error ? <Failed retry={() => mine.refetch()} /> : openPulls.length ? <ul className="workbench-pull-list">{openPulls.slice(0, 5).map(({ pr, repo }) => <li key={`${repo.id}:${pr.number}`}><Link to={`/repo/${repo.id}/pulls/${pr.number}`}><GitPullRequest size={15} /><span><strong>{pr.title}</strong><small>{repo.name} #{pr.number}</small></span></Link></li>)}</ul> : <p className="widget-empty">这些项目暂无待合并审核。</p>}{(openPulls.length > 5 || recent.some(item => item.reviews.hasMore)) && <p className="widget-scope">此处最多显示 5 条，完整列表请进入项目的修改审核。</p>}</section></details>
+    <section aria-labelledby="workbench-projects-title">
+      {overview && <header className="workbench-recent-heading"><h2 id="workbench-projects-title">最近更新的仓库</h2><Link className="text-link" to="/projects">查看全部项目与筛选<ArrowRight size={14} /></Link></header>}
+      {mine.isPending ? <Pending /> : mine.error ? <Failed retry={() => mine.refetch()} /> : recent.length ? <div className="repo-grid home-grid">{recent.map(item => <RepositoryCard key={item.repository.id} repo={item.repository} workspace={item} userId={userId} />)}</div> : <div className="workbench-empty"><h3>{query ? '没有找到匹配的项目' : filter === 'starred' ? '还没有可显示的收藏项目' : filter === 'owned' ? '还没有你创建的项目' : '还没有参与的项目'}</h3><p>{query ? '试试更短的名称，或清空搜索。' : '创建项目，或请负责人邀请你加入。'}</p>{query || filter !== 'all' ? <button className="text-link" onClick={search.reset}>{query ? '清空搜索' : '清除筛选'}</button> : <Link className="button primary" to="/projects/new">创建第一个项目</Link>}</div>}
+    </section>
     {!overview && mine.data && pages > 1 && <div className="pagination"><button className="button secondary" disabled={page <= 1} onClick={() => search.setPage(page - 1)}>上一页</button><span>第 {page} / {pages} 页</span><button className="button secondary" disabled={page >= pages} onClick={() => search.setPage(page + 1)}>下一页</button></div>}
   </div>;
 }

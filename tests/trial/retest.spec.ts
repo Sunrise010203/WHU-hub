@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { TEST_TASKS } from '../../src/testing-content';
-async function login(page: import('@playwright/test').Page){await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click();await expect(page.locator('.home-grid .repository-card')).toHaveCount(4);}
+async function login(page: import('@playwright/test').Page){await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click();await expect(page.getByRole('heading',{name:'文档工作台',exact:true})).toBeVisible();}
 test('trial groups unavailable tools; direct links explain differences and local modes stay fixed',async({page},info)=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message)); await login(page);
   await expect(page.getByRole('navigation',{name:'主要导航'}).getByRole('link',{name:'课程作业'})).toHaveCount(0);
@@ -11,11 +11,12 @@ test('trial groups unavailable tools; direct links explain differences and local
     await expect(page.getByRole('link',{name:'返回我的项目',exact:true})).toBeVisible();
     await expect(page.locator('.capability-limit')).toContainText('本测试站');
   }
-  await page.goto('/');await expect(page.locator('.home-grid .repository-card')).toHaveCount(4);
+  await page.goto('/');await expect(page.locator('.doc-desk-columns .doc-desk-list').first().locator('li')).toHaveCount(4);
   await expect(page.locator('.home-ai-availability')).toHaveCount(0);
   await page.screenshot({path:info.outputPath('trial-home-1440.png'),animations:'disabled'});
   const control=page.getByRole('radiogroup',{name:'界面模式'}),before=await control.boundingBox();
   await page.getByRole('radio',{name:'代码协作',exact:true}).click();expect((await control.boundingBox())?.x).toBe(before?.x);
+  await expect(page.locator('.home-grid .repository-card')).toHaveCount(4);
   await page.setViewportSize({width:375,height:812});await page.getByRole('button',{name:'打开导航',exact:true}).click();
   await expect(page.getByRole('button',{name:'退出登录',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

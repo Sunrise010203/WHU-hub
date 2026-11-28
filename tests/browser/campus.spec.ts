@@ -120,13 +120,16 @@ test('home AI: explicit simulated model, no project required, consent gates send
   await page.getByRole('button', { name: '清空对话' }).click(); await expect(page.getByRole('heading', { name: '网页入门', exact: true })).toHaveCount(0);
 });
 
-test('mobile: campus pages fit the screen', async ({ page }) => {
+test('mobile: campus pages fit the screen and stay discoverable in More', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await login(page);
   await page.screenshot({ path: `${evidence}/mobile-home.png`, fullPage: true });
   for (const path of ['/teaching', '/challenges', '/sites']) {
     await page.goto(path); await expect(page.locator('h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
+  await page.getByRole('button', { name: '打开导航' }).click();
+  await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '更多', exact: true }).click();
+  for (const name of ['课程作业', '揭榜挂帅', '静态网站']) await expect(page.getByRole('main').getByRole('link', { name: new RegExp(name) })).toBeVisible();
 });
 
 for (const width of [1440, 390]) {
@@ -137,7 +140,8 @@ for (const width of [1440, 390]) {
       const modeSwitch = page.getByRole('radio', { name: mode, exact: true });
       await modeSwitch.click(); await expect(modeSwitch).toHaveAttribute('aria-checked', 'true');
       if (width === 390) await page.getByRole('button', { name: '打开导航' }).click();
-      await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '静态网站', exact: true }).click();
+      await page.getByRole('navigation', { name: '主要导航' }).getByRole('link', { name: '更多', exact: true }).click();
+      await page.getByRole('main').getByRole('link', { name: /静态网站/ }).click();
       await expect(page).toHaveURL(/\/sites$/);
       await expect(page.getByRole('heading', { name: '静态网站托管', exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

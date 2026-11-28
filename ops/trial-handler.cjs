@@ -18,7 +18,7 @@ function createHandler({origin,execute,assetsDirectory=path.join(__dirname,'publ
    const method=event.httpMethod.toUpperCase(),url=new URL(origin+event.path);
    for(const [key,value]of Object.entries(event.queryStringParameters||{}))if(value!==undefined&&value!==null)url.searchParams.set(key,String(value));
    if(url.origin!==origin)return {statusCode:400,headers:base,body:'Invalid origin'};
-   if(url.pathname==='/healthz')return {statusCode:200,headers:{...base,'Content-Type':'application/json'},body:'{"ok":true,"version":"2026-11-16.1"}'};
+   if(url.pathname==='/healthz')return {statusCode:200,headers:{...base,'Content-Type':'application/json'},body:'{"ok":true,"version":"2026-11-22.1"}'};
    if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/auth/')) {
     const body=event.body?Buffer.from(typeof event.body==='string'?event.body:JSON.stringify(event.body),event.isBase64Encoded?'base64':'utf8'):undefined;
     if(body?.length>48*1024)return {statusCode:413,headers:base,body:'Request too large'};
