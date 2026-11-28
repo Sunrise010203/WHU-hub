@@ -232,14 +232,19 @@ export class GiteaAdapter implements RepositoryAdapter {
       entries: data.tree.slice(0, 1000).map(entry => ({ path: validPath(entry.path, false), name: entry.path.split('/').pop()!, type: (entry.mode === '120000' ? 'symlink' : entry.type === 'tree' ? 'dir' : entry.type === 'commit' ? 'submodule' : blobs.has(entry.path) ? 'file' : 'symlink') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 })),
       truncated: data.truncated === true || (data.total_count || 0) > data.tree.length || data.tree.length > 1000,
       complete: data.truncated === false && Number.isSafeInteger(data.total_count) && data.total_count === data.tree.length && data.tree.length < 1000,
-      readBytes: async (path: string) => {
+      readBytes: async (path: string, maxBytes = MAX_FILE_BYTES) => {
         const entry = blobs.get(path);
         if (!entry) throw missing();
-        if ((entry.size || 0) > MAX_FILE_BYTES) throw new PortalError(413, 'FILE_TOO_LARGE', '静态文件不得超过 1 MiB。');
-        const { data } = await this.request<{ content: string; encoding: string; size: number }>(`${this.repoPath(repo)}/git/blobs/${validCommit(entry.sha)}`, identity);
-        if (data.encoding !== 'base64' || typeof data.content !== 'string') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件内容。');
+        const tooLarge = () => new PortalError(413, 'FILE_TOO_LARGE', `静态文件不得超过 ${maxBytes / 1024 ** 2} MiB。`);
+        if ((entry.size || 0) > maxBytes) throw tooLarge();
+        const blobPath = `${this.repoPath(repo)}/git/blobs/${validCommit(entry.sha)}`;
+        const { data } = await this.requestUpstream<{ content: string; encoding: string; size: number }>(blobPath, identity, {}, 'json', false, 6 * Math.ceil(maxBytes / 3) + 16 * 1024)
+          .catch(error => { if (error instanceof PortalError && error.code === 'RESPONSE_TOO_LARGE') throw tooLarge(); throw error; });
+        if (data?.encoding !== 'base64' || typeof data.content !== 'string' || !Number.isSafeInteger(data.size) || data.size < 0) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的文件内容。');
+        if (data.size > maxBytes || data.content.length > 6 * Math.ceil(maxBytes / 3) + 16 * 1024) throw tooLarge();
         const bytes = Buffer.from(data.content, 'base64');
-        if (bytes.byteLength > MAX_FILE_BYTES || data.size > MAX_FILE_BYTES) throw new PortalError(413, 'FILE_TOO_LARGE', '静态文件不得超过 1 MiB。');
+        if (bytes.byteLength > maxBytes) throw tooLarge();
+        if (bytes.byteLength !== data.size || entry.size !== undefined && entry.size !== bytes.byteLength) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了不完整的文件。');
         return bytes;
       },
       readFile: async (path: string) => {

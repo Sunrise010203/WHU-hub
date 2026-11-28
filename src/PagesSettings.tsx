@@ -5,6 +5,7 @@ import type { MeResponse, Repository } from '../shared/contracts';
 import { pagesLimits, type PagesRun, type PagesSource, type PagesStatus, type StaticSite } from '../shared/campus';
 import { API, request } from './api';
 import { CampusError } from './Campus';
+import PagesQuickPublish from './PagesQuickPublish';
 import './campus.css';
 
 const stamp = (value: string) => new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
@@ -40,9 +41,11 @@ export default function PagesSettings({ me, repo }: { me: MeResponse; repo: Repo
         </section>
         {!eligible && <p className="campus-notice">私有、课程作业或归档项目不能发布。已有站点仍可在下方撤下；请勿公开作业或敏感内容。</p>}
         {!status.data.automatic && <p className="campus-notice">公开托管需要专用非管理员只读账号 PAGES_READ_TOKEN（read:user、read:repository），固定版本和回滚也需持续核验。不会保存你的个人登录令牌。</p>}
+        <PagesQuickPublish me={me} repo={repo} site={data} disabled={!eligible || !status.data.automatic || status.data.maintenance === true || busy || !!site.error}
+          onPublished={value => client.setQueryData(key, value)} onError={() => { void site.refetch(); }} />
         <SourceForm key={data.source?.revision || 'new'} me={me} repo={repo} source={data.source || null} disabled={!eligible || !status.data.automatic || status.data.maintenance === true || busy || !!site.error} onSaved={value => client.setQueryData(key, value)} />
         <section className="campus-panel"><h3>部署与站点管理</h3><div className="campus-actions"><button className="button secondary" disabled={!eligible || !status.data.automatic || !data.source?.enabled || busy || !!site.error} onClick={() => action.mutate(undefined)}>重新部署</button></div>
-          {data.deployments.length > 0 && <><label className="campus-check"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />我确认切换或撤下站点，并暂停自动部署。恢复自动更新需要重新保存发布源。</label>{data.activeId && <button className="button secondary" disabled={busy || !confirmed || !!site.error} onClick={() => action.mutate(null)}>撤下站点</button>}<h3>发布历史</h3>{data.deployments.map(item => <article className="campus-deployment" key={item.id}><div><strong>{item.id === data.activeId ? '当前版本' : '历史版本'} · @{item.commitSha.slice(0, 8)}</strong><p>{stamp(item.createdAt)} · /{item.directory || ''} · {item.fileCount} 个文件</p></div>{item.id !== data.activeId && <button className="button secondary small" disabled={!eligible || busy || !confirmed || !!site.error} onClick={() => action.mutate(item.id)}>恢复此版本</button>}</article>)}</>}
+          {data.deployments.length > 0 && <><label className="campus-check"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />我确认切换或撤下站点，并暂停自动部署。恢复自动更新需要重新保存发布源。</label>{data.activeId && <button className="button secondary" disabled={busy || !confirmed || !!site.error} onClick={() => action.mutate(null)}>撤下站点</button>}<h3>发布历史</h3>{data.deployments.map(item => <article className="campus-deployment" key={item.id}><div><strong>{item.id === data.activeId ? '当前版本' : '历史版本'} · {item.commitSha ? '@' + item.commitSha.slice(0, 8) : '电脑上传'}</strong><p>{stamp(item.createdAt)} · /{item.directory || ''} · {item.fileCount} 个文件</p></div>{item.id !== data.activeId && <button className="button secondary small" disabled={!eligible || busy || !confirmed || !!site.error} onClick={() => action.mutate(item.id)}>恢复此版本</button>}</article>)}</>}
           <CampusError error={action.error} />{action.isSuccess && <p role="status" className="campus-success">站点状态已更新，请核对最新部署记录。</p>}
         </section>
         <section className="campus-panel"><h3>部署记录与日志</h3><p className="campus-muted">保留最近 20 次运行及最近 5 个成功版本。代码服务临时故障最多自动重试两次；文件不合规时，请修复后提交或手动重新部署。</p>{!data.runs?.length && <p className="campus-muted">还没有分支部署记录。</p>}{data.runs?.map(run => <RunLog run={run} key={run.id} />)}</section>

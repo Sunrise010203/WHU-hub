@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { expectSignedIn } from './ui-helpers';
+import { gameZip } from '../fixtures/pages-zip';
 
 const evidence = 'test-results/campus/evidence';
 mkdirSync(evidence, { recursive: true });
-const pagesRequirements = /index\.html.*200 个文件.*单文件.*1 MiB.*合计.*5 MiB.*本地构建/;
+const pagesRequirements = /index\.html.*200 个文件.*单文件.*5 MiB.*合计.*20 MiB.*本地构建/;
 async function login(page: Page, user = 'lin') {
   await page.goto('/');
   await page.getByRole('button', { name: user === 'zhou' ? '周老师' : user === 'chen' ? '陈同学' : '进入示例工作台', exact: true }).click();
@@ -192,4 +193,60 @@ test('Pages settings: private projects cannot enable a source and mobile control
   await expect(page.getByLabel('发布目录', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: `${evidence}/pages-mobile.png`, fullPage: true });
+});
+
+test('Pages quick game: publish from project and ZIP, share a playable link and keep it on failure', async ({ page, browser }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('clipboard blocked'); } } }));
+  await login(page);
+  await page.goto('/repo/1/settings/pages');
+  const quick = page.getByRole('region', { name: '快捷发布小游戏' });
+  const publish = quick.getByRole('button', { name: '发布并生成链接' });
+  const consent = quick.getByRole('checkbox', { name: /我确认将所选内容公开/ });
+  await expect(quick.getByText('将发布目录')).toContainText('site');
+  await expect(publish).toBeDisabled();
+  await consent.check();
+  await publish.click();
+  await expect(quick.getByRole('status').filter({ hasText: '发布成功' })).toBeVisible();
+  const open = page.getByRole('link', { name: '打开试玩' });
+  const url = (await open.getAttribute('href'))!;
+  await page.getByRole('button', { name: '复制链接' }).click();
+  await expect(page.getByText('无法自动复制，请选中上方文字手动复制。')).toBeVisible();
+  await expect(quick.getByRole('link', { name: url, exact: true })).toBeVisible();
+  const desktop = await browser.newPage(), touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    await desktop.goto(url);
+    await expect(desktop.getByText('网页资源已加载：JavaScript 模块与 JSON 请求正常。')).toBeVisible();
+    await desktop.keyboard.press('Space');
+    await expect(desktop.getByText('得分：1 / 3')).toBeVisible();
+    const files = await Promise.all(['index.html', 'app.js', 'data.json'].map(async name =>
+      ({ name: 'game/' + name, data: await (await desktop.request.get(url + name)).body() })));
+    await quick.getByRole('button', { name: '从电脑发布' }).click();
+    await quick.getByLabel('游戏文件（HTML 或 ZIP）').setInputFiles({ name: 'game.zip', mimeType: 'application/zip', buffer: gameZip(files) });
+    await consent.check(); await publish.click();
+    await expect(quick.getByRole('status').filter({ hasText: '发布成功' })).toBeVisible();
+    await expect(open).toHaveAttribute('href', url);
+    await expect(page.getByText('当前版本 · 电脑上传')).toBeVisible();
+    const tutorial = quick.locator('details', { hasText: '第一次发布小游戏？' });
+    await expect(tutorial.getByRole('button', { name: '复制 AI 提示词' })).toBeHidden();
+    await tutorial.locator('summary').click();
+    await expect(tutorial.getByRole('button', { name: '复制 AI 提示词' })).toBeVisible();
+    await quick.screenshot({ path: `${evidence}/pages-quick-game.png` });
+    await touch.goto(url);
+    await expect(touch.getByText('网页资源已加载：JavaScript 模块与 JSON 请求正常。')).toBeVisible();
+    for (let i = 0; i < 3; i++) await touch.getByRole('button', { name: '点按得分' }).tap();
+    await expect(touch.getByText('过关！')).toBeVisible();
+    await quick.getByLabel('游戏文件（HTML 或 ZIP）').setInputFiles({ name: 'too-big.html', mimeType: 'text/html', buffer: Buffer.alloc(5 * 1024 ** 2 + 1) });
+    await expect(quick.getByRole('alert')).toContainText('过大');
+    await expect(publish).toBeDisabled();
+    await quick.getByLabel('游戏文件（HTML 或 ZIP）').setInputFiles({ name: 'bad.zip', mimeType: 'application/zip', buffer: Buffer.from('invalid archive') });
+    await consent.check(); await publish.click();
+    await expect(quick.getByRole('alert')).toContainText('无法读取 ZIP');
+    await expect(quick.getByText('发布成功', { exact: false })).toHaveCount(0);
+    await expect(open).toHaveAttribute('href', url);
+    await touch.reload(); await expect(touch.getByRole('heading', { name: '珞珈三连击' })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(tutorial.getByText(/包太大/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  } finally { await desktop.close(); await touch.close(); }
 });

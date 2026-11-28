@@ -53,8 +53,8 @@ export class DemoAdapter implements RepositoryAdapter {
         '参考资料/访谈提纲.txt': Buffer.from('1. 你通常什么时候来图书馆？\n2. 周末有哪些阅读需求？\n'),
       });
       if (id === 1) Object.assign(base, {
-        'site/index.html': Buffer.from('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>珞珈校园指南</title><style>body{max-width:760px;margin:70px auto;padding:24px;font:18px/1.8 sans-serif;color:#15372d}h1{color:#115740}</style><h1>我的校园作品</h1><p>这是一个静态站点示例。修改 HTML 后发布新版本。</p><p id="resource-status">正在读取网页资源…</p><script type="module" src="app.js"></script></html>'),
-        'site/app.js': Buffer.from("const data=await fetch(new URL('data.json',import.meta.url)).then(r=>r.json());document.querySelector('#resource-status').textContent=data.message;"),
+        'site/index.html': Buffer.from('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>珞珈校园指南</title><style>body{max-width:760px;margin:70px auto;padding:24px;font:18px/1.8 sans-serif;color:#15372d}h1{color:#115740}button{padding:12px;touch-action:manipulation}</style><h1>我的校园作品</h1><p>这是一个静态站点示例。修改 HTML 后发布新版本。</p><p id="resource-status">正在读取网页资源…</p><h2>珞珈三连击</h2><p>按空格键或点按按钮三次过关。</p><button id="hit" type="button">点按得分</button><p id="game-score" aria-live="polite">得分：0 / 3</p><script type="module" src="app.js"></script></html>'),
+        'site/app.js': Buffer.from("const data=await fetch(new URL('data.json',import.meta.url)).then(r=>r.json());document.querySelector('#resource-status').textContent=data.message;let score=0;const hit=document.querySelector('#hit');function point(){if(score===3)return;score++;document.querySelector('#game-score').textContent=score===3?'过关！':'得分：'+score+' / 3';}hit.addEventListener('click',point);window.addEventListener('keydown',event=>{if(event.code==='Space'){event.preventDefault();if(!event.repeat)point();}});"),
         'site/data.json': Buffer.from(JSON.stringify({ message: '网页资源已加载：JavaScript 模块与 JSON 请求正常。' })),
       });
       this.fixtures.set(id, {

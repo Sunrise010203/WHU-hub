@@ -68,8 +68,9 @@ html[data-theme="dark"] :is(.campus-notice, .campus-state) { background: #1b332c
 .pages-source-fields { border: 0; padding: 0; min-width: 0; }
 .pages-source-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(180px, 2fr); gap: 20px; }
 .pages-source-row .campus-field { align-content: start; }
-.pages-run { border-top: 1px solid var(--line); padding: 16px 0; font-size: 13px; min-width: 0; }
-.pages-run summary { cursor: pointer; line-height: 1.9; overflow-wrap: anywhere; }
+.pages-run, .pages-tutorial { border-top: 1px solid var(--line); padding: 16px 0; font-size: 13px; min-width: 0; }
+.pages-run summary, .pages-tutorial summary { cursor: pointer; line-height: 1.9; overflow-wrap: anywhere; }
+.pages-share .campus-site-link { overflow-wrap: anywhere; min-width: 0; }
 .pages-run summary > span { margin-right: 14px; }
 .pages-run time { color: var(--muted); }
 .pages-run pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; padding: 16px; border: 1px solid var(--line); border-radius: 6px; }

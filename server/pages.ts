@@ -6,7 +6,8 @@ import { CampusStore } from './campus-store';
 import { campusBody, campusRepoId } from './campus-routes';
 import { missing, PortalError, validCommit, validPath, validRef, type Identity, type RepositoryAdapter } from './domain';
 import { GiteaAdapter } from './gitea';
-import { readStaticFiles, staticDirectory, staticPath } from './pages-files';
+import { pagesFileBytes, readStaticFiles, sizeGuidance, staticCandidates, staticDirectory, staticPath, type StaticFile } from './pages-files';
+import { pagesZipBytes, readPagesPackage } from './pages-package';
 import { PagesPublisher, PagesPublicAccess, publishableRepository, samePublicationOwner } from './pages-service';
 
 interface PagesConfig { origin: string; host: string; port: number }
@@ -120,23 +121,98 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
     if (body.confirmPublic !== true || body.expectedActiveId !== null && (typeof body.expectedActiveId !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.expectedActiveId))) throw new PortalError(400, 'PUBLIC_CONFIRM_REQUIRED', '请确认公开范围及当前发布版本。');
     return body.expectedActiveId as string | null;
   };
+  const quickConfig = () => {
+    requireConfig();
+    if (options.env.MAINTENANCE_MODE === 'true') throw new PortalError(503, 'PAGES_MAINTENANCE', '维护期间不能发布作品。');
+  };
+  const fixedState = (id: number, body: Record<string, unknown>, quick = false) => {
+    const previous = expected(body), revision = store.source(id)?.revision ?? null;
+    if (store.active(id) !== previous) throw new PortalError(409, 'SITE_CHANGED', '站点状态已变化，请刷新后重新确认。');
+    if (quick && revision !== body.expectedSourceRevision) throw new PortalError(409, 'SOURCE_CHANGED', '发布源已变化，请刷新后重新确认。');
+    return { previous, revision };
+  };
+  const fixedPublish = async (request: FastifyRequest, id: number, before: Awaited<ReturnType<typeof manage>>, state: ReturnType<typeof fixedState>,
+    commitSha: string | null, directory: string, { files, bytes }: { files: StaticFile[]; bytes: number }, quick = false) => {
+    if (quick) {
+      const checked = await publishableRepository(adapter, await reader(), id);
+      if (before.repo.ownerId !== checked.ownerId || before.repo.owner !== checked.owner || before.repo.name !== checked.name) throw missing();
+    }
+    const final = await manage(request, id, true);
+    if (before.identity.user.id !== final.identity.user.id || before.repo.ownerId !== final.repo.ownerId || before.repo.owner !== final.repo.owner || before.repo.name !== final.repo.name) throw missing();
+    if (quick && (request.raw.aborted || request.raw.socket?.destroyed)) throw new PortalError(400, 'PAGES_REQUEST_ABORTED', '发布连接已中断。');
+    const value: StaticDeployment = { id: randomUUID(), repositoryId: id, repositoryName: `${final.repo.owner}/${final.repo.name}`, repositoryOwnerId: final.repo.ownerId ?? null, commitSha, directory, createdAt: new Date().toISOString(), fileCount: files.length, bytes };
+    store.publish(value, files, state.previous, { mode: 'fixed', revision: state.revision });
+    return site(id);
+  };
   app.get('/api/portal/v1/sites/status', async request => { await options.requireUser(request); return config ? { configured: true, origin: config.origin, automatic, pollSeconds: 30, maintenance: options.env.MAINTENANCE_MODE === 'true', publicVerification: 'per-request', readerConfigured: automatic } : { configured: false }; });
   app.get<{ Params: { id: string } }>('/api/portal/v1/sites/:id', async request => {
     const id = campusRepoId(Number(request.params.id)); await manage(request, id); return site(id);
   });
   app.post<{ Params: { id: string } }>('/api/portal/v1/sites/:id/deployments', async (request, reply) => {
     requireConfig();
-    const id = campusRepoId(Number(request.params.id)), { identity, repo } = await manage(request, id, true);
-    const body = campusBody(request.body, ['commitSha', 'directory', 'confirmPublic', 'expectedActiveId']), previous = expected(body);
-    if (store.active(id) !== previous) throw new PortalError(409, 'SITE_CHANGED', '站点状态已变化，请刷新后重新确认。');
+    const id = campusRepoId(Number(request.params.id)), before = await manage(request, id, true);
+    const body = campusBody(request.body, ['commitSha', 'directory', 'confirmPublic', 'expectedActiveId']), state = fixedState(id, body);
     const commitSha = validCommit(body.commitSha), directory = staticDirectory(body.directory);
-    const sourceRevision = store.source(id)?.revision ?? null;
     await reader();
-    const { files, bytes } = await readStaticFiles(adapter, identity, id, commitSha, directory);
-    const final = await manage(request, id, true);
-    if (identity.user.id !== final.identity.user.id || repo.ownerId !== final.repo.ownerId || repo.owner !== final.repo.owner || repo.name !== final.repo.name) throw missing();
-    const value: StaticDeployment = { id: randomUUID(), repositoryId: id, repositoryName: `${repo.owner}/${repo.name}`, repositoryOwnerId: final.repo.ownerId ?? null, commitSha, directory, createdAt: new Date().toISOString(), fileCount: files.length, bytes };
-    store.publish(value, files, previous, { mode: 'fixed', revision: sourceRevision }); return reply.code(201).send(site(id));
+    return reply.code(201).send(await fixedPublish(request, id, before, state, commitSha, directory, await readStaticFiles(adapter, before.identity, id, commitSha, directory)));
+  });
+  app.get<{ Params: { id: string } }>('/api/portal/v1/sites/:id/quick', async request => {
+    quickConfig();
+    const id = campusRepoId(Number(request.params.id)), { identity, repo } = await manage(request, id, true);
+    await reader();
+    const branch = await adapter.tree(identity, id, validRef(repo.defaultBranch), '');
+    if (!branch.branches.includes(repo.defaultBranch)) throw new PortalError(400, 'INVALID_BRANCH', '默认分支尚未就绪，请先提交网页或从电脑发布。');
+    const commitSha = validCommit(branch.commitSha);
+    const candidates = staticCandidates(await adapter.snapshot(identity, id, commitSha));
+    return { commitSha, ...candidates };
+  });
+  app.post<{ Params: { id: string } }>('/api/portal/v1/sites/:id/quick', async (request, reply) => {
+    quickConfig();
+    const id = campusRepoId(Number(request.params.id)), before = await manage(request, id, true);
+    const body = campusBody(request.body, ['commitSha', 'directory', 'confirmPublic', 'expectedActiveId', 'expectedSourceRevision']), state = fixedState(id, body, true);
+    const commitSha = validCommit(body.commitSha), directory = staticDirectory(body.directory);
+    await reader();
+    const bundle = await readStaticFiles(adapter, before.identity, id, commitSha, directory, true);
+    return reply.code(201).send(await fixedPublish(request, id, before, state, commitSha, directory, bundle, true));
+  });
+  await app.register(async upload => {
+    upload.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
+    const receiving = new Map<FastifyRequest, { id: number; before: Awaited<ReturnType<typeof manage>>; state: ReturnType<typeof fixedState>; processing: boolean }>();
+    upload.addHook('onResponse', async request => { receiving.delete(request); });
+    upload.addHook('onError', async request => { receiving.delete(request); });
+    upload.addHook('onRequestAbort', async request => { if (!receiving.get(request)?.processing) receiving.delete(request); });
+    upload.setErrorHandler((error, request, reply) => {
+      if ((error as { code?: string }).code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+        const message = request.routeOptions.url?.endsWith('/zip') ? 'ZIP 上传不能超过 21 MiB。' : sizeGuidance;
+        return reply.code(413).send({ error: { code: 'SITE_TOO_LARGE', message } });
+      }
+      throw error;
+    });
+    for (const format of ['html', 'zip'] as const) {
+      upload.post<{ Params: { id: string } }>(`/api/portal/v1/sites/:id/quick/upload/${format}`, {
+        bodyLimit: format === 'html' ? pagesFileBytes : pagesZipBytes,
+        preParsing: async (request, _reply, payload) => {
+          quickConfig();
+          const id = campusRepoId(Number(request.params.id)), before = await manage(request, id, true);
+          const query = campusBody(request.query, ['confirmPublic', 'expectedActiveId', 'expectedSourceRevision']);
+          const state = fixedState(id, { confirmPublic: query.confirmPublic === 'true',
+            expectedActiveId: query.expectedActiveId === 'none' ? null : query.expectedActiveId,
+            expectedSourceRevision: query.expectedSourceRevision === 'none' ? null : query.expectedSourceRevision }, true);
+          if (request.headers['content-type'] !== 'application/octet-stream') throw new PortalError(415, 'INVALID_PAGES_UPLOAD', '请选择 HTML 或 ZIP 文件。');
+          await reader();
+          if (request.raw.aborted || request.raw.socket?.destroyed) throw new PortalError(400, 'PAGES_REQUEST_ABORTED', '发布连接已中断。');
+          if (receiving.size >= 2) throw new PortalError(429, 'PAGES_UPLOAD_BUSY', '当前有其他作品正在上传，请稍后重试。');
+          receiving.set(request, { id, before, state, processing: false });
+          return payload;
+        },
+      }, async (request, reply) => {
+        const pending = receiving.get(request);
+        if (!pending || !Buffer.isBuffer(request.body)) throw new PortalError(400, 'INVALID_PAGES_UPLOAD', '请选择 HTML 或 ZIP 文件。');
+        pending.processing = true;
+        const bundle = await readPagesPackage(format, request.body);
+        return reply.code(201).send(await fixedPublish(request, pending.id, pending.before, pending.state, null, '', bundle, true));
+      });
+    }
   });
   app.post<{ Params: { id: string } }>('/api/portal/v1/sites/:id/activate', async request => {
     requireConfig();
