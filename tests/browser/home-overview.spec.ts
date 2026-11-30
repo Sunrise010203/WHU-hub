@@ -1,5 +1,20 @@
 import { test, expect } from '@playwright/test';
 import { appearance } from './ui-helpers';
+
+test('repository compare shortcut opens the history and shows the selected commit diff', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
+  await page.goto('/repo/1');
+  await page.getByRole('link', { name: '对比提交', exact: true }).click();
+  await page.getByLabel('历史分支').selectOption('develop');
+  const commits = page.getByRole('checkbox', { name: /^选择提交/ });
+  await expect(commits).toHaveCount(2);
+  await commits.nth(1).check();
+  await commits.nth(0).check();
+  await page.getByRole('button', { name: '查看所选差异', exact: true }).click();
+  await expect(page.getByLabel('两次提交的逐行差异')).toContainText('diff --git');
+});
 test('home uses a bounded recent-project overview and unavailable AI has no form or send request', async ({ page }, info) => {
   const reads: string[] = []; let posts=0;
   page.on('request',r=>{if(r.url().includes('/workspace/repos?'))reads.push(r.url());if(r.url().endsWith('/assistant')&&r.method()==='POST')posts++;});
@@ -13,7 +28,7 @@ test('home uses a bounded recent-project overview and unavailable AI has no form
   await page.screenshot({path:info.outputPath('home-overview-light-1440.png'),fullPage:true,animations:'disabled'});
   await page.setViewportSize({width:768,height:1000});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-  await page.getByRole('link',{name:'查看全部项目与筛选'}).click();await expect(page).toHaveURL(/\/projects$/);
+  await page.getByRole('link',{name:'全部项目',exact:true}).click();await expect(page).toHaveURL(/\/projects$/);
   const full = await (await page.request.get('/api/portal/v1/workspace/repos?scope=mine&query=&page=1&limit=12')).json();
   expect(full.items.length).toBeGreaterThan(4);
   await expect(page.locator('.home-grid .repository-card')).toHaveCount(full.items.length);

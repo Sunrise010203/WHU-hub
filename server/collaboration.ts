@@ -20,6 +20,7 @@ export interface Collaboration {
   comments(identity: Identity, repo: Repository, number: number, page: number): Promise<PageResult<Comment>>;
   comment(identity: Identity, repo: Repository, number: number, body: string): Promise<Comment>;
   diff(identity: Identity, repo: Repository, number: number, head: string, base: string): Promise<DiffResponse>;
+  compare(identity: Identity, repo: Repository, from: string, to: string): Promise<DiffResponse>;
   reviews(identity: Identity, repo: Repository, number: number, page: number): Promise<PageResult<Review>>;
   review(identity: Identity, repo: Repository, number: number, event: ReviewEvent, body: string, commit: string): Promise<Review>;
   merge(identity: Identity, repo: Repository, number: number, method: MergeMethod, head: string): Promise<void>;
@@ -160,6 +161,19 @@ export class GiteaCollaboration implements Collaboration {
     await verify();
     return boundedDiff(data);
   }
+  async compare(identity: Identity, repo: Repository, from: string, to: string) {
+    const root = this.path(repo);
+    for (const sha of [from, to]) {
+      const found = await this.send<{ sha: string }>(identity, `${root}/git/commits/${sha}?stat=false&verification=false&files=false`);
+      if (found?.sha !== sha) throw missing();
+    }
+    const result = await this.adapter.request<string>(`${root}/compare/${from}..${to}?output=diff`, identity, {}, 'text');
+    const contentType = result.headers.get('content-type') ?? '';
+    if (result.status !== 200 || !/^text\/plain(?:;|$)/i.test(contentType) || (result.data.trim() && !result.data.startsWith('diff --git '))) {
+      throw new PortalError(502, 'GITEA_COMPARISON_DIFF_UNAVAILABLE', 'Gitea 未返回可展示的提交差异。');
+    }
+    return boundedDiff(result.data);
+  }
   async reviews(identity: Identity, repo: Repository, number: number, page: number) {
     requireSameRepoPull(await this.detail(identity, repo, 'pulls', number) as PullRequest, repo.id);
     return pageOf((await this.send<UpComment[]>(identity, `${this.path(repo)}/pulls/${number}/reviews?page=${page}&limit=${pageSize}`)).map(review), page);
@@ -253,6 +267,23 @@ export class DemoCollaboration implements Collaboration {
       const after = (await b.readFile(entry.path)).content;
       if (before === after || before === null || after === null) continue;
       lines.push(`diff --git a/${entry.path} b/${entry.path}`, `--- a/${entry.path}`, `+++ b/${entry.path}`, `@@ -1,${before.split('\n').length} +1,${after.split('\n').length} @@`, ...before.split('\n').map(x => '-' + x), ...after.split('\n').map(x => '+' + x));
+    }
+    return boundedDiff(lines.join('\n'));
+  }
+  async compare(identity: Identity, repo: Repository, from: string, to: string) {
+    const a = await this.adapter.snapshot(identity, repo.id, from), b = await this.adapter.snapshot(identity, repo.id, to);
+    const known = (snapshot: typeof a) => new Set(snapshot.entries.filter(entry => entry.type === 'file').map(entry => entry.path));
+    const left = known(a), right = known(b), paths = new Set([...left, ...right]);
+    const lines: string[] = [];
+    for (const path of paths) {
+      const before = left.has(path) ? (await a.readFile(path)).content : '';
+      const after = right.has(path) ? (await b.readFile(path)).content : '';
+      if (before === after) continue;
+      const fromPath = left.has(path) ? 'a/' + path : '/dev/null', toPath = right.has(path) ? 'b/' + path : '/dev/null';
+      lines.push(`diff --git a/${path} b/${path}`);
+      if (before === null || after === null) { lines.push(`Binary files ${fromPath} and ${toPath} differ`); continue; }
+      const oldLines = before ? before.replace(/\n$/, '').split('\n') : [], newLines = after ? after.replace(/\n$/, '').split('\n') : [];
+      lines.push(`--- ${fromPath}`, `+++ ${toPath}`, `@@ -${oldLines.length ? 1 : 0},${oldLines.length} +${newLines.length ? 1 : 0},${newLines.length} @@`, ...oldLines.map(x => '-' + x), ...newLines.map(x => '+' + x));
     }
     return boundedDiff(lines.join('\n'));
   }
