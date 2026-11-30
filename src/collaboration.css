@@ -49,3 +49,13 @@
   .discussion-post-header { flex-wrap: wrap; }
   .discussion-post-header time { margin-left: 35px; }
 }
+
+.commit-compare { margin-block: 12px 18px; }
+.commit-compare h3 { margin-top: 0; }
+.commit-history-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.commit-history-row > a { min-width: 0; overflow-wrap: anywhere; }
+.commit-history-row > a > small { display: block; }
+@media (max-width: 560px) {
+  .commit-history-row { grid-template-columns: auto minmax(0, 1fr); }
+  .commit-history-row > code { grid-column: 2; }
+}
