@@ -104,15 +104,22 @@ function Shell({ me }: { me: MeResponse }) {
     document.querySelector<HTMLButtonElement>('.mobile-header button')?.focus();
   };
   const logout = useMutation({
-    mutationFn: () => request<MeResponse>('/auth/logout', undefined, {
+    mutationFn: () => request<MeResponse & { giteaLogoutUrl?: string }>('/auth/logout', undefined, {
       method: 'POST', headers: { 'X-CSRF-Token': me.csrfToken },
     }),
-    onSuccess: async anonymous => {
+    onSuccess: async ({ giteaLogoutUrl, ...anonymous }) => {
       clearUploadDrafts();
       await client.cancelQueries();
       client.removeQueries({ predicate: query => query.queryKey[0] !== 'me' });
       client.setQueryData(['me'], anonymous);
       navigate('/', { replace: true });
+      if (giteaLogoutUrl) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = giteaLogoutUrl;
+        document.body.append(form);
+        form.submit();
+      }
     },
   });
   const links = [

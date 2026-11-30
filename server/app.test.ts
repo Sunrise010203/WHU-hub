@@ -103,6 +103,33 @@ test('demo refuses production, remote binding, remote Host and remote clients', 
 const giteaConfig = { giteaUrl: 'http://127.0.0.1:3180', clientId: 'test-client', clientSecret: 'test-secret', portalOrigin: origin };
 const giteaEnv = { MODE: 'gitea', NODE_ENV: 'test', GITEA_URL: giteaConfig.giteaUrl, GITEA_CLIENT_ID: giteaConfig.clientId, GITEA_CLIENT_SECRET: giteaConfig.clientSecret, PORTAL_ORIGIN: origin };
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+test('linked Gitea logout is opt-in, requires CSRF, and invalidates the portal session', async t => {
+  const portalOrigin = 'https://hub.example.test', giteaUrl = 'https://git.example.test';
+  const app = await createApp({ env: { ...giteaEnv, NODE_ENV: 'production', PORTAL_ORIGIN: portalOrigin, GITEA_URL: giteaUrl, GITEA_LOGOUT_BRIDGE_ENABLED: 'true' }, staticRoot: false,
+    fetch: async input => {
+      const path = new URL(String(input)).pathname;
+      if (path === '/api/v1/version') return response({ version: '1.25.5' });
+      if (path === '/login/oauth/access_token') return response({ access_token: 'fixture', token_type: 'bearer', expires_in: 3600, scope: OAUTH_SCOPE_STRING });
+      if (path === '/api/v1/user') return response({ id: 1, login: 'lin', active: true });
+      return response({}, 404);
+    } }); t.after(() => app.close());
+  const page = await app.inject('/');
+  assert.match(String(page.headers['content-security-policy']), /form-action 'self' https:\/\/git\.example\.test(?:;|$)/);
+  assert.equal(page.headers['referrer-policy'], 'strict-origin');
+  const begin = await app.inject('/auth/login'), state = new URL(String(begin.headers.location)).searchParams.get('state');
+  const finished = await app.inject({ url: `/auth/callback?state=${state}&code=fixture`, headers: { cookie: cookieOf(begin) } });
+  assert.equal(finished.statusCode, 302, finished.body);
+  const cookie = cookieOf(finished);
+  const me = await app.inject({ url: '/api/portal/v1/me', headers: { cookie } });
+  assert.equal(me.json().user.login, 'lin');
+  assert.equal(me.headers['referrer-policy'], 'no-referrer');
+  assert.equal((await app.inject({ method: 'POST', url: '/auth/logout', headers: { cookie, origin: portalOrigin } })).statusCode, 403);
+  const loggedOut = await app.inject({ method: 'POST', url: '/auth/logout', headers: { cookie, origin: portalOrigin, 'x-csrf-token': me.json().csrfToken } });
+  assert.equal(loggedOut.statusCode, 200);
+  assert.equal(loggedOut.json().user, null);
+  assert.equal(loggedOut.json().giteaLogoutUrl, giteaUrl + '/whu-portal-logout');
+  assert.equal((await app.inject({ url: '/api/portal/v1/repos', headers: { cookie } })).statusCode, 401);
+});
 test('OAuth requests only known collaboration scopes, uses PKCE, and consumes state once', async t => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const fakeFetch: typeof fetch = async (input, init) => {

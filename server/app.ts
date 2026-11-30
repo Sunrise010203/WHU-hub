@@ -185,6 +185,9 @@ export async function createApp(options: AppOptions = {}) {
   };
   const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
   const environment = options.env ?? process.env;
+  const giteaLogoutUrl = config.mode === 'gitea' && environment.GITEA_LOGOUT_BRIDGE_ENABLED === 'true'
+    ? `${config.giteaUrl}/whu-portal-logout` : undefined;
+  const giteaLogoutOrigin = giteaLogoutUrl ? new URL(giteaLogoutUrl).origin : '';
   const me = (session: Session): MeResponse => {
     const user = session.identity?.user || null;
     const signedIn = !!user && config.mode === 'gitea';
@@ -227,11 +230,15 @@ export async function createApp(options: AppOptions = {}) {
   };
   app.addHook('onRequest', async (request, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer').header('X-Frame-Options', 'DENY');
-    reply.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+    reply.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" + (giteaLogoutOrigin ? ` ${giteaLogoutOrigin}` : ''));
     if (config.production) reply.header('Strict-Transport-Security', 'max-age=31536000');
     if (config.mode === 'demo' && (!loopback(request.ip) || !loopback(request.hostname))) throw new PortalError(403, 'DEMO_LOCAL_ONLY', '演示模式只允许在本机访问。');
     const route = request.routeOptions.url || '';
-    if (!request.url.startsWith('/api/') && !request.url.startsWith('/auth/') && !route.startsWith('/api/') && !route.startsWith('/auth/')) return;
+    if (!request.url.startsWith('/api/') && !request.url.startsWith('/auth/') && !route.startsWith('/api/') && !route.startsWith('/auth/')) {
+      // The native sign-out form needs a browser Origin without sending the portal URL path.
+      if (giteaLogoutUrl) reply.header('Referrer-Policy', 'strict-origin');
+      return;
+    }
     reply.header('Cache-Control', 'no-store, private').header('Vary', 'Cookie');
     const now = Date.now();
     if (now - lastSweep > 60_000) { for (const [id, item] of sessions) if (item.expiresAt <= now) sessions.delete(id); lastSweep = now; }
@@ -268,7 +275,7 @@ export async function createApp(options: AppOptions = {}) {
     if (typeof login !== 'string' || !Object.hasOwn(DEMO_USERS, login)) throw new PortalError(400, 'INVALID_DEMO_USER', '请选择一个有效的演示身份。');
     return me(rotate(request, reply, { user: { ...DEMO_USERS[login] } }));
   });
-  app.post('/auth/logout', async (request, reply) => me(rotate(request, reply)));
+  app.post('/auth/logout', async (request, reply) => ({ ...me(rotate(request, reply)), giteaLogoutUrl }));
   app.get('/auth/login', async (request, reply) => {
     if (config.mode !== 'gitea') return reply.redirect('/login');
     const session = sessionFor(request), state = token(), verifier = token();

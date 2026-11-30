@@ -1,0 +1,15 @@
+# Import inside the production Git virtual host only.
+@portalLogout {
+    method POST
+    path /whu-portal-logout
+    header Origin https://hub.whu-hub.cn
+}
+route {
+    reverse_proxy @portalLogout 127.0.0.1:3000 {
+        method GET
+        rewrite /user/logout
+        header_down Location https://hub.whu-hub.cn/
+        header_down Cache-Control "no-store"
+    }
+    respond /whu-portal-logout "Forbidden" 403
+}
