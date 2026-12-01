@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Code2, GitBranch, GitCommitHorizontal, GitFork, GitPullRequest, Globe2, LockKeyhole, MessageSquare, Package, ShieldCheck, Upload, Users } from 'lucide-react';
@@ -17,9 +17,23 @@ import { emptyMetadata, IssueMetadataFields, IssueMetadataPanel, PendingIssueCre
 import PagesSettings from './PagesSettings';
 import RepositoryReleases from './RepositoryReleases';
 import RepositoryArchive, { ArchivedNotice } from './RepositoryArchive';
+import IssueTemplateComposer from './IssueTemplateComposer';
+import RepositoryIssueTemplates from './RepositoryIssueTemplates';
+import { IssueTemplateConfigPanel, useIssueTemplateConfig } from './IssueTemplateConfig';
 import RepositoryLifecycle from './RepositoryLifecycle';
 import RepositoryMilestones from './RepositoryMilestones';
+import RepositoryIssueLabels from './RepositoryIssueLabels';
 import RepositoryProjects from './RepositoryProjects';
+import RepositoryCodeSearch from './RepositoryCodeSearch';
+import RepositoryWiki from './RepositoryWiki';
+import PullReviewers from './PullReviewers';
+import NativeReviewDiff from './NativeReviewDiff';
+import DiscussionContentEditor from './DiscussionContentEditor';
+import IssueGovernance from './IssueGovernance';
+import IssueLinks from './IssueLinks';
+import { IssueBatch, useIssueBatch } from './IssueBatch';
+import { useWorkflowWrite } from './workflow-write';
+import { PullDraftCreationResult, PullDraftPreview, PullDraftControl, usePullDraftCreation, usePullDraftState } from './PullDrafts';
 import ProjectWorkspace from './ProjectWorkspace';
 import { useDisplayMode } from './DisplayMode';
 import { IssueSubscriptionControl, RepositoryWatch } from './Subscriptions';
@@ -29,6 +43,8 @@ import { useNextStep } from './NextStep';
 import { API, ApiFailure, request } from './api';
 import { FieldError, FormErrorSummary, focusField, projectDescriptionError, projectNameError } from './FormFeedback';
 import { useDiscussionWrite, type DiscussionWrite } from './discussion-write';
+import PullDecisionForm from './PullDecisionForm';
+import PullReviewProgress, { pullDecisions, usePullReviewHistory } from './PullReviewProgress';
 import './collaboration.css';
 import { TRIAL_SITE, TRIAL_DATA_RULE, ENVIRONMENT_HELP } from './environment';
 
@@ -201,6 +217,7 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
   if (section === 'projects') return <RepositoryProjects key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
   if (section === 'lifecycle') return <RepositoryLifecycle key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'milestones') return <RepositoryMilestones key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
+  if (section === 'labels') return <RepositoryIssueLabels key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'releases') return <RepositoryReleases key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
   if (repo.archived && (section === 'pulls' || section === 'agent' || section === 'issues' && rest === 'new')) return <><p className="collab-notice">归档期间不新增协作。审核详情可能暂时不可读取，请取消归档后核对已有记录。</p></>;
   if (section === 'upload') return <WebUpload me={me} repo={repo} />;
@@ -211,13 +228,13 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
   }
   if (section === 'security') return <SecurityPage me={me} repo={repo} />;
   if (section === 'builds') return <><h2>构建日志诊断</h2><p className="collab-notice">打开右上角 AI 助手，提供已有日志或读取 Gitea Actions 日志。此页面不触发构建，不模拟 CI 记录，也不自动修复代码。</p><CollaborationAssistant me={me} repo={repo} /></>;
-  if (section === 'commits') return <History me={me} repo={repo} />;
+  if (section === 'commits') return <History key={repo.id} me={me} repo={repo} />;
   if (section === 'refs') return <RepositoryRefs key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'forks') return <ForkCollaboration key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section !== 'issues' && section !== 'pulls') return <p role="alert">页面不存在。</p>;
   if (rest === 'new') return <NewDiscussion key={`${me.user!.id}:${repo.id}:${section}`} me={me} repo={repo} kind={section} />;
   if (rest) return /^[1-9]\d*$/.test(rest) ? <DiscussionDetail key={`${me.user!.id}:${repo.id}:${section}:${rest}`} me={me} repo={repo} kind={section} number={Number(rest)} /> : <p role="alert">编号无效。</p>;
-  return <DiscussionList me={me} repo={repo} kind={section} />;
+  return <DiscussionList key={`${me.user!.id}:${repo.id}:${section}`} me={me} repo={repo} kind={section} />;
 }
 type Context = { me: MeResponse; repo: Repository };
 type DiscussionContext = Context & { kind: 'issues' | 'pulls' };
@@ -272,10 +289,31 @@ function DiscussionList({ me, repo, kind }: DiscussionContext) {
   const [params, setParams] = useSearchParams(); const state = ['open', 'closed', 'all'].includes(params.get('state') || '') ? params.get('state')! : 'open';
   const page = Math.max(1, Number(params.get('page')) || 1), root = `/repos/${repo.id}/${kind}`;
   const data = useRead<PageResult<Discussion | PullRequest>>(me, `${root}?state=${state}&page=${page}`), isPull = kind === 'pulls';
+  const batch = useIssueBatch(me, repo, !isPull);
+  const selecting = batch.allowed && batch.open;
   const emptyLabel = state === 'open' ? `暂无进行中的${isPull ? '修改审核' : '问题'}。` : state === 'closed' ? `暂无已关闭${isPull ? '或已合并的修改审核' : '的问题'}。` : `暂无${isPull ? '修改审核' : '问题'}。`;
   return <><div className="collab-toolbar"><h2>{isPull ? documentMode ? '文件审核' : '修改审核' : '问题讨论'}</h2>{(!isPull || repo.permissions.write && !documentMode) && <Link className="button primary" to={`/repo/${repo.id}/${kind}/new`}>{isPull ? '创建 PR' : documentMode ? '新建讨论' : '新建 Issue'}</Link>}</div>
-    <label className="collab-filter">状态<select value={state} onChange={e => setParams({ state: e.target.value })}><option value="open">进行中</option><option value="closed">{isPull ? '已关闭 / 已合并' : '已关闭'}</option><option value="all">全部</option></select></label>
-    {data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-list">{data.data.items.map(item => <Link className="collab-row" key={item.number} to={`/repo/${repo.id}/${kind}/${item.number}`} state={{ discussionList: { root: `/repo/${repo.id}/${kind}`, state, page } }}><span><strong>{item.title}</strong><small>#{item.number} · {item.author.name} · {stamp(item.createdAt)}</small></span><State item={item} /></Link>)}{!data.data.items.length && <div className="collab-empty"><p>{emptyLabel}</p>{state !== 'all' && <div className="collab-actions"><button className="text-link" onClick={() => setParams({ state: 'all' })}>查看全部{isPull ? '修改审核' : '问题'}</button>{state === 'open' && <button className="text-link" onClick={() => setParams({ state: 'closed' })}>{isPull ? '查看已关闭或已合并的审核' : '查看已关闭的问题'}</button>}</div>}</div>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ state, page: String(next) })} /></>}
+    <div className="collab-actions issue-list-controls">
+      <label className="collab-filter">状态<select value={state} disabled={batch.reading || batch.write.busy} onChange={e => setParams({ state: e.target.value })}><option value="open">进行中</option><option value="closed">{isPull ? '已关闭 / 已合并' : '已关闭'}</option><option value="all">全部</option></select></label>
+      {!isPull && me.mode === 'gitea' && <div className="collab-actions">
+        <Link to={`/repo/${repo.id}/labels`} className="text-link">问题标签</Link>
+        <Link to={`/repo/${repo.id}/milestones`} className="text-link">里程碑</Link>
+      </div>}
+      {batch.allowed && !selecting && !batch.write.pending && <button type="button" className="button secondary" onClick={() => batch.setOpen(true)}>批量处理</button>}
+    </div>
+    {!isPull && <IssueBatch me={me} repo={repo} model={batch} />}
+    {data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <>
+      <div className="collab-list">{data.data.items.map(item => {
+        const row = <Link className="collab-row" key={item.number} to={`/repo/${repo.id}/${kind}/${item.number}`} state={{ discussionList: { root: `/repo/${repo.id}/${kind}`, state, page } }}><span><strong>{item.title}</strong><small>#{item.number} · {item.author.name} · {stamp(item.createdAt)}</small></span><State item={item} /></Link>;
+        if (!selecting) return row;
+        const checked = batch.issues.some(issue => issue.number === item.number);
+        return <div className="issue-batch-row" key={item.number}>
+          <label className="issue-batch-row-pick"><input type="checkbox" checked={checked} aria-label={`选择问题 #${item.number}`} disabled={batch.locked || !checked && batch.issues.length >= 20} onChange={event => batch.setIssues(event.target.checked ? [...batch.issues, { number: item.number, title: item.title }] : batch.issues.filter(issue => issue.number !== item.number))} /></label>
+          {row}
+        </div>;
+      })}{!data.data.items.length && <div className="collab-empty"><p>{emptyLabel}</p>{state !== 'all' && <div className="collab-actions"><button className="text-link" disabled={batch.reading || batch.write.busy} onClick={() => setParams({ state: 'all' })}>查看全部{isPull ? '修改审核' : '问题'}</button>{state === 'open' && <button className="text-link" disabled={batch.reading || batch.write.busy} onClick={() => setParams({ state: 'closed' })}>{isPull ? '查看已关闭或已合并的审核' : '查看已关闭的问题'}</button>}</div>}</div>}</div>
+      <Pages page={page} hasMore={data.data.hasMore} busy={batch.reading || batch.write.busy} change={next => setParams({ state, page: String(next) })} />
+    </>}
   </>;
 }
 function Composer({ value, change, label = '正文' }: { value: string; change: (value: string) => void; label?: string }) {
@@ -291,24 +329,53 @@ function NewDiscussion({ me, repo, kind }: DiscussionContext) {
   const [metadata, setMetadata] = useState<MetadataDraft>(emptyMetadata), [metadataOpen, setMetadataOpen] = useState(mode === 'professional');
   const isPull = kind === 'pulls', branches = useRead<{ items: string[] }>(me, `/repos/${repo.id}/branches`, isPull), issue = useCreateIssue(me, repo);
   const action = useWrite<{ title: string; body: string; base?: string; head?: string; baseSha?: string; headSha?: string }, Discussion>(me, `/repos/${repo.id}/${kind}`, 'POST', item => navigate(`/repo/${repo.id}/${kind}/${item.number}`));
-  const busy = isPull ? action.isPending : issue.busy || issue.pending;
+  const pullDraft = usePullDraftCreation(me, repo, { title, body, baseBranch: base, headBranch: head });
+  const writing = isPull ? action.isPending || pullDraft.busy : issue.busy;
+  const busy = writing || (isPull ? !!pullDraft.pending || !!pullDraft.created : issue.pending);
   const titleId = useId(), [titleError, setTitleError] = useState('');
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const hasTemplates = !isPull && me.mode === 'gitea' && !repo.archived && repo.issuesEnabled !== false;
+  const templateConfig = useIssueTemplateConfig(me, repo, hasTemplates);
+  const showTemplates = hasTemplates && (templatesOpen || templateConfig.data?.blankIssuesEnabled === false);
+  const blankBlocked = hasTemplates && (showTemplates || templateConfig.loading || !!templateConfig.failure);
+  const validBranches = !!head && head !== base && branches.data?.items.includes(head) && branches.data.items.includes(base);
+  function submit() {
+    if (busy || blankBlocked) return;
+    if (!title.trim()) { setTitleError('请填写标题，简要说明问题或修改内容。'); focusField(titleId); return; }
+    setTitleError('');
+    if (!isPull) { void issue.submit(title, body, metadata); return; }
+    if (!validBranches || (workbench && !validWorkbench)) return;
+    if (workbench) { action.mutate({ title, body, base, head, baseSha, headSha }); return; }
+    if (pullDraft.selected) {
+      if (!pullDraft.validPlan) void pullDraft.prepare();
+    }
+    else action.mutate({ title, body, base, head });
+  }
   if (isPull && !repo.permissions.write) return <p role="alert">创建 PR 需要项目写入权限。</p>;
   if (workbench && !validWorkbench) return <p role="alert">珞珈代码工作台交接不完整，请从 VS Code 重新打开。</p>;
-  return <><h2>{isPull ? '创建 PR' : '新建 Issue'}</h2>{!isPull && <PendingIssueCreation me={me} repo={repo} operation={issue} />}
-    <form className="collab-form wide" noValidate onSubmit={event => { event.preventDefault(); if (busy) return; if (!title.trim()) { setTitleError('请填写标题，简要说明问题或修改内容。'); focusField(titleId); return; } setTitleError(''); if (isPull) { if (!head || base === head || !branches.data?.items.includes(head) || !branches.data.items.includes(base) || workbench && (base !== params.get('base') || head !== params.get('head'))) return; action.mutate(workbench ? { title, body: `关联 #${issueNumber}\n\n${body}`.slice(0, 10_000), base, head, baseSha, headSha } : { title, body, base, head }); } else void issue.submit(title, body, metadata); }}><FormErrorSummary issues={titleError ? [{ id: titleId, message: titleError }] : []} /><fieldset className="issue-composer-fields" disabled={busy}>
+  return <><div className="collab-toolbar"><h2>{isPull ? '创建 PR' : '新建 Issue'}</h2>{hasTemplates && !showTemplates &&
+    <button type="button" className="button secondary" disabled={busy} onClick={() => setTemplatesOpen(true)}>从模板创建</button>}</div>
+    {isPull ? <PullDraftCreationResult repo={repo} creation={pullDraft} /> : <PendingIssueCreation me={me} repo={repo} operation={issue} />}
+    {hasTemplates && <IssueTemplateConfigPanel config={templateConfig} />}
+    {showTemplates && <IssueTemplateComposer me={me} repo={repo} operation={issue}
+      blank={templateConfig.data?.blankIssuesEnabled === false ? undefined : () => setTemplatesOpen(false)} />}
+    <div hidden={showTemplates}><form className="collab-form wide" noValidate onSubmit={event => { event.preventDefault(); submit(); }}><FormErrorSummary issues={titleError ? [{ id: titleId, message: titleError }] : []} /><fieldset className="issue-composer-fields" disabled={busy}>
     {workbench && <p className="collab-notice">来自 VS Code · <Link to={`/repo/${repo.id}/issues/${issueNumber}`}>Issue #{issueNumber}</Link> · 固定送审版本 <code>{headSha.slice(0, 12)}</code>。分支变化时需要重新确认。</p>}
-    {isPull && <><p className="muted">选择已推送或通过网页修改创建的分支，核对后提交审核。</p><div className="collab-branches"><label>目标分支<select required disabled={workbench} value={base} onChange={event => setBase(event.target.value)}>{(branches.data?.items || [base]).map(x => <option key={x}>{x}</option>)}</select></label><span>←</span><label>来源分支<select required disabled={workbench} value={head} onChange={event => setHead(event.target.value)}><option value="">请选择分支</option>{branches.data?.items.filter(x => x !== base).map(x => <option key={x}>{x}</option>)}</select></label></div><Failure error={branches.error} /></>}
-    <label>标题<input id={titleId} aria-label="标题" aria-invalid={!!titleError || undefined} aria-describedby={titleError ? titleId + '-error' : undefined} required maxLength={200} value={title} onChange={event => { setTitle(event.target.value); setTitleError(''); }} /><FieldError id={titleId + '-error'} message={titleError} /></label><Composer value={body} change={setBody} />
+    {isPull && <><p className="muted">选择已推送或通过网页修改创建的分支，核对后提交审核。</p><div className="collab-branches"><label>目标分支<select required disabled={workbench} value={base} onChange={event => { setBase(event.target.value); if (pullDraft.selected) pullDraft.reset(); }}>{(branches.data?.items || [base]).map(x => <option key={x}>{x}</option>)}</select></label><span>←</span><label>来源分支<select required disabled={workbench} value={head} onChange={event => { setHead(event.target.value); if (pullDraft.selected) pullDraft.reset(); }}><option value="">请选择分支</option>{branches.data?.items.filter(x => x !== base).map(x => <option key={x}>{x}</option>)}</select></label></div><Failure error={branches.error} /></>}
+    <label>标题<input id={titleId} aria-label="标题" aria-invalid={!!titleError || undefined} aria-describedby={titleError ? titleId + '-error' : undefined} required maxLength={200} value={title} onChange={event => { setTitle(event.target.value); setTitleError(''); if (pullDraft.selected) pullDraft.reset(); }} /><FieldError id={titleId + '-error'} message={titleError} /></label><Composer value={body} change={value => { setBody(value); if (pullDraft.selected) pullDraft.reset(); }} />
+    {isPull && !workbench && pullDraft.enabled && <label className="collab-checkbox"><input type="checkbox" checked={pullDraft.selected} onChange={event => pullDraft.select(event.target.checked)} />创建为草稿 PR</label>}
+    {isPull && <PullDraftPreview creation={pullDraft} />}
     {!isPull && <details className="new-issue-metadata" open={metadataOpen} onToggle={event => setMetadataOpen(event.currentTarget.open)}><summary>标签、负责人和里程碑（可选）</summary>{metadataOpen && (repo.permissions.write && !repo.archived ? <IssueMetadataFields me={me} repo={repo} draft={metadata} change={setMetadata} disabled={busy} /> : <p className="metadata-hint">问题创建后，可请项目负责人设置这些属性。</p>)}</details>}
-    {isPull ? <Failure error={action.error} /> : issue.error && <p className="inline-error" role="alert">{issue.error}</p>}<div className="collab-actions"><button className="button primary" disabled={busy || isPull && (!head || base === head || !branches.data?.items.includes(head) || !branches.data.items.includes(base))}>{busy ? '正在创建…' : isPull ? '提交 PR' : '提交 Issue'}</button><Link className="button secondary" to={`/repo/${repo.id}/${kind}`}>取消</Link></div>
-    </fieldset></form></>;
+    {isPull ? <Failure error={action.error} /> : issue.error && <p className="inline-error" role="alert">{issue.error}</p>}<div className="collab-actions"><button className="button primary" disabled={busy || blankBlocked || isPull && (!validBranches || pullDraft.selected && pullDraft.validPlan)}>{writing ? '正在处理…' : isPull ? pullDraft.selected ? '核对草稿 PR' : '提交 PR' : '提交 Issue'}</button><Link className="button secondary" to={`/repo/${repo.id}/${kind}`}>取消</Link></div>
+    </fieldset></form></div></>;
 }
 
 function State({ item }: { item: Discussion | PullRequest }) { return <span className={`collab-state ${item.state}`}>{'merged' in item && item.merged ? '已合并' : item.state === 'open' ? '进行中' : '已关闭'}</span>; }
 function DiscussionDetail({ me, repo, kind, number }: DiscussionContext & { number: number }) {
   const light = useDisplayMode().mode === 'light';
+  const client = useQueryClient();
   const path = `/repos/${repo.id}/${kind}/${number}`, data = useRead<Discussion | PullRequest>(me, path);
+  const contentWrite = useWorkflowWrite(me, repo.id, 'discussion-content-' + kind + '-' + number, '内容编辑');
   const location = useLocation(), [confirmedState, setConfirmedState] = useState<'open' | 'closed' | null>(null);
   const [commentPage, setCommentPage] = useState(1), [draft, setDraft] = useState('');
   const operation = useDiscussionWrite(me, path, commentPage);
@@ -322,26 +389,82 @@ function DiscussionDetail({ me, repo, kind, number }: DiscussionContext & { numb
   const backState = verifiedChange || originState || item.state;
   const backPage = verifiedChange ? 1 : origin?.root === root && Number.isSafeInteger(origin.page) && origin.page! > 0 && origin.page! <= 10000 ? origin.page! : 1;
   const back = root + '?' + new URLSearchParams({ state: backState!, ...(backPage > 1 ? { page: String(backPage) } : {}) });
-  const comments = <Comments me={me} path={path} page={commentPage} setPage={setCommentPage} body={draft} setBody={setDraft} operation={operation} />;
-  return <div className="discussion-detail">{!cross && <CollaborationAssistant key={`${item.number}:${item.updatedAt}:${pr?.headSha}:${pr?.baseSha}`} me={me} repo={repo} item={item} />}<Link className="back-link" to={back}>← 返回列表</Link><div className="collab-toolbar"><h2>{item.title} <span className="muted">#{item.number}</span></h2><State item={item} /></div>{pr && (light ? <div className="collab-notice"><p>{pr.merged ? '这次修改已采用，仍可从项目版本查看旧文件。' : pr.state === 'open' ? '这次修改仍在审核中，尚未替换当前版本。' : '这条审核已关闭。'}</p>{!cross && <Link className="text-link" to={`/repo/${repo.id}?${new URLSearchParams({ ref: pr.headSha })}`}>查看送审版本的文件</Link>}</div> : <p className="collab-notice"><strong>{pr.head}</strong> → <strong>{pr.base}</strong> · <code>{pr.headSha.slice(0, 12)}</code></p>)}<article className="collab-card"><header className="discussion-post-header"><span className="discussion-avatar" aria-hidden="true">{item.author.name.slice(0, 1)}</span><strong>{item.author.name}</strong><time dateTime={item.createdAt}>{stamp(item.createdAt)}</time></header><Markdown>{item.body}</Markdown></article>{!pr && <div className="discussion-context"><IssueSubscriptionControl key={`${me.user!.id}:${repo.id}:${number}`} me={me} repo={repo} number={number} /><IssueMetadataPanel me={me} repo={repo} number={number} />{me.collaborationFeatures?.cloudAgent && item.state === 'open' && repo.permissions.write && !repo.archived && <CloudIssueLink me={me} repo={repo} number={number} />}{me.collaborationFeatures?.vsixWorkbench && repo.permissions.write && !repo.archived && item.state === 'open' && repo.pullsEnabled !== false && <VsixHandoff key={number} me={me} path={`/repos/${repo.id}/issues/${number}/vsix-handoff`} />}</div>}{(!cross && !pr?.merged && (repo.permissions.write || item.author.id === me.user!.id)) && <div className="collab-actions"><button className="button secondary" disabled={operation.locked} onClick={() => { setConfirmedState(null); void operation.run('state', { state: item.state === 'open' ? 'closed' : 'open' }, updated => setConfirmedState((updated as Discussion).state)); }}>{item.state === 'open' ? '关闭' : '重新打开'}{pr ? light ? '审核' : ' PR' : light ? '讨论' : ' Issue'}</button></div>}{verifiedChange && <p className="collab-notice" role="status">{me.mode === 'demo' ? '示例' : ''}{pr ? '修改审核' : '问题'} #{item.number} 已{verifiedChange === 'closed' ? '关闭' : '重新打开'}。 <Link className="text-link" to={root + '?state=' + verifiedChange}>查看{verifiedChange === 'closed' ? '已关闭' : '进行中'}的{pr ? '审核' : '问题'}</Link></p>}<DiscussionRecovery operation={operation} />{(!light || !pr) && comments}{pr && (cross ? <CrossForkPullTools key={`${pr.headRepoId}:${pr.headSha}:${pr.baseSha}:${pr.state}:${pr.merged}`} me={me} repo={repo} pr={pr} /> : <PullTools key={`${pr.headSha}:${pr.baseSha}:${pr.state}:${pr.merged}`} me={me} repo={repo} pr={pr} />)}{light && pr && <details className="document-optional-details"><summary>补充讨论与留言</summary>{comments}</details>}</div>;
+  const target = /^#comment-([1-9]\d*)$/.exec(location.hash);
+  const targetId = target && Number.isSafeInteger(Number(target[1])) ? Number(target[1]) : null;
+  const comments = <Comments me={me} path={path} targetId={targetId} page={commentPage} setPage={setCommentPage} body={draft} setBody={setDraft} operation={operation} contentBusy={contentWrite.busy} />;
+  function updateContent(value: Discussion | PullRequest) {
+    const key = ['collaboration', me.user!.id, path];
+    void client.cancelQueries({ queryKey: key, exact: true });
+    client.setQueryData(key, value);
+    void client.invalidateQueries({ queryKey: ['collaboration', me.user!.id], refetchType: 'none' });
+    void client.invalidateQueries({ queryKey: ['workspace'], refetchType: 'none' });
+  }
+  return <div className="discussion-detail">{!cross && <CollaborationAssistant key={`${item.number}:${item.updatedAt}:${pr?.headSha}:${pr?.baseSha}`} me={me} repo={repo} item={item} />}<Link className="back-link" to={back}>← 返回列表</Link><div className="collab-toolbar"><h2>{item.title} <span className="muted">#{item.number}</span></h2><State item={item} /></div>{pr && (light ? <div className="collab-notice"><p>{pr.merged ? '这次修改已采用，仍可从项目版本查看旧文件。' : pr.state === 'open' ? '这次修改尚未替换当前版本。' : '这条审核已关闭。'}</p>{!cross && <Link className="text-link" to={`/repo/${repo.id}?${new URLSearchParams({ ref: pr.headSha })}`}>查看本次修改的文件</Link>}</div> : <p className="collab-notice"><strong>{pr.head}</strong> → <strong>{pr.base}</strong> · <code>{pr.headSha.slice(0, 12)}</code></p>)}<article className="collab-card"><header className="discussion-post-header"><span className="discussion-avatar" aria-hidden="true">{item.author.name.slice(0, 1)}</span><strong>{item.author.name}</strong><time dateTime={item.createdAt}>{stamp(item.createdAt)}</time></header><DiscussionContentEditor key={kind + ":" + item.number} me={me} repo={repo} item={item} path={path} blocked={operation.busy} write={contentWrite} update={updateContent}><Markdown>{item.body}</Markdown></DiscussionContentEditor></article>{!pr && <div className="discussion-context"><IssueSubscriptionControl key={`${me.user!.id}:${repo.id}:${number}`} me={me} repo={repo} number={number} /><IssueMetadataPanel me={me} repo={repo} number={number} /></div>}{!pr && (me.collaborationFeatures?.cloudAgent || me.collaborationFeatures?.vsixWorkbench) && <div className="collab-actions">{me.collaborationFeatures?.cloudAgent && item.state === 'open' && repo.permissions.write && !repo.archived && <CloudIssueLink me={me} repo={repo} number={number} />}{me.collaborationFeatures?.vsixWorkbench && repo.permissions.write && !repo.archived && item.state === 'open' && repo.pullsEnabled !== false && <VsixHandoff key={number} me={me} path={`/repos/${repo.id}/issues/${number}/vsix-handoff`} />}</div>}{!pr && <IssueGovernance me={me} repo={repo} number={number} blocked={operation.busy || contentWrite.busy} />}<IssueLinks me={me} repo={repo} item={item} kind={pr ? "pull" : "issue"} blocked={operation.busy || contentWrite.busy} />{(!cross && !pr?.merged && (repo.permissions.write || item.author.id === me.user!.id)) && <div className="collab-actions"><button className="button secondary" disabled={operation.locked || contentWrite.busy} onClick={() => { setConfirmedState(null); void operation.run('state', { state: item.state === 'open' ? 'closed' : 'open' }, updated => setConfirmedState((updated as Discussion).state)); }}>{item.state === 'open' ? '关闭' : '重新打开'}{pr ? light ? '审核' : ' PR' : light ? '讨论' : ' Issue'}</button></div>}{verifiedChange && <p className="collab-notice" role="status">{me.mode === 'demo' ? '示例' : ''}{pr ? '修改审核' : '问题'} #{item.number} 已{verifiedChange === 'closed' ? '关闭' : '重新打开'}。 <Link className="text-link" to={root + '?state=' + verifiedChange}>查看{verifiedChange === 'closed' ? '已关闭' : '进行中'}的{pr ? '审核' : '问题'}</Link></p>}<DiscussionRecovery operation={operation} />{pr ? <PullDetailTools key={[pr.number, pr.headRepoId, pr.headSha, pr.baseSha, pr.state, pr.merged].join(':')} me={me} repo={repo} pr={pr} operation={operation} comments={light ? undefined : comments} /> : comments}{light && pr && <details className="document-optional-details" open={targetId !== null || undefined}><summary>补充讨论与留言</summary>{comments}</details>}</div>;
 }
 function DiscussionRecovery({ operation }: { operation: DiscussionWrite }) {
   return <>{operation.status && <p role="status" className="collab-notice">{operation.status}</p>}{operation.notice && !operation.busy && <p role="status" className="discussion-notice">{operation.notice}</p>}{operation.error && <p className="inline-error" role="alert">{operation.error}</p>}{(['refresh-needed', 'unknown'].includes(operation.phase) || operation.readFailed && !operation.busy) && <section className="discussion-recovery"><p>{operation.phase === 'unknown' ? '操作结果尚不确定。请先核对原讨论与评论，保留输入，不要重复发送。' : '请先重新读取最新记录；这不会再次发表评论或关闭讨论。'}</p>{operation.phase === 'unknown' && <label><input type="checkbox" checked={operation.checked} onChange={e => operation.setChecked(e.target.checked)} />我已核对讨论记录，确认继续核对下一步</label>}<button className="button secondary" disabled={operation.phase === 'unknown' && !operation.checked} onClick={() => void operation.recheck()}>重新读取并核对状态</button></section>}</>;
 }
-function Comments({ me, path, page, setPage, body, setBody, operation }: { me: MeResponse; path: string; page: number; setPage: (value: number) => void; body: string; setBody: (value: string) => void; operation: DiscussionWrite }) {
-  const data = useRead<PageResult<Comment>>(me, `${path}/comments?page=${page}`);
-  return <section className="collab-section"><h3>讨论</h3>{data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-comments">{data.data.items.map(item => <article className="collab-card" key={item.id}><header className="discussion-post-header"><span className="discussion-avatar" aria-hidden="true">{item.author.name.slice(0, 1)}</span><strong>{item.author.name}</strong><time dateTime={item.createdAt}>{stamp(item.createdAt)}</time></header><Markdown>{item.body}</Markdown></article>)}{!data.data.items.length && !operation.locked && <p className="muted">{page > 1 ? '当前页暂无评论。' : '暂无评论，来分享你的想法。'}</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={setPage} busy={operation.busy} /></>}<form className="collab-form wide" onSubmit={e => { e.preventDefault(); if (body.trim()) void operation.run('comment', { body }, () => setBody('')); }}><fieldset className="discussion-composer" disabled={operation.locked}><Composer label="评论内容" value={body} change={setBody} /><button className="button primary" disabled={operation.locked || !body.trim()}>{operation.phase === 'comment' ? '正在发布…' : operation.phase === 'refresh' ? '正在同步…' : '发表评论'}</button></fieldset></form></section>;
+function Comments({ me, path, targetId, page, setPage, body, setBody, operation, contentBusy }: { me: MeResponse; path: string; targetId: number | null; page: number; setPage: (value: number) => void; body: string; setBody: (value: string) => void; operation: DiscussionWrite; contentBusy: boolean }) {
+  const data = useRead<PageResult<Comment>>(me, path + '/comments?page=' + page);
+  const landed = useRef<number | null>(null);
+  const targetHere = data.data?.items.some(item => item.id === targetId) ?? false;
+  const locate = useQuery({
+    queryKey: ['discussion-comment-target', me.user!.id, path, targetId],
+    enabled: targetId !== null && landed.current !== targetId && data.isSuccess && !targetHere,
+    retry: false, gcTime: 0, refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
+      // The comment search endpoint scans at most 100 comments per project.
+      for (let candidate = 1; candidate <= 6; candidate++) {
+        const response = await request<PageResult<Comment>>(API + path + '/comments?page=' + candidate, signal, { cache: 'no-store' });
+        if (response.items.some(item => item.id === targetId)) return candidate;
+        if (!response.hasMore) break;
+      }
+      return null;
+    },
+  });
+  useEffect(() => {
+    if (targetId === null) { landed.current = null; return; }
+    if (!data.isSuccess || landed.current === targetId) return;
+    if (!targetHere) {
+      if (locate.data && locate.data !== page) setPage(locate.data);
+      return;
+    }
+    const article = document.getElementById('comment-' + targetId);
+    if (article) {
+      landed.current = targetId;
+      article.focus({ preventScroll: true });
+      article.scrollIntoView({ block: 'center' });
+    }
+  }, [targetId, targetHere, locate.data, data.isSuccess, page, setPage]);
+  return <section className="collab-section"><h3>讨论</h3>{targetId !== null && landed.current !== targetId && !targetHere && (locate.error || locate.data === null || (locate.data === page && data.isSuccess)) && <p className="collab-notice" role="status">无法定位这条评论。内容可能已删除、移动或不可访问，你可以继续查看当前讨论。</p>}{data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-comments">{data.data.items.map(item => <article className="collab-card" key={item.id} id={`comment-${item.id}`} tabIndex={item.id === targetId ? -1 : undefined} data-search-hit={item.id === targetId}><header className="discussion-post-header"><span className="discussion-avatar" aria-hidden="true">{item.author.name.slice(0, 1)}</span><strong>{item.author.name}</strong><time dateTime={item.createdAt}>{stamp(item.createdAt)}</time></header><Markdown>{item.body}</Markdown></article>)}{!data.data.items.length && !operation.locked && <p className="muted">{page > 1 ? '当前页暂无评论。' : '暂无评论，来分享你的想法。'}</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={setPage} busy={operation.busy} /></>}<form className="collab-form wide" onSubmit={e => { e.preventDefault(); if (body.trim() && !contentBusy) void operation.run('comment', { body }, () => setBody('')); }}><fieldset className="discussion-composer" disabled={operation.locked || contentBusy}><Composer label="评论内容" value={body} change={setBody} /><button className="button primary" disabled={operation.locked || !body.trim()}>{operation.phase === 'comment' ? '正在发布…' : operation.phase === 'refresh' ? '正在同步…' : '发表评论'}</button></fieldset></form></section>;
 }
-function PullTools({ me, repo, pr }: Context & { pr: PullRequest }) {
+function PullDetailTools({ me, repo, pr, comments, operation }: Context & { pr: PullRequest; comments?: React.ReactNode; operation: DiscussionWrite }) {
+  const draft = usePullDraftState(me, repo, pr);
+  return <>
+    <PullDraftControl me={me} pr={pr} draft={draft} />
+    <PullReviewers me={me} repo={repo} pr={pr} />
+    {comments}
+    {pr.headRepoId !== pr.baseRepoId ? <CrossForkPullTools me={me} repo={repo} pr={pr} draftBlocked={draft.blocked} /> :
+      <PullTools me={me} repo={repo} pr={pr} draftBlocked={draft.blocked} operation={operation} />}
+  </>;
+}
+function PullTools({ me, repo, pr, draftBlocked, operation }: Context & { pr: PullRequest; draftBlocked: boolean; operation: DiscussionWrite }) {
   const documentMode = useDisplayMode().mode === 'light';
-  const path = `/repos/${repo.id}/pulls/${pr.number}`, [event, setEvent] = useState('COMMENT'), [body, setBody] = useState(''), [reviewPage, setReviewPage] = useState(1), [method, setMethod] = useState('merge'), [confirm, setConfirm] = useState(false);
-  const diff = useRead<DiffResponse>(me, `${path}/diff?head=${encodeURIComponent(pr.headSha)}&base=${encodeURIComponent(pr.baseSha)}`), reviews = useRead<PageResult<Review>>(me, `${path}/reviews?page=${reviewPage}`);
+  const path = `/repos/${repo.id}/pulls/${pr.number}`, [event, setEvent] = useState('COMMENT'), [body, setBody] = useState(''), [method, setMethod] = useState('merge'), [confirm, setConfirm] = useState(false);
+  const diff = useRead<DiffResponse>(me, `${path}/diff?head=${encodeURIComponent(pr.headSha)}&base=${encodeURIComponent(pr.baseSha)}`);
+  const history = usePullReviewHistory(me, repo, pr);
+  const needsChanges = !!pullDecisions(history.data?.items ?? [], pr.headSha).rejected;
   const review = useWrite<{ event: string; body: string; commit: string }>(me, `${path}/reviews`, 'POST', () => setBody(''));
   const merge = useWrite<{ method: string; head: string }>(me, `${path}/merge`, 'POST');
+  useEffect(() => { if (draftBlocked) setConfirm(false); }, [draftBlocked]);
   const gate = useQuery({ queryKey: ['collaboration', me.user!.id, 'gate', repo.id, pr.headSha, pr.base], refetchInterval: 10000, queryFn: ({ signal }) => request<MergeGate>(`${API}/repos/${repo.id}/security/gate?${new URLSearchParams({ commit: pr.headSha, branch: pr.base })}`, signal) });
   const methodField = <label>合并方式<select value={method} onChange={e => setMethod(e.target.value)}><option value="merge">Merge commit</option><option value="squash">Squash</option><option value="rebase">Rebase</option></select></label>;
-  const diffContent = diff.isPending ? <Wait /> : diff.error ? <Failure error={diff.error} /> : diff.data.text ? <pre id="pr-diff" className="collab-diff" tabIndex={0} aria-label="PR 文件差异">{diff.data.text.split('\n').map((line, i) => <span key={i} className={line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : line.startsWith('@@') ? 'hunk' : ''}>{line}{'\n'}</span>)}</pre> : <p>无可显示的文本差异。</p>;
-  return <>{gate.error ? <Failure error={gate.error} /> : gate.data ? (documentMode ? <details className="document-optional-details" open={gate.data.blocked || undefined}><summary>{gate.data.blocked ? '暂不能采用：查看原因' : '查看采用条件'}</summary><PullChecks gate={gate.data} repoId={repo.id} /></details> : <PullChecks gate={gate.data} repoId={repo.id} />) : <p role="status">正在核对提交检查…</p>}{documentMode ? <details className="document-optional-details"><summary>查看技术差异</summary><p className="muted">以 − 标记删除，以 + 标记新增。</p>{diffContent}</details> : <section className="collab-section"><h3>文件差异</h3><p className="muted">统一 Diff · 删除行以 − 表示，新增行以 + 表示。过大差异会明确报错而非静默截断。</p>{diffContent}</section>}<section className="collab-section"><h3>审核记录</h3>{reviews.isPending ? <Wait /> : reviews.error ? <Failure error={reviews.error} /> : <>{reviews.data.items.map(item => <article className="collab-card" key={item.id}><header>{item.author.name} · {({ APPROVED: '批准', REQUEST_CHANGES: '请求修改', COMMENT: '评论' } as Record<string, string>)[item.state] || item.state}<small> · {item.commitSha.slice(0, 12)} · {stamp(item.createdAt)}</small></header><Markdown>{item.body}</Markdown></article>)}{!reviews.data.items.length && <p className="muted">暂无审核记录。</p>}<Pages page={reviewPage} hasMore={reviews.data.hasMore} change={setReviewPage} /></>}{me.mode === 'gitea' && <p role="status">门户暂不支持提交审核：原生服务可能同时发布未展示的行草稿。可继续普通讨论，或在原生代码服务核对全部草稿后审核；普通评论不等同批准。</p>}{me.mode === 'demo' && pr.state === 'open' && !pr.merged && <form className="collab-form wide" onSubmit={e => { e.preventDefault(); review.mutate({ event, body, commit: pr.headSha }); }}><label>审核结论<select value={event} onChange={e => setEvent(e.target.value)}><option value="COMMENT">仅评论</option>{pr.author.id !== me.user!.id && <><option value="APPROVED">批准</option><option value="REQUEST_CHANGES">请求修改</option></>}</select></label><Composer label="审核说明" value={body} change={setBody} /><Failure error={review.error} /><button className="button primary" disabled={review.isPending || (event !== 'APPROVED' && !body.trim())}>提交审核</button></form>}</section>{repo.permissions.write && pr.state === 'open' && !pr.merged && <section className="collab-section collab-card"><h3>{documentMode ? '采用新版' : '合并修改'}</h3>{documentMode && <p>确认采用后，项目才会使用新版；旧版仍可在项目版本中找到。</p>}<p className="muted">{pr.mergeable === false ? '存在冲突或无法合并，请先解决冲突。' : pr.mergeable === null ? '可合并状态尚未确定，提交时由 Gitea 检查。' : '当前未发现合并冲突；最终仍须通过 Gitea 分支保护和检查。'}</p><form className="collab-form" onSubmit={e => { e.preventDefault(); merge.mutate({ method, head: pr.headSha }); }}>{documentMode ? <details><summary>高级选项</summary>{methodField}</details> : methodField}<label className="collab-checkbox"><input type="checkbox" required checked={confirm} onChange={e => setConfirm(e.target.checked)} />{documentMode ? '我已核对修改和审核意见，确认采用新版' : `我已检查差异与审核结果，确认合并到 ${pr.base}`}</label><Failure error={merge.error} /><button className="button primary" disabled={merge.isPending || !confirm || pr.mergeable === false || !!diff.error || diff.isPending || gate.isPending || !!gate.error || !!gate.data?.blocked}>{documentMode ? '确认采用新版' : '确认合并 PR'}</button></form></section>}</>;
+  const diffContent = <>
+    {diff.isPending && <Wait />}{diff.error && <Failure error={diff.error} />}
+    <NativeReviewDiff me={me} repo={repo} pr={pr} text={diff.isSuccess ? diff.data.text : ''} showEmpty={diff.isSuccess}
+      label="PR 文件差异" collapsed={documentMode} />
+  </>;
+  return <><PullReviewProgress me={me} repo={repo} pr={pr} documents={documentMode} history={history} operation={operation} />{gate.error ? <Failure error={gate.error} /> : gate.data ? (documentMode ? <details className="document-optional-details" open={gate.data.blocked || undefined}><summary>{gate.data.blocked ? '暂不能采用：查看原因' : '查看采用条件'}</summary><PullChecks gate={gate.data} repoId={repo.id} /></details> : <PullChecks gate={gate.data} repoId={repo.id} />) : <p role="status">正在核对提交检查…</p>}<details className={documentMode ? 'document-optional-details' : 'collab-section'} open={documentMode ? undefined : true}><summary hidden={!documentMode}>查看技术差异</summary>{!documentMode && <h3>文件差异</h3>}<p className="muted">删除行以 − 表示，新增行以 + 表示。</p>{diffContent}</details><section className="collab-section"><h3>提交审核意见</h3>{me.collaborationFeatures?.isolatedPullReview && !repo.archived && pr.state === 'open' && !pr.merged && <PullDecisionForm me={me} repo={repo} pr={pr} />}{me.mode === 'gitea' && pr.state === 'open' && <p>{repo.htmlUrl && <a className="button secondary" href={repo.htmlUrl.replace(/\/$/, '') + '/pulls/' + pr.number} target="_blank" rel="noreferrer">在协作空间审核当前版本</a>} <span className="muted">{me.collaborationFeatures?.isolatedPullReview ? '审核前请核对送审版本。' : '原生普通审核可能同时发布未展示的行草稿。请在协作空间核对后审核。'}</span></p>}{me.mode === 'demo' && pr.state === 'open' && !pr.merged && <form className="collab-form wide" onSubmit={e => { e.preventDefault(); review.mutate({ event, body, commit: pr.headSha }); }}><label>审核结论<select value={event} onChange={e => setEvent(e.target.value)}><option value="COMMENT">仅评论</option>{pr.author.id !== me.user!.id && <><option value="APPROVED">批准</option><option value="REQUEST_CHANGES">请求修改</option></>}</select></label><Composer label="审核说明" value={body} change={setBody} /><Failure error={review.error} /><button className="button primary" disabled={review.isPending || (event !== 'APPROVED' && !body.trim())}>提交审核</button></form>}</section>{repo.permissions.write && pr.state === 'open' && !pr.merged && <section className="collab-section collab-card"><h3>{documentMode ? '采用新版' : '合并修改'}</h3>{needsChanges && <p className="inline-error" role="status">当前版本仍有待处理的修改意见。</p>}{documentMode && <p>确认采用后，项目才会使用新版；旧版仍可在项目版本中找到。</p>}<p className="muted">{draftBlocked ? '草稿未送审或状态待核对，当前不能合并。' : pr.mergeable === false ? '存在冲突或无法合并，请先解决冲突。' : pr.mergeable === null ? '可合并状态尚未确定，提交时由 Gitea 检查。' : '当前未发现合并冲突；最终仍须通过 Gitea 分支保护和检查。'}</p><form className="collab-form" onSubmit={e => { e.preventDefault(); if (!draftBlocked && !needsChanges) merge.mutate({ method, head: pr.headSha }); }}>{documentMode ? <details><summary>高级选项</summary>{methodField}</details> : methodField}<label className="collab-checkbox"><input type="checkbox" required disabled={draftBlocked} checked={confirm} onChange={e => setConfirm(e.target.checked)} />{documentMode ? '我已核对修改和审核意见，确认采用新版' : `我已检查差异与审核结果，确认合并到 ${pr.base}`}</label><Failure error={merge.error} /><button className="button primary" disabled={draftBlocked || needsChanges || merge.isPending || !confirm || pr.mergeable === false || !!diff.error || diff.isPending || gate.isPending || !!gate.error || !!gate.data?.blocked}>{documentMode ? '确认采用新版' : '确认合并 PR'}</button></form></section>}</>;
 }
 function History({ me, repo }: Context) {
   const [params, setParams] = useSearchParams(), ref = params.get('ref') || repo.defaultBranch, page = Math.max(1, Number(params.get('page')) || 1);
@@ -352,6 +475,11 @@ function History({ me, repo }: Context) {
   const path = params.get('path') || '';
   const selectionKey = JSON.stringify([ref, path]);
   const [selection, setSelection] = useState<{ key: string; entries: Commit[] }>({ key: '', entries: [] });
+  const [comparePicks, setComparePicks] = useState<Commit[]>([]);
+  const from = params.get('from') || '', to = params.get('to') || '';
+  const isComparison = /^[a-f0-9]{40}$/.test(from) && /^[a-f0-9]{40}$/.test(to) && from !== to;
+  const comparison = useRead<DiffResponse>(me, '/repos/' + repo.id + '/commit-comparison?' + new URLSearchParams({ from, to }), !light && isComparison);
+  const openComparison = (older: string, newer: string) => setParams({ ref, ...explicitView, ...(page > 1 ? { page: String(page) } : {}), from: older, to: newer });
   const picked = selection.key === selectionKey ? selection.entries : [];
   const titleOf = (item: Commit) => item.message.split('\n')[0] || '项目版本';
   const snapshot = (sha: string) => `/repo/${repo.id}?${new URLSearchParams({ ref: sha, ...explicitView, ...(!/^[a-f\d]{40}$/i.test(ref) ? { branch: ref } : {}), ...(path ? { path } : {}) })}`;
@@ -382,7 +510,25 @@ function History({ me, repo }: Context) {
       {(page > 1 || data.data.hasMore) && <Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...explicitView, ...(path ? { path } : {}) })} />}
     </>}
   </section>;
-  return <><h2>提交历史</h2><label className="collab-filter">历史分支<select value={ref} onChange={e => setParams({ ref: e.target.value, ...explicitView })}>{[...new Set([ref, ...(branches.data?.items || [])])].map(x => <option key={x}>{x}</option>)}</select></label><Failure error={branches.error} />{data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-list">{data.data.items.map(item => <Link className="collab-row" key={item.sha} to={snapshot(item.sha)}><span><strong>{item.message.split('\n')[0]}</strong><small>{item.author} · {stamp(item.createdAt)}</small></span><code>{item.sha.slice(0, 12)}</code></Link>)}{!data.data.items.length && <p className="collab-empty">还没有提交记录。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...explicitView, ...(path ? { path } : {}) })} /></>}</>;
+  return <><h2>提交历史</h2>
+    <label className="collab-filter">历史分支<select value={ref} onChange={e => setParams({ ref: e.target.value, ...explicitView })}>{[...new Set([ref, ...(branches.data?.items || [])])].map(x => <option key={x}>{x}</option>)}</select></label>
+    <section className="collab-card commit-compare" aria-label="对比两次提交">
+      <h3>对比两次提交</h3><p className="muted">先选基线，再选要对比的版本。切换分支或翻页时会保留选择。</p>
+      {!!comparePicks.length && <p>{comparePicks.map((item, i) => <span key={item.sha}>{i ? ' → ' : ''}<code title={item.sha}>{item.sha.slice(0, 8)}</code></span>)}</p>}
+      <div className="collab-actions"><button type="button" className="button primary" disabled={comparePicks.length !== 2} onClick={() => openComparison(comparePicks[0].sha, comparePicks[1].sha)}>查看所选差异</button>
+        {!!comparePicks.length && <button type="button" className="button secondary" onClick={() => setComparePicks([])}>清除选择</button>}
+        {isComparison && <button type="button" className="button secondary" onClick={() => openComparison(to, from)}>交换对比方向</button>}
+      </div>
+      {isComparison && <section aria-label="提交差异结果"><h4><code>{from.slice(0, 8)}</code> → <code>{to.slice(0, 8)}</code></h4>
+        {comparison.isPending ? <Wait /> : comparison.error ? <Failure error={comparison.error} /> : comparison.data?.text ? <pre className="collab-diff" tabIndex={0} aria-label="两次提交的逐行差异">{comparison.data.text.split('\n').map((line, index) => <span key={index} className={line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : line.startsWith('@@') ? 'hunk' : ''}>{line}{'\n'}</span>)}</pre> : <p role="status">两个版本的文件内容一致。</p>}
+      </section>}
+    </section>
+    <Failure error={branches.error} />
+    {data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-list">{data.data.items.map(item => {
+      const checked = comparePicks.some(entry => entry.sha === item.sha);
+      return <div className="collab-row commit-history-row" key={item.sha}><input type="checkbox" aria-label={'选择提交 ' + item.sha.slice(0, 8)} checked={checked} disabled={!checked && comparePicks.length >= 2} onChange={event => setComparePicks(old => event.target.checked ? [...old, item].slice(0, 2) : old.filter(entry => entry.sha !== item.sha))} /><Link to={snapshot(item.sha)}><strong>{item.message.split('\n')[0]}</strong><small>{item.author} · {stamp(item.createdAt)}</small></Link><code>{item.sha.slice(0, 12)}</code></div>;
+    })}{!data.data.items.length && <p className="collab-empty">还没有提交记录。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...explicitView, ...(isComparison ? { from, to } : {}) })} /></>}
+  </>;
 }
 
 import { OwnReports, ReportProject } from './CommunityFeatures';

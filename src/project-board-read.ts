@@ -17,7 +17,7 @@ function state(value: unknown): 'open' | 'closed' {
   if (value !== 'open' && value !== 'closed') throw invalid();
   return value;
 }
-function project(value: unknown): RepositoryProject {
+export function checkedProject(value: unknown): RepositoryProject {
   const p = object(value);
   return { id: id(p.id), title: text(p.title, 1024), description: text(p.description, 16384, true), state: state(p.state) };
 }
@@ -29,12 +29,12 @@ function complete(value: unknown) {
 export function checkedProjectCatalog(value: unknown): ProjectCatalog {
   const result = complete(value);
   if (!Array.isArray(result.projects) || result.projects.length > 100) throw invalid();
-  const projects = result.projects.map(project);
+  const projects = result.projects.map(checkedProject);
   if (new Set(projects.map(p => p.id)).size !== projects.length) throw invalid();
   return { projects, complete: true, nonAtomic: true };
 }
 export function checkedProjectBoard(value: unknown, wanted: number): ProjectBoard {
-  const result = complete(value), p = project(result.project);
+  const result = complete(value), p = checkedProject(result.project);
   if (p.id !== wanted || !Array.isArray(result.columns) || result.columns.length > 20) throw invalid();
   const ids = new Set<number>(), numbers = new Set<number>(), columns = new Set<number>();
   const parsed = result.columns.map(raw => {

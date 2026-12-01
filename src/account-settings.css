@@ -1,0 +1,26 @@
+.account-settings { max-width: 940px; }
+.account-title, .account-panel-heading, .account-list-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.account-title h1 { margin-block: 0; }
+.account-title p { margin: 3px 0 0; }
+.account-tabs { display: flex; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--ui-edge); margin-block: 16px 22px; }
+.account-tabs a { padding: 10px 2px; border-bottom: 2px solid transparent; }
+.account-tabs a[aria-current="page"] { border-color: var(--ui-accent); font-weight: 650; }
+.account-panel { min-width: 0; }
+.account-panel h2 { margin-block: 0 12px; }
+.account-panel-heading { margin-bottom: 12px; }
+.account-panel-heading h2 { margin: 0; }
+.account-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.account-profile-grid label:has(textarea), .account-profile-grid label:has(input[inputmode="url"]) { grid-column: 1 / -1; }
+.account-status { padding: 10px 13px; border: 1px solid var(--ui-edge); border-radius: var(--ui-radius); background: var(--discovery-accent-surface, var(--ui-panel)); font-size: 13px; }
+.account-privacy { border: 1px solid var(--ui-edge); border-radius: var(--ui-radius); margin: 0; padding: 10px 14px 12px; }
+.account-privacy label + label { margin-top: 8px; }
+.account-switch, .account-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.account-switch button[aria-pressed="true"] { border-color: var(--ui-accent); font-weight: 650; }
+.account-list { padding: 0; list-style: none; background: var(--ui-panel); border: 1px solid var(--ui-edge); border-radius: var(--ui-radius); }
+.account-list > li { padding: 12px 15px; overflow-wrap: anywhere; }
+.account-list > li + li { border-top: 1px solid var(--ui-edge); }
+.account-list-row > div { display: grid; gap: 4px; min-width: 0; }
+.account-list-row span, .account-list-row code { font-size: 12px; }
+.account-key-input { font-family: var(--mono) !important; overflow-wrap: anywhere; }
+.account-native-links { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 0; list-style: none; }
+@media (max-width: 600px) { .account-profile-grid { grid-template-columns: minmax(0, 1fr); } }

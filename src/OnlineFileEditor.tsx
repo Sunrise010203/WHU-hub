@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { FileResponse, WebChangeResult } from '../shared/contracts';
@@ -15,6 +15,7 @@ export interface FileEditTarget {
 
 export default function OnlineFileEditor({ file, target, onCancel }: { file: FileResponse; target: FileEditTarget; onCancel(): void }) {
   const client = useQueryClient();
+  const contentId = useId();
   const original = file.content ?? '';
   const draftStartingText = original.replace(/\r\n/g, '\n');
   const [text, setText] = useState(draftStartingText);
@@ -53,7 +54,8 @@ export default function OnlineFileEditor({ file, target, onCancel }: { file: Fil
     if (valid && !save.isPending && !stale && !uncertain) save.mutate(false);
   }}>
     <p>目标分支 <code>{target.branch}</code> · 基线 <code>{file.commitSha.slice(0, 12)}</code></p>
-    <label>文件内容<textarea autoFocus rows={16} spellCheck={false} value={text} disabled={save.isPending} onChange={event => setText(event.target.value)} /></label>
+    <label htmlFor={contentId}>文件内容</label>
+    <textarea id={contentId} autoFocus rows={16} spellCheck={false} value={text} disabled={save.isPending} onChange={event => setText(event.target.value)} />
     <small>{size.toLocaleString()} / {WEB_FILE_BYTES.toLocaleString()} 字节</small>
     <label>提交说明<input required maxLength={500} value={message} disabled={save.isPending} onChange={event => setMessage(event.target.value)} /></label>
     {save.error && <p className="inline-error" role="alert">{save.error.message}{stale && ' 草稿已保留，请在新标签页打开目标分支并核对版本。'}</p>}

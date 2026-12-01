@@ -4,7 +4,10 @@ import { Package, RefreshCw } from 'lucide-react';
 import type { MeResponse, PageResult, Repository, RepositoryRef, RepositoryRelease } from '../shared/contracts';
 import { API, ApiFailure, request } from './api';
 import { checkedPage, positiveId, usePrivateRead } from './admin-reads';
-import { fullSha, resolveVersion } from './RepositoryRefs';
+import { resolveVersion } from './RepositoryRefs';
+import { validRelease } from './release-client';
+import ReleaseOperations, { releaseManagementScope } from './ReleaseOperations';
+export { validRelease } from './release-client';
 import { useWorkflowLeaveGuard, useWorkflowWrite, WorkflowRecovery } from './workflow-write';
 import AssistantMarkdown from './AssistantMarkdown';
 import './refs-forks.css';
@@ -13,7 +16,6 @@ import { ConfirmedAction, useWriteCapabilities } from './ManagementWrites';
 import { releaseObservation } from '../shared/management';
 export function AdminPages({ page, hasMore, change, label }: { page: number; hasMore: boolean; change: (n: number) => void; label: string }) { return <div className="pagination"><button type="button" className="button secondary" disabled={page <= 1} onClick={() => change(page - 1)}>上一页{label}</button><span>第 {page} 页</span><button type="button" className="button secondary" disabled={!hasMore || page >= 10000} onClick={() => change(page + 1)}>下一页{label}</button></div>; }
 export function AdminError({ error, retry }: { error: unknown; retry: () => void }) { return <div className="admin-empty" role="alert"><p>{error instanceof Error ? error.message : '无法读取，请重新核对。'}</p><button type="button" className="button secondary" onClick={retry}>重新读取</button></div>; }
-export const validRelease = (v: RepositoryRelease) => !!v && positiveId(v.id) && typeof v.name === 'string' && typeof v.body === 'string' && typeof v.draft === 'boolean' && typeof v.prerelease === 'boolean' && !!v.author && positiveId(v.author.id) && typeof v.author.login === 'string' && typeof v.author.name === 'string' && !!v.tag && typeof v.tag.name === 'string' && !!v.tag.name && fullSha(v.tag.objectSha) && fullSha(v.tag.commitSha);
 const detail = (v: RepositoryRelease) => { if (!validRelease(v)) throw Error('版本信息不完整，未显示。'); return v; };
 type Props = { me: MeResponse; repo: Repository };
 export default function RepositoryReleases({ me, repo, rest }: Props & { rest: string }) {
@@ -32,8 +34,54 @@ function ReleaseList({ me, repo }: Props) {
   </section>;
 }
 function ReleaseDetail({ me, repo, id }: Props & { id: number }) {
-  const read = usePrivateRead<RepositoryRelease>(me, `/repos/${repo.id}/releases/${id}`, v => { detail(v); if (v.id !== id || v.draft && !repo.permissions.write) throw Error('此版本不可读取。'); return v; });
-  return <section className="admin-page"><div className="collab-toolbar"><Link to={`/repo/${repo.id}/releases`}>← 返回版本发布</Link><button type="button" className="button secondary" onClick={read.refresh}>重新核对版本</button></div>{read.loading ? <p role="status">正在读取版本详情…</p> : read.error ? <AdminError error={read.error} retry={read.refresh} /> : read.data && <><h2>{read.data.name || read.data.tag.name} <span className="release-badge">{read.data.draft ? '草稿 · 未发布' : read.data.prerelease ? '预发布' : '已发布'}</span></h2><div className="workflow-version">标签 <code>{read.data.tag.name}</code><p>标签对象 <code>{read.data.tag.objectSha}</code></p><p>提交 <code>{read.data.tag.commitSha}</code></p><Link to={`/repo/${repo.id}?${new URLSearchParams({ ref: read.data.tag.commitSha, branch: read.data.tag.name, kind: 'tag' })}`}>查看此提交代码</Link></div><p className="admin-footnote">SHA 为本次核验观察值；标签之后可能变化，重新打开会再次核对。</p><article className="collab-card"><AssistantMarkdown>{read.data.body || '暂无版本说明。'}</AssistantMarkdown></article><p className="muted">作者 {read.data.author.name || read.data.author.login} · {read.data.prerelease ? '标记为预发布' : '常规版本'}</p><PublishRelease me={me} repo={repo} release={read.data} /><p className="collab-notice">门户不提供编辑、删除或附件操作。正式发布需要环境启用，并由写入成员单独核对确认。</p><a href={repo.htmlUrl + '/releases'} target="_blank" rel="noreferrer" className="button secondary">在协作空间管理版本</a></>}</section>;
+  const read = usePrivateRead<RepositoryRelease>(me, '/repos/' + repo.id + '/releases/' + id, value => {
+    detail(value);
+    if (value.id !== id || value.draft && !repo.permissions.write) throw Error('此版本不可读取。');
+    return value;
+  });
+  const [latest, setLatest] = useState<RepositoryRelease>();
+  const release = read.data && (latest ?? read.data);
+  const refresh = () => { setLatest(undefined); read.refresh(); };
+
+  return <section className="admin-page">
+    <div className="collab-toolbar"><Link to={'/repo/' + repo.id + '/releases'}>← 返回版本发布</Link>
+      <button type="button" className="button secondary" onClick={refresh}>重新核对版本</button></div>
+    {read.loading ? <p role="status">正在读取版本详情…</p> : read.error ?
+      <><AdminError error={read.error} retry={refresh} />
+        {repo.permissions.write && read.error instanceof ApiFailure && read.error.status === 404 &&
+          <DeletedReleaseRecovery me={me} repo={repo} id={id} />}</> : release && <>
+      <h2>{release.name || release.tag.name} <span className="release-badge">{release.draft ? '草稿 · 未发布' : release.prerelease ? '预发布' : '已发布'}</span></h2>
+      <div className="workflow-version">标签 <code>{release.tag.name}</code>
+        <p>标签对象 <code>{release.tag.objectSha}</code></p><p>提交 <code>{release.tag.commitSha}</code></p>
+        <Link to={'/repo/' + repo.id + '?' + new URLSearchParams({ ref: release.tag.commitSha, branch: release.tag.name, kind: 'tag' })}>查看此提交代码</Link>
+      </div>
+      <p className="admin-footnote">SHA 为本次核验观察值；标签之后可能变化，重新打开会再次核对。</p>
+      <article className="collab-card"><AssistantMarkdown>{release.body || '暂无版本说明。'}</AssistantMarkdown></article>
+      <p className="muted">作者 {release.author.name || release.author.login} · {release.prerelease ? '标记为预发布' : '常规版本'}</p>
+      <ReleaseOperations me={me} repo={repo} release={release} edited={setLatest}>
+        <PublishRelease me={me} repo={repo} release={release} />
+      </ReleaseOperations>
+      <a href={repo.htmlUrl + '/releases'} target="_blank" rel="noreferrer" className="button secondary">在协作空间查看版本</a>
+    </>}
+  </section>;
+}
+
+function DeletedReleaseRecovery({ me, repo, id }: Props & { id: number }) {
+  const write = useWorkflowWrite(me, repo.id, releaseManagementScope(id), '版本管理');
+  if (write.pending?.target.operation !== 'delete-release') return null;
+  return <WorkflowRecovery write={write} noun="版本管理" read={async target => {
+    if (target.number !== id || !target.reference) throw Error('原版本记录无法匹配。');
+    const current = await request<Repository>(API + '/repos/' + repo.id, undefined, { cache: 'no-store' });
+    if (current.id !== repo.id || !current.permissions?.write) throw Error('当前权限不足，无法核对删除。');
+    try {
+      const result = detail(await request<RepositoryRelease>(API + '/repos/' + repo.id + '/releases/' + id, undefined, { cache: 'no-store' }));
+      if (result.id !== id || result.tag.name !== target.reference) throw Error('无法匹配原版本。');
+      return '原版本仍可读取，标签为 ' + result.tag.name + '。请重新打开版本核对内容。';
+    } catch (error) {
+      if (!(error instanceof ApiFailure) || error.status !== 404) throw error;
+      return '当前账号可访问仓库，原版本详情返回 404。请结合版本列表核对。';
+    }
+  }} />;
 }
 function PublishRelease({ me, repo, release }: Props & { release: RepositoryRelease }) {
   const capabilities = useWriteCapabilities(me);

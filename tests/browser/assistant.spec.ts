@@ -27,6 +27,30 @@ async function settlePanel(page: Page) {
   await panel.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))); });
 }
 
+test('AI is available in both workspaces and home chat survives a mode switch', async ({ page }) => {
+  await page.route('**/api/portal/v1/ai/status', route => route.fulfill({
+    json: { configured: true, providerOrigin: 'https://model.example', model: 'test-model' },
+  }));
+  await page.route('**/api/portal/v1/assistant', route => route.fulfill({ json: { answer: '这是测试回复。' } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: '进入示例工作台' }).click();
+  const documents = page.getByRole('radio', { name: '文档协作', exact: true });
+  const code = page.getByRole('radio', { name: '代码协作', exact: true });
+  await documents.click();
+  await page.locator('.home-ai-summary').click();
+  const chat = page.getByRole('region', { name: '首页 AI 问答' });
+  await chat.getByRole('textbox', { name: '向 AI 提问' }).fill('帮我整理修改建议');
+  await chat.getByRole('button', { name: '发送问题' }).click();
+  await expect(chat.getByText('这是测试回复。')).toBeVisible();
+  await code.click();
+  await expect(chat.getByText('这是测试回复。')).toBeVisible();
+
+  await page.goto('/repo/1?view=code');
+  await expect(page.getByRole('button', { name: '打开 AI 项目助手' })).toBeVisible();
+  await page.goto('/repo/1?view=documents');
+  await expect(page.getByRole('button', { name: '打开 AI 项目助手' })).toBeVisible();
+});
+
 test('narrow AI drawer closes on backdrop and reopens with the question preserved', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 900 }); await openFile(page);
   await page.getByRole('textbox', { name: '向 AI 提问' }).fill('收起后保留的问题');

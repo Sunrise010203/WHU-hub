@@ -7,13 +7,25 @@ import RepositorySearch, { useRepositoryQuery } from './RepositorySearch';
 import { Visibility } from './RepositoryCard';
 import { useWorkspaceRepositories } from './Workbench';
 import { useDisplayMode } from './DisplayMode';
+import { canUseDocumentDemo, DOCUMENT_DEMO_PATH, DOCUMENT_DEMO_TITLE } from './document-demo-project';
 import './document-workspace.css';
 
 export type RecentDocument = { repoId: number; path: string };
 type View = 'home' | 'projects' | 'reviews';
 
-function ProjectRows({ items }: { items: WorkspaceRepository[] }) {
-  return <ul className="doc-desk-list">{items.map(({ repository: repo, scenario }) => <li key={repo.id}>
+function DemoProjectRow({ reviews = false }: { reviews?: boolean }) {
+  const Icon = reviews ? BookOpen : Folder;
+  return <li><Link to={DOCUMENT_DEMO_PATH + (reviews ? '?tab=reviews' : '')}>
+    <span className="doc-desk-row-icon"><Icon size={18} aria-hidden="true" /></span>
+    <span className="doc-desk-row-main"><strong>{reviews ? '课程项目审核' : DOCUMENT_DEMO_TITLE}</strong>
+      <span>{reviews ? DOCUMENT_DEMO_TITLE : '课程项目 · Word、PDF、PPT'}</span></span>
+    <span className="doc-desk-demo-tag">本地示例</span>
+    <ChevronRight className="doc-desk-chevron" size={16} aria-hidden="true" />
+  </Link></li>;
+}
+
+function ProjectRows({ items, demo = false }: { items: WorkspaceRepository[]; demo?: boolean }) {
+  return <ul className="doc-desk-list">{demo && <DemoProjectRow />}{items.map(({ repository: repo, scenario }) => <li key={repo.id}>
     <Link to={`/repo/${repo.id}`}>
       <span className="doc-desk-row-icon"><Folder size={18} aria-hidden="true" /></span>
       <span className="doc-desk-row-main"><strong>{repo.name}</strong>
@@ -29,7 +41,10 @@ export default function DocumentWorkspace({ me, view, recent = [], shortcuts }: 
   const { mode } = useDisplayMode();
   const search = useRepositoryQuery();
   const directSearch = view === 'projects';
+  const demoAvailable = mode === 'light' && canUseDocumentDemo(me);
   const page = view === 'home' ? 1 : search.page;
+  const demoProject = demoAvailable && (!directSearch || page === 1 && search.filter !== 'starred' && !search.language &&
+    (DOCUMENT_DEMO_TITLE + ' 课程项目 Word PDF PPT').toLowerCase().includes(search.query.trim().toLowerCase()));
   const limit = view === 'home' ? 8 : 12;
   const data = useWorkspaceRepositories(me.user!.id, directSearch ? search.query : '', page,
     directSearch ? search.sort : 'updated', directSearch ? search.filter : 'all', limit,
@@ -49,7 +64,7 @@ export default function DocumentWorkspace({ me, view, recent = [], shortcuts }: 
     {view === 'home' && <header><h2 id="doc-desk-reviews">小组待审核</h2><Link className="text-link" to="/reviews">查看审核 <ArrowRight size={15} /></Link></header>}
     {view === 'reviews' && <h2 className="visually-hidden" id="doc-desk-reviews">项目待审核列表</h2>}
     <div className="doc-desk-review-body">
-    {pending.length ? <ul className="doc-desk-list">{pending.slice(0, view === 'home' ? 4 : pending.length).map(({ repository, review }) => <li key={`${repository.id}:${review.number}`}>
+    {pending.length || demoAvailable ? <ul className="doc-desk-list">{demoAvailable && <DemoProjectRow reviews />}{pending.slice(0, view === 'home' ? 4 : pending.length).map(({ repository, review }) => <li key={`${repository.id}:${review.number}`}>
       <Link to={`/repo/${repository.id}/pulls/${review.number}`}>
         <span className="doc-desk-row-icon"><BookOpen size={18} aria-hidden="true" /></span>
         <span className="doc-desk-row-main"><strong>{review.title}</strong><span>{repository.name} · {review.author.id === me.user!.id ? '你提交的' : review.author.name}</span></span>
@@ -84,11 +99,11 @@ export default function DocumentWorkspace({ me, view, recent = [], shortcuts }: 
       {view === 'home' && <div className="doc-desk-columns">
         <section className="doc-desk-section" aria-labelledby="doc-desk-projects">
           <header><h2 id="doc-desk-projects">最近更新的项目</h2><Link className="text-link" to="/projects">全部项目 <ArrowRight size={15} /></Link></header>
-          {items.length ? <ProjectRows items={items.slice(0, 4)} /> : <p className="doc-desk-empty">还没有加入项目。可以创建一个，或请组长邀请你。</p>}
+          {items.length || demoProject ? <ProjectRows demo={demoProject} items={items.slice(0, 4)} /> : <p className="doc-desk-empty">还没有加入项目。可以创建一个，或请组长邀请你。</p>}
         </section>
         {reviewBlock()}
       </div>}
-      {view === 'projects' && (items.length ? <ProjectRows items={items} /> : <p className="doc-desk-empty">{search.hasFilters ? '没有找到匹配的项目。' : '还没有加入项目。'}</p>)}
+      {view === 'projects' && (items.length || demoProject ? <ProjectRows demo={demoProject} items={items} /> : <p className="doc-desk-empty">{search.query || search.filter !== 'all' ? '没有找到匹配的项目。' : '还没有加入项目。'}</p>)}
       {view === 'reviews' && reviewBlock()}
       {view !== 'home' && maxPage > 1 && <div className="pagination">
         <button className="button secondary" disabled={page <= 1} onClick={() => search.setPage(page - 1)}>上一页</button>

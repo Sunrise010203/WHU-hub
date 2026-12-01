@@ -73,9 +73,9 @@ test('Gitea mode hides unsafe same-repo review submission while keeping Diff and
   const response = await page.request.post('/api/portal/v1/repos/8/pulls', { headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken }, data: { title: 'Review isolation UI', body: '', base: 'main', head: 'develop' } }); expect(response.status()).toBe(200); const pull = await response.json();
   await page.route('**/api/portal/v1/me', async route => route.fulfill({ json: { ...me, mode: 'gitea' } }));
   let reviewPosts = 0; page.on('request', r => { if (r.method() === 'POST' && /\/reviews$/.test(new URL(r.url()).pathname)) reviewPosts++; });
-  await page.goto(`/repo/8/pulls/${pull.number}`); await expect(page.getByText(/门户暂不支持提交审核：原生服务可能同时发布/)).toBeVisible();
+  await page.goto(`/repo/8/pulls/${pull.number}`); await expect(page.getByText(/原生普通审核可能同时发布/)).toBeVisible();
   await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0); await expect(page.getByLabel('审核说明', { exact: true })).toHaveCount(0); await expect(page.getByLabel('PR 文件差异')).toBeVisible();
-  await page.setViewportSize({ width: 375, height: 812 }); await expect(page.getByText(/门户暂不支持提交审核：原生服务可能同时发布/)).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+  await page.setViewportSize({ width: 375, height: 812 }); await expect(page.getByText(/原生普通审核可能同时发布/)).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   await page.getByLabel('评论内容', { exact: true }).fill('Ordinary discussion is not approval'); await page.getByRole('button', { name: '发表评论', exact: true }).click(); await expect(page.locator('.collab-comments')).toContainText('Ordinary discussion is not approval'); expect(reviewPosts).toBe(0);
   // Shared Demo fixture: release the branch pair for the existing merge scenario.
   expect((await page.request.patch(`/api/portal/v1/repos/8/pulls/${pull.number}`, { headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken }, data: { state: 'closed' } })).status()).toBe(200);

@@ -1,0 +1,90 @@
+.issue-list-controls {
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.issue-batch-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.issue-batch-row-pick {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  border-bottom: 1px solid var(--ui-edge);
+  background: var(--ui-panel);
+}
+
+.issue-batch-row-pick input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
+
+.issue-batch-panel {
+  display: grid;
+  gap: 0.8rem;
+  margin-block: 0.65rem 1rem;
+  padding: clamp(0.75rem, 2vw, 1.125rem);
+  border: 1px solid var(--ui-edge);
+  border-radius: 0.65rem;
+  background: var(--ui-panel);
+}
+
+.issue-batch-heading,
+.issue-batch-heading h3,
+.issue-batch-issue-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.8rem;
+}
+
+.issue-batch-heading { justify-content: space-between; }
+.issue-batch-panel :is(h3, h4, p) { margin-block: 0; }
+.issue-batch-panel .collab-actions { flex-wrap: wrap; }
+
+.issue-batch-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.issue-batch-controls > div,
+.issue-batch-content,
+.issue-batch-preview {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.issue-batch-controls > div > button { width: 100%; }
+.issue-batch-content { border: 0; padding: 0; }
+.issue-batch-content input:not([type="checkbox"]),
+.issue-batch-content textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--ui-edge);
+  border-radius: 0.35rem;
+  color: inherit;
+  background: var(--ui-panel);
+  font: inherit;
+}
+.issue-batch-panel :is(ol, ul) { margin: 0; padding-inline-start: 1.25rem; }
+.issue-batch-panel li { overflow-wrap: anywhere; }
+.issue-batch-panel li small { color: var(--muted); margin-inline-start: 0.5rem; }
+.issue-batch-plan li > button { margin-inline-start: 0.55rem; }
+.issue-batch-preview {
+  padding: 0.85rem;
+  border: 1px solid var(--ui-edge);
+  border-radius: 0.45rem;
+  background: var(--paper);
+}
+
+.issue-batch-preview li { margin-block: 0.3rem; }
+.issue-batch-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow-y: auto; }
+.issue-batch-preview > .button { justify-self: start; }

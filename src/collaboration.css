@@ -49,3 +49,57 @@
   .discussion-post-header { flex-wrap: wrap; }
   .discussion-post-header time { margin-left: 35px; }
 }
+
+.commit-compare { margin-block: 12px 18px; }
+.commit-compare h3 { margin-top: 0; }
+.commit-history-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.commit-history-row > a { min-width: 0; overflow-wrap: anywhere; }
+.commit-history-row > a > small { display: block; }
+@media (max-width: 560px) {
+  .commit-history-row { grid-template-columns: auto minmax(0, 1fr); }
+  .commit-history-row > code { grid-column: 2; }
+}
+.collab-comments article[data-search-hit="true"] { box-shadow: inset 3px 0 var(--ui-accent); scroll-margin-top: 90px; }
+
+.review-progress {
+  background: var(--surface, Canvas);
+  color: var(--text, CanvasText);
+  border: 1px solid var(--border, color-mix(in srgb, currentColor 22%, transparent));
+  border-radius: 12px;
+  padding: clamp(14px, 2vw, 24px);
+  margin: 16px 0;
+}
+.review-progress-summary, .review-progress-summary > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.review-progress-summary { justify-content: space-between; }
+.review-progress-summary h3, .review-next p { margin: 0; }
+.review-current { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+.review-current[data-kind="changes"] { color: var(--danger, #a74926); }
+.review-current[data-kind="done"] { color: var(--green, #286448); }
+.review-next { display: grid; gap: 8px; justify-items: start; margin-top: 16px; padding: 14px 16px; border-inline-start: 3px solid var(--green, #286448); background: color-mix(in srgb, var(--green, #286448) 6%, var(--surface, Canvas)); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
+.review-next .collab-markdown { min-width: 0; max-width: 100%; }
+.review-next .collab-markdown > :first-child { margin-top: 0; }
+.review-next .collab-markdown > :last-child, .review-next .collab-actions { margin-bottom: 0; }
+.review-timeline { list-style: none; display: grid; gap: 0; margin: 18px 0 0; padding: 0; }
+.review-timeline > li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; position: relative; padding-bottom: 14px; overflow-wrap: anywhere; }
+.review-timeline > li:not(:last-child)::after { content: ''; position: absolute; left: 7px; top: 20px; bottom: 3px; border-left: 1px solid currentColor; opacity: .24; }
+.review-timeline > li:last-child { padding-bottom: 0; }
+.review-timeline svg { margin: 3px 0 0 0; }
+.review-timeline time, .review-timeline small, .review-next time { display: block; font-size: .85em; color: var(--muted, GrayText); }
+.commit-compare { margin-block: 12px 18px; }
+.commit-compare h3 { margin-top: 0; }
+.commit-history-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.commit-history-row > a { min-width: 0; overflow-wrap: anywhere; }
+.commit-history-row > a > small { display: block; }
+.repository-star { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.repository-star-label { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.repository-star-count { font-variant-numeric: tabular-nums; }
+.repository-star .inline-error { margin: 0; max-width: 28ch; }
+@media (max-width: 560px) {
+  .commit-history-row { grid-template-columns: auto minmax(0, 1fr); }
+  .commit-history-row > code { grid-column: 2; }
+}

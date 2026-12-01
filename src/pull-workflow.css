@@ -1,0 +1,27 @@
+.pull-draft-preview {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-edge);
+  border-inline-start: 3px solid var(--ui-accent);
+  border-radius: 7px;
+  background: var(--ui-panel);
+  overflow-wrap: anywhere;
+}
+
+.pull-draft-preview p, .pull-reviewer-content p { margin: 0; }
+.pull-draft-control h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pull-reviewers summary { padding-block: 8px; cursor: pointer; font-weight: 600; }
+.pull-reviewer-content, .pull-reviewer-candidates, .pull-reviewer-confirm {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.pull-reviewer-list { display: grid; gap: 4px; margin: 0; padding: 0; width: min(100%, 580px); list-style: none; }
+.pull-reviewer-list:empty { display: none; }
+.pull-reviewer-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; padding-block: 5px; }
+.pull-reviewer-list small { color: var(--ui-muted); }
+.pull-reviewer-candidates .compact-select { min-width: 0; max-width: 100%; }

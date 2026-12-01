@@ -1,0 +1,43 @@
+.discussion-content-edit, .discussion-editor, .discussion-conflict, .discussion-conflict-field {
+  min-width: 0;
+}
+.discussion-content-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-block: 10px 0;
+}
+.discussion-content-actions .text-link { display: inline-flex; align-items: center; gap: 5px; }
+.discussion-content-actions small { color: var(--ui-muted); }
+.discussion-editor, .discussion-conflict, .discussion-conflict-field { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.discussion-editor > p, .discussion-conflict :is(p, h3, h4) { margin-block: 0; }
+.discussion-editor > label:has(input[type="text"], textarea) { display: grid; gap: 5px; }
+.discussion-editor :is(input[type="text"], textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  color: inherit;
+  border: 1px solid var(--ui-edge);
+  border-radius: 6px;
+  background: var(--ui-panel);
+  font: inherit;
+}
+.discussion-editor textarea { resize: vertical; }
+.discussion-draft-preview, .discussion-conflict {
+  padding: 12px;
+  border: 1px solid var(--ui-edge);
+  border-radius: 7px;
+  background: var(--ui-panel);
+}
+.discussion-conflict { border-inline-start: 3px solid var(--ui-accent); }
+.discussion-conflict > button { justify-self: start; }
+.discussion-content-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.discussion-content-comparison > section { min-width: 0; }
+.discussion-content-comparison pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.discussion-content-comparison button[aria-pressed="true"] { border-color: var(--ui-accent); color: var(--ui-accent); }
+.issue-governance summary { padding-block: 8px; font-weight: 600; cursor: pointer; }
+.issue-governance-pins ul { padding-inline-start: 20px; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .discussion-content-comparison { grid-template-columns: minmax(0, 1fr); }
+}

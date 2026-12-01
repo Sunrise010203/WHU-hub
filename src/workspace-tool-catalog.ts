@@ -1,7 +1,7 @@
 import {
   Bell, BookOpen, ClipboardList, Code2, FileText, Folder, GitBranch, GitCommitHorizontal, GitFork,
   GitPullRequest, Globe2, Kanban, LibraryBig, MessageSquare, Package, Palette, Plus, ShieldCheck,
-  Sparkles, Trophy, Upload, Users, Wrench, type LucideIcon,
+  Search, Sparkles, Tag, Trophy, Upload, Users, Wrench, type LucideIcon,
 } from 'lucide-react';
 import type { Repository } from '../shared/contracts';
 import { TRIAL_SITE } from './environment';
@@ -26,8 +26,10 @@ export const categoryOrder: Record<WorkspaceMode, Category[]> = {
 };
 export const workspaceTools: WorkspaceTool[] = [
   { id: 'projects', label: '我的项目', hint: '搜索参与的项目', icon: Folder, category: 'files', route: '/projects' },
+  { id: 'search', label: '搜索工作区', hint: '查找项目、代码和讨论', icon: Search, category: 'files', route: '/search' },
   { id: 'create', label: '创建项目', hint: '建立小组协作空间', icon: Plus, category: 'files', route: '/projects/new' },
   { id: 'documents', label: '文件与资料', hint: '浏览、预览和下载项目文件', icon: FileText, category: 'files', project: '', view: 'documents' },
+  { id: 'wiki', label: '项目 Wiki', hint: '查看项目说明和历史版本', icon: BookOpen, category: 'files', project: 'wiki' },
   { id: 'upload', label: '提交文件', hint: '核对改动并送交小组审核', icon: Upload, category: 'files', project: 'upload', view: 'documents', permission: 'write' },
   { id: 'versions', label: '文件版本', hint: '比较同一份文件的两版或下载原件', icon: GitCommitHorizontal, category: 'files', project: 'commits', view: 'documents' },
   { id: 'reviews', label: '小组审核', codeLabel: '审核队列', hint: '查看参与项目中仍开放的审核', icon: ClipboardList, category: 'review', route: '/reviews' },
@@ -35,8 +37,11 @@ export const workspaceTools: WorkspaceTool[] = [
   { id: 'issues', label: '问题讨论', hint: '提出问题、留言和跟进', icon: MessageSquare, category: 'review', project: 'issues' },
   { id: 'board', label: '任务看板', hint: '按进度查看小组任务', icon: Kanban, category: 'review', project: 'projects' },
   { id: 'milestones', label: '里程碑', hint: '查看计划和交付进度', icon: ClipboardList, category: 'review', project: 'milestones' },
+  { id: 'issue-labels', label: '问题标签', hint: '查看项目标签和组织继承标签', icon: Tag, category: 'review', project: 'labels' },
+  { id: 'issue-template-maintenance', label: 'Issue 模板维护', hint: '维护问题模板、表单和联系设置', icon: ClipboardList, category: 'admin', project: 'issue-templates', permission: 'write' },
   { id: 'notifications', label: '通知收件箱', hint: '查看提及、讨论和审核通知', icon: Bell, category: 'review', route: '/notifications' },
   { id: 'reader', label: '代码浏览器', hint: '文件树、代码搜索和行号链接', icon: Code2, category: 'code', project: '', view: 'code' },
+  { id: 'code-search', label: '搜索项目代码', hint: '搜索指定版本中的文件内容', icon: Search, category: 'code', project: 'code-search' },
   { id: 'code-upload', label: '上传代码', hint: '在新分支提交代码并可继续创建 PR', icon: Upload, category: 'code', project: 'upload', view: 'code', permission: 'write' },
   { id: 'create-pr', label: '创建 PR', hint: '选择来源和目标分支，发起代码审查', icon: GitPullRequest, category: 'code', project: 'pulls/new', permission: 'write' },
   { id: 'refs', label: '分支与标签', hint: '查看和管理分支、标签', icon: GitBranch, category: 'code', project: 'refs' },
@@ -54,6 +59,7 @@ export const workspaceTools: WorkspaceTool[] = [
   { id: 'teams', label: '组织与团队', hint: '查看所属组织和团队', icon: Users, category: 'campus', route: '/organizations' },
   { id: 'members', label: '成员管理', hint: '管理项目成员与分工权限', icon: Users, category: 'admin', project: 'members', permission: 'admin' },
   { id: 'settings', label: '项目设置', hint: '管理项目设置、归档和 Pages', icon: Wrench, category: 'admin', project: 'settings', permission: 'admin' },
+  { id: 'account', label: '账户设置', hint: '管理个人资料、公钥和门户会话', icon: ShieldCheck, category: 'admin', route: '/account' },
   { id: 'lifecycle', label: '模板与所有权', hint: '查看模板和项目所有权操作', icon: Folder, category: 'admin', project: 'lifecycle' },
   { id: 'project-tools', label: '项目工具', hint: '导入项目、查看操作回执', icon: Wrench, category: 'admin', route: '/project-tools' },
   { id: 'help', label: '使用指南', hint: '查询步骤、提示和问题处理方法', icon: BookOpen, category: 'admin', route: '/help' },
@@ -67,6 +73,8 @@ export const toolHref = (tool: WorkspaceTool) => 'route' in tool ? tool.route : 
 
 export function canOpenProjectTool(tool: WorkspaceTool, repo: Repository) {
   if ('route' in tool || !repo.permissions.read) return false;
+  if (tool.project === 'issue-templates' && (repo.issuesEnabled === false || repo.empty)) return false;
+  if (tool.project === 'labels' && repo.issuesEnabled === false) return false;
   if (tool.permission === 'admin') return repo.permissions.admin;
   if (tool.permission === 'write') return repo.permissions.write && !repo.archived && (tool.project !== 'upload' || !repo.empty);
   return true;
@@ -76,6 +84,8 @@ export function projectToolHref(tool: WorkspaceTool, repoId: number, seed?: URLS
   if ('route' in tool) return tool.route;
   const target = `/repo/${repoId}${tool.project ? '/' + tool.project : ''}`;
   const query = new URLSearchParams();
+  const selectedRef = seed?.get('ref');
+  if (tool.project === 'code-search' && selectedRef) query.set('ref', selectedRef);
   if (seed && (tool.project === '' || tool.project === 'commits')) {
     for (const name of ['ref', 'path', 'branch', 'kind', 'folder'] as const) {
       const value = seed.get(name);

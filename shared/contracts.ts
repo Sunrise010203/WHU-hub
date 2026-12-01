@@ -7,15 +7,18 @@ export interface Repository {
   permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
   ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; projectsEnabled?: boolean; issuesEnabled?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean; wikiEnabled?: boolean; externalWiki?: boolean;
 }
-export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number }
+export interface RepoPage { items: Repository[]; total: number; page: number; pageSize: number; limited?: boolean }
 export type RepositorySort = 'updated' | 'stars' | 'created' | 'alpha';
 export type RepositoryFilter = 'all' | 'owned' | 'starred';
+export const repositoryLanguages = ['TypeScript', 'JavaScript', 'Python', 'Java', 'C', 'C++', 'Go', 'Rust', 'Markdown', 'Text'] as const;
+export type RepositoryLanguage = (typeof repositoryLanguages)[number];
 export interface StarRankingEntry { rank: number; login: string; name: string; totalStars: number; projectCount: number; projects: Array<{ id: number; name: string; stars: number }> }
 export interface StarRanking { items: StarRankingEntry[]; total: number; page: number; pageSize: number; scannedProjects: number; rankedProjects: number; limited: boolean; asOf: string; viewer: Omit<StarRankingEntry, 'projects'> | null }
 export interface RepositoryAccess { available: boolean; commitSha: string; httpUrl?: string; sshUrl?: string; archiveUrl?: string; reason?: string; nativeLoginRequired?: boolean }
 export interface MeResponse {
   user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string;
   roles?: { isAdmin: boolean; isReviewer: boolean };
+  localDemoStar?: boolean;
   collaborationFeatures?: {
     cloudAgent?: boolean;
     publicationReview?: boolean;
@@ -27,6 +30,7 @@ export interface MeResponse {
     vsixWorkbench?: boolean;
     vsixSignals?: boolean;
     projectReports: boolean; moderateProjectReports: boolean; publicContributions: boolean;
+    isolatedPullReview?: boolean;
   };
 }
 export interface PortalNotification {
@@ -82,14 +86,14 @@ export interface WorkspaceRepository {
 export interface WorkspaceRepositories { items: WorkspaceRepository[]; total: number; page: number; pageSize: number }
 export interface Member { user: User; permission: 'read' | 'write' | 'admin'; owner: boolean }
 export interface Discussion { number: number; title: string; body: string; state: 'open' | 'closed'; author: User; createdAt: string; updatedAt: string }
-export interface PullRequest extends Discussion { baseRepoId: number; headRepoId: number; base: string; head: string; headSha: string; baseSha: string; merged: boolean; mergeable: boolean | null }
+export interface PullRequest extends Discussion { baseRepoId: number; headRepoId: number; base: string; head: string; headSha: string; baseSha: string; merged: boolean; mergeable: boolean | null; closedAt?: string; mergedAt?: string; mergedBy?: User }
 export interface ForkRequest { name: string }
 export interface ForkAccepted { sourceRepoId: number; forkRepoId: number; state: 'accepted' }
 export type ForkStatus = { sourceRepoId: number; forkRepoId: number; state: 'pending' } | { sourceRepoId: number; forkRepoId: number; state: 'ready'; defaultBranch: string; headSha: string };
 export interface ForkPullRequest { title: string; body?: string; baseBranch: string; baseSha: string; headRepoId: number; headBranch: string; headSha: string }
 export type ForkPullResult = PullRequest;
 export interface Comment { id: number; body: string; author: User; createdAt: string }
-export interface Review extends Comment { state: string; commitSha: string }
+export interface Review extends Comment { state: string; commitSha: string; dismissed?: boolean; stale?: boolean }
 export interface Commit { sha: string; message: string; author: string; createdAt: string }
 export interface DiffResponse { text: string }
 export interface ForkPullDiff { number: number; baseRepoId: number; headRepoId: number; baseBranch: string; headBranch: string; baseSha: string; headSha: string; comparison: 'three-dot'; text: string }

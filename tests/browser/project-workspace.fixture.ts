@@ -19,7 +19,7 @@ export async function projectWorkspaceFixture(page:Page,{writer=true,archived=fa
   const schema=()=>({revision:state.revision,fields:structuredClone(state.fields)});
   const activeValues=(number:number)=>Object.fromEntries(Object.entries(state.values[number]||{}).filter(([id])=>state.fields.some(f=>f.id===id&&!f.archived)));
   const columns=[{id:9,title:'待处理',color:'#3178c6',default:true,sorting:5},{id:3,title:'修改审核',color:'',default:false,sorting:-1}];
-  const view=(q:Record<string,string>)=>{const f=filters(q),members=state.cards.filter(c=>f.includeUnassigned||c.columnId!==null),selected=members.filter(c=>(f.kind==='all'||c.kind===f.kind)&&(f.state==='all'||c.state===f.state)&&c.title.includes(f.q)&&(f.columnId===null||c.columnId===f.columnId));return {project,columns,cards:selected.map(c=>({...c,customValues:activeValues(c.number)})),filters:f,coverage:{scope:f.includeUnassigned?'project-members':'placed-cards',totalCards:members.length,matchedCards:selected.length},customFields:{...schema(),fields:state.fields.filter(f=>!f.archived)},complete:true,nonAtomic:true};};
+  const view=(q:Record<string,string>)=>{const f=filters(q),members=state.cards.filter(c=>f.includeUnassigned||c.columnId!==null),selected=members.filter(c=>(f.kind==='all'||c.kind===f.kind)&&(f.state==='all'||c.state===f.state)&&c.title.includes(f.q)&&(f.columnId===null||c.columnId===f.columnId)&&(f.placement===undefined||(f.placement==='unassigned'?c.columnId===null:c.columnId!==null)));return {project,columns,cards:selected.map(c=>({...c,customValues:activeValues(c.number)})),filters:f,coverage:{scope:f.includeUnassigned?'project-members':'placed-cards',totalCards:members.length,matchedCards:selected.length},customFields:{...schema(),fields:state.fields.filter(f=>!f.archived)},complete:true,nonAtomic:true};};
   const makeSaved=(n:number,name:string,visibility:'personal'|'shared'='personal',query:Record<string,string>={}):SavedProjectView=>({schemaVersion:1,id:uid(n),repoId:1,projectId:5,creator:{id:me.user.id,login:me.user.login},visibility,name,query:canonical(query),filters:filters(query) as SavedProjectView['filters'],revision:1,archived:false,createdAt:'2026-11-15T03:00:00Z',updatedAt:'2026-11-15T03:00:00Z'});
   state.views.push(makeSaved(71,'我的进行中任务','personal',{state:'open'}),makeSaved(72,'团队地图工作','shared',{kind:'issue'}));
   await page.route(/\/api\/portal\/v1\/repos\/1\/projects\/5(?:\/|\?|$)/,async route=>{
@@ -37,6 +37,16 @@ export async function projectWorkspaceFixture(page:Page,{writer=true,archived=fa
     if(state.failCode&&!state.uncertain)return error(state.failCode,state.failStatus);
     let result:any;
     if(path==='/custom-fields'){const f:ProjectCustomField={id:uid(++state.nextId),name:body.name,type:body.type,archived:false};if(body.options)f.options=body.options.map((name:string)=>({id:uid(++state.nextId),name,archived:false}));state.fields.push(f);state.revision++;result=schema();}
+    else if (path === '/custom-fields/bulk-values') {
+      const cards = body.changes.map(({ number, values }: { number: number; values: Record<string, ProjectFieldValue | null> }) => {
+        const item = state.cards.find(card => card.number === number)!;
+        for (const [id, value] of Object.entries(values)) {
+          if (value === null) delete state.values[number][id]; else state.values[number][id] = value;
+        }
+        return { card: { id: item.id, number, kind: item.kind }, values: activeValues(number) };
+      });
+      result = { revision: ++state.revision, cards, atomic: 'local-field-document', nonAtomic: true };
+    }
     else if(path.startsWith('/custom-fields/cards/')){const number=Number(path.split('/').at(-1));for(const [id,value]of Object.entries(body.values)){if(value===null)delete state.values[number][id];else state.values[number][id]=value as ProjectFieldValue;}state.revision++;const card=state.cards.find(c=>c.number===number)!;result={revision:state.revision,card:{id:card.id,number,kind:card.kind},values:activeValues(number)};}
     else if(path.startsWith('/custom-fields/')){const [, ,id,action]=path.split('/'),f=state.fields.find(f=>f.id===id)!;if(action==='update'){f.name=body.name;if(body.options)f.options=body.options.map((o:any)=>({...o,id:o.id||uid(++state.nextId)}));}else f.archived=action==='archive';state.revision++;result=schema();}
     else if(path==='/saved-views'){result=makeSaved(++state.nextId,body.name,body.visibility,body.query);state.views.unshift(result);}

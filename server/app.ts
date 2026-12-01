@@ -227,6 +227,7 @@ export async function createApp(options: AppOptions = {}) {
     const projectReports = signedIn && environment.WEB_PROJECT_REPORTS_ENABLED === 'true';
     return {
       user, mode: config.mode, giteaUrl: config.giteaUrl, csrfToken: session.csrf,
+      ...(user && config.mode === 'demo' && environment.LOCAL_DEMO_STAR_ENABLED === 'true' && { localDemoStar: true }),
       ...(session.identity && governance && { roles: governance.roles(session.identity) }),
       ...(signedIn && { collaborationFeatures: {
         ...(governance?.reviewEnabled && { publicationReview: true }),
@@ -241,6 +242,7 @@ export async function createApp(options: AppOptions = {}) {
         ...(vsixHandoffs && { vsixWorkbench: true }),
         ...(vsixSignals && { vsixSignals: true }),
         ...(cloudAgent && { cloudAgent: true }),
+        isolatedPullReview: environment.WEB_ISOLATED_PULL_REVIEWS_ENABLED === 'true',
       } }),
     };
   };

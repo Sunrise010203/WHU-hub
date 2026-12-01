@@ -4,6 +4,7 @@ import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
 import { MetadataContext, metadataFlag, metadataId, type MetadataAccess, type MetadataAudit } from './issue-metadata';
 import { SocialContext, socialFlags, socialInvalid, socialLogin, socialObject, socialPage, repositoryStar, changeRepositoryStar } from './social';
+import { createHash } from 'node:crypto';
 import { socialCounts } from './social-counts';
 import { publicSocialList } from './public-social-lists';
 import { publicActivity } from './public-activity';
@@ -60,7 +61,21 @@ export function socialRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoA
   });
   for (const target of ['repos/:id/star', 'social/users/:login', 'social/following/:login']) for (const method of (target.includes('/users/') ? ['GET'] : ['GET', 'POST']) as Array<'GET' | 'POST'>) {
     app.route({ method, url: '/api/portal/v1/' + target, bodyLimit: 16 * 1024, handler: async r => {
-      await options.current(r);
+      const identity = await options.current(r);
+      if (!(adapter instanceof GiteaAdapter) && target.startsWith('repos/') && options.env.LOCAL_DEMO_STAR_ENABLED === 'true') {
+        const id = metadataId((r.params as Record<string, string>).id);
+        socialObject(r.query, []);
+        await adapter.repo(identity, id);
+        const login = identity.user.login;
+        const starred = adapter.starred.get(login)?.has(id) === true;
+        const revision = createHash('sha256').update(JSON.stringify([login, id, starred])).digest('hex');
+        if (method === 'GET') return { repoId: id, starred, revision, nonAtomic: true };
+        const input = socialObject(r.body, ['expectedRevision', 'confirm', 'nonAtomic', 'starred']);
+        if (input.confirm !== true || input.nonAtomic !== true || typeof input.starred !== 'boolean') throw socialInvalid();
+        if (input.expectedRevision !== revision || input.starred === starred) throw new PortalError(409, 'SOCIAL_CHANGED', '收藏状态已变化，请重新读取。');
+        const result = await adapter.setStar(identity, id, input.starred);
+        return { repoId: id, starred: result, revision: createHash('sha256').update(JSON.stringify([login, id, result])).digest('hex'), nonAtomic: true };
+      }
       if (!flags.read || method === 'POST' && !flags.write) throw new PortalError(503, 'SOCIAL_DISABLED', '当前环境未开放此社交读取或写入功能。');
       if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_SOCIAL', '演示环境不模拟真实Star、关注或用户资料。');
       socialObject(r.query, []); if (method === 'GET' && (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined)) throw socialInvalid();

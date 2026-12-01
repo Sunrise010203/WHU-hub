@@ -3,6 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BoundedList, Discussion, IssueLabel, IssueMilestone, MeResponse, PageResult, Repository, User } from '../shared/contracts';
 import { API, ApiFailure, request } from './api';
+import { submitTemplatedIssue, templateFeatureOff, type TemplateIssueCreation } from './issue-template-ui-api';
+import IssueAdvancedLabels from './IssueAdvancedLabels';
+import { ordinaryLabel as ordinary } from './metadata-management-client';
+import { useWorkflowWrite } from './workflow-write';
 import './issue-metadata.css';
 
 export type MetadataDraft = { labels: number[]; assignees: number[]; milestoneId: number | null };
@@ -11,7 +15,6 @@ const root = (repo: Repository) => `/repos/${repo.id}`;
 const issuePendingKey = (me: MeResponse, repo: Repository, scope: string) => `luojia:metadata-pending:${me.user!.id}:${repo.id}:${scope}`;
 const setupKey = (me: MeResponse, repo: Repository, number: number) => `luojia:issue-setup:${me.user!.id}:${repo.id}:${number}`;
 const unavailable = (error: unknown) => error instanceof ApiFailure && ['ISSUE_METADATA_DISABLED', 'UNSUPPORTED_ISSUE_METADATA'].includes(error.code || '');
-const ordinary = (label: IssueLabel) => !label.exclusive && !label.archived && !label.name.includes('/') && !label.name.includes('::');
 function useRead<T>(me: MeResponse, path: string, enabled = true) {
   return useQuery({ queryKey: ['issue-metadata', me.user!.id, path], queryFn: ({ signal }) => request<T>(API + path, signal), enabled: enabled && me.mode === 'gitea', retry: false });
 }
@@ -87,17 +90,19 @@ export function useCreateIssue(me: MeResponse, repo: Repository) {
   const navigate = useNavigate(), client = useQueryClient(), key = issuePendingKey(me, repo, 'create-issue'), lock = useRef(false), alive = useRef(true);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [pending, setPending] = useState(() => { try { return !!sessionStorage.getItem(key); } catch { return true; } });
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  async function submit(title: string, body: string, draft: MetadataDraft) {
+  async function submit(title: string, body: string, draft: MetadataDraft, template?: TemplateIssueCreation) {
     if (lock.current || pending) return;
     lock.current = true; setBusy(true); setError('');
-    let issue: Discussion | null = null;
+    let issue: Pick<Discussion, 'number'> | null = null;
     try {
       sessionStorage.setItem(key, JSON.stringify({ description: title, time: Date.now() })); setPending(true);
-      const created = await request<Discussion>(`${API}${root(repo)}/issues`, undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ title, body }) });
+      const created = template
+        ? { number: await submitTemplatedIssue(repo.id, me.csrfToken, template) }
+        : await request<Discussion>(`${API}${root(repo)}/issues`, undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ title, body }) });
       if (!Number.isSafeInteger(created?.number) || created.number <= 0) throw Error('创建结果待核对，请查看问题列表。');
       issue = created;
       sessionStorage.removeItem(key); setPending(false);
-      const plan = changes(repo, issue.number, emptyMetadata(), draft);
+      const plan = template ? [] : changes(repo, issue.number, emptyMetadata(), draft);
       if (plan.length) sessionStorage.setItem(setupKey(me, repo, issue.number), JSON.stringify({ message: '问题已创建，属性设置需要核对；请查看当前信息，不要重复创建问题。', draft }));
       let complete = true;
       for (const operation of plan) {
@@ -119,8 +124,12 @@ export function useCreateIssue(me: MeResponse, repo: Repository) {
       for (const name of ['collaboration', 'workspace', 'issue-metadata']) void client.invalidateQueries({ queryKey: [name] });
       if (alive.current) navigate(`/repo/${repo.id}/issues/${issue.number}`);
     } catch (failure) {
-      if (!issue && failure instanceof ApiFailure && failure.status < 500 && !/UNKNOWN|UNCERTAIN/.test(failure.code || '')) { sessionStorage.removeItem(key); setPending(false); }
-      if (issue) { if (alive.current) navigate(`/repo/${repo.id}/issues/${issue.number}`); } else setError(failure instanceof Error ? failure.message : '操作未完成');
+      if (!issue && failure instanceof ApiFailure && !/UNKNOWN|UNCERTAIN/.test(failure.code || '') && (failure.status < 500 || template && templateFeatureOff(failure))) { sessionStorage.removeItem(key); setPending(false); }
+      if (issue) { if (alive.current) navigate(`/repo/${repo.id}/issues/${issue.number}`); }
+      else {
+        setError(failure instanceof Error ? failure.message : '操作未完成');
+        return failure instanceof ApiFailure ? failure.code : undefined;
+      }
     } finally { lock.current = false; setBusy(false); }
   }
   function acknowledge() { if (lock.current) return; sessionStorage.removeItem(key); setPending(false); setError(''); }
@@ -136,10 +145,13 @@ export function IssueMetadataPanel({ me, repo, number }: { me: MeResponse; repo:
   const labels = useRead<BoundedList<IssueLabel>>(me, `${root(repo)}/issues/${number}/labels`), assignees = useRead<BoundedList<User>>(me, `${root(repo)}/issues/${number}/assignees`), milestone = useRead<{ milestone: IssueMilestone | null }>(me, `${root(repo)}/issues/${number}/milestone`);
   const [draft, setDraft] = useState<MetadataDraft>(emptyMetadata), [saving, setSaving] = useState(false), [saved, setSaved] = useState(''), [setup, setSetup] = useState(() => { try { return JSON.parse(sessionStorage.getItem(setupKey(me, repo, number)) || 'null')?.message || ''; } catch { return '之前的问题属性设置需要核对。'; } });
   const operation = useMetadataWrite(me, repo, String(number)), client = useQueryClient(), saveLock = useRef(false);
+  const advanced = useWorkflowWrite(me, repo.id, 'issue-advanced-labels-' + number, '标签绑定');
+  const advancedLocked = advanced.busy || !!advanced.pending;
   const availability = { labels: !!labels.data && !labels.error, assignees: !!assignees.data && !assignees.error, milestone: !!milestone.data && !milestone.error };
   const settled = !labels.isPending && !assignees.isPending && !milestone.isPending;
   const ready = settled && Object.values(availability).some(Boolean);
   const snapshot = (): MetadataDraft => ({ labels: availability.labels ? labels.data!.items.map(item => item.id) : [], assignees: availability.assignees ? assignees.data!.items.map(item => item.id) : [], milestoneId: availability.milestone ? milestone.data!.milestone?.id ?? null : null });
+  const regularDirty = ready && changes(repo, number, snapshot(), draft).length > 0;
   useEffect(() => { if (settled && !saving) setDraft(snapshot()); }, [labels.data, labels.error, assignees.data, assignees.error, milestone.data, milestone.error, settled, saving]);
   async function reread() {
     const path = operation.pending?.path || '';
@@ -148,7 +160,7 @@ export function IssueMetadataPanel({ me, repo, number }: { me: MeResponse; repo:
     return relevant.every(item => !item.error);
   }
   async function save() {
-    if (!ready || saveLock.current || operation.pending) return;
+    if (!ready || saveLock.current || operation.pending || advancedLocked) return;
     saveLock.current = true;
     setSaving(true); setSaved('');
     const before = snapshot();
@@ -162,7 +174,10 @@ export function IssueMetadataPanel({ me, repo, number }: { me: MeResponse; repo:
   return <section className="issue-metadata-panel" aria-label="问题属性"><h3>问题属性</h3>{setup && <p role="alert" className="metadata-pending">{setup}</p>}
     <div className="metadata-current"><div><strong>标签</strong><ReadFailure error={labels.error} retry={() => labels.refetch()} />{labels.isPending ? '读取中…' : availability.labels && (labels.data!.items.length ? labels.data!.items.map(item => <span className="metadata-chip" key={item.id}><i className="metadata-label-dot" style={{ backgroundColor: `#${item.color}` }} />{item.name}</span>) : <span className="metadata-hint">未设置</span>)}</div><div><strong>负责人</strong><ReadFailure error={assignees.error} retry={() => assignees.refetch()} />{assignees.isPending ? '读取中…' : availability.assignees && (assignees.data!.items.length ? assignees.data!.items.map(item => <span className="metadata-chip" key={item.id}>{item.name} <code>@{item.login}</code></span>) : <span className="metadata-hint">未分配</span>)}</div><div><strong>里程碑</strong><ReadFailure error={milestone.error} retry={() => milestone.refetch()} />{milestone.isPending ? '读取中…' : availability.milestone && <span>{milestone.data!.milestone?.title || '未设置'}</span>}</div></div>
     <PendingNotice operation={operation} reread={reread} />
-    {repo.permissions.write && !repo.archived && <details className="metadata-editor"><summary>编辑标签、负责人和里程碑</summary><IssueMetadataFields me={me} repo={repo} draft={draft} availability={availability} change={value => { setDraft(value); setSaved(''); }} disabled={!ready || saving || !!operation.pending} /><p className="metadata-hint">各项依次保存；若中途失败，已完成的设置会保留，并重新读取当前信息。</p><button type="button" className="button primary" disabled={!ready || saving || !!operation.pending} onClick={() => void save()}>{saving ? '正在保存属性…' : '保存问题属性'}</button></details>}
+    {repo.permissions.write && !repo.archived && <details className="metadata-editor"><summary>编辑标签、负责人和里程碑</summary><IssueMetadataFields me={me} repo={repo} draft={draft} availability={availability} change={value => { setDraft(value); setSaved(''); }} disabled={!ready || saving || !!operation.pending || advancedLocked} /><p className="metadata-hint">各项依次保存；若中途失败，已完成的设置会保留，并重新读取当前信息。</p><div className="collab-actions"><button type="button" className="button primary" disabled={!ready || saving || !!operation.pending || advancedLocked} onClick={() => void save()}>{saving ? '正在保存属性…' : '保存问题属性'}</button>
+      {regularDirty && <button type="button" className="text-link" disabled={saving || !!operation.pending || advancedLocked} onClick={() => setDraft(snapshot())}>清除未保存的属性改动</button>}</div></details>}
+    <IssueAdvancedLabels me={me} repo={repo} number={number} current={availability.labels && !labels.isFetching ? labels.data?.items : undefined}
+      blocked={saving || !!operation.pending || regularDirty} write={advanced} changed={() => { void labels.refetch(); void client.invalidateQueries({ queryKey: ['collaboration', me.user!.id] }); }} />
     {operation.error && <p role="alert" className="inline-error">{operation.error}</p>}{saved && <p role="status">{saved}</p>}
   </section>;
 }

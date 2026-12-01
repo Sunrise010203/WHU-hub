@@ -1,0 +1,12 @@
+.repository-code-search { max-width: 900px; min-width: 0; }
+.code-search-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-block: 14px; }
+.code-search-form > .button { justify-self: start; align-self: end; }
+.code-search-results, .code-search-results ul { padding: 0; list-style: none; }
+.code-search-results { display: grid; gap: 12px; }
+.code-search-results > li { min-width: 0; background: var(--ui-panel); border: 1px solid var(--ui-edge); border-radius: var(--ui-radius); }
+.code-search-results h3 { margin: 0; padding: 10px 13px; border-bottom: 1px solid var(--ui-edge); overflow-wrap: anywhere; font-size: 13px; }
+.code-search-results a { display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 7px 13px; font-size: 12px; }
+.code-search-results a:hover { background: var(--ui-panel-soft, var(--ui-panel)); text-decoration: underline; }
+.code-search-results a:focus-visible { outline-offset: -2px; }
+.code-search-results a code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-search-line { text-align: right; font-variant-numeric: tabular-nums; }

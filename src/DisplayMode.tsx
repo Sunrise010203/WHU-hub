@@ -6,11 +6,14 @@ import { useOverlayMotion } from './useOverlayMotion';
 
 type Mode = 'light' | 'professional';
 export const displayModeLabels: Record<Mode, string> = { light: '文档协作', professional: '代码协作' };
+const preferenceKey = (userId: number) => `luojia:display-mode:${userId}`;
+export function rememberDisplayMode(userId: number, value: Mode) {
+  try { localStorage.setItem(preferenceKey(userId), value); } catch {}
+}
 const Context = createContext<{ mode: Mode; setMode: (value: Mode) => void; userId: number; serviceMode: 'demo' | 'gitea' } | null>(null);
 export function DisplayModeProvider({ userId, serviceMode, children }: { userId: number; serviceMode: 'demo' | 'gitea'; children: ReactNode }) {
-  const key = `luojia:display-mode:${userId}`;
-  const [mode, change] = useState<Mode>(() => { try { return localStorage.getItem(key) === 'professional' ? 'professional' : 'light'; } catch { return 'light'; } });
-  const setMode = (value: Mode) => { change(value); try { localStorage.setItem(key, value); } catch {} };
+  const [mode, change] = useState<Mode>(() => { try { return localStorage.getItem(preferenceKey(userId)) === 'professional' ? 'professional' : 'light'; } catch { return 'light'; } });
+  const setMode = (value: Mode) => { change(value); rememberDisplayMode(userId, value); };
   return <Context.Provider value={{ mode, setMode, userId, serviceMode }}>{children}</Context.Provider>;
 }
 export function useDisplayMode() {

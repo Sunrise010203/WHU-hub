@@ -21,6 +21,7 @@ export interface Collaboration {
   comments(identity: Identity, repo: Repository, number: number, page: number): Promise<PageResult<Comment>>;
   comment(identity: Identity, repo: Repository, number: number, body: string): Promise<Comment>;
   diff(identity: Identity, repo: Repository, number: number, head: string, base: string): Promise<DiffResponse>;
+  compare(identity: Identity, repo: Repository, from: string, to: string): Promise<DiffResponse>;
   reviews(identity: Identity, repo: Repository, number: number, page: number): Promise<PageResult<Review>>;
   review(identity: Identity, repo: Repository, number: number, event: ReviewEvent, body: string, commit: string): Promise<Review>;
   merge(identity: Identity, repo: Repository, number: number, method: MergeMethod, head: string): Promise<void>;
@@ -30,8 +31,8 @@ const pageSize = 20;
 const pageOf = <T>(items: T[], page: number): PageResult<T> => ({ items, page, hasMore: items.length === pageSize });
 type UpUser = { id: number; login: string; full_name?: string };
 type UpIssue = { number: number; title: string; body?: string; state: string; user: UpUser; created_at: string; updated_at: string; pull_request?: unknown };
-type UpPull = UpIssue & { base: { ref: string; sha: string; repo?: { id: number }; repo_id?: number }; head: { ref: string; sha: string; repo?: { id: number }; repo_id?: number }; merged: boolean; mergeable?: boolean };
-type UpComment = { id: number; body?: string; user: UpUser; created_at?: string; submitted_at?: string; state?: string; commit_id?: string };
+type UpPull = UpIssue & { base: { ref: string; sha: string; repo?: { id: number }; repo_id?: number }; head: { ref: string; sha: string; repo?: { id: number }; repo_id?: number }; merged: boolean; mergeable?: boolean; closed_at?: string | null; merged_at?: string | null; merged_by?: UpUser | null };
+type UpComment = { id: number; body?: string; user: UpUser; created_at?: string; submitted_at?: string; state?: string; commit_id?: string; dismissed?: boolean; stale?: boolean };
 const user = (u: UpUser): User => ({ id: u.id, login: u.login, name: u.full_name || u.login });
 const issue = (x: UpIssue): Discussion => ({ number: x.number, title: x.title, body: x.body || '', state: x.state === 'open' ? 'open' : 'closed', author: user(x.user), createdAt: x.created_at, updatedAt: x.updated_at });
 export function mapPull(raw: unknown): PullRequest {
@@ -42,13 +43,17 @@ export function mapPull(raw: unknown): PullRequest {
   if (!x || typeof x.title !== 'string' || x.body !== undefined && typeof x.body !== 'string' || typeof x.user?.login !== 'string' || typeof x.base?.ref !== 'string' || typeof x.head?.ref !== 'string' || !['open', 'closed'].includes(x.state) || typeof x.merged !== 'boolean') throw invalid();
   let baseSha: string, headSha: string; try { baseSha = validCommit(x.base.sha); headSha = validCommit(x.head.sha); } catch { throw invalid(); }
   id(x.number); id(x.user.id);
-  return { ...issue(x), baseRepoId: repoId(x.base), headRepoId: repoId(x.head), base: x.base.ref, head: x.head.ref, baseSha, headSha, merged: x.merged, mergeable: typeof x.mergeable === 'boolean' ? x.mergeable : null };
+  return { ...issue(x), baseRepoId: repoId(x.base), headRepoId: repoId(x.head), base: x.base.ref, head: x.head.ref, baseSha, headSha, merged: x.merged, mergeable: typeof x.mergeable === 'boolean' ? x.mergeable : null,
+    ...(x.state === 'closed' && x.closed_at ? { closedAt: x.closed_at } : {}),
+    ...(x.merged && x.merged_at ? { mergedAt: x.merged_at } : {}),
+    ...(x.merged && x.merged_by && Number.isSafeInteger(x.merged_by.id) && typeof x.merged_by.login === 'string' ? { mergedBy: user(x.merged_by) } : {}),
+  };
 }
 export function requireSameRepoPull(pull: PullRequest, id: number): void {
   if (pull.baseRepoId !== id || pull.headRepoId !== id) throw new PortalError(422, 'UNSUPPORTED_FORK_PULL', '跨 Fork PR 的 Diff、审核、合并及 AI 上下文尚未安全适配，请使用原生代码服务。');
 }
 const comment = (x: UpComment): Comment => ({ id: x.id, body: x.body || '', author: user(x.user), createdAt: x.created_at || x.submitted_at || '' });
-const review = (x: UpComment): Review => ({ ...comment(x), state: x.state || '', commitSha: x.commit_id || '' });
+const review = (x: UpComment): Review => ({ ...comment(x), createdAt: x.submitted_at || x.created_at || '', state: x.state || '', commitSha: x.commit_id || '', ...(x.dismissed === true ? { dismissed: true } : {}), ...(x.stale === true ? { stale: true } : {}) });
 const conflict = () => new PortalError(409, 'STALE_PULL', 'PR 已变化或当前不能合并，请刷新并重新检查差异与审核结果。');
 function boundedDiff(text: string): DiffResponse {
   if (Buffer.byteLength(text) > MAX_FILE_BYTES || text.split('\n').length > MAX_FILE_LINES) throw new PortalError(413, 'DIFF_TOO_LARGE', '差异超过 1 MiB 或 20000 行，请在 Gitea 中查看；门户不会截断后允许确认合并。');
@@ -226,6 +231,19 @@ export class GiteaCollaboration implements Collaboration {
     await verify();
     return boundedDiff(data);
   }
+  async compare(identity: Identity, repo: Repository, from: string, to: string) {
+    const root = this.path(repo);
+    for (const sha of [from, to]) {
+      const found = await this.send<{ sha: string }>(identity, `${root}/git/commits/${sha}?stat=false&verification=false&files=false`);
+      if (found?.sha !== sha) throw missing();
+    }
+    const result = await this.adapter.request<string>(`${root}/compare/${from}..${to}?output=diff`, identity, {}, 'text');
+    const contentType = result.headers.get('content-type') ?? '';
+    if (result.status !== 200 || !/^text\/plain(?:;|$)/i.test(contentType) || (result.data.trim() && !result.data.startsWith('diff --git '))) {
+      throw new PortalError(502, 'GITEA_COMPARISON_DIFF_UNAVAILABLE', 'Gitea 未返回可展示的提交差异。');
+    }
+    return boundedDiff(result.data);
+  }
   async reviews(identity: Identity, repo: Repository, number: number, page: number) {
     requireSameRepoPull(await this.detail(identity, repo, 'pulls', number) as PullRequest, repo.id);
     return pageOf((await this.send<UpComment[]>(identity, `${this.path(repo)}/pulls/${number}/reviews?page=${page}&limit=${pageSize}`)).map(review), page);
@@ -301,7 +319,8 @@ export class DemoCollaboration implements Collaboration {
     const value = await this.detail(identity, repo, kind, number);
     if ('merged' in value && value.merged) throw conflict();
     const found = this.discussions.get(repo.id)!.find(x => x.value.number === number)!;
-    found.value = { ...value, state: state as Discussion['state'], updatedAt: new Date().toISOString() }; return { ...found.value };
+    const now = new Date().toISOString();
+    found.value = { ...value, state: state as Discussion['state'], updatedAt: now, ...('headSha' in value ? { closedAt: state === 'closed' ? now : undefined } : {}) }; return { ...found.value };
   }
   async comments(_identity: Identity, repo: Repository, number: number, page: number) { return this.page(this.notes.get(this.key(repo, number)) || [], page); }
   async comment(identity: Identity, repo: Repository, number: number, body: string) {
@@ -311,14 +330,22 @@ export class DemoCollaboration implements Collaboration {
   async diff(identity: Identity, repo: Repository, number: number, head: string, base: string) {
     const pr = await this.detail(identity, repo, 'pulls', number) as PullRequest;
     if (pr.headSha !== head || pr.baseSha !== base) throw conflict();
-    const a = await this.adapter.snapshot(identity, repo.id, pr.baseSha), b = await this.adapter.snapshot(identity, repo.id, pr.headSha);
+    return this.compare(identity, repo, base, head);
+  }
+  async compare(identity: Identity, repo: Repository, from: string, to: string) {
+    const a = await this.adapter.snapshot(identity, repo.id, from), b = await this.adapter.snapshot(identity, repo.id, to);
+    const known = (snapshot: typeof a) => new Set(snapshot.entries.filter(entry => entry.type === 'file').map(entry => entry.path));
+    const left = known(a), right = known(b), paths = new Set([...left, ...right]);
     const lines: string[] = [];
-    for (const entry of b.entries) {
-      if (entry.type !== 'file') continue;
-      const before = a.entries.some(x => x.path === entry.path) ? (await a.readFile(entry.path)).content : '';
-      const after = (await b.readFile(entry.path)).content;
-      if (before === after || before === null || after === null) continue;
-      lines.push(`diff --git a/${entry.path} b/${entry.path}`, `--- a/${entry.path}`, `+++ b/${entry.path}`, `@@ -1,${before.split('\n').length} +1,${after.split('\n').length} @@`, ...before.split('\n').map(x => '-' + x), ...after.split('\n').map(x => '+' + x));
+    for (const path of paths) {
+      const before = left.has(path) ? (await a.readFile(path)).content : '';
+      const after = right.has(path) ? (await b.readFile(path)).content : '';
+      if (before === after) continue;
+      const fromPath = left.has(path) ? 'a/' + path : '/dev/null', toPath = right.has(path) ? 'b/' + path : '/dev/null';
+      lines.push(`diff --git a/${path} b/${path}`);
+      if (before === null || after === null) { lines.push(`Binary files ${fromPath} and ${toPath} differ`); continue; }
+      const oldLines = before ? before.replace(/\n$/, '').split('\n') : [], newLines = after ? after.replace(/\n$/, '').split('\n') : [];
+      lines.push(`--- ${fromPath}`, `+++ ${toPath}`, `@@ -${oldLines.length ? 1 : 0},${oldLines.length} +${newLines.length ? 1 : 0},${newLines.length} @@`, ...oldLines.map(x => '-' + x), ...newLines.map(x => '+' + x));
     }
     return boundedDiff(lines.join('\n'));
   }
@@ -336,7 +363,8 @@ export class DemoCollaboration implements Collaboration {
     const heads = await this.adapter.branchHeads(identity, repo.id);
     if (pr.headSha !== validCommit(head) || heads[pr.head] !== head || heads[pr.base] !== pr.baseSha || pr.state !== 'open' || pr.merged) throw conflict();
     await this.adapter.mergeBranch(identity, repo.id, pr.base, pr.head);
-    this.discussions.get(repo.id)!.find(x => x.value.number === number)!.value = { ...pr, merged: true, state: 'closed', updatedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    this.discussions.get(repo.id)!.find(x => x.value.number === number)!.value = { ...pr, merged: true, state: 'closed', updatedAt: now, closedAt: now, mergedAt: now, mergedBy: identity.user };
   }
   async commits(identity: Identity, repo: Repository, ref: string, page: number) {
     const heads = await this.adapter.branchHeads(identity, repo.id), commit = heads[ref] || ref;

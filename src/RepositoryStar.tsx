@@ -8,8 +8,8 @@ import './repository-star.css';
 
 export default function RepositoryStar({ me, repo }: { me: MeResponse; repo: Repository }) {
   const client = useQueryClient();
-  const socialRead = me.mode === 'gitea' && me.collaborationFeatures?.socialRead !== false;
-  const socialWrite = me.mode === 'gitea' && me.collaborationFeatures?.socialWrite === true;
+  const socialRead = (me.mode === 'demo' && !!me.localDemoStar) || (me.mode === 'gitea' && me.collaborationFeatures?.socialRead !== false);
+  const socialWrite = (me.mode === 'demo' && !!me.localDemoStar) || (me.mode === 'gitea' && me.collaborationFeatures?.socialWrite === true);
   const mounted = useRef(false);
   const busyRef = useRef(false);
   const controller = useRef<AbortController | null>(null);

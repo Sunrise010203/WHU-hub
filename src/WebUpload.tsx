@@ -27,6 +27,7 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   const { mode: workspace } = useDisplayMode();
   const [params] = useSearchParams();
   const view = params.get('view');
+  const revisionOf = params.get('revisionOf');
   const mode = repo.empty || view === 'code' ? 'professional' : view === 'documents' ? 'light' : workspace;
   const nextStep = useNextStep();
   const draftKey = uploadDraftKey(me.mode + ':' + me.giteaUrl, me.user!.id, repo.id);
@@ -154,6 +155,9 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
         try { auto = await request<AutoPrState>(`${API}/repos/${repo.id}/auto-pr`); }
         catch (failure) { if (failure instanceof ApiFailure && failure.code === 'AUTO_PR_DISABLED') unavailable = failure.message; else throw failure; }
       }
+      if (revisionOf !== null && (workflow !== 'light' || (auto?.state !== 'open' && auto?.state !== 'closed') || String(auto.pull?.number) !== revisionOf)) {
+        throw Error('当前上传草稿与原审核不匹配，未提交任何修改。请返回审核页核对。');
+      }
       const base = repo.empty ? { sha: EMPTY_WEB_BASE, entries: new Map() } : await readSnapshot(repo, targetBase);
       // A new review cycle must start from current main, never from the old merged draft tree.
       const edit = auto?.draftSha && !auto.pull?.merged ? await readSnapshot(repo, auto.draftSha) : base;
@@ -257,6 +261,7 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   const canSubmit = !!prepared && !prepared.unavailable && prepared.files.length > 0 && confirmed && message.trim().length > 0 && !/[\r\n\x00-\x1f\x7f]/.test(message) && !pending && !conflict && !prepared.files.some(file => file.conflict) && me.mode === 'gitea' && (!hasBinary || binaryWrite && !direct && prepared.baseSha !== EMPTY_WEB_BASE) && (workflow === 'professional' || !!auto && (cycle ? cycleConfirmed : auto.state !== 'closed' && auto.state !== 'orphaned' && (auto.state !== 'open' || auto.appendSupported)));
   const requestedDraft = mode === 'light' ? '新建文档送审草稿' : '新建代码提交草稿';
   return <>
+    {revisionOf && <p className="collab-notice">为审核 #{revisionOf} 上传修订。 <Link to={`/repo/${repo.id}/pulls/${encodeURIComponent(revisionOf)}`}>返回审核进度</Link></p>}
     <div className="upload-page-summary"><h2>网页修改</h2><p>本次草稿使用{workflow === 'light' ? '文档协作，提交给小组审核。' : direct ? `代码协作，提交到默认分支 ${repo.defaultBranch}。` : '代码协作，提交到独立新分支。'}切换顶栏模式不会改变这份草稿的目标。</p><button className="button primary" onClick={() => setOpen(true)}>继续编辑文件</button> <button className="button secondary" disabled={!!pending || !!busy} onClick={newDraft}>{view ? requestedDraft : '按当前模式新建草稿'}</button></div>
     {motion.present && createPortal(<div className="upload-overlay overlay-motion" data-state={motion.state} onPointerDown={event => { outsidePress.current = event.target === event.currentTarget; }} onClick={event => { if (event.target === event.currentTarget && outsidePress.current && !current.current.submitting) setOpen(false); outsidePress.current = false; }}><section className="upload-drawer overlay-slide-right" role="dialog" aria-modal="true" aria-labelledby="upload-title"><header className="upload-heading"><div><h2 id="upload-title">上传与网页修改</h2><p><code>{repo.owner}/{repo.name}</code> · {workflow === 'light' ? '文档协作' : '代码协作'}</p></div><button className="icon-button" ref={close} disabled={!!busy} onClick={() => setOpen(false)} aria-label="收起上传面板"><X size={20} /></button></header>
       <div className="upload-body">{workflow === 'light' && <ol className="upload-progress" aria-label="上传进度">{['选择文件', '核对差异', '提交审核'].map((label, i) => <li key={label} aria-current={stage === i ? 'step' : undefined}><span>{i < stage ? '✓' : i + 1}</span>{label}</li>)}</ol>}

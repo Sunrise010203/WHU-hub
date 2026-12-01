@@ -3,6 +3,7 @@ export type FieldIssue = { id: string; message: string };
 export function projectNameError(value: string) {
   if (!value.trim()) return '请填写项目名称。';
   if (value.length > 100) return '项目名称不能超过 100 个字符。';
+  if (value.endsWith('.git')) return '项目名称不能以 .git 结尾。';
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(value)) return '项目名须以英文字母或数字开头，只能包含英文字母、数字、点、短横线或下划线。';
   return '';
 }

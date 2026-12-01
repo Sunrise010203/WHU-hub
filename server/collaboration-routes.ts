@@ -166,6 +166,19 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
     await service.merge(identity, repo, number(params(request).number), value.method as MergeMethod, validCommit(value.head));
     return { ok: true };
   });
+  app.get(`${root}/:id/commit-comparison`, async request => {
+    const args = query(request);
+    if (Object.keys(args).some(key => key !== 'from' && key !== 'to')) throw invalid();
+    const from = validCommit(args.from), to = validCommit(args.to);
+    if (from === to) throw invalid();
+    const { identity, repo } = await access(request);
+    if (!repo.permissions.read) throw missing();
+    const result = await service.compare(identity, repo, from, to);
+    const latest = await access(request);
+    if (latest.repo.id !== repo.id || latest.repo.owner !== repo.owner || latest.repo.name !== repo.name || latest.repo.visibility !== repo.visibility || !latest.repo.permissions.read) throw missing();
+    await verifySession?.(request);
+    return result;
+  });
   app.get(`${root}/:id/commits`, async request => {
     const { identity, repo } = await access(request); return service.commits(identity, repo, validRef(query(request).ref || repo.defaultBranch), page(request));
   });

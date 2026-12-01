@@ -19,6 +19,7 @@ html[data-theme="dark"] .repository-filter-select, html[data-theme="dark"] .repo
 .repository-search-options > summary::-webkit-details-marker { display:none; }
 .repository-search-menu { position:absolute; right:0; top:calc(100% + 12px); z-index:35; width:216px; border:1px solid var(--edge-dfe5eb,#dfe5eb); background:var(--surface-ffffff,#fff); color:var(--ink-243141,#243141); padding:6px; border-radius:7px; box-shadow:0 12px 36px #142d4126; }
 .repository-search-menu button { display:flex; justify-content:space-between; align-items:center; width:100%; padding:10px 11px; border-radius:4px; font-size:12px; text-align:left; }
+.repository-search-menu { max-height: min(52vh, 26rem); overflow: auto; overscroll-behavior: contain; }
 .repository-search-menu button:hover, .repository-search-menu [aria-checked="true"] { background:var(--discovery-accent-surface,#e9f1ed); color:var(--ink-115740,#115740); }
 .search-menu-label { font-size:10px; color:var(--ink-637183,#637183); padding:8px 11px 6px; }.search-menu-label:not(:first-child) { border-top:1px solid var(--edge-dfe5eb,#dfe5eb); margin-top:6px; }
 .repository-search-menu .search-menu-reset { border-top:1px solid var(--edge-dfe5eb,#dfe5eb); margin-top:6px; border-radius:0; color:var(--ink-637183,#637183); }

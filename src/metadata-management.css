@@ -1,0 +1,63 @@
+.definition-panel {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 44rem;
+  margin-block: 1rem;
+  padding: clamp(0.85rem, 2vw, 1.25rem);
+  border: 1px solid var(--ui-edge);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
+}
+
+.definition-panel header,
+.definition-options,
+.definition-list .collab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+}
+
+.definition-panel header { justify-content: space-between; }
+.definition-panel h3 { min-width: 0; overflow-wrap: anywhere; }
+.definition-panel > .button { justify-self: start; }
+.definition-fields { display: grid; gap: 0.65rem; min-width: 0; padding: 0; border: 0; }
+.definition-fields > label:not(.workflow-confirm) { display: grid; gap: 0.3rem; }
+.definition-fields > .button { justify-self: start; white-space: normal; }
+.definition-fields :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  color: inherit;
+  background: var(--ui-page);
+  border: 1px solid var(--ui-edge);
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+.definition-delete-note,
+.definition-current {
+  padding: 0.65rem 0.8rem;
+  background: var(--ui-soft);
+  border: 1px solid var(--ui-edge);
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.definition-delete-note p + p { margin-top: 0.35rem; }
+.definition-danger { color: var(--ink-a84d43, #a84d43); }
+.definition-fields .button.definition-danger { color: var(--ink-a84d43, #a84d43); }
+.definition-label-color { display: inline-block; width: 0.75rem; height: 0.75rem; margin-inline-end: 0.45rem; border-radius: 50%; }
+.definition-list li { flex-wrap: wrap; }
+.definition-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.definition-list strong { white-space: pre-wrap; }
+
+.advanced-label-content { display: grid; gap: 0.65rem; min-width: 0; }
+.advanced-label-content > .text-link { justify-self: start; }
+.advanced-label-choices { display: grid; padding: 0; margin: 0; list-style: none; }
+.advanced-label-choices li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; padding-block: 0.45rem; border-bottom: 1px solid var(--ui-edge); }
+.advanced-label-choices li span { min-width: 0; overflow-wrap: anywhere; }
+.advanced-label-choices small { margin-inline-start: 0.45rem; color: var(--ui-muted); }
+.advanced-label-choices .button { white-space: normal; }
+.advanced-label-content .definition-current h4 { margin: 0 0 0.35rem; }
+.advanced-label-content .definition-current > .button { margin-inline-end: 0.6rem; }

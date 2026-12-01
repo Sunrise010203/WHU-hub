@@ -8,6 +8,7 @@ export const DEMO_USERS: Record<string, User> = {
   lin: { id: 1, login: 'lin', name: '林同学' },
   zhou: { id: 2, login: 'zhou', name: '周老师' },
   chen: { id: 3, login: 'chen', name: '陈同学' },
+  liu: { id: 4, login: 'liu', name: '刘同学' },
 };
 interface Fixture { repo: Repository; members: Set<string>; branches: Record<string, string>; files: Record<string, Record<string, Buffer>>; documentVersions?: Commit[] }
 const sha = (text: string | Buffer) => createHash('sha1').update(text).digest('hex');
@@ -112,6 +113,15 @@ export class DemoAdapter implements RepositoryAdapter {
     matched.sort((a, b) => options.sort === 'stars' ? b.repo.stars - a.repo.stars || a.repo.id - b.repo.id : options.sort === 'alpha' ? a.repo.name.localeCompare(b.repo.name, 'en') : options.sort === 'created' ? (Date.parse(b.repo.createdAt || '') || 0) - (Date.parse(a.repo.createdAt || '') || 0) : Date.parse(b.repo.updatedAt) - Date.parse(a.repo.updatedAt));
     const items = await Promise.all(matched.slice((options.page - 1) * options.limit, options.page * options.limit).map(f => this.repo(identity, f.repo.id)));
     return { items, total: matched.length, page: options.page, pageSize: options.limit };
+  }
+  setStar(identity: Identity, id: number, desired: boolean): boolean {
+    const fixture = this.authorized(identity, id), login = identity.user.login;
+    const starred = this.starred.get(login) ?? new Set<number>();
+    if (starred.has(id) === desired) return desired;
+    if (desired) starred.add(id); else starred.delete(id);
+    this.starred.set(login, starred);
+    fixture.repo.stars = Math.max(0, fixture.repo.stars + (desired ? 1 : -1));
+    return desired;
   }
   async tree(identity: Identity, id: number, ref: string, path: string) {
     const fixture = this.authorized(identity, id), commitSha = fixture.branches[ref] ?? ref;

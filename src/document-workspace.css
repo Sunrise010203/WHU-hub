@@ -24,6 +24,7 @@
 .doc-desk-row-main>span{font-size:13px;color:var(--ui-muted)}
 .doc-desk-chevron{color:var(--ui-muted);flex:none}
 .doc-desk-list .visibility{flex:none}
+.doc-desk-demo-tag{flex:none;padding:3px 7px;border-radius:5px;background:var(--ui-selected);color:var(--ui-accent);font-size:12px}
 .doc-desk-empty{padding:14px 16px;border:1px solid var(--ui-edge);border-radius:8px;background:var(--ui-panel,var(--paper));font-size:14px;color:var(--ui-muted);margin:0}
 .doc-desk-review-body{border:1px solid var(--ui-edge);border-radius:10px;background:var(--ui-panel)}
 .doc-desk-review-body .doc-desk-list{border:0}

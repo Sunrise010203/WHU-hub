@@ -16,6 +16,7 @@ export function ConfirmedAction({ me, repoId = 0, scope, path, input, label, des
   const mounted = useRef(true), current = useRef(''); current.current = `${me.user!.id}:${repoId}:${scope}:${path}:${version}`;
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { setConfirmed(false); setDone(false); }, [version, path]);
+  useEffect(() => { if (!ready) setConfirmed(false); }, [ready]);
   return <section className="management-action" aria-label={label}><p>{description}</p>{!done && <><label className="workflow-confirm"><input type="checkbox" checked={confirmed} disabled={write.busy || !!write.pending || !ready} onChange={e => setConfirmed(e.target.checked)} />我确认{label}</label><button type="button" className="button primary" disabled={!ready || !confirmed || write.busy || !!write.pending} onClick={async () => { const started = current.current; const value = await write.run(path, { ...input, confirm: true }, { operation: scope, name: name || label }, validate); if (!mounted.current || current.current !== started) return; setConfirmed(false); if (value) { setDone(true); after?.(value); } }}>{write.busy ? '正在处理…' : label}</button></>}{done && <p role="status">{label}已完成。</p>}{write.error && <p role="alert" className="inline-error">{write.error}</p>}<WorkflowRecovery noun="操作" write={write} read={read} after={() => setConfirmed(false)} /></section>;
 }
 

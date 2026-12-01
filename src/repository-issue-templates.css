@@ -1,0 +1,51 @@
+.repository-template-management { max-width: 1100px; }
+.repository-template-management :is(h2, h3, h4, h5) { margin-block: 0 8px; }
+.template-source-version { margin-block: 12px; }
+.template-source-version p { margin: 0; }
+.template-source-layout { display: grid; grid-template-columns: minmax(170px, 0.78fr) minmax(0, 2fr); gap: 12px; }
+.template-file-list {
+  align-self: start;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--ui-edge);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
+  list-style: none;
+}
+.template-file-list li { display: grid; gap: 3px; padding: 6px; overflow-wrap: anywhere; }
+.template-file-list small { color: var(--ui-muted); padding-inline: 4px; }
+.template-file-list button { border-radius: 6px; justify-content: start; text-align: start; padding: 4px; }
+.template-file-list button[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-accent); }
+.template-source-card {
+  min-width: 0;
+  padding: 14px;
+  margin-block: 0 12px;
+  border: 1px solid var(--ui-edge);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
+  overflow-wrap: anywhere;
+}
+.template-source-card pre {
+  margin: 6px 0;
+  padding: 10px;
+  max-height: 16rem;
+  overflow: auto;
+  background: var(--ui-soft);
+  border: 1px solid var(--ui-edge);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.template-source-form textarea.template-editor-input,
+.template-source-form input[spellcheck="false"] { font-family: ui-monospace, Consolas, monospace; }
+.template-starter { display: grid; gap: 5px; justify-items: start; }
+.template-change-preview { margin-top: 16px; }
+.template-change-preview details { margin-bottom: 10px; }
+.template-source-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.template-source-diff > div { min-width: 0; padding-top: 8px; }
+.template-config-summary { padding: 8px 10px; background: var(--ui-soft); border-radius: 6px; margin-block: 8px; }
+.template-config-summary p { margin: 0; }
+@media (max-width: 700px) {
+  .template-source-layout { grid-template-columns: minmax(0, 1fr); }
+  .template-source-card { padding: 10px; }
+}

@@ -22,3 +22,5 @@
 @media (max-width: 740px) { .app-layout .topbar { align-items: flex-start; } .app-layout .topbar-actions { width: 100%; } .display-mode-controls { position: relative; flex-wrap: wrap; gap: 6px; } .display-mode-switch > button { min-height: 36px; padding-inline: 10px; } .git-terms { position: static; } .git-terms-content { right: 0; left: auto; width: min(310px, 100%); } .app-layout .topbar .environment-badge { margin-left: auto; } }
 .terms-label-short { display:none; }
 @media(max-width:740px) { .terms-label-full { display:none; } .terms-label-short { display:inline; } .git-terms summary { inline-size: 42px; } .app-layout .topbar-actions { gap:8px; } }
+.workspace-search-toplink.icon-button { display: inline-grid; place-items: center; flex-shrink: 0; }
+.workspace-search-toplink[aria-current="page"] { background: var(--ui-selected); color: var(--ui-accent); }
