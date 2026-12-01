@@ -21,16 +21,16 @@ test('coursework lock survives creation, rename and attempted scenario/visibilit
   const signed = await app.inject({ method: 'POST', url: '/auth/demo', headers: { cookie: String(me.headers['set-cookie']).split(';')[0], origin, 'x-csrf-token': me.json().csrfToken }, payload: { login: 'lin' } });
   const headers = { cookie: String(signed.headers['set-cookie']).split(';')[0], origin, 'x-csrf-token': signed.json().csrfToken };
   const post = (payload: object) => app.inject({ method: 'POST', url: '/api/portal/v1/repos', headers, payload });
-  const result = await post({ name: 'homework', visibility: 'campus', scenario: 'coursework' });
+  const result = await post({ name: 'homework', description: '课程作业', visibility: 'campus', scenario: 'coursework' });
   assert.equal(result.statusCode, 200, result.body); assert.equal(result.json().visibility, 'private'); assert.ok(result.json().topics.includes('luojia-scenario-coursework'));
   const url = `/api/portal/v1/repos/${result.json().id}/settings`;
   const patch = (payload: object) => app.inject({ method: 'PATCH', url, headers, payload });
   assert.equal((await patch({ name: 'renamed', visibility: 'campus', defaultBranch: 'main' })).statusCode, 403);
   assert.equal((await patch({ name: 'renamed', visibility: 'private', defaultBranch: 'main', scenario: 'personal' })).statusCode, 400);
   assert.equal((await patch({ name: 'renamed', visibility: 'private', defaultBranch: 'main' })).statusCode, 200);
-  assert.equal((await post({ name: 'invalid', visibility: 'private', scenario: 'whatever' })).statusCode, 400);
+  assert.equal((await post({ name: 'invalid', description: '场景校验', visibility: 'private', scenario: 'whatever' })).statusCode, 400);
   for (const scenario of ['research', 'personal', 'open-source']) {
-    const response = await post({ name: scenario, visibility: 'campus', scenario });
+    const response = await post({ name: scenario, description: '项目场景检查', visibility: 'campus', scenario });
     assert.equal(response.statusCode, 200); assert.equal(response.json().visibility, 'campus');
   }
 });
@@ -46,9 +46,9 @@ test('Gitea scenario creation uses user token, private first; topic failure is u
     return Response.json({ id: 9, owner: { login: 'lin' }, name: 'hw', private: true, topics: ['luojia-scenario-coursework'], permissions: { pull: true, push: true, admin: true } });
   });
   const service = new GiteaCollaboration(adapter);
-  assert.equal((await service.create(identity, { name: 'hw', description: '', visibility: 'campus', scenario: 'coursework' })).visibility, 'private');
+  assert.equal((await service.create(identity, { name: 'hw', description: '课程作业', visibility: 'campus', scenario: 'coursework' })).visibility, 'private');
   assert.deepEqual(calls.find(call => call.path.endsWith('/topics'))?.body, { topics: ['luojia-scenario-coursework'] });
   calls.length = 0; failTopic = true;
-  await assert.rejects(service.create(identity, { name: 'hw', description: '', visibility: 'campus', scenario: 'coursework' }), (e: unknown) => e instanceof PortalError && e.code === 'REPOSITORY_OUTCOME_UNKNOWN' && !e.message.includes('sensitive'));
+  await assert.rejects(service.create(identity, { name: 'hw', description: '课程作业', visibility: 'campus', scenario: 'coursework' }), (e: unknown) => e instanceof PortalError && e.code === 'REPOSITORY_OUTCOME_UNKNOWN' && !e.message.includes('sensitive'));
   assert.equal(calls.filter(call => call.path === '/api/v1/user/repos').length, 1);
 });

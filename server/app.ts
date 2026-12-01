@@ -21,13 +21,15 @@ import { fileURLToPath } from 'node:url';
 import type { FixedTreeResponse, MeResponse } from '../shared/contracts';
 import { AI_MAX_QUESTION_CHARS } from '../shared/contracts';
 import { answerProjectQuestion, loadAiConfig, validateAiHistory } from './ai';
-import { buildProjectContext, withinDeadline } from './project-context';
+import { buildBranchProjectContext, withinDeadline } from './project-context';
 import { DemoAdapter, DEMO_USERS } from './demo';
 import { GiteaAdapter } from './gitea';
 import { createAiBudget } from './ai-budget';
 import { aiCollaborationRoutes } from './ai-collaboration-routes';
 import { securityRoutes } from './security-routes';
 import { agentRoutes } from './agent-routes';
+import { cloudAgentRoutes } from './cloud-agent-routes';
+import { cloudWebhook, loadCloudConfig } from './cloud-agent-service';
 import { operationsRoutes } from './operations';
 import { collaborationRoutes } from './collaboration-routes';
 import { webChangeRoutes } from './web-change-routes';
@@ -38,6 +40,7 @@ import { starRankingRoutes } from './star-ranking';
 import { autoPrRoutes } from './auto-pr-routes';
 import { repositoryArchiveRoutes } from './repository-archive-routes';
 import { repositoryLifecycleRoutes } from './repository-lifecycle-routes';
+import { publicationReviewRoutes } from './publication-review-routes';
 import { refRoutes } from './ref-routes';
 import { forkRoutes } from './fork-routes';
 import { forkDiffRoutes } from './fork-diff-routes';
@@ -85,6 +88,12 @@ import { staticFileGuard } from './static-file-guard';
 import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
+import { createPagesAgent, pagesAgentRequestKind, requireDeviceRequest } from './pages-agent';
+import { createVsixHandoffs, vsixApi, type CampusHandoff, type IssueHandoff } from './vsix-handoff';
+import { pagesAgentConnect } from '../shared/pages-agent';
+import { vsixSignalsConnect } from '../shared/vsix-signals';
+import { vsixSignalsProfile, vsixSignalsRequestKind, vsixSignalsRoutes, vsixSignalsTarget } from './vsix-signals';
+import { issueVersion } from './vsix-task-context';
 import { homeAiRoutes } from './home-ai';
 import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 
@@ -113,7 +122,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return { mode: mode as Config['mode'], host, port, portalOrigin, giteaUrl: mode === 'gitea' ? giteaUrl : '', clientId: env.GITEA_CLIENT_ID || '', clientSecret: env.GITEA_CLIENT_SECRET || '', production };
 }
-interface Session extends AccountSessionRecord { csrf: string; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[]; consumed?: boolean } }
+interface Session extends AccountSessionRecord { csrf: string; oauth?: { state: string; verifier: string; expiresAt: number; scopes: readonly string[]; consumed?: boolean; destination?: typeof pagesAgentConnect | typeof vsixSignalsConnect } }
 interface AppOptions { env?: NodeJS.ProcessEnv; demoAdapter?: DemoAdapter; fetch?: typeof fetch; aiFetch?: typeof fetch; securityFetch?: typeof fetch; verifierFetch?: typeof fetch; staticRoot?: string | false; pagesListen?: boolean }
 const sessionTTL = 8 * 60 * 60 * 1000;
 const anonymousTTL = 10 * 60 * 1000;
@@ -185,20 +194,53 @@ export async function createApp(options: AppOptions = {}) {
   };
   const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
   const environment = options.env ?? process.env;
+  const cloudAgent = adapter instanceof GiteaAdapter
+    ? loadCloudConfig(environment, config.giteaUrl, options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)))
+    : null;
+  const portalUrl = new URL(config.portalOrigin);
+  const vsixHandoffs = environment.WEB_VSIX_WORKBENCH_ENABLED === 'true' && config.mode === 'gitea' &&
+    (portalUrl.protocol === 'https:' || environment.NODE_ENV === 'test' && loopback(portalUrl.hostname))
+    ? createVsixHandoffs<IssueHandoff | CampusHandoff>(config.portalOrigin) : undefined;
+  const connectionOwnerIsLive = (owner: { sessionId: string; userId: number }) => {
+    const session = sessions.get(owner.sessionId);
+    if (!session?.identity || session.identity.user.id !== owner.userId || session.expiresAt <= Date.now()) return false;
+    try { sessionDirectory?.assertActive(sessionProof(session)); return true; } catch { return false; }
+  };
+  const vsixSignals = environment.WEB_VSIX_SIGNALS_ENABLED === 'true' && config.mode === 'gitea' && portalUrl.protocol === 'https:' && config.giteaUrl.startsWith('https:')
+    ? createPagesAgent(config.portalOrigin, connectionOwnerIsLive, vsixSignalsProfile) : undefined;
+  const pagesAgent = environment.WEB_PAGES_AGENT_ENABLED === 'true' && environment.PAGES_ORIGIN &&
+    (config.mode === 'gitea' && portalUrl.protocol === 'https:' || environment.NODE_ENV === 'test' && loopback(portalUrl.hostname))
+    ? createPagesAgent(config.portalOrigin, connectionOwnerIsLive) : undefined;
   const giteaLogoutUrl = config.mode === 'gitea' && environment.GITEA_LOGOUT_BRIDGE_ENABLED === 'true'
     ? `${config.giteaUrl}/whu-portal-logout` : undefined;
   const giteaLogoutOrigin = giteaLogoutUrl ? new URL(giteaLogoutUrl).origin : '';
+  const revokeUserSessions = (userId: number) => {
+    for (const [id, session] of sessions) {
+      if (session.identity?.user.id !== userId) continue;
+      try { terminate(session); }
+      finally { sessions.delete(id); session.identity = undefined; }
+    }
+  };
   const me = (session: Session): MeResponse => {
     const user = session.identity?.user || null;
     const signedIn = !!user && config.mode === 'gitea';
     const projectReports = signedIn && environment.WEB_PROJECT_REPORTS_ENABLED === 'true';
     return {
       user, mode: config.mode, giteaUrl: config.giteaUrl, csrfToken: session.csrf,
+      ...(session.identity && governance && { roles: governance.roles(session.identity) }),
       ...(signedIn && { collaborationFeatures: {
+        ...(governance?.reviewEnabled && { publicationReview: true }),
+        ...(governance?.adminEnabled && { platformAdministration: true }),
+        ...(environment.WEB_WRITE_ENABLED === 'true' && { webWrite: true }),
+        socialRead: environment.WEB_SOCIAL_ENABLED === 'true',
+        socialWrite: environment.WEB_SOCIAL_ENABLED === 'true' && environment.WEB_SOCIAL_WRITE_ENABLED === 'true',
         documentUpload: environment.WEB_WRITE_ENABLED === 'true' && environment.WEB_BINARY_WRITE_ENABLED === 'true',
         documentReviewerRequest: environment.WEB_PR_REVIEWER_REQUESTS_ENABLED === 'true' && environment.WEB_PR_REVIEWER_REQUEST_WRITE_ENABLED === 'true',
         projectReports, moderateProjectReports: projectReports && (environment.PROJECT_REPORT_MODERATOR_IDS ?? '').split(',').includes(String(user.id)),
         publicContributions: environment.WEB_PUBLIC_CONTRIBUTIONS_ENABLED === 'true',
+        ...(vsixHandoffs && { vsixWorkbench: true }),
+        ...(vsixSignals && { vsixSignals: true }),
+        ...(cloudAgent && { cloudAgent: true }),
       } }),
     };
   };
@@ -208,6 +250,7 @@ export async function createApp(options: AppOptions = {}) {
     const identity = session.identity, id = identity.user.id, login = identity.user.login;
     const prove = () => {
       if (sessions.get(session.id) !== session || session.identity !== identity || identity.user.id !== id || identity.user.login !== login || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      if (governance?.accountSuspended(id)) throw new PortalError(401, 'ACCOUNT_DISABLED', '账号无法使用，请联系管理员。');
       sessionDirectory?.assertActive(sessionProof(session));
     };
     try {
@@ -228,6 +271,9 @@ export async function createApp(options: AppOptions = {}) {
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return identity;
   };
+  const governance = adapter instanceof GiteaAdapter
+    ? publicationReviewRoutes(app, adapter, { env: environment, staticRoot: options.staticRoot, current: currentUser, revoke: revokeUserSessions })
+    : undefined;
   app.addHook('onRequest', async (request, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff').header('Referrer-Policy', 'no-referrer').header('X-Frame-Options', 'DENY');
     reply.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" + (giteaLogoutOrigin ? ` ${giteaLogoutOrigin}` : ''));
@@ -242,6 +288,21 @@ export async function createApp(options: AppOptions = {}) {
     reply.header('Cache-Control', 'no-store, private').header('Vary', 'Cookie');
     const now = Date.now();
     if (now - lastSweep > 60_000) { for (const [id, item] of sessions) if (item.expiresAt <= now) sessions.delete(id); lastSweep = now; }
+    if (cloudAgent?.reviews && request.method === 'POST' && route === cloudWebhook) return;
+    const agentRequest = pagesAgent && pagesAgentRequestKind(request.method, route);
+    const signalsRequest = vsixSignals && vsixSignalsRequestKind(request.method, route);
+    if (agentRequest === 'device' || signalsRequest === 'device') { requireDeviceRequest(request); return; }
+    if (vsixHandoffs && request.method === 'POST' && route === vsixApi + '/redeem') {
+      requireDeviceRequest(request);
+      return;
+    }
+    if (agentRequest === 'bearer' || signalsRequest === 'bearer') {
+      const id = repoId(request), grant = signalsRequest === 'bearer' ? vsixSignals! : pagesAgent!;
+      const session = sessions.get(grant.authorize(request, id));
+      if (!session) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新连接。');
+      requestSessions.set(request, session);
+      return;
+    }
     const existing = sessions.get(request.cookies[cookieName] || '');
     if (existing && existing.expiresAt <= now) sessions.delete(existing.id);
     const bootstrap = (['GET', 'HEAD'].includes(request.method) && route === '/api/portal/v1/me') || (request.method === 'GET' && route === '/auth/login');
@@ -250,6 +311,9 @@ export async function createApp(options: AppOptions = {}) {
     requestSessions.set(request, session);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       if (sessions.get(session.id) !== session || request.headers.origin !== config.portalOrigin || !equal(request.headers['x-csrf-token'], session.csrf)) throw new PortalError(403, 'CSRF_REJECTED', '页面状态已更新，请刷新页面后重试。');
+      if (/^\/api\/portal\/v1\/repos\/:id\/(archive|settings|members|transfer|recycle|delete)(\/|$)/.test(route) && governance?.publicationLocked(repoId(request))) {
+        throw new PortalError(409, 'PUBLICATION_LOCKED', '仓库正在审核或已公开发布，当前设置受保护。');
+      }
     }
   });
   app.setErrorHandler((error, _request, reply) => {
@@ -259,7 +323,7 @@ export async function createApp(options: AppOptions = {}) {
     return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: '服务暂时无法完成请求，请稍后重试。' } });
   });
   app.get('/health', async () => ({ status: 'ok', mode: config.mode, service: 'luojia-forge', version: '0.2.0', production: config.production }));
-  operationsRoutes(app, { env: options.env ?? process.env, giteaUrl: config.giteaUrl, fetcher: options.fetch });
+  operationsRoutes(app, { env: options.env ?? process.env, giteaUrl: config.giteaUrl, fetcher: options.fetch, verifyNative: governance?.verifyNative });
   app.get('/api/portal/v1/me', async request => {
     const session = sessionFor(request);
     if (session.identity) {
@@ -280,7 +344,9 @@ export async function createApp(options: AppOptions = {}) {
     if (config.mode !== 'gitea') return reply.redirect('/login');
     const session = sessionFor(request), state = token(), verifier = token();
     const scopes = loginScopes(options.env ?? process.env);
-    session.oauth = { state, verifier, expiresAt: Date.now() + 10 * 60 * 1000, scopes };
+    const destination = (request.query as { destination?: string }).destination;
+    session.oauth = { state, verifier, expiresAt: Date.now() + 10 * 60 * 1000, scopes,
+      destination: vsixSignals && destination === 'vsix-signals' ? vsixSignalsConnect : pagesAgent && destination === 'pages-agent' ? pagesAgentConnect : undefined };
     const query = new URLSearchParams({ client_id: config.clientId, redirect_uri: `${config.portalOrigin}/auth/callback`, response_type: 'code', state, scope: scopes.join(' '), code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' });
     return reply.redirect(`${config.giteaUrl}/login/oauth/authorize?${query}`);
   });
@@ -296,9 +362,10 @@ export async function createApp(options: AppOptions = {}) {
     };
     provePending();
     const identity = await adapter.exchange(query.code, oauth.verifier, oauth.scopes);
+    if (governance?.accountSuspended(identity.user.id)) throw new PortalError(401, 'ACCOUNT_DISABLED', '账号无法使用，请联系管理员。');
     provePending();
     rotate(request, reply, identity);
-    return reply.redirect('/');
+    return reply.redirect(oauth.destination || '/');
   });
   app.get('/api/portal/v1/repos', async request => {
     const identity = await requireUser(request), query = request.query as Record<string, unknown>;
@@ -323,23 +390,28 @@ export async function createApp(options: AppOptions = {}) {
     const commit = validCommit(body.commit), path = validPath(body.path ?? ''), history = validateAiHistory(body.history);
     const verifyAccess = async () => {
       await requireUser(request);
-      await adapter.repo(identity, id);
+      const repo = await adapter.repo(identity, id);
       if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      return repo;
     };
-    await verifyAccess();
+    const repo = await verifyAccess();
     const release = aiBudgets.acquire(identity.user.id);
     try {
       const signal = AbortSignal.timeout(30_000);
-      const snapshot = await withinDeadline(adapter.snapshot(identity, id, commit), signal);
-      const project = await buildProjectContext(snapshot, commit, path, [body.question, ...history.map(turn => turn.question)].join('\n'), signal);
+      const heads = await withinDeadline(adapter.branchHeads(identity, id, signal), signal);
+      const project = await buildBranchProjectContext(sha => adapter.snapshot(identity, id, sha), heads, repo.defaultBranch, commit, path,
+        [body.question, ...history.map(turn => turn.question)].join('\n'), signal);
       if (!project.snippets.length) throw new PortalError(422, 'AI_NO_CONTEXT', '项目中没有可用于回答的安全文本片段，可能为空或文件均被排除/超过预算。');
       await verifyAccess();
       const answer = await answerProjectQuestion(aiConfig, project, body.question.trim(), history, options.aiFetch);
       await verifyAccess();
-      return { answer, path: project.currentPath || '', commitSha: commit, sources: project.snippets.map(({ content: _, ...source }) => source), context: project.report };
+      return { answer, path: project.currentPath || '', commitSha: commit, sources: project.snippets.map(({ content: _, ...source }) => source), context: project.report, branchCoverage: project.branchCoverage };
     } finally { release(); }
   });
-  app.get('/api/portal/v1/repos/:id', async request => adapter.repo(await requireUser(request), repoId(request)));
+  app.get('/api/portal/v1/repos/:id', async request => {
+    const identity = await requireUser(request), id = repoId(request);
+    return adapter instanceof GiteaAdapter ? adapter.repoWithMetadata(identity, id) : adapter.repo(identity, id);
+  });
   repositoryAccessRoutes(app, adapter, requireUser);
   starRankingRoutes(app, adapter, requireUser);
   app.get('/api/portal/v1/repos/:id/tree', async request => {
@@ -393,12 +465,74 @@ export async function createApp(options: AppOptions = {}) {
     return identity;
   },
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
-  campusRoutes(app, adapter, campusStore, { env: options.env ?? process.env, mode: config.mode, requireUser: currentUser, access: securityAccess });
-  await pagesRoutes(app, adapter, campusStore, { env: options.env ?? process.env, portalOrigin: config.portalOrigin, production: config.production, listen: options.pagesListen, requireUser: currentUser, access: securityAccess });
+  const campus = campusRoutes(app, adapter, campusStore, { env: options.env ?? process.env, mode: config.mode, requireUser: currentUser, access: securityAccess, courseEnabled: !!vsixSignals,
+    ...(vsixHandoffs && { vsixHandoff: (request, target) => vsixHandoffs.issue(sessionFor(request).id, target) }) });
+  if (vsixSignals && adapter instanceof GiteaAdapter) {
+    vsixSignals.register(app, request => {
+      const session = sessionFor(request);
+      if (!session?.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再连接项目。');
+      return { sessionId: session.id, userId: session.identity.user.id, expiresAt: session.expiresAt };
+    }, async (request, id) => vsixSignalsTarget((await securityAccess(request, id)).repo, config.giteaUrl));
+    vsixSignalsRoutes(app, adapter, { campus: campus.workbenchContext, task: campus.workbenchStatus, course: campus.workbenchCourse, access: async (request, id) => {
+      vsixSignals.assert(request, id);
+      const access = await securityAccess(request, id);
+      vsixSignals.assert(request, id);
+      return access;
+    } });
+  }
+  await pagesRoutes(app, adapter, campusStore, { env: environment, portalOrigin: config.portalOrigin, production: config.production, listen: options.pagesListen, requireUser: currentUser, access: securityAccess,
+    agent: pagesAgent && {
+      register: (instance, target) => pagesAgent.register(instance, request => {
+        const session = sessionFor(request);
+        if (!session?.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再连接项目。');
+        return { sessionId: session.id, userId: session.identity.user.id, expiresAt: session.expiresAt };
+      }, target),
+      access: async (request, id) => {
+        pagesAgent.assert(request, id);
+        const access = await securityAccess(request, id);
+        pagesAgent.assert(request, id);
+        return access;
+      },
+      assert: pagesAgent.assert,
+    },
+  });
   const observeContribution = publicContributionRoutes(app, adapter, { env: options.env ?? process.env, staticRoot: options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)), current: currentUser });
   projectReportRoutes(app, adapter, { env: options.env ?? process.env, staticRoot: options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)), current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
-  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); }, observeContribution);
+  const collaboration = collaborationRoutes(app, adapter, requireUser, security.guard, async request => { await securityAccess(request, repoId(request)); }, observeContribution, governance?.reviewEnabled);
+  if (cloudAgent && adapter instanceof GiteaAdapter) {
+    cloudAgentRoutes(app, adapter, collaboration, cloudAgent, { ai: aiConfig, budget: aiBudgets, aiFetch: options.aiFetch,
+      verifierFetch: options.verifierFetch, access: securityAccess, actorBlocked: id => governance?.accountSuspended(id) === true,
+      maintenance: (options.env ?? process.env).MAINTENANCE_MODE === 'true' });
+  }
+  if (vsixHandoffs) {
+    const issueContext = async (request: FastifyRequest, id: number, number: number) => {
+      const { identity, repo } = await securityAccess(request, id);
+      if (repo.id !== id || !repo.permissions.write || repo.archived || repo.empty || repo.issuesEnabled === false || repo.pullsEnabled === false) throw missing();
+      const issue = await collaboration.detail(identity, repo, 'issues', number);
+      if (issue.number !== number || issue.state !== 'open') throw missing();
+      const baseSha = validCommit((await adapter.branchHeads(identity, id))[repo.defaultBranch]);
+      const latest = await securityAccess(request, id);
+      if (!latest.repo.permissions.write || latest.repo.archived || latest.repo.defaultBranch !== repo.defaultBranch || latest.repo.htmlUrl !== repo.htmlUrl || latest.repo.issuesEnabled === false || latest.repo.pullsEnabled === false) throw missing();
+      return { profile: 'whuhub-vsix-issue-v1', kind: 'issue', repoId: id, number, title: issue.title.slice(0, 200), body: issue.body.slice(0, 10_000),
+        repository: `${repo.owner}/${repo.name}`, cloneUrl: repo.htmlUrl + '.git', base: repo.defaultBranch, baseSha, version: issueVersion(id, number, issue.title, issue.body) };
+    };
+    app.post('/api/portal/v1/repos/:id/issues/:number/vsix-handoff', { bodyLimit: 1024 }, async request => {
+      const id = repoId(request), value = (request.params as { number: string }).number, number = Number(value);
+      if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(number)) throw missing();
+      await issueContext(request, id, number);
+      return vsixHandoffs.issue(sessionFor(request).id, { kind: 'issue', repoId: id, issue: number });
+    });
+    app.post(vsixApi + '/redeem', { bodyLimit: 1024 }, async request => {
+      const body = request.body as { code?: unknown } | null;
+      return vsixHandoffs.redeem<unknown>(body && Object.keys(body).length === 1 ? body.code : undefined, request.headers['x-whuhub-portal-origin'], (id, target) => {
+        const session = sessions.get(id);
+        if (!session || !session.identity || session.expiresAt <= Date.now()) throw missing();
+        requestSessions.set(request, session);
+        return target.kind === 'issue' ? issueContext(request, target.repoId, target.issue) : campus.workbenchContext(request, target, 'redeem');
+      });
+    });
+  }
   workspaceRoutes(app, adapter, collaboration, { requireUser: async request => {
     const identity = await requireUser(request), session = sessionFor(request);
     if (!sessions.has(session.id) || session.expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
@@ -416,7 +550,7 @@ export async function createApp(options: AppOptions = {}) {
   } });
   autoPrRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
-  webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+  webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess, publicationLocked: governance?.publicationLocked,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
   repositoryArchiveRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
@@ -524,6 +658,6 @@ export async function createApp(options: AppOptions = {}) {
       return reply.code(404).send({ error: { code: 'NOT_FOUND', message: '页面或接口不存在。' } });
     });
   }
-  app.addHook('onClose', async () => { sessions.clear(); aiBudgets.clear(); });
+  app.addHook('onClose', async () => { pagesAgent?.close(); vsixSignals?.close(); sessions.clear(); aiBudgets.clear(); });
   return app;
 }

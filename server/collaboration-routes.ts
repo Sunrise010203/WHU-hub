@@ -5,9 +5,10 @@ import { GiteaAdapter } from './gitea';
 import { DemoCollaboration, GiteaCollaboration, requireSameRepoPull, type Kind, type MergeMethod, type ReviewEvent } from './collaboration';
 import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 import { creationPolicy } from './repository-policy';
+import { normalizeCollege, normalizeLicense, parseUserTopicsInput } from '../shared/repository-catalog';
 import { newName } from './refs';
 
-const invalid = () => new PortalError(400, 'INVALID_COLLABORATION', '请求内容无效，请检查必填项、长度或分支。');
+const invalid = (message = '请求内容无效，请检查必填项、长度或分支。') => new PortalError(400, 'INVALID_COLLABORATION', message);
 function text(value: unknown, max: number, empty = false): string {
   if (typeof value !== 'string' || value.length > max || (!empty && !value.trim()) || /\x00/.test(value)) throw invalid();
   return value.trim();
@@ -21,12 +22,35 @@ function number(value: unknown, max = Number.MAX_SAFE_INTEGER) {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) > max) throw invalid();
   return Number(value);
 }
-function repoInput(value: Record<string, unknown>): RepoInput {
-  const name = text(value.name, 100), description = text(value.description ?? '', 2000, true);
+function repoInput(value: Record<string, unknown>, requireDescription: boolean): RepoInput {
+  const name = text(value.name, 100);
+  const rawDescription = value.description ?? '';
+  if (typeof rawDescription !== 'string' || rawDescription.length > 2000 || /\x00/.test(rawDescription)) throw invalid();
+  const description = rawDescription.trim();
+  if (requireDescription && !description) throw invalid('请填写项目名称和项目说明。');
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name.endsWith('.git') || !['private', 'campus'].includes(String(value.visibility))) throw invalid();
-  return { name, description, visibility: value.visibility as RepoInput['visibility'] };
+  let college: string | undefined;
+  if (Object.hasOwn(value, 'college')) {
+    const normalized = normalizeCollege(value.college);
+    if (normalized === null) throw invalid('所属学院无效。');
+    college = normalized;
+  }
+  let topics: string[] | undefined;
+  if (Object.hasOwn(value, 'topics')) {
+    if (!Array.isArray(value.topics) || value.topics.some(item => typeof item !== 'string')) throw invalid('主题标签格式无效。');
+    const parsed = parseUserTopicsInput(value.topics);
+    if (parsed.error) throw invalid(parsed.error);
+    topics = parsed.topics;
+  }
+  return {
+    name,
+    description,
+    visibility: value.visibility as RepoInput['visibility'],
+    ...(college !== undefined ? { college } : {}),
+    ...(topics !== undefined ? { topics } : {}),
+  };
 }
-export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, mergeGuard?: (identity: Identity, repo: Repository, sha: string, branch: string) => Promise<void>, verifySession?: (request: FastifyRequest) => Promise<void>, observeContribution?: (kind: Kind, repo: Repository, identity: Identity) => Promise<((item: Discussion) => Promise<void>) | undefined>) {
+export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, mergeGuard?: (identity: Identity, repo: Repository, sha: string, branch: string) => Promise<void>, verifySession?: (request: FastifyRequest) => Promise<void>, observeContribution?: (kind: Kind, repo: Repository, identity: Identity) => Promise<((item: Discussion) => Promise<void>) | undefined>, publicationRequired = false) {
   const service = adapter instanceof GiteaAdapter ? new GiteaCollaboration(adapter) : new DemoCollaboration(adapter);
   const root = '/api/portal/v1/repos', writes = { bodyLimit: 48 * 1024 };
   const params = (request: FastifyRequest) => request.params as Record<string, string>;
@@ -38,12 +62,20 @@ export function collaborationRoutes(app: FastifyInstance, adapter: DemoAdapter |
     return { identity, repo };
   }
   app.post(root, writes, async request => {
-    const identity = await requireUser(request), value = body(request, ['name', 'description', 'visibility', 'scenario']);
-    return service.create(identity, creationPolicy({ ...repoInput(value), ...(Object.hasOwn(value, 'scenario') ? { scenario: value.scenario as RepoInput['scenario'] } : {}) }));
+    const identity = await requireUser(request), value = body(request, ['name', 'description', 'visibility', 'scenario', 'license', 'college', 'topics']);
+    const license = Object.hasOwn(value, 'license') ? normalizeLicense(value.license) : '';
+    if (license === null) throw invalid('开源许可证无效。');
+    const input = creationPolicy({
+      ...repoInput(value, true),
+      ...(license && { license }),
+      ...(Object.hasOwn(value, 'scenario') ? { scenario: value.scenario as RepoInput['scenario'] } : {}),
+    });
+    return service.create(identity, publicationRequired ? { ...input, visibility: 'private' } : input);
   });
   app.patch(`${root}/:id/settings`, writes, async request => {
-    const { identity, repo } = await access(request, 'admin'), value = body(request, ['name', 'description', 'visibility', 'defaultBranch']);
-    const input: RepoSettings = { ...repoInput(value), defaultBranch: validRef(value.defaultBranch) };
+    const { identity, repo } = await access(request, 'admin'), value = body(request, ['name', 'description', 'visibility', 'defaultBranch', 'college', 'topics']);
+    const input: RepoSettings = { ...repoInput(value, false), defaultBranch: validRef(value.defaultBranch) };
+    if (publicationRequired && repo.visibility === 'private' && input.visibility === 'campus') throw new PortalError(409, 'PUBLICATION_REVIEW_REQUIRED', '请在项目的发布审核中申请全校可见。');
     return service.settings(identity, repo, input);
   });
   app.get(`${root}/:id/branches`, async request => { const { identity, repo } = await access(request); return { items: await service.branches(identity, repo) }; });

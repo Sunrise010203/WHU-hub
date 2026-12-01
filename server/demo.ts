@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Commit, Member, RepoInput, Repository, RepoSettings, TreeEntry, User } from '../shared/contracts';
+import { canonicalLanguage, licenseFileContent, mergeRepositoryTopics, normalizeCollege, normalizeLicense, parseUserTopicsInput, repositoryCollege, visibleTopics } from '../shared/repository-catalog';
 import { fileResponse, missing, PortalError, type Identity, type ListOptions, type ProjectSnapshot, type RepositoryAdapter } from './domain';
-import { assertRepositoryVisibility, creationPolicy, scenarioTopic } from './repository-policy';
+import { assertRepositoryVisibility, creationPolicy } from './repository-policy';
 
 export const DEMO_USERS: Record<string, User> = {
   lin: { id: 1, login: 'lin', name: '林同学' },
@@ -9,7 +10,7 @@ export const DEMO_USERS: Record<string, User> = {
   chen: { id: 3, login: 'chen', name: '陈同学' },
 };
 interface Fixture { repo: Repository; members: Set<string>; branches: Record<string, string>; files: Record<string, Record<string, Buffer>>; documentVersions?: Commit[] }
-const sha = (text: string) => createHash('sha1').update(text).digest('hex');
+const sha = (text: string | Buffer) => createHash('sha1').update(text).digest('hex');
 const readme = (name: string, description: string) => `# ${name}\n\n${description}\n\n> 这是珞珈代码平台的本地演示项目，内容为示例，不包含真实教学或科研数据。\n\n## 开始使用\n\n1. 阅读项目说明与贡献约定。\n2. 在本地创建分支并提交修改。\n3. 发起修改审核，与团队共同完善项目。\n\n## 项目结构\n\n- \`src/\`：核心代码\n- \`docs/\`：项目文档\n- \`tests/\`：测试示例\n\n## 贡献\n\n欢迎提出问题、补充文档和分享思路。引用他人的成果时，请保留出处。\n`;
 const python = `"""珞珈课堂 · 课程实验示例。"""\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Observation:\n    station: str\n    temperature: float\n\n\ndef mean_temperature(records: list[Observation]) -> float:\n    """计算观测温度均值；空输入必须明确处理。"""\n    if not records:\n        raise ValueError("至少需要一条观测记录")\n    return sum(item.temperature for item in records) / len(records)\n\n\nif __name__ == "__main__":\n    samples = [Observation("珞珈山", 22.5), Observation("东湖", 21.7)]\n    print(f"平均温度：{mean_temperature(samples):.1f} °C")\n`;
 const typescript = `export interface CampusPlace {\n  id: string;\n  name: string;\n  category: 'library' | 'teaching' | 'landscape';\n}\n\nexport const places: CampusPlace[] = [\n  { id: 'old-library', name: '老图书馆', category: 'library' },\n  { id: 'luojia-hill', name: '珞珈山', category: 'landscape' },\n];\n\n/** 按名称查找校园地点，不改变原始列表。 */\nexport function searchPlaces(query: string): CampusPlace[] {\n  const keyword = query.trim().toLocaleLowerCase();\n  return places.filter(place =>\n    place.name.toLocaleLowerCase().includes(keyword),\n  );\n}\n`;
@@ -19,14 +20,14 @@ export class DemoAdapter implements RepositoryAdapter {
   readonly starred = new Map<string, Set<number>>([['lin', new Set([1, 4])], ['zhou', new Set([1, 5])], ['chen', new Set([7])]]);
   constructor() {
     const seeds: Array<[string, string, string, string[], boolean, string[]]> = [
-      ['luojia-campus-guide', '把校园的知识与故事，写成每个人都能参与的开源地图。', 'TypeScript', ['lin', 'zhou'], true, ['校园共创', '数字人文']],
-      ['remote-sensing-lab', '面向遥感影像理解的课程实验与可复现研究记录。', 'Python', ['lin', 'zhou'], false, ['遥感科学', '课程实验']],
+      ['luojia-campus-guide', '把校园的知识与故事，写成每个人都能参与的开源地图。', 'TypeScript', ['lin', 'zhou'], true, ['luojia-college-cs', '校园共创', '数字人文']],
+      ['remote-sensing-lab', '面向遥感影像理解的课程实验与可复现研究记录。', 'Python', ['lin', 'zhou'], false, ['luojia-college-rs', '遥感科学', '课程实验']],
       ['my-research-notes', '从问题出发，整理个人研究想法、阅读笔记与实验结果。', 'Markdown', ['lin'], false, ['科研笔记']],
-      ['digital-humanities', '用数据整理地方文献，让历史资料成为可以探索的知识。', 'Python', ['zhou', 'chen'], true, ['数字人文', '文献整理']],
-      ['algorithms-classroom', '以清晰的实现与测试，记录数据结构和算法的学习过程。', 'Python', ['lin', 'chen'], true, ['教学资源', '算法']],
+      ['digital-humanities', '用数据整理地方文献，让历史资料成为可以探索的知识。', 'Python', ['zhou', 'chen'], true, ['luojia-college-cs', '数字人文', '文献整理']],
+      ['algorithms-classroom', '以清晰的实现与测试，记录数据结构和算法的学习过程。', 'Python', ['lin', 'chen'], true, ['luojia-college-se', '教学资源', '算法']],
       ['east-lake-observation', '从东湖的日常观测开始，学习数据记录、整理与可视化。', 'Python', ['zhou'], true, ['生态观察', '数据可视化']],
-      ['open-course-notes', '一份可以共同维护的学习笔记：把理解写下来，让知识流动。', 'Markdown', ['chen', 'lin'], true, ['知识分享', '课程笔记']],
-      ['smart-library', '探索图书检索与阅读推荐，连接读者、文献和学科。', 'TypeScript', ['zhou', 'chen'], false, ['信息服务', '课程项目']],
+      ['open-course-notes', '一份可以共同维护的学习笔记：把理解写下来，让知识流动。', 'Markdown', ['chen', 'lin'], true, ['luojia-college-cyber', '知识分享', '课程笔记']],
+      ['smart-library', '探索图书检索与阅读推荐，连接读者、文献和学科。', 'TypeScript', ['zhou', 'chen'], false, ['luojia-college-eis', '信息服务', '课程项目']],
     ];
     seeds.forEach(([name, description, lang, members, campus, topics], index) => {
       const id = index + 1;
@@ -88,11 +89,26 @@ export class DemoAdapter implements RepositoryAdapter {
     const fixture = this.authorized(identity, id);
     const owner = fixture.members.values().next().value === identity.user.login;
     const role = this.memberRoles.get(`${id}:${identity.user.login}`) || 'write';
-    return { ...fixture.repo, permissions: { read: true, write: owner || (fixture.members.has(identity.user.login) && role !== 'read'), admin: owner || (fixture.members.has(identity.user.login) && role === 'admin') } };
+    const college = repositoryCollege(fixture.repo.topics) ?? undefined;
+    return {
+      ...fixture.repo,
+      ...(college ? { college } : {}),
+      permissions: { read: true, write: owner || (fixture.members.has(identity.user.login) && role !== 'read'), admin: owner || (fixture.members.has(identity.user.login) && role === 'admin') },
+    };
   }
   async list(identity: Identity, options: ListOptions) {
     const fixtures = [...this.fixtures.values()].filter(f => options.scope === 'campus' ? f.repo.visibility === 'campus' : options.filter === 'starred' ? f.repo.visibility === 'campus' || f.members.has(identity.user.login) : f.members.has(identity.user.login));
-    const matched = fixtures.filter(f => (options.filter !== 'owned' || f.repo.owner === identity.user.login) && (options.filter !== 'starred' || this.starred.get(identity.user.login)?.has(f.repo.id)) && `${f.repo.name} ${f.repo.description} ${f.repo.topics.join(' ')}`.toLocaleLowerCase().includes(options.query.toLocaleLowerCase()));
+    const targetLang = options.language ? (canonicalLanguage(options.language) || options.language.trim()).toLowerCase() : '';
+    const targetTopic = options.topic ? options.topic.trim().toLocaleLowerCase() : '';
+    const matched = fixtures.filter(f => {
+      if (options.filter === 'owned' && f.repo.owner !== identity.user.login) return false;
+      if (options.filter === 'starred' && !this.starred.get(identity.user.login)?.has(f.repo.id)) return false;
+      if (options.query && !`${f.repo.name} ${f.repo.description} ${visibleTopics(f.repo.topics).join(' ')}`.toLocaleLowerCase().includes(options.query.toLocaleLowerCase())) return false;
+      if (targetLang && (canonicalLanguage(f.repo.language) || f.repo.language).toLowerCase() !== targetLang) return false;
+      if (options.college && repositoryCollege(f.repo.topics) !== options.college) return false;
+      if (targetTopic && !visibleTopics(f.repo.topics).some(t => t.toLocaleLowerCase() === targetTopic)) return false;
+      return true;
+    });
     matched.sort((a, b) => options.sort === 'stars' ? b.repo.stars - a.repo.stars || a.repo.id - b.repo.id : options.sort === 'alpha' ? a.repo.name.localeCompare(b.repo.name, 'en') : options.sort === 'created' ? (Date.parse(b.repo.createdAt || '') || 0) - (Date.parse(a.repo.createdAt || '') || 0) : Date.parse(b.repo.updatedAt) - Date.parse(a.repo.updatedAt));
     const items = await Promise.all(matched.slice((options.page - 1) * options.limit, options.page * options.limit).map(f => this.repo(identity, f.repo.id)));
     return { items, total: matched.length, page: options.page, pageSize: options.limit };
@@ -127,6 +143,7 @@ export class DemoAdapter implements RepositoryAdapter {
     return {
       entries: [...entries.values()].slice(0, 1000),
       truncated: entries.size > 1000, complete: entries.size < 1000,
+      blobId: path => files[path] && sha(files[path]),
       readFile: (path: string) => this.file(identity, id, commit, path),
       readBytes: (path: string) => this.download(identity, id, commit, path)
     };
@@ -138,9 +155,43 @@ export class DemoAdapter implements RepositoryAdapter {
   }
   async createRepository(identity: Identity, input: RepoInput) {
     input = creationPolicy(input);
-    if ([...this.fixtures.values()].some(f => f.repo.owner === identity.user.login && f.repo.name.toLowerCase() === input.name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
-    const id = Math.max(0, ...this.fixtures.keys()) + 1, commit = sha(`${id}:${input.name}:initial`);
-    this.fixtures.set(id, { repo: { id, name: input.name, description: input.description, visibility: input.visibility, owner: identity.user.login, language: 'Markdown', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), stars: 0, defaultBranch: 'main', htmlUrl: '', topics: input.scenario ? [scenarioTopic(input.scenario)] : [], permissions: { read: true, write: true, admin: true } }, members: new Set([identity.user.login]), branches: { main: commit }, files: { [commit]: { 'README.md': Buffer.from(readme(input.name, input.description)) } } });
+    const name = input.name.trim(), description = input.description.trim();
+    if (!name || !description) throw new PortalError(400, 'INVALID_COLLABORATION', '请填写项目名称和项目说明。');
+    const license = normalizeLicense(input.license);
+    if (license === null) throw new PortalError(400, 'INVALID_COLLABORATION', '所选开源许可证不受支持。');
+    const college = normalizeCollege(input.college);
+    if (college === null) throw new PortalError(400, 'INVALID_COLLABORATION', '所属学院无效。');
+    let userTopics: string[] | undefined;
+    if (input.topics !== undefined) {
+      const parsed = parseUserTopicsInput(input.topics);
+      if (parsed.error) throw new PortalError(400, 'INVALID_COLLABORATION', parsed.error);
+      userTopics = parsed.topics;
+    }
+    if ([...this.fixtures.values()].some(f => f.repo.owner === identity.user.login && f.repo.name.toLowerCase() === name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
+    const id = Math.max(0, ...this.fixtures.keys()) + 1, commit = sha(`${id}:${name}:initial`);
+    const topics = mergeRepositoryTopics([], {
+      ...(input.scenario !== undefined ? { scenario: input.scenario } : {}),
+      ...(license ? { license } : {}),
+      ...(college ? { college } : {}),
+      ...(userTopics?.length ? { topics: userTopics } : {}),
+    });
+    const initialFiles: Record<string, Buffer> = {
+      'README.md': Buffer.from(readme(name, description)),
+      ...(license ? { LICENSE: Buffer.from(licenseFileContent(license, identity.user.name || identity.user.login)) } : {}),
+    };
+    this.fixtures.set(id, {
+      repo: {
+        id, name, description, visibility: input.visibility, owner: identity.user.login,
+        language: 'Markdown', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        stars: 0, defaultBranch: 'main', htmlUrl: '', topics,
+        ...(license ? { license } : {}),
+        ...(college ? { college } : {}),
+        permissions: { read: true, write: true, admin: true },
+      },
+      members: new Set([identity.user.login]),
+      branches: { main: commit },
+      files: { [commit]: initialFiles },
+    });
     return this.repo(identity, id);
   }
   async settings(identity: Identity, id: number, input: RepoSettings) {
@@ -148,7 +199,25 @@ export class DemoAdapter implements RepositoryAdapter {
     assertRepositoryVisibility(fixture.repo, input);
     if (!fixture.branches[input.defaultBranch]) throw new PortalError(422, 'INVALID_BRANCH', '默认分支不存在。');
     if ([...this.fixtures.values()].some(f => f.repo.id !== id && f.repo.owner === fixture.repo.owner && f.repo.name.toLowerCase() === input.name.toLowerCase())) throw new PortalError(409, 'DUPLICATE_REPO', '已有同名项目。');
-    Object.assign(fixture.repo, input, { updatedAt: new Date().toISOString() });
+    const college = input.college !== undefined ? normalizeCollege(input.college) : undefined;
+    if (college === null) throw new PortalError(400, 'INVALID_COLLABORATION', '所属学院无效。');
+    let userTopics: string[] | undefined;
+    if (input.topics !== undefined) {
+      const parsed = parseUserTopicsInput(input.topics);
+      if (parsed.error) throw new PortalError(400, 'INVALID_COLLABORATION', parsed.error);
+      userTopics = parsed.topics;
+    }
+    const nextTopics = (college !== undefined || userTopics !== undefined)
+      ? mergeRepositoryTopics(fixture.repo.topics, {
+          ...(college !== undefined ? { college } : {}),
+          ...(userTopics !== undefined ? { topics: userTopics } : {}),
+        })
+      : fixture.repo.topics;
+    const { college: _c, topics: _t, ...basicSettings } = input;
+    Object.assign(fixture.repo, basicSettings, { topics: nextTopics, updatedAt: new Date().toISOString() });
+    const resolvedCollege = repositoryCollege(nextTopics);
+    if (resolvedCollege) fixture.repo.college = resolvedCollege;
+    else delete fixture.repo.college;
     return this.repo(identity, id);
   }
   async members(identity: Identity, id: number): Promise<Member[]> {

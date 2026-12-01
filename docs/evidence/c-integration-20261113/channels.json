@@ -1,0 +1,28 @@
+{
+  "complete": true,
+  "independentCReview": true,
+  "isolated": true,
+  "allowedBefore": [
+    "native API",
+    "native raw",
+    "fixed-SHA archive",
+    "HTTP Git refs"
+  ],
+  "deniedAfterMemberRemoval": [
+    "native API",
+    "native raw",
+    "fixed-SHA archive",
+    "HTTP Git refs"
+  ],
+  "deniedStatuses": [
+    404,
+    404,
+    404
+  ],
+  "ownerStillAuthorized": true,
+  "actualGiteaReadiness": "PASS",
+  "ssh": "NOT_RUN: disabled in this fixture",
+  "lfs": "NOT_RUN: not enabled in this fixture",
+  "accountDeactivation": "NOT_RUN: no administrator grant used",
+  "productionAcceptance": false
+}

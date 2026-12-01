@@ -1,4 +1,5 @@
 import type { Comment, Commit, DiffResponse, Discussion, Member, PageResult, PullRequest, RepoInput, Repository, RepoSettings, Review, User } from '../shared/contracts';
+import { giteaLicenseTemplate, mergeRepositoryTopics, normalizeCollege, normalizeLicense, parseUserTopicsInput, repositoryCollege, repositoryLicenseFromTopics } from '../shared/repository-catalog';
 import { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { MAX_FILE_BYTES, MAX_FILE_LINES, missing, PortalError, validCommit, type Identity } from './domain';
@@ -72,24 +73,89 @@ export class GiteaCollaboration implements Collaboration {
   }
   async create(identity: Identity, input: RepoInput) {
     input = creationPolicy(input);
-    const data = await this.send<{ id: number }>(identity, '/api/v1/user/repos', 'POST', { name: input.name, description: input.description, private: input.visibility === 'private', auto_init: true, default_branch: 'main' });
-    if (input.scenario) {
+    const name = input.name.trim(), description = input.description.trim();
+    if (!name || !description) throw new PortalError(400, 'INVALID_COLLABORATION', '请填写项目名称和项目说明。');
+    const license = normalizeLicense(input.license);
+    if (license === null) throw new PortalError(400, 'INVALID_COLLABORATION', '所选开源许可证不受支持。');
+    const college = normalizeCollege(input.college);
+    if (college === null) throw new PortalError(400, 'INVALID_COLLABORATION', '所属学院无效。');
+    let userTopics: string[] | undefined;
+    if (input.topics !== undefined) {
+      const parsed = parseUserTopicsInput(input.topics);
+      if (parsed.error) throw new PortalError(400, 'INVALID_COLLABORATION', parsed.error);
+      userTopics = parsed.topics;
+    }
+    const data = await this.send<{ id: number }>(identity, '/api/v1/user/repos', 'POST', {
+      name,
+      description,
+      private: input.visibility === 'private',
+      auto_init: true,
+      default_branch: 'main',
+      ...(license ? { license: giteaLicenseTemplate(license) } : {}),
+    });
+    const desiredTopics = mergeRepositoryTopics([], {
+      ...(input.scenario !== undefined ? { scenario: input.scenario } : {}),
+      ...(license ? { license } : {}),
+      ...(college ? { college } : {}),
+      ...(userTopics?.length ? { topics: userTopics } : {}),
+    });
+    if (desiredTopics.length > 0) {
       try {
         const repo = await this.adapter.repo(identity, data.id);
-        await this.send(identity, this.path(repo) + '/topics', 'PUT', { topics: [scenarioTopic(input.scenario)] });
+        await this.send(identity, this.path(repo) + '/topics', 'PUT', { topics: desiredTopics });
         const topics = await this.send<{ topics: string[] }>(identity, this.path(repo) + '/topics');
-        const current = { ...await this.adapter.repo(identity, data.id), topics: topics.topics };
-        if (repositoryScenario(current.topics) !== input.scenario || current.visibility !== input.visibility) throw new Error('Policy readback mismatch');
-        return current;
-      } catch { throw new PortalError(503, 'REPOSITORY_OUTCOME_UNKNOWN', '项目可能已创建，但场景设置结果待核对；请检查已有项目，不要重复创建。'); }
+        const current = await this.adapter.repo(identity, data.id);
+        const mergedTopics = Array.isArray(topics.topics) ? topics.topics : [];
+        if ((input.scenario && repositoryScenario(mergedTopics) !== input.scenario) || current.visibility !== input.visibility) {
+          throw new Error('Policy readback mismatch');
+        }
+        return {
+          ...current,
+          topics: mergedTopics,
+          ...(repositoryCollege(mergedTopics) ? { college: repositoryCollege(mergedTopics)! } : {}),
+          ...(current.license || license || repositoryLicenseFromTopics(mergedTopics)
+            ? { license: current.license || license || repositoryLicenseFromTopics(mergedTopics)! }
+            : {}),
+        };
+      } catch {
+        throw new PortalError(503, 'REPOSITORY_OUTCOME_UNKNOWN', '项目可能已创建，但场景或分类设置结果待核对；请检查已有项目，不要重复创建。');
+      }
     }
     return this.adapter.repo(identity, data.id);
   }
   async settings(identity: Identity, repo: Repository, input: RepoSettings) {
     const policy = await this.send<{ topics: string[] }>(identity, this.path(repo) + '/topics');
-    assertRepositoryVisibility({ ...repo, topics: policy.topics }, input);
+    const existingTopics = Array.isArray(policy.topics) ? policy.topics : [];
+    assertRepositoryVisibility({ ...repo, topics: existingTopics }, input);
+    const college = input.college !== undefined ? normalizeCollege(input.college) : undefined;
+    if (college === null) throw new PortalError(400, 'INVALID_COLLABORATION', '所属学院无效。');
+    let userTopics: string[] | undefined;
+    if (input.topics !== undefined) {
+      const parsed = parseUserTopicsInput(input.topics);
+      if (parsed.error) throw new PortalError(400, 'INVALID_COLLABORATION', parsed.error);
+      userTopics = parsed.topics;
+    }
     await this.send(identity, this.path(repo), 'PATCH', { name: input.name, description: input.description, private: input.visibility === 'private', default_branch: input.defaultBranch });
-    return this.adapter.repo(identity, repo.id);
+    let nextTopics = existingTopics;
+    if (college !== undefined || userTopics !== undefined) {
+      const updatedTopics = mergeRepositoryTopics(existingTopics, {
+        ...(college !== undefined ? { college } : {}),
+        ...(userTopics !== undefined ? { topics: userTopics } : {}),
+      });
+      await this.send(identity, this.path(repo) + '/topics', 'PUT', { topics: updatedTopics });
+      const readback = await this.send<{ topics: string[] }>(identity, this.path(repo) + '/topics');
+      nextTopics = Array.isArray(readback.topics) ? readback.topics : updatedTopics;
+    }
+    const updated = await this.adapter.repo(identity, repo.id);
+    const resolvedTopics = nextTopics.length ? nextTopics : updated.topics;
+    return {
+      ...updated,
+      topics: resolvedTopics,
+      ...(repositoryCollege(resolvedTopics) ? { college: repositoryCollege(resolvedTopics)! } : { college: undefined }),
+      ...(updated.license || repositoryLicenseFromTopics(resolvedTopics)
+        ? { license: updated.license || repositoryLicenseFromTopics(resolvedTopics)! }
+        : {}),
+    };
   }
   async members(identity: Identity, repo: Repository, page: number) {
     const data = await this.send<Array<UpUser & { permissions?: { admin?: boolean; push?: boolean } }>>(identity, `${this.path(repo)}/collaborators?page=${page}&limit=${pageSize}`);

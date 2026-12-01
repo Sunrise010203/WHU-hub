@@ -3,6 +3,7 @@ import { appearance } from './ui-helpers';
 
 for (const theme of ['light', 'dark']) test(`${theme} informational small text has readable contrast on its rendered surface`, async ({ page }, info) => {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.goto('/repo/1'); await page.getByLabel('README.md 文件内容').waitFor();
   await appearance(page, theme); await page.getByRole('button', { name: '源码', exact: true }).click();
   await page.waitForTimeout(250);

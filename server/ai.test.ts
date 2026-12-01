@@ -48,6 +48,7 @@ test('AI uses server-read multi-file immutable context and never sends session o
   const status = await app.inject({ url: '/api/portal/v1/ai/status', headers });
   assert.deepEqual(status.json(), { configured: true, providerOrigin: 'https://model.example', model: 'test-model' });
   assert.ok(!status.body.includes(env.AI_API_KEY));
+  payload.question = '解释 src/main.py 和 tests/test_main.py 的关系';
   const response = await ask(app, headers, payload);
   assert.equal(response.statusCode, 200, response.body);
   assert.equal(response.json().answer, '<script>alert(1)</script>');
@@ -66,12 +67,18 @@ test('AI uses server-read multi-file immutable context and never sends session o
   assert.equal(sent.model, 'test-model'); assert.equal(sent.stream, false); assert.equal(sent.max_tokens, 1200);
   assert.equal(sent.tools, undefined); assert.equal(sent.messages.length, 2);
   assert.equal(sent.messages[0].role, 'system'); assert.equal(sent.messages[1].role, 'user');
+  assert.match(sent.messages[0].content, /与本站和当前上下文无关/);
+  assert.match(sent.messages[0].content, /固定提交.*代码片段/);
   const context = JSON.parse(sent.messages[1].content);
   const file = await app.inject({ url: `/api/portal/v1/repos/1/file?commit=${payload.commit}&path=README.md`, headers });
-  const source = context.project.snippets.find((source: { path: string }) => source.path === payload.path);
+  const source = context.project.snippets.find((source: { path: string; commitSha: string }) => source.path === payload.path && source.commitSha === payload.commit);
   assert.equal(source.content.split('\n').map((line: string) => line.replace(/^\d+: /, '')).join('\n'), file.json().content);
   assert.equal(context.project.commit, payload.commit); assert.equal(context.project.currentPath, payload.path);
   assert.equal(context.question, payload.question);
+  assert.deepEqual(response.json().branchCoverage, { listed: 2, searched: 2 });
+  const draft = context.project.snippets.find((source: { branches: string[]; path: string }) => source.branches.includes('develop') && source.path === 'README.md');
+  assert.notEqual(draft.commitSha, payload.commit);
+  assert.match(draft.content, /开发分支/);
   assert.ok(!String(calls[0].init?.body).includes(headers.cookie));
 });
 
@@ -88,6 +95,28 @@ test('AI requires consent, CSRF and immutable commit; rejects forged context and
     assert.equal(response.statusCode, 400, response.body);
   }
   assert.equal(calls, 0);
+});
+
+test('follow-up from an unchanged page reads newly advanced branch heads', async t => {
+  const demo = new DemoAdapter(), original = demo.branchHeads.bind(demo);
+  let advanced = false;
+  demo.branchHeads = async (identity, id) => {
+    const heads = await original(identity, id);
+    return { ...heads, develop: advanced ? heads.develop : heads.main };
+  };
+  const app = await createApp({ env, demoAdapter: demo, staticRoot: false, aiFetch: async () => modelResponse() });
+  t.after(() => app.close());
+  const headers = await login(app);
+  const { commitSha: commit } = (await app.inject({ url: '/api/portal/v1/repos/4/tree?ref=main', headers })).json();
+  const input = { commit, path: '课程报告.txt', question: 'develop 分支的课程报告有何变化？', consent: true };
+  const first = await ask(app, headers, input, 4);
+  assert.equal(first.statusCode, 200, first.body);
+  assert.ok(first.json().sources.every((source: { commitSha: string }) => source.commitSha === commit));
+  advanced = true;
+  const second = await ask(app, headers, { ...input, history: [{ question: input.question, answer: first.json().answer }] }, 4);
+  assert.equal(second.statusCode, 200, second.body);
+  assert.ok(second.json().sources.some((source: { path: string; branches: string[]; commitSha: string }) =>
+    source.path === input.path && source.branches.includes('develop') && source.commitSha !== commit));
 });
 
 test('AI refuses unauthorized repositories and observes member removal before any model call', async t => {
@@ -195,6 +224,9 @@ test('Gitea AI reads through the OAuth user and keeps repository tokens out of t
       assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer gitea-user-token');
       if (url.pathname === '/api/v1/user') return json({ id: 1, login: 'lin', full_name: '林' });
       if (url.pathname === '/api/v1/repositories/42') return json({ id: 42, owner: { login: 'lin' }, name: 'private', private: true, permissions: { pull: true } });
+      if (url.pathname.endsWith('/branches')) return url.searchParams.get('page') === '1'
+        ? Response.json([{ name: 'main', commit: { id: commit } }], { headers: { Link: '<https://unused.invalid>; rel="next"' } })
+        : json([{ name: 'team/develop', commit: { id: commit } }]);
       if (url.pathname.endsWith(`/git/commits/${commit}`)) return json({ sha: commit, commit: { tree: { sha: tree } } });
       if (url.pathname.endsWith(`/git/trees/${tree}`)) {
         assert.equal(url.searchParams.get('recursive'), 'true');
@@ -211,6 +243,8 @@ test('Gitea AI reads through the OAuth user and keeps repository tokens out of t
       assert.ok(!JSON.stringify(init).includes('gitea-client-secret'));
       const context = JSON.parse(JSON.parse(String(init?.body)).messages[1].content);
       assert.equal(context.project.snippets[0].content, '1: print("hello")\n2: ');
+      assert.deepEqual(context.project.snippets[0].branches, ['main', 'team/develop']);
+      assert.deepEqual(context.project.branchCoverage, { listed: 2, searched: 2 });
       assert.deepEqual(context.project.paths, ['main.py']);
       return modelResponse();
     }

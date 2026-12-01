@@ -37,8 +37,30 @@ export async function verifyAutoPrAppend(page: Page, portal: string, adapter: Gi
     const sha = await run(['-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', 'commit-tree', tree, '-p', baselineBefore], Buffer.from('Executable fixture\n'));
     await run(['push', '--quiet', '--no-thin', `--force-with-lease=refs/heads/main:${baselineBefore}`, remote, `${sha}:refs/heads/main`]);
   });
-  const baseline = await head('main');
+  const direct = (baseSha: string, suffix: string, baseBranch = 'main') => page.request.post(`${root}/changes/default-branch`, { headers, data: {
+    baseBranch, baseSha, confirm: true, message: `Save ${suffix}`, files: [{ operation: 'create', path: `${suffix}.txt`, content: `${suffix}\n` }],
+  } });
+  const baselineAfterSeed = await head('main');
+  let previous = baselineAfterSeed;
+  for (const name of ['default-first', 'default-second']) {
+    const response = await direct(previous, name);
+    assert.equal(response.status(), 201, await response.text());
+    const receipt = await response.json();
+    assert.equal(receipt.branch, 'main'); assert.equal(receipt.baseSha, previous);
+    const { data } = await adapter.request<{ parents: Array<{ sha: string }> }>(`${native}/git/commits/${receipt.commitSha}`, actor);
+    assert.deepEqual(data.parents.map(parent => parent.sha), [previous]);
+    previous = receipt.commitSha; assert.equal(await head('main'), previous);
+  }
+  const baseline = previous;
+  assert.equal((await direct(baselineAfterSeed, 'stale-default')).status(), 409);
+  assert.equal((await direct(baseline, 'wrong-target', 'elsewhere')).status(), 409);
+  assert.deepEqual(await adapter.branchHeads(actor, repo.id), { main: baseline });
+  for (const name of ['default-first', 'default-second']) assert.equal((await adapter.file(actor, repo.id, baseline, `${name}.txt`)).content, `${name}\n`);
   await send('/branch_protections', { rule_name: 'main', enable_push: false, enable_force_push: false, block_admin_merge_override: true });
+  const blocked = await direct(baseline, 'protected-default');
+  assert.equal(blocked.status(), 409, await blocked.text()); assert.equal((await blocked.json()).error.code, 'GIT_WRITE_REJECTED');
+  assert.deepEqual(await adapter.branchHeads(actor, repo.id), { main: baseline });
+  checks.push('two real OAuth uploads advance only main with exact ancestry; stale base, non-default target and protected default writes do not move refs');
   const initial = await page.request.get(`${root}/auto-pr`);
   assert.equal(initial.status(), 200, await initial.text()); assert.equal((await initial.json()).appendSupported, true);
   const first: AutoPrRequest = { baseBranch: 'main', baseSha: baseline, draftSha: null, message: '第一次作业提交', files: [{ operation: 'create', path: '作业/答案.py', content: 'print(1)\n' }, { operation: 'create', path: 'old.txt', content: 'remove me\n' }] };

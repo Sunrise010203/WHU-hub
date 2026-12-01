@@ -80,6 +80,7 @@ test('creation facts use confirmed server values rather than the requested visib
   });
   await page.goto('/projects/new');
   await page.getByLabel('项目名称', { exact: true }).fill(`receipt-${Date.now()}`);
+  await page.getByLabel('项目说明', { exact: true }).fill('服务端事实确认测试说明');
   await page.getByRole('radio', { name: '全校可见', exact: true }).check();
   await page.getByRole('button', { name: '创建项目', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '项目已创建', exact: true });
@@ -115,7 +116,10 @@ for (const light of [true, false]) test(`${light ? 'light' : 'professional'} upl
   await page.getByLabel('文件路径 1', { exact: true }).fill('receipt.txt');
   await page.getByLabel('文件内容 1', { exact: true }).fill('one confirmed change\n');
   await page.getByLabel('提交说明', { exact: true }).fill('docs: verify receipt');
-  if (!light) await page.getByLabel('新分支名称', { exact: true }).fill('web/confirmed');
+  if (!light) {
+    await page.getByRole('checkbox', { name: '使用独立分支提交审核' }).check();
+    await page.getByLabel('新分支名称', { exact: true }).fill('web/confirmed');
+  }
   await page.getByRole('button', { name: '核对文件差异', exact: true }).click();
   const preview = page.locator('.upload-preview .result-summary');
   await expect(preview).toContainText('docs: verify receipt');

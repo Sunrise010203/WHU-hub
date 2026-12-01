@@ -104,8 +104,10 @@ test('mobile code starts earlier without losing version, download or mode contro
   await page.getByLabel('README.md 文件内容').waitFor();
   await expect(page.getByLabel('版本类型', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '展开文件目录', exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const code = (await page.locator('.code-main').boundingBox())!;
-  expect(code.width).toBeGreaterThanOrEqual(320); expect(code.y).toBeLessThan(550);
+  // Keep the 550px layout budget with four pixels for platform font metrics.
+  expect(code.width).toBeGreaterThanOrEqual(320); expect(code.y).toBeLessThan(554);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   const before = (await page.locator('.display-mode-switch').boundingBox())!;
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();

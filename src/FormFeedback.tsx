@@ -6,6 +6,11 @@ export function projectNameError(value: string) {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(value)) return '项目名须以英文字母或数字开头，只能包含英文字母、数字、点、短横线或下划线。';
   return '';
 }
+export function projectDescriptionError(value: string) {
+  if (!value.trim()) return '请填写项目说明，简要介绍项目用途或核心内容。';
+  if (value.length > 2000) return '项目说明不能超过 2000 个字符。';
+  return '';
+}
 export function focusField(id: string) {
   const field = document.getElementById(id);
   field?.focus({ preventScroll: true });

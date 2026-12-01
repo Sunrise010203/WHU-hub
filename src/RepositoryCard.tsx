@@ -2,11 +2,24 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { GitBranch, GitCommitHorizontal, Globe2, LockKeyhole, Star } from 'lucide-react';
 import type { Commit, Member, PageResult, Repository, WorkspaceRepository } from '../shared/contracts';
+import { collegeLabel, repositoryCollege, visibleTopics } from '../shared/repository-catalog';
 import { API, request } from './api';
 import { useDisplayMode } from './DisplayMode';
 
-export const languageClass = (value: string) => ({ Python: 'python', TypeScript: 'typescript', JavaScript: 'javascript', Go: 'go', Markdown: 'markdown', Jupyter: 'python' }[value] || 'other');
-export function Language({ name }: { name: string }) { return <span className="language"><i className={languageClass(name)} aria-hidden="true" />{name || '未识别语言'}</span>; }
+export const languageClass = (value: string) => ({ Python: 'python', TypeScript: 'typescript', JavaScript: 'javascript', Go: 'go', Markdown: 'markdown', Jupyter: 'python', Java: 'java', C: 'c', 'C++': 'cpp', Rust: 'rust', HTML: 'html' }[value] || 'other');
+export function Language({ name }: { name: string }) { return <span className="language"><i className={languageClass(name)} aria-hidden="true" />{name || '未知'}</span>; }
+export function RepoMetadataBadges({ repo, maxTopics = 3 }: { repo: Pick<Repository, 'license' | 'college' | 'topics'>; maxTopics?: number }) {
+  const college = collegeLabel(repo.college ?? repositoryCollege(repo.topics));
+  const topics = visibleTopics(repo.topics).slice(0, maxTopics);
+  if (!repo.license && !college && !topics.length) return null;
+  return (
+    <div className="repo-metadata-bar">
+      {college && <span className="repo-meta-chip">{college}</span>}
+      {repo.license && <span className="repo-meta-chip">{repo.license}</span>}
+      {topics.map(topic => <span className="repo-meta-chip topic" key={topic}>{topic}</span>)}
+    </div>
+  );
+}
 export function Visibility({ value }: { value: Repository['visibility'] }) { return <span className={`visibility ${value}`} title={value === 'private' ? '仅项目成员能够读取' : '登录的校内用户能够读取'}>{value === 'private' ? <LockKeyhole size={11} /> : <Globe2 size={11} />}{value === 'private' ? '成员可见' : '全校可见'}</span>; }
 function RestrictedMembers() { return <span className="restricted-members" title="查看成员名单需管理员权限"><LockKeyhole size={12} aria-hidden="true" />成员仅管理员可见</span>; }
 
@@ -25,6 +38,7 @@ export default function RepositoryCard({ repo, userId, workspace }: { repo: Repo
     <div className="repository-card-heading"><Visibility value={repo.visibility} /><span className="repository-stars" title="Star 数"><Star size={13} aria-hidden="true" /><span aria-label={`${repo.stars} 个 Star`}>{repo.stars}</span></span></div>
     <h3><Link className="repository-title-link" to={`/repo/${repo.id}`}><span className="repository-owner">{repo.owner}<span className="visually-hidden"> / </span></span><span className="repository-name">{repo.name}</span></Link></h3>
     <p>{repo.description || '暂无项目说明'}</p>
+    <RepoMetadataBadges repo={repo} />
     {light ? <><div className="repository-card-activity"><div className="repository-collaborators">{workspace ? (collaborators === null ? <RestrictedMembers /> : collaborators?.length ? <span className="member-avatars" aria-label="直接协作者">{collaborators.slice(0, 4).map(user => <span className="member-avatar" key={user.id} title={user.login}>{(user.name || user.login).slice(0, 1)}</span>)}</span> : <span>暂无直接协作者</span>) : !repo.permissions.admin ? <RestrictedMembers /> : members.isPending ? <span className="member-skeleton" role="status" aria-label="正在读取成员"><i /><i /><span className="visually-hidden">正在读取成员…</span></span> : members.error ? <><span>成员暂不可用</span><button className="text-link" onClick={() => members.refetch()}>重试</button></> : members.data.items.length ? <><span className="member-avatars" aria-label="直接协作者">{members.data.items.slice(0, 4).map(member => <span className="member-avatar" key={member.user.id} title={`${member.user.name || member.user.login} (@${member.user.login})`} aria-label={member.user.name || member.user.login}>{(member.user.name || member.user.login).slice(0, 1)}</span>)}</span><span>{members.data.hasMore || members.data.items.length > 4 ? '部分直接协作者' : '直接协作者'}</span></> : <span>暂无直接协作者</span>}</div><div className="repository-quick-actions">{repo.permissions.write && <Link to={`/repo/${repo.id}/upload`} className="button secondary">上传代码</Link>}<Link to={`/repo/${repo.id}/pulls`} className={pendingReviews ? "button secondary review-pending" : "text-link review-idle"}>{pendingReviews ? `修改审核 · ${pendingReviews}${workspace?.reviews.hasMore ? "+" : ""}` : "修改审核"}</Link></div></div></> : <><div className="repository-facts"><Language name={repo.language} /><span className="repository-branch" title={`默认分支：${repo.defaultBranch}`}><GitBranch size={13} aria-hidden="true" /><code>{repo.defaultBranch}</code></span></div>
     <div className="repository-commit">
       <GitCommitHorizontal size={14} aria-hidden="true" />

@@ -1,0 +1,18 @@
+.ai-chat-mark { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 8px; color: var(--green); background: color-mix(in srgb, var(--green) 12%, var(--paper)); }
+.ai-chat-turns { display: grid; gap: 20px; list-style: none; padding: 0; margin: 0; }
+.ai-chat-turn { display: grid; gap: 12px; min-width: 0; }
+.ai-chat-prompt { justify-self: end; max-width: 88%; margin: 0; padding: 8px 12px; border-radius: 12px 12px 3px 12px; background: color-mix(in srgb, var(--green) 12%, var(--paper)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-chat-prompt strong { display: block; }
+.ai-chat-reply { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.ai-chat-content { min-width: 0; }
+.ai-chat-bubble { min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 3px 12px 12px; background: var(--paper); overflow-wrap: anywhere; }
+.ai-chat-thinking { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.ai-chat-dots { display: inline-flex; gap: 4px; color: var(--green); }
+.ai-chat-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: ai-chat-dot 1.2s ease-in-out infinite; }
+.ai-chat-dots i:nth-child(2) { animation-delay: .15s; }
+.ai-chat-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ai-chat-dot { 0%, 65%, 100% { opacity: .45; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.ai-chat-error p { margin: 0; font-size: 13px; }
+.ai-chat-error button { min-height: 44px; }
+html[data-motion="reduce"] .ai-chat-dots i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ai-chat-dots i { animation: none; } }

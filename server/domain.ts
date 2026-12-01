@@ -5,8 +5,12 @@ export class PortalError extends Error {
 }
 export const missing = () => new PortalError(404, 'NOT_FOUND', '项目或文件不存在，或你没有访问权限。');
 export interface Identity { user: User; accessToken?: string; tokenExpiresAt?: number; oauthScopes?: readonly string[] }
-export interface ListOptions { scope: 'mine' | 'campus'; query: string; page: number; limit: number; sort?: RepositorySort; filter?: RepositoryFilter }
-export interface ProjectSnapshot { entries: TreeEntry[]; truncated: boolean; complete?: boolean; readFile(path: string): Promise<FileResponse>; readBytes?(path: string, maxBytes?: number): Promise<Buffer> }
+export interface ListOptions {
+  scope: 'mine' | 'campus'; query: string; page: number; limit: number;
+  sort?: RepositorySort; filter?: RepositoryFilter;
+  language?: string; topic?: string; college?: string;
+}
+export interface ProjectSnapshot { entries: TreeEntry[]; truncated: boolean; complete?: boolean; blobId?(path: string): string | undefined; readFile(path: string): Promise<FileResponse>; readBytes?(path: string, maxBytes?: number): Promise<Buffer> }
 export interface RepositoryAdapter {
   currentUser(identity: Identity): Promise<User>;
   list(identity: Identity, options: ListOptions): Promise<RepoPage>;
@@ -47,5 +51,6 @@ export function fileResponse(path: string, commitSha: string, data: Buffer | nul
     }
     if (content && content.split('\n').length > MAX_FILE_LINES) { content = null; truncated = true; }
   }
-  return { commitSha, path, name: path.split('/').pop()!, size, language: language(path), content, truncated, binary, downloadUrl };
+  const utf8Bom = content !== null && data?.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]));
+  return { commitSha, path, name: path.split('/').pop()!, size, language: language(path), content, truncated, binary, downloadUrl, ...(utf8Bom && { utf8Bom: true as const }) };
 }

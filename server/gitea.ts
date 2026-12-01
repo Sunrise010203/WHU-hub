@@ -1,5 +1,6 @@
 import type { Repository, User } from '../shared/contracts';
-import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, validPath, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
+import { canonicalLanguage, repositoryCollege, repositoryLicenseFromTopics, visibleTopics } from '../shared/repository-catalog';
+import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, validPath, validRef, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
 import { BINARY_CHANGE_BODY_LIMIT } from '../shared/version-lifecycle';
 
 export const OAUTH_SCOPES = ['write:user', 'write:repository', 'write:issue', 'read:organization'] as const;
@@ -11,16 +12,34 @@ export function validateScopes(scope: unknown, expected: readonly string[] = OAU
   }
 }
 export interface GiteaConfig { giteaUrl: string; clientId: string; clientSecret: string; portalOrigin: string }
-type GiteaRepo = { id: number; owner: { id?: number; login: string; type?: string }; name: string; description?: string; private: boolean; language?: string; created_at?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_issues?: boolean; has_projects?: boolean; has_pull_requests?: boolean; has_releases?: boolean; has_wiki?: boolean; external_wiki?: unknown; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
+type GiteaRepo = { id: number; owner: { id?: number; login: string; type?: string }; name: string; description?: string; private: boolean; language?: string; license?: string; licenses?: string[]; created_at?: string; updated_at?: string; stars_count?: number; default_branch: string; topics?: string[]; empty?: boolean; fork?: boolean; parent?: { id: number }; archived?: boolean; has_issues?: boolean; has_projects?: boolean; has_pull_requests?: boolean; has_releases?: boolean; has_wiki?: boolean; external_wiki?: unknown; permissions?: { pull?: boolean; push?: boolean; admin?: boolean } };
 interface GiteaContent { name: string; path: string; type: string; size: number; sha: string }
 const encodePath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
+async function mapBounded<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  if (!items.length) return [];
+  const results = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await fn(items[index]);
+    }
+  }));
+  return results;
+}
 export class GiteaAdapter implements RepositoryAdapter {
   constructor(readonly config: GiteaConfig, private fetcher: typeof fetch = fetch) {}
   private repositoryUnavailable: (id: number) => boolean = () => false;
   setRepositoryUnavailable(check: (id: number) => boolean) { this.repositoryUnavailable = check; }
+  private governanceUnavailable: (id: number, identity: Identity) => boolean = () => false;
+  setGovernanceUnavailable(check: (id: number, identity: Identity) => boolean) { this.governanceUnavailable = check; }
   private address(path: string) { return `${this.config.giteaUrl}${path}`; }
   async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers; status: number }> {
     return this.requestUpstream<T>(path, identity, init, format);
+  }
+  async readPublicationPolicy(identity: Identity) {
+    const { headers } = await this.requestUpstream('/api/v1/version', identity, {}, 'json', false, 16 * 1024, 2500);
+    return headers.get('x-whu-publication-policy');
   }
   async writeBinaryContents(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, body: string) {
     const path = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/contents`;
@@ -128,52 +147,178 @@ export class GiteaAdapter implements RepositoryAdapter {
   }
   async currentUser(identity: Identity): Promise<User> {
     if (!identity.accessToken || (identity.tokenExpiresAt && identity.tokenExpiresAt <= Date.now())) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
-    let data: { id: number; login: string; full_name?: string; active?: boolean; prohibit_login?: boolean };
+    let data: { id: number; login: string; full_name?: string; active?: boolean; prohibit_login?: boolean; is_admin?: boolean };
     try { ({ data } = await this.request<typeof data>('/api/v1/user', identity)); }
     catch (error) { if (error instanceof PortalError && error.status === 404) throw new PortalError(401, 'ACCOUNT_DISABLED', '账号或授权已失效，请重新登录或联系管理员。'); throw error; }
     if (!data.id || !data.login || data.active === false || data.prohibit_login === true) throw new PortalError(401, 'ACCOUNT_DISABLED', '账号无法使用，请联系管理员。');
-    return { id: data.id, login: data.login, name: data.full_name || data.login };
+    return { id: data.id, login: data.login, name: data.full_name || data.login, ...(data.is_admin === true && { isAdmin: true as const }) };
   }
   private mapRepo(data: GiteaRepo): Repository {
     if (!data || !data.owner || typeof data.owner.login !== 'string' || !data.owner.login || Buffer.from(data.owner.login).toString('utf8') !== data.owner.login || typeof data.name !== 'string' || !data.name || Buffer.from(data.name).toString('utf8') !== data.name) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目名称或所有者。');
     if (typeof data.private !== 'boolean') throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目可见性。');
-    return { id: data.id, owner: data.owner.login, name: data.name, description: data.description || '', visibility: data.private ? 'private' : 'campus', language: data.language || 'Text', updatedAt: data.updated_at || '', stars: data.stars_count || 0, defaultBranch: data.default_branch || 'main', htmlUrl: `${this.config.giteaUrl}/${encodeURIComponent(data.owner.login)}/${encodeURIComponent(data.name)}`, topics: data.topics || [], permissions: { read: true, write: data.permissions?.push === true, admin: data.permissions?.admin === true } };
+    const topics = Array.isArray(data.topics) ? data.topics.filter((t): t is string => typeof t === 'string') : [];
+    const college = repositoryCollege(topics) ?? undefined;
+    const rawLicense = (Array.isArray(data.licenses) && typeof data.licenses[0] === 'string' && data.licenses[0].trim())
+      || (typeof data.license === 'string' && data.license.trim())
+      || repositoryLicenseFromTopics(topics)
+      || undefined;
+    const language = data.empty === true ? '' : canonicalLanguage(data.language);
+    return {
+      id: data.id, owner: data.owner.login, name: data.name, description: data.description || '',
+      visibility: data.private ? 'private' : 'campus', language, updatedAt: data.updated_at || '',
+      stars: data.stars_count || 0, defaultBranch: data.default_branch || 'main',
+      htmlUrl: `${this.config.giteaUrl}/${encodeURIComponent(data.owner.login)}/${encodeURIComponent(data.name)}`,
+      topics,
+      ...(rawLicense ? { license: rawLicense } : {}),
+      ...(college ? { college } : {}),
+      permissions: { read: true, write: data.permissions?.push === true, admin: data.permissions?.admin === true },
+    };
   }
   async repo(identity: Identity, id: number): Promise<Repository> {
-    if (this.repositoryUnavailable(id)) throw missing();
+    if (this.repositoryUnavailable(id) || this.governanceUnavailable(id, identity)) throw missing();
     // Revalidate authorization on every request; no application-level permission cache.
     const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
-    if (data.permissions?.pull === false || this.repositoryUnavailable(id)) throw missing();
+    if (data.id !== id || data.permissions?.pull === false || this.repositoryUnavailable(id) || this.governanceUnavailable(id, identity)) throw missing();
     return { ...this.mapRepo(data), createdAt: data.created_at, empty: data.empty === true, ownerId: data.owner.id, ownerType: data.owner.type === 'User' ? 'individual' : data.owner.type === 'Organization' ? 'organization' : undefined, fork: data.fork, parentId: data.parent?.id, archived: data.archived, projectsEnabled: data.has_projects, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases, ...(typeof data.has_issues === 'boolean' ? { issuesEnabled: data.has_issues } : {}), ...(typeof data.has_wiki === 'boolean' ? { wikiEnabled: data.has_wiki, externalWiki: data.external_wiki !== undefined && data.external_wiki !== null } : {}) };
+  }
+  private async readRepoLanguages(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>): Promise<string> {
+    try {
+      const { status, data } = await this.requestUpstream<Record<string, unknown>>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/languages`, identity, {}, 'json', true);
+      if (status !== 200 || !data || typeof data !== 'object' || Array.isArray(data)) return '';
+      const entries = Object.entries(data)
+        .filter((pair): pair is [string, number] => typeof pair[1] === 'number' && Number.isFinite(pair[1]) && pair[1] > 0)
+        .map(([name, bytes]) => [canonicalLanguage(name), bytes] as const)
+        .filter(([name]) => Boolean(name));
+      if (!entries.length) return '';
+      entries.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'));
+      return entries[0][0];
+    } catch (error) {
+      if (error instanceof PortalError && error.status === 401) throw error;
+      return '';
+    }
+  }
+  private async readRepoTopics(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>): Promise<string[] | null> {
+    try {
+      const { status, data } = await this.requestUpstream<{ topics?: unknown } | string[]>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/topics`, identity, {}, 'json', true);
+      if (status !== 200 || !data) return null;
+      const list = Array.isArray(data) ? data : (data as { topics?: unknown }).topics;
+      if (!Array.isArray(list)) return null;
+      return list.filter((item): item is string => typeof item === 'string');
+    } catch (error) {
+      if (error instanceof PortalError && error.status === 401) throw error;
+      return null;
+    }
+  }
+  async enrichRepository(identity: Identity, repo: Repository, needs: { language?: boolean; topics?: boolean }): Promise<Repository> {
+    const needLang = Boolean(needs.language && !repo.empty && !repo.language);
+    const needTopics = Boolean(needs.topics && repo.topics.length === 0);
+    if (!needLang && !needTopics) return repo;
+    const [lang, topics] = await Promise.all([
+      needLang ? this.readRepoLanguages(identity, repo) : Promise.resolve(''),
+      needTopics ? this.readRepoTopics(identity, repo) : Promise.resolve(null),
+    ]);
+    const resolvedTopics = topics ?? repo.topics;
+    const college = repositoryCollege(resolvedTopics) ?? repo.college;
+    const license = repo.license || repositoryLicenseFromTopics(resolvedTopics) || undefined;
+    return {
+      ...repo,
+      language: repo.empty ? '' : (repo.language || lang),
+      topics: resolvedTopics,
+      ...(college ? { college } : {}),
+      ...(license ? { license } : {}),
+    };
+  }
+  async repoWithMetadata(identity: Identity, id: number): Promise<Repository> {
+    const repo = await this.repo(identity, id);
+    return this.enrichRepository(identity, repo, { language: true, topics: true });
   }
   async list(identity: Identity, options: ListOptions) {
     const sort = options.sort || 'updated';
-    const query = new URLSearchParams({ q: options.query, includeDesc: 'true', page: String(options.page), limit: String(options.limit), sort, order: sort === 'alpha' ? 'asc' : 'desc' });
-    if (options.scope === 'campus') { query.set('private', 'false'); query.set('is_private', 'false'); }
-    else if (options.filter !== 'starred') { query.set('uid', String(identity.user.id)); query.set('exclusive', 'false'); }
-    if (options.filter === 'owned') { query.set('uid', String(identity.user.id)); query.set('exclusive', 'true'); }
-    if (options.filter === 'starred') query.set('starredBy', String(identity.user.id));
-    const { data, headers } = await this.request<{ data: GiteaRepo[]; ok?: boolean }>(`/api/v1/repos/search?${query}`, identity);
-    if (!Array.isArray(data.data)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目列表。');
-    // Do not trust a list response as authorization for future repository/file requests.
-    const checked = await Promise.all(data.data.map(async item => {
-      try { const repo = await this.repo(identity, item.id); return options.scope === 'campus' && repo.visibility !== 'campus' || options.filter === 'owned' && (repo.ownerId !== undefined ? repo.ownerId !== identity.user.id : repo.owner !== identity.user.login) ? null : repo; }
-      catch (error) { if (error instanceof PortalError && error.status === 404) return null; throw error; }
+    const hasMetaFilter = Boolean(options.language || options.topic || options.college);
+    const buildQuery = (page: number, limit: number) => {
+      const query = new URLSearchParams({ q: options.query, includeDesc: 'true', page: String(page), limit: String(limit), sort, order: sort === 'alpha' ? 'asc' : 'desc' });
+      if (options.scope === 'campus') { query.set('private', 'false'); query.set('is_private', 'false'); }
+      else if (options.filter !== 'starred') { query.set('uid', String(identity.user.id)); query.set('exclusive', 'false'); }
+      if (options.filter === 'owned') { query.set('uid', String(identity.user.id)); query.set('exclusive', 'true'); }
+      if (options.filter === 'starred') query.set('starredBy', String(identity.user.id));
+      return query;
+    };
+    const authorize = async (itemId: number): Promise<Repository | null> => {
+      try {
+        const repo = await this.repo(identity, itemId);
+        if (options.scope === 'campus' && repo.visibility !== 'campus') return null;
+        if (options.filter === 'owned' && (repo.ownerId !== undefined ? repo.ownerId !== identity.user.id : repo.owner !== identity.user.login)) return null;
+        return repo;
+      } catch (error) {
+        if (error instanceof PortalError && error.status === 404) return null;
+        throw error;
+      }
+    };
+    if (!hasMetaFilter) {
+      const { data, headers } = await this.request<{ data: GiteaRepo[]; ok?: boolean }>(`/api/v1/repos/search?${buildQuery(options.page, options.limit)}`, identity);
+      if (!Array.isArray(data.data)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目列表。');
+      // Do not trust a list response as authorization for future repository/file requests.
+      const checked = await mapBounded(data.data, 6, item => authorize(item.id));
+      const authorized = checked.filter((repo): repo is Repository => repo !== null);
+      const items = await mapBounded(authorized, 6, repo => this.enrichRepository(identity, repo, { language: true, topics: true }));
+      const count = Number(headers.get('x-total-count'));
+      return { items, total: Number.isFinite(count) && headers.has('x-total-count') ? count : (options.page - 1) * options.limit + items.length, page: options.page, pageSize: options.limit };
+    }
+    const scanLimit = 50, maxPages = 10;
+    const seenIds = new Set<number>();
+    const rawItems: GiteaRepo[] = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const { data, headers } = await this.request<{ data: GiteaRepo[]; ok?: boolean }>(`/api/v1/repos/search?${buildQuery(page, scanLimit)}`, identity);
+      if (!Array.isArray(data.data)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的项目列表。');
+      let repeated = false;
+      for (const item of data.data) {
+        if (seenIds.has(item.id)) { repeated = true; continue; }
+        seenIds.add(item.id);
+        rawItems.push(item);
+      }
+      const totalHeader = headers.get('x-total-count');
+      if (repeated || data.data.length < scanLimit || (totalHeader !== null && /^\d+$/.test(totalHeader) && page * scanLimit >= Number(totalHeader))) break;
+    }
+    const authorized = (await mapBounded(rawItems, 6, item => authorize(item.id))).filter((repo): repo is Repository => repo !== null);
+    const enriched = await mapBounded(authorized, 6, repo => this.enrichRepository(identity, repo, {
+      language: Boolean(options.language || !repo.language),
+      topics: Boolean(options.college || options.topic || repo.topics.length === 0),
     }));
-    const items = checked.filter((repo): repo is Repository => repo !== null);
-    const count = Number(headers.get('x-total-count'));
-    return { items, total: Number.isFinite(count) && headers.has('x-total-count') ? count : (options.page - 1) * options.limit + items.length, page: options.page, pageSize: options.limit };
+    const targetLang = options.language ? (canonicalLanguage(options.language) || options.language.trim()).toLowerCase() : '';
+    const targetTopic = options.topic ? options.topic.trim().toLocaleLowerCase() : '';
+    const matched = enriched.filter(repo => {
+      if (targetLang && (canonicalLanguage(repo.language) || repo.language).toLowerCase() !== targetLang) return false;
+      if (options.college && repositoryCollege(repo.topics) !== options.college) return false;
+      if (targetTopic && !visibleTopics(repo.topics).some(t => t.toLocaleLowerCase() === targetTopic)) return false;
+      return true;
+    });
+    matched.sort((a, b) => sort === 'stars' ? b.stars - a.stars || a.id - b.id
+      : sort === 'alpha' ? a.name.localeCompare(b.name, 'en')
+        : sort === 'created' ? (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0)
+          : Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    const items = matched.slice((options.page - 1) * options.limit, options.page * options.limit);
+    return { items, total: matched.length, page: options.page, pageSize: options.limit };
   }
   private repoPath(repo: Repository) { return `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`; }
-  private async branches(identity: Identity, repo: Repository) {
-    const result: string[] = [];
+  private async listBranches(identity: Identity, repo: Repository, signal?: AbortSignal) {
+    const result: Array<{ name: string; commit?: { id: string } }> = [];
     for (let page = 1; page <= 100; page++) {
-      const { data, headers } = await this.request<Array<{ name: string }>>(`${this.repoPath(repo)}/branches?page=${page}&limit=50`, identity);
-      if (!Array.isArray(data)) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的版本列表。');
-      result.push(...data.map(branch => branch.name));
+      if (signal?.aborted) throw new PortalError(504, 'AI_CONTEXT_TIMEOUT', '项目检索超时，请缩小问题后重试。');
+      const { data, headers } = await this.request<typeof result>(`${this.repoPath(repo)}/branches?page=${page}&limit=50`, identity);
+      if (!Array.isArray(data) || data.length > 50 || data.some(item => typeof item?.name !== 'string')) throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的版本列表。');
+      result.push(...data);
       if (data.length === 0 || !headers.get('link')?.includes('rel="next"')) return result;
     }
     throw new PortalError(422, 'TOO_MANY_BRANCHES', '分支数量过多，请在代码服务中查看。');
+  }
+  async branchHeads(identity: Identity, id: number, signal?: AbortSignal) {
+    const repo = await this.repo(identity, id);
+    const branches = await this.listBranches(identity, repo, signal);
+    try {
+      const heads = Object.fromEntries(branches.map(({ name, commit }) => [validRef(name), validCommit(commit?.id)]));
+      if (Object.keys(heads).length !== branches.length) throw new Error('Duplicate branch');
+      return heads;
+    } catch { throw new PortalError(502, 'INVALID_RESPONSE', '代码服务返回了无效的分支版本。'); }
   }
   private async contents(identity: Identity, repo: Repository, commit: string, path: string) {
     const { data } = await this.request<GiteaContent[] | GiteaContent>(`${this.repoPath(repo)}/contents${path ? '/' + encodePath(path) : ''}?ref=${commit}`, identity);
@@ -192,10 +337,10 @@ export class GiteaAdapter implements RepositoryAdapter {
       const { data } = await this.request<{ commit: { id: string } }>(`${this.repoPath(repo)}/branches/${encodeURIComponent(ref)}`, identity);
       commitSha = validCommit(data.commit?.id);
     }
-    const [contents, branches] = await Promise.all([this.contents(identity, repo, commitSha, path), this.branches(identity, repo)]);
+    const [contents, branches] = await Promise.all([this.contents(identity, repo, commitSha, path), this.listBranches(identity, repo)]);
     const entries = contents.map(entry => ({ name: entry.name, path: entry.path, type: (['dir', 'symlink', 'submodule'].includes(entry.type) ? entry.type : 'file') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 }));
     entries.sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir') || a.name.localeCompare(b.name));
-    return { commitSha, ref, path, entries, branches };
+    return { commitSha, ref, path, entries, branches: branches.map(branch => branch.name) };
   }
   async file(identity: Identity, id: number, commit: string, path: string) {
     const repo = await this.repo(identity, id);
@@ -232,6 +377,7 @@ export class GiteaAdapter implements RepositoryAdapter {
       entries: data.tree.slice(0, 1000).map(entry => ({ path: validPath(entry.path, false), name: entry.path.split('/').pop()!, type: (entry.mode === '120000' ? 'symlink' : entry.type === 'tree' ? 'dir' : entry.type === 'commit' ? 'submodule' : blobs.has(entry.path) ? 'file' : 'symlink') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 })),
       truncated: data.truncated === true || (data.total_count || 0) > data.tree.length || data.tree.length > 1000,
       complete: data.truncated === false && Number.isSafeInteger(data.total_count) && data.total_count === data.tree.length && data.tree.length < 1000,
+      blobId: path => blobs.get(path)?.sha,
       readBytes: async (path: string, maxBytes = MAX_FILE_BYTES) => {
         const entry = blobs.get(path);
         if (!entry) throw missing();

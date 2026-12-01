@@ -1,0 +1,105 @@
+.repository-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.repository-star-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  min-height: 38px;
+  background: var(--surface-ffffff, #fff);
+  color: var(--ink-45584d, #45584d);
+  border: 1px solid var(--edge-dfe5eb, #dfe5eb);
+  border-radius: 5px;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.repository-star-button:hover:not(:disabled) {
+  border-color: var(--green);
+}
+
+.repository-star-button.starred {
+  background: var(--discovery-accent-surface, #e9f1ed);
+  border-color: var(--green);
+  color: var(--ink-115740, #115740);
+  font-weight: 600;
+}
+
+.repository-star-button.starred svg {
+  fill: currentColor;
+}
+
+.repository-star-button:disabled {
+  cursor: default;
+  opacity: 0.78;
+}
+
+.repository-star-count {
+  font-family: var(--repo-mono);
+  font-size: 12px;
+}
+
+.repository-star-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--ink-8c3e36, #8c3e36);
+}
+
+.repo-metadata-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 8px 0 12px;
+}
+
+.repo-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.6;
+  background: var(--surface-f4f6f8, #f4f6f8);
+  color: var(--ink-45584d, #45584d);
+  border: 1px solid var(--edge-dfe5eb, #dfe5eb);
+}
+
+.repo-meta-chip.topic {
+  background: var(--discovery-accent-surface, #e9f1ed);
+  color: var(--ink-115740, #115740);
+  border-color: transparent;
+}
+
+html[data-theme="dark"] .repository-star-button {
+  background: var(--surface-ffffff, #18212d);
+  color: var(--ink-45584d, #cfd9e4);
+  border-color: var(--edge-dfe5eb, #2b3848);
+}
+
+html[data-theme="dark"] .repository-star-button.starred {
+  background: #203b32;
+  color: #bce5d2;
+  border-color: #4a8f73;
+}
+
+html[data-theme="dark"] .repo-meta-chip {
+  background: #1d2734;
+  color: #b7c4d3;
+  border-color: #2c3949;
+}
+
+html[data-theme="dark"] .repo-meta-chip.topic {
+  background: #203b32;
+  color: #bce5d2;
+}

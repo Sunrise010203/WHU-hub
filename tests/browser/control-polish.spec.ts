@@ -41,13 +41,17 @@ test('version menu supports keyboard cancellation, an honest empty tag state and
 });
 
 test('select popover closes with a retained inert exit and can reopen immediately',async({page})=>{
+  await page.clock.install();
   await page.getByRole('radio',{name:'代码协作',exact:true}).click();
   await page.goto('/repo/1');const type=page.getByRole('combobox',{name:'版本类型',exact:true});
   await type.click();await expect(type).toHaveAttribute('aria-expanded','true');
+  // Freeze the exit timer so host load cannot erase the intermediate state.
+  await page.clock.pauseAt((await page.evaluate(()=>Date.now()))+5000);
   await page.keyboard.press('Escape');await expect(type).toBeFocused();
   const panel=page.locator('.compact-select-panel');
   await expect(panel).toHaveAttribute('aria-hidden','true');expect(await panel.evaluate(el=>(el as HTMLElement).inert)).toBe(true);
-  await type.click();await expect(page.getByRole('listbox',{name:'版本类型',exact:true})).toBeVisible();
+  await type.press('Enter');await page.clock.resume();
+  await expect(page.getByRole('listbox',{name:'版本类型',exact:true})).toBeVisible();
   await page.getByRole('heading',{level:1}).first().click();await expect(type).toHaveAttribute('aria-expanded','false');
 });
 
@@ -113,7 +117,7 @@ test('desktop navigation closes with a transition while draft values survive',as
     return{startX,values};
   });
   expect(widths.values.some(value=>value>1&&value<widths.startX-1)).toBe(true);
-  expect(widths.values.at(-1)).toBe(0);
+  await expect.poll(()=>page.locator('.main-shell').evaluate(el=>el.getBoundingClientRect().left)).toBe(0);
   await expect(page.locator('#global-navigation')).toBeHidden();
   await expect(page.getByLabel('项目名称',{exact:true})).toHaveValue('keep-navigation-draft');
   await page.getByRole('button',{name:'展开全局导航',exact:true}).click();

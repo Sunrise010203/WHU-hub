@@ -147,3 +147,31 @@ test('social audits contain only numeric IDs and operation; failed audit never c
     assert.equal(events.length, 1); assert.deepEqual(events[0], kind === 'star' ? ['social.star', 10, 2, 'true:non-atomic'] : ['social.following', 0, 2, '1:true:non-atomic']); assert.equal(f.writes().length, 1);
   }
 });
+
+test('/me reports socialRead/socialWrite capabilities and star updates reflect in repository stars count', async t => {
+  const f = await fixture(t);
+  let stars = 3;
+  const previousHook = f.state.hook!;
+  f.state.hook = async (p, m) => {
+    if (p === '/api/v1/repositories/10') return Response.json({ ...f.repo, stars_count: stars });
+    if (p === '/api/v1/user/starred/owner/target' && m === 'PUT') { stars++; }
+    if (p === '/api/v1/user/starred/owner/target' && m === 'DELETE') { stars--; }
+    return previousHook(p, m, '');
+  };
+  const me = await f.app.inject({ url: '/api/portal/v1/me', headers: f.headers });
+  assert.equal(me.json().collaborationFeatures.socialRead, true);
+  assert.equal(me.json().collaborationFeatures.socialWrite, true);
+
+  const off = await fixture(t, {});
+  const offMe = await off.app.inject({ url: '/api/portal/v1/me', headers: off.headers });
+  assert.equal(offMe.json().collaborationFeatures.socialRead, false);
+  assert.equal(offMe.json().collaborationFeatures.socialWrite, false);
+
+  const initialStar = (await f.request('GET', '/repos/10/star')).json();
+  assert.equal((await f.request('POST', '/repos/10/star', input(initialStar, '/repos/10/star', true))).json().starred, true);
+  assert.equal((await f.request('GET', '/repos/10')).json().stars, 4);
+
+  const afterStar = (await f.request('GET', '/repos/10/star')).json();
+  assert.equal((await f.request('POST', '/repos/10/star', input(afterStar, '/repos/10/star', false))).json().starred, false);
+  assert.equal((await f.request('GET', '/repos/10')).json().stars, 3);
+});

@@ -1,0 +1,546 @@
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index c1b759b50e547cba6f88d7af7c719034b587fc10..09cb3abb5adcb5c01d8c1578edf90d41d16af7c7 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1505,6 +1505,10 @@ func Routes() *web.Router {
+ 						Post(reqToken(), mustNotBeArchived, bind(api.CreatePullRequestOption{}), repo.CreatePullRequest)
+ 					m.Get("/pinned", repo.ListPinnedPullRequests)
+ 					m.Post("/drafts", reqToken(), mustNotBeArchived, repo.CreatePullRequestDraft)
++					m.Group("/cloud-drafts", func() {
++						m.Get("", repo.GetCloudDraftCapability)
++						m.Combo("/{task}").Get(repo.GetCloudDraft).Post(mustNotBeArchived, repo.CreateCloudDraft)
++					}, reqToken())
+ 					m.Post("/comments/{id}/resolve", reqToken(), mustNotBeArchived, repo.ResolvePullReviewComment)
+ 					m.Post("/comments/{id}/unresolve", reqToken(), mustNotBeArchived, repo.UnresolvePullReviewComment)
+ 					m.Group("/{index}", func() {
+diff --git a/routers/api/v1/repo/cloud_draft.go b/routers/api/v1/repo/cloud_draft.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c20dd35bdd58d42fac1244ecf05125e6448f531
+--- /dev/null
++++ b/routers/api/v1/repo/cloud_draft.go
+@@ -0,0 +1,279 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"bytes"
++	stdctx "context"
++	"crypto/sha256"
++	"encoding/base64"
++	"fmt"
++	"net/http"
++	"os"
++	"path"
++	"regexp"
++	"slices"
++	"strings"
++	"unicode/utf8"
++
++	git_model "gitea.dev/models/git"
++	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/json"
++	api "gitea.dev/modules/structs"
++	"gitea.dev/modules/util"
++	"gitea.dev/services/context"
++	"gitea.dev/services/convert"
++	pull_service "gitea.dev/services/pull"
++	files_service "gitea.dev/services/repository/files"
++)
++
++const cloudDraftCapability = "whuhub-issue-cloud-draft-v1"
++
++var cloudDraftTask = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
++var cloudDraftSHA = regexp.MustCompile(`^[a-f0-9]{40}$`)
++var cloudDraftDigest = regexp.MustCompile(`^[a-f0-9]{64}$`)
++var cloudDraftPath = regexp.MustCompile(`^[a-zA-Z0-9_./-]{1,240}$`)
++
++type cloudDraftOptions struct {
++	RepoID       int64  `json:"repoId"`
++	RepoOwnerID  int64  `json:"repoOwnerId"`
++	RepoCreated  int64  `json:"repoCreated"`
++	RepoOwner    string `json:"repoOwner"`
++	RepoName     string `json:"repoName"`
++	ActorID      int64  `json:"actorId"`
++	ActorLogin   string `json:"actorLogin"`
++	IssueNumber  int64  `json:"issueNumber"`
++	IssueID      int64  `json:"issueId"`
++	IssueUpdated int64  `json:"issueUpdated"`
++	TitleHash    string `json:"titleHash"`
++	BodyHash     string `json:"bodyHash"`
++	Base         string `json:"base"`
++	BaseSHA      string `json:"baseSha"`
++	Digest       string `json:"digest"`
++	Changes      []struct {
++		Path    string  `json:"path"`
++		BlobSHA *string `json:"blobSha"`
++		Content *string `json:"content"`
++	} `json:"changes"`
++}
++
++func cloudDraftAgent(ctx stdctx.Context, repoID, botID int64) (*repo_model.Repository, *user_model.User, error) {
++	if !slices.Contains(strings.Split(os.Getenv("WHUHUB_CLOUD_DRAFT_BOTS"), ","), fmt.Sprintf("%d:%d", repoID, botID)) {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	repo, err := repo_model.GetRepositoryByID(ctx, repoID)
++	if err != nil {
++		return nil, nil, err
++	}
++	if !repo.IsPrivate || repo.IsArchived || repo.IsEmpty || repo.IsFork || repo.ForkID != 0 || repo.OwnerID == botID ||
++		!repo.UnitEnabled(ctx, unit.TypeIssues) || !repo.UnitEnabled(ctx, unit.TypePullRequests) {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	bot, err := user_model.GetValidDoerUserByID(ctx, botID)
++	if err != nil {
++		return nil, nil, err
++	}
++	perm, err := access_model.GetDoerRepoPermission(ctx, repo, bot)
++	if err != nil {
++		return nil, nil, err
++	}
++	if bot.IsAdmin || perm.IsAdmin() || !perm.CanWrite(unit.TypeCode) || !perm.CanRead(unit.TypePullRequests) {
++		return nil, nil, util.ErrPermissionDenied
++	}
++	return repo, bot, nil
++}
++
++func (opts *cloudDraftOptions) guard(ctx stdctx.Context, repoID, botID int64) error {
++	repo, _, err := cloudDraftAgent(ctx, repoID, botID)
++	if err != nil {
++		return err
++	}
++	if repo.ID != opts.RepoID || repo.OwnerID != opts.RepoOwnerID || int64(repo.CreatedUnix) != opts.RepoCreated ||
++		repo.OwnerName != opts.RepoOwner || repo.Name != opts.RepoName {
++		return issues_model.ErrPullRequestDraftChanged
++	}
++	actor, err := user_model.GetValidDoerUserByID(ctx, opts.ActorID)
++	if err != nil {
++		return err
++	}
++	perm, err := access_model.GetDoerRepoPermission(ctx, repo, actor)
++	if err != nil {
++		return err
++	}
++	if actor.ID == botID || actor.Name != opts.ActorLogin || !perm.CanWrite(unit.TypeCode) || !perm.CanRead(unit.TypeIssues) ||
++		!perm.CanRead(unit.TypePullRequests) || user_model.IsUserBlockedBy(ctx, actor, repo.OwnerID) {
++		return util.ErrPermissionDenied
++	}
++	issue, err := issues_model.GetIssueByIndex(ctx, repoID, opts.IssueNumber)
++	if err != nil {
++		return err
++	}
++	if issue.ID != opts.IssueID || issue.IsPull || issue.IsClosed || int64(issue.UpdatedUnix) != opts.IssueUpdated ||
++		fmt.Sprintf("%x", sha256.Sum256([]byte(issue.Title))) != opts.TitleHash ||
++		fmt.Sprintf("%x", sha256.Sum256([]byte(issue.Content))) != opts.BodyHash {
++		return issues_model.ErrPullRequestDraftChanged
++	}
++	r, err := git.OpenRepository(ctx, repo)
++	if err != nil {
++		return err
++	}
++	defer r.Close()
++	actual, err := r.GetRefCommitID(ctx, git.BranchPrefix+opts.Base)
++	if err != nil || actual != opts.BaseSHA {
++		return issues_model.ErrPullRequestDraftChanged
++	}
++	return nil
++}
++
++func (opts *cloudDraftOptions) files() ([]*files_service.ChangeRepoFile, error) {
++	bad := util.NewInvalidArgumentErrorf("invalid cloud draft payload")
++	if opts.RepoID <= 0 || opts.RepoOwnerID <= 0 || opts.RepoCreated <= 0 || opts.ActorID <= 0 ||
++		opts.RepoOwner == "" || opts.RepoName == "" || opts.ActorLogin == "" || opts.IssueNumber <= 0 || opts.IssueID <= 0 || opts.IssueUpdated <= 0 ||
++		opts.Base == "" || len(opts.Base) > 256 || strings.HasPrefix(opts.Base, "agent/task-") ||
++		!git.IsValidRefPattern(opts.Base) || !cloudDraftSHA.MatchString(opts.BaseSHA) ||
++		!cloudDraftDigest.MatchString(opts.Digest) || !cloudDraftDigest.MatchString(opts.TitleHash) ||
++		!cloudDraftDigest.MatchString(opts.BodyHash) || len(opts.Changes) < 1 || len(opts.Changes) > 8 {
++		return nil, bad
++	}
++	seen := make(map[string]bool)
++	var out []*files_service.ChangeRepoFile
++	var total int
++	for _, c := range opts.Changes {
++		lower := strings.ToLower(c.Path)
++		if !cloudDraftPath.MatchString(c.Path) || path.Clean(c.Path) != c.Path || strings.HasPrefix(c.Path, "/") ||
++			!slices.Contains([]string{".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".py", ".md", ".txt", ".css", ".html", ".go", ".rs", ".java"}, path.Ext(lower)) {
++			return nil, bad
++		}
++		for _, part := range strings.Split(lower, "/") {
++			if strings.HasPrefix(part, ".") || strings.HasSuffix(part, ".") ||
++				slices.Contains([]string{"ops", "scripts", "vendor", "node_modules", "dist"}, part) {
++				return nil, bad
++			}
++		}
++		for p := range seen {
++			if lower == p || strings.HasPrefix(lower, p+"/") || strings.HasPrefix(p, lower+"/") {
++				return nil, bad
++			}
++		}
++		seen[lower] = true
++		f := &files_service.ChangeRepoFile{TreePath: c.Path, Operation: "create"}
++		if c.BlobSHA != nil {
++			if !cloudDraftSHA.MatchString(*c.BlobSHA) {
++				return nil, bad
++			}
++			f.SHA = *c.BlobSHA
++			f.Operation = "update"
++		}
++		if c.Content == nil {
++			if c.BlobSHA == nil {
++				return nil, bad
++			}
++			f.Operation = "delete"
++		} else {
++			raw, err := base64.StdEncoding.Strict().DecodeString(*c.Content)
++			total += len(raw)
++			if err != nil || len(raw) > 48*1024 || total > 192*1024 || !utf8.Valid(raw) || bytes.ContainsRune(raw, 0) ||
++				bytes.HasPrefix(raw, []byte("version https://git-lfs.github.com/spec/")) {
++				return nil, bad
++			}
++			f.ContentReader = bytes.NewReader(raw)
++		}
++		out = append(out, f)
++	}
++	return out, nil
++}
++
++func GetCloudDraftCapability(ctx *context.APIContext) {
++	if _, _, err := cloudDraftAgent(ctx, ctx.Repo.Repository.ID, ctx.Doer.ID); err != nil {
++		ctx.APIErrorNotFound()
++		return
++	}
++	ctx.JSON(http.StatusOK, map[string]any{"capability": cloudDraftCapability, "repoId": ctx.Repo.Repository.ID, "botId": ctx.Doer.ID})
++}
++
++func GetCloudDraft(ctx *context.APIContext) {
++	task, repoID := ctx.PathParam("task"), ctx.Repo.Repository.ID
++	if !cloudDraftTask.MatchString(task) {
++		ctx.APIErrorNotFound()
++		return
++	}
++	if _, _, err := cloudDraftAgent(ctx, repoID, ctx.Doer.ID); err != nil {
++		ctx.APIErrorNotFound()
++		return
++	}
++	pr, err := issues_model.GetUnmergedPullRequest(ctx, repoID, repoID, "agent/task-"+task, ctx.FormString("base"), issues_model.PullRequestFlowGithub)
++	if err != nil || !pr.IsDraft || pr.LoadIssue(ctx) != nil || pr.Issue.PosterID != ctx.Doer.ID {
++		ctx.APIErrorNotFound()
++		return
++	}
++	ctx.JSON(http.StatusOK, convert.ToAPIPullRequest(ctx, pr, ctx.Doer))
++}
++
++func CreateCloudDraft(ctx *context.APIContext) {
++	task, repoID, botID := ctx.PathParam("task"), ctx.Repo.Repository.ID, ctx.Doer.ID
++	if !cloudDraftTask.MatchString(task) || !allowPullDraftQuery(ctx) {
++		if !ctx.Written() {
++			ctx.APIErrorNotFound()
++		}
++		return
++	}
++	repo, bot, err := cloudDraftAgent(ctx, repoID, botID)
++	if err != nil {
++		ctx.APIErrorNotFound()
++		return
++	}
++	var opts cloudDraftOptions
++	decoder := json.NewDecoderRejectUnknownMembers(http.MaxBytesReader(ctx.Resp, ctx.Req.Body, 300*1024))
++	if err := decoder.Decode(&opts); err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid cloud draft payload")
++		return
++	}
++	files, err := opts.files()
++	if err != nil {
++		ctx.APIError(http.StatusBadRequest, "invalid cloud draft selection")
++		return
++	}
++	guard := func(check stdctx.Context) error { return opts.guard(check, repoID, botID) }
++	if err := guard(ctx); err != nil {
++		pullDraftAPIError(ctx, err)
++		return
++	}
++	head := "agent/task-" + task
++	message := "WHU-hub task " + task + "\n\nProposal-SHA256: " + opts.Digest
++	changed, err := files_service.ChangeRepoFiles(ctx, repo, bot, &files_service.ChangeRepoFilesOptions{
++		OldBranch: opts.Base, NewBranch: head, LastCommitID: opts.BaseSHA, Files: files,
++		Message: message, BeforeCreateBranch: guard,
++	})
++	if err != nil {
++		if git_model.IsErrBranchAlreadyExists(err) || git.IsErrPushOutOfDate(err) {
++			err = issues_model.ErrPullRequestDraftChanged
++		}
++		pullDraftAPIError(ctx, err)
++		return
++	}
++	commit := changed.Commit
++	if commit == nil || !cloudDraftSHA.MatchString(commit.SHA) || len(commit.Parents) != 1 || commit.Parents[0].SHA != opts.BaseSHA {
++		pullDraftAPIError(ctx, issues_model.ErrPullRequestDraftChanged)
++		return
++	}
++	// A native # reference writes a backlink comment and changes the source Issue
++	// inside the draft transaction. Keep the source as a literal, not a write.
++	prIssue := &issues_model.Issue{RepoID: repoID, Title: fmt.Sprintf("Draft for Issue %d", opts.IssueNumber),
++		Content: fmt.Sprintf("Source Issue: `#%d`\n\nTask: %s\nProposal-SHA256: %s", opts.IssueNumber, task, opts.Digest), IsPull: true, PosterID: botID, Poster: bot}
++	pr := &issues_model.PullRequest{HeadRepoID: repoID, BaseRepoID: repoID, HeadRepo: repo, BaseRepo: repo, HeadBranch: head, BaseBranch: opts.Base,
++		MergeBase: opts.BaseSHA, Type: issues_model.PullRequestGitea, Flow: issues_model.PullRequestFlowGithub, IsDraft: true}
++	if err := pull_service.NewPullRequest(ctx, &pull_service.NewPullRequestOptions{
++		Repo: repo, Issue: prIssue, PullRequest: pr, DraftGuard: guard,
++		DraftContext: &api.CreatePullRequestDraftContext{BaseRepoID: repoID, HeadRepoID: repoID, BaseCommitID: opts.BaseSHA, HeadCommitID: commit.SHA},
++	}); err != nil {
++		pullDraftAPIError(ctx, err)
++		return
++	}
++	ctx.JSON(http.StatusCreated, convert.ToAPIPullRequest(ctx, pr, bot))
++}
+diff --git a/services/pull/draft_create.go b/services/pull/draft_create.go
+index 90f9bc61fbeb8c86f6a7730bec9f425c190293e4..656f6b9fa574bd5902229fb484ef59b3e0f68ba7 100644
+--- a/services/pull/draft_create.go
++++ b/services/pull/draft_create.go
+@@ -81,5 +81,10 @@ func checkNewPullRequestDraft(ctx context.Context, opts *NewPullRequestOptions)
+ 		}
+ 	}
+ 	issue.Poster = actor
++	if opts.DraftGuard != nil {
++		if err := opts.DraftGuard(ctx); err != nil {
++			return nil, err
++		}
++	}
+ 	return repos, nil
+ }
+diff --git a/services/pull/pull.go b/services/pull/pull.go
+index c50eab6aadd97b07bec2a21637e12db681b5d1be..7c16238e1a1aaae0759e5a6c2958a2d7d7d4c8c6 100644
+--- a/services/pull/pull.go
++++ b/services/pull/pull.go
+@@ -55,6 +55,8 @@ type NewPullRequestOptions struct {
+ 	TeamReviewers   []*organization.Team
+ 	ProjectIDs      []int64
+ 	DraftContext    *api.CreatePullRequestDraftContext
++	// DraftGuard is an additional caller proof, checked only for native draft creation.
++	DraftGuard func(context.Context) error
+ }
+ 
+ // NewPullRequest creates new pull request with labels for repository.
+@@ -70,7 +72,7 @@ func NewPullRequest(ctx context.Context, opts *NewPullRequestOptions) error {
+ 		if err != nil {
+ 			return err
+ 		}
+-	} else if opts.DraftContext != nil {
++	} else if opts.DraftContext != nil || opts.DraftGuard != nil {
+ 		return util.NewInvalidArgumentErrorf("draft_context requires draft creation")
+ 	}
+ 	if err := issue.LoadPoster(ctx); err != nil {
+diff --git a/services/repository/files/temp_repo.go b/services/repository/files/temp_repo.go
+index 8ce4e23292b6080d45d7d033f54a5345dcb61354..a32cf20be1de5cf84f42968153e98aa54e949e79 100644
+--- a/services/repository/files/temp_repo.go
++++ b/services/repository/files/temp_repo.go
+@@ -335,12 +335,17 @@ func (t *TemporaryUploadRepository) CommitTree(ctx context.Context, opts *Commit
+ 
+ // Push the provided commitHash to the repository branch by the provided user
+ func (t *TemporaryUploadRepository) Push(ctx context.Context, doer *user_model.User, commitHash, branch string, force bool) error {
++	return t.push(ctx, doer, commitHash, branch, force, "")
++}
++
++func (t *TemporaryUploadRepository) push(ctx context.Context, doer *user_model.User, commitHash, branch string, force bool, lease string) error {
+ 	// Because calls hooks we need to pass in the environment
+ 	env := repo_module.PushingEnvironment(doer, t.repo)
+ 	if err := git.PushFromLocal(ctx, t.basePath, t.repo, git.PushOptions{
+-		Branch: strings.TrimSpace(commitHash) + ":" + git.BranchPrefix + strings.TrimSpace(branch),
+-		Env:    env,
+-		Force:  force,
++		Branch:         strings.TrimSpace(commitHash) + ":" + git.BranchPrefix + strings.TrimSpace(branch),
++		Env:            env,
++		Force:          force,
++		ForceWithLease: lease,
+ 	}); err != nil {
+ 		if git.IsErrPushOutOfDate(err) {
+ 			return err
+diff --git a/services/repository/files/update.go b/services/repository/files/update.go
+index d746de7262bd8db55dbde60aee2ff89286f8b611..5c9ac0c47c64c0f1b74b7c431d7050e62a025ff9 100644
+--- a/services/repository/files/update.go
++++ b/services/repository/files/update.go
+@@ -64,6 +64,8 @@ type ChangeRepoFilesOptions struct {
+ 	Dates        *CommitDateOptions
+ 	Signoff      bool
+ 	ForcePush    bool
++	// BeforeCreateBranch restricts this operation to a new ref from the exact fetched LastCommitID.
++	BeforeCreateBranch func(context.Context) error
+ }
+ 
+ type RepoFileOptions struct {
+@@ -104,6 +106,9 @@ func ChangeRepoFiles(ctx context.Context, repo *repo_model.Repository, doer *use
+ 	if opts.NewBranch == "" {
+ 		opts.NewBranch = opts.OldBranch
+ 	}
++	if opts.BeforeCreateBranch != nil && (opts.NewBranch == opts.OldBranch || opts.LastCommitID == "" || opts.ForcePush || repo.IsEmpty) {
++		return nil, util.NewInvalidArgumentErrorf("guarded creation requires a new branch and an exact parent")
++	}
+ 
+ 	gitRepo, closer, err := git.RepositoryFromContextOrOpen(ctx, repo)
+ 	if err != nil {
+@@ -206,6 +211,9 @@ func ChangeRepoFiles(ctx context.Context, repo *repo_model.Repository, doer *use
+ 		if err != nil {
+ 			return nil, err // Couldn't get a commit for the branch
+ 		}
++		if opts.BeforeCreateBranch != nil && commit.ID.String() != opts.LastCommitID {
++			return nil, util.NewInvalidArgumentErrorf("guarded branch baseline changed")
++		}
+ 
+ 		// Assigned LastCommitID in "opts" if it hasn't been set
+ 		if opts.LastCommitID == "" {
+@@ -278,7 +286,15 @@ func ChangeRepoFiles(ctx context.Context, repo *repo_model.Repository, doer *use
+ 	}
+ 
+ 	// Then push this tree to NewBranch
+-	if err := t.Push(ctx, doer, commitHash, opts.NewBranch, opts.ForcePush); err != nil {
++	lease := ""
++	if opts.BeforeCreateBranch != nil {
++		if err := opts.BeforeCreateBranch(ctx); err != nil {
++			return nil, err
++		}
++		// Empty expected value: fail if anyone has created this ref since the earlier check.
++		lease = git.BranchPrefix + opts.NewBranch + ":"
++	}
++	if err := t.push(ctx, doer, commitHash, opts.NewBranch, opts.ForcePush, lease); err != nil {
+ 		return nil, err
+ 	}
+ 
+diff --git a/tests/integration/api_cloud_draft_test.go b/tests/integration/api_cloud_draft_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c7ce0a396a662c67c5eb841d3e3795604035636
+--- /dev/null
++++ b/tests/integration/api_cloud_draft_test.go
+@@ -0,0 +1,128 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package integration
++
++import (
++	"context"
++	"crypto/sha256"
++	"encoding/base64"
++	"fmt"
++	"net/http"
++	"net/url"
++	"testing"
++
++	auth_model "gitea.dev/models/auth"
++	"gitea.dev/models/db"
++	issues_model "gitea.dev/models/issues"
++	"gitea.dev/models/perm"
++	repo_model "gitea.dev/models/repo"
++	"gitea.dev/models/unittest"
++	user_model "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	api "gitea.dev/modules/structs"
++	repo_service "gitea.dev/services/repository"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++func TestAPICloudIssueDraft(t *testing.T) {
++	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
++		testAPICloudIssueDraft(t)
++	})
++}
++
++func testAPICloudIssueDraft(t *testing.T) {
++	ctx := t.Context()
++	t.Setenv("WHUHUB_CLOUD_DRAFT_BOTS", "1:4")
++	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
++	repo.IsPrivate = true
++	repo.CreatedUnix = 946684800
++	_, err := db.GetEngine(ctx).ID(repo.ID).Cols("is_private", "created_unix").Update(repo)
++	require.NoError(t, err)
++	bot := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
++	delegator := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 5})
++	require.NoError(t, repo_service.AddOrUpdateCollaborator(ctx, repo, bot, perm.AccessModeWrite))
++	require.NoError(t, repo_service.AddOrUpdateCollaborator(ctx, repo, delegator, perm.AccessModeWrite))
++	sourceIssue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
++	gitRepo, err := git.OpenRepository(ctx, repo)
++	require.NoError(t, err)
++	defer gitRepo.Close()
++	base, err := gitRepo.GetBranchCommitID(ctx, "master")
++	require.NoError(t, err)
++	const endpoint = "/api/v1/repos/user2/repo1/pulls/cloud-drafts"
++	const task = "e1a83880-b84f-4a55-aad9-40e6b5ec8f4e"
++	const lateTask = "39ad6004-d4c0-4cc3-8b9f-663bf85ddacb"
++	const digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++	payload := map[string]any{
++		"repoId": 1, "repoOwnerId": 2, "repoCreated": int64(repo.CreatedUnix), "repoOwner": "user2", "repoName": "repo1",
++		"actorId": delegator.ID, "actorLogin": delegator.Name,
++		"issueNumber": sourceIssue.Index, "issueId": sourceIssue.ID, "issueUpdated": int64(sourceIssue.UpdatedUnix),
++		"titleHash": fmt.Sprintf("%x", sha256.Sum256([]byte(sourceIssue.Title))),
++		"bodyHash":  fmt.Sprintf("%x", sha256.Sum256([]byte(sourceIssue.Content))),
++		"base":      "master", "baseSha": base, "digest": digest,
++		"changes": []map[string]any{{"path": "cloud-note.txt", "blobSha": nil, "content": base64.StdEncoding.EncodeToString([]byte("fixture\n"))}},
++	}
++	other := getTokenForLoggedInUser(t, loginUser(t, delegator.Name), auth_model.AccessTokenScopeWriteRepository)
++	token := getTokenForLoggedInUser(t, loginUser(t, bot.Name), auth_model.AccessTokenScopeWriteRepository)
++	MakeRequest(t, NewRequest(t, http.MethodGet, endpoint).AddTokenAuth(other), http.StatusNotFound)
++	MakeRequest(t, NewRequest(t, http.MethodGet, endpoint).AddTokenAuth(token), http.StatusOK)
++	post := func(id string, status int) *api.PullRequest {
++		resp := MakeRequest(t, NewRequestWithJSON(t, http.MethodPost, endpoint+"/"+id, payload).AddTokenAuth(token), status)
++		if status == http.StatusCreated {
++			return DecodeJSON(t, resp, &api.PullRequest{})
++		}
++		return nil
++	}
++	original := payload["titleHash"]
++	payload["titleHash"] = digest
++	post(task, http.StatusConflict)
++	payload["titleHash"] = original
++	require.NoError(t, repo_service.AddOrUpdateCollaborator(ctx, repo, delegator, perm.AccessModeRead))
++	post(task, http.StatusForbidden)
++	_, err = gitRepo.GetBranchCommitID(ctx, "agent/task-"+task)
++	require.Error(t, err, "no task ref may exist on refused writes")
++	require.NoError(t, repo_service.AddOrUpdateCollaborator(ctx, repo, delegator, perm.AccessModeWrite))
++
++	created := post(task, http.StatusCreated)
++	require.True(t, created.Draft)
++	assert.Equal(t, "Draft for Issue 1", created.Title)
++	assert.Contains(t, created.Body, "Source Issue: `#1`")
++	assert.Equal(t, sourceIssue.UpdatedUnix, unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: sourceIssue.ID}).UpdatedUnix)
++	assert.Equal(t, "agent/task-"+task, created.Head.Ref)
++	assert.Equal(t, base, created.Base.Sha)
++	assert.Equal(t, bot.ID, created.Poster.ID)
++	head, err := gitRepo.GetBranchCommitID(ctx, "agent/task-"+task)
++	require.NoError(t, err)
++	assert.Equal(t, head, created.Head.Sha)
++	receipt := MakeRequest(t, NewRequest(t, http.MethodGet, "/api/v1/repos/user2/repo1/git/commits/"+head+"?stat=false&verification=false&files=true").AddTokenAuth(token), http.StatusOK)
++	commit := DecodeJSON(t, receipt, &api.Commit{})
++	require.Len(t, commit.Parents, 1)
++	assert.Equal(t, base, commit.Parents[0].SHA)
++	assert.Equal(t, []*api.CommitAffectedFiles{{Filename: "cloud-note.txt", Status: "added"}}, commit.Files)
++	stateResponse := MakeRequest(t, NewRequest(t, http.MethodGet, fmt.Sprintf("/api/v1/repos/user2/repo1/pulls/%d/draft-state", created.Index)).AddTokenAuth(token), http.StatusOK)
++	state := DecodeJSON(t, stateResponse, &api.PullRequestDraftState{})
++	assert.True(t, state.Draft && state.MergeBlocked)
++	assert.Zero(t, state.DraftRevision)
++	read := MakeRequest(t, NewRequest(t, http.MethodGet, endpoint+"/"+task+"?base=master").AddTokenAuth(token), http.StatusOK)
++	assert.Equal(t, created.ID, DecodeJSON(t, read, &api.PullRequest{}).ID)
++	post(task, http.StatusConflict)
++	again, err := gitRepo.GetBranchCommitID(ctx, "agent/task-"+task)
++	require.NoError(t, err)
++	assert.Equal(t, head, again, "second dispatch cannot overwrite the task branch")
++
++	// Deterministic late drift: the first guard sees the real Issue, and the
++	// guard after the PR INSERT must roll the draft transaction back.
++	_, err = db.GetEngine(ctx).Exec("CREATE TRIGGER cloud_issue_drift AFTER INSERT ON pull_request WHEN NEW.head_branch = 'agent/task-" + lateTask + "' BEGIN UPDATE issue SET name = 'changed' WHERE id=1; END")
++	require.NoError(t, err)
++	t.Cleanup(func() {
++		_, err := db.GetEngine(context.Background()).Exec("DROP TRIGGER cloud_issue_drift")
++		assert.NoError(t, err)
++	})
++	post(lateTask, http.StatusConflict)
++	MakeRequest(t, NewRequest(t, http.MethodGet, endpoint+"/"+lateTask+"?base=master").AddTokenAuth(token), http.StatusNotFound)
++	currentBase, err := gitRepo.GetBranchCommitID(ctx, "master")
++	require.NoError(t, err)
++	assert.Equal(t, base, currentBase, "target branch is never updated")
++}

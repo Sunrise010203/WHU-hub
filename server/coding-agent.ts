@@ -99,10 +99,12 @@ export class AgentStore {
 export const publicTask = ({ files: _, ...task }: StoredTask): AgentTask => task;
 
 export interface VerifierConfig { url: string; token: string }
-export async function verifyTask(task: StoredTask, config: VerifierConfig, fetcher: typeof fetch = fetch) {
+export async function verifyTask(task: StoredTask, config: VerifierConfig, fetcher: typeof fetch = fetch, approvedTests?: readonly string[]) {
   const files = { ...task.files };
   for (const change of task.changes) { if (change.after === null) delete files[change.path]; else files[change.path] = change.after; }
-  const tests = Object.keys(files).filter(path => /(?:^|\/)[^/]+\.test\.(?:js|mjs|cjs)$/.test(path));
+  const candidates = Object.keys(files).filter(path => /(?:^|\/)[^/]+\.test\.(?:js|mjs|cjs)$/.test(path));
+  const tests = approvedTests ? [...approvedTests] : candidates;
+  if (approvedTests && (tests.some(path => !candidates.includes(path) || task.changes.some(change => change.path === path)) || new Set(tests).size !== tests.length)) throw invalid();
   if (!tests.length) throw new PortalError(422, 'AGENT_NO_TESTS', '隔离验证需要至少一个 *.test.js/mjs/cjs 文件（当前仅支持 Node 内置测试）。');
   const nonce = randomBytes(24).toString('hex'), input = { version: 1, profile: 'node-test', nonce, digest: task.digest, baseSha: task.baseSha, files, tests };
   const response = await fetcher(config.url, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(90_000), headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) });

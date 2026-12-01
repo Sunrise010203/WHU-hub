@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance, type FastifyRequest, type FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { PagesSource, StaticDeployment, StaticSite } from '../shared/campus';
+import { pagesAgentApi, type PagesAgentTarget } from '../shared/pages-agent';
 import type { Repository } from '../shared/contracts';
 import { CampusStore } from './campus-store';
 import { campusBody, campusRepoId } from './campus-routes';
@@ -81,6 +82,11 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
   env: NodeJS.ProcessEnv; portalOrigin: string; production: boolean; listen?: boolean;
   requireUser(request: FastifyRequest): Promise<Identity>;
   access(request: FastifyRequest, id: number): Promise<{ identity: Identity; repo: Repository }>;
+  agent?: {
+    register(app: FastifyInstance, target: (request: FastifyRequest, id: number) => Promise<PagesAgentTarget>): void;
+    access(request: FastifyRequest, id: number): Promise<{ identity: Identity; repo: Repository }>;
+    assert(request: FastifyRequest, id: number): void;
+  };
 }) {
   const config = loadPagesConfig(options.env, options.portalOrigin, options.production);
   const readToken = options.env.PAGES_READ_TOKEN || '';
@@ -110,8 +116,8 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
     if (options.listen !== false) app.addHook('onReady', async () => { await pages.listen({ host: config.host, port: config.port }); });
   }
   const requireConfig = () => { if (!config) throw new PortalError(503, 'PAGES_NOT_CONFIGURED', '尚未配置独立静态站点地址，请管理员设置 PAGES_ORIGIN。'); return config; };
-  const manage = async (request: FastifyRequest, id: number, publishing = false) => {
-    const access = await options.access(request, id);
+  const manage = async (request: FastifyRequest, id: number, publishing = false, agent = false) => {
+    const access = await (agent ? options.agent!.access : options.access)(request, id);
     if (!access.repo.permissions.admin) throw new PortalError(403, 'ADMIN_REQUIRED', '仅项目管理员可管理公开静态站点。');
     if (publishing) access.repo = await publishableRepository(adapter, access.identity, id);
     return access;
@@ -132,19 +138,34 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
     return { previous, revision };
   };
   const fixedPublish = async (request: FastifyRequest, id: number, before: Awaited<ReturnType<typeof manage>>, state: ReturnType<typeof fixedState>,
-    commitSha: string | null, directory: string, { files, bytes }: { files: StaticFile[]; bytes: number }, quick = false) => {
+    commitSha: string | null, directory: string, { files, bytes }: { files: StaticFile[]; bytes: number }, quick = false, agent = false) => {
     if (quick) {
       const checked = await publishableRepository(adapter, await reader(), id);
       if (before.repo.ownerId !== checked.ownerId || before.repo.owner !== checked.owner || before.repo.name !== checked.name) throw missing();
     }
-    const final = await manage(request, id, true);
+    const final = await manage(request, id, true, agent);
     if (before.identity.user.id !== final.identity.user.id || before.repo.ownerId !== final.repo.ownerId || before.repo.owner !== final.repo.owner || before.repo.name !== final.repo.name) throw missing();
     if (quick && (request.raw.aborted || request.raw.socket?.destroyed)) throw new PortalError(400, 'PAGES_REQUEST_ABORTED', '发布连接已中断。');
     const value: StaticDeployment = { id: randomUUID(), repositoryId: id, repositoryName: `${final.repo.owner}/${final.repo.name}`, repositoryOwnerId: final.repo.ownerId ?? null, commitSha, directory, createdAt: new Date().toISOString(), fileCount: files.length, bytes };
+    if (agent) options.agent!.assert(request, id);
     store.publish(value, files, state.previous, { mode: 'fixed', revision: state.revision });
     return site(id);
   };
-  app.get('/api/portal/v1/sites/status', async request => { await options.requireUser(request); return config ? { configured: true, origin: config.origin, automatic, pollSeconds: 30, maintenance: options.env.MAINTENANCE_MODE === 'true', publicVerification: 'per-request', readerConfigured: automatic } : { configured: false }; });
+  if (options.agent) {
+    const target = async (request: FastifyRequest, id: number, agent = false): Promise<PagesAgentTarget> => {
+      quickConfig();
+      const { repo } = await manage(request, id, true, agent);
+      if (!automatic) await reader();
+      if (agent) options.agent!.assert(request, id);
+      const source = store.source(id);
+      return { repositoryId: id, repositoryName: `${repo.owner}/${repo.name}`, activeId: store.active(id),
+        sourceRevision: source?.revision ?? null, sourceEnabled: source?.enabled === true, url: `${requireConfig().origin}/s/${id}/` };
+    };
+    options.agent.register(app, target);
+    app.get<{ Params: { id: string } }>(pagesAgentApi + '/targets/:id', request => target(request, campusRepoId(Number(request.params.id))));
+    app.get<{ Params: { id: string } }>(pagesAgentApi + '/sites/:id', request => target(request, campusRepoId(Number(request.params.id)), true));
+  }
+  app.get('/api/portal/v1/sites/status', async request => { await options.requireUser(request); return config ? { configured: true, origin: config.origin, automatic, pollSeconds: 30, maintenance: options.env.MAINTENANCE_MODE === 'true', publicVerification: 'per-request', readerConfigured: automatic, ...(options.agent && automatic && { agentDeploy: true }) } : { configured: false }; });
   app.get<{ Params: { id: string } }>('/api/portal/v1/sites/:id', async request => {
     const id = campusRepoId(Number(request.params.id)); await manage(request, id); return site(id);
   });
@@ -188,16 +209,17 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
       }
       throw error;
     });
-    for (const format of ['html', 'zip'] as const) {
-      upload.post<{ Params: { id: string } }>(`/api/portal/v1/sites/:id/quick/upload/${format}`, {
+    for (const agent of options.agent ? [false, true] : [false]) for (const format of ['html', 'zip'] as const) {
+      upload.post<{ Params: { id: string } }>(`${agent ? pagesAgentApi + '/sites/:id' : '/api/portal/v1/sites/:id/quick'}/upload/${format}`, {
         bodyLimit: format === 'html' ? pagesFileBytes : pagesZipBytes,
         preParsing: async (request, _reply, payload) => {
           quickConfig();
-          const id = campusRepoId(Number(request.params.id)), before = await manage(request, id, true);
-          const query = campusBody(request.query, ['confirmPublic', 'expectedActiveId', 'expectedSourceRevision']);
+          const id = campusRepoId(Number(request.params.id)), before = await manage(request, id, true, agent);
+          const query = campusBody(request.query, ['confirmPublic', 'expectedActiveId', 'expectedSourceRevision', ...(agent ? ['allowReplace', 'allowPause'] : [])]);
           const state = fixedState(id, { confirmPublic: query.confirmPublic === 'true',
             expectedActiveId: query.expectedActiveId === 'none' ? null : query.expectedActiveId,
             expectedSourceRevision: query.expectedSourceRevision === 'none' ? null : query.expectedSourceRevision }, true);
+          if (agent && (state.previous !== null && query.allowReplace !== 'true' || store.source(id)?.enabled && query.allowPause !== 'true')) throw new PortalError(409, 'PAGES_AGENT_SIDE_EFFECT', '部署指令未允许替换当前版本或暂停自动部署。');
           if (request.headers['content-type'] !== 'application/octet-stream') throw new PortalError(415, 'INVALID_PAGES_UPLOAD', '请选择 HTML 或 ZIP 文件。');
           await reader();
           if (request.raw.aborted || request.raw.socket?.destroyed) throw new PortalError(400, 'PAGES_REQUEST_ABORTED', '发布连接已中断。');
@@ -210,7 +232,7 @@ export async function pagesRoutes(app: FastifyInstance, adapter: RepositoryAdapt
         if (!pending || !Buffer.isBuffer(request.body)) throw new PortalError(400, 'INVALID_PAGES_UPLOAD', '请选择 HTML 或 ZIP 文件。');
         pending.processing = true;
         const bundle = await readPagesPackage(format, request.body);
-        return reply.code(201).send(await fixedPublish(request, pending.id, pending.before, pending.state, null, '', bundle, true));
+        return reply.code(201).send(await fixedPublish(request, pending.id, pending.before, pending.state, null, '', bundle, true, agent));
       });
     }
   });

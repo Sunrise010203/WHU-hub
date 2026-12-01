@@ -1,8 +1,9 @@
-export interface User { id: number; login: string; name: string; avatarUrl?: string }
+export interface User { id: number; login: string; name: string; avatarUrl?: string; isAdmin?: true }
 export interface Repository {
   id: number; owner: string; name: string; description: string; createdAt?: string;
   visibility: 'private' | 'campus'; language: string; updatedAt: string;
   stars: number; defaultBranch: string; htmlUrl: string; topics: string[];
+  license?: string; college?: string;
   permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
   ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; projectsEnabled?: boolean; issuesEnabled?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean; wikiEnabled?: boolean; externalWiki?: boolean;
 }
@@ -14,8 +15,17 @@ export interface StarRanking { items: StarRankingEntry[]; total: number; page: n
 export interface RepositoryAccess { available: boolean; commitSha: string; httpUrl?: string; sshUrl?: string; archiveUrl?: string; reason?: string; nativeLoginRequired?: boolean }
 export interface MeResponse {
   user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string;
+  roles?: { isAdmin: boolean; isReviewer: boolean };
   collaborationFeatures?: {
+    cloudAgent?: boolean;
+    publicationReview?: boolean;
+    platformAdministration?: boolean;
+    webWrite?: boolean;
+    socialRead?: boolean;
+    socialWrite?: boolean;
     documentUpload: boolean; documentReviewerRequest: boolean;
+    vsixWorkbench?: boolean;
+    vsixSignals?: boolean;
     projectReports: boolean; moderateProjectReports: boolean; publicContributions: boolean;
   };
 }
@@ -28,6 +38,7 @@ export interface TreeResponse { commitSha: string; ref: string; path: string; en
 export interface FixedTreeResponse { commitSha: string; complete: true; entries: TreeEntry[] }
 export interface FileResponse {
   commitSha: string; path: string; name: string; size: number; language: string;
+  utf8Bom?: true;
   content: string | null; truncated: boolean; binary: boolean; downloadUrl: string;
 }
 export interface ApiError { error: { code: string; message: string } }
@@ -56,8 +67,11 @@ export interface RepositoryRef { kind: RefKind; name: string; commitSha: string;
 export type RefCreateRequest = { kind: 'branch'; name: string; baseBranch: string; baseSha: string } | { kind: 'tag'; name: string; baseBranch: string; baseSha: string; message?: string };
 export type RefCreateResult = RepositoryRef & { baseSha: string };
 export type RepositoryScenario = 'coursework' | 'research' | 'personal' | 'open-source';
-export interface RepoInput { name: string; description: string; visibility: Repository['visibility']; scenario?: RepositoryScenario }
-export interface RepoSettings extends Omit<RepoInput, 'scenario'> { defaultBranch: string }
+export interface RepoInput {
+  name: string; description: string; visibility: Repository['visibility'];
+  scenario?: RepositoryScenario; license?: string; college?: string; topics?: string[];
+}
+export interface RepoSettings extends Omit<RepoInput, 'scenario' | 'license'> { defaultBranch: string }
 export interface RepositoryArchiveState { repositoryId: number; owner: string; name: string; archived: boolean }
 export interface RepositoryArchiveRequest { owner: string; name: string; expectedArchived: boolean; archived: boolean; confirm: true }
 export interface WorkspaceRepository {
@@ -103,12 +117,12 @@ export const AI_MAX_HISTORY_TURNS = 3;
 export interface AiTurn { question: string; answer: string }
 export interface AiStatus { configured: boolean; providerOrigin?: string; model?: string }
 export interface AiQuestion { commit: string; path: string; question: string; consent: true; history?: AiTurn[] }
-export interface AiSource { path: string; startLine: number; endLine: number }
+export interface AiSource { path: string; startLine: number; endLine: number; commitSha?: string; branches?: string[] }
 export interface AiContextReport {
   listedFiles: number; scannedFiles: number; scannedBytes: number; excludedFiles: number;
   omittedFiles: number; contextFiles: number; limited: boolean; reasons: string[];
 }
-export interface AiAnswer { answer: string; path: string; commitSha: string; sources: AiSource[]; context: AiContextReport }
+export interface AiAnswer { answer: string; path: string; commitSha: string; sources: AiSource[]; context: AiContextReport; branchCoverage?: { listed: number; searched: number } }
 export type CollaborationTask = 'issue-analysis' | 'pr-summary' | 'pr-review' | 'build-diagnosis';
 export type CollaborationQuestion = { consent: true; question?: string } & (
   { task: 'issue-analysis'; number: number; updatedAt: string } |

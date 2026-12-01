@@ -12,7 +12,18 @@ export interface CampusSubmission {
   commitSha: string; paths: string[]; note: string; createdAt: string; reviews: CampusReview[];
 }
 export interface CampusSubmissionDetail extends CampusSubmission { files: Array<{ path: string; content: string }> }
-export interface CampusTaskDetail { task: CampusTask; claimed: boolean; claims: CampusClaim[] }
+export interface CampusTaskDetail { task: CampusTask; claimed: boolean; claims: CampusClaim[]; workbenchVersion?: string }
+export interface CourseTip {
+  id: string; signature: string; reason: string; guidance: string; reference: 'instructions' | 'criteria';
+  author: string; updatedAt: string; withdrawn: boolean;
+}
+export interface CourseLibrary {
+  revision: string; version: string | null; label: string; assistants: Array<{ id: number; login: string }>; tips: CourseTip[];
+}
+export interface CourseTips {
+  taskId: string; repositoryId: number; version: string; label: string;
+  tips: Array<Pick<CourseTip, 'id' | 'signature' | 'reason' | 'guidance' | 'author'> & { path: string }>;
+}
 export interface CodeVersion { repositoryId: number; commitSha: string; paths: string[] }
 export const pagesLimits = { files: 200, fileMiB: 5, siteMiB: 20 } as const;
 export interface StaticDeployment { id: string; repositoryId: number; repositoryName: string; repositoryOwnerId?: number | null; commitSha: string | null; directory: string; createdAt: string; fileCount: number; bytes: number }
@@ -29,4 +40,4 @@ export interface PagesRun {
   startedAt: string; finishedAt: string | null; deploymentId: string | null; log: string[];
 }
 export interface StaticSite { repositoryId: number; activeId: string | null; url: string; deployments: StaticDeployment[]; source?: PagesSource | null; runs?: PagesRun[] }
-export interface PagesStatus { configured: boolean; origin?: string; automatic?: boolean; pollSeconds?: number; maintenance?: boolean; publicVerification?: 'per-request'; readerConfigured?: boolean }
+export interface PagesStatus { configured: boolean; origin?: string; automatic?: boolean; pollSeconds?: number; maintenance?: boolean; publicVerification?: 'per-request'; readerConfigured?: boolean; agentDeploy?: boolean }

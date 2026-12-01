@@ -4,13 +4,20 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useAppearance } from './Appearance';
 import { API } from './api';
+import { codeLanguage, highlightCode } from './code-highlighting';
 import './document-markdown.css';
 
 function textOf(node: ReactNode): string { return Children.toArray(node).map(item => typeof item === 'string' || typeof item === 'number' ? String(item) : isValidElement<{ children?: ReactNode }>(item) ? textOf(item.props.children) : '').join(''); }
 function DocumentCode({ children, className }: { children?: ReactNode; className?: string }) {
   const text = String(children ?? ''), language = className?.match(/language-([\w-]+)/)?.[1], { resolved } = useAppearance();
   const [tokens, setTokens] = useState<Array<Array<{ content: string; color?: string }>> | null>(null);
-  useEffect(() => { let active = true; setTokens(null); if (language && text.length < 100_000) void import('shiki').then(async ({ codeToTokens, bundledLanguages }) => codeToTokens(text, { lang: language in bundledLanguages ? language as keyof typeof bundledLanguages : 'text', theme: resolved === 'dark' ? 'github-dark' : 'github-light' })).then(value => { if (active) setTokens(value.tokens); }).catch(() => {}); return () => { active = false; }; }, [text, language, resolved]);
+  useEffect(() => {
+    let active = true;
+    setTokens(null);
+    const grammar = codeLanguage(language);
+    if (grammar && text.length < 100_000) void highlightCode(text, grammar, resolved).then(value => { if (active) setTokens(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [text, language, resolved]);
   return <code className={className}>{tokens ? tokens.map((line, index) => <span key={index}>{line.map((token, n) => <span key={n} style={{ color: token.color }}>{token.content}</span>)}{index < tokens.length - 1 ? '\n' : ''}</span>) : children}</code>;
 }
 function DocumentImage({ src, alt }: { src: string; alt?: string }) {

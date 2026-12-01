@@ -23,7 +23,7 @@ test('repository lifecycle, direct collaborators, read-only role and immediate r
   const created = await call('POST', '/repos', { name: 'phase-two', description: '测试项目', visibility: 'private' });
   assert.equal(created.statusCode, 200, created.body); const id = created.json().id, root = `/repos/${id}`;
   assert.equal(created.json().permissions.admin, true);
-  assert.equal((await call('POST', '/repos', { name: 'phase-two', visibility: 'private' })).statusCode, 409);
+  assert.equal((await call('POST', '/repos', { name: 'phase-two', description: '重复名称检查', visibility: 'private' })).statusCode, 409);
   assert.equal((await call('GET', root, undefined, chen)).statusCode, 404);
   assert.equal((await call('PUT', `${root}/members/chen`, { permission: 'read' })).statusCode, 200);
   assert.equal((await call('GET', root, undefined, chen)).json().permissions.write, false);
@@ -232,4 +232,125 @@ test('Diff is version-checked before and after retrieval and bounded for browser
     const huge = new GiteaCollaboration(new GiteaAdapter(config, async url => String(url).endsWith('.diff') ? new Response(content) : Response.json(upstreamPull)));
     await assert.rejects(huge.diff(identity, repo, 1, head, base), (e: unknown) => e instanceof PortalError && e.status === 413);
   }
+});
+
+test('repository creation enforces non-blank description, license, college and normalized topics', async t => {
+  const app = await createApp({ env, staticRoot: false }); t.after(() => app.close());
+  const lin = await login(app);
+  const call = (method: HTTPMethods, path: string, payload?: object) => app.inject({ method, url: `/api/portal/v1${path}`, headers: lin, payload });
+
+  for (const bad of [
+    { name: 'no-desc', description: '', visibility: 'private' },
+    { name: 'space-desc', description: '   \n  ', visibility: 'private' },
+    { name: 'bad-lic', description: 'valid', visibility: 'private', license: 'WTFPL' },
+    { name: 'bad-col', description: 'valid', visibility: 'private', college: 'unknown' },
+    { name: 'bad-topic-prefix', description: 'valid', visibility: 'private', topics: ['luojia-college-cs'] },
+    { name: 'bad-topic-chars', description: 'valid', visibility: 'private', topics: ['bad topic!'] },
+  ]) {
+    assert.equal((await call('POST', '/repos', bad)).statusCode, 400);
+  }
+
+  const withMit = await call('POST', '/repos', {
+    name: 'with-mit',
+    description: '包含 MIT 许可证的项目',
+    visibility: 'campus',
+    license: 'MIT',
+    college: 'cs',
+    topics: ['Python', 'ai-lab', 'python'],
+  });
+  assert.equal(withMit.statusCode, 200, withMit.body);
+  const created = withMit.json();
+  assert.equal(created.license, 'MIT');
+  assert.equal(created.college, 'cs');
+  assert.ok(created.topics.includes('luojia-college-cs'));
+  assert.ok(created.topics.includes('luojia-license-mit'));
+  assert.ok(created.topics.includes('python'));
+  assert.ok(created.topics.includes('ai-lab'));
+
+  const tree = await call('GET', `/repos/${created.id}/tree?ref=main&path=`);
+  assert.equal(tree.statusCode, 200);
+  assert.ok(tree.json().entries.some((e: { name: string }) => e.name === 'LICENSE'));
+  const licenseFile = await call('GET', `/repos/${created.id}/file?commit=${tree.json().commitSha}&path=LICENSE`);
+  assert.equal(licenseFile.statusCode, 200);
+  assert.match(licenseFile.json().content, /MIT License/);
+
+  const noLic = await call('POST', '/repos', { name: 'no-lic', description: '暂不选许可证', visibility: 'private', license: '' });
+  assert.equal(noLic.statusCode, 200, noLic.body);
+  assert.equal(noLic.json().license, undefined);
+  const noLicTree = await call('GET', `/repos/${noLic.json().id}/tree?ref=main&path=`);
+  assert.ok(!noLicTree.json().entries.some((e: { name: string }) => e.name === 'LICENSE'));
+
+  const updated = await call('PATCH', `/repos/${created.id}/settings`, {
+    name: 'with-mit',
+    description: '更新后的简介',
+    visibility: 'campus',
+    defaultBranch: 'main',
+    college: 'se',
+  });
+  assert.equal(updated.statusCode, 200, updated.body);
+  assert.equal(updated.json().college, 'se');
+  assert.ok(updated.json().topics.includes('luojia-college-se'));
+  assert.ok(updated.json().topics.includes('luojia-license-mit'));
+  assert.ok(updated.json().topics.includes('python'));
+});
+
+test('Gitea create passes license template, persists normalized topics and preserves other tags on settings update', async () => {
+  const calls: Array<{ method: string; path: string; body?: any }> = [];
+  let storedTopics: string[] = [];
+  const adapter = new GiteaAdapter(config, async (url, init) => {
+    const path = new URL(String(url)).pathname, method = init?.method || 'GET';
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, path, body });
+    if (path === '/api/v1/user/repos' && method === 'POST') {
+      assert.equal(body.license, 'MIT');
+      assert.equal(body.auto_init, true);
+      return Response.json({ id: 42 });
+    }
+    if (path === '/api/v1/repositories/42') {
+      return Response.json({
+        id: 42,
+        owner: { id: 1, login: 'lin', type: 'User' },
+        name: 'gitea-mit',
+        description: 'Gitea desc',
+        private: true,
+        default_branch: 'main',
+        topics: storedTopics,
+        permissions: { pull: true, push: true, admin: true },
+      });
+    }
+    if (path.endsWith('/topics') && method === 'PUT') {
+      storedTopics = body.topics;
+      return new Response(null, { status: 204 });
+    }
+    if (path.endsWith('/topics') && method === 'GET') {
+      return Response.json({ topics: storedTopics });
+    }
+    if (path === '/api/v1/repos/lin/gitea-mit' && method === 'PATCH') {
+      return Response.json({ id: 42 });
+    }
+    throw new Error(`Unexpected call: ${method} ${path}`);
+  });
+  const service = new GiteaCollaboration(adapter);
+  const created = await service.create(identity, {
+    name: 'gitea-mit',
+    description: 'Gitea desc',
+    visibility: 'private',
+    scenario: 'research',
+    license: 'MIT',
+    college: 'cs',
+    topics: ['java', 'systems'],
+  });
+  assert.equal(created.license, 'MIT');
+  assert.equal(created.college, 'cs');
+  assert.deepEqual(storedTopics, ['luojia-scenario-research', 'luojia-college-cs', 'luojia-license-mit', 'java', 'systems']);
+
+  const updated = await service.settings(identity, created, {
+    name: 'gitea-mit',
+    description: '',
+    visibility: 'private',
+    defaultBranch: 'main',
+    college: 'cyber',
+  });
+  assert.equal(updated.college, 'cyber');
+  assert.deepEqual(storedTopics, ['luojia-scenario-research', 'luojia-college-cyber', 'luojia-license-mit', 'java', 'systems']);
 });

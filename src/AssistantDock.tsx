@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageSquare, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
+import { AssistantMark } from './AssistantChat';
 import { ASSISTANT_SIZE_KEY, COLLAPSE_TREE_EVENT, ResizeHandle, usePanelWidth, useViewportWidth } from './Workspace';
 import './assistant.css';
 import { useOverlayMotion } from './useOverlayMotion';
@@ -68,11 +69,11 @@ export default function AssistantDock({ open, setOpen, title, children }: { open
     };
   }, [motion.present, mobile, targets]);
   if (!targets) return null;
-  return <>{createPortal(<button ref={trigger} className="ai-launcher" aria-label={`打开 ${title}`} aria-expanded={open} aria-controls="ai-file-panel" onClick={() => setOpen(value => !value)}><MessageSquare size={16} /><span>AI 助手</span></button>, targets.launcher)}
+  return <>{createPortal(<button ref={trigger} className="ai-launcher" aria-label={`打开 ${title}`} aria-expanded={open} aria-controls="ai-file-panel" onClick={() => setOpen(value => !value)}><AssistantMark size={16} /><span>AI 助手</span></button>, targets.launcher)}
     {motion.present && createPortal(<>{mobile && <div className="ai-backdrop overlay-motion" data-state={motion.state} onPointerDown={() => { outsidePress.current = true; }} onClick={() => { if (outsidePress.current) setOpen(false); outsidePress.current = false; }} aria-hidden="true" />}
     <aside ref={panel} id="ai-file-panel" className="ai-assistant overlay-motion overlay-slide-right" data-state={motion.state} onPointerDown={() => { outsidePress.current = false; }} role={mobile ? 'dialog' : 'complementary'} aria-modal={mobile ? true : undefined} aria-label={title}>
     {!mobile && <ResizeHandle panel={assistantWidth} label="调整 AI 协作面板宽度" className="assistant-resize-handle" direction={-1} />}
-    <header className="ai-header"><span className="ai-title"><MessageSquare size={17} /><span>{title}</span><span className="ai-readonly"><ShieldCheck size={12} />只读</span></span><button ref={close} type="button" className="icon-button" aria-label={`关闭 ${title}`} onClick={() => setOpen(false)}><X size={17} /></button></header>
+    <header className="ai-header"><span className="ai-title"><AssistantMark size={17} /><span>{title}</span><span className="ai-readonly"><ShieldCheck size={12} />只读</span></span><button ref={close} type="button" className="icon-button" aria-label={`关闭 ${title}`} onClick={() => setOpen(false)}><X size={17} /></button></header>
     {space.tree > 0 && <div className="ai-reading-space"><button type="button" className="text-link" onClick={() => window.dispatchEvent(new Event(COLLAPSE_TREE_EVENT))}>收起文件目录，扩大代码区</button>{mobile && viewport >= 1200 && <p>空间不足时，助手以浮层打开；收起目录后可并排阅读。</p>}</div>}
     {children}</aside></>, targets.panel)}</>;
 }

@@ -25,6 +25,7 @@ test('layout settings close outside and Escape; mode switch never moves',async({
 test('next-step guide covers sidebar and traps background across dark and narrow viewport',async({page},info)=>{
   await login(page); await appearance(page,'dark'); await page.goto('/projects/new');
   await page.getByLabel('项目名称',{exact:true}).fill(`retest-modal-${Date.now()}`);
+  await page.getByLabel('项目说明',{exact:true}).fill('弹窗遮罩测试说明');
   await page.getByRole('button',{name:'创建项目',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'项目已创建',exact:true})).toBeVisible();
   for(const width of [1440,375]){

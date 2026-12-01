@@ -1,0 +1,3 @@
+http://whu-hub.cn, https://whu-hub.cn {
+    redir https://hub.whu-hub.cn{uri} 308
+}

@@ -16,11 +16,17 @@ export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name
   check('Campus snapshots and static releases stored under dedicated /data mount', () => persistent(env.CAMPUS_DB_PATH) && env.CAMPUS_DB_PATH !== env.SECURITY_DB_PATH && env.CAMPUS_DB_PATH !== env.AGENT_DB_PATH);
   check('All feature values and read/write dependencies reviewed', () => { validateFeaturePolicy(env); gitAppendConfig(env); return true; });
   check('All configured databases including disabled retained journals are persistent and distinct', () => { databaseInventory(env); return true; });
+  check('Publication governance has verified native enforcement and a dedicated credential', () => {
+    if (env.WEB_PUBLICATION_REVIEW_ENABLED !== 'true' && env.WEB_PLATFORM_ADMIN_ENABLED !== 'true') return true;
+    const policyFile = persistentFile(env.PUBLICATION_NATIVE_POLICY_PATH);
+    return env.PUBLICATION_NATIVE_GUARD_VERIFIED === 'true' && /^[a-f0-9]{40}$/i.test(env.PUBLICATION_GITEA_ADMIN_TOKEN ?? '') &&
+      !!policyFile && !databaseInventory(env).some(({ file }) => [file, file + '-wal', file + '-shm'].includes(policyFile));
+  });
   check('Optional static hosting uses an isolated HTTPS origin', () => { loadPagesConfig(env, loadConfig(env).portalOrigin, true); return true; });
   check('Public Pages requires a separate well-formed reader token', () => !env.PAGES_ORIGIN && !env.PAGES_READ_TOKEN || !!env.PAGES_ORIGIN && !!env.PAGES_READ_TOKEN && env.PAGES_READ_TOKEN.length >= 20 && env.PAGES_READ_TOKEN.length <= 4096 && !/\s/.test(env.PAGES_READ_TOKEN) && ![env.GITEA_CLIENT_SECRET, env.AI_API_KEY, env.METRICS_TOKEN, env.AUTOMATION_TOKEN, env.AGENT_VERIFIER_TOKEN, env.AUTOMATION_WEBHOOK_SECRET].includes(env.PAGES_READ_TOKEN));
   check('Independent 32+ character metrics token', () => (env.METRICS_TOKEN || '').length >= 32 && env.METRICS_TOKEN !== env.GITEA_CLIENT_SECRET && env.METRICS_TOKEN !== env.AI_API_KEY);
   check('Configured service credentials are not reused between roles', () => {
-    const secrets = [env.GITEA_CLIENT_SECRET, env.AI_API_KEY?.trim(), env.METRICS_TOKEN, env.AUTOMATION_TOKEN, env.AUTOMATION_WEBHOOK_SECRET, env.PAGES_READ_TOKEN, env.AGENT_VERIFIER_TOKEN, env.AGENT_ENCRYPTION_KEY].filter(Boolean);
+    const secrets = [env.GITEA_CLIENT_SECRET, env.AI_API_KEY?.trim(), env.METRICS_TOKEN, env.AUTOMATION_TOKEN, env.AUTOMATION_WEBHOOK_SECRET, env.PAGES_READ_TOKEN, env.AGENT_VERIFIER_TOKEN, env.AGENT_ENCRYPTION_KEY, env.PUBLICATION_GITEA_ADMIN_TOKEN].filter(Boolean);
     return new Set(secrets).size === secrets.length;
   });
   check('Explicit maintenance setting', () => ['true', 'false'].includes(env.MAINTENANCE_MODE || ''));

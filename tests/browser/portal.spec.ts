@@ -8,8 +8,9 @@ async function login(page: Page) {
   await page.goto('/');
   await expect(page.getByText('示例环境 · 非正式服务', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '进入示例工作台' }).click();
-  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的项目');
+  const mode = page.getByRole('radio', { name: '代码协作', exact: true });
+  await mode.click();
+  await expect(mode).toHaveAttribute('aria-checked', 'true');
 }
 async function code(page: Page) {
   await login(page);
@@ -22,6 +23,7 @@ test('explicit demo login, usable home, create entry and logout', async ({ page 
   await page.goto('/');
   await page.screenshot({ path: `${screenshots}/01-login.png`, fullPage: true });
   await login(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('代码工作台');
   await page.screenshot({ path: `${screenshots}/02-workbench.png`, fullPage: true });
   await page.getByRole('link', { name: '创建项目', exact: true }).click();
   await expect(page.getByRole('heading', { name: '创建项目', exact: true })).toBeVisible();
@@ -162,6 +164,7 @@ test('network errors provide recovery and do not display pretend data', async ({
 test('mobile pages readable, navigation drawer and code area fit viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('代码工作台');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   await page.screenshot({ path: `${screenshots}/05-mobile-home.png`, fullPage: true });
   await page.getByRole('button', { name: '打开导航' }).click();

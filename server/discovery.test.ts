@@ -46,7 +46,62 @@ test('malformed star counts fail instead of producing an apparently valid zero r
 });
 test('sort/filter validation rejects duplicates, unknown sort values and another user identity', () => {
   assert.deepEqual(discoveryOptions({}), { sort: 'updated', filter: 'all' });
-  for (const query of [{ sort: 'weekly' }, { sort: ['stars', 'alpha'] }, { filter: 'other-user' }]) assert.throws(() => discoveryOptions(query), PortalError);
+  assert.deepEqual(discoveryOptions({ language: 'Python', college: 'cs', topic: 'ai' }), { sort: 'updated', filter: 'all', language: 'Python', college: 'cs', topic: 'ai' });
+  for (const query of [{ sort: 'weekly' }, { sort: ['stars', 'alpha'] }, { filter: 'other-user' }, { college: 'invalid-college' }, { language: ['Python', 'Java'] }, { topic: 'x'.repeat(51) }]) assert.throws(() => discoveryOptions(query), PortalError);
+});
+test('Gitea backfills primary language, handles empty repos and filters across upstream pages before slicing', async () => {
+  const repos = [
+    repo(1, 'alice', 1, 5, { language: '', topics: ['luojia-college-cs', 'algorithms'], empty: false }),
+    repo(2, 'bob', 2, 12, { language: '', topics: [], empty: true }),
+    repo(3, 'carol', 3, 20, { language: 'Java', topics: ['luojia-college-se', 'web'], empty: false }),
+    repo(4, 'alice', 1, 9, { language: '', topics: [], empty: false }),
+    repo(5, 'secret', 4, 99, { language: 'Python', topics: ['luojia-college-cs'], private: true }),
+  ];
+  const calls: string[] = [];
+  const adapter = new GiteaAdapter(config, async url => {
+    const u = new URL(String(url));
+    calls.push(u.pathname + u.search);
+    if (u.pathname === '/api/v1/repos/search') {
+      const page = Number(u.searchParams.get('page')), limit = Number(u.searchParams.get('limit'));
+      return Response.json({ data: repos.slice((page - 1) * limit, page * limit) }, { headers: { 'x-total-count': String(repos.length) } });
+    }
+    if (u.pathname.startsWith('/api/v1/repositories/')) {
+      const id = Number(u.pathname.split('/').at(-1));
+      return Response.json(repos.find(r => r.id === id)!);
+    }
+    if (u.pathname.endsWith('/languages')) {
+      if (u.pathname.includes('/project-1/')) return Response.json({ Python: 2400, Shell: 120 });
+      if (u.pathname.includes('/project-4/')) return Response.json({ Python: 1800 });
+      return Response.json({});
+    }
+    if (u.pathname.endsWith('/topics')) {
+      if (u.pathname.includes('/project-4/')) return Response.json({ topics: ['luojia-college-cs', 'algorithms'] });
+      return Response.json({ topics: [] });
+    }
+    throw new Error('Unexpected ' + u.pathname);
+  });
+
+  const unfiltered = await adapter.list(identity, { scope: 'campus', query: '', page: 1, limit: 12 });
+  const r1 = unfiltered.items.find(r => r.id === 1)!, r2 = unfiltered.items.find(r => r.id === 2)!;
+  assert.equal(r1.language, 'Python');
+  assert.equal(r2.language, '');
+  assert.ok(!calls.some(c => c.includes('/project-2/languages')));
+
+  const filtered = await adapter.list(identity, { scope: 'campus', query: '', page: 1, limit: 1, sort: 'stars', language: 'Python', college: 'cs', topic: 'algorithms' });
+  assert.equal(filtered.total, 2);
+  assert.equal(filtered.items.length, 1);
+  assert.equal(filtered.items[0].id, 4);
+  assert.equal(filtered.items[0].college, 'cs');
+});
+test('demo metadata filters combine with keyword and filter before pagination; legacy repos without college do not fail', async () => {
+  const adapter = new DemoAdapter(), lin = { user: { id: 1, login: 'lin', name: 'Lin' } };
+  const pyCs = await adapter.list(lin, { scope: 'campus', query: '文献', page: 1, limit: 12, language: 'Python', college: 'cs', topic: '数字人文' });
+  assert.equal(pyCs.total, 1);
+  assert.equal(pyCs.items[0].name, 'digital-humanities');
+  const legacyVisible = await adapter.list(lin, { scope: 'campus', query: 'east-lake', page: 1, limit: 12 });
+  assert.equal(legacyVisible.items[0].college, undefined);
+  const legacyExcluded = await adapter.list(lin, { scope: 'campus', query: 'east-lake', page: 1, limit: 12, college: 'cs' });
+  assert.equal(legacyExcluded.total, 0);
 });
 test('Gitea applies sorting and current-user filters upstream before pagination', async () => {
   const urls: URL[] = []; const adapter = new GiteaAdapter(config, async url => { const u = new URL(String(url)); urls.push(u); return Response.json({ data: [] }, { headers: { 'x-total-count': '0' } }); });

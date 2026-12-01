@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { crc32 } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
 import { PortalError } from './domain';
 import { createApp } from './app';
-import { publishWebChanges, validateWebChange, webWriteEnabled, publishBinaryChanges, validateBinaryChange } from './web-changes';
+import { publishWebChanges, validateWebChange, webWriteEnabled, publishBinaryChanges, validateBinaryChange, validateInitialBranchChange } from './web-changes';
 import { BINARY_CHANGE_MAX_BYTES } from '../shared/version-lifecycle';
+import { EMPTY_WEB_BASE } from '../shared/web-edit';
+import { readWebZip } from './web-zip';
+import { codeLanguage, highlightCode } from '../src/code-highlighting';
 
 const origin = 'http://127.0.0.1:4180', base = 'a'.repeat(40);
 const identity = { user: { id: 1, login: 'writer', name: 'Writer' }, accessToken: 'fake-web-user-token' };
@@ -15,6 +19,76 @@ const repository = { id: 1, owner: 'writer', name: 'repo', description: '', visi
 const blob = (content: string | Buffer) => { const bytes = Buffer.from(content); return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'); };
 const input = (extra = {}) => ({ baseBranch: 'main', baseSha: base, newBranch: 'web/edit-example', message: 'Test web change', files: [{ operation: 'update', path: 'README.md', content: 'updated\r\n' }], ...extra });
 const failure = (code: string, status?: number) => (error: unknown) => error instanceof PortalError && error.code === code && (status === undefined || error.status === status);
+function storedZip(files: Array<{ path: string; content?: string | Buffer; mode?: number }>) {
+  const local: Buffer[] = [], directory: Buffer[] = [];
+  let offset = 0;
+  for (const { path, content, mode } of files) {
+    const name = Buffer.from(path), bytes = Buffer.from(content ?? ''), checksum = crc32(bytes);
+    const header = Buffer.alloc(30), entry = Buffer.alloc(46);
+    header.writeUInt32LE(0x04034b50);
+    header.writeUInt16LE(20, 4); header.writeUInt16LE(0x800, 6);
+    header.writeUInt32LE(checksum, 14); header.writeUInt32LE(bytes.length, 18); header.writeUInt32LE(bytes.length, 22);
+    header.writeUInt16LE(name.length, 26);
+    entry.writeUInt32LE(0x02014b50);
+    entry.writeUInt16LE(0x314, 4); entry.writeUInt16LE(20, 6); entry.writeUInt16LE(0x800, 8);
+    entry.writeUInt32LE(checksum, 16); entry.writeUInt32LE(bytes.length, 20); entry.writeUInt32LE(bytes.length, 24);
+    entry.writeUInt16LE(name.length, 28);
+    if (mode) entry.writeUInt32LE(mode * 65536, 38);
+    entry.writeUInt32LE(offset, 42);
+    local.push(header, name, bytes); directory.push(entry, name);
+    offset += header.length + name.length + bytes.length;
+  }
+  const index = Buffer.concat(directory), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50);
+  end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(index.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, index, end]);
+}
+
+test('ZIP preview preserves nested text and binary, and rejects unsafe or oversized entries atomically', async () => {
+  const safe = storedZip([{ path: 'src/' }, { path: 'src/子目录/main.java', content: 'class Main {}\r\n' },
+    { path: 'assets/icon.bin', content: Buffer.from([0, 255]) }]);
+  assert.deepEqual((await readWebZip(safe)).files, [
+    { path: 'src/子目录/main.java', bytes: 15, text: 'class Main {}\r\n' },
+    { path: 'assets/icon.bin', bytes: 2, contentBase64: 'AP8=' },
+  ]);
+  for (const files of [
+    [{ path: '../outside.txt', content: 'x' }],
+    [{ path: 'docs/link', content: 'readme.md', mode: 0o120000 }],
+    [{ path: 'SRC/a.ts' }, { path: 'src/b.ts' }],
+    [{ path: 'docs' }, { path: 'docs/readme.md' }],
+    [{ path: '.gitea/workflows/task.yml' }],
+  ]) await assert.rejects(readWebZip(storedZip(files)), failure('INVALID_WEB_ZIP'));
+  await assert.rejects(readWebZip(storedZip([{ path: 'large.txt', content: Buffer.alloc(49 * 1024) }])), failure('WEB_ZIP_LIMIT'));
+  const corrupt = Buffer.from(safe);
+  corrupt[30 + Buffer.byteLength('src/') + 30 + Buffer.byteLength('src/子目录/main.java')] ^= 1;
+  await assert.rejects(readWebZip(corrupt), failure('INVALID_WEB_ZIP'));
+});
+
+test('empty initialization requires an explicit empty base and a create-only batch', () => {
+  const valid = { baseBranch: 'main', baseSha: EMPTY_WEB_BASE, message: 'first', confirm: true,
+    files: [{ operation: 'create', path: 'src/hello.py', content: 'print(1)\n' }] };
+  assert.equal(validateInitialBranchChange(valid).baseSha, EMPTY_WEB_BASE);
+  assert.throws(() => validateInitialBranchChange({ ...valid, baseSha: base }), failure('INVALID_CHANGE'));
+  assert.throws(() => validateInitialBranchChange({ ...valid, files: [{ ...valid.files[0], operation: 'update' }] }), failure('INVALID_CHANGE'));
+});
+
+test('source highlighting resolves fallback filenames and renders colored tokens', async () => {
+  for (const [path, language, content] of [
+    ['Main.java', 'java', 'public class Main {}'],
+    ['main.cpp', 'cpp', 'int main() { return 0; }'],
+    ['test.c', 'c', 'int main() { return 0; }'],
+    ['main.py', 'python', 'def main(): return 1'],
+    ['main.js', 'javascript', 'const main = 1;'],
+    ['main.go', 'go', 'package main'],
+  ] as const) {
+    assert.equal(codeLanguage('Text', path), language);
+    const tokens = await highlightCode(content, language, 'light');
+    assert.ok(tokens.flat().length > 1 && tokens.flat().some(token => token.color));
+  }
+  assert.equal(codeLanguage('C++'), 'cpp');
+  assert.equal(codeLanguage('text', 'README.txt'), undefined);
+});
 type Entry = { path: string; type: string; mode: string; sha: string; size?: number };
 
 function fixture() {
@@ -331,6 +405,24 @@ test('upload reconciliation only confirms the exact direct child tree and never 
   assert.equal((await check()).statusCode, 401);
   assert.ok(loggedOut);
   assert.equal(f.calls.filter(call => call.method === 'POST').length, commitsBefore);
+});
+
+test('ZIP preview requires write access and CSRF, and preview alone leaves Git unchanged', async t => {
+  const f = await portal(t, 'true');
+  const url = '/api/portal/v1/repos/1/zip-preview';
+  const payload = storedZip([{ path: 'src/sample.py', content: 'print(1)\n' }]);
+  const headers = { ...f.headers, 'content-type': 'application/zip' };
+  assert.equal((await f.app.inject({ method: 'POST', url, headers: { ...headers, 'x-csrf-token': 'bad' }, payload })).statusCode, 403);
+  f.state.writable = false;
+  assert.equal((await f.app.inject({ method: 'POST', url, headers, payload })).statusCode, 403);
+  f.state.writable = true;
+  const preview = await f.app.inject({ method: 'POST', url, headers, payload });
+  assert.equal(preview.statusCode, 200, preview.body);
+  assert.deepEqual(preview.json().files, [{ path: 'src/sample.py', bytes: 9, text: 'print(1)\n' }]);
+  assert.equal(f.calls.some(call => call.method === 'POST' && call.path.startsWith('/api/v1/repos/')), false);
+  const initialized = await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/changes/initial', headers: f.headers,
+    payload: { baseBranch: 'main', baseSha: EMPTY_WEB_BASE, message: 'initial', confirm: true, files: [{ operation: 'create', path: 'src/new.py', content: 'print(2)' }] } });
+  assert.equal(initialized.json().error.code, 'STALE_BASE');
 });
 test('binary route can write documents above the old HTTP limit without reading old blob contents', async t => {
   const f = await portal(t, 'true', { WEB_BINARY_WRITE_ENABLED: 'true' });

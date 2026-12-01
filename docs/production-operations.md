@@ -20,6 +20,8 @@
 
 仅支持一个门户实例：OAuth 会话/限流/任务锁仍在进程内，重启后需重新登录。运行前应验证 HTTPS Secure Cookie、OAuth、私有仓库权限、模型外发政策、PR 新分支流程与备份恢复。滚动多副本、分布式 Git、对象池、代码搜索集群和学校 SSO 尚非本阶段交付内容。
 
+WHU-hub 裸域跳转：在 DNSPod 给 `whu-hub.cn` 添加主机记录 `@`、类型 `A`，指向承载 `hub.whu-hub.cn` 的 Caddy 公网 IPv4。备份生产 Caddyfile，将 `ops/whu-hub-redirect.caddy` 中的站点块追加到生效的 Caddyfile 顶层，校验配置后平滑重载 Caddy。待 DNS 生效、Caddy 签发裸域证书后，分别访问 `http://whu-hub.cn/login?from=apex` 和 `https://whu-hub.cn/login?from=apex`，确认两者均直接返回 `308`，且 `Location` 为 `https://hub.whu-hub.cn/login?from=apex`。
+
 ## 3. 探针、监控和维护
 
 - `/health`：轻量进程存活，不查询依赖。

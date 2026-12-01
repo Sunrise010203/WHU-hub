@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appearance } from './ui-helpers';
+import { SELECTION_MOTION_EVENT } from '../../src/interface-motion';
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/'); await page.getByRole('button', { name: '进入示例工作台', exact: true }).click();
@@ -36,19 +37,31 @@ test('button press compresses and release rebounds without moving the mode contr
 
 test('only selection backgrounds stretch and settle after horizontal and vertical navigation', async ({ page }, info) => {
   await login(page);
-  const horizontal = await page.evaluate(async () => {
+  await expect(page.locator('.display-mode-switch .sliding-selection')).toHaveAttribute('data-ready', 'true');
+  const horizontal = await page.evaluate(async eventName => {
     const marker = document.querySelector<HTMLElement>('.display-mode-switch .sliding-selection')!;
+    // Observe the animation attached to the marker without changing its playback.
+    const started = new Promise<Animation>((resolve, reject) => {
+      const capture = (event: Event) => {
+        if ((event as CustomEvent).detail !== marker || marker.dataset.elasticMoving !== 'true') return;
+        window.removeEventListener(eventName, capture);
+        queueMicrotask(() => {
+          const animation = marker.getAnimations().find(a => (a.effect as KeyframeEffect).getKeyframes().some(frame => 'scale' in frame));
+          if (animation) resolve(animation); else reject(new Error('Selection stretch animation was not started'));
+        });
+      };
+      window.addEventListener(eventName, capture);
+    });
     document.querySelector<HTMLButtonElement>('[data-mode="professional"]')!.click();
-    const samples: number[][] = [];
-    const start = performance.now();
-    while (performance.now() - start < 500) {
-      await new Promise<void>(r => requestAnimationFrame(() => r()));
-      samples.push(getComputedStyle(marker).scale.split(' ').map(Number));
-    }
-    return { samples, moving: marker.dataset.elasticMoving, controls: [...document.querySelectorAll('.display-mode-switch button')].map(el => getComputedStyle(el).scale) };
-  });
+    const animation = await started;
+    const samples = (animation.effect as KeyframeEffect).getKeyframes()
+      .filter(frame => typeof frame.scale === 'string')
+      .map(frame => (frame.scale as string).split(' ').map(Number));
+    return { samples, controls: [...document.querySelectorAll('.display-mode-switch button')].map(el => getComputedStyle(el).scale) };
+  }, SELECTION_MOTION_EVENT);
   expect(horizontal.samples.some(s => s[0] > 1.02 && s[1] < .98)).toBe(true);
-  expect(horizontal.moving).toBeUndefined(); expect(horizontal.controls).toEqual(['1', '1']);
+  await expect.poll(() => page.locator('.display-mode-switch .sliding-selection').getAttribute('data-elastic-moving')).toBeNull();
+  expect(horizontal.controls).toEqual(['1', '1']);
   await page.getByRole('navigation', { name: '支持导航' }).getByRole('link', { name: '使用指南', exact: true }).click();
   await expect(page.locator('.sidebar-navigation .sliding-selection')).toHaveAttribute('data-elastic-axis', 'vertical');
   await expect(page.getByRole('heading', { name: '帮助中心', exact: true })).toBeVisible();

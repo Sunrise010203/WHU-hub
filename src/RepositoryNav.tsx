@@ -19,7 +19,7 @@ const reportTools: ProjectTool[] = [
 
 const terms: Record<string, string> = { reader: 'Code', 'code-upload': 'Upload files', issues: 'Issues', pulls: 'Pull Requests', commits: 'Commits' };
 
-export function RepositoryNav({ repo, currentFile, reports }: { repo: Repository; currentFile?: string; reports?: boolean }) {
+export function RepositoryNav({ repo, currentFile, reports, publication }: { repo: Repository; currentFile?: string; reports?: boolean; publication?: boolean }) {
   const root = `/repo/${repo.id}`;
   const { mode } = useDisplayMode();
   const location = useLocation();
@@ -67,6 +67,7 @@ export function RepositoryNav({ repo, currentFile, reports }: { repo: Repository
   };
   return <nav className={`repository-nav repository-nav-light repository-nav-${mode}`} aria-label="项目导航">
     {direct.map(tool => render(tool, true))}
+    {publication && <Link to={root + '/publish-review'} className={location.pathname === root + '/publish-review' ? 'selected' : 'repo-nav-button'} aria-current={location.pathname === root + '/publish-review' ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />发布审核</Link>}
     <details ref={menu} className="repo-nav-more" onKeyDown={event => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}>
       <summary aria-label="更多项目功能">{activeExtra ? `更多 · ${toolLabel(activeExtra, mode)}` : '更多'}</summary>
       <div className="repo-more-links repo-more-catalog" aria-label="更多项目功能">

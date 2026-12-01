@@ -8,14 +8,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('mode is shared across project pages and persists after reload', async ({ page }) => {
-  await page.getByRole('radio', { name: '文档协作' }).click();
+  const code = page.getByRole('radio', { name: '代码协作', exact: true });
+  const documentMode = page.getByRole('radio', { name: '文档协作', exact: true });
+  await expect(code).toHaveAttribute('aria-checked', 'true');
+  await code.press('ArrowLeft');
+  await expect(documentMode).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.repository-commit')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
   await page.goto('/projects');
-  await expect(page.getByRole('radio', { name: '文档协作' })).toHaveAttribute('aria-checked', 'true');
+  await expect(documentMode).toHaveAttribute('aria-checked', 'true');
   await page.reload();
-  await expect(page.getByRole('radio', { name: '文档协作' })).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('radio', { name: '代码协作' }).click();
+  await expect(documentMode).toHaveAttribute('aria-checked', 'true');
+  await documentMode.press('ArrowRight');
   await expect(page.locator('.repository-commit a').first()).toBeVisible();
 });
 

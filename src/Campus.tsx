@@ -1,11 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, BookOpen, Flag, Plus } from 'lucide-react';
 import type { MeResponse, PageResult } from '../shared/contracts';
 import type { CampusClaim, CampusSubmission, CampusSubmissionDetail, CampusTask, CampusTaskDetail, CampusTaskKind, CodeVersion } from '../shared/campus';
 import { API, request } from './api';
 import CodeVersionPicker from './CodeVersionPicker';
+import VsixHandoff from './VsixHandoff';
+import CourseLibrary from './CourseLibrary';
 import './campus.css';
 
 const rootFor = (kind: CampusTaskKind) => kind === 'assignment' ? '/teaching' : '/challenges';
@@ -23,6 +25,7 @@ export default function CampusPage({ me, kind }: { me: MeResponse; kind: CampusT
     <Route index element={<TaskList me={me} kind={kind} teacher={role.data?.role === 'teacher'} />} />
     <Route path="new" element={role.data?.role === 'teacher' ? <CreateTask me={me} kind={kind} /> : <p>仅教师可发布任务。</p>} />
     <Route path=":id" element={<TaskDetail me={me} kind={kind} teacher={role.data?.role === 'teacher'} />} />
+    {kind === 'assignment' && me.collaborationFeatures?.vsixSignals && <Route path=":id/troubleshooting" element={<CourseLibrary me={me} />} />}
     <Route path=":id/submissions/:submissionId" element={<SubmissionDetail me={me} kind={kind} teacher={role.data?.role === 'teacher'} />} />
     <Route path="*" element={<p>页面不存在。<Link to={rootFor(kind)}>返回列表</Link></p>} />
   </Routes></Status></div>;
@@ -56,11 +59,25 @@ function TaskDetail({ me, kind, teacher }: { me: MeResponse; kind: CampusTaskKin
   const value = task.data?.task, owns = teacher && value?.teacher.id === me.user!.id;
   return <><Link className="back-link" to={rootFor(kind)}><ArrowLeft size={16} />返回{titleFor(kind)}</Link><Status pending={task.isPending} error={task.error}>{value && <>
     <header className="page-heading"><div><span className="campus-kicker">{titleFor(value.kind)} · {closed(value) ? '已截止 / 已关闭' : '进行中'}</span><h1>{value.title}</h1><p>{value.teacher.name} 发布 · {value.deadline ? `截止 ${date(value.deadline)}（北京时间）` : '未设置截止时间'}</p></div>{owns && <button className="button secondary" disabled={toggle.isPending} onClick={() => toggle.mutate()}>{value.closed ? '重新开放任务' : '关闭任务'}</button>}</header><CampusError error={toggle.error} />
-    <section className="campus-panel"><h2>任务说明</h2><p className="campus-prose">{value.description}</p><h3>验收标准</h3><p className="campus-prose">{value.criteria}</p>{owns && value.kind === 'assignment' && <p className="campus-muted">指定学生：{value.students.join('、')}</p>}</section>
+    <section className="campus-panel"><h2 id="course-instructions">任务说明</h2><p className="campus-prose">{value.description}</p><h3 id="course-criteria">验收标准</h3><p className="campus-prose">{value.criteria}</p>{owns && value.kind === 'assignment' && <p className="campus-muted">指定学生：{value.students.join('、')}</p>}{owns && value.kind === 'assignment' && me.collaborationFeatures?.vsixSignals && <Link className="button secondary" to={`/teaching/${value.id}/troubleshooting`}>管理课程踩坑库</Link>}</section>
+    {owns && task.data?.workbenchVersion && <CriteriaEdit key={task.data.workbenchVersion} me={me} task={value} version={task.data.workbenchVersion} refresh={refresh} />}
     {owns && value.kind === 'challenge' && <Claims me={me} id={value.id} />}
-    {!teacher && !closed(value) && <>{value.kind === 'challenge' && !task.data?.claimed ? <section className="campus-panel"><h2>准备好迎接挑战？</h2><p>揭榜后即可开发并提交成果。首版按个人揭榜，协作可通过项目成员管理开展。</p><button className="button primary" disabled={claim.isPending} onClick={() => claim.mutate()}>{claim.isPending ? '正在揭榜…' : '我要揭榜'}</button><CampusError error={claim.error} /></section> : <SubmitWork key={value.id} me={me} task={value} onSuccess={async () => { setPage(1); await client.invalidateQueries({ queryKey: ['campus-submissions'] }); }} />}</>}
+    {!teacher && !closed(value) && <>{value.kind === 'challenge' && !task.data?.claimed ? <section className="campus-panel"><h2>准备好迎接挑战？</h2><p>揭榜后即可开发并提交成果。首版按个人揭榜，协作可通过项目成员管理开展。</p><button className="button primary" disabled={claim.isPending} onClick={() => claim.mutate()}>{claim.isPending ? '正在揭榜…' : '我要揭榜'}</button><CampusError error={claim.error} />{me.collaborationFeatures?.vsixSignals && me.collaborationFeatures.vsixWorkbench && <ChallengePreview me={me} id={value.id} />}</section> : <SubmitWork key={value.id} me={me} task={value} onSuccess={async () => { setPage(1); await client.invalidateQueries({ queryKey: ['campus-submissions'] }); }} />}</>}
     <section className="campus-panel"><h2>{owns ? '学生提交记录' : '我的提交记录'}</h2><Status pending={submissions.isPending} error={submissions.error}>{submissions.data?.items.length === 0 && <p className="campus-muted">暂无提交。每次正式提交都会保留独立版本记录。</p>}<div className="campus-submission-list">{submissions.data?.items.map(item => <Link key={item.id} to={`${rootFor(kind)}/${id}/submissions/${item.id}`}><span><strong>{item.student.name}</strong> · {date(item.createdAt)}<small>{item.repositoryName} @{item.commitSha.slice(0, 8)} · {item.paths.length} 个文件</small></span><span className="campus-state">{item.reviews.length ? item.reviews[item.reviews.length - 1].verdict === 'accepted' ? '已通过' : '需修改' : '待批阅'}</span></Link>)}</div>{submissions.data && <CampusPager page={page} hasMore={submissions.data.hasMore} setPage={setPage} />}</Status></section>
   </>}</Status></>;
+}
+function CriteriaEdit({ me, task, version, refresh }: { me: MeResponse; task: CampusTask; version: string; refresh(): Promise<unknown> }) {
+  const [criteria, setCriteria] = useState(task.criteria);
+  const edit = useMutation({ mutationFn: () => request(`${API}/campus/tasks/${task.id}`, undefined, json(me, { criteria, version, confirm: true }, 'PATCH')), onSuccess: refresh });
+  return <details className="campus-panel"><summary>更新验收标准</summary><form className="campus-form" onSubmit={event => { event.preventDefault(); if (window.confirm('确认更新验收标准？已接收旧版本的同学会收到重新核对提示。')) edit.mutate(); }}>
+    <label className="campus-field">新的验收标准<textarea rows={4} required maxLength={2000} value={criteria} onChange={event => setCriteria(event.target.value)} /></label>
+    <button className="button secondary" disabled={edit.isPending || !criteria.trim() || criteria.trim() === task.criteria}>确认更新</button><CampusError error={edit.error} />
+  </form></details>;
+}
+function ChallengePreview({ me, id }: { me: MeResponse; id: string }) {
+  const [repoId, setRepoId] = useState(0), [version, setVersion] = useState<CodeVersion | null>(null);
+  return <details><summary>先在 VS Code 核对榜题（不会领取）</summary><CodeVersionPicker me={me} value={version} onChange={setVersion} onRepositoryChange={setRepoId} />
+    {repoId > 0 && <VsixHandoff key={repoId} me={me} path={`/campus/tasks/${id}/vsix-handoff`} repositoryId={repoId} />}</details>;
 }
 function Claims({ me, id }: { me: MeResponse; id: string }) {
   const [page, setPage] = useState(1);
@@ -68,7 +85,10 @@ function Claims({ me, id }: { me: MeResponse; id: string }) {
   return <section className="campus-panel"><h2>揭榜学生</h2><Status pending={claims.isPending} error={claims.error}>{claims.data?.items.length === 0 && <p>暂无学生揭榜。</p>}{claims.data?.items.map(item => <p key={item.student.id}>{item.student.name}（@{item.student.login}） · {date(item.createdAt)}</p>)}{claims.data && <CampusPager page={page} hasMore={claims.data.hasMore} setPage={setPage} />}</Status></section>;
 }
 function SubmitWork({ me, task, onSuccess }: { me: MeResponse; task: CampusTask; onSuccess(): Promise<void> }) {
-  const [version, setVersion] = useState<CodeVersion | null>(null), [note, setNote] = useState(''), [confirmed, setConfirmed] = useState(false), [saved, setSaved] = useState(false);
+  const [params] = useSearchParams();
+  const id = params.get('workbenchRepo') || '', sha = params.get('workbenchSha') || '';
+  const initial = me.collaborationFeatures?.vsixWorkbench && /^[1-9]\d{0,14}$/.test(id) && /^[a-f0-9]{40}$/.test(sha) ? { repositoryId: Number(id), commitSha: sha, paths: [] } : null;
+  const [version, setVersion] = useState<CodeVersion | null>(initial), [repoId, setRepoId] = useState(initial?.repositoryId ?? 0), [note, setNote] = useState(''), [confirmed, setConfirmed] = useState(false), [saved, setSaved] = useState(false);
   const attempt = useRef<{ digest: string; id: string } | null>(null);
   const send = useMutation({ mutationFn: () => {
     const digest = JSON.stringify({ version, note });
@@ -77,7 +97,8 @@ function SubmitWork({ me, task, onSuccess }: { me: MeResponse; task: CampusTask;
   }, onSuccess: async () => { setSaved(true); setConfirmed(false); await onSuccess(); } });
   return <section className="campus-panel"><h2>正式提交{task.kind === 'challenge' ? '成果' : '作业'}</h2><p className="campus-muted">先在项目中上传代码并保存为提交，再选择版本。只复制勾选的文本文件，不运行代码，不改变仓库权限。</p><form onSubmit={event => { event.preventDefault(); if (version?.paths.length && confirmed) send.mutate(); }}>
     {task.kind === 'assignment' && <p className="campus-notice">作业仅允许从成员可见项目提交。建议创建“课程作业”场景项目，避免公开作业源码。</p>}
-    <CodeVersionPicker me={me} value={version} privateOnly={task.kind === 'assignment'} disabled={send.isPending} onChange={value => { setVersion(value); setConfirmed(false); setSaved(false); }} />
+    <CodeVersionPicker me={me} value={version} privateOnly={task.kind === 'assignment'} disabled={send.isPending} onRepositoryChange={setRepoId} onChange={value => { setVersion(value); setConfirmed(false); setSaved(false); }} />
+    {me.collaborationFeatures?.vsixWorkbench && repoId > 0 && <VsixHandoff key={repoId} me={me} path={`/campus/tasks/${task.id}/vsix-handoff`} repositoryId={repoId} />}
     <label className="campus-field">提交说明<textarea maxLength={2000} value={note} disabled={send.isPending} rows={2} onChange={event => { setNote(event.target.value); setSaved(false); }} /></label>
     <label className="campus-check"><input type="checkbox" checked={confirmed} disabled={send.isPending} onChange={event => setConfirmed(event.target.checked)} />我已核对 SHA 和所选文件，同意将这些文件的完整快照提交给{task.teacher.name}批阅。提交后不能撤回，后续修改请另交新版本。</label>
     <button className="button primary" disabled={send.isPending || !version?.paths.length || !confirmed || saved}>{send.isPending ? '正在保存快照…' : '确认正式提交'}</button><CampusError error={send.error} />{saved && <p role="status" className="campus-success">已提交并保存固定版本，请在下方记录中查看代码与反馈。</p>}

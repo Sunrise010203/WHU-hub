@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import Fastify, { type FastifyRequest } from 'fastify';
+import type { CampusTask } from '../shared/campus';
+import type { Repository } from '../shared/contracts';
+import { CampusStore } from './campus-store';
+import { campusRoutes } from './campus-routes';
+import { GiteaAdapter } from './gitea';
+import { missing, PortalError, type Identity } from './domain';
+
+const users = Object.fromEntries(['teacher', 'student', 'assistant', 'outsider'].map((login, i) => [login, { id: i + 1, login, name: login }]));
+const id = '11111111-1111-4111-8111-111111111111', challenge = '22222222-2222-4222-8222-222222222222';
+const base = '/api/portal/v1/campus/tasks/', withCourse = base + id + '/troubleshooting';
+
+test('course library keeps teacher/assistant rights separate from student snapshots and pins reads to a bound repo and current experiment', async () => {
+  const app = Fastify(), store = new CampusStore(), adapter: GiteaAdapter = Object.create(GiteaAdapter.prototype);
+  const requireUser = async (request: FastifyRequest) => ({ user: users[String(request.headers.actor)] }) as Identity;
+  adapter.request = async <T>(path: string) => ({ data: users[path.split('/').at(-1)!] as T, headers: new Headers(), status: 200 });
+  let canWrite = true;
+  const access = async (request: FastifyRequest, id: number) => ({ identity: await requireUser(request), repo: { id, visibility: 'private', owner: 'student', name: 'work', htmlUrl: 'https://git.example/student/work', permissions: { read: true, write: canWrite } } as Repository });
+  const task: CampusTask = { id, kind: 'assignment', title: 'Assignment', description: 'Visible instructions', criteria: 'Acceptance A', teacher: users.teacher, students: ['student'], createdAt: new Date().toISOString(), deadline: null, closed: false };
+  store.createTask(task);
+  store.createTask({ ...task, id: challenge, kind: 'challenge', students: [] });
+  store.submit({ id: 'snapshot', taskId: id, student: users.student, repositoryId: 7, repositoryName: 'student/work', commitSha: 'a'.repeat(40), paths: ['private.ts'], note: '', createdAt: task.createdAt, reviews: [], files: [{ path: 'private.ts', content: 'secret' }] }, 'snapshot', 'digest');
+  store.review('snapshot', { id: 'review', teacher: users.teacher, verdict: 'changes_requested', feedback: 'Private feedback', createdAt: task.createdAt });
+  app.setErrorHandler((error, _request, reply) => reply.code(error instanceof PortalError ? error.status : 500).send({ message: error instanceof Error ? error.message : '' }));
+  const campus = campusRoutes(app, adapter, store, { env: { CAMPUS_TEACHER_LOGINS: 'teacher' }, mode: 'gitea', access, requireUser, courseEnabled: true });
+  app.post<{ Params: { repo: string } }>('/fixture/course/:repo', request => campus.workbenchCourse(request, Number(request.params.repo)));
+  app.post<{ Params: { repo: string; id: string } }>('/fixture/task/:repo/:id', request => campus.workbenchStatus(request, { kind: 'campus', repoId: Number(request.params.repo), taskId: request.params.id }));
+  app.post<{ Params: { repo: string; id: string } }>('/fixture/redeem/:repo/:id', request => campus.workbenchContext(request, { kind: 'campus', repoId: Number(request.params.repo), taskId: request.params.id }, 'redeem'));
+  const call = (actor: string, url: string, payload?: object, method = payload ? 'POST' : 'GET') => app.inject({ method: method as 'POST' | 'GET' | 'PATCH', url, headers: { actor }, ...(payload && { payload }) });
+  try {
+    let revision = '', version = '';
+    const edit = async (actor: string, payload: object, status = 200) => {
+      const r = await call(actor, withCourse, { ...payload, revision, confirm: true }); assert.equal(r.statusCode, status, r.body);
+      if (status === 200) { const data = r.json(); revision = data.library.revision; version = data.library.version; return data; }
+    };
+    assert.equal((await call('assistant', withCourse)).statusCode, 404);
+    await edit('teacher', { action: 'experiment', label: 'Lab 1.0' });
+    const oldVersion = version;
+    await edit('teacher', { action: 'grant', login: 'assistant' });
+    assert.equal((await call('assistant', withCourse)).statusCode, 200);
+    assert.equal((await call('assistant', '/api/portal/v1/campus/submissions/snapshot')).statusCode, 404);
+    assert.equal((await call('assistant', base + id + '/submissions')).statusCode, 404);
+    await edit('assistant', { action: 'experiment', label: 'Unauthorized' }, 404);
+    const tip = { action: 'publish', signature: 'link failed', reason: 'Missing input', guidance: 'Check the course instructions', reference: 'instructions' };
+    await edit('student', tip, 404);
+    assert.equal((await call('teacher', withCourse, { ...tip, revision, confirm: false })).statusCode, 400);
+    const posted = await edit('assistant', tip), tipId = posted.library.tips[0].id;
+    const fetch = (actor = 'student', repo = 7, select = version, extra = {}) => call(actor, `/fixture/course/${repo}`, { taskId: id, version: select, ...extra });
+    assert.equal((await fetch()).statusCode, 404);
+    const receipt = (await call('student', `/fixture/redeem/7/${id}`, {})).json();
+    assert.equal(receipt.experiment, version);
+    assert.equal(receipt.feedback, 'Private feedback');
+    await call('outsider', `/fixture/redeem/7/${id}`, {}).then(r => assert.equal(r.statusCode, 404));
+    const course = await fetch(); assert.equal(course.statusCode, 200, course.body);
+    assert.equal(course.json().tips[0].path, `/teaching/${id}#course-instructions`);
+    assert.doesNotMatch(course.body, /Private feedback|private.ts|assistants/);
+    assert.equal((await fetch('outsider')).statusCode, 404);
+    assert.equal((await fetch('student', 8)).statusCode, 404);
+    assert.equal((await fetch('student', 7, version, { diagnostic: 'private' })).statusCode, 400);
+    canWrite = false; assert.equal((await fetch()).statusCode, 404); canWrite = true;
+    await edit('assistant', { action: 'withdraw', id: tipId });
+    assert.deepEqual((await fetch()).json().tips, []);
+    await edit('teacher', { action: 'revoke', id: users.assistant.id });
+    await edit('assistant', tip, 404);
+    await edit('teacher', { action: 'experiment', label: 'Lab 2.0' });
+    assert.equal((await fetch('student', 7, oldVersion)).statusCode, 409);
+    assert.deepEqual((await fetch()).json().tips, []);
+    const read = () => call('student', `/fixture/task/7/${id}`, {});
+    assert.equal((await read()).json().version, receipt.version);
+    assert.equal((await call('teacher', base + id, { criteria: 'Acceptance B', version: receipt.version, confirm: true }, 'PATCH')).statusCode, 200);
+    assert.notEqual((await read()).json().version, receipt.version);
+    assert.equal((await call('teacher', base + id, { closed: true }, 'PATCH')).statusCode, 200);
+    assert.match((await read()).json().blocked.join(), /已关闭/);
+    assert.doesNotMatch((await read()).body, /Private feedback|private.ts/);
+    assert.equal((await call('student', `/fixture/redeem/7/${challenge}`, {})).statusCode, 200);
+    const unclaimed = (await call('student', `/fixture/task/7/${challenge}`, {})).json();
+    assert.equal(unclaimed.claimed, false); assert.match(unclaimed.blocked.join(), /尚未领取/);
+  } finally { await app.close(); store.close(); }
+});

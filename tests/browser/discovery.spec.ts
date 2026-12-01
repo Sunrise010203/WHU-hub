@@ -58,3 +58,173 @@ test('375px dark search menu supports keyboard and outside dismissal; ranking ta
   expect(await page.locator('.ranking-me').evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(32, 59, 50)');
   await page.screenshot({ path: info.outputPath('ranking-dark-375.png'), animations: 'disabled', fullPage: true });
 });
+
+test('create repository enforces description, generates LICENSE and updates college/topics in settings', async ({ page }) => {
+  await page.goto('/projects/new');
+  let postCount = 0;
+  page.on('request', req => {
+    if (req.method() === 'POST' && new URL(req.url()).pathname === '/api/portal/v1/repos') postCount++;
+  });
+  const name = `catalog-${Date.now()}`;
+  await page.getByLabel('项目名称', { exact: true }).fill(name);
+  await page.getByLabel('项目说明', { exact: true }).fill('   ');
+  await page.getByRole('button', { name: '创建项目', exact: true }).click();
+  const desc = page.getByLabel('项目说明', { exact: true });
+  await expect(desc).toHaveAttribute('aria-invalid', 'true');
+  await expect(desc).toBeFocused();
+  await expect(page.locator('.form-error-summary')).toBeVisible();
+  expect(postCount).toBe(0);
+
+  await desc.fill('软件学院课程与开源工具包');
+  await page.getByLabel('开源许可证', { exact: true }).selectOption('MIT');
+  await page.getByLabel('所属学院', { exact: true }).selectOption('cs');
+  await page.getByLabel('主题标签', { exact: true }).fill('python, web-app');
+  await page.getByRole('button', { name: '创建项目', exact: true }).click();
+  await page.waitForURL(/\/repo\/\d+$/);
+
+  await expect(page.locator('.repo-metadata-bar')).toContainText('计算机学院');
+  await expect(page.locator('.repo-metadata-bar')).toContainText('MIT');
+  await expect(page.locator('.repo-metadata-bar')).toContainText('python');
+  await expect(page.locator('.repo-metadata-bar')).toContainText('web-app');
+
+  await page.locator('.tree-item').filter({ hasText: 'LICENSE' }).click();
+  await expect(page.getByLabel('LICENSE 文件内容')).toContainText('MIT License');
+
+  await page.locator('summary[aria-label="更多项目功能"]').click();
+  await page.getByRole('link', { name: '项目设置', exact: true }).click();
+  await page.getByLabel('所属学院', { exact: true }).selectOption('se');
+  await page.getByRole('button', { name: '保存设置', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('设置已保存');
+  await page.getByRole('link', { name: '代码', exact: true }).click();
+  await expect(page.locator('.repo-metadata-bar')).toContainText('软件工程系');
+  await expect(page.locator('.repo-metadata-bar')).toContainText('python');
+});
+
+test('explore filters by language, college and topic, combines with keyword/favourites and handles legacy or empty states', async ({ page }) => {
+  await page.goto('/explore');
+  const langSelect = page.getByLabel('按编程语言筛选', { exact: true });
+  const collegeSelect = page.getByLabel('按所属学院筛选', { exact: true });
+  const topicInput = page.getByLabel('按主题标签筛选', { exact: true });
+
+  await langSelect.selectOption('Python');
+  await expect(page.locator('.repository-card')).toHaveCount(3);
+  await expect(page.locator('.repository-card').filter({ hasText: 'east-lake-observation' })).toHaveCount(1);
+
+  await collegeSelect.selectOption('cs');
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  await expect(page.locator('.repository-card').first()).toContainText('digital-humanities');
+
+  await topicInput.fill('数字人文');
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+
+  const menu = page.locator('.repository-search-options');
+  await menu.locator('summary').click();
+  await page.getByRole('menuitemradio', { name: '我的收藏', exact: true }).click();
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  await expect(page.locator('.repository-card').first()).toContainText('digital-humanities');
+
+  await langSelect.selectOption('Java');
+  await expect(page.getByRole('heading', { name: '没有符合筛选条件的项目', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '清除筛选', exact: true }).click();
+  await expect(page).not.toHaveURL(/language=|college=|topic=|filter=/);
+  await expect(page.locator('.repository-card')).toHaveCount(5);
+});
+
+test('repository Star control prevents double clicks, refreshes authoritative count and respects socialRead flag', async ({ page }) => {
+  let starred = false;
+  let stars = 28;
+  let revision = 'a'.repeat(64);
+  let starPosts = 0;
+  let starGets = 0;
+  let repoGets = 0;
+  let exploreGets = 0;
+  let socialRead = true;
+  let forceConflict = false;
+
+  await page.route('**/api/portal/v1/me', async route => {
+    const res = await route.fetch();
+    const json = await res.json();
+    await route.fulfill({
+      json: {
+        ...json,
+        mode: 'gitea',
+        collaborationFeatures: {
+          ...json.collaborationFeatures,
+          socialRead,
+          socialWrite: true,
+        },
+      },
+    });
+  });
+  await page.route('**/api/portal/v1/repos/1', async route => {
+    repoGets++;
+    const res = await route.fetch();
+    const json = await res.json();
+    await route.fulfill({ json: { ...json, stars } });
+  });
+  await page.route('**/api/portal/v1/repos?*', async route => {
+    exploreGets++;
+    await route.continue();
+  });
+  await page.route('**/api/portal/v1/repos/1/subscription', route =>
+    route.fulfill({ json: { state: 'none' } }),
+  );
+  await page.route('**/api/portal/v1/repos/1/star', async route => {
+    if (route.request().method() === 'GET') {
+      starGets++;
+      return route.fulfill({ json: { repoId: 1, starred, revision, nonAtomic: true } });
+    }
+    starPosts++;
+    if (forceConflict) {
+      forceConflict = false;
+      starred = false;
+      stars = 28;
+      revision = 'd'.repeat(64);
+      return route.fulfill({ status: 409, json: { error: { code: 'SOCIAL_CHANGED', message: '关系已变化' } } });
+    }
+    const body = route.request().postDataJSON();
+    expect(body).toEqual({ expectedRevision: revision, confirm: true, nonAtomic: true, starred: !starred });
+    await new Promise(resolve => setTimeout(resolve, 150));
+    starred = body.starred;
+    stars += starred ? 1 : -1;
+    revision = (starred ? 'b' : 'c').repeat(64);
+    return route.fulfill({ json: { repoId: 1, starred, revision, nonAtomic: true } });
+  });
+
+  await page.goto('/explore');
+  await expect(page.locator('.repository-card').first()).toBeVisible();
+  const exploreGetsBefore = exploreGets;
+  await page.locator('.repository-card a[href="/repo/1"]').click();
+  const starButton = page.locator('.repository-star-button');
+  await expect(starButton).toContainText('收藏');
+  await expect(starButton).toContainText('28');
+  await expect(page.locator('.repository-watch summary')).toContainText('Watch');
+
+  const repoGetsBefore = repoGets;
+  await starButton.dblclick();
+  await expect(starButton).toContainText('已收藏');
+  await expect(starButton).toContainText('29');
+  expect(starPosts).toBe(1);
+  expect(repoGets).toBeGreaterThan(repoGetsBefore);
+
+  await page.goBack();
+  await expect(page.locator('.repository-card').first()).toBeVisible();
+  expect(exploreGets).toBeGreaterThan(exploreGetsBefore);
+
+  await page.goto('/repo/1');
+  forceConflict = true;
+  const starGetsBeforeConflict = starGets;
+  await page.locator('.repository-star-button').click();
+  await expect(page.locator('.repository-star-feedback')).toContainText('收藏状态已变化');
+  await expect(page.locator('.repository-star-button')).toContainText('收藏');
+  await expect(page.locator('.repository-star-button')).toContainText('28');
+  expect(starGets).toBeGreaterThan(starGetsBeforeConflict);
+
+  // When socialRead is disabled, Star control must not send /star requests.
+  socialRead = false;
+  starGets = 0;
+  await page.reload();
+  await page.goto('/repo/1');
+  await expect(page.locator('.repository-star-button')).toBeDisabled();
+  expect(starGets).toBe(0);
+});

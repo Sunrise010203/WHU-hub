@@ -3,8 +3,8 @@ import type { Repository, WebChange, WebChangeRequest, WebChangeResult } from '.
 import { missing, PortalError, validCommit, validPath, validRef, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { BINARY_CHANGE_MAX_BYTES, type BinaryWebChangeRequest, type WebChangeReconcileRequest, type WebChangeReconcileResult } from '../shared/version-lifecycle';
+import { EMPTY_WEB_BASE, WEB_FILE_BYTES as FILE_BYTES, WEB_TOTAL_BYTES as TOTAL_BYTES, WEB_FILE_COUNT } from '../shared/web-edit';
 
-const FILE_BYTES = 48 * 1024, TOTAL_BYTES = 192 * 1024;
 const invalid = () => new PortalError(400, 'INVALID_CHANGE', '修改参数、路径或分支名称无效。');
 const unsupported = () => new PortalError(422, 'UNSUPPORTED_EDIT', '文件、仓库或完整目录超出当前网页文本编辑范围，请使用 Git。');
 const tooLarge = () => new PortalError(413, 'CHANGE_TOO_LARGE', '修改超过当前网页提交预算，请缩小改动或使用 Git。');
@@ -21,7 +21,7 @@ function branch(value: unknown): string {
     return result;
   } catch { throw invalid(); }
 }
-function editPath(value: unknown): string {
+export function editPath(value: unknown): string {
   try {
     const result = validPath(value, false), parts = result.split('/'), lower = parts.map(part => part.toLowerCase());
     if (Buffer.from(result).toString('utf8') !== result || /[<>:"|?*]/.test(result) || result !== result.normalize('NFC') || parts.some(part => /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)) || lower.some(part => part === '.git' || /^git~\d+$/i.test(part)) || lower.includes('.gitmodules') || ['.gitea', '.github', '.forgejo'].includes(lower[0]) && lower[1] === 'workflows') throw invalid();
@@ -34,9 +34,23 @@ export function webWriteEnabled(env: NodeJS.ProcessEnv): boolean {
 }
 export function validateWebChange(value: unknown): WebChangeRequest {
   const data = object(value, ['baseBranch', 'baseSha', 'newBranch', 'message', 'files']);
+  return validateTextChange(data, false);
+}
+export function validateDefaultBranchChange(value: unknown): Omit<WebChangeRequest, 'newBranch'> {
+  const data = object(value, ['baseBranch', 'baseSha', 'message', 'files', 'confirm']);
+  if (data.confirm !== true) throw invalid();
+  const { newBranch: _, ...input } = validateTextChange({ ...data, newBranch: data.baseBranch }, true);
+  return input;
+}
+export function validateInitialBranchChange(value: unknown) {
+  const input = validateDefaultBranchChange(value);
+  if (input.baseSha !== EMPTY_WEB_BASE || input.files.some(file => file.operation !== 'create')) throw invalid();
+  return input;
+}
+function validateTextChange(data: Record<string, unknown>, direct: boolean): WebChangeRequest {
   const baseBranch = branch(data.baseBranch), newBranch = branch(data.newBranch);
   let baseSha: string; try { baseSha = validCommit(data.baseSha); } catch { throw invalid(); }
-  if (baseBranch.toLowerCase() === newBranch.toLowerCase() || typeof data.message !== 'string' || Buffer.from(data.message).toString('utf8') !== data.message || !data.message.trim() || data.message.length > 500 || /[\x00-\x1f\x7f]/.test(data.message) || !Array.isArray(data.files) || !data.files.length || data.files.length > 8) throw invalid();
+  if (!direct && baseBranch.toLowerCase() === newBranch.toLowerCase() || typeof data.message !== 'string' || Buffer.from(data.message).toString('utf8') !== data.message || !data.message.trim() || data.message.length > 500 || /[\x00-\x1f\x7f]/.test(data.message) || !Array.isArray(data.files) || !data.files.length || data.files.length > WEB_FILE_COUNT) throw invalid();
   let total = 0;
   const files: WebChange[] = data.files.map(value => {
     const file = object(value, ['operation', 'path', 'content']), path = editPath(file.path);

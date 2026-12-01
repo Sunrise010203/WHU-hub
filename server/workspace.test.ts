@@ -50,8 +50,8 @@ test('workspace rechecks permissions after private collaborator data is read', a
 
 test('workspace revalidates earlier cards after later cards finish reading', async t => {
   const adapter = new DemoAdapter(), actor = { user: { id: 1, login: 'lin', name: '林同学' } };
-  const first = await adapter.createRepository(actor, { name: 'guard-first', description: '', visibility: 'private' });
-  const second = await adapter.createRepository(actor, { name: 'guard-second', description: '', visibility: 'private' });
+  const first = await adapter.createRepository(actor, { name: 'guard-first', description: 'guard first', visibility: 'private' });
+  const second = await adapter.createRepository(actor, { name: 'guard-second', description: 'guard second', visibility: 'private' });
   const repo = adapter.repo.bind(adapter), members = adapter.members.bind(adapter); let revoked = false;
   adapter.repo = async (identity, id) => { if (revoked && id === first.id) throw new PortalError(404, 'NOT_FOUND', '不可访问。'); return repo(identity, id); };
   adapter.members = async (identity, id) => { const value = await members(identity, id); if (id === second.id) revoked = true; return value; };

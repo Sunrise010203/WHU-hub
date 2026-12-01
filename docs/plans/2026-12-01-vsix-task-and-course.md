@@ -1,0 +1,16 @@
+# VSIX task context and course troubleshooting
+
+Approved design: `docs/superpowers/specs/2026-12-01-vsix-{task-context,course-troubleshooting}-design.md`.
+
+1. Add bounded decision and task reads to the existing revocable project grant; retain the version on existing handoff receipts. Verify fixed commits, inaccessible or incomplete signals, closed and changed tasks, and student-only course status.
+2. Add VS Code provenance, readiness and task-package commands. Verify Git selection handling, same-project guards and byte-for-byte preview/clipboard behavior with revalidation and no model call.
+3. Add assignment-scoped experiment and troubleshooting revisions to the campus store, teacher/TA management on the portal and a per-student explicit repository binding. Verify teacher, TA, assigned student and outsider permissions. Add on-demand literal matching in VS Code; verify the request contains only pinned assignment/version identifiers.
+4. Build/type-check, run focused regression tests, produce a uniquely versioned local VSIX and validate in isolation. No production or Marketplace changes.
+
+## Local acceptance · 2026-12-01
+
+- Artifact: `whuhub-native-workbench-preview-0.19.5.vsix`; Windows x64, 104 ZIP entries, 9,205,312 bytes, SHA-256 `20d8a49e5b7925c19afc82458da0f15cf2206621fb207611ab9c741ec22b3f9b`. Installed in an isolated VS Code profile: 10 workbench commands, built-in Git API and installed local matcher activated.
+- Portal TypeScript check and Vite build passed; 23 focused portal / campus / handoff / Pages cases and 12 extension cases passed. Tests cover checked Git line provenance, edits on disk, untracked and out-of-root files, authenticated case/whitespace literal matching, exact task packet output, cancellation/stale refusal, permission withdrawal and the existing classroom snapshot/feedback flow.
+- Installed client against disposable HTTPS Gitea and portal: verified exact open PR membership (the direct Gitea commit-to-PR lookup returned 404 for the open PR), matching task handoff version, criteria change rejecting old packet copy, 2 local matches and 0 for unrelated text. The captured course read contained only task ID and version, not the synthetic stack, private path or email. Entry withdrawal and experiment rotation removed old advice; revoked credentials failed.
+- Four actual browser OAuth test accounts (publisher, assistant, enrolled student and outsider): teacher grant, assistant publication, assistant blocked from rotating experiments and reading student snapshots, teacher playback of the original student snapshot, student restricted from editing suggestions, and outsider rejected even with repository access and a valid project grant. Revoking the assistant removed editor access without removing published provenance. The teacher browser rendered the management link, experiment and attributed entry. The 0.19.5 client also rechecked the peer PR radar and protected main.
+- Scope of evidence: structured Issue relations and reliable dependencies were checked with `guarded-v1` protocol fixtures; the stock local Gitea did not ship those native extensions. VS Code host startup/registration and installed protocols were exercised separately; not every editor modal was manually traversed. No production flags, deployments, production repository writes or Marketplace publication.

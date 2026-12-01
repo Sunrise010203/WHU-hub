@@ -32,7 +32,8 @@ export default function DocumentWorkspace({ me, view, recent = [], shortcuts }: 
   const page = view === 'home' ? 1 : search.page;
   const limit = view === 'home' ? 8 : 12;
   const data = useWorkspaceRepositories(me.user!.id, directSearch ? search.query : '', page,
-    directSearch ? search.sort : 'updated', directSearch ? search.filter : 'all', limit);
+    directSearch ? search.sort : 'updated', directSearch ? search.filter : 'all', limit,
+    directSearch ? { language: search.language, college: search.college, topic: search.topic } : {});
   const items = data.data?.items ?? [];
   const visible = new Map(items.map(item => [item.repository.id, item.repository]));
   const documents = recent.flatMap(item => {
@@ -87,7 +88,7 @@ export default function DocumentWorkspace({ me, view, recent = [], shortcuts }: 
         </section>
         {reviewBlock()}
       </div>}
-      {view === 'projects' && (items.length ? <ProjectRows items={items} /> : <p className="doc-desk-empty">{search.query || search.filter !== 'all' ? '没有找到匹配的项目。' : '还没有加入项目。'}</p>)}
+      {view === 'projects' && (items.length ? <ProjectRows items={items} /> : <p className="doc-desk-empty">{search.hasFilters ? '没有找到匹配的项目。' : '还没有加入项目。'}</p>)}
       {view === 'reviews' && reviewBlock()}
       {view !== 'home' && maxPage > 1 && <div className="pagination">
         <button className="button secondary" disabled={page <= 1} onClick={() => search.setPage(page - 1)}>上一页</button>

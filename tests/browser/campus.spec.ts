@@ -102,22 +102,82 @@ test('static hosting: publish, open real isolated origin, update, rollback and w
   } finally { await site.close(); }
 });
 
-test('home AI: explicit simulated model, no project required, consent gates send and Markdown is safe', async ({ page }) => {
+test('home AI sends on click without a project and safely renders Markdown (mock model)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   let payload: Record<string, unknown> | null = null;
+  let finishAnswer!: () => void;
+  const waiting = new Promise<void>(resolve => { finishAnswer = resolve; });
   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: { configured: true, providerOrigin: 'https://browser-simulation.example', model: 'simulated-test-only' } }));
-  await page.route('**/api/portal/v1/assistant', route => { payload = route.request().postDataJSON(); return route.fulfill({ json: { answer: '## 网页入门\n\n从 HTML 开始。<script>alert(1)</script>' } }); });
+  await page.route('**/api/portal/v1/assistant', async route => {
+    payload = route.request().postDataJSON();
+    await waiting;
+    return route.fulfill({ json: { answer: '## 网页入门\n\n从 HTML 开始。<script>alert(1)</script>', reasoning_content: '不应显示的推理内容' } });
+  });
   await login(page);
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.locator('summary').filter({ hasText: /^AI 问答/ }).click();
-  await expect(page.getByRole('heading', { name: '你好，今天想创造什么？' })).toBeVisible();
-  await page.getByLabel('向 AI 提问', { exact: true }).fill('如何制作网页');
+  const assistant = page.getByRole('region', { name: '首页 AI 问答', exact: true });
+  await expect(assistant.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '发送问题', exact: true })).toBeDisabled();
-  await page.getByRole('checkbox', { name: /我同意将问题和最近对话/ }).check();
+  await page.getByLabel('向 AI 提问', { exact: true }).fill('如何制作网页');
+  await expect(page.getByRole('button', { name: '发送问题', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '发送问题', exact: true })).toHaveAccessibleDescription(/问题和近期对话.*browser-simulation\.example.*不含仓库内容/);
+  expect(payload).toBeNull();
   await page.getByRole('button', { name: '发送问题', exact: true }).click();
+  try {
+    await expect(assistant.getByRole('list', { name: '首页 AI 对话' }).getByText('如何制作网页', { exact: true })).toBeVisible();
+    await expect(assistant.getByRole('status')).toHaveText('正在思考');
+    await expect(assistant.locator('.ai-chat-dots i').first()).toHaveCSS('animation-name', 'ai-chat-dot');
+    await expect(page.getByLabel('向 AI 提问', { exact: true })).toHaveValue('');
+    await expect(assistant.getByRole('heading', { name: '网页入门' })).toHaveCount(0);
+    await page.locator('.home-assistant').screenshot({ path: `${evidence}/home-ai-thinking.png`, animations: 'disabled' });
+  } finally { finishAnswer(); }
   await expect(page.getByRole('heading', { name: '网页入门', exact: true })).toBeVisible();
+  await expect(assistant.getByRole('status')).toHaveCount(0);
+  await expect(assistant.getByText('如何制作网页', { exact: true })).toHaveCount(1);
+  await expect(assistant.getByText('不应显示的推理内容')).toHaveCount(0);
   expect(payload).toEqual({ question: '如何制作网页', history: [], consent: true });
   await expect(page.locator('.home-ai-answer script')).toHaveCount(0);
-  await page.screenshot({ path: `${evidence}/home-ai.png`, fullPage: true });
+  await page.locator('.home-assistant').screenshot({ path: `${evidence}/home-ai.png`, animations: 'disabled' });
+  await page.getByRole('radio', { name: '文档协作', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
+  await expect(assistant.getByRole('heading', { name: '网页入门', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '清空对话' }).click(); await expect(page.getByRole('heading', { name: '网页入门', exact: true })).toHaveCount(0);
+});
+
+test('document workbench AI keeps a failed message and retries it once on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const posts: unknown[] = [];
+  let finishRetry!: () => void;
+  const retrying = new Promise<void>(resolve => { finishRetry = resolve; });
+  await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: { configured: true, providerOrigin: 'https://browser-simulation.example', model: 'simulated-test-only' } }));
+  await page.route('**/api/portal/v1/assistant', async route => {
+    posts.push(route.request().postDataJSON());
+    if (posts.length === 1) return route.fulfill({ status: 502, json: { error: { message: '模型暂时不可用' } } });
+    await retrying;
+    return route.fulfill({ json: { answer: '分支是指向某个提交的引用。' } });
+  });
+  await login(page);
+  await page.getByRole('radio', { name: '文档协作', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
+  await page.locator('summary').filter({ hasText: /^AI 问答/ }).click();
+  const assistant = page.getByRole('region', { name: '首页 AI 问答', exact: true });
+  await assistant.getByLabel('向 AI 提问').fill('什么是 Git 分支？');
+  await assistant.getByRole('button', { name: '发送问题', exact: true }).click();
+  await expect(assistant.getByRole('alert')).toHaveText('模型暂时不可用');
+  await expect(assistant.getByText('什么是 Git 分支？', { exact: true })).toHaveCount(1);
+  await assistant.getByRole('button', { name: '重试', exact: true }).click();
+  try {
+    await expect(assistant.getByRole('status')).toHaveText('正在思考');
+    await expect(assistant.locator('.ai-chat-dots i').first()).toHaveCSS('animation-name', 'none');
+  } finally { finishRetry(); }
+  await expect(assistant.getByText('分支是指向某个提交的引用。')).toBeVisible();
+  await expect(assistant.getByText('什么是 Git 分支？', { exact: true })).toHaveCount(1);
+  await expect(assistant.getByRole('alert')).toHaveCount(0);
+  expect(posts).toEqual(Array(2).fill({ question: '什么是 Git 分支？', consent: true, history: [] }));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.locator('.home-assistant').screenshot({ path: `${evidence}/home-ai-mobile.png`, animations: 'disabled' });
 });
 
 test('mobile: campus pages fit the screen and stay discoverable in More', async ({ page }) => {

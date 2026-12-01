@@ -1,0 +1,502 @@
+diff --git a/models/perm/access/repo_permission.go b/models/perm/access/repo_permission.go
+index 7ce3f4f..76d7761 100644
+--- a/models/perm/access/repo_permission.go
++++ b/models/perm/access/repo_permission.go
+@@ -21,6 +21,7 @@ import (
+ 	user_model "gitea.dev/models/user"
+ 	"gitea.dev/modules/container"
+ 	"gitea.dev/modules/log"
++	"gitea.dev/modules/publicationpolicy"
+ 	"gitea.dev/modules/setting"
+ 	"gitea.dev/modules/util"
+ )
+@@ -411,19 +412,65 @@ func getDeployKeyRepoPermission(ctx context.Context, repo *repo_model.Repository
+ // GetDoerRepoPermission returns the repository permission for the current actor,
+ // dispatching to the credential-scoped permissions when the actor is a token or key user.
+ func GetDoerRepoPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (Permission, error) {
++	if scoped, applies, err := publicationPermission(ctx, repo, user); applies || err != nil {
++		return scoped, err
++	}
+ 	if taskID, ok := user_model.GetActionsUserTaskID(user); ok {
+ 		return GetActionsUserRepoPermission(ctx, repo, user, taskID)
+ 	}
+ 	if keyID, ok := user_model.GetDeployKeyUserDeployKeyID(user); ok {
+ 		return getDeployKeyRepoPermission(ctx, repo, keyID)
+ 	}
+-	return GetIndividualUserRepoPermission(ctx, repo, user)
++	return individualUserRepoPermission(ctx, repo, user)
+ }
+ 
+ // GetIndividualUserRepoPermission returns the permissions for an explicit user identity.
+ // In most request paths, callers should use GetDoerRepoPermission instead.
+ // Unlike GetDoerRepoPermission, this helper does not resolve Actions task users.
+-func GetIndividualUserRepoPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (perm Permission, err error) {
++func GetIndividualUserRepoPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (Permission, error) {
++	if scoped, applies, err := publicationPermission(ctx, repo, user); applies || err != nil {
++		return scoped, err
++	}
++	return individualUserRepoPermission(ctx, repo, user)
++}
++
++func publicationPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (Permission, bool, error) {
++	policy, err := publicationpolicy.Read()
++	if err != nil {
++		return PermissionNoAccess(), true, err
++	}
++	rule, exists := policy.Repositories[repo.ID]
++	if !exists || user != nil && policy.Service(user.ID, user.IsAdmin) {
++		return Permission{}, false, nil
++	}
++	if user == nil || !user.IsActive || user.ProhibitLogin || !user.IsIndividual() || !rule.CanRead(user.ID) ||
++		rule.OwnerID != repo.OwnerID || rule.State == publicationpolicy.Published && (repo.IsPrivate || user.IsRestricted && user.ID != rule.OwnerID) {
++		return PermissionNoAccess(), true, nil
++	}
++	if err := repo.LoadUnits(ctx); err != nil {
++		return PermissionNoAccess(), true, err
++	}
++	var scoped Permission
++	for _, u := range repo.Units {
++		if u.Type == unit.TypeCode {
++			scoped.AccessMode = perm_model.AccessModeRead
++			scoped.units = []*repo_model.RepoUnit{u}
++			break
++		}
++	}
++	return scoped, true, nil
++}
++
++func PublicationEnforces(repo *repo_model.Repository, user *user_model.User) (bool, error) {
++	policy, err := publicationpolicy.Read()
++	if err != nil {
++		return true, err
++	}
++	_, exists := policy.Repositories[repo.ID]
++	return exists && (user == nil || !policy.Service(user.ID, user.IsAdmin)), nil
++}
++
++func individualUserRepoPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (perm Permission, err error) {
+ 	defer func() {
+ 		if err == nil {
+ 			finalProcessRepoUnitPermission(user, &perm)
+@@ -527,6 +574,11 @@ func GetIndividualUserRepoPermission(ctx context.Context, repo *repo_model.Repos
+ }
+ 
+ func IsUserRepoAdmin(ctx context.Context, repo *repo_model.Repository, user *user_model.User) bool {
++	if repo != nil {
++		if _, applies, err := publicationPermission(ctx, repo, user); applies || err != nil {
++			return false
++		}
++	}
+ 	return (user != nil && user.IsAdmin) || IsUserRealRepoAdmin(ctx, repo, user)
+ }
+ 
+@@ -535,6 +587,9 @@ func IsUserRealRepoAdmin(ctx context.Context, repo *repo_model.Repository, user
+ 	if user == nil || repo == nil {
+ 		return false
+ 	}
++	if _, applies, err := publicationPermission(ctx, repo, user); applies || err != nil {
++		return false
++	}
+ 
+ 	mode, err := modeByOwnerAndAccess(ctx, user, repo)
+ 	if err != nil {
+diff --git a/models/repo/repo_list.go b/models/repo/repo_list.go
+index 066f75d..b4ec91d 100644
+--- a/models/repo/repo_list.go
++++ b/models/repo/repo_list.go
+@@ -14,6 +14,7 @@ import (
+ 	user_model "gitea.dev/models/user"
+ 	"gitea.dev/modules/container"
+ 	"gitea.dev/modules/optional"
++	"gitea.dev/modules/publicationpolicy"
+ 	"gitea.dev/modules/setting"
+ 	"gitea.dev/modules/structs"
+ 	"gitea.dev/modules/util"
+@@ -370,7 +371,7 @@ func UserOrgPublicUnitRepoCond(userID, orgID int64) builder.Cond {
+ 
+ // SearchRepositoryCondition creates a query condition according search repository options
+ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
+-	cond := builder.NewCond()
++	var cond = publicationRepositoryCondition(opts.Actor)
+ 
+ 	if opts.Private {
+ 		if opts.Actor != nil && !opts.Actor.IsAdmin && opts.Actor.ID != opts.OwnerID {
+@@ -559,6 +560,30 @@ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
+ 	return cond
+ }
+ 
++func publicationRepositoryCondition(user *user_model.User) builder.Cond {
++	policy, err := publicationpolicy.Read()
++	if err != nil {
++		return builder.Expr("1 = 0")
++	}
++	var actorID int64
++	if user != nil && policy.Service(user.ID, user.IsAdmin) {
++		return builder.NewCond()
++	}
++	if user != nil && user.IsActive && !user.ProhibitLogin && user.IsIndividual() {
++		actorID = user.ID
++	}
++	denied := make([]int64, 0, len(policy.Repositories))
++	for id, rule := range policy.Repositories {
++		if !rule.CanRead(actorID) {
++			denied = append(denied, id)
++		}
++	}
++	if len(denied) == 0 {
++		return builder.NewCond()
++	}
++	return builder.NotIn("`repository`.id", denied)
++}
++
+ // SearchRepository returns repositories based on search options,
+ // it returns results in given range and number of total results.
+ func SearchRepository(ctx context.Context, opts SearchRepoOptions) (RepositoryList, int64, error) {
+@@ -701,7 +726,7 @@ func AccessibleRepositoryCondition(user *user_model.User, unitType unit.Type) bu
+ 		}
+ 	}
+ 
+-	return cond
++	return cond.And(publicationRepositoryCondition(user))
+ }
+ 
+ // SearchRepositoryByName takes keyword and part of repository name to search,
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+index aba8f5f..fe9e481 100644
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1365,6 +1365,7 @@ func Routes() *web.Router {
+ 				}, reqToken())
+ 				m.Get("/raw/*", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetRawFile)
+ 				m.Get("/media/*", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetRawFileOrLFS)
++				m.Get("/publication-candidate", reqToken(), context.ReferencesGitRepo(), reqRepoReader(unit.TypeCode), repo.VerifyPublicationCandidate)
+ 				m.Methods("HEAD,GET", "/archive/*", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true), repo.GetArchive)
+ 				m.Combo("/forks").Get(repo.ListForks).
+ 					Post(reqToken(), reqRepoReader(unit.TypeCode), bind(api.CreateForkOption{}), repo.CreateFork)
+diff --git a/routers/api/v1/misc/version.go b/routers/api/v1/misc/version.go
+index 4399e6a..4cb674b 100644
+--- a/routers/api/v1/misc/version.go
++++ b/routers/api/v1/misc/version.go
+@@ -6,6 +6,7 @@ package misc
+ import (
+ 	"net/http"
+ 
++	"gitea.dev/modules/publicationpolicy"
+ 	"gitea.dev/modules/setting"
+ 	"gitea.dev/modules/structs"
+ 	"gitea.dev/services/context"
+@@ -21,5 +22,10 @@ func Version(ctx *context.APIContext) {
+ 	// responses:
+ 	//   "200":
+ 	//     "$ref": "#/responses/ServerVersion"
++	if publicationpolicy.Enabled() && setting.Repository.ForcePrivate && setting.Service.RequireSignInViewStrict && !setting.LFS.StartServer && ctx.Doer != nil {
++		if policy, err := publicationpolicy.Read(); err == nil && policy.Service(ctx.Doer.ID, ctx.Doer.IsAdmin) {
++			ctx.Resp.Header().Set("X-WHU-Publication-Policy", "v1:"+policy.Digest)
++		}
++	}
+ 	ctx.JSON(http.StatusOK, &structs.ServerVersion{Version: setting.AppVer})
+ }
+diff --git a/routers/private/hook_pre_receive.go b/routers/private/hook_pre_receive.go
+index 519f033..f671f9c 100644
+--- a/routers/private/hook_pre_receive.go
++++ b/routers/private/hook_pre_receive.go
+@@ -9,6 +9,7 @@ import (
+ 
+ 	git_model "gitea.dev/models/git"
+ 	issues_model "gitea.dev/models/issues"
++	access_model "gitea.dev/models/perm/access"
+ 	"gitea.dev/models/unit"
+ 	user_model "gitea.dev/models/user"
+ 	"gitea.dev/modules/git"
+@@ -90,6 +91,15 @@ func HookPreReceive(ctx *gitea_context.PrivateContext) {
+ 	if !loadContextDoerPermission(ctx, opts.UserID, opts.UserExtDoerData) {
+ 		return
+ 	}
++	guarded, err := access_model.PublicationEnforces(ctx.Repo.Repository, ctx.Doer)
++	if err != nil {
++		ctx.PrivateInternalErrorf("Unable to validate publication policy")
++		return
++	}
++	if guarded {
++		ctx.PrivateUserErrorf(http.StatusForbidden, "Repository write is managed by publication approval.")
++		return
++	}
+ 
+ 	ourCtx := &preReceiveContext{
+ 		PrivateContext: ctx,
+diff --git a/routers/private/serv.go b/routers/private/serv.go
+index f900361..ea1a5a8 100644
+--- a/routers/private/serv.go
++++ b/routers/private/serv.go
+@@ -230,6 +230,19 @@ func ServCommand(ctx *context.PrivateContext) {
+ 		results.UserExtDoerData = user.ExtDoerData.EncodeToString()
+ 	}
+ 
++	var publicationGuarded bool
++	if repo != nil {
++		publicationGuarded, err = access_model.PublicationEnforces(repo, user)
++		if err != nil {
++			ctx.PrivateInternalErrorf("Unable to validate publication policy")
++			return
++		}
++		if publicationGuarded && mode > perm.AccessModeRead {
++			ctx.PrivateUserErrorf(http.StatusForbidden, "Repository write is managed by publication approval.")
++			return
++		}
++	}
++
+ 	// Don't allow pushing if the repo is archived
+ 	if repo != nil && mode > perm.AccessModeRead && repo.IsArchived {
+ 		ctx.PrivateUserErrorf(http.StatusUnauthorized, "Repo %s is archived.", repoLogName)
+@@ -238,7 +251,7 @@ func ServCommand(ctx *context.PrivateContext) {
+ 
+ 	// Permissions checking:
+ 	if repo != nil &&
+-		(mode > perm.AccessModeRead ||
++		(publicationGuarded || mode > perm.AccessModeRead ||
+ 			repo.IsPrivate ||
+ 			owner.Visibility.IsPrivate() ||
+ 			user.IsRestricted ||
+diff --git a/routers/web/repo/githttp.go b/routers/web/repo/githttp.go
+index da2bf49..83d4bdf 100644
+--- a/routers/web/repo/githttp.go
++++ b/routers/web/repo/githttp.go
+@@ -121,6 +121,17 @@ func httpBase(ctx *context.Context, optGitService ...string) *serviceHandler {
+ 	}
+ 
+ 	// Don't allow pushing if the repo is archived
++	if repoExist {
++		guarded, err := access_model.PublicationEnforces(repo, ctx.Doer)
++		if err != nil {
++			ctx.ServerError("PublicationEnforces", err)
++			return nil
++		}
++		if guarded && ctx.IsSigned && !isPull {
++			ctx.HTTPError(http.StatusForbidden)
++			return nil
++		}
++	}
+ 	if repoExist && repo.IsArchived && !isPull {
+ 		ctx.PlainText(http.StatusForbidden, "This repo is archived. You can view files and clone it, but cannot push or open issues/pull-requests.")
+ 		return nil
+@@ -129,8 +140,13 @@ func httpBase(ctx *context.Context, optGitService ...string) *serviceHandler {
+ 	// Only public pulls don't need auth: repo must exist, not require-sign-in
+ 	canAnonymousPull := false
+ 	if isPull && repoExist && !setting.Service.RequireSignInViewStrict {
++		guarded, err := access_model.PublicationEnforces(repo, nil)
++		if err != nil {
++			ctx.ServerError("PublicationEnforces", err)
++			return nil
++		}
+ 		// allow anonymous pulls if owner is public and repo is public (not private)
+-		if owner.Visibility == structs.VisibleTypePublic && !repo.IsPrivate {
++		if !guarded && owner.Visibility == structs.VisibleTypePublic && !repo.IsPrivate {
+ 			canAnonymousPull = true
+ 		}
+ 		// then check "public anonymous access" permission
+diff --git a/modules/publicationpolicy/policy.go b/modules/publicationpolicy/policy.go
+new file mode 100644
+index 0000000..95d961c
+--- /dev/null
++++ b/modules/publicationpolicy/policy.go
+@@ -0,0 +1,79 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package publicationpolicy
++
++import (
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"fmt"
++	"io"
++	"os"
++	"strconv"
++)
++
++const maxPolicyBytes = 2 * 1024 * 1024
++
++type State string
++
++const (
++	Pending   State = "pending"
++	Published State = "published"
++	Suspended State = "suspended"
++)
++
++type Rule struct {
++	OwnerID int64 `json:"ownerId"`
++	State   State `json:"state"`
++}
++
++type Policy struct {
++	Version      int            `json:"version"`
++	Repositories map[int64]Rule `json:"repositories"`
++	serviceID    int64
++	Digest       string `json:"-"`
++}
++
++func Enabled() bool { return os.Getenv("WHU_PUBLICATION_POLICY_FILE") != "" }
++
++// Read is deliberately uncached. A request starting after a policy update sees
++// the same published file as the portal's operation readback.
++func Read() (Policy, error) {
++	path := os.Getenv("WHU_PUBLICATION_POLICY_FILE")
++	if path == "" {
++		return Policy{}, nil
++	}
++	serviceID, err := strconv.ParseInt(os.Getenv("WHU_PUBLICATION_SERVICE_USER_ID"), 10, 64)
++	if err != nil || serviceID <= 0 {
++		return Policy{}, fmt.Errorf("invalid publication service identity")
++	}
++	file, err := os.Open(path)
++	if err != nil {
++		return Policy{}, fmt.Errorf("publication policy unavailable")
++	}
++	defer file.Close()
++	bytes, err := io.ReadAll(io.LimitReader(file, maxPolicyBytes+1))
++	var policy Policy
++	if err != nil || len(bytes) > maxPolicyBytes || json.Unmarshal(bytes, &policy) != nil || policy.Version != 1 || policy.Repositories == nil {
++		return Policy{}, fmt.Errorf("invalid publication policy")
++	}
++	for id, rule := range policy.Repositories {
++		if id <= 0 || (rule.State != Suspended && rule.OwnerID <= 0) ||
++			(rule.State != Pending && rule.State != Published && rule.State != Suspended) {
++			return Policy{}, fmt.Errorf("invalid publication rule")
++		}
++	}
++	policy.serviceID = serviceID
++	digest := sha256.Sum256(bytes)
++	policy.Digest = hex.EncodeToString(digest[:])
++	return policy, nil
++}
++
++func (p Policy) Service(id int64, administrator bool) bool {
++	return p.serviceID > 0 && id == p.serviceID && administrator
++}
++
++func (r Rule) CanRead(id int64) bool {
++	return id > 0 && (r.State == Published || r.State == Pending && id == r.OwnerID)
++}
+diff --git a/modules/publicationpolicy/policy_test.go b/modules/publicationpolicy/policy_test.go
+new file mode 100644
+index 0000000..10a2767
+--- /dev/null
++++ b/modules/publicationpolicy/policy_test.go
+@@ -0,0 +1,43 @@
++package publicationpolicy
++
++import (
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++func TestPolicyReadAndRestriction(t *testing.T) {
++	path := filepath.Join(t.TempDir(), "rules.json")
++	t.Setenv("WHU_PUBLICATION_POLICY_FILE", path)
++	t.Setenv("WHU_PUBLICATION_SERVICE_USER_ID", "11")
++	put := func(body string) {
++		t.Helper()
++		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if _, err := Read(); err == nil {
++		t.Fatal("an enabled policy must have a readable file")
++	}
++	put(`{"version":1,"repositories":{"2":{"ownerId":3,"state":"pending"},"4":{"ownerId":3,"state":"published"},"5":{"ownerId":0,"state":"suspended"}}}`)
++	parsed, err := Read()
++	if err != nil {
++		t.Fatal(err)
++	}
++	if parsed.Service(11, false) || parsed.Service(12, true) || !parsed.Service(11, true) {
++		t.Fatal("only the designated administrator may bypass publication policy")
++	}
++	if parsed.Repositories[2].CanRead(4) || !parsed.Repositories[2].CanRead(3) || parsed.Repositories[4].CanRead(0) ||
++		!parsed.Repositories[4].CanRead(4) || parsed.Repositories[5].CanRead(3) {
++		t.Fatal("unexpected repository read decision")
++	}
++	digest := parsed.Digest
++	put(`{"version":1,"repositories":{}}`)
++	if refreshed, err := Read(); err != nil || refreshed.Digest == digest {
++		t.Fatal("policy changes must be recognized")
++	}
++	put(`{"version":1,"repositories":{"2":{"ownerId":0,"state":"published"}}}`)
++	if _, err := Read(); err == nil {
++		t.Fatal("invalid published rule was accepted")
++	}
++}
+diff --git a/routers/api/v1/repo/publication.go b/routers/api/v1/repo/publication.go
+new file mode 100644
+index 0000000..ccf2f96
+--- /dev/null
++++ b/routers/api/v1/repo/publication.go
+@@ -0,0 +1,66 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"net/http"
++	"strings"
++	"time"
++
++	"gitea.dev/modules/git/gitcmd"
++	"gitea.dev/modules/publicationpolicy"
++	"gitea.dev/services/context"
++)
++
++// VerifyPublicationCandidate confirms that all repository Git objects belong
++// to the one reviewed branch. Code/ZIP reads can otherwise resolve a hidden ref
++// or an object that was left behind by a deleted branch.
++func VerifyPublicationCandidate(ctx *context.APIContext) {
++	policy, err := publicationpolicy.Read()
++	if err != nil || ctx.Doer == nil || !policy.Service(ctx.Doer.ID, ctx.Doer.IsAdmin) {
++		ctx.APIErrorNotFound()
++		return
++	}
++	repo, gitRepo := ctx.Repo.Repository, ctx.Repo.GitRepo
++	rule := policy.Repositories[repo.ID]
++	if rule.State != publicationpolicy.Pending || rule.OwnerID != repo.OwnerID || !repo.IsPrivate || gitRepo == nil {
++		ctx.APIError(http.StatusConflict, "Publication candidate is not locked")
++		return
++	}
++	sha := ctx.FormString("commit")
++	want := "refs/heads/" + repo.DefaultBranch + " " + sha
++	refs := &refProof{expected: want + "\n"}
++	if err := gitcmd.NewCommand("for-each-ref", "--format=%(refname) %(objectname)").WithRepo(gitRepo).
++		WithTimeout(10 * time.Second).WithStdoutCopy(refs).Run(ctx); err != nil ||
++		!refs.matches || refs.offset != len(refs.expected) {
++		ctx.APIError(http.StatusConflict, "Publication candidate must contain only the reviewed branch")
++		return
++	}
++	unreachable := &refProof{}
++	if err := gitcmd.NewCommand("fsck", "--full", "--no-reflogs", "--unreachable", "--no-progress").WithRepo(gitRepo).
++		WithTimeout(8 * time.Second).WithStdoutCopy(unreachable).Run(ctx); err != nil ||
++		unreachable.offset != 0 {
++		ctx.APIError(http.StatusConflict, "Publication candidate contains unverified or unreachable objects")
++		return
++	}
++	ctx.JSON(http.StatusOK, map[string]string{"commit": sha})
++}
++
++type refProof struct {
++	expected string
++	offset   int
++	matches  bool
++}
++
++func (proof *refProof) Write(chunk []byte) (int, error) {
++	size := len(chunk)
++	if proof.offset == 0 {
++		proof.matches = true
++	}
++	if proof.offset+size > len(proof.expected) || !strings.HasPrefix(proof.expected[proof.offset:], string(chunk)) {
++		proof.matches = false
++	}
++	proof.offset += size
++	return size, nil
++}

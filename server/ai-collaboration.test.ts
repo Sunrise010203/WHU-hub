@@ -48,6 +48,9 @@ test('Issue analysis uses server discussion/comments and pinned multi-file conte
   assert.ok(!captured.includes(headers.cookie)); assert.ok(!captured.includes(headers['x-csrf-token'])); assert.ok(!captured.includes('hidden-value'));
   const sent = JSON.parse(captured), data = JSON.parse(sent.messages[1].content);
   assert.equal(sent.tools, undefined); assert.equal(sent.messages.length, 2); assert.equal(sent.max_tokens, 2000);
+  assert.deepEqual(sent.messages.map((message: { role: string }) => message.role), ['system', 'user']);
+  assert.match(sent.messages[0].content, /与本站和当前上下文无关/);
+  assert.match(sent.messages[0].content, /无关的补充关注点.*继续.*task/);
   assert.equal(data.discussion.number, issue.number); assert.equal(data.comments[0].body, 'Please check src and tests');
   assert.equal(r.headers['cache-control'], 'no-store, private');
 });

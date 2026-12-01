@@ -2,7 +2,9 @@ import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { PortalError } from './domain';
 
-export function operationsRoutes(app: FastifyInstance, options: { env: NodeJS.ProcessEnv; giteaUrl: string; fetcher?: typeof fetch }) {
+export function operationsRoutes(app: FastifyInstance, options: {
+  env: NodeJS.ProcessEnv; giteaUrl: string; fetcher?: typeof fetch; verifyNative?: () => Promise<void>;
+}) {
   const token = options.env.METRICS_TOKEN || '', maintenance = options.env.MAINTENANCE_MODE === 'true';
   if (token && token.length < 32) throw new Error('METRICS_TOKEN must contain at least 32 characters');
   if (options.env.MAINTENANCE_MODE && !['true', 'false'].includes(options.env.MAINTENANCE_MODE)) throw new Error('MAINTENANCE_MODE must be true or false');
@@ -31,7 +33,13 @@ export function operationsRoutes(app: FastifyInstance, options: { env: NodeJS.Pr
       try {
         // Unlike /api/v1/version, Gitea's health endpoint remains public with
         // REQUIRE_SIGNIN_VIEW. A login page or a reachable 403 is not healthy.
-        const response = await (options.fetcher || fetch)(`${options.giteaUrl}/api/healthz`, { redirect: 'error', signal: AbortSignal.timeout(2500) });
+        // Await both checks even on failure so a health response body is always released.
+        const [upstream, native] = await Promise.allSettled([
+          (options.fetcher || fetch)(`${options.giteaUrl}/api/healthz`, { redirect: 'error', signal: AbortSignal.timeout(2500) }),
+          options.verifyNative?.(),
+        ]);
+        if (upstream.status === 'rejected') throw upstream.reason;
+        const response = upstream.value;
         if (response.ok) {
           const maxBytes = 64 * 1024;
           if (Number(response.headers.get('content-length')) > maxBytes) { await response.body?.cancel(); throw new Error('Health response too large'); }
@@ -43,7 +51,7 @@ export function operationsRoutes(app: FastifyInstance, options: { env: NodeJS.Pr
             chunks.push(chunk.value);
           }
           const health: unknown = JSON.parse(new TextDecoder().decode(Buffer.concat(chunks)));
-          ok = !!health && typeof health === 'object' && 'status' in health && health.status === 'pass';
+          ok = native.status === 'fulfilled' && !!health && typeof health === 'object' && 'status' in health && health.status === 'pass';
         }
         else await response.body?.cancel();
       } catch { /* public result deliberately omits dependency details */ }

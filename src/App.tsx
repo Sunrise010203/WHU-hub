@@ -8,7 +8,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSPrope
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Clipboard, Code2, ExternalLink, File, FileCode2, Files, Folder, GitBranch, GitCommitHorizontal, GitPullRequest, Home, LayoutGrid, Link2, LoaderCircle, LockKeyhole, LogOut, Menu, Palette, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
-import type { FileResponse, MeResponse, RepoPage, Repository, RepositoryRef, TreeEntry, TreeResponse } from '../shared/contracts';
+import type { FileResponse, MeResponse, RepoPage, Repository, RepositoryRef, TreeEntry, TreeResponse, WebChangeResult } from '../shared/contracts';
 const FileViewer = lazy(() => import('./FileViewer'));
 import RepositoryDownload from './RepositoryDownload';
 import LightProjectFiles from './LightProjectFiles';
@@ -26,9 +26,14 @@ const OrganizationMemberships = lazy(() => import('./OrganizationMemberships'));
 const ProjectTools = lazy(() => import('./ProjectTools'));
 import { ArchivedNotice } from './RepositoryArchive';
 import { RepositoryWatch } from './Subscriptions';
+import RepositoryStar from './RepositoryStar';
 const HomeAssistant = lazy(() => import('./HomeAssistant'));
 const CampusPage = lazy(() => import('./Campus'));
 const StaticSites = lazy(() => import('./StaticSites'));
+const PagesAgentDeploy = lazy(() => import('./PagesAgentDeploy'));
+const PagesAgentConnect = lazy(() => import('./PagesAgentConnect'));
+import { pagesAgentConnect } from '../shared/pages-agent';
+import { vsixSignalsConnect } from '../shared/vsix-signals';
 const HelpPage = lazy(() => import('./HelpPage'));
 import { AppearancePicker, MotionPreference } from './Appearance';
 import './presentation-refinement.css';
@@ -36,7 +41,7 @@ import { NextStepProvider, NextStepPreference } from './NextStep';
 import './simplified.css';
 import NativeAction from './NativeAction';
 import { DisplayModeProvider, ModeSwitcher, useDisplayMode } from './DisplayMode';
-import RepoCard, { Visibility } from './RepositoryCard';
+import RepoCard, { RepoMetadataBadges, Visibility } from './RepositoryCard';
 import FileAssistant from './FileAssistant';
 import { COLLAPSE_TREE_EVENT, ResizeHandle, SlidingSelection, SIDEBAR_SIZE_KEY, TREE_SIZE_KEY, resetWorkspaceLayout, useElementWidth, usePanelWidth, useSidebarCollapsed, useViewportWidth } from './Workspace';
 import './shell-navigation.css';
@@ -45,6 +50,8 @@ import { API, ApiFailure, request } from './api';
 import { RepositoryNav } from './RepositoryNav';
 const CollaborationPage = lazy(() => import('./Collaboration').then(module => ({ default: module.CollaborationPage })));
 const CreateRepository = lazy(() => import('./Collaboration').then(module => ({ default: module.CreateRepository })));
+const PublicationQueue = lazy(() => import('./PublicationReview').then(module => ({ default: module.PublicationQueue })));
+const PlatformAdministration = lazy(() => import('./PublicationReview').then(module => ({ default: module.PlatformAdministration })));
 import { TRIAL_SITE } from './environment';
 import { useOverlayMotion } from './useOverlayMotion';
 import TrialCapabilities, { trialCapabilities } from './TrialCapabilities';
@@ -164,6 +171,8 @@ function Shell({ me }: { me: MeResponse }) {
           <div className="nav-label">了解与支持</div>
           <nav aria-label="支持导航">
             {me.collaborationFeatures?.moderateProjectReports && <NavLink to="/moderation/project-reports" className="nav-item"><ShieldCheck size={20} /><span>项目举报受理</span></NavLink>}
+            {me.collaborationFeatures?.publicationReview && me.roles?.isReviewer && <NavLink to="/reviews/publication" className="nav-item"><ShieldCheck size={20} /><span>发布审核工作台</span></NavLink>}
+            {me.collaborationFeatures?.platformAdministration && me.roles?.isAdmin && <NavLink to="/admin" className="nav-item"><ShieldCheck size={20} /><span>平台管理后台</span></NavLink>}
             <NavLink to="/help" onClick={() => setMenuOpen(false)} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}><BookOpen size={20} /><span>使用指南</span></NavLink>
           </nav>
         </div>
@@ -187,14 +196,20 @@ function Shell({ me }: { me: MeResponse }) {
         </header>
         <main ref={pageSurface} id="main-content" className={location.pathname.startsWith('/repo') ? 'page-content repo-page-content' : 'page-content'}>
           <Suspense key={location.pathname} fallback={<PagePending />}><Routes><Route path="/projects/new" element={<CreateRepository me={me} />} /><Route path="/repo/:id/:section/*" element={<CollaborationPage me={me} />} />
-            <Route path="/" element={mode === 'light' ? <DocumentWorkspace me={me} view="home" recent={recentDocuments} shortcuts={<WorkspaceShortcuts pins={pins} />} />
-              : <><Workbench me={me} overview shortcuts={<WorkspaceShortcuts pins={pins} />} />{!TRIAL_SITE && <HomeAssistant key={me.user!.id} me={me} />}</>} />
+            <Route path="/" element={<>
+              {mode === 'light' ? <DocumentWorkspace me={me} view="home" recent={recentDocuments} shortcuts={<WorkspaceShortcuts pins={pins} />} />
+                : <Workbench me={me} overview shortcuts={<WorkspaceShortcuts pins={pins} />} />}
+              {!TRIAL_SITE && <HomeAssistant key={me.user!.id} me={me} />}
+            </>} />
             <Route path="/projects" element={mode === 'light' ? <DocumentWorkspace me={me} view="projects" /> : <Workbench me={me} />} />
-            <Route path="/reviews" element={<DocumentWorkspace me={me} view="reviews" />} />
+            <Route path="/reviews" element={<>{me.collaborationFeatures?.publicationReview && me.roles?.isReviewer && <Link to="/reviews/publication" className="button secondary">发布审核工作台</Link>}<DocumentWorkspace me={me} view="reviews" /></>} />
+            <Route path="/reviews/publication" element={<PublicationQueue me={me} />} />
+            <Route path="/admin" element={<PlatformAdministration me={me} />} />
             <Route path="/tools" element={<WorkspaceToolDirectory me={me} pins={pins} />} />
             <Route path="/teaching/*" element={TRIAL_SITE ? <TrialCapabilities path="/teaching" /> : <CampusPage key={`teaching:${me.user!.id}`} me={me} kind="assignment" />} />
             <Route path="/challenges/*" element={TRIAL_SITE ? <TrialCapabilities path="/challenges" /> : <CampusPage key={`challenges:${me.user!.id}`} me={me} kind="challenge" />} />
             <Route path="/sites" element={TRIAL_SITE ? <TrialCapabilities path="/sites" /> : <StaticSites key={me.user!.id} me={me} />} />
+            <Route path="/sites/ai-deploy" element={TRIAL_SITE ? <TrialCapabilities path="/sites" /> : <PagesAgentDeploy me={me} />} />
             <Route path="/explore" element={<ProjectsPage me={me} scope="campus" />} />
             <Route path="/leaderboard" element={<StarLeaderboard me={me} />} />
             <Route path="/notifications" element={<Notifications key={me.user!.id} me={me} />} />
@@ -215,13 +230,26 @@ function Shell({ me }: { me: MeResponse }) {
 }
 
 function ProjectsPage({ me, scope }: { me: MeResponse; scope: 'mine' | 'campus' }) {
-  const search = useRepositoryQuery(), { query, page, sort, filter } = search;
-  const repos = useQuery({ queryKey: ['repos', me.user!.id, scope, query, page, 12, sort, filter], queryFn: ({ signal }) => request<RepoPage>(`${API}/repos?${new URLSearchParams({ scope, query, page: String(page), limit: '12', ...(sort !== 'updated' ? { sort } : {}), ...(filter !== 'all' ? { filter } : {}) })}`, signal) });
+  const search = useRepositoryQuery(), { query, page, sort, filter, language, college, topic } = search;
+  const repos = useQuery({
+    queryKey: ['repos', me.user!.id, scope, query, page, 12, sort, filter, language, college, topic],
+    queryFn: ({ signal }) => request<RepoPage>(`${API}/repos?${new URLSearchParams({
+      scope,
+      query,
+      page: String(page),
+      limit: '12',
+      ...(sort !== 'updated' ? { sort } : {}),
+      ...(filter !== 'all' ? { filter } : {}),
+      ...(language ? { language } : {}),
+      ...(college ? { college } : {}),
+      ...(topic ? { topic } : {}),
+    })}`, signal),
+  });
   const pages = Math.max(1, Math.ceil((repos.data?.total || 0) / 12));
   return <><div className="page-heading"><div><h1>校内分享</h1></div><Link to="/projects/new" className="button primary"><Plus size={17} />创建项目</Link></div>
     <div className="projects-toolbar"><RepositorySearch state={search} scope={scope} /><Link className="text-link" to="/leaderboard"><Trophy size={14} />Star 排行</Link></div>
     <div className="list-description"><span>{repos.data ? `共 ${repos.data.total} 个匹配项目` : '正在查找项目'}</span><span><ShieldCheck size={13} />分享范围：已登录的校内用户</span></div>
-    {repos.isPending ? <Loading /> : repos.error ? <ErrorState error={repos.error} retry={() => repos.refetch()} /> : repos.data.items.length ? <div className="repo-grid">{repos.data.items.map(repo => <RepoCard key={repo.id} repo={repo} />)}</div> : <Empty title={query ? '没有找到匹配的项目' : filter === 'starred' ? '还没有可显示的收藏项目' : filter === 'owned' ? '还没有你分享的项目' : '等待第一份校内分享'} description={query || filter !== 'all' ? '试试其他关键词或清除筛选。' : '项目负责人开启校内分享后，有效平台账号就能在这里找到项目。'} action={query || filter !== 'all' ? <button className="button secondary" onClick={search.reset}>{query ? '清空搜索' : '清除筛选'}</button> : <Link className="button secondary" to="/projects">查看我的项目 <ArrowRight size={16} /></Link>} />}
+    {repos.isPending ? <Loading /> : repos.error ? <ErrorState error={repos.error} retry={() => repos.refetch()} /> : repos.data.items.length ? <div className="repo-grid">{repos.data.items.map(repo => <RepoCard key={repo.id} repo={repo} />)}</div> : <Empty title={query ? '没有找到匹配的项目' : (language || college || topic) ? '没有符合筛选条件的项目' : filter === 'starred' ? '还没有可显示的收藏项目' : filter === 'owned' ? '还没有你分享的项目' : '等待第一份校内分享'} description={search.hasFilters ? '试试其他关键词或清除筛选。' : '项目负责人开启校内分享后，有效平台账号就能在这里找到项目。'} action={search.hasFilters ? <button className="button secondary" onClick={search.reset}>{query ? '清空搜索' : '清除筛选'}</button> : <Link className="button secondary" to="/projects">查看我的项目 <ArrowRight size={16} /></Link>} />}
     {repos.data && pages > 1 && <div className="pagination"><button className="button secondary" disabled={page <= 1} onClick={() => search.setPage(page - 1)}>上一页</button><span>第 {page} / {pages} 页</span><button className="button secondary" disabled={page >= pages} onClick={() => search.setPage(page + 1)}>下一页</button></div>}
     <div className="inline-guidance"><Users size={18} /><p>全校分享由项目负责人主动开启。分享后，校内用户能够读取代码及其提交历史。 <Link to="/help">了解权限与协作</Link></p></div></>;
 }
@@ -244,6 +272,8 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
   const requestedRef = ref || repo.data?.defaultBranch || '';
   const root = useQuery({ queryKey: ['tree', me.user!.id, id, requestedRef, ''], queryFn: ({ signal }) => request<TreeResponse>(`${API}/repos/${id}/tree?${new URLSearchParams({ ref: requestedRef, path: '' })}`, signal), enabled: !!repo.data && !repo.data.empty });
   const commit = root.data?.commitSha || '';
+  const candidateBranch = branch || (!ref || !/^[a-f0-9]{40}$/i.test(ref) ? requestedRef : '');
+  const editBranch = params.get('kind') !== 'tag' && root.data?.branches.includes(candidateBranch) ? candidateBranch : '';
   const folder = light ? (explicitPath ? explicitPath.split('/').slice(0, -1).join('/') : params.get('folder') || '') : '';
   const readme = root.data?.entries.find(entry => entry.type === 'file' && entry.name.toLowerCase() === 'readme.md')?.path;
   const firstDocument = root.data?.entries.find(entry => entry.type === 'file' && /\.(docx?|pdf|odt|xlsx?|pptx?)$/i.test(entry.name))?.path
@@ -264,19 +294,31 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
     }
   }, [light, ref, comparing, repo.error, file.data, file.error, id, commit, path, onDocumentRead]);
   const openFile = (nextPath: string) => { const next = new URLSearchParams(params); next.set('ref', commit); next.set('path', nextPath); setParams(next); if (window.innerWidth < 900) setTreeOpen(false); };
-  const switchVersion = (value: RepositoryRef) => { setParams({ ref: value.commitSha, branch: value.name, kind: value.kind, ...(view === 'code' ? { view } : {}) }); };
-  const copyLink = async () => { try { const url = new URL(window.location.href); url.searchParams.set('ref', commit); await navigator.clipboard.writeText(url.toString()); setLinkError(false); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1800); } catch { setLinkError(true); } };
+  const switchVersion = (value: RepositoryRef) => { setParams({ ref: value.commitSha, branch: value.name, kind: value.kind, ...(view ? { view } : {}), ...(light ? { browse: '1' } : {}) }); };
+  const onEdited = (result: WebChangeResult) => {
+    const next = new URLSearchParams(params);
+    next.set('ref', result.commitSha);
+    next.set('branch', result.branch);
+    next.set('kind', 'branch');
+    setParams(next, { replace: true });
+  };
+  const copyLink = async () => { try { const url = new URL(window.location.href); url.searchParams.set('ref', commit); url.searchParams.delete('branch'); url.searchParams.delete('kind'); await navigator.clipboard.writeText(url.toString()); setLinkError(false); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1800); } catch { setLinkError(true); } };
   if (repo.isPending) return <Loading text="正在打开项目…" />;
   if (repo.error) return <ErrorState error={repo.error} retry={() => repo.refetch()} />;
   const data = repo.data;
+  const editTarget = editBranch && data.permissions.write && !data.archived && me.collaborationFeatures?.webWrite
+    ? { repoId: data.id, branch: editBranch, csrfToken: me.csrfToken, onSaved: onEdited }
+    : undefined;
   if (data.empty) return (
     <>
       <Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link>
       <div className="page-heading">
         <div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div>
-        <div className="repo-heading-actions"><Tag visibility={data.visibility} /><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div>
+        <div className="repo-heading-actions"><Tag visibility={data.visibility} /><RepositoryStar key={`star:${me.user!.id}:${data.id}`} me={me} repo={data} /><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div>
       </div>
-      <RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} />
+      {data.description && <p className="repo-description">{data.description}</p>}
+      <RepoMetadataBadges repo={data} maxTopics={10} />
+      <RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} publication={me.collaborationFeatures?.publicationReview && data.ownerId === me.user?.id} /><ArchivedNotice repo={data} />
       <Empty
         title={light ? '这个项目还没有文件' : data.permissions.write ? '上传第一份代码，开始协作' : '等待项目成员上传代码'}
         description={light ? (data.permissions.write && !data.archived ? '先在协作空间添加第一份文件。' : '文件上传后会显示在这里。') : data.permissions.write
@@ -284,9 +326,9 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
           : '这个项目还没有提交记录。联系项目负责人或拥有写入权限的成员，上传第一份代码。'}
         action={
           <div className="empty-project-actions">
-            <NativeAction mode={me.mode} href={data.htmlUrl} className="button primary">
+            {me.collaborationFeatures?.webWrite && data.permissions.write && !data.archived ? <Link className="button primary" to={`/repo/${data.id}/upload?view=code`}>网页上传第一份代码</Link> : <NativeAction mode={me.mode} href={data.htmlUrl} className="button primary">
               <ExternalLink size={16} />{data.permissions.write && !data.archived ? (light ? '添加第一份文件' : '上传第一份代码') : '进入协作空间'}
-            </NativeAction>
+            </NativeAction>}
             <Link className="text-link" to="/help">查看上传与协作步骤 <ArrowRight size={15} /></Link>
           </div>
         }
@@ -303,12 +345,14 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
     };
     return <>
     <Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link>
-    <div className="repository-heading">
-      <div className="repository-title"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div>
-      <div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div>
-    </div>
-    {data.description && <p className="repo-description">{data.description}</p>}
-    <RepositoryNav repo={data} currentFile={path} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} />
+      <div className="repository-heading">
+        <div className="repository-title"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div>
+        <div className="repo-heading-actions"><RepositoryStar key={`star:${me.user!.id}:${data.id}`} me={me} repo={data} /><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div>
+      </div>
+      {data.description && <p className="repo-description">{data.description}</p>}
+      <RepoMetadataBadges repo={data} maxTopics={10} />
+    <RepositoryNav repo={data} currentFile={path} reports={me.collaborationFeatures?.projectReports} publication={me.collaborationFeatures?.publicationReview && data.ownerId === me.user?.id} /><ArchivedNotice repo={data} />
+    <RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />
     {root.isPending ? <Loading text="正在读取项目文件…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> :
       <LightProjectFiles repo={data} userId={me.user!.id} root={root.data} refName={branch || (/^[a-f\d]{40}$/i.test(requestedRef) ? data.defaultBranch : requestedRef)} refKind={params.get('kind') || undefined} fixed={!!ref} folder={folder} path={path} focused={!!compare && !!path} alternate={view === 'documents'}>
         {path && (file.isPending ? <Loading text="正在读取文件…" /> : file.error ?
@@ -324,12 +368,12 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
             <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} compact compareUrl={ref ? href('current') : undefined} />
           </>)}
       </LightProjectFiles>}
-    {commit && <FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} />}
+    <FileAssistant key={`ai:${me.user!.id}:${id}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} />
     </>;
   }
-  return <><Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link><div className="repository-heading"><div className="repository-title"><span className="large-repo-icon"><Folder size={25} strokeWidth={1.4} /></span><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div><div className="repo-heading-actions"><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div></div><p className="repo-description">{data.description || '这个项目还没有填写描述。'}</p><RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} /><div className="code-actionbar"><div><button className="button secondary directory-toggle" aria-label={treeOpen ? '折叠文件目录' : '展开文件目录'} aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><Files size={18} /><span>文件目录</span></button><RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />{commit && <span className="commit-badge" title={commit}><GitCommitHorizontal size={15} />{commit.slice(0, 8)}</span>}</div><div className="repository-download-actions"><RepositoryDownload repoId={id!} commit={commit} /><button className="button small secondary" disabled={!commit} onClick={copyLink}>{linkCopied ? <Check size={14} /> : <Link2 size={14} />}{linkCopied ? '已复制链接' : '固定版本链接'}</button></div></div>{linkError && <p className="inline-error">复制失败。地址栏已经包含固定版本，可以直接复制。</p>}{root.isPending ? <Loading text="正在读取项目目录…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> : <div ref={codePanel.ref} style={{ '--tree-width': treePanel.width + 'px' } as CSSProperties} className={`code-workspace ${treeOpen ? '' : 'tree-collapsed'}`}>{treeOpen && <aside className="file-tree"><header><span>项目文件</span><button className="icon-button" onClick={() => setExpanded([])} title="折叠所有文件夹" aria-label="折叠所有文件夹"><ChevronsLeft size={15} /></button></header><div className="tree-root"><Folder size={15} /><span>{data.name}</span></div><ul className="tree-list">{root.data.entries.map(entry => <TreeFolder key={entry.path} entry={entry} repoId={id} commit={commit} selected={path} expanded={expanded} toggle={folder => setExpanded(expanded.includes(folder) ? expanded.filter(item => item !== folder) : [...expanded, folder])} openFile={openFile} depth={0} userId={me.user!.id} />)}</ul>{root.data.entries.length === 0 && <p className="tree-loading">项目还没有文件。</p>}<div className="tree-bottom"><LockKeyhole size={12} />依照当前账号权限读取</div></aside>}{treeOpen && <ResizeHandle panel={treePanel} label="调整代码目录宽度" className="tree-resize-handle" />}<div className="code-main"><div className="file-breadcrumb"><Code2 size={14} /><span>{data.name}</span>{path.split('/').filter(Boolean).map((part, index) => <span className="path-part" key={index}><ChevronRight size={12} />{part}</span>)}</div>{!path ? <Empty title="选择一个文件，开始阅读" description={root.data.entries.length ? '从左侧目录打开文件。当前目录与文件将使用同一个提交版本。' : '项目目前为空。连接 Gitea 后可以上传第一份代码。'} /> : file.isPending ? <Loading text="正在读取文件…" /> : file.error ? <ErrorState error={file.error} retry={() => file.refetch()} /> : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} />}</div></div>}<FileAssistant key={`ai:${id}:${commit}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} /><div className="code-footnote"><ShieldCheck size={14} /><span>当前为代码浏览。使用上方上传代码、问题讨论与修改审核进行协作。</span></div></>;
+  return <><Link to="/projects" className="back-link"><ArrowLeft size={14} />返回项目</Link><div className="repository-heading"><div className="repository-title"><span className="large-repo-icon"><Folder size={25} strokeWidth={1.4} /></span><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><Tag visibility={data.visibility} /></div><div className="repo-heading-actions"><RepositoryStar key={`star:${me.user!.id}:${data.id}`} me={me} repo={data} /><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /><NativeAction mode={me.mode} href={data.htmlUrl} className="button secondary"><ExternalLink size={15} />协作空间</NativeAction></div></div><p className="repo-description">{data.description || '这个项目还没有填写描述。'}</p><RepoMetadataBadges repo={data} maxTopics={10} /><RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} publication={me.collaborationFeatures?.publicationReview && data.ownerId === me.user?.id} /><ArchivedNotice repo={data} /><div className="code-actionbar"><div><button className="button secondary directory-toggle" aria-label={treeOpen ? '折叠文件目录' : '展开文件目录'} aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><Files size={18} /><span>文件目录</span></button><RepositoryVersionPicker key={`${me.user!.id}:${data.id}`} me={me} repo={data} name={branch || requestedRef} kind={params.get('kind') === 'tag' ? 'tag' : 'branch'} select={switchVersion} />{commit && <span className="commit-badge" title={commit}><GitCommitHorizontal size={15} />{commit.slice(0, 8)}</span>}</div><div className="repository-download-actions"><RepositoryDownload repoId={id!} commit={commit} /><button className="button small secondary" disabled={!commit} onClick={copyLink}>{linkCopied ? <Check size={14} /> : <Link2 size={14} />}{linkCopied ? '已复制链接' : '固定版本链接'}</button></div></div>{linkError && <p className="inline-error">复制失败。地址栏已经包含固定版本，可以直接复制。</p>}{root.isPending ? <Loading text="正在读取项目目录…" /> : root.error ? <ErrorState error={root.error} retry={() => root.refetch()} /> : <div ref={codePanel.ref} style={{ '--tree-width': treePanel.width + 'px' } as CSSProperties} className={`code-workspace ${treeOpen ? '' : 'tree-collapsed'}`}>{treeOpen && <aside className="file-tree"><header><span>项目文件</span><button className="icon-button" onClick={() => setExpanded([])} title="折叠所有文件夹" aria-label="折叠所有文件夹"><ChevronsLeft size={15} /></button></header><div className="tree-root"><Folder size={15} /><span>{data.name}</span></div><ul className="tree-list">{root.data.entries.map(entry => <TreeFolder key={entry.path} entry={entry} repoId={id} commit={commit} selected={path} expanded={expanded} toggle={folder => setExpanded(expanded.includes(folder) ? expanded.filter(item => item !== folder) : [...expanded, folder])} openFile={openFile} depth={0} userId={me.user!.id} />)}</ul>{root.data.entries.length === 0 && <p className="tree-loading">项目还没有文件。</p>}<div className="tree-bottom"><LockKeyhole size={12} />依照当前账号权限读取</div></aside>}{treeOpen && <ResizeHandle panel={treePanel} label="调整代码目录宽度" className="tree-resize-handle" />}<div className="code-main"><div className="file-breadcrumb"><Code2 size={14} /><span>{data.name}</span>{path.split('/').filter(Boolean).map((part, index) => <span className="path-part" key={index}><ChevronRight size={12} />{part}</span>)}</div>{!path ? <Empty title="选择一个文件，开始阅读" description={root.data.entries.length ? '从左侧目录打开文件。当前目录与文件将使用同一个提交版本。' : '项目目前为空。连接 Gitea 后可以上传第一份代码。'} /> : file.isPending ? <Loading text="正在读取文件…" /> : file.error ? <ErrorState error={file.error} retry={() => file.refetch()} /> : <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} editTarget={editTarget} />}</div></div>}<FileAssistant key={`ai:${me.user!.id}:${id}`} repoId={id} repoName={data.name} commit={commit} currentPath={path} me={me} /><div className="code-footnote"><ShieldCheck size={14} /><span>当前为代码浏览。使用上方上传代码、问题讨论与修改审核进行协作。</span></div></>;
 }
 
 function DesignPage() { return <div className="reading-page design-page"><div className="page-heading"><div><div className="eyebrow">校园气质，融入日常协作</div><h1>清晰，也有温度<span className="heading-period">。</span></h1><p>珞珈代码 · 第一版设计语言与组件参考</p></div></div><div className="design-hero"><div className="section-kicker">LUOJIA · DESIGN NOTES</div><h2>留白，让思想呼吸。<br />秩序，让创造发生。</h2><img src="/luojia-landscape.svg" alt="原创校园意象线稿" /></div><section className="design-section"><h2>01 / 从学校品牌出发</h2><p>品牌色采用武汉大学官方公布的珞珈蓝与珞珈绿。工作台采用冷灰白背景与紧凑布局；校园建筑线描保留在导航与登录页。</p><div className="color-swatches"><div style={{ background: '#002554', color: 'white' }}><strong>珞珈蓝</strong><code>#002554</code></div><div style={{ background: '#115740', color: 'white' }}><strong>珞珈绿</strong><code>#115740</code></div><div style={{ background: '#f8fafc' }}><strong>冷灰白 · 工作区</strong><code>#F8FAFC</code></div></div><p className="source-note">官方品牌参考：<a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">武汉大学官方标识 <ArrowUpRight size={12} /></a>。页头校徽、侧栏校名和校训、登录页组合标识均取自武汉大学标识素材，深色界面使用官方反白版。校园线描用于页面装饰。</p></section><section className="design-section"><h2>02 / 以阅读为中心</h2><div className="type-sample"><h3>每一行代码，都可以成为新的起点。</h3><p>正文和工作台控件采用系统中文无衬线体；登录介绍和空状态保留少量宋体；仓库路径、分支和提交编号使用等宽字体。正文保持清晰对比，代码区域不加入装饰背景。</p><code>const idea = await createTogether();</code></div></section><section className="design-section"><h2>03 / 有明确含义的组件</h2><div className="component-demo"><Link className="button primary" to="/projects"><Folder size={16} />主要操作</Link><Link className="button secondary" to="/help">次要操作 <ArrowRight size={16} /></Link><button className="button secondary" disabled>不可用状态</button><Tag visibility="private" /><Tag visibility="campus" /></div><p>可见性同时使用文字和图标表达。所有交互提供键盘焦点，错误与空状态提供清楚的下一步。</p><div className="demo-empty"><Empty title="想法，正在这里萌芽" description="项目为空时，说明当前状态，并给出可以采取的行动。" action={<Link className="text-link" to="/help">了解如何开始 <ArrowRight size={14} /></Link>} /></div></section></div>; }
 
-export default function App() { const location = useLocation(), me = useMe(); if (me.isPending) return <div className="startup"><Brand /><Loading text="正在准备你的代码空间…" /></div>; if (me.error) return <div className="startup"><Brand /><ErrorState error={me.error} retry={() => me.refetch()} /></div>; return me.data.user ? <DisplayModeProvider key={me.data.user.id} userId={me.data.user.id} serviceMode={me.data.mode}><NextStepProvider key={me.data.user.id} userId={me.data.user.id}><Shell me={me.data} /></NextStepProvider></DisplayModeProvider> : location.pathname === "/help" ? <div className="public-help"><header><Brand /><AppearancePicker /><Link className="button secondary" to="/">返回登录</Link></header><main><Suspense fallback={<PagePending />}><HelpPage me={me.data} /></Suspense></main></div> : <Login me={me.data} />; }
+export default function App() { const location = useLocation(), me = useMe(); if (me.isPending) return <div className="startup"><Brand /><Loading text="正在准备你的代码空间…" /></div>; if (me.error) return <div className="startup"><Brand /><ErrorState error={me.error} retry={() => me.refetch()} /></div>; if (!TRIAL_SITE && [pagesAgentConnect, vsixSignalsConnect].includes(location.pathname)) return <Suspense fallback={<PagePending />}><PagesAgentConnect key={location.pathname} me={me.data} workbench={location.pathname === vsixSignalsConnect} /></Suspense>; return me.data.user ? <DisplayModeProvider key={me.data.user.id} userId={me.data.user.id} serviceMode={me.data.mode}><NextStepProvider key={me.data.user.id} userId={me.data.user.id}><Shell me={me.data} /></NextStepProvider></DisplayModeProvider> : location.pathname === "/help" ? <div className="public-help"><header><Brand /><AppearancePicker /><Link className="button secondary" to="/">返回登录</Link></header><main><Suspense fallback={<PagePending />}><HelpPage me={me.data} /></Suspense></main></div> : <Login me={me.data} />; }

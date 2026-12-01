@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildProjectContext, isProjectTextPath } from './project-context';
+import { buildBranchProjectContext, buildProjectContext, isProjectTextPath } from './project-context';
 import { fileResponse, type ProjectSnapshot } from './domain';
 
 const commit = 'a'.repeat(40);
@@ -27,6 +27,21 @@ test('project retrieval reads across files, retains pinned source lines and usef
   assert.ok(result.snippets.some(source => source.path === 'README.md'));
   assert.equal(result.report.scannedFiles, 5);
   assert.equal(result.report.limited, false);
+});
+
+test('bounded branch search prioritizes explicitly named branches and reports omitted versions', async () => {
+  const target = 'f'.repeat(40);
+  const heads = { main: commit, ...Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`topic-${i}`, i.toString(16).padStart(40, '0')])), 'team/late-branch': target };
+  const requested: string[] = [];
+  const result = await buildBranchProjectContext(async sha => {
+    requested.push(sha);
+    const { value } = snapshot(sha === target ? { 'branch-notes.txt': 'Feature details' } : {});
+    return { ...value, readFile: async path => ({ ...await value.readFile(path), commitSha: sha }) };
+  }, heads, 'main', commit, '', '读取 team/late-branch 的内容', AbortSignal.timeout(1000));
+  assert.equal(requested.length, 16);
+  assert.deepEqual(result.branchCoverage, { listed: 22, searched: 16 });
+  assert.equal(result.report.limited, true);
+  assert.deepEqual(result.snippets.map(({ branches, commitSha }) => [branches, commitSha]), [[['team/late-branch'], target]]);
 });
 
 test('sensitive, generated, binary and link paths never reach file reads or model manifest', async () => {

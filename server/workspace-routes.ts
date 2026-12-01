@@ -5,6 +5,7 @@ import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { PortalError, validCommit, type Identity } from './domain';
 import { repositoryScenario } from './repository-policy';
+import { repositoryCollege, repositoryLicenseFromTopics } from '../shared/repository-catalog';
 import { discoveryOptions } from './discovery-options';
 
 // Keep card reads bounded and drain already-started work before returning any error.
@@ -34,7 +35,7 @@ export function workspaceRoutes(app: FastifyInstance, adapter: GiteaAdapter | De
       if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) > max) throw invalid();
       return Number(value);
     };
-    if (Object.keys(query).some(key => !['scope', 'query', 'page', 'limit', 'sort', 'filter'].includes(key)) || query.scope !== undefined && (typeof query.scope !== 'string' || !['mine', 'campus'].includes(query.scope)) || query.query !== undefined && (typeof query.query !== 'string' || query.query.length > 200)) throw invalid();
+    if (Object.keys(query).some(key => !['scope', 'query', 'page', 'limit', 'sort', 'filter', 'language', 'topic', 'college'].includes(key)) || query.scope !== undefined && (typeof query.scope !== 'string' || !['mine', 'campus'].includes(query.scope)) || query.query !== undefined && (typeof query.query !== 'string' || query.query.length > 200)) throw invalid();
     const page = await adapter.list(identity, { scope: (query.scope || 'mine') as 'mine' | 'campus', query: (query.query as string || '').trim(), page: integer(query.page, 1, 10000), limit: integer(query.limit, 12, 20), ...discoveryOptions(query) });
     const items = await workspaceMap<Repository, WorkspaceRepository>(page.items, async listed => {
       const initial = await options.access(request, listed.id), repo = initial.repo;
@@ -43,6 +44,12 @@ export function workspaceRoutes(app: FastifyInstance, adapter: GiteaAdapter | De
         const { data } = await adapter.request<{ topics: string[] }>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/topics`, initial.identity);
         if (!data || !Array.isArray(data.topics) || data.topics.some(topic => typeof topic !== 'string')) throw new PortalError(502, 'INVALID_WORKSPACE_RESPONSE', '项目分类响应无效。');
         repo.topics = data.topics;
+        const college = repositoryCollege(data.topics);
+        if (college) repo.college = college;
+        if (!repo.license) {
+          const fromTopic = repositoryLicenseFromTopics(data.topics);
+          if (fromTopic) repo.license = fromTopic;
+        }
       }
       const scenario = repositoryScenario(repo.topics);
       const latestCommit = repo.empty ? null : (await service.commits(initial.identity, repo, repo.defaultBranch, 1)).items[0] || null;

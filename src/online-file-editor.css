@@ -1,0 +1,9 @@
+.online-file-editor {
+  padding: 1rem;
+}
+
+.online-file-editor textarea {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  tab-size: 4;
+  resize: vertical;
+}

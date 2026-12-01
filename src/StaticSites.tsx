@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, ExternalLink, Globe2 } from 'lucide-react';
+import { Download, ExternalLink, Globe2, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { MeResponse, RepoPage } from '../shared/contracts';
 import { pagesLimits, type CodeVersion, type PagesStatus, type StaticSite } from '../shared/campus';
@@ -18,7 +18,7 @@ export default function StaticSites({ me }: { me: MeResponse }) {
       ...(activeId === undefined ? { commitSha: version!.commitSha, directory } : { activeId }) })
   }), onSuccess: data => { client.setQueryData(['static-site', me.user!.id, data.repositoryId], data); setConfirmed(false); }, onError: () => { void site.refetch(); setConfirmed(false); } });
   const available = status.data?.configured === true && !!site.data && !site.isFetching && !site.error && !operation.isPending && confirmed;
-  return <div className="campus-page"><header className="page-heading"><div><span className="campus-kicker"><Globe2 size={16} />让代码成为可以打开的作品</span><h1>静态网站托管</h1><p>选择已经准备好的网页目录，一键发布访问链接。无需单独搭建 Web 服务。</p></div><a className="button secondary" href="/site-starter.html" download="index.html"><Download size={16} />下载起步模板</a></header>
+  return <div className="campus-page"><header className="page-heading"><div><span className="campus-kicker"><Globe2 size={16} />让代码成为可以打开的作品</span><h1>静态网站托管</h1><p>选择已经准备好的网页目录，一键发布访问链接。无需单独搭建 Web 服务。</p></div><div className="campus-actions"><Link className="button primary" to="/sites/ai-deploy"><Sparkles size={16} />AI 一键部署</Link><a className="button secondary" href="/site-starter.html" download="index.html"><Download size={16} />下载起步模板</a></div></header>
     <PagesProjectPicker me={me} />
     <section className="campus-panel"><h2>三个步骤，发布你的第一张网页</h2><ol className="campus-steps"><li>下载 HTML 模板，编辑标题与内容，保存为 <code>site/index.html</code>。</li><li>创建非课程作业项目，设为“全校可见”，上传网页并保存代码提交。</li><li>选择项目和版本，目录填 <code>site</code>，核对后发布。CSS、脚本、图片使用相对路径。</li></ol><p className="campus-notice">托管链接面向任何获得链接的人，不仅限校内用户。不得包含密钥、个人数据或未获授权的内容。私有和课程作业项目禁止公开托管。</p></section>
     {status.isPending && <p role="status">正在读取托管配置…</p>}<CampusError error={status.error} />

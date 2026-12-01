@@ -1,4 +1,5 @@
 .document-desk{max-width:1180px;margin-inline:auto;min-width:0}
+.document-desk + :is(.home-assistant,.home-ai-availability){max-width:1180px;margin:20px auto}
 .doc-desk-heading,.doc-desk-section>header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .doc-desk-heading{margin-bottom:20px;padding-block:4px 16px;border-bottom:1px solid var(--ui-edge)}
 .doc-desk-heading h1{font-size:clamp(25px,3.2vw,34px);line-height:1.25;margin:0;color:var(--ui-text)}

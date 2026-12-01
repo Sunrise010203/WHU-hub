@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "timestamp": "2026-11-13T00:40:57.239Z",
+  "baseCommit": "da6baef0dc54d9e004efa2edf30900c3bfd14048",
+  "sourceSnapshot": {
+    "digest": "f2b176fd4d123d009b3dbaf5902d9edc3d3471ae7594310de6b82da3f81dd91f",
+    "files": 488
+  },
+  "finalSourceSnapshot": {
+    "digest": "f2b176fd4d123d009b3dbaf5902d9edc3d3471ae7594310de6b82da3f81dd91f",
+    "files": 488
+  },
+  "steps": [
+    {
+      "name": "service-tests",
+      "result": "PASS",
+      "exitCode": 0,
+      "durationMs": 23427
+    },
+    {
+      "name": "typecheck",
+      "result": "PASS",
+      "exitCode": 0,
+      "durationMs": 1044
+    },
+    {
+      "name": "build",
+      "result": "PASS",
+      "exitCode": 0,
+      "durationMs": 1526
+    },
+    {
+      "name": "browser-regression",
+      "result": "FAIL",
+      "exitCode": 1,
+      "durationMs": 751043
+    },
+    {
+      "name": "campus-regression",
+      "result": "FAIL",
+      "exitCode": 1,
+      "durationMs": 42719
+    },
+    {
+      "name": "two-role-core",
+      "result": "PASS",
+      "exitCode": 0,
+      "durationMs": 40024
+    },
+    {
+      "name": "pages-public-eligibility",
+      "result": "PASS",
+      "exitCode": 0,
+      "durationMs": 97495
+    },
+    {
+      "name": "account-session-revocation",
+      "result": "PASS",
+      "exitCode": 0,
+      "durationMs": 18316
+    },
+    {
+      "name": "lifecycle-channels-managed-recovery",
+      "result": "PASS",
+      "exitCode": 0,
+      "durationMs": 67907
+    }
+  ],
+  "complete": false,
+  "scope": "C_CORE_REAL_SCOPED_ACCEPTANCE_NOT_ALL_PLATFORM_CAPABILITIES",
+  "agentRuntime": "BLOCKED: operator reports no Linux VM; no real model or user code execution",
+  "productionAcceptance": false
+}

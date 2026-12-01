@@ -16,6 +16,7 @@ test('create project, settings, members and commit history stay inside portal', 
   await page.getByLabel('项目说明').fill('协作流程验证');
   await page.getByRole('button', { name: '创建项目', exact: true }).click();
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
+  await page.locator('summary[aria-label="更多项目功能"]').click();
   await page.getByRole('link', { name: '项目设置', exact: true }).click();
   await page.getByLabel('项目名称', { exact: true }).fill(`${name}-renamed`);
   await page.getByRole('button', { name: '保存设置' }).click();
@@ -29,6 +30,7 @@ test('create project, settings, members and commit history stay inside portal', 
   await page.getByLabel('我确认变更项目的分享范围').check();
   await page.getByRole('button', { name: '保存设置' }).click();
   await expect(page.getByRole('status')).toContainText('设置已保存');
+  await page.locator('summary[aria-label="更多项目功能"]').click();
   await page.getByRole('link', { name: '成员管理', exact: true }).click();
   await page.getByLabel('成员用户名').fill('zhou');
   await page.getByLabel('成员权限').selectOption('read');

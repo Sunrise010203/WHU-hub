@@ -7,6 +7,11 @@ import type { Repository } from '../shared/contracts';
 import { CampusStore } from './campus-store';
 import { missing, PortalError, validCommit, validPath, type Identity, type RepositoryAdapter } from './domain';
 import { isProjectTextPath } from './project-context';
+import type { CampusHandoff } from './vsix-handoff';
+import type { VsixTaskContext } from '../shared/vsix-signals';
+import { GiteaAdapter } from './gitea';
+import { workItemVersion } from './vsix-task-context';
+import { changeCourseLibrary, courseId, courseTips } from './course-library';
 
 export function campusBody(value: unknown, keys: string[]): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) throw new PortalError(400, 'INVALID_CAMPUS_INPUT', '请求字段无效。');
@@ -36,6 +41,8 @@ export function createCampusStore(env: NodeJS.ProcessEnv, mode: 'demo' | 'gitea'
 export function campusRoutes(app: FastifyInstance, adapter: RepositoryAdapter, store: CampusStore, options: {
   env: NodeJS.ProcessEnv; mode: 'demo' | 'gitea'; requireUser(request: FastifyRequest): Promise<Identity>;
   access(request: FastifyRequest, id: number): Promise<{ identity: Identity; repo: Repository }>;
+  vsixHandoff?: (request: FastifyRequest, target: CampusHandoff) => unknown;
+  courseEnabled?: boolean;
 }) {
   const teacherLogins = new Set((options.mode === 'demo' ? 'zhou' : options.env.CAMPUS_TEACHER_LOGINS || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean));
   const isTeacher = (identity: Identity) => teacherLogins.has(identity.user.login.toLowerCase());
@@ -55,6 +62,71 @@ export function campusRoutes(app: FastifyInstance, adapter: RepositoryAdapter, s
     if (value.student.id !== identity.user.id && !(isTeacher(identity) && task.teacher.id === identity.user.id)) throw missing();
     return { value, task };
   };
+  const versionFor = (task: CampusTask) => workItemVersion(task.kind, task.id, task.title, task.description, task.criteria, task.deadline);
+  const workbenchContext = async (request: FastifyRequest, target: CampusHandoff, handoff?: 'prepare' | 'redeem') => {
+    const { identity, repo } = await options.access(request, target.repoId);
+    const task = accessTask(identity, target.taskId); student(identity); openTask(task);
+    if (!(options.courseEnabled && handoff) && task.kind === 'challenge' && !store.claimed(task.id, identity.user.id)) throw new PortalError(409, 'CLAIM_REQUIRED', '请先在网站揭榜。');
+    if (repo.id !== target.repoId || !repo.permissions.write || repo.archived || task.kind === 'assignment' && repo.visibility !== 'private') throw missing();
+    const latest = store.submissions(task.id, identity.user.id, 1).items.find(item => item.repositoryId === repo.id);
+    const review = latest?.reviews.at(-1);
+    if (handoff === 'redeem' && options.courseEnabled) store.bindWorkbench(task.id, identity.user.id, repo.id);
+    const experiment = options.courseEnabled && task.kind === 'assignment' ? store.courseLibrary(task.id).version : null;
+    return { profile: 'whuhub-vsix-campus-v1', kind: 'campus', taskKind: task.kind, repoId: repo.id, taskId: task.id, title: task.title,
+      body: task.description, criteria: task.criteria, deadline: task.deadline, repository: `${repo.owner}/${repo.name}`, cloneUrl: repo.htmlUrl + '.git',
+      version: versionFor(task), ...(experiment && { experiment }), ...(review && { feedback: review.feedback }) };
+  };
+  const workbenchStatus = async (request: FastifyRequest, target: CampusHandoff): Promise<VsixTaskContext> => {
+    const { identity, repo } = await options.access(request, target.repoId);
+    const task = accessTask(identity, target.taskId);
+    student(identity);
+    if (!repo.permissions.read || !repo.permissions.write || repo.archived || repo.id !== target.repoId ||
+      store.workbenchBinding(task.id, identity.user.id) !== repo.id || task.kind === 'assignment' && repo.visibility !== 'private') throw missing();
+    const blocked: string[] = [];
+    if (task.closed) blocked.push('任务已关闭。');
+    if (task.deadline && Date.parse(task.deadline) <= Date.now()) blocked.push('已超过截止时间。');
+    const claimed = task.kind === 'challenge' ? store.claimed(task.id, identity.user.id) : undefined;
+    if (claimed === false) blocked.push('当前账号尚未领取榜题。');
+    const experiment = task.kind === 'assignment' ? store.courseLibrary(task.id).version : null;
+    return { repositoryId: repo.id, key: task.id, version: versionFor(task), title: task.title, body: task.description, criteria: task.criteria, deadline: task.deadline,
+      path: `/${task.kind === 'assignment' ? 'teaching' : 'challenges'}/${task.id}`, blocked, unknown: [], assignees: [], ...(claimed !== undefined && { claimed }), ...(experiment && { experiment }) };
+  };
+  const workbenchCourse = async (request: FastifyRequest, id: number) => {
+    if (!options.courseEnabled) throw missing();
+    const { taskId, version } = campusBody(request.body, ['taskId', 'version']);
+    if (typeof taskId !== 'string' || !courseId.test(taskId) || typeof version !== 'string' || !courseId.test(version)) throw missing();
+    const current = await workbenchStatus(request, { kind: 'campus', repoId: id, taskId });
+    if (current.path !== `/teaching/${taskId}`) throw missing();
+    return courseTips(store.courseLibrary(taskId), taskId, id, version);
+  };
+  if (options.courseEnabled && adapter instanceof GiteaAdapter) {
+    const management = async (request: FastifyRequest, id: string) => {
+      const identity = await options.requireUser(request), task = store.task(id), current = store.courseLibrary(id);
+      if (task?.kind !== 'assignment') throw missing();
+      const owner = isTeacher(identity) && task.teacher.id === identity.user.id;
+      if (!owner && !current.assistants.some(user => user.id === identity.user.id)) throw missing();
+      return { identity, owner, current };
+    };
+    app.get<{ Params: { id: string } }>('/api/portal/v1/campus/tasks/:id/troubleshooting', async (request, reply) => {
+      const { owner, current } = await management(request, request.params.id);
+      return reply.header('Cache-Control', 'no-store, private').send({ owner, library: owner ? current : { ...current, assistants: [] } });
+    });
+    app.post<{ Params: { id: string } }>('/api/portal/v1/campus/tasks/:id/troubleshooting', { bodyLimit: 12_288 }, async (request, reply) => {
+      const { identity, owner } = await management(request, request.params.id);
+      const next = await changeCourseLibrary(store, request.params.id, request.body, { id: identity.user.id, login: identity.user.login, owner }, async login => {
+        const { data: user } = await adapter.request<{ id: number; login: string }>(`/api/v1/users/${encodeURIComponent(login)}`, identity);
+        if (!Number.isSafeInteger(user?.id) || user.id <= 0 || typeof user.login !== 'string' || user.login.toLowerCase() !== login.toLowerCase()) throw missing();
+        return { id: user.id, login: user.login };
+      });
+      return reply.header('Cache-Control', 'no-store, private').send({ owner, library: owner ? next : { ...next, assistants: [] } });
+    });
+  }
+  if (options.vsixHandoff) app.post<{ Params: { id: string } }>('/api/portal/v1/campus/tasks/:id/vsix-handoff', { bodyLimit: 1024 }, async request => {
+    const repoId = campusRepoId(campusBody(request.body, ['repositoryId']).repositoryId);
+    const target: CampusHandoff = { kind: 'campus', repoId, taskId: request.params.id };
+    await workbenchContext(request, target, 'prepare');
+    return options.vsixHandoff!(request, target);
+  });
   app.get('/api/portal/v1/campus/me', async request => ({ role: isTeacher(await options.requireUser(request)) ? 'teacher' : 'student' }));
   app.get('/api/portal/v1/campus/tasks', async request => {
     const identity = await options.requireUser(request), kind = (request.query as Record<string, unknown>).kind ?? 'assignment';
@@ -78,7 +150,7 @@ export function campusRoutes(app: FastifyInstance, adapter: RepositoryAdapter, s
   });
   app.get<{ Params: { id: string } }>('/api/portal/v1/campus/tasks/:id', async request => {
     const identity = await options.requireUser(request), task = accessTask(identity, request.params.id);
-    return { task, claimed: store.claimed(task.id, identity.user.id), claims: isTeacher(identity) && task.teacher.id === identity.user.id ? store.claims(task.id, 1).items : [] };
+    return { task, ...(options.courseEnabled && isTeacher(identity) && task.teacher.id === identity.user.id && { workbenchVersion: versionFor(task) }), claimed: store.claimed(task.id, identity.user.id), claims: isTeacher(identity) && task.teacher.id === identity.user.id ? store.claims(task.id, 1).items : [] };
   });
   app.get<{ Params: { id: string } }>('/api/portal/v1/campus/tasks/:id/claims', async request => {
     const identity = await options.requireUser(request), task = accessTask(identity, request.params.id); ownTask(identity, task);
@@ -86,7 +158,13 @@ export function campusRoutes(app: FastifyInstance, adapter: RepositoryAdapter, s
   });
   app.patch<{ Params: { id: string } }>('/api/portal/v1/campus/tasks/:id', async request => {
     const identity = await options.requireUser(request), task = accessTask(identity, request.params.id); ownTask(identity, task);
-    const body = campusBody(request.body, ['closed']);
+    const update = campusBody(request.body, ['closed', 'criteria', 'version', 'confirm']);
+    if (options.courseEnabled && Object.hasOwn(update, 'criteria')) {
+      const body = campusBody(update, ['criteria', 'version', 'confirm']);
+      if (body.confirm !== true || body.version !== versionFor(task)) throw new PortalError(409, 'TASK_CHANGED', '请核对此作业的当前版本后确认更新。');
+      return store.editTaskCriteria(task, campusText(body.criteria, 2000));
+    }
+    const body = campusBody(update, ['closed']);
     if (typeof body.closed !== 'boolean') throw new PortalError(400, 'INVALID_STATE', '关闭状态无效。');
     return store.closeTask(task, body.closed);
   });
@@ -153,4 +231,5 @@ export function campusRoutes(app: FastifyInstance, adapter: RepositoryAdapter, s
     const review: CampusReview = { id: randomUUID(), teacher: identity.user, verdict: body.verdict, feedback: campusText(body.feedback, 5000), createdAt: new Date().toISOString() };
     store.review(value.id, review); return reply.code(201).send(review);
   });
+  return { workbenchContext, workbenchStatus, workbenchCourse };
 }

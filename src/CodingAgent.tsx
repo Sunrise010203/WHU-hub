@@ -4,10 +4,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AgentInfo, AgentTask, AgentTaskSummary, MeResponse, Repository } from '../shared/contracts';
 import { API, request } from './api';
 import AssistantMarkdown from './AssistantMarkdown';
+import CloudAgentPanel from './CloudAgentPanel';
 import './coding-agent.css';
 
 const states: Record<AgentTask['state'], string> = { proposed: '待人工审核', verifying: '隔离验证中', verified: '验证通过，待发布确认', failed: '未通过验证', publishing: '正在发布', published: '已创建 PR', 'publish-uncertain': '发布结果待人工核对' };
 export default function CodingAgent({ me, repo }: { me: MeResponse; repo: Repository }) {
+  return <>{me.collaborationFeatures?.cloudAgent && repo.permissions.write && <CloudAgentPanel key={repo.id} me={me} repo={repo} />}<ManualCodingAgent me={me} repo={repo} /></>;
+}
+function ManualCodingAgent({ me, repo }: { me: MeResponse; repo: Repository }) {
   const root = `${API}/repos/${repo.id}/agent`, client = useQueryClient();
   const [instruction, setInstruction] = useState(''), [paths, setPaths] = useState(''), [base, setBase] = useState(repo.defaultBranch), [issue, setIssue] = useState(''), [consent, setConsent] = useState(false), [selected, setSelected] = useState<AgentTask | null>(null);
   const info = useQuery({ queryKey: ['collaboration', me.user!.id, root, 'status'], queryFn: ({ signal }) => request<AgentInfo>(`${root}/status`, signal), enabled: repo.permissions.write });

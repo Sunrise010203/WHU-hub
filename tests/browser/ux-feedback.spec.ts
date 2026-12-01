@@ -7,6 +7,7 @@ async function login(page: Page) {
 }
 async function create(page: Page) {
   await page.goto('/projects/new'); await page.getByLabel('项目名称', { exact: true }).fill(`ux-feedback-${Date.now()}`);
+  await page.getByLabel('项目说明', { exact: true }).fill('UX 反馈测试项目说明');
   await page.getByRole('button', { name: '创建项目', exact: true }).click(); await page.waitForURL(/\/repo\/\d+$/);
   return page.url();
 }

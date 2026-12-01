@@ -882,7 +882,7 @@ try {
       });
       browser = await chromium.launch({ channel: 'msedge', headless: true });
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-      await page.goto(portalOrigin); await page.getByRole('link', { name: '登录代码平台', exact: true }).click();
+      await page.goto(portalOrigin); await page.getByRole('link', { name: '登录协作平台', exact: true }).click();
       await page.getByRole('textbox', { name: /用户名或邮箱|Username or Email/ }).fill(alice.user.login);
       await page.getByLabel(/^(密码|Password)$/).fill(passwords.get(alice.user.login)!);
       await page.getByRole('button', { name: /^(登录|Sign In)$/ }).click();
@@ -915,13 +915,13 @@ try {
       await page.getByRole('link', { name: '创建项目', exact: true }).click();
       await page.getByLabel('项目名称', { exact: true }).fill('oauth-browser');
       await page.getByRole('button', { name: '创建项目', exact: true }).click();
-      await page.getByLabel('README.md 文件内容').waitFor();
       await page.getByRole('dialog', { name: '项目已创建', exact: true }).waitFor();
       await page.getByRole('button', { name: '关闭下一步引导', exact: true }).click();
       await page.getByRole('dialog', { name: '项目已创建', exact: true }).waitFor({ state: 'detached' });
       // This legacy workflow uses the detailed Git navigation; lightweight
       // navigation is exercised separately by verifyDualMode below.
       await page.getByRole('radio', { name: '代码协作', exact: true }).click();
+      await page.getByLabel('README.md 文件内容').waitFor();
       await page.getByRole('link', { name: '问题讨论', exact: true }).click();
       await page.getByRole('link', { name: '新建 Issue', exact: true }).click();
       await page.getByLabel('标题', { exact: true }).fill('OAuth scoped workflow');
@@ -933,7 +933,6 @@ try {
       await page.locator('.collab-comments').getByText('real comment', { exact: true }).waitFor();
       await page.screenshot({ path: path.join(work, 'oauth-issue.png'), fullPage: true });
       await page.getByRole('button', { name: '打开 AI 协作助手', exact: true }).click();
-      await page.getByRole('checkbox', { name: /我已检查敏感信息/ }).check();
       await page.getByRole('button', { name: '分析 Issue', exact: true }).click();
       try { await page.getByRole('heading', { name: '隔离模拟分析', exact: true }).waitFor(); } catch (error) { console.log('AI panel diagnostic:', await page.locator('.ai-assistant').innerText().catch(() => 'panel absent')); throw error; }
       assert.equal(contexts.at(-1)?.discussion.title, 'OAuth scoped workflow');
@@ -943,14 +942,12 @@ try {
       await page.getByRole('button', { name: '关闭 AI 协作助手', exact: true }).click();
       await page.goto(`${portalOrigin}/repo/${repo.id}/pulls/${aiPull.number}`);
       await page.getByRole('button', { name: '打开 AI 协作助手', exact: true }).click();
-      await page.getByRole('checkbox', { name: /我已检查敏感信息/ }).check();
-      await page.getByRole('button', { name: 'PR 总结', exact: true }).last().click();
+      await page.locator('.ai-assistant form').getByRole('button', { name: 'PR 总结', exact: true }).click();
       try { await page.getByRole('heading', { name: '隔离模拟分析', exact: true }).waitFor(); } catch (error) { console.log('AI panel diagnostic:', await page.locator('.ai-assistant').innerText().catch(() => 'panel absent')); throw error; }
       assert.match(JSON.stringify(contexts.at(-1)?.diff), /export const phaseThree = 3/);
       assert.equal(contexts.at(-1)?.project.commit, aiPull.headSha);
-      await page.getByRole('button', { name: '审查建议', exact: true }).first().click();
-      await page.getByRole('checkbox', { name: /我已检查敏感信息/ }).check();
-      await page.getByRole('button', { name: '审查建议', exact: true }).last().click();
+      await page.locator('.ai-suggestions').getByRole('button', { name: '审查建议', exact: true }).click();
+      await page.locator('.ai-assistant form').getByRole('button', { name: '审查建议', exact: true }).click();
       try { await page.getByRole('heading', { name: '隔离模拟分析', exact: true }).waitFor(); } catch (error) { console.log('AI panel diagnostic:', await page.locator('.ai-assistant').innerText().catch(() => 'panel absent')); throw error; }
       assert.equal(contexts.at(-1)?.task, 'pr-review');
       const me = await (await page.request.get(`${portalOrigin}/api/portal/v1/me`)).json();
@@ -987,7 +984,7 @@ try {
       await new Promise(resolve => setTimeout(resolve, 61_000));
       report.push(await verifyAgent(page, portalOrigin, agentRepo, adapter, service, alice, work));
       await page.getByRole('button', { name: '退出登录' }).click();
-      await page.getByRole('link', { name: '登录代码平台', exact: true }).waitFor();
+      await page.getByRole('link', { name: '登录协作平台', exact: true }).waitFor();
     } finally { await browser?.close(); await portal.close(); }
   });
   }

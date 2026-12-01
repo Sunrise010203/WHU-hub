@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { CampusClaim, CampusReview, CampusSubmissionDetail, CampusTask, PagesRun, PagesSource, StaticDeployment } from '../shared/campus';
+import type { CampusClaim, CampusReview, CampusSubmissionDetail, CampusTask, CourseLibrary, PagesRun, PagesSource, StaticDeployment } from '../shared/campus';
 import type { User } from '../shared/contracts';
 import { PortalError } from './domain';
 
@@ -10,6 +10,8 @@ export class CampusStore {
     this.db = new DatabaseSync(path);
     this.db.exec(`PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
       CREATE TABLE IF NOT EXISTS campus_tasks(id TEXT PRIMARY KEY,teacher INTEGER NOT NULL,kind TEXT NOT NULL,data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS campus_workbench_bindings(task TEXT NOT NULL,student INTEGER NOT NULL,repo INTEGER NOT NULL,PRIMARY KEY(task,student));
+      CREATE TABLE IF NOT EXISTS campus_course_history(task TEXT NOT NULL, revision TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(task,revision));
       CREATE TABLE IF NOT EXISTS campus_claims(task TEXT NOT NULL,student INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(task,student));
       CREATE TABLE IF NOT EXISTS campus_submissions(id TEXT PRIMARY KEY,task TEXT NOT NULL,student INTEGER NOT NULL,request TEXT NOT NULL,digest TEXT NOT NULL,data TEXT NOT NULL,UNIQUE(student,request));
       CREATE INDEX IF NOT EXISTS campus_submissions_task ON campus_submissions(task,student);
@@ -29,9 +31,30 @@ export class CampusStore {
     return row ? JSON.parse(String(row.data)) : undefined;
   }
   createTask(task: CampusTask) { this.db.prepare('INSERT INTO campus_tasks VALUES(?,?,?,?)').run(task.id, task.teacher.id, task.kind, JSON.stringify(task)); }
+  bindWorkbench(task: string, student: number, repo: number) {
+    this.db.prepare('INSERT INTO campus_workbench_bindings VALUES(?,?,?) ON CONFLICT(task,student) DO UPDATE SET repo=excluded.repo').run(task, student, repo);
+  }
+  workbenchBinding(task: string, student: number) {
+    return this.db.prepare('SELECT repo FROM campus_workbench_bindings WHERE task=? AND student=?').get(task, student)?.repo;
+  }
+  courseLibrary(task: string): CourseLibrary {
+    const row = this.db.prepare('SELECT data FROM campus_course_history WHERE task=? ORDER BY rowid DESC LIMIT 1').get(task);
+    return row ? JSON.parse(String(row.data)) : { revision: '', version: null, label: '', assistants: [], tips: [] };
+  }
+  saveCourseLibrary(task: string, value: CourseLibrary, expected: string) {
+    const result = this.db.prepare("INSERT INTO campus_course_history SELECT ?,?,? WHERE COALESCE((SELECT revision FROM campus_course_history WHERE task=? ORDER BY rowid DESC LIMIT 1),'')=?")
+      .run(task, value.revision, JSON.stringify(value), task, expected);
+    if (!result.changes) throw new PortalError(409, 'COURSE_VERSION_CHANGED', '踩坑库已经变化，请刷新后重新核对。');
+  }
   closeTask(task: CampusTask, closed: boolean) {
     const next = { ...task, closed };
     this.db.prepare('UPDATE campus_tasks SET data=? WHERE id=?').run(JSON.stringify(next), task.id); return next;
+  }
+  editTaskCriteria(task: CampusTask, criteria: string) {
+    const next = { ...task, criteria };
+    const updated = this.db.prepare('UPDATE campus_tasks SET data=? WHERE id=? AND data=?').run(JSON.stringify(next), task.id, JSON.stringify(task));
+    if (!updated.changes) throw new PortalError(409, 'TASK_CHANGED', '作业已变化，请刷新后重新核对。');
+    return next;
   }
   tasks(user: User, kind: string, page: number, teacher: boolean) {
     const rows = this.db.prepare(`SELECT data FROM campus_tasks WHERE kind=? AND

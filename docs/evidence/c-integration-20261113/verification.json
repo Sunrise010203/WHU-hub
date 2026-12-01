@@ -1,0 +1,170 @@
+{
+  "date": "2026-11-13",
+  "timezone": "Asia/Shanghai",
+  "integration": {
+    "previousLocalMain": "5ca8638cab18e066b8a6752b266d9da80f218c64",
+    "remoteMainBaseline": "214d8aa89426ed8afbb67164838f527a9dd06097",
+    "cBranch": "origin/codex/c-runtime-security-recovery-20261112",
+    "currentLocalMain": "da6baef0dc54d9e004efa2edf30900c3bfd14048",
+    "method": "two fast-forward merges",
+    "remotePushed": false
+  },
+  "acceptanceCommand": "npm ci && npm run ops:accept:c -- --with-browser-regression",
+  "acceptanceExit": 1,
+  "allStepsExecuted": true,
+  "cScopedCorePassed": true,
+  "overallAcceptancePassed": false,
+  "ui": {
+    "browser": {
+      "passed": 252,
+      "failed": 12,
+      "total": 264
+    },
+    "campus": {
+      "passed": 6,
+      "failed": 1,
+      "total": 7
+    }
+  },
+  "uiFailuresMatchPublishedCExactly": true,
+  "failures": [
+    {
+      "suite": "browser",
+      "file": "tests/browser/ai-collaboration.spec.ts",
+      "line": 85,
+      "test": "ai-collaboration.spec.ts >> 375px dock traps focus, closes by Escape and avoids horizontal page overflow"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/collaboration.spec.ts",
+      "line": 108,
+      "test": "collaboration.spec.ts >> mobile collaboration fits viewport; read-only users cannot access admin or create PR"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/collaboration.spec.ts",
+      "line": 133,
+      "test": "collaboration.spec.ts >> 375px PR form, Markdown and horizontally scrollable Diff stay contained"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/presentation-refinement.spec.ts",
+      "line": 9,
+      "test": "presentation-refinement.spec.ts >> cards separate owner and name while keeping upload, review and restricted member information"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/presentation-refinement.spec.ts",
+      "line": 27,
+      "test": "presentation-refinement.spec.ts >> grouped settings persist reduced effects and preserve mode, input and keyboard dismissal"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/retest-polish.spec.ts",
+      "line": 7,
+      "test": "retest-polish.spec.ts >> layout settings close outside and Escape; mode switch never moves"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/selection-refraction.spec.ts",
+      "line": 20,
+      "test": "selection-refraction.spec.ts >> only two decorative selections use SVG and real edge pixels change"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/selection-refraction.spec.ts",
+      "line": 52,
+      "test": "selection-refraction.spec.ts >> route and query changes refresh the absolute filter URL without duplicate definitions"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/selection-refraction.spec.ts",
+      "line": 73,
+      "test": "selection-refraction.spec.ts >> pointer resizing produces no maps until settling and restores both modes"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/selection-refraction.spec.ts",
+      "line": 95,
+      "test": "selection-refraction.spec.ts >> restricted image policy and unverified browser identity retain working frosted controls"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/selection-refraction.spec.ts",
+      "line": 117,
+      "test": "selection-refraction.spec.ts >> reduced transparency stops SVG and mobile controls stay reachable"
+    },
+    {
+      "suite": "browser",
+      "file": "tests/browser/ui-cohesion.spec.ts",
+      "line": 74,
+      "test": "ui-cohesion.spec.ts >> project cards use three readable columns at 1280 and keep touch actions visible"
+    },
+    {
+      "suite": "campus",
+      "file": "tests/browser/campus.spec.ts",
+      "line": 114,
+      "test": "campus.spec.ts >> mobile: new pages fit screen and navigation exposes four entry points"
+    }
+  ],
+  "sourceUnchangedDuringRun": true,
+  "sourceProof": {
+    "files": 488,
+    "raw": "f2b176fd4d123d009b3dbaf5902d9edc3d3471ae7594310de6b82da3f81dd91f",
+    "normalized": "5cf22f0f5135cd757470a8d9ed9b3b128b8fccaa54deb7629d9f86c780fe4a81",
+    "expectedNormalized": "5cf22f0f5135cd757470a8d9ed9b3b128b8fccaa54deb7629d9f86c780fe4a81",
+    "matchesPublishedCNormalizedSource": true
+  },
+  "preservedFiles": [
+    {
+      "file": "docs/plans/2026-11-09-autonomous-agent-convergence.md",
+      "sha256": "811eae20eb8b6554e6c2a40dff287cfb284f593597a6ce32b518e8f9ff02feb8",
+      "unchanged": true
+    },
+    {
+      "file": "docs/project-progress-and-ac-handoff-20261111.md",
+      "sha256": "2402e372161ffa3a11b394c12ea18a3d486b69cd6ff5d4a138047d5b307cad9e",
+      "unchanged": true
+    }
+  ],
+  "additionalChecks": {
+    "agentGateExit": 1,
+    "agentGateExpectedExit": 1,
+    "agentGateRejectionPassed": true,
+    "trialExit": 0,
+    "auditExit": 0
+  },
+  "trial": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 2,
+    "reason": "CloudBase prepared function stage and prior online test source were not supplied"
+  },
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "runtimeSafety": {
+    "freshCheckout": true,
+    "oldConfigurationDatabaseOrAccountsCopied": false,
+    "onlyExistingNativeExecutableAndChecksumReused": true,
+    "agentOrRealModelExecuted": false,
+    "productionDeployed": false,
+    "formalTeamSignoff": false
+  },
+  "agentGateNote": "Example evidence was rejected as expected; the harness no-VM label is inherited from C handoff, not a new inventory of all available machines. No approved resource evidence was supplied or enabled in this run.",
+  "notRun": [
+    "SSH",
+    "LFS",
+    "native account deactivation",
+    "external PostgreSQL/MySQL recovery",
+    "external object storage and cross-host disaster recovery",
+    "Docker image build",
+    "approved Linux Agent runtime and real model evaluation",
+    "production capacity, RPO/RTO and formal acceptance"
+  ]
+}
