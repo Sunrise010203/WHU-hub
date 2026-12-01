@@ -24,7 +24,15 @@ export class CampusStore {
       CREATE TABLE IF NOT EXISTS static_files(deployment TEXT NOT NULL,path TEXT NOT NULL,mime TEXT NOT NULL,bytes BLOB NOT NULL,PRIMARY KEY(deployment,path));
       CREATE TABLE IF NOT EXISTS pages_sources(repo INTEGER PRIMARY KEY,data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS pages_runs(id TEXT PRIMARY KEY,repo INTEGER NOT NULL,data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS pages_agent_projects(actor INTEGER NOT NULL,name TEXT NOT NULL,repo INTEGER NOT NULL,PRIMARY KEY(actor,name));
       CREATE INDEX IF NOT EXISTS pages_runs_repo ON pages_runs(repo);`);
+  }
+  agentProject(actor: number, name: string) {
+    const row = this.db.prepare('SELECT repo FROM pages_agent_projects WHERE actor=? AND name=?').get(actor, name);
+    return row ? Number(row.repo) : undefined;
+  }
+  rememberAgentProject(actor: number, name: string, repo: number) {
+    this.db.prepare('INSERT INTO pages_agent_projects VALUES(?,?,?)').run(actor, name, repo);
   }
   task(id: string): CampusTask | undefined {
     const row = this.db.prepare('SELECT data FROM campus_tasks WHERE id=?').get(id);
@@ -136,13 +144,14 @@ export class CampusStore {
     this.db.prepare('INSERT INTO pages_runs VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').run(run.id, run.repositoryId, JSON.stringify(run));
     this.db.prepare('DELETE FROM pages_runs WHERE repo=? AND id NOT IN(SELECT id FROM pages_runs WHERE repo=? ORDER BY rowid DESC LIMIT 20)').run(run.repositoryId, run.repositoryId);
   }
-  publish(value: StaticDeployment, files: Array<{ path: string; mime: string; bytes: Buffer }>, expected: string | null, guard?: { mode: 'branch'; revision: string } | { mode: 'fixed'; revision: string | null }) {
+  publish(value: StaticDeployment, files: Array<{ path: string; mime: string; bytes: Buffer }>, expected: string | null, guard?: { mode: 'branch'; revision: string } | { mode: 'fixed'; revision: string | null; first?: boolean }) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       if (this.active(value.repositoryId) !== expected) throw new PortalError(409, 'SITE_CHANGED', '站点状态已变化，请刷新后重新确认。');
       if (guard) {
         const source = this.source(value.repositoryId);
         if ((source?.revision ?? null) !== guard.revision || guard.mode === 'branch' && !source?.enabled) throw new PortalError(409, 'SOURCE_CHANGED', '发布源已变化，请刷新后重新确认。');
+        if (guard.mode === 'fixed' && guard.first && this.deployments(value.repositoryId).length) throw new PortalError(409, 'SITE_CHANGED', '项目已有发布记录，请改用已有项目发布。');
       }
       this.db.prepare('INSERT INTO static_deployments VALUES(?,?,?)').run(value.id, value.repositoryId, JSON.stringify(value));
       const insert = this.db.prepare('INSERT INTO static_files VALUES(?,?,?,?)');

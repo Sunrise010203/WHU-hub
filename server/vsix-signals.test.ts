@@ -57,6 +57,8 @@ async function fixture(t: TestContext, enabled = true) {
 test('VSIX project pairing uses a dedicated, repository-bound capability; logout and revoke stop reads', async t => {
   const f = await fixture(t), token = await f.pair();
   assert.match(token, /^vsa_[\w-]{43}$/);
+  assert.equal((await f.post('/device/start', { projectName: 'pages-only' })).statusCode, 400);
+  assert.equal((await f.post('/device/start', { repositoryId: 42, projectName: 'pages-only' })).statusCode, 400);
   assert.equal((await f.read('/repos/42/radar', token)).statusCode, 200);
   assert.equal((await f.read('/repos/43/radar', token)).statusCode, 403);
   assert.equal((await f.read('/repos/42/radar', token, { cookie: f.web.cookie })).statusCode, 401);

@@ -16,7 +16,7 @@ async function freePort() {
   return address.port;
 }
 
-test('Windows PowerShell pairs once, anonymously verifies the upload, and reuses protected credentials', { skip: process.platform !== 'win32', timeout: 55_000 }, async t => {
+test('Windows PowerShell publishes uploads, pinned commits and new projects with only scoped pairing', { skip: process.platform !== 'win32', timeout: 55_000 }, async t => {
   const work = await mkdtemp(join(tmpdir(), 'whu-pages-agent-'));
   t.after(() => rm(work, { recursive: true, force: true }));
   const portalPort = await freePort(), publicPort = await freePort();
@@ -33,8 +33,10 @@ test('Windows PowerShell pairs once, anonymously verifies the upload, and reuses
   const artifact = join(work, 'index.html');
   const script = await readFile(new URL('../scripts/pages-agent-deploy.ps1', import.meta.url), 'utf8');
   const psLiteral = (value: string) => `'${value.replace(/'/g, "''")}'`;
-  const run = (active: string | null, onCode?: (code: string) => Promise<void>) => {
-    const command = `if ($env:OS -ne 'Windows_NT' -or $env:LOCALAPPDATA -cne ${psLiteral(work)}) { throw 'Isolated profile environment not set.' }; & {\n${script}\n} -Portal ${psLiteral(origin)} -RepositoryId 1 -Artifact ${psLiteral(artifact)} -ExpectedActiveId '${active ?? 'none'}' -ExpectedSourceRevision 'none'${active ? ' -AllowReplace' : ''}`;
+  const run = (active: string | null, onCode?: (code: string) => Promise<void>, mode: { commit?: string; local?: string } = {}) => {
+    const params = mode.local ? `-ProjectName ${psLiteral(mode.local)} -Artifact ${psLiteral(artifact)}` :
+      `-RepositoryId 1 ${mode.commit ? `-CommitSha '${mode.commit}' -EncodedDirectory 'site'` : `-Artifact ${psLiteral(artifact)}`} -ExpectedActiveId '${active ?? 'none'}' -ExpectedSourceRevision 'none'${active ? ' -AllowReplace' : ''}`;
+    const command = `if ($env:OS -ne 'Windows_NT' -or $env:LOCALAPPDATA -cne ${psLiteral(work)}) { throw 'Isolated profile environment not set.' }; & {\n${script}\n} -Portal ${psLiteral(origin)} ${params}`;
     const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(command, 'utf16le').toString('base64')], {
       windowsHide: true, env: { ...process.env, LOCALAPPDATA: work },
     });
@@ -76,4 +78,22 @@ test('Windows PowerShell pairs once, anonymously verifies the upload, and reuses
   assert.equal(second.url, first.url);
   assert.notEqual(second.deploymentId, first.deploymentId);
   assert.match(await (await fetch(second.url)).text(), /Windows Agent second page/);
+
+  const source = await app.inject({ url: '/api/portal/v1/pages-agent/targets/1/source', headers: browser });
+  assert.equal(source.statusCode, 200, source.body);
+  const repository = await run(second.deploymentId, undefined, { commit: source.json().commitSha });
+  assert.equal(repository.url, first.url);
+  assert.equal(repository.repositoryUrl, origin + '/repo/1');
+  assert.match(await (await fetch(repository.url)).text(), /我的校园作品/);
+
+  const local = await run(null, async userCode => {
+    for (const action of ['preview', 'bind']) {
+      const result = await app.inject({ method: 'POST', url: `/api/portal/v1/pages-agent/device/${action}`, headers: browser, payload: { userCode } });
+      assert.equal(result.statusCode, 200, result.body);
+      assert.deepEqual(result.json(), { projectName: 'agent-from-computer' });
+    }
+  }, { local: 'agent-from-computer' });
+  assert.notEqual(local.url, first.url);
+  assert.equal(local.repositoryUrl, origin + '/repo/' + new URL(local.url).pathname.split('/')[2]);
+  assert.match(await (await fetch(local.url)).text(), /Windows Agent second page/);
 });

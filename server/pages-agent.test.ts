@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { createApp } from './app';
 import { gameZip } from '../tests/fixtures/pages-zip';
 import { accountHttpFixture, accountOrigin } from './account-test-support';
+import { DemoAdapter } from './demo';
+import { PortalError } from './domain';
 
 const origin = 'http://127.0.0.1:4180', pagesOrigin = 'http://127.0.0.1:4182';
 const api = '/api/portal/v1/pages-agent', site = api + '/sites/1';
 const cookieOf = (r: { headers: Record<string, unknown> }) => String(r.headers['set-cookie']).split(';')[0];
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, demoAdapter?: DemoAdapter) {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const env = { MODE: 'demo', NODE_ENV: 'test', PORTAL_ORIGIN: origin, PAGES_ORIGIN: pagesOrigin, WEB_PAGES_AGENT_ENABLED: 'true', MAINTENANCE_MODE: 'false' };
-  const app = await createApp({ staticRoot: false, pagesListen: false, env });
+  const app = await createApp({ staticRoot: false, pagesListen: false, env, demoAdapter });
   t.after(() => app.close());
   async function login(login = 'lin') {
     const before = await app.inject('/api/portal/v1/me');
@@ -106,4 +108,77 @@ test('disabled deployments do not allocate a pairing; device creation is bounded
   t.after(() => app.close());
   const result = await app.inject({ method: 'POST', url: api + '/device/start', payload: { repositoryId: 1 } });
   assert.notEqual(result.statusCode, 201); assert.equal(result.headers['set-cookie'], undefined);
+});
+
+test('existing project publishes the chosen immutable commit without a local upload', async t => {
+  const f = await fixture(t), browser = await f.login(), bearer = await f.connect(browser);
+  const preview = await f.app.inject({ url: api + '/targets/1/source?ref=main', headers: browser });
+  assert.equal(preview.statusCode, 200, preview.body);
+  assert.ok(preview.json().directories.includes('site'));
+  const payload = { commitSha: preview.json().commitSha, directory: 'site', confirmPublic: true, expectedActiveId: null, expectedSourceRevision: null, allowReplace: false, allowPause: false };
+  assert.equal((await f.post('/sites/1/repository', payload, browser)).statusCode, 401);
+  assert.equal((await f.post('/sites/2/repository', payload, bearer)).statusCode, 403);
+  const published = await f.post('/sites/1/repository', payload, bearer);
+  assert.equal(published.statusCode, 201, published.body);
+  assert.equal(published.json().deployments[0].commitSha, payload.commitSha);
+  assert.equal((await f.post('/sites/1/repository', payload, bearer)).statusCode, 409);
+});
+
+test('local project grants create and resume only their named project and publish committed bytes', async t => {
+  const adapter = new DemoAdapter(), f = await fixture(t, adapter), browser = await f.login(), projectName = 'agent-local-site';
+  const connectNew = async (name: string) => {
+    const start = await f.post('/device/start', { projectName: name });
+    assert.equal(start.statusCode, 201, start.body);
+    const { userCode, deviceCode } = start.json(), preview = await f.post('/device/preview', { userCode }, browser);
+    assert.deepEqual(preview.json(), { projectName: name });
+    assert.equal((await f.post('/device/bind', { userCode }, browser)).statusCode, 200);
+    return { authorization: 'Bearer ' + (await f.post('/device/token', { deviceCode })).json().accessToken };
+  };
+  const upload = (name: string, headers: Record<string, string>, payload: Buffer, confirmPublic = 'true') => f.app.inject({
+    method: 'POST', url: api + '/projects/' + name + '/upload/zip', query: { confirmPublic },
+    headers: { ...headers, 'content-type': 'application/octet-stream' }, payload,
+  });
+  const zip = gameZip([{ name: 'index.html', data: '<h1>Local project</h1>' }, { name: 'app.js', data: 'console.log(1)' }]);
+  const bearer = await connectNew(projectName);
+  assert.equal((await f.app.inject({ url: site, headers: bearer })).statusCode, 403);
+  assert.equal((await upload(projectName, await f.connect(browser), zip)).statusCode, 403);
+  assert.equal((await upload('different-name', bearer, zip)).statusCode, 403);
+  assert.equal((await upload(projectName, bearer, zip, 'false')).statusCode, 400);
+  assert.equal((await upload(projectName, bearer, Buffer.from('not a zip'))).statusCode, 400);
+  const repoByName = async (name: string) => (await f.app.inject({ url: '/api/portal/v1/repos?scope=mine&query=' + name, headers: browser })).json().items.find((repo: { name: string }) => repo.name === name);
+  assert.equal(await repoByName(projectName), undefined);
+  const lookup = adapter.repo.bind(adapter);
+  let failPublicCheck = true;
+  t.mock.method(adapter, 'repo', async (...args: Parameters<typeof lookup>) => {
+    const repo = await lookup(...args);
+    if (failPublicCheck && args[0].user.login === 'pages-reader' && repo.name === projectName) {
+      failPublicCheck = false;
+      throw new PortalError(503, 'PAGES_READER_UNAVAILABLE', 'Publication temporarily unavailable.');
+    }
+    return repo;
+  });
+  const interrupted = await upload(projectName, bearer, zip);
+  assert.equal(interrupted.statusCode, 503, interrupted.body);
+  const repo = await repoByName(projectName);
+  assert.ok(repo);
+  const branch = await f.app.inject({ url: '/api/portal/v1/repos/' + repo.id + '/tree?ref=main&path=site', headers: browser });
+  assert.equal(branch.statusCode, 200, branch.body);
+  assert.deepEqual(branch.json().entries.map((entry: { path: string }) => entry.path).sort(), ['site/app.js', 'site/index.html']);
+  const created = await upload(projectName, await connectNew(projectName), zip);
+  assert.equal(created.statusCode, 201, created.body);
+  const { activeId, repositoryId, deployments } = created.json();
+  assert.equal(repo.id, repositoryId);
+  assert.equal(deployments[0].directory, 'site');
+  assert.equal(deployments[0].commitSha, branch.json().commitSha);
+  const replay = await upload(projectName, await connectNew(projectName), zip);
+  assert.equal(replay.statusCode, 201, replay.body);
+  assert.equal(replay.json().activeId, activeId);
+  assert.equal((await upload(projectName, bearer, gameZip([{ name: 'index.html', data: '<h1>different</h1>' }]))).statusCode, 409);
+  const withdrawn = await f.app.inject({ method: 'POST', url: '/api/portal/v1/sites/' + repositoryId + '/activate', headers: browser,
+    payload: { activeId: null, expectedActiveId: activeId, confirmPublic: true } });
+  assert.equal(withdrawn.statusCode, 200, withdrawn.body);
+  assert.equal((await upload(projectName, bearer, zip)).statusCode, 409);
+  const old = await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos', headers: browser, payload: { name: 'existing-not-new', description: 'Existing project', visibility: 'campus' } });
+  assert.equal(old.statusCode, 200, old.body);
+  assert.equal((await upload('existing-not-new', await connectNew('existing-not-new'), zip)).statusCode, 409);
 });

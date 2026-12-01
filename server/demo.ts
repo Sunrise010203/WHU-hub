@@ -194,6 +194,15 @@ export class DemoAdapter implements RepositoryAdapter {
     });
     return this.repo(identity, id);
   }
+  commitPagesFiles(identity: Identity, id: number, branch: string, base: string, files: Array<{ path: string; bytes: Buffer }>) {
+    const fixture = this.authorized(identity, id);
+    if (fixture.repo.owner !== identity.user.login || fixture.branches[branch] !== base ||
+        Object.keys(fixture.files[base]).some(path => path === 'site' || path.startsWith('site/'))) throw new PortalError(409, 'PAGES_PROJECT_CHANGED', '项目已变化，不能继续本次新建发布。');
+    const commit = sha(`${base}:agent-pages`);
+    fixture.files[commit] = { ...fixture.files[base], ...Object.fromEntries(files.map(file => ['site/' + file.path, file.bytes])) };
+    fixture.branches[branch] = commit;
+    return commit;
+  }
   async settings(identity: Identity, id: number, input: RepoSettings) {
     const fixture = this.authorized(identity, id);
     assertRepositoryVisibility(fixture.repo, input);

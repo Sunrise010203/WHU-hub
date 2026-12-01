@@ -88,7 +88,7 @@ import { staticFileGuard } from './static-file-guard';
 import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
-import { createPagesAgent, pagesAgentRequestKind, requireDeviceRequest } from './pages-agent';
+import { createPagesAgent, newPagesAgentProjectName, pagesAgentRequestKind, requireDeviceRequest } from './pages-agent';
 import { createVsixHandoffs, vsixApi, type CampusHandoff, type IssueHandoff } from './vsix-handoff';
 import { pagesAgentConnect } from '../shared/pages-agent';
 import { vsixSignalsConnect } from '../shared/vsix-signals';
@@ -296,9 +296,11 @@ export async function createApp(options: AppOptions = {}) {
       requireDeviceRequest(request);
       return;
     }
-    if (agentRequest === 'bearer' || signalsRequest === 'bearer') {
-      const id = repoId(request), grant = signalsRequest === 'bearer' ? vsixSignals! : pagesAgent!;
-      const session = sessions.get(grant.authorize(request, id));
+    if (agentRequest === 'bearer' || agentRequest === 'new-project' || signalsRequest === 'bearer') {
+      const sessionId = signalsRequest === 'bearer' ? vsixSignals!.authorize(request, repoId(request)) :
+        pagesAgent!.authorize(request, agentRequest === 'new-project'
+          ? newPagesAgentProjectName((request.params as { name: string }).name) : repoId(request));
+      const session = sessions.get(sessionId);
       if (!session) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新连接。');
       requestSessions.set(request, session);
       return;
@@ -482,11 +484,11 @@ export async function createApp(options: AppOptions = {}) {
   }
   await pagesRoutes(app, adapter, campusStore, { env: environment, portalOrigin: config.portalOrigin, production: config.production, listen: options.pagesListen, requireUser: currentUser, access: securityAccess,
     agent: pagesAgent && {
-      register: (instance, target) => pagesAgent.register(instance, request => {
+      register: (instance, target, verifyNewProject) => pagesAgent.register(instance, request => {
         const session = sessionFor(request);
         if (!session?.identity) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再连接项目。');
         return { sessionId: session.id, userId: session.identity.user.id, expiresAt: session.expiresAt };
-      }, target),
+      }, target, verifyNewProject),
       access: async (request, id) => {
         pagesAgent.assert(request, id);
         const access = await securityAccess(request, id);
