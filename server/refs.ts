@@ -27,14 +27,19 @@ export function refWriteEnabled(env: NodeJS.ProcessEnv): boolean {
   return env.WEB_REFS_ENABLED === 'true';
 }
 export function validateRefCreate(raw: unknown): RefCreateRequest {
-  const data = object(raw, ['kind', 'name', 'baseBranch', 'baseSha', 'message']), kind = kindOf(data.kind), name = newName(data.name), baseBranch = newName(data.baseBranch);
+  const data = object(raw, ['kind', 'name', 'baseBranch', 'baseSha', 'message', 'commitSha', 'commitPage']), kind = kindOf(data.kind), name = newName(data.name), baseBranch = newName(data.baseBranch);
   let baseSha: string; try { baseSha = validCommit(data.baseSha); } catch { throw invalid(); }
   if (kind === 'branch') {
-    if (Object.hasOwn(data, 'message') || name.toLowerCase() === baseBranch.toLowerCase()) throw invalid();
+    if (['message', 'commitSha', 'commitPage'].some(key => Object.hasOwn(data, key)) || name.toLowerCase() === baseBranch.toLowerCase()) throw invalid();
     return { kind, name, baseBranch, baseSha };
   }
   if (Object.hasOwn(data, 'message') && (typeof data.message !== 'string' || data.message.length > 2000 || Buffer.from(data.message).toString('utf8') !== data.message || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(data.message) || data.message !== '' && !data.message.trim())) throw invalid();
-  return { kind, name, baseBranch, baseSha, ...(data.message === undefined ? {} : { message: data.message as string }) };
+  const base = { kind, name, baseBranch, baseSha, ...(data.message === undefined ? {} : { message: data.message as string }) };
+  if (!Object.hasOwn(data, 'commitSha') && !Object.hasOwn(data, 'commitPage')) return base;
+  const { commitPage } = data;
+  if (typeof commitPage !== 'number' || !Number.isInteger(commitPage) || commitPage < 1 || commitPage > 10000) throw invalid();
+  let commitSha: string; try { commitSha = validCommit(data.commitSha); } catch { throw invalid(); }
+  return { ...base, commitSha, commitPage };
 }
 const nativeSha = (value: unknown): string => { try { return validCommit(value); } catch { throw unsupported(); } };
 function nativeRef(kind: RefKind, raw: unknown): RepositoryRef {
@@ -122,26 +127,40 @@ export async function resolveRef(adapter: Adapter, raw: unknown, access: Access)
 
 export async function createRef(adapter: GiteaAdapter, raw: unknown, access: Access, audit?: RefAudit): Promise<RefCreateResult> {
   const input = validateRefCreate(raw), ctx = await context(adapter, access, true);
-  if ((await ctx.exact('branch', input.baseBranch)).commitSha !== input.baseSha) throw new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新确认。');
+  const checkBase = async () => {
+    if ((await ctx.exact('branch', input.baseBranch)).commitSha !== input.baseSha) throw new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新确认。');
+  };
+  await checkBase();
+  const target = input.kind === 'tag' ? input.commitSha ?? input.baseSha : input.baseSha;
+  if (input.kind === 'tag' && input.commitPage !== undefined) {
+    const query = new URLSearchParams({ sha: input.baseSha, page: String(input.commitPage), limit: '20', stat: 'false', verification: 'false', files: 'false' });
+    const history = await ctx.send<Array<{ sha: string }>>(`/commits?${query}`);
+    if (!Array.isArray(history) || history.length > 20) throw badResponse();
+    const shas = history.map(item => nativeSha(item?.sha));
+    if (new Set(shas).size !== shas.length) throw badResponse();
+    if (!shas.includes(target)) throw new PortalError(409, 'REF_COMMIT_NOT_IN_HISTORY', '未在已核对的分支历史页找到此提交，请重新选择。');
+    await ctx.verifyCommit(target);
+    await checkBase();
+  }
   try { await ctx.exact(input.kind, input.name); throw new PortalError(409, 'REF_EXISTS', '该类型的版本名称已存在，请先核对。'); }
   catch (error) { if (!(error instanceof PortalError && error.status === 404)) throw error; }
   await ctx.fresh();
-  const note = (event: string) => audit?.(event, ctx.id, ctx.user, input.baseSha, `${input.kind}:${input.name}`);
+  const note = (event: string) => audit?.(event, ctx.id, ctx.user, target, `${input.kind}:${input.name}`);
   const unknown = () => { try { note('ref.create.uncertain'); } catch { /* An uncertain write cannot become successful because audit also failed. */ } return new PortalError(503, 'WRITE_OUTCOME_UNKNOWN', '版本创建结果待核对，请检查同一目标，不要自动重试、更名重发或清理。'); };
   note('ref.create.started');
   let rawResult: unknown;
   try {
     rawResult = await ctx.send(input.kind === 'branch' ? '/branches' : '/tags', 'POST', input.kind === 'branch'
       ? { new_branch_name: input.name, old_ref_name: input.baseSha }
-      : { tag_name: input.name, target: input.baseSha, ...(input.message ? { message: input.message } : {}) });
+      : { tag_name: input.name, target, ...(input.message ? { message: input.message } : {}) });
   } catch (error) {
     if (error instanceof PortalError && error.status === 409) throw new PortalError(409, 'REF_CONFLICT', '版本创建冲突，请核对已有目标，不要覆盖。');
     throw unknown();
   }
   try {
     const returned = nativeRef(input.kind, rawResult), current = await ctx.exact(input.kind, input.name);
-    if (returned.name !== input.name || returned.commitSha !== input.baseSha || current.commitSha !== input.baseSha || returned.objectSha !== current.objectSha ||
-      (input.kind === 'branch' || !input.message ? current.objectSha !== input.baseSha : current.objectSha === input.baseSha)) throw unsupported();
+    if (returned.name !== input.name || returned.commitSha !== target || current.commitSha !== target || returned.objectSha !== current.objectSha ||
+      (input.kind === 'branch' || !input.message ? current.objectSha !== target : current.objectSha === target)) throw unsupported();
     const latest = nativeRef(input.kind, await ctx.send(`/${input.kind === 'branch' ? 'branches' : 'tags'}/${encodeURIComponent(input.name)}`));
     if (latest.name !== current.name || latest.commitSha !== current.commitSha || latest.objectSha !== current.objectSha) throw unsupported();
     await ctx.fresh(); note('ref.create.created'); return { ...current, baseSha: input.baseSha };

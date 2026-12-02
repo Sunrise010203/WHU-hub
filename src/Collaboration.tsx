@@ -13,7 +13,7 @@ import AssistantMarkdown from './AssistantMarkdown';
 import WebUpload from './WebUpload';
 import RepositoryRefs from './RepositoryRefs';
 import ForkCollaboration, { CrossForkPullTools } from './ForkCollaboration';
-import { emptyMetadata, IssueMetadataFields, IssueMetadataPanel, PendingIssueCreation, useCreateIssue, type MetadataDraft } from './IssueMetadata';
+import { emptyMetadata, IssueMetadataFields, IssueMetadataPanel, issueMetadataEnabled, PendingIssueCreation, useCreateIssue, type MetadataDraft } from './IssueMetadata';
 import PagesSettings from './PagesSettings';
 import RepositoryReleases from './RepositoryReleases';
 import RepositoryArchive, { ArchivedNotice } from './RepositoryArchive';
@@ -336,10 +336,14 @@ function NewDiscussion({ me, repo, kind }: DiscussionContext) {
   const busy = writing || (isPull ? !!pullDraft.pending || !!pullDraft.created : issue.pending);
   const titleId = useId(), [titleError, setTitleError] = useState('');
   const [templatesOpen, setTemplatesOpen] = useState(false);
-  const hasTemplates = !isPull && me.mode === 'gitea' && !repo.archived && repo.issuesEnabled !== false;
-  const templateConfig = useIssueTemplateConfig(me, repo, hasTemplates);
-  const showTemplates = hasTemplates && (templatesOpen || templateConfig.data?.blankIssuesEnabled === false);
-  const blankBlocked = hasTemplates && (showTemplates || templateConfig.loading || !!templateConfig.failure);
+  const templateEligible = !isPull && me.mode === 'gitea' && !repo.archived && repo.issuesEnabled !== false;
+  const templates = me.collaborationFeatures?.issueTemplates;
+  const hasTemplates = templateEligible && (templates?.form !== false || templates?.markdown !== false);
+  const configEnabled = templateEligible && templates?.config !== false;
+  const templateConfig = useIssueTemplateConfig(me, repo, configEnabled);
+  const requiresTemplate = configEnabled && templateConfig.data?.blankIssuesEnabled === false;
+  const showTemplates = hasTemplates && (templatesOpen || requiresTemplate);
+  const blankBlocked = showTemplates || requiresTemplate || templateConfig.loading || !!templateConfig.failure;
   const validBranches = !!head && head !== base && branches.data?.items.includes(head) && branches.data.items.includes(base);
   function submit() {
     if (busy || blankBlocked) return;
@@ -358,16 +362,17 @@ function NewDiscussion({ me, repo, kind }: DiscussionContext) {
   return <><div className="collab-toolbar"><h2>{isPull ? '创建 PR' : '新建 Issue'}</h2>{hasTemplates && !showTemplates &&
     <button type="button" className="button secondary" disabled={busy} onClick={() => setTemplatesOpen(true)}>从模板创建</button>}</div>
     {isPull ? <PullDraftCreationResult repo={repo} creation={pullDraft} /> : <PendingIssueCreation me={me} repo={repo} operation={issue} />}
-    {hasTemplates && <IssueTemplateConfigPanel config={templateConfig} />}
+    {configEnabled && <IssueTemplateConfigPanel config={templateConfig} />}
+    {requiresTemplate && !hasTemplates && <p className="collab-notice">请在项目的原生协作空间使用模板创建问题。</p>}
     {showTemplates && <IssueTemplateComposer me={me} repo={repo} operation={issue}
-      blank={templateConfig.data?.blankIssuesEnabled === false ? undefined : () => setTemplatesOpen(false)} />}
-    <div hidden={showTemplates}><form className="collab-form wide" noValidate onSubmit={event => { event.preventDefault(); submit(); }}><FormErrorSummary issues={titleError ? [{ id: titleId, message: titleError }] : []} /><fieldset className="issue-composer-fields" disabled={busy}>
+      blank={requiresTemplate ? undefined : () => setTemplatesOpen(false)} />}
+    <div hidden={showTemplates || requiresTemplate}><form className="collab-form wide" noValidate onSubmit={event => { event.preventDefault(); submit(); }}><FormErrorSummary issues={titleError ? [{ id: titleId, message: titleError }] : []} /><fieldset className="issue-composer-fields" disabled={busy}>
     {workbench && <p className="collab-notice">来自 VS Code · <Link to={`/repo/${repo.id}/issues/${issueNumber}`}>Issue #{issueNumber}</Link> · 固定送审版本 <code>{headSha.slice(0, 12)}</code>。分支变化时需要重新确认。</p>}
     {isPull && <><p className="muted">选择已推送或通过网页修改创建的分支，核对后提交审核。</p><div className="collab-branches"><label>目标分支<select required disabled={workbench} value={base} onChange={event => { setBase(event.target.value); if (pullDraft.selected) pullDraft.reset(); }}>{(branches.data?.items || [base]).map(x => <option key={x}>{x}</option>)}</select></label><span>←</span><label>来源分支<select required disabled={workbench} value={head} onChange={event => { setHead(event.target.value); if (pullDraft.selected) pullDraft.reset(); }}><option value="">请选择分支</option>{branches.data?.items.filter(x => x !== base).map(x => <option key={x}>{x}</option>)}</select></label></div><Failure error={branches.error} /></>}
     <label>标题<input id={titleId} aria-label="标题" aria-invalid={!!titleError || undefined} aria-describedby={titleError ? titleId + '-error' : undefined} required maxLength={200} value={title} onChange={event => { setTitle(event.target.value); setTitleError(''); if (pullDraft.selected) pullDraft.reset(); }} /><FieldError id={titleId + '-error'} message={titleError} /></label><Composer value={body} change={value => { setBody(value); if (pullDraft.selected) pullDraft.reset(); }} />
     {isPull && !workbench && pullDraft.enabled && <label className="collab-checkbox"><input type="checkbox" checked={pullDraft.selected} onChange={event => pullDraft.select(event.target.checked)} />创建为草稿 PR</label>}
     {isPull && <PullDraftPreview creation={pullDraft} />}
-    {!isPull && <details className="new-issue-metadata" open={metadataOpen} onToggle={event => setMetadataOpen(event.currentTarget.open)}><summary>标签、负责人和里程碑（可选）</summary>{metadataOpen && (repo.permissions.write && !repo.archived ? <IssueMetadataFields me={me} repo={repo} draft={metadata} change={setMetadata} disabled={busy} /> : <p className="metadata-hint">问题创建后，可请项目负责人设置这些属性。</p>)}</details>}
+    {!isPull && Object.values(issueMetadataEnabled(me)).some(Boolean) && <details className="new-issue-metadata" open={metadataOpen} onToggle={event => setMetadataOpen(event.currentTarget.open)}><summary>标签、负责人和里程碑（可选）</summary>{metadataOpen && (repo.permissions.write && !repo.archived ? <IssueMetadataFields me={me} repo={repo} draft={metadata} change={setMetadata} disabled={busy} /> : <p className="metadata-hint">问题创建后，可请项目负责人设置这些属性。</p>)}</details>}
     {isPull ? <Failure error={action.error} /> : issue.error && <p className="inline-error" role="alert">{issue.error}</p>}<div className="collab-actions"><button className="button primary" disabled={busy || blankBlocked || isPull && (!validBranches || pullDraft.selected && pullDraft.validPlan)}>{writing ? '正在处理…' : isPull ? pullDraft.selected ? '核对草稿 PR' : '提交 PR' : '提交 Issue'}</button><Link className="button secondary" to={`/repo/${repo.id}/${kind}`}>取消</Link></div>
     </fieldset></form></div></>;
 }

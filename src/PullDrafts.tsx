@@ -57,7 +57,7 @@ export function usePullDraftCreation(me: MeResponse, repo: Repository, fields: C
   const current = plan?.input;
   const validPlan = !!current && current.baseBranch === fields.baseBranch && current.headBranch === fields.headBranch &&
     current.title === fields.title && current.body === fields.body;
-  const enabled = me.mode === 'gitea' && !repo.archived && repo.permissions.write;
+  const enabled = me.mode === 'gitea' && me.collaborationFeatures?.nativePullDrafts !== false && !repo.archived && repo.permissions.write;
   const busy = working || write.busy;
 
   function reset() { setPlan(undefined); setChecked(false); setError(''); write.clearError(); }
@@ -116,7 +116,7 @@ export function usePullDraftCreation(me: MeResponse, repo: Repository, fields: C
     return '找到匹配的 PR #' + candidate.number + '，当前状态为' + (state.draft ? '草稿。' : '正式 PR。');
   }
 
-  return { enabled, selected, busy, pending: write.pending, plan, validPlan, checked, setChecked, prepare, submit, reset, created, recovered,
+  return { enabled, selected: enabled && selected, busy, pending: write.pending, plan, validPlan, checked, setChecked, prepare, submit, reset, created, recovered,
     select(value: boolean) { reset(); setSelected(value); }, error: error || write.error, write, recover };
 }
 
@@ -138,6 +138,7 @@ export function PullDraftPreview({ creation }: { creation: Creation }) {
 }
 
 export function PullDraftCreationResult({ repo, creation }: { repo: Repository; creation: Creation }) {
+  if (!creation.enabled) return creation.pending ? <p className="collab-notice" role="alert">有草稿创建结果待核对，请在协作空间核对原操作。</p> : null;
   const number = creation.created || creation.recovered;
   return <>
     <WorkflowRecovery write={creation.write} read={creation.recover} noun="草稿创建" />
@@ -149,14 +150,15 @@ export function usePullDraftState(me: MeResponse, repo: Repository, pr: PullRequ
   const client = useQueryClient();
   const path = '/repos/' + repo.id + '/pulls/' + pr.number + '/draft-state';
   const read = (signal?: AbortSignal) => request<DraftReceipt>(API + path, signal, { cache: 'no-store' }).then(value => exactState(value, repo.id, pullVersion(pr)));
-  const enabled = me.mode === 'gitea' && pr.baseRepoId === repo.id && pr.state === 'open' && !pr.merged && !repo.archived;
+  const supported = me.collaborationFeatures?.nativePullDrafts !== false;
+  const enabled = supported && me.mode === 'gitea' && pr.baseRepoId === repo.id && pr.state === 'open' && !pr.merged && !repo.archived;
   const write = useWorkflowWrite(me, repo.id, 'pull-draft-state-' + pr.number, '草稿状态修改');
   const key = ['pull-native-draft', me.user!.id, path, pr.headSha, pr.baseSha];
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => read(signal), enabled, retry: false, gcTime: 0, refetchOnWindowFocus: false,
   });
-  const blocked = !!write.pending || write.busy || !!query.data?.merge_blocked ||
+  const blocked = !!write.pending || write.busy || supported && !!query.data?.merge_blocked ||
     enabled && (query.isPending || !!query.error && !unavailable(query.error));
   return { path, read, enabled, write, query, blocked, update: (value: DraftReceipt) => client.setQueryData(key, value) };
 }
@@ -209,6 +211,7 @@ export function PullDraftControl({ me, pr, draft }: { me: MeResponse; pr: PullRe
     if (current.selection.pull_request_id !== target.draftPullId) throw Error('无法确认这是原 PR。');
     return current.draft ? '原 PR 当前为草稿。' : '原 PR 当前为正式 PR。';
   }
+  if (me.collaborationFeatures?.nativePullDrafts === false) return write.pending ? <p className="collab-notice" role="alert">有草稿状态修改待核对，请在协作空间核对原操作。</p> : null;
   if (!draft.enabled && !write.pending) return null;
   if (unavailable(query.error) && !write.pending) return null;
   return <section className="collab-section pull-draft-control">

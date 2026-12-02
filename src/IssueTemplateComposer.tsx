@@ -21,15 +21,16 @@ const formKinds = [{ id: 'form', label: '结构化表单' }, { id: 'markdown', l
 
 export default function IssueTemplateComposer({ me, repo, operation, blank }: Context & { blank?: () => void }) {
   const [selected, setSelected] = useState<IssueCreationTemplate>();
+  const availability = me.collaborationFeatures?.issueTemplates;
   const read = (kind: TemplateIssueInput['kind'], signal: AbortSignal) => readIssueCreationTemplates(repo.id, kind, signal);
-  const forms = useQuery({ queryKey: ['issue-creation-templates', me.user!.id, repo.id, 'form'], queryFn: ({ signal }) => read('form', signal), retry: false, gcTime: 0, refetchOnWindowFocus: false });
-  const markdown = useQuery({ queryKey: ['issue-creation-templates', me.user!.id, repo.id, 'markdown'], queryFn: ({ signal }) => read('markdown', signal), retry: false, gcTime: 0, refetchOnWindowFocus: false });
+  const forms = useQuery({ queryKey: ['issue-creation-templates', me.user!.id, repo.id, 'form'], queryFn: ({ signal }) => read('form', signal), enabled: availability?.form !== false, retry: false, gcTime: 0, refetchOnWindowFocus: false });
+  const markdown = useQuery({ queryKey: ['issue-creation-templates', me.user!.id, repo.id, 'markdown'], queryFn: ({ signal }) => read('markdown', signal), enabled: availability?.markdown !== false, retry: false, gcTime: 0, refetchOnWindowFocus: false });
   const locked = operation.busy || operation.pending;
-  if (selected) return <TemplateEditor key={selected.kind + ':' + selected.value.fileName + ':' + selected.revision} me={me} repo={repo} operation={operation}
-    template={selected} chooseAgain={() => { setSelected(undefined); void forms.refetch(); void markdown.refetch(); }} blank={blank} />;
+  if (selected && availability?.[selected.kind] !== false) return <TemplateEditor key={selected.kind + ':' + selected.value.fileName + ':' + selected.revision} me={me} repo={repo} operation={operation}
+    template={selected} chooseAgain={() => { setSelected(undefined); if (availability?.form !== false) void forms.refetch(); if (availability?.markdown !== false) void markdown.refetch(); }} blank={blank} />;
   return <section className="issue-template-picker" aria-labelledby="issue-template-picker-title">
     <div className="collab-toolbar"><h3 id="issue-template-picker-title">选择问题模板</h3>{blank && <button type="button" className="button secondary" disabled={operation.busy} onClick={blank}>返回空白表单</button>}</div>
-    {formKinds.map(kind => {
+    {formKinds.filter(kind => availability?.[kind.id] !== false).map(kind => {
       const catalog = kind.id === 'form' ? forms : markdown;
       return <section key={kind.id} aria-label={kind.label}>
         <h4>{kind.label}</h4>

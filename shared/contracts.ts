@@ -24,6 +24,10 @@ export interface MeResponse {
     publicationReview?: boolean;
     platformAdministration?: boolean;
     webWrite?: boolean;
+    subscriptions?: boolean; notifications?: boolean; notificationCount?: boolean; refWrite?: boolean;
+    issueMetadata?: { labels: boolean; assignees: boolean; milestone: boolean };
+    issueTemplates?: { config: boolean; form: boolean; markdown: boolean };
+    nativeReviewThreads?: boolean; nativePullDrafts?: boolean; account?: boolean;
     socialRead?: boolean;
     socialWrite?: boolean;
     documentUpload: boolean; documentReviewerRequest: boolean;
@@ -76,7 +80,9 @@ export interface MilestoneManagementSnapshot { milestone: ManagedIssueMilestone;
 export interface DiscussionContentSnapshot { discussion: Discussion | PullRequest; revision: string; nonAtomic: true }
 export type RefKind = 'branch' | 'tag';
 export interface RepositoryRef { kind: RefKind; name: string; commitSha: string; objectSha: string }
-export type RefCreateRequest = { kind: 'branch'; name: string; baseBranch: string; baseSha: string } | { kind: 'tag'; name: string; baseBranch: string; baseSha: string; message?: string };
+export type RefCreateRequest = { kind: 'branch'; name: string; baseBranch: string; baseSha: string } | {
+  kind: 'tag'; name: string; baseBranch: string; baseSha: string; message?: string;
+} & ({ commitSha: string; commitPage: number } | { commitSha?: never; commitPage?: never });
 export type RefCreateResult = RepositoryRef & { baseSha: string };
 export type RepositoryScenario = 'coursework' | 'research' | 'personal' | 'open-source';
 export interface RepoInput {

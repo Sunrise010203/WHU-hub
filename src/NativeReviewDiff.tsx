@@ -33,18 +33,19 @@ function RawDiff({ text, label, showEmpty }: Pick<Props, 'text' | 'label' | 'sho
 export default function NativeReviewDiff(props: Props) {
   const { me, repo, pr, text, label, showEmpty } = props;
   const root = '/repos/' + repo.id + '/pulls/' + pr.number + '/review-threads';
+  const enabled = me.collaborationFeatures?.nativeReviewThreads !== false;
   const write = useWorkflowWrite(me, repo.id, 'native-review-' + pr.number, '行级审核');
   const context = useQuery({
     queryKey: ['native-review', me.user?.id, root, 'context', pr.headSha, pr.baseSha, pr.state, pr.merged],
     queryFn: async ({ signal }) => checkReviewContext(await readReview(root + '/context', signal), pr),
-    enabled: me.mode === 'gitea' && pr.baseRepoId === repo.id,
+    enabled: enabled && me.mode === 'gitea' && pr.baseRepoId === repo.id,
     retry: false, gcTime: 0, refetchOnWindowFocus: false,
   });
-  if (context.isSuccess) return <ReviewWorkspace {...props} root={root} context={context.data} write={write} />;
+  if (enabled && context.isSuccess) return <ReviewWorkspace {...props} root={root} context={context.data} write={write} />;
   return <>
     <RawDiff text={text} label={label} showEmpty={showEmpty} />
     {write.pending && <p className="collab-notice" role="alert">有行级审核结果待核对。恢复原审核接口后可继续核对。</p>}
-    {context.error && (!unavailableReview(context.error) || write.pending) && <p className="inline-error" role="alert">
+    {enabled && context.error && (!unavailableReview(context.error) || write.pending) && <p className="inline-error" role="alert">
       {fail(context.error)} <button type="button" className="text-link" disabled={context.isFetching} onClick={() => void context.refetch()}>重新读取行级审核</button>
     </p>}
   </>;
