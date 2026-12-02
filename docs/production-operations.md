@@ -22,6 +22,8 @@
 
 WHU-hub 裸域跳转：在 DNSPod 给 `whu-hub.cn` 添加主机记录 `@`、类型 `A`，指向承载 `hub.whu-hub.cn` 的 Caddy 公网 IPv4。备份生产 Caddyfile，将 `ops/whu-hub-redirect.caddy` 中的站点块追加到生效的 Caddyfile 顶层，校验配置后平滑重载 Caddy。待 DNS 生效、Caddy 签发裸域证书后，分别访问 `http://whu-hub.cn/login?from=apex` 和 `https://whu-hub.cn/login?from=apex`，确认两者均直接返回 `308`，且 `Location` 为 `https://hub.whu-hub.cn/login?from=apex`。
 
+WHU-hub 生产门户（systemd）的只读通知：将 [通知配置](../ops/whu-prod-notifications-readonly.conf) 安装到 `/etc/systemd/system/whu-prod-portal.service.d/99-notifications-readonly.conf`，确认该服务的 `EnvironmentFile` 没有覆盖其中的开关，再执行 `systemctl daemon-reload` 和 `systemctl restart whu-prod-portal.service`。确认 `/ready` 正常、重新登录时申请 `read:notification` 而不是 `write:notification`。未读总数和标为已读保持关闭。回退时只移除这个配置文件，再重新加载并重启同一个服务。
+
 ## 3. 探针、监控和维护
 
 - `/health`：轻量进程存活，不查询依赖。
