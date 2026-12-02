@@ -90,7 +90,7 @@ function slideParts(files: Record<string, Uint8Array>): Part[] {
   });
 }
 
-export async function openOfficeDocument(original: Blob, kind: OfficeKind): Promise<OfficeEditSession> {
+async function unpackOfficeDocument(original: Blob) {
   if (!original.size || original.size > MAX_DOCUMENT_DEMO_BYTES) throw editorUnsupported();
   let total = 0, entries = 0;
   const files = unzipSync(new Uint8Array(await original.arrayBuffer()), { filter(entry) {
@@ -101,10 +101,32 @@ export async function openOfficeDocument(original: Blob, kind: OfficeKind): Prom
     return true;
   } });
   if (!files['[Content_Types].xml']) throw editorUnsupported();
-  const readParts = () => kind === 'word' ? [wordPart(files)] : slideParts(files);
+  return files;
+}
+
+function officeParts(files: Record<string, Uint8Array>, kind: OfficeKind) {
+  const parts = kind === 'word' ? [wordPart(files)] : slideParts(files);
+  if (parts.reduce((total, part) => total + part.blocks.length, 0) > 350) throw editorUnsupported();
+  return parts;
+}
+
+export async function officeText(original: Blob, kind: OfficeKind): Promise<string[][]> {
+  let parts: Part[];
+  try { parts = officeParts(await unpackOfficeDocument(original), kind); }
+  catch { throw Error('无法读取这份文件的正文，请下载原件核对。'); }
+  // Preserve page position even when a slide has no text.
+  const pages = parts.map(part => part.blocks.map(block => block.text).filter(text => text.trim()));
+  if (pages.flat().reduce((size, text) => size + text.length, 0) > 100_000) {
+    throw Error('文字内容超出在线对比范围。请选择较短的文档，或下载两个版本核对。');
+  }
+  return pages;
+}
+
+export async function openOfficeDocument(original: Blob, kind: OfficeKind): Promise<OfficeEditSession> {
+  const files = await unpackOfficeDocument(original);
+  const readParts = () => officeParts(files, kind);
   const parts = readParts();
   if (!parts.some(part => part.blocks.some(block => block.nodes.length && block.role !== 'caption'))) throw editorUnsupported();
-  if (parts.reduce((total, part) => total + part.blocks.length, 0) > 350) throw editorUnsupported();
   const pages = parts.map((part, page) => ({
     label: kind === 'word' ? '正文' : `第 ${page + 1} 页`,
     fields: part.blocks.map((block, index) => ({ id: `${page}:${index}`, role: block.role, text: block.text, editable: !!block.nodes.length && block.role !== 'caption' })),

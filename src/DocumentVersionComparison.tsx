@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { FileResponse, Repository, TreeResponse } from '../shared/contracts';
@@ -9,6 +9,7 @@ import { documentPdfPreview, downloadOnlyDocument } from './document-types';
 const safeSha = /^[a-f\d]{40}$/i;
 const maxText = 48 * 1024, maxLines = 1200;
 const comparable = (file: FileResponse) => !downloadOnlyDocument(file.path) && !file.binary && !file.truncated && file.content !== null && file.size <= maxText && file.content.length <= maxText && file.content.split('\n', maxLines + 1).length <= maxLines;
+const OfficeVersionComparison = lazy(() => import('./OfficeVersionComparison'));
 
 export default function DocumentVersionComparison({ repo, userId, first, target, back }: { repo: Repository; userId: number; first: FileResponse; target: string; back: string }) {
   const current = target === 'current';
@@ -26,6 +27,7 @@ export default function DocumentVersionComparison({ repo, userId, first, target,
   const other = second.data?.commitSha === sha && second.data.path === first.path ? second.data : undefined;
   const diff = useMemo(() => other && comparable(first) && comparable(other) ? lineDiff(first.content!, other.content!) : null, [first, other]);
   const labels = ['第一个版本', current ? '当前版本' : '第二个版本'];
+  const officeKind = /\.docx$/i.test(first.path) ? 'word' : /\.pptx$/i.test(first.path) ? 'slides' : undefined;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [first.commitSha, target]);
   return <section className="document-comparison" aria-labelledby="document-comparison-title">
@@ -52,7 +54,10 @@ export default function DocumentVersionComparison({ repo, userId, first, target,
               </section>;
             })}
           </div>
-          <p className="document-comparison-note">{diff ? first.content === other.content ? '两份文件的文本相同。' : '标记的行只出现在这一版。' : documentPdfPreview(repoId, first) && documentPdfPreview(repoId, other) ? '分别打开两版 PDF 阅读，或下载原件比较。' : '这类文件或较长文本暂不支持在线逐行对比，请下载两个版本后使用本地软件比较。'}</p>
+          {officeKind ? <Suspense fallback={<p role="status">正在打开文字对比…</p>}>
+            <OfficeVersionComparison repoId={repo.id} userId={userId} path={first.path} before={first.commitSha}
+              after={other.commitSha} kind={officeKind} firstLabel={labels[0]} secondLabel={labels[1]} />
+          </Suspense> : <p className="document-comparison-note">{diff ? first.content === other.content ? '两份文件的文本相同。' : '标记的行只出现在这一版。' : documentPdfPreview(repoId, first) && documentPdfPreview(repoId, other) ? '分别打开两版 PDF 阅读，或下载原件比较。' : '这类文件或较长文本暂不支持在线逐行对比，请下载两个版本后使用本地软件比较。'}</p>}
         </>}
   </section>;
 }

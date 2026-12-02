@@ -353,9 +353,9 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
   );
   if (light) {
     const compare = params.get('compare') || '';
-    const href = (target?: string) => {
+    const href = (target?: string, source = commit) => {
       const query = new URLSearchParams(params);
-      if (target) { query.set('ref', commit); query.set('path', path); query.set('compare', target); }
+      if (target) { query.set('ref', source); query.set('path', path); query.set('compare', target); }
       else query.delete('compare');
       return `/repo/${id}${query.size ? '?' + query : ''}`;
     };
@@ -379,7 +379,7 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
             {me.mode === 'gitea' && <div className="ac-file-tools" key={`${me.user!.id}:${id}:${path}:${ref || 'current'}`}>
               {!ref && !data.archived && data.permissions.write && me.collaborationFeatures?.documentUpload &&
                 <DocumentVersionUpload me={me} repo={data} path={path} commit={commit} size={file.data.size} />}
-              <DocumentFileHistory repoId={data.id} userId={me.user!.id} path={path} commit={commit} />
+              <DocumentFileHistory repoId={data.id} userId={me.user!.id} path={path} commit={commit} compareUrl={selected => href(commit, selected)} />
             </div>}
             <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} compact compareUrl={ref ? href('current') : undefined} />
           </>)}

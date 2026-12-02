@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Clock3, Download } from 'lucide-react';
+import { Clock3, Download, FileDiff, FileText } from 'lucide-react';
 import type { Commit, FileResponse } from '../shared/contracts';
 import { API, ApiFailure, request } from './api';
+import { documentPdfPreview } from './document-types';
 
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
-export default function DocumentFileHistory({ repoId, userId, path, commit }: {
-  repoId: number; userId: number; path: string; commit: string;
+export default function DocumentFileHistory({ repoId, userId, path, commit, compareUrl }: {
+  repoId: number; userId: number; path: string; commit: string; compareUrl: (selected: string) => string;
 }) {
   const [open, setOpen] = useState(false);
   const [selected, select] = useState('');
@@ -24,6 +26,7 @@ export default function DocumentFileHistory({ repoId, userId, path, commit }: {
     queryFn: ({ signal }) => request<FileResponse>(`${prefix}/file?${params(selected)}`, signal),
   });
   const chosen = items.find(item => item.sha === selected);
+  const pdf = file.data && documentPdfPreview(repoId, file.data);
   return <section className="ac-file-history">
     <button type="button" className="button secondary" aria-expanded={open} onClick={() => { setOpen(!open); select(''); }}>
       <Clock3 aria-hidden="true" size={20} />历史版本
@@ -43,9 +46,18 @@ export default function DocumentFileHistory({ repoId, userId, path, commit }: {
         </> : <p>此文件暂无可显示的版本记录。</p>}
       {chosen && !history.isFetching && (file.isFetching ? <p role="status">正在核对下载版本…</p> : file.isError ?
         <p role="alert">{file.error instanceof ApiFailure && file.error.status === 404 ? '该版本没有可下载的同名文件，或你已失去访问权限。' : '暂时无法获取下载地址。'}</p> :
-        file.data?.commitSha === chosen.sha && file.data.path === path && <a className="button secondary" href={file.data.downloadUrl} download>
-          <Download size={20} aria-hidden="true" />下载所选版本
-        </a>)}
+        file.data?.commitSha === chosen.sha && file.data.path === path && <>
+          <div className="ac-history-actions">
+            <a className="button secondary" href={file.data.downloadUrl} download>
+              <Download size={20} aria-hidden="true" />下载所选版本
+            </a>
+            {pdf && <a className="button secondary" href={pdf}
+              target="_blank" rel="noopener noreferrer"><FileText size={20} aria-hidden="true" />打开所选 PDF</a>}
+            {/\.(docx|pptx)$/i.test(path) && chosen.sha !== commit && <Link className="button secondary" to={compareUrl(chosen.sha)}>
+              <FileDiff size={20} aria-hidden="true" />与当前版本对比
+            </Link>}
+          </div>
+        </>)}
     </div>}
   </section>;
 }

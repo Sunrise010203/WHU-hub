@@ -34,3 +34,37 @@ test('PDF preview serves the exact blob inline and checks access again after rea
   assert.equal(denied.headers['content-disposition'], undefined);
   assert.ok(!denied.body.includes('%PDF-'));
 });
+
+test('read-only Office preview is pinned to the authenticated snapshot and independent of editing', async t => {
+  const f = await fixedTreeFixture(2);
+  t.after(() => f.app.close());
+  const path = 'notes.docx', params = new URLSearchParams({ commit: fixedCommit, path });
+  const preview = '/api/portal/v1/repos/1/office-preview?' + params;
+  const source = '/api/portal/v1/repos/1/office-source?' + params;
+  const office = Buffer.from([0x50, 0x4b, 3, 4, 0, 0]);
+  let revoked = false;
+  f.state.hook = async upstream => {
+    if (upstream.pathname === '/api/v1/repositories/1' && !f.state.revoked) return Response.json({
+      id: 1, owner: { id: 1, login: 'owner' }, name: 'fixture', private: true, default_branch: 'main',
+      permissions: { pull: true, push: false, admin: false },
+    });
+    if (upstream.pathname.includes('/git/trees/')) return Response.json({
+      tree: [{ ...f.entries[1], path, size: office.length }], truncated: false, total_count: 1,
+    });
+    if (upstream.pathname.includes('/git/blobs/')) {
+      if (revoked) f.state.revoked = true;
+      return Response.json({ content: office.toString('base64'), encoding: 'base64', size: office.length });
+    }
+  };
+  assert.equal((await f.app.inject(preview)).statusCode, 401);
+  assert.equal((await f.app.inject({ url: source, headers: f.headers })).statusCode, 503);
+  const result = await f.app.inject({ url: preview, headers: f.headers });
+  assert.equal(result.statusCode, 200, result.body);
+  assert.deepEqual(result.rawPayload, office);
+  assert.equal(result.headers['content-type'], 'application/octet-stream');
+  assert.match(String(result.headers['content-disposition']), /^attachment/);
+  assert.equal(result.headers['cache-control'], 'no-store, private');
+  assert.ok(f.state.calls.some(call => call.includes('/git/commits/' + fixedCommit)));
+  revoked = true;
+  assert.equal((await f.app.inject({ url: preview, headers: f.headers })).statusCode, 404);
+});

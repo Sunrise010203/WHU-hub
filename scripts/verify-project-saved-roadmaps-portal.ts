@@ -28,7 +28,7 @@ export async function verifyProjectSavedRoadmapsPortal(adapter:GiteaAdapter,serv
   for(const row of f.issues.slice(1))await f.send('/issues/'+row.number,'PATCH',{projects:[]});
   const second=await f.send('/projects','POST',{title:'Portfolio second',template_type:'none',card_type:'text_only'});
   for(const number of [issue.number,f.pull.number])await f.send('/issues/'+number,'PATCH',{projects:[f.project.id,second.id]});
-  const other=await service.create(owner,{name:'portfolio-other',description:'',visibility:'private'});await service.setMember(owner,other,member.user.login,'read');
+  const other=await service.create(owner,{name:'portfolio-other',description:'Fictional repository for cross-project roadmap verification',visibility:'private'});await service.setMember(owner,other,member.user.login,'read');
   const otherRoot=`/api/v1/repos/${other.owner}/${other.name}`,sendOther=async(suffix:string,method='GET',body?:unknown)=>(await adapter.request<any>(otherRoot+suffix,owner,{method,...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})})).data;
   const third=await sendOther('/projects','POST',{title:'Portfolio private',template_type:'none',card_type:'text_only'}),otherIssue=await sendOther('/issues','POST',{title:'Other task',body:'PRIVATE-OTHER'});await sendOther('/issues/'+otherIssue.number,'PATCH',{projects:[third.id]});
   const refs=await projectFilterRefs(f),otherRefs=await sendOther('/branches?limit=50'),root=(repo:number,project:number)=>api+`/repos/${repo}/projects/${project}/custom-fields`;
