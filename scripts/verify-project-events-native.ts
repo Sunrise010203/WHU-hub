@@ -11,8 +11,8 @@ import { parseProjectEventPage } from '../server/project-event-contract';
 
 export async function verifyProjectEventsNative(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, consume?: (identity: Identity, repository: Repository) => Promise<void>) {
   const origin = adapter.config.portalOrigin, native = adapter.config.giteaUrl;
-  const source = await service.create(owner, { name: 'project-events-source', description: '', visibility: 'private' });
-  const peer = await service.create(owner, { name: 'project-events-hidden', description: '', visibility: 'private' });
+  const source = await service.create(owner, { name: 'project-events-source', description: 'Project event stream acceptance fixture', visibility: 'private' });
+  const peer = await service.create(owner, { name: 'project-events-hidden', description: 'Inaccessible Project event scope fixture', visibility: 'private' });
   await service.setMember(owner, source, reader.user.login, 'read');
   const root = `/api/v1/repos/${source.owner}/${source.name}`, other = `/api/v1/repos/${peer.owner}/${peer.name}`;
   const fixture = async (selected: string, suffix: string, method = 'GET', body?: unknown) => (await adapter.request<any>(selected + suffix, owner, { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })).data;

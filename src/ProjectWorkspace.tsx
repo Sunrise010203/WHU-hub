@@ -15,6 +15,7 @@ import { ApplyProjectDefaults, ProjectFieldRulesEditor, type FieldRule } from '.
 import { ProjectBulkFieldsEditor, type BulkChange } from './ProjectBulkFieldsEditor';
 import ProjectRoadmap from './ProjectRoadmap';
 import ProjectBurndown from './ProjectBurndown';
+import ProjectAutomationPanel from './ProjectAutomationPanel';
 import { ProjectQueryEditor, SavedViewEditor, defaultProjectQuery } from './ProjectQueryEditor';
 import { availableDefaults, checkedApplied, checkedCell, checkedQuery, checkedSaved, checkedSavedPage, checkedSchema, checkedView, fieldRuleMatches, fieldTypeLabel, positive, queryFromFilters, record, sameFieldValue, sameQuery, schemaChangeMatches, uuid, valueLabel, type FieldPayload } from './project-workspace-data';
 import './project-workspace.css';
@@ -26,10 +27,11 @@ type SavedDraft={saved?:SavedProjectView;query:Record<string,string>};
 type Lifecycle={kind:'field'|'view';id:string;name:string;revision:number;archived:boolean;visibility?:'personal'|'shared'};
 const denied=(e:unknown)=>e instanceof ApiFailure&&[401,403,404].includes(e.status);
 const message=(e:unknown)=>e instanceof Error?e.message:'暂时无法读取，请稍后重试。';
+const projectTabs = [['table','任务表格'],['fields','字段管理'],['saved','保存视图'],['roadmap','路线图'],['burndown','燃尽'],['automation','自动规则']] as const;
 
 export default function ProjectWorkspace({me,repo,projectId}:{me:MeResponse;repo:Repository;projectId:number}){
   const {mode}=useDisplayMode(),base=`/repos/${repo.id}/projects/${projectId}`;
-  const [tab,setTab]=useState<'table'|'fields'|'saved'|'roadmap'|'burndown'>('table'),[query,setQuery]=useState<Record<string,string>>({...defaultProjectQuery});
+  const [tab,setTab]=useState<(typeof projectTabs)[number][0]>('table'),[query,setQuery]=useState<Record<string,string>>({...defaultProjectQuery});
   const [page,setPage]=useState(1),[archived,setArchived]=useState(false),[table,setTable]=useState<{view:ProjectView;name?:string}>();
   const [fieldDraft,setFieldDraft]=useState<FieldDraft>(),[cellDraft,setCellDraft]=useState<CellDraft>(),[savedDraft,setSavedDraft]=useState<SavedDraft>(),[lifecycle,setLifecycle]=useState<Lifecycle>();
   const [bulkDraft, setBulkDraft] = useState<BulkDraft>();
@@ -166,7 +168,7 @@ export default function ProjectWorkspace({me,repo,projectId}:{me:MeResponse;repo
   const formStale=needsReload||!!((fieldDraft||cellDraft||bulkDraft)&&schemaData&&schemaData.revision!==(fieldDraft?.schema.revision??cellDraft?.schema.revision??bulkDraft?.schema.revision));
   if(!enabled)return <section className="project-workspace"><h2>字段与视图</h2><p className="board-state">{me.mode==='demo'?'示例环境不模拟真实字段与保存视图。':'此项目尚未开放任务看板。'}<Link to={`/repo/${repo.id}/projects`}>返回任务看板</Link></p></section>;
   return <section className="project-workspace" aria-label="字段与视图工作区"><Link className="board-back" to={`/repo/${repo.id}/projects/${projectId}`}><ArrowLeft size={14}/>返回列看板</Link><div className="board-heading"><div><h2><Table2 size={21}/>{mode==='professional'?'字段与视图 · Projects':'字段与视图'}</h2><p>任务表格、自定义字段与可重复应用的筛选条件。</p></div></div>
-    <div className="project-tabs" role="group" aria-label="字段与视图页面">{([['table','任务表格'],['fields','字段管理'],['saved','保存视图'],['roadmap','路线图'],['burndown','燃尽']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={tab===value} onClick={()=>select(value)} disabled={write.busy||reading}>{label}</button>)}</div>
+    <div className="project-tabs" role="group" aria-label="字段与视图页面">{projectTabs.filter(([value]) => value !== 'automation' || (canWrite && me.collaborationFeatures?.projectAutomation)).map(([value,label])=><button type="button" key={value} aria-pressed={tab===value} onClick={()=>select(value)} disabled={write.busy||reading}>{label}</button>)}</div>
     {blocked?<div className="board-state" role="alert"><h3>当前内容不可访问</h3><p>登录或访问权限已变化，旧字段、查询与任务不再展示。请重新进入原项目核对。</p><a href="/auth/login" className="button secondary">重新登录</a></div>:<>
       {notice&&<p className="project-receipt" role="status">{notice}</p>}{write.error&&<p role="alert" className="inline-error">{write.error}</p>}{readError&&<p role="alert" className="inline-error">{message(readError)}</p>}
       {reading&&<p role="status">正在读取，请稍候…</p>}
@@ -174,6 +176,8 @@ export default function ProjectWorkspace({me,repo,projectId}:{me:MeResponse;repo
         ? <p role="alert" className="inline-error">{message(schema.error)}</p>
         : <ProjectRoadmap me={me} repo={repo} projectId={projectId} schema={schemaData} filters={query} configure={()=>select('fields')} />)}
       {tab==='burndown'&&<ProjectBurndown me={me} repo={repo} projectId={projectId} schema={schemaData} />}
+      {tab==='automation' && canWrite && me.collaborationFeatures?.projectAutomation &&
+        <ProjectAutomationPanel me={me} repo={repo} projectId={projectId} schema={schemaData} refreshFields={schema.refresh} />}
       {write.pending&&!write.busy&&<label className="project-recovery-id">创建没有回执时填写已核对的定义 ID<input aria-label="核对定义 ID" value={candidate} onChange={e=>setCandidate(e.target.value)} placeholder="从字段或视图定义中复制 UUID"/></label>}
       <WorkflowRecovery noun="Projects 操作" write={write} read={async target=>{try{return await reconcile(target);}catch(e){if(denied(e)){setAccessLost(true);setTable(undefined);}throw e;}}} after={()=>{closeEditors();schema.refresh();saved.refresh();setTable(undefined);}}/>
       {formStale&&<p className="project-conflict" role="alert">字段或定义版本已变化，输入已保留。请关闭编辑、重新读取最新定义，再选择原目标核对；不会自动换用新版本重发。</p>}

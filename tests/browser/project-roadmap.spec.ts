@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { projectWorkspaceFixture, uid } from './project-workspace.fixture';
 import { appearance, chooseOption } from './ui-helpers';
+import type { ProjectPlanningNode } from '../../shared/project-planning';
+import { projectResourceScheduling } from '../../server/project-resource-scheduling';
 
 const route = '/repo/1/projects/5/workspace';
 const fn = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -112,14 +114,14 @@ test('personal roadmap settings can be saved and opened after reload', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
-test('cross-board preview uses each target field and clears a denied result', async ({ page }, info) => {
+test('cross-board roadmap and resource preview bind dates, membership and access', async ({ page }, info) => {
   const { state, schema, view, me } = await projectWorkspaceFixture(page);
   const period = { id: uid(99), name: '第一阶段', startDate: '2026-12-01', endDate: '2026-12-04', archived: false };
   const field = { id: uid(91), name: '课程迭代', type: 'iteration' as const, iterations: [period], archived: false };
   state.fields.push(field);
   state.values[17][field.id] = period.id;
   await page.route('**/api/portal/v1/me', request => request.fulfill({
-    json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, projectPortfolio: true } },
+    json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, projectPortfolio: true, projectResourceScheduling: true } },
   }));
   const window = { windowStart: '2026-12-01', windowEnd: '2026-12-08', scale: 'week' };
   const first = { repositoryId: 1, projectId: 5, source: { iterationFieldId: field.id }, query: { includeUnassigned: 'true' } };
@@ -138,15 +140,39 @@ test('cross-board preview uses each target field and clears a denied result', as
   await page.route('**/api/portal/v1/repos/1/projects/5/roadmap?*', request => request.fulfill({ json: roadmap(5) }));
   await page.route('**/api/portal/v1/repos/2/projects', request => request.fulfill({ json: { projects: [board], complete: true, nonAtomic: true } }));
   await page.route('**/api/portal/v1/repos/2/projects/6/custom-fields', request => request.fulfill({ json: schema() }));
-  let deny = false, previews = 0;
+  const groups = [
+    { repository: { id: 1, owner: 'lab', name: 'campus' }, projectId: 5, roadmap: roadmap(5) },
+    { repository: { id: 2, owner: 'lab', name: 'research' }, projectId: 6, roadmap: roadmap(6) },
+  ];
+  const portfolio = { ...window, complete: true, nonAtomic: true, coverage: { projects: 2, totalCards: 6, matchedCards: 6 }, groups };
+  let deny = false, previews = 0, changed = false, releaseSecondResource = false;
   await page.route('**/api/portal/v1/projects/roadmap/preview', request => {
     previews++;
     expect(request.request().postDataJSON()).toMatchObject({ ...window, targets: [first, second] });
     if (deny) return request.fulfill({ status: 403, json: { error: { message: '已失去额外看板的访问权限。' } } });
-    return request.fulfill({ json: { ...window, complete: true, nonAtomic: true, coverage: { projects: 2, totalCards: 6, matchedCards: 6 }, groups: [
-      { repository: { id: 1, owner: 'lab', name: 'campus' }, projectId: 5, roadmap: roadmap(5) },
-      { repository: { id: 2, owner: 'lab', name: 'research' }, projectId: 6, roadmap: roadmap(6) },
-    ] } });
+    return request.fulfill({ json: portfolio });
+  });
+  const nodes: ProjectPlanningNode[] = groups.map(({ repository, projectId }) => ({
+    key: repository.id + ':' + projectId, repositoryId: repository.id, issueId: projectId, number: 17,
+    title: repository.id === 1 ? '实验报告' : '资料整理', state: 'open', kind: 'issue',
+    occurrences: [{ projectId, matched: true, schedule: { startDate: '2026-12-01', endDate: '2026-12-04' } }],
+  }));
+  const plan = (graphNodes: ProjectPlanningNode[]) => ({ portfolio, complete: true, nonAtomic: true, graph: {
+    scope: 'selected-project-members-and-recursive-relations', nodes: graphNodes, edges: [], boundaryNodes: 0,
+  }, analysis: { status: 'ready' } });
+  await page.route('**/api/portal/v1/projects/planning/recursive-preview', request => {
+    expect(request.request().headers()['x-csrf-token']).toBeTruthy();
+    expect(request.request().postDataJSON()).toMatchObject({ ...window, targets: [first, second] });
+    return request.fulfill({ json: plan(nodes) });
+  });
+  await page.route('**/api/portal/v1/projects/planning/resource-preview', request => {
+    const { planning, scheduling } = request.request().postDataJSON();
+    expect(planning).toMatchObject({ ...window, targets: [first, second] });
+    expect(scheduling.calendars[0].exceptions).toEqual([{ date: '2026-12-02', working: false }]);
+    expect(scheduling.tasks.map((task: { demands: Array<{ units: number }> }) => task.demands[0]?.units)).toEqual([1, releaseSecondResource ? undefined : 1]);
+    const graphNodes = changed ? [{ ...nodes[0], title: '实验报告新版' }, nodes[1]] : nodes;
+    return request.fulfill({ json: { complete: true, nonAtomic: true, planning: plan(graphNodes),
+      schedule: projectResourceScheduling(graphNodes, [], scheduling) } });
   });
   await page.goto(route);
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
@@ -165,10 +191,35 @@ test('cross-board preview uses each target field and clears a denied result', as
   await expect(panel.getByRole('heading', { name: 'lab/research · 第二仓库看板', exact: true })).toBeVisible();
   await expect(panel.getByRole('link', { name: /#17/ }).last()).toHaveAttribute('href', '/repo/2/issues/17');
   await panel.screenshot({ path: info.outputPath('portfolio-desktop.png'), animations: 'disabled' });
+  const resources = page.getByRole('region', { name: '资源排程', exact: true });
+  await fn(page, '读取排程任务').click();
+  await resources.getByRole('button', { name: '添加日历例外' }).click();
+  await resources.getByLabel('日历例外日期').fill('2026-12-02');
+  await resources.getByRole('button', { name: '添加共享资源' }).click();
+  await resources.getByLabel('资源 1 名称').fill('录音室');
+  await resources.getByText('campus #17 实验报告', { exact: true }).click();
+  await resources.getByText('research #17 资料整理', { exact: true }).click();
+  await resources.getByLabel('录音室每日需求').first().fill('1');
+  await resources.getByLabel('录音室每日需求').last().fill('1');
+  await fn(page, '预览资源排程').click();
+  const rows = resources.getByRole('row');
+  await expect(rows.filter({ hasText: '实验报告' })).toContainText('2026-12-01');
+  await expect(rows.filter({ hasText: '资料整理' })).toContainText('2026-12-03');
+  await rows.last().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('resource-schedule-desktop.png'), animations: 'disabled' });
+  await resources.getByLabel('录音室每日需求').last().fill('0');
+  await expect(resources.getByRole('table')).toHaveCount(0);
+  releaseSecondResource = true;
+  changed = true;
+  await fn(page, '预览资源排程').click();
+  await expect(resources.getByRole('alert')).toContainText('任务、依赖或日期已变化');
+  await expect(resources.getByRole('table')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await appearance(page, 'dark');
   await panel.getByRole('heading', { name: '跨看板路线图', exact: true }).click();
   await page.screenshot({ path: info.outputPath('portfolio-390-dark.png'), animations: 'disabled' });
+  await resources.getByRole('alert').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('resource-schedule-390-dark.png'), animations: 'disabled' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   deny = true;
   await fn(page, '查看跨看板路线图').click();

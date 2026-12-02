@@ -246,6 +246,12 @@ export async function createApp(options: AppOptions = {}) {
         ...(cloudAgent && { cloudAgent: true }),
         isolatedPullReview: environment.WEB_ISOLATED_PULL_REVIEWS_ENABLED === 'true',
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_PORTFOLIO_ENABLED === 'true' && { projectPortfolio: true }),
+        ...(config.mode === 'gitea' && environment.WEB_PROJECTS_RESOURCE_SCHEDULING_ENABLED === 'true' && { projectResourceScheduling: true }),
+        ...(config.mode === 'gitea' && environment.WEB_PROJECTS_AUTOMATION_CONFIG_ENABLED === 'true' && { projectAutomation: {
+          defaults: environment.WEB_PROJECTS_DEFAULTS_ENABLED === 'true',
+          iterations: environment.WEB_PROJECTS_ITERATIONS_ENABLED === 'true',
+          recurring: environment.WEB_PROJECTS_RECURRING_ENABLED === 'true',
+        } }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_SAVED_ROADMAPS_ENABLED === 'true' && { projectSavedRoadmaps: true }),
         ...(environment.WEB_CODE_SEARCH_ENABLED === 'true' && { codeSearch: true }),
       } }),

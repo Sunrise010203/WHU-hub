@@ -9,6 +9,7 @@ import { checkedProjectRoadmap } from './project-roadmap-data';
 import { checkedSchema, record } from './project-workspace-data';
 import { useBoardRead } from './RepositoryProjects';
 import RoadmapTimeline from './ProjectRoadmapTimeline';
+import ProjectResourceSchedulePanel from './ProjectResourceSchedulePanel';
 import type { RoadmapScope } from './SavedRoadmaps';
 
 function parseRepo(value: string) {
@@ -113,19 +114,20 @@ export default function ProjectPortfolioPanel({ me, repo, projectId, scope }: {
   function update(rows: typeof targets) {
     setTargets(rows); setDefinition(undefined); setError('');
   }
+  const anchor = { repositoryId: repo.id, projectId, source: scope.options.source, query: scope.filters };
+  const all = [anchor, ...targets.flatMap(item => item.target ? [item.target] : [])];
+  const duplicate = new Set(all.map(item => item.repositoryId + ':' + item.projectId)).size !== all.length;
+  const { windowStart, windowEnd, scale } = scope.options;
+  const selected = !duplicate && all.length === targets.length + 1
+    ? { windowStart, windowEnd, scale, targets: all } : undefined;
   function preview(event: FormEvent) {
     event.preventDefault();
-    if (!targets.length || targets.some(item => !item.target)) return;
-    const anchor = { repositoryId: repo.id, projectId, source: scope.options.source, query: scope.filters };
-    const all = [anchor, ...targets.map(item => item.target!)];
-    if (new Set(all.map(item => item.repositoryId + ':' + item.projectId)).size !== all.length) {
-      setError('已选中相同的看板，请移除重复项。'); return;
-    }
-    const { windowStart, windowEnd, scale } = scope.options;
-    const next = { windowStart, windowEnd, scale, targets: all };
+    if (duplicate) setError('已选中相同的看板，请移除重复项。');
+    if (!selected || !targets.length) return;
+    const next = selected;
     if (JSON.stringify(next) === JSON.stringify(definition)) void result.refetch(); else setDefinition(next);
   }
-  return <section className="project-editor" aria-label="跨看板路线图">
+  return <><section className="project-editor" aria-label="跨看板路线图">
     <div className="project-editor-heading"><h3>跨看板路线图</h3></div>
     <p className="project-hint">沿用当前路线图的日期窗口。可加入最多四个看板，分别选择日期字段或迭代。</p>
     <form className="project-portfolio-form" onSubmit={preview}>
@@ -147,5 +149,8 @@ export default function ProjectPortfolioPanel({ me, repo, projectId, scope }: {
         <RoadmapTimeline repoId={repository.id} roadmap={roadmap} />
       </section>)}
     </div>}
-  </section>;
+  </section>
+  {me.collaborationFeatures?.projectResourceScheduling && selected &&
+    <ProjectResourceSchedulePanel key={JSON.stringify(selected)} me={me} definition={selected} />}
+  </>;
 }
