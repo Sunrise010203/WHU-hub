@@ -44,6 +44,9 @@ export default function ProjectWorkspace({me,repo,projectId}:{me:MeResponse;repo
   const saved=useBoardRead(me,base+`/saved-views?page=${page}&archived=${archived}`,v=>checkedSavedPage(v,repo.id,projectId,page,archived,me.user!),enabled&&tab==='saved');
   const write=useWorkflowWrite(me,repo.id,`project-workspace:${encodeURIComponent(me.giteaUrl)}:${encodeURIComponent(me.user!.login)}:${encodeURIComponent(repo.owner+'/'+repo.name)}:${projectId}`);
   const canWrite=enabled&&repo.permissions.write&&!repo.archived,locked=write.busy||!!write.pending||reading;
+  const automation = me.collaborationFeatures?.projectAutomation;
+  const canConfigureAutomation = canWrite && !!automation && (!automation.boards ||
+    automation.boards.some(board => board.repositoryId === repo.id && board.projectId === projectId));
   const hasEditor=!!(fieldDraft||cellDraft||savedDraft||lifecycle||bulkDraft),blocked=accessLost||denied(schema.error)||denied(saved.error)||denied(write.failure);
   useWorkflowLeaveGuard(hasEditor,write.busy);
   useEffect(()=>{if(write.failure instanceof ApiFailure&&write.failure.status===409&&!/UNCERTAIN|PROJECT_REQUIRED_VALUES_MISSING|PROJECT_FORMULA_VALUE_INVALID/.test(write.failure.code||''))setNeedsReload(true);if(denied(write.failure)){setAccessLost(true);setTable(undefined);}},[write.failure]);
@@ -169,7 +172,7 @@ export default function ProjectWorkspace({me,repo,projectId}:{me:MeResponse;repo
   const formStale=needsReload||!!((fieldDraft||cellDraft||bulkDraft)&&schemaData&&schemaData.revision!==(fieldDraft?.schema.revision??cellDraft?.schema.revision??bulkDraft?.schema.revision));
   if(!enabled)return <section className="project-workspace"><h2>字段与视图</h2><p className="board-state">{me.mode==='demo'?'示例环境不模拟真实字段与保存视图。':'此项目尚未开放任务看板。'}<Link to={`/repo/${repo.id}/projects`}>返回任务看板</Link></p></section>;
   return <section className="project-workspace" aria-label="字段与视图工作区"><Link className="board-back" to={`/repo/${repo.id}/projects/${projectId}`}><ArrowLeft size={14}/>返回列看板</Link><div className="board-heading"><div><h2><Table2 size={21}/>{mode==='professional'?'字段与视图 · Projects':'字段与视图'}</h2><p>任务表格、自定义字段与可重复应用的筛选条件。</p></div></div>
-    <div className="project-tabs" role="group" aria-label="字段与视图页面">{projectTabs.filter(([value]) => value !== 'automation' || (canWrite && me.collaborationFeatures?.projectAutomation)).map(([value,label])=><button type="button" key={value} aria-pressed={tab===value} onClick={()=>select(value)} disabled={write.busy||reading}>{label}</button>)}</div>
+    <div className="project-tabs" role="group" aria-label="字段与视图页面">{projectTabs.filter(([value]) => value !== 'automation' || canConfigureAutomation).map(([value,label])=><button type="button" key={value} aria-pressed={tab===value} onClick={()=>select(value)} disabled={write.busy||reading}>{label}</button>)}</div>
     {blocked?<div className="board-state" role="alert"><h3>当前内容不可访问</h3><p>登录或访问权限已变化，旧字段、查询与任务不再展示。请重新进入原项目核对。</p><a href="/auth/login" className="button secondary">重新登录</a></div>:<>
       {notice&&<p className="project-receipt" role="status">{notice}</p>}{write.error&&<p role="alert" className="inline-error">{write.error}</p>}{readError&&<p role="alert" className="inline-error">{message(readError)}</p>}
       {reading&&<p role="status">正在读取，请稍候…</p>}
@@ -177,7 +180,7 @@ export default function ProjectWorkspace({me,repo,projectId}:{me:MeResponse;repo
         ? <p role="alert" className="inline-error">{message(schema.error)}</p>
         : <ProjectRoadmap me={me} repo={repo} projectId={projectId} schema={schemaData} filters={query} configure={()=>select('fields')} />)}
       {tab==='burndown'&&<ProjectBurndown me={me} repo={repo} projectId={projectId} schema={schemaData} />}
-      {tab==='automation' && canWrite && me.collaborationFeatures?.projectAutomation &&
+      {tab==='automation' && canConfigureAutomation &&
         <ProjectAutomationPanel me={me} repo={repo} projectId={projectId} schema={schemaData} refreshFields={schema.refresh} />}
       {write.pending&&!write.busy&&<label className="project-recovery-id">创建没有回执时填写已核对的定义 ID<input aria-label="核对定义 ID" value={candidate} onChange={e=>setCandidate(e.target.value)} placeholder="从字段或视图定义中复制 UUID"/></label>}
       <WorkflowRecovery noun="Projects 操作" write={write} read={async target=>{try{return await reconcile(target);}catch(e){if(denied(e)){setAccessLost(true);setTable(undefined);}throw e;}}} after={()=>{closeEditors();schema.refresh();saved.refresh();setTable(undefined);}}/>

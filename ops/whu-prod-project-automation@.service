@@ -1,0 +1,28 @@
+[Unit]
+Description=WHU-hub project automation (%i)
+Wants=network-online.target whu-prod-git.service
+After=network-online.target whu-prod-git.service
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Type=exec
+User=whu-prod-portal
+Group=whu-prod-portal
+WorkingDirectory=/opt/whu-prod-portal/automation-current
+EnvironmentFile=/etc/whu-prod-project-automation/%i.env
+LoadCredential=gitea-token:/etc/whu-prod-project-automation/%i.token
+ExecStart=/opt/whu-prod-portal/node/bin/node --import tsx scripts/project-automation-worker.ts
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/whu-prod-portal
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

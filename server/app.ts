@@ -1,6 +1,7 @@
 import { MAX_OFFICE_EDIT_BYTES, MAX_PDF_PREVIEW_BYTES } from '../shared/version-lifecycle';
 import { independentDiscussionRoutes } from './independent-discussion-routes';
 import { projectAutomationRoutes } from './project-automation-routes';
+import { projectAutomationBindings } from './project-automation-input';
 import { projectAutomationRecoveryRoutes } from './project-automation-recovery-routes';
 import { projectFieldRuleRoutes } from './project-field-rule-routes';
 import { projectBurndownRoutes } from './project-burndown-routes';
@@ -199,6 +200,7 @@ export async function createApp(options: AppOptions = {}) {
   };
   const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
   const environment = options.env ?? process.env;
+  const automationBindings = projectAutomationBindings(environment.PROJECT_AUTOMATION_BINDINGS);
   const cloudAgent = adapter instanceof GiteaAdapter
     ? loadCloudConfig(environment, config.giteaUrl, options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)))
     : null;
@@ -249,6 +251,7 @@ export async function createApp(options: AppOptions = {}) {
     const user = session.identity?.user || null;
     const signedIn = !!user && config.mode === 'gitea';
     const projectReports = signedIn && environment.WEB_PROJECT_REPORTS_ENABLED === 'true';
+    const automationBoards = user && automationBindings?.get(user.id);
     return {
       user, mode: config.mode, giteaUrl: config.giteaUrl, csrfToken: session.csrf,
       ...(user && config.mode === 'demo' && environment.LOCAL_DEMO_STAR_ENABLED === 'true' && { localDemoStar: true }),
@@ -272,10 +275,11 @@ export async function createApp(options: AppOptions = {}) {
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_PORTFOLIO_ENABLED === 'true' && { projectPortfolio: true }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_RESOURCE_SCHEDULING_ENABLED === 'true' && { projectResourceScheduling: true }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_SCHEDULING_CONFIG_ENABLED === 'true' && { projectSchedulingConfigs: true }),
-        ...(config.mode === 'gitea' && environment.WEB_PROJECTS_AUTOMATION_CONFIG_ENABLED === 'true' && { projectAutomation: {
+        ...(config.mode === 'gitea' && environment.WEB_PROJECTS_AUTOMATION_CONFIG_ENABLED === 'true' && (!automationBindings || automationBoards) && { projectAutomation: {
           defaults: environment.WEB_PROJECTS_DEFAULTS_ENABLED === 'true',
           iterations: environment.WEB_PROJECTS_ITERATIONS_ENABLED === 'true',
           recurring: environment.WEB_PROJECTS_RECURRING_ENABLED === 'true',
+          ...(automationBoards && { boards: automationBoards }),
         } }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_SAVED_ROADMAPS_ENABLED === 'true' && { projectSavedRoadmaps: true }),
         ...(environment.WEB_CODE_SEARCH_ENABLED === 'true' && { codeSearch: true }),
@@ -682,7 +686,7 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectCardPlacementRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
-  projectAutomationRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
+  projectAutomationRoutes(app, adapter, { env: environment, bindings: automationBindings, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });
   projectAutomationRecoveryRoutes(app, adapter, { env: options.env ?? process.env, staticRoots: options.staticRoot ? [options.staticRoot] : [], current: currentUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

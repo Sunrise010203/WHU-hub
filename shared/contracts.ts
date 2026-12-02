@@ -40,7 +40,7 @@ export interface MeResponse {
     projectPortfolio?: boolean;
     projectResourceScheduling?: boolean;
     projectSchedulingConfigs?: boolean;
-    projectAutomation?: { defaults: boolean; iterations: boolean; recurring: boolean };
+    projectAutomation?: { defaults: boolean; iterations: boolean; recurring: boolean; boards?: import('./project-automation').ProjectAutomationBoard[] };
     codeSearch?: boolean;
     codeBlame?: boolean;
   };

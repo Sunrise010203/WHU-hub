@@ -16,6 +16,20 @@ function resolved(file: string) {
   while (!existsSync(parent)) { const next = path.dirname(parent); if (next === parent) throw Error('Cannot resolve private database path'); parent = next; }
   return path.resolve(realpathSync(parent), path.relative(parent, absolute));
 }
+
+function workerToken(env: NodeJS.ProcessEnv): string {
+  const directory = env.CREDENTIALS_DIRECTORY;
+  let token = env.PROJECT_AUTOMATION_TOKEN;
+  if (directory !== undefined) {
+    if (token !== undefined || !path.isAbsolute(directory)) throw Error('Invalid worker credential source');
+    const bytes = readFileSync(path.join(directory, 'gitea-token'));
+    if (bytes.length > 4096) throw Error('Invalid worker credential');
+    token = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes).replace(/\r?\n$/, '');
+  }
+  if (!token || /[\s\0\uFEFF]/.test(token) || env.PROJECT_AUTOMATION_SCOPES !== OAUTH_SCOPE_STRING) throw Error('Worker requires an explicit credential and original scope profile');
+  return token;
+}
+
 async function main() {
   const env = process.env, features = projectAutomationFeatures(env), args = process.argv.slice(2);
   if (args.length > 1 || args.length === 1 && !['--configure', '--status', '--acknowledge', '--handoff-status', '--handoff-offer', '--handoff-cancel', '--handoff-accept'].includes(args[0])) throw Error('Unsupported worker arguments');
@@ -30,9 +44,8 @@ async function main() {
     return file;
   });
   const address = new URL(env.GITEA_URL || ''); if (!['http:', 'https:'].includes(address.protocol) || address.username || address.password || address.search || address.hash) throw Error('Invalid native origin');
-  if (!env.PROJECT_AUTOMATION_TOKEN || /[\r\n\0]/.test(env.PROJECT_AUTOMATION_TOKEN) || env.PROJECT_AUTOMATION_SCOPES !== OAUTH_SCOPE_STRING) throw Error('Worker requires an explicit credential and original scope profile');
   const adapter = new GiteaAdapter({ giteaUrl: address.href.replace(/\/$/, ''), clientId: '', clientSecret: '', portalOrigin: '' });
-  const identity: Identity = { user: { id: actor, login: '', name: '' }, accessToken: env.PROJECT_AUTOMATION_TOKEN, oauthScopes: [...OAUTH_SCOPES] };
+  const identity: Identity = { user: { id: actor, login: '', name: '' }, accessToken: workerToken(env), oauthScopes: [...OAUTH_SCOPES] };
   identity.user = await adapter.currentUser(identity); if (identity.user.id !== actor) throw Error('Worker credential belongs to another actor');
   const access = async (id: number) => { const user = await adapter.currentUser(identity); if (user.id !== actor || user.login !== identity.user.login) throw Error('Worker actor changed'); return { identity, repo: await adapter.repo(identity, id) }; };
   for (const file of files) mkdirSync(path.dirname(file), { recursive: true });

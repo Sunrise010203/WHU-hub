@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { ProjectAutomationHandoffStatus } from '../shared/project-automation-handoff';
-import type { ProjectAutomationStatus, ProjectAutomationAcknowledgement } from '../shared/project-automation';
+import type { ProjectAutomationStatus, ProjectAutomationAcknowledgement, ProjectAutomationBoard } from '../shared/project-automation';
 import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { PortalError, type Identity } from './domain';
@@ -18,7 +18,7 @@ function resolved(file: string): string {
   while (!existsSync(parent)) { const next = path.dirname(parent); if (next === parent) throw Error('Cannot resolve automation database path'); parent = next; }
   return path.resolve(realpathSync(parent), path.relative(parent, absolute));
 }
-export function projectAutomationRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; staticRoots: string[]; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
+export function projectAutomationRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAdapter, options: { env: NodeJS.ProcessEnv; bindings?: Map<number, ProjectAutomationBoard[]>; staticRoots: string[]; current(r: FastifyRequest): Promise<Identity>; access(r: FastifyRequest, id: number): ReturnType<MetadataAccess>; audit: MetadataAudit }) {
   const enabled = metadataFlag(options.env, 'WEB_PROJECTS_AUTOMATION_CONFIG_ENABLED'), write = metadataFlag(options.env, 'WEB_WRITE_ENABLED'), features = projectAutomationFeatures(options.env);
   if (enabled && !features.enabled) throw Error('WEB_PROJECTS_AUTOMATION_CONFIG_ENABLED requires WEB_PROJECTS_AUTOMATION_ENABLED=true');
   let events: ProjectEventStore | undefined, fields: ProjectCustomFields | undefined;
@@ -48,7 +48,11 @@ export function projectAutomationRoutes(app: FastifyInstance, adapter: GiteaAdap
       if (method === 'POST' && !write) throw new PortalError(503, 'WEB_WRITE_DISABLED', '当前环境未开放网页修改。');
       metadataInput(r.query, []);
       if (method === 'GET' && (r.body !== undefined || Number(r.headers['content-length'] || 0) > 0 || r.headers['transfer-encoding'] !== undefined)) throw metadataInvalid();
-      const p = r.params as Record<string, string>, id = metadataId(p.id), project = metadataId(p.projectId), input = suffix === '/configure' ? projectAutomationConfiguration(r.body, identity.user.id) : undefined, ack = suffix === '/acknowledge' ? projectAutomationAcknowledgement(r.body, identity.user.id) : undefined;
+      const p = r.params as Record<string, string>, id = metadataId(p.id), project = metadataId(p.projectId);
+      if (options.bindings && !options.bindings.get(identity.user.id)?.some(board => board.repositoryId === id && board.projectId === project)) {
+        throw new PortalError(404, 'PROJECT_AUTOMATION_NOT_CONFIGURED', '此看板未向当前账号开放自动规则。');
+      }
+      const input = suffix === '/configure' ? projectAutomationConfiguration(r.body, identity.user.id) : undefined, ack = suffix === '/acknowledge' ? projectAutomationAcknowledgement(r.body, identity.user.id) : undefined;
       const check = (current: Identity) => { if (projectsActor(identity) !== bound || projectsActor(current) !== bound) throw new PortalError(401, 'SESSION_EXPIRED', '登录身份或凭据已变化。'); };
       const worker = new ProjectAutomation(adapter, events, fields, id, project, async repo => { check(identity); const current = await options.access(r, repo); check(current.identity); return current; }, features);
       if (suffix.startsWith('/handoffs/')) {

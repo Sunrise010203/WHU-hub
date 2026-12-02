@@ -8,3 +8,8 @@ export interface ProjectAutomationConfiguration { revision: number; fieldRevisio
 export interface ProjectAutomationAcknowledgementInput { eventKey: string; fieldRevision: number; ruleRevision: number; actorId: number; confirm: true }
 export interface ProjectAutomationStatus { actorId: number; policy?: ProjectAutomationPolicy; pending?: ProjectAutomationReceipt; currentFieldRevision: number; workerManagedExternally: true }
 export interface ProjectAutomationAcknowledgement { receipt: ProjectAutomationReceipt; repeatsEffect: false; originalAuthorizationCertified: false }
+export interface ProjectAutomationBoard {
+  repositoryId: number;
+  projectId: number;
+}
+

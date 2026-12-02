@@ -10,6 +10,21 @@ test('automation HTTP defaults closed authenticates first and status has no nati
   const off = await automationHTTPFixture(t, { WEB_PROJECTS_AUTOMATION_CONFIG_ENABLED: 'false' }); assert.equal((await off.send('GET', '', undefined, {})).statusCode, 401); assert.equal((await off.send('GET')).statusCode, 503); assert.equal(existsSync(off.files.events), false);
   const f = await automationHTTPFixture(t); const r = await f.send('GET'); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().actorId, 4); assert.equal(r.json().workerManagedExternally, true); assert.equal(r.json().policy, undefined); assert.equal((await f.send('HEAD')).body, ''); assert.equal(f.state.requests.filter(s => s.includes('events/reliable') || s.startsWith('POST /api')).length, 0);
 });
+test('worker binding controls both automation discovery and HTTP writes', async t => {
+  const f = await automationHTTPFixture(t, { PROJECT_AUTOMATION_BINDINGS: '1:2:4,1:3:5' });
+  const me = await f.app.inject({ url: '/api/portal/v1/me', headers: f.headers });
+  assert.deepEqual(me.json().collaborationFeatures.projectAutomation.boards, [{ repositoryId: 1, projectId: 2 }]);
+  const wrongBoard = await f.app.inject({ method: 'POST', url: '/api/portal/v1/repos/1/projects/3/automation/configure', headers: f.headers, payload: f.input() });
+  assert.equal(wrongBoard.statusCode, 404, wrongBoard.body);
+  assert.equal(wrongBoard.json().error.code, 'PROJECT_AUTOMATION_NOT_CONFIGURED');
+  assert.equal((await f.send('POST', '/configure', f.input())).statusCode, 200);
+  const unbound = await automationHTTPFixture(t, { PROJECT_AUTOMATION_BINDINGS: '1:2:5' });
+  const otherMe = await unbound.app.inject({ url: '/api/portal/v1/me', headers: unbound.headers });
+  assert.equal(otherMe.json().collaborationFeatures.projectAutomation, undefined);
+  const rejected = await unbound.send('POST', '/configure', unbound.input());
+  assert.equal(rejected.statusCode, 404, rejected.body);
+  assert.equal(unbound.fields.automation(unbound.scope), undefined);
+});
 test('automation HTTP explicitly configures current actor and supports rule field CAS without automatic dispatch', async t => {
   const f = await automationHTTPFixture(t); let r = await f.send('POST', '/configure', f.input({ assignee: { id: 4, login: 'writer' } })); assert.equal(r.statusCode, 200, r.body); assert.equal(r.json().policy.revision, 1); assert.equal(r.json().policy.actor, 4); assert.equal(r.json().policy.assignee.login, 'writer');
   for (const extra of [{ revision: 0 }, { fieldRevision: 99 }]) { r = await f.send('POST', '/configure', f.input(extra)); assert.equal(r.statusCode, 409, r.body); }

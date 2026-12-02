@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, unlinkSync, rmdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -10,7 +10,7 @@ import type { GiteaCollaboration } from '../server/collaboration';
 import type { Identity } from '../server/domain';
 import { ProjectCustomFields, projectFieldBody } from '../server/project-custom-fields';
 import { ProjectEventStore } from '../server/project-event-store';
-import { ProjectAutomation, projectAutomationFeatures, runProjectAutomation } from '../server/project-automation';
+import { ProjectAutomation, projectAutomationFeatures } from '../server/project-automation';
 import { verifyProjectAutomation } from './verify-project-automation';
 
 export async function verifyProjectAssigneeAutomation(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, reader: Identity, passwords: Map<string, string>, work: string, restartNative: () => Promise<void>, startCoverage: () => string, afterAssignee?: (identity: Identity, repository: import('../shared/contracts').Repository) => Promise<void>) {
@@ -24,7 +24,9 @@ export async function verifyProjectAssigneeAutomation(adapter: GiteaAdapter, ser
       const flags = Object.fromEntries(['AUTOMATION', 'READ', 'VIEW', 'VIEW_LOGIC', 'CUSTOM_FIELDS', 'MEMBERSHIP', 'DEFAULTS', 'MULTI_SELECT', 'ITERATIONS', 'RECURRING', 'FORMULAS', 'REQUIRED'].map(key => ['WEB_PROJECTS_' + key + '_ENABLED', 'true'])), features = projectAutomationFeatures(flags);
       const access = async (id: number) => { const user = await adapter.currentUser(identity); assert.equal(user.id, identity.user.id); return { identity, repo: await adapter.repo(identity, id) }; };
       const worker = new ProjectAutomation(adapter, events, fields, repo.id, project.id, access, features);
-      const env = { ...process.env, ...flags, GITEA_URL: adapter.config.giteaUrl, PROJECT_EVENT_DB_PATH: files.events, PROJECT_FIELDS_DB_PATH: files.fields, PROJECT_AUTOMATION_REPOSITORY_ID: String(repo.id), PROJECT_AUTOMATION_PROJECT_ID: String(project.id), PROJECT_AUTOMATION_ACTOR_ID: String(identity.user.id), PROJECT_AUTOMATION_TOKEN: identity.accessToken!, PROJECT_AUTOMATION_SCOPES: OAUTH_SCOPE_STRING };
+      const credentialDirectory = mkdtempSync(path.join(work, 'assignee-credential-'));
+      const credentialPath = path.join(credentialDirectory, 'gitea-token');
+      const env = { ...process.env, ...flags, GITEA_URL: adapter.config.giteaUrl, PROJECT_EVENT_DB_PATH: files.events, PROJECT_FIELDS_DB_PATH: files.fields, PROJECT_AUTOMATION_REPOSITORY_ID: String(repo.id), PROJECT_AUTOMATION_PROJECT_ID: String(project.id), PROJECT_AUTOMATION_ACTOR_ID: String(identity.user.id), PROJECT_AUTOMATION_TOKEN: undefined, PROJECT_AUTOMATION_SCOPES: OAUTH_SCOPE_STRING, CREDENTIALS_DIRECTORY: credentialDirectory };
       const cli = (option: string, input?: unknown) => JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', 'scripts/project-automation-worker.ts', option], { env, ...(input === undefined ? {} : { input: JSON.stringify(input) }), encoding: 'utf8', timeout: 120000, windowsHide: true }));
       const configured = (enabled = true, assignee = { id: owner.user.id, login: owner.user.login }) => cli('--configure', { revision: fields.automation(scope)?.revision || 0, defaults: true, iterations: [], enabled, assignee });
       const join = async (id: number) => { const before = await fixture(`/projects/${project.id}/membership/reliable?target_id=${id}`); await fixture(`/projects/${project.id}/membership/reliable`, 'POST', { operation: 'attach', target_id: id, position: { unassigned: true }, expected_revision: before.revision }); };
@@ -37,12 +39,38 @@ export async function verifyProjectAssigneeAutomation(adapter: GiteaAdapter, ser
       const childSource = `import { readFileSync } from 'node:fs';import { GiteaAdapter } from ${moduleURL('gitea')};import { ProjectEventStore } from ${moduleURL('project-event-store')};import { ProjectCustomFields } from ${moduleURL('project-custom-fields')};import { ProjectAutomation } from ${moduleURL('project-automation')};const i=JSON.parse(readFileSync(0,'utf8')),e=new ProjectEventStore(i.files.events),f=new ProjectCustomFields(i.files.fields,i.config.giteaUrl);let crash=i.crash;const a=new GiteaAdapter(i.config,async(url,init)=>{if(crash&&init?.method==='POST'&&new URL(String(url)).pathname.endsWith('/assignee/reliable')){if(!f.pendingAutomation(i.scope)?.assignment)process.exit(78);process.exit(79);}return fetch(url,init);});const w=new ProjectAutomation(a,e,f,i.repo,i.project,async id=>{const u=await a.currentUser(i.identity);if(u.id!==i.identity.user.id)throw Error('actor changed');return {identity:i.identity,repo:await a.repo(i.identity,id)}},i.features);try{let r;for(let k=0;k<150;k++){r=await w.tick();if(r.state==='idle')break;if(r.state!=='processed')throw Error('unexpected state');}process.stdout.write(JSON.stringify(r));}finally{f.close();e.close();}`;
       const child = (crash = false) => execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', childSource], { input: JSON.stringify({ config: adapter.config, identity, files, repo: repo.id, project: project.id, features, scope, crash }), encoding: 'utf8', timeout: 120000, windowsHide: true });
       try {
+        assert.equal(reader.user.id, identity.user.id);
+        writeFileSync(credentialPath, reader.accessToken! + '\n', { mode: 0o600, flag: 'wx' });
         let state = fields.field(scope, undefined, 'create', projectFieldBody({ revision: 0, name: 'Points', type: 'number' }, 'create')); const points = state.fields[0].id; state = fields.default(scope, points, state.revision, 5, () => {});
         configured(); phase = 'real configured polling loop'; const first = await issue(); await join(first.id);
-        const stop = new AbortController(), running = runProjectAutomation(worker, stop.signal, r => states.push(r.state), 100);
-        try { for (let i = 0; i < 240 && !(await ids(first.number)).includes(owner.user.id); i++) await delay(100); } finally { stop.abort(); await running; }
+        const daemon = spawn(process.execPath, ['--import', 'tsx', 'scripts/project-automation-worker.ts'], { env, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+        const stopped = new Promise<void>((resolve, reject) => {
+          daemon.once('error', reject);
+          daemon.once('close', () => resolve());
+        });
+        let output = '';
+        daemon.stdout.setEncoding('utf8').on('data', chunk => {
+          output += chunk;
+          const lines = output.split('\n');
+          output = lines.pop()!;
+          states.push(...lines.map(line => JSON.parse(line).state));
+        });
+        try {
+          const firstVerified = () => receipts().some(r => r.assignment?.target_id === first.id && r.status === 'verified' && r.assignmentResult.applied);
+          for (let i = 0; i < 600 && daemon.exitCode === null && !firstVerified(); i++) await delay(100);
+          assert.ok(firstVerified());
+          await service.setMember(owner, repository, reader.user.login, 'read');
+          const deniedWorker = await issue(); await join(deniedWorker.id);
+          for (let i = 0; i < 100 && !states.includes('failed'); i++) await delay(100);
+          assert.ok(states.includes('failed'));
+          assert.deepEqual(await ids(deniedWorker.number), []);
+        } finally {
+          daemon.kill();
+          await stopped;
+          await service.setMember(owner, repository, reader.user.login, 'write');
+        }
         assert.deepEqual(await ids(first.number), [owner.user.id]); assert.equal(fields.get(scope).cards[first.id].values[points], 5); assert.equal(fields.pendingAutomation(scope), undefined); assert.ok(receipts().some(r => r.assignment?.target_id === first.id && r.status === 'verified' && r.assignmentResult.applied));
-        checks.push('real CLI configuration and polling automatically commit field default plus durable intent then actual conditional native assignment on new membership');
+        checks.push('real CLI configuration and independent daemon using credential file commit field default plus native assignee; real permission downgrade stops the daemon effect');
         phase = 'existing manual and paused mixed issue pull backlog';
         const manual = await issue(); await fixture('/issues/' + manual.number + '/assignees', 'POST', { assignees: [reader.user.login] }); await join(manual.id); await drain(); assert.deepEqual(await ids(manual.number), [reader.user.id]); assert.ok(receipts().some(r => r.assignment?.target_id === manual.id && r.assignmentResult?.applied === false));
         configured(false); const held = fields.automation(scope)!.after, queued = await issue(); await join(queued.id); const pullAPI = (await fixture('/pulls?state=all&limit=50'))[0], pull = await fixture('/issues/' + pullAPI.number); await join(pull.id); assert.equal((await worker.tick()).state, 'disabled'); assert.equal(fields.automation(scope)!.after, held); configured(); await drain(); assert.deepEqual(await ids(queued.number), [owner.user.id]); assert.deepEqual(await ids(pull.number), [owner.user.id]);
@@ -85,7 +113,11 @@ export async function verifyProjectAssigneeAutomation(adapter: GiteaAdapter, ser
         cli('--configure', { revision: fields.automation(scope)!.revision, defaults: true, iterations: [], enabled: true }); assert.equal(fields.automation(scope)!.assignee, undefined);
         const unassigned = await issue(); await join(unassigned.id); await drain(); assert.deepEqual(await ids(unassigned.number), []); assert.equal(fields.get(scope).cards[unassigned.id].values[points], 5);
         checks.push('actual Pull pre-POST process crash is resolved through GET-only CLI without dispatch; removing assignee configuration retains working field-only automation');
-      } finally { db.close(); fields.close(); events.close(); }
+      } finally {
+        db.close(); fields.close(); events.close();
+        try { unlinkSync(credentialPath); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+        rmdirSync(credentialDirectory);
+      }
       await afterAssignee?.(identity, repository);
     });
     completed = true; return previous + `; automatic conditional assignee ${checks.length} groups`;

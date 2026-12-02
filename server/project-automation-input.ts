@@ -4,6 +4,23 @@ import { metadataInput, metadataInvalid, metadataBodyId } from './issue-metadata
 import { projectFieldRevision, projectFieldSelection } from './project-custom-fields';
 import { projectAssignee } from './project-assignee-contract';
 import type { ProjectAutomationHandoffInput } from '../shared/project-automation-handoff';
+import type { ProjectAutomationBoard } from '../shared/project-automation';
+
+export function projectAutomationBindings(raw: string | undefined): Map<number, ProjectAutomationBoard[]> | undefined {
+  if (raw === undefined) return undefined;
+  const byActor = new Map<number, ProjectAutomationBoard[]>();
+  for (const entry of raw ? raw.split(',') : []) {
+    if (!/^[1-9]\d*:[1-9]\d*:[1-9]\d*$/.test(entry)) throw Error('Invalid PROJECT_AUTOMATION_BINDINGS');
+    const [repositoryId, projectId, actorId] = entry.split(':').map(Number);
+    if (![repositoryId, projectId, actorId].every(Number.isSafeInteger)) throw Error('Invalid PROJECT_AUTOMATION_BINDINGS');
+    const boards = byActor.get(actorId) ?? [];
+    if (boards.some(board => board.repositoryId === repositoryId && board.projectId === projectId)) throw Error('Duplicate PROJECT_AUTOMATION_BINDINGS');
+    boards.push({ repositoryId, projectId });
+    byActor.set(actorId, boards);
+  }
+  return byActor;
+}
+
 function actorConfirmation(input: Record<string, unknown>, actor: number) {
   if (input.confirm !== true) throw metadataInvalid();
   if (metadataBodyId(input.actorId) !== actor) throw new PortalError(403, 'PROJECT_AUTOMATION_ACTOR_MISMATCH', '只能明确确认当前登录者为自动规则执行身份。');
