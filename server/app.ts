@@ -11,6 +11,7 @@ import { projectPlanningRoutes } from './project-planning-routes';
 import { projectRecursivePlanningRoutes } from './project-recursive-planning-routes';
 import { projectResourceSchedulingRoutes } from './project-resource-scheduling-routes';
 import { projectSchedulingConfigRoutes } from './project-scheduling-config-routes';
+import { fileBlameRoutes } from './file-blame';
 import { projectSavedViewRoutes } from './project-saved-view-routes';
 import { projectSavedRoadmapRoutes } from './project-saved-roadmap-routes';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
@@ -254,6 +255,7 @@ export async function createApp(options: AppOptions = {}) {
         } }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_SAVED_ROADMAPS_ENABLED === 'true' && { projectSavedRoadmaps: true }),
         ...(environment.WEB_CODE_SEARCH_ENABLED === 'true' && { codeSearch: true }),
+        ...(config.mode === 'gitea' && environment.WEB_CODE_BLAME_ENABLED === 'true' && { codeBlame: true }),
       } }),
     };
   };
@@ -503,6 +505,7 @@ export async function createApp(options: AppOptions = {}) {
     if (final.repo.id !== repo.id || final.repo.ownerId !== repo.ownerId || final.repo.owner !== repo.owner || final.repo.name !== repo.name || final.repo.visibility !== repo.visibility || !final.repo.permissions.read || final.repo.permissions.write !== repo.permissions.write || final.repo.permissions.admin !== repo.permissions.admin) throw new PortalError(409, 'FIXED_TREE_CHANGED', '项目权限或身份已变化，请重新读取。');
     return { commitSha: commit, complete: true, entries: snapshot.entries };
   });
+  fileBlameRoutes(app, adapter, { env: options.env ?? process.env, current: currentUser, access: securityAccess });
   const security = await securityRoutes(app, adapter, options.env ?? process.env, config.portalOrigin, { access: securityAccess, fetcher: options.securityFetch });
   const accountAudit = (event: string, actor: number, detail: string) => security.store.audit(0, event, String(actor), '', null, detail);
   accountRoutes(app, adapter, { flags: accountCapabilities, current: currentUser, audit: accountAudit });

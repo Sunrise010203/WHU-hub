@@ -37,6 +37,7 @@ export interface MeResponse {
     projectResourceScheduling?: boolean;
     projectAutomation?: { defaults: boolean; iterations: boolean; recurring: boolean };
     codeSearch?: boolean;
+    codeBlame?: boolean;
   };
 }
 export interface PortalNotification {

@@ -41,6 +41,17 @@
 .code-content .line-content { color: var(--ink-24364b, #24364b); padding-left: 12px; }
 .file-footer { background: var(--surface-f3f5f8, #f3f5f8); border-color: var(--edge-dce3ea, #dce3ea); color: var(--ink-526171, #526171); font-size: 10px; }
 .code-footnote { color: var(--ink-526171, #526171); font-size: 11px; }
+.file-toolbar .button[aria-pressed="true"] { border-color: var(--edge-8bb7a0, #8bb7a0); background: var(--surface-dcebe3, #dcebe3); }
+.file-blame-panel { min-width: 0; min-height: 0; background: var(--surface-ffffff, #fff); }
+.file-blame-panel > p, .file-blame-panel > div:not(.blame-table-scroll) { margin: 0; padding: 16px; }
+.blame-table-scroll { max-height: 60vh; overflow: auto; }
+.blame-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.blame-table th, .blame-table td { padding: 7px 12px; vertical-align: top; white-space: pre; border-bottom: 1px solid var(--edge-e6ebf0, #e6ebf0); }
+.blame-table thead th { position: sticky; top: 0; background: var(--surface-edf2f7, #edf2f7); }
+.blame-table tbody th { color: var(--ink-526171, #526171); font-weight: 400; }
+.blame-table td:last-child { width: 100%; }
+.blame-table a, .blame-table code { font-family: var(--repo-mono, monospace); }
+.blame-table a { color: var(--ink-115740, #115740); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Match the breakpoint at which the horizontal directory handle disappears.
  * The old tablet overlay otherwise covers and disables the code reader. */
