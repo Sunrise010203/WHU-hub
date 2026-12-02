@@ -49,7 +49,11 @@ export function workspaceRoutes(app: FastifyInstance, adapter: GiteaAdapter | De
       const initial = await options.access(request, listed.id), repo = initial.repo;
       if (initial.identity !== identity || initial.identity.user.id !== userId || initial.identity.user.login !== login) throw new PortalError(409, 'WORKSPACE_CHANGED', '项目权限或身份已变化，请刷新工作台。');
       if (adapter instanceof GiteaAdapter) {
-        const { data } = await adapter.request<{ topics: string[] }>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/topics`, initial.identity);
+        const [{ data }, metadata] = await Promise.all([
+          adapter.request<{ topics: string[] }>(`/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/topics`, initial.identity),
+          adapter.enrichRepository(initial.identity, { ...repo, language: repo.language || listed.language }, { language: true }),
+        ]);
+        repo.language = metadata.language;
         if (!data || !Array.isArray(data.topics) || data.topics.some(topic => typeof topic !== 'string')) throw new PortalError(502, 'INVALID_WORKSPACE_RESPONSE', '项目分类响应无效。');
         repo.topics = data.topics;
         const college = repositoryCollege(data.topics);

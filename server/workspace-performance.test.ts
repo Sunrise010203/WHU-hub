@@ -10,8 +10,24 @@ test('workspace uses native identity only at both boundaries, never a cross-requ
     f.reset(); const r = await f.get(); assert.equal(r.statusCode, 200, r.body);
     assert.equal(f.state.calls.filter(p => p === '/api/v1/user').length, 2);
     assert.equal(f.state.calls.filter(p => /\/repositories\/\d+$/.test(p)).length, 36);
-    assert.equal(f.state.calls.length, 87); assert.equal(r.headers['cache-control'], 'no-store, private');
+    assert.equal(f.state.calls.filter(p => p.endsWith('/languages')).length, 12);
+    assert.equal(f.state.calls.length, 99); assert.equal(r.headers['cache-control'], 'no-store, private');
+    assert.ok(r.json().items.every((item: any) => item.repository.language === 'Python'));
   }
+});
+
+test('workspace reuses a known main language and otherwise uses the same native language lookup as the catalogue', async t => {
+  const f = await workspaceFixture(2); t.after(() => f.app.close());
+  f.state.languages.set(1, 'TypeScript');
+  f.state.campus.add(1).add(2);
+  const workspace = await f.get();
+  const catalogue = await f.app.inject({ url: '/api/portal/v1/repos?scope=campus', headers: f.headers });
+  assert.equal(workspace.statusCode, 200, workspace.body);
+  assert.equal(catalogue.statusCode, 200, catalogue.body);
+  assert.deepEqual(workspace.json().items.map((item: any) => item.repository.language), ['TypeScript', 'Python']);
+  assert.deepEqual(catalogue.json().items.map((repo: any) => repo.language), ['TypeScript', 'Python']);
+  assert.equal(f.state.calls.filter(p => p.endsWith('/repo-1/languages')).length, 0);
+  assert.equal(f.state.calls.filter(p => p.endsWith('/repo-2/languages')).length, 2);
 });
 
 test('workspace progresses cards concurrently with at most four collection reads and preserves list order', async t => {
