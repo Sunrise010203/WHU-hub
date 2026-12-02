@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { writeFileSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { createApp } from '../server/app';
 import { OAUTH_SCOPES,type GiteaAdapter } from '../server/gitea';
 import type { GiteaCollaboration } from '../server/collaboration';
@@ -33,6 +33,20 @@ export async function verifyCodeSearchPortal(adapter:GiteaAdapter,service:GiteaC
   await step('actual branch already advanced does not change old fixed matches and current commit is independently searched without mutable-ref fallback',async()=>{
    const v=await read(b,'q=needle&targets='+f.repos[0].id+':'+f.advanced+','+f.repos[1].id+':'+f.commits[1]);assert.equal(v.files.length,1);assert.equal(v.files[0].repository.id,f.repos[1].id);const old=await read(b);assert.equal(old.files[0].commitSha,f.commits[0]);evidence.actualBranchAdvance=true;
   });
+  await step('native tree resolves an exact directory at a fixed commit and only reads that directory', async () => {
+   const scoped = 'q=needle&targets=' + f.repos[0].id + ':' + f.commits[0];
+   const from = traffic.length, result = await read(b, scoped + '&folder=src');
+   assert.equal(result.folder, 'src');
+   assert.equal(result.scannedFiles, 1);
+   assert.deepEqual(result.files.map((file: { path: string }) => file.path), ['src/first.ts']);
+   const paths = traffic.slice(from);
+   assert.equal(paths.filter(row => row.path.includes('/git/blobs/')).length, 1);
+   assert.equal(paths.filter(row => row.path.includes('/git/trees/') && new URLSearchParams(row.query).get('recursive') === 'false').length, 2);
+   await read(b, scoped + '&folder=src/first.ts', 404);
+   const unicode = await read(b, 'q=needle&targets=' + f.repos[1].id + ':' + f.commits[1] + '&folder=' + encodeURIComponent('第二'));
+   assert.deepEqual(unicode.files.map((file: { path: string }) => file.path), ['第二/文件.txt']);
+   evidence.nativeBoundedDirectory = true;
+  });
   await step('literal case Unicode zero-result HEAD and strict HTTP contracts hold without product writes',async()=>{
    assert.equal((await read(b,query.replace('q=needle','q=NEEDLE'))).files[0].matches[0].line,3);assert.equal((await read(b,query.replace('q=needle','q='+encodeURIComponent('代码')))).files.length,1);assert.deepEqual((await read(b,query.replace('q=needle','q=absent-marker'))).files,[]);await read(b,query,200,true);await read(b,query+'&extra=1',400);await read(b,query+'&q=other',400);await read(b,'q=needle&targets='+f.repos[0].id+':main',400);evidence.literalAndStrictHttp=true;
   });
@@ -51,7 +65,46 @@ export async function verifyCodeSearchPortal(adapter:GiteaAdapter,service:GiteaC
   await step('actual logout during private blob read rejects pending matches and old session while fixture refs remain unchanged',async()=>{
    after=async p=>{if(p.startsWith(f.root(1)+'/git/blobs/')){after=undefined;assert.equal((await b.page.request.post(origin+'/auth/logout',{headers:b.headers})).status(),200);}};const v=await read(b,query,401);assert.equal(v.files,undefined);await read(b,query,401);assert.equal((await read(a)).files.length,2);assert.deepEqual(await Promise.all(f.repos.slice(0,2).map((_,i)=>f.send(i,'/git/refs'))),refs);assert.deepEqual(errors,[]);evidence.realLogoutAndRefs=true;
   });
-  assert.ok(traffic.every(t=>t.method==='GET'));assert.ok(!traffic.some(t=>/\/(branches|contents)(\/|$)/.test(t.path)));completed=true;
- } finally {after=undefined;await browser.close();await app.close();writeFileSync(path.join(work,'code-search-portal.json'),JSON.stringify({completed,phase,checks,evidence,errors,nativeApiRequests:traffic,realOAuth:true,exactScopes:OAUTH_SCOPES,mockedResponses:false,seededBusinessRows:false,newUi:false,productionEnabled:false},null,2));}
+  assert.ok(!traffic.some(t=>/\/(branches|contents)(\/|$)/.test(t.path)));
+  await step('project menu opens directory search and pinned line links on a native repository with more than 100 files', async () => {
+   const large = await service.create(owner, { name: 'code-search-large', description: 'Fictional wide code search repository', visibility: 'private' });
+   await service.setMember(owner, large, reader.user.login, 'read');
+   const sendBatch = (files: Array<{ path: string; content: string }>) =>
+    adapter.request<{ commit: { sha: string } }>('/api/v1/repos/' + large.owner + '/' + large.name + '/contents', owner, {
+     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      branch: 'main', message: 'Add synthetic search files', files: files.map(file => ({
+       operation: 'create', path: file.path, content: Buffer.from(file.content).toString('base64'),
+      })),
+     }),
+    });
+   for (let batch = 0; batch < 2; batch++) await sendBatch(Array.from({ length: 55 }, (_, index) => ({
+    path: 'outside/file-' + (batch * 55 + index) + '.ts', content: 'needle outside\n',
+   })));
+   const fixed = await sendBatch([{ path: 'src/feature/entry.ts', content: 'first\nneedle unique\n' }]);
+   const active = await login(reader), page = active.page, sha = fixed.data.commit.sha;
+   assert.equal((await read(active, 'q=needle&targets=' + large.id + ':' + sha, 413)).files, undefined);
+   await page.goto(origin + '/repo/' + large.id + '?view=code&ref=' + sha);
+   const nav = page.getByRole('navigation', { name: '项目导航' });
+   await nav.getByLabel('更多项目功能', { exact: true }).first().click();
+   await nav.getByRole('link', { name: '搜索项目代码', exact: true }).click();
+   await expect(page.getByRole('heading', { name: '搜索项目代码', exact: true })).toBeVisible();
+   await page.getByLabel('关键词').fill('needle');
+   await page.getByLabel('目录（可选）').fill('src/feature');
+   await page.getByRole('button', { name: '搜索', exact: true }).click();
+   const results = page.getByRole('list', { name: '代码搜索结果' });
+   const link = results.getByRole('link', { name: /needle unique/ });
+   await expect(link).toBeVisible();
+   assert.ok((await link.getAttribute('href'))?.includes('ref=' + sha));
+   assert.ok((await link.getAttribute('href'))?.endsWith('#L2'));
+   await expect(results.getByText('needle outside')).toHaveCount(0);
+   for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= width, 'code search overflows at ' + width);
+    await page.locator('.repository-code-search').screenshot({ path: path.join(work, 'code-folder-' + width + '.png'), animations: 'disabled' });
+   }
+   evidence.largeRepositoryDirectoryUi = true;
+  });
+  assert.ok(traffic.every(t=>t.method==='GET'));completed=true;
+ } finally {after=undefined;await browser.close();await app.close();writeFileSync(path.join(work,'code-search-portal.json'),JSON.stringify({completed,phase,checks,evidence,errors,nativeApiRequests:traffic,realOAuth:true,exactScopes:OAUTH_SCOPES,mockedResponses:false,seededBusinessRows:false,newUi:true,productionEnabled:false},null,2));}
  return `Code search real OAuth: ${checks.length} groups`;
 }

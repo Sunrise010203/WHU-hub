@@ -230,6 +230,7 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
   if (section === 'security') return <SecurityPage me={me} repo={repo} />;
   if (section === 'builds') return <><h2>构建日志诊断</h2><p className="collab-notice">打开右上角 AI 助手，提供已有日志或读取 Gitea Actions 日志。此页面不触发构建，不模拟 CI 记录，也不自动修复代码。</p><CollaborationAssistant me={me} repo={repo} /></>;
   if (section === 'commits') return <History key={repo.id} me={me} repo={repo} />;
+  if (section === 'code-search' && !rest) return <RepositoryCodeSearch me={me} repo={repo} />;
   if (section === 'refs') return <RepositoryRefs key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'forks') return <ForkCollaboration key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section !== 'issues' && section !== 'pulls') return <p role="alert">页面不存在。</p>;

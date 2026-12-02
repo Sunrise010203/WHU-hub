@@ -247,6 +247,7 @@ export async function createApp(options: AppOptions = {}) {
         isolatedPullReview: environment.WEB_ISOLATED_PULL_REVIEWS_ENABLED === 'true',
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_PORTFOLIO_ENABLED === 'true' && { projectPortfolio: true }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_SAVED_ROADMAPS_ENABLED === 'true' && { projectSavedRoadmaps: true }),
+        ...(environment.WEB_CODE_SEARCH_ENABLED === 'true' && { codeSearch: true }),
       } }),
     };
   };

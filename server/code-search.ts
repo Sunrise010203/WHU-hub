@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { CodeSearchResult,CodeSearchTarget } from '../shared/code-search';
+import { validCodeSearchFolder, type CodeSearchResult, type CodeSearchTarget } from '../shared/code-search';
 import { PortalError,type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { MetadataContext,type MetadataAccess } from './issue-metadata';
@@ -19,10 +19,12 @@ function actor(i:Identity) {
 }
 export function codeSearchQuery(raw:unknown) {
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw invalid();const v=raw as Record<string,unknown>;
-  if(Object.keys(v).some(k=>!['q','targets'].includes(k))||typeof v.q!=='string'||!v.q.trim()||Buffer.byteLength(v.q)>200||Buffer.from(v.q).toString('utf8')!==v.q||/[\x00-\x1f\x7f-\x9f]/.test(v.q)||typeof v.targets!=='string')throw invalid();
+  if(Object.keys(v).some(k=>!['q','targets','folder'].includes(k))||typeof v.q!=='string'||!v.q.trim()||Buffer.byteLength(v.q)>200||Buffer.from(v.q).toString('utf8')!==v.q||/[\x00-\x1f\x7f-\x9f]/.test(v.q)||typeof v.targets!=='string')throw invalid();
   const targets:CodeSearchTarget[]=[],rows=v.targets.split(',');if(!rows.length||rows.length>5)throw invalid();
   for(const row of rows){const m=row.match(/^([1-9]\d*):([a-f0-9]{40})$/);if(!m||!Number.isSafeInteger(Number(m[1]))||targets.some(t=>t.repositoryId===Number(m[1])))throw invalid();targets.push({repositoryId:Number(m[1]),commitSha:m[2]});}
-  return {q:v.q,targets};
+  const folder = v.folder;
+  if (folder !== undefined && (targets.length !== 1 || typeof folder !== 'string' || !validCodeSearchFolder(folder))) throw invalid();
+  return {q:v.q,targets, ...(typeof folder === 'string' && { folder })};
 }
 type Entry={path:string;sha:string;mode:string;type:'tree'|'blob'|'commit';size?:number};
 function manifest(raw:any,treeSha:string):Entry[] {
@@ -52,15 +54,40 @@ export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof co
     await authority(c);const r=await adapter.request<Uint8Array>(c.root+suffix,c.identity,{},'bytes');await authority(c);
     if(r.status!==200||!(r.data instanceof Uint8Array))throw bad();if(r.data.length>1048576)throw limit();const value=Buffer.from(r.data),text=value.toString('utf8');if(!Buffer.from(text).equals(value))throw bad();try{return JSON.parse(text);}catch{throw bad();}
   };
-  const catalog=async()=>{
-    const result:Array<{c:MetadataContext;commitSha:string;treeSha:string;entries:Entry[]}>=[];
-    for(let i=0;i<contexts.length;i++){const c=contexts[i],commitSha=query.targets[i].commitSha,commit=await read(c,'/git/commits/'+commitSha);if(!commit||commit.sha!==commitSha)throw bad();const treeSha=sha(commit.commit?.tree?.sha),entries=manifest(await read(c,'/git/trees/'+treeSha+'?recursive=true&per_page=1000&page=1'),treeSha);result.push({c,commitSha,treeSha,entries});}
+  const tree = async (c: MetadataContext, treeSha: string, recursive: boolean) =>
+    manifest(await read(c, '/git/trees/' + treeSha + '?recursive=' + recursive + '&per_page=1000&page=1'), treeSha);
+  async function catalog() {
+    const result: Array<{ c: MetadataContext; commitSha: string; treeSha: string; trail: string[]; entries: Entry[] }> = [];
+    for (let index = 0; index < contexts.length; index++) {
+      const c = contexts[index], commitSha = query.targets[index].commitSha;
+      const commit = await read(c, '/git/commits/' + commitSha);
+      if (!commit || commit.sha !== commitSha) throw bad();
+      let treeSha = sha(commit.commit?.tree?.sha);
+      const trail = [treeSha];
+      if (query.folder) {
+        for (const component of query.folder.split('/')) {
+          const siblings = await tree(c, treeSha, false);
+          if (siblings.some(entry => entry.path.includes('/'))) throw bad();
+          const directory = siblings.find(entry => entry.path === component && entry.type === 'tree');
+          if (!directory) throw new PortalError(404, 'CODE_SEARCH_FOLDER_NOT_FOUND', '这个提交没有所选目录。');
+          treeSha = directory.sha;
+          if (trail.includes(treeSha)) throw bad();
+          trail.push(treeSha);
+        }
+      }
+      const entries = await tree(c, treeSha, true);
+      if (query.folder) for (const entry of entries) {
+        entry.path = query.folder + '/' + entry.path;
+        if (Buffer.byteLength(entry.path) > 2048) throw bad();
+      }
+      result.push({ c, commitSha, treeSha, trail, entries });
+    }
     return result;
-  };
+  }
   const first=await catalog(),regular=(e:Entry)=>e.type==='blob'&&e.mode!=='120000';
   const selected=first.flatMap(s=>s.entries.filter(regular).map(e=>({s,e}))),scannedBytes=selected.reduce((n,{e})=>n+e.size!,0);
   if(selected.length>100||selected.some(({e})=>e.size!>65536)||scannedBytes>1048576)throw limit();
-  const result:CodeSearchResult={targets:query.targets,files:[],scannedFiles:selected.length,textFiles:0,binaryFiles:0,scannedBytes,excluded:{symlinks:first.reduce((n,s)=>n+s.entries.filter(e=>e.mode==='120000').length,0),submodules:first.reduce((n,s)=>n+s.entries.filter(e=>e.type==='commit').length,0)},complete:true,nonAtomic:true};
+  const result:CodeSearchResult={targets:query.targets,...(query.folder && {folder:query.folder}),files:[],scannedFiles:selected.length,textFiles:0,binaryFiles:0,scannedBytes,excluded:{symlinks:first.reduce((n,s)=>n+s.entries.filter(e=>e.mode==='120000').length,0),submodules:first.reduce((n,s)=>n+s.entries.filter(e=>e.type==='commit').length,0)},complete:true,nonAtomic:true};
   for(const {s,e} of selected){
     const value=bytes(await read(s.c,'/git/blobs/'+e.sha),e),text=value.toString('utf8');
     if(!Buffer.from(text).equals(value)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)){result.binaryFiles++;continue;}result.textFiles++;
@@ -68,6 +95,6 @@ export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof co
     const matches=lines.flatMap((text,i)=>text.includes(query.q)?[{line:i+1,text}]:[]);if(matches.length)result.files.push({repository:repoViews.get(s.c.id)!,commitSha:s.commitSha,blobSha:e.sha,path:e.path,matches});
     if(Buffer.byteLength(JSON.stringify(result))>262144)throw limit();
   }
-  const last=await catalog(),digest=(rows:typeof first)=>hash(rows.map(({c,commitSha,treeSha,entries})=>[c.id,commitSha,treeSha,entries]));if(digest(first)!==digest(last))throw changed();
+  const last=await catalog(),digest=(rows:typeof first)=>hash(rows.map(({c,commitSha,treeSha,trail,entries})=>[c.id,commitSha,treeSha,trail,entries]));if(digest(first)!==digest(last))throw changed();
   for(const c of contexts)await authority(c);await refresh();if(Buffer.byteLength(JSON.stringify(result))>262144)throw limit();return result;
 }

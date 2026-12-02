@@ -34,6 +34,7 @@ export interface MeResponse {
     projectSavedRoadmaps?: boolean;
     documentReviewRevision?: boolean;
     projectPortfolio?: boolean;
+    codeSearch?: boolean;
   };
 }
 export interface PortalNotification {
