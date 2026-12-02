@@ -7,7 +7,7 @@ test('searches the visible commit and opens a result at its line', async ({ page
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await page.route('**/api/portal/v1/me', async route => {
     const me = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...me, mode: 'gitea' } });
+    await route.fulfill({ json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, codeSearch: true } } });
   });
   await page.goto('/repo/1');
   await expect(page).toHaveURL(/[?&]ref=[a-f0-9]{40}/);
