@@ -35,7 +35,7 @@ export default function Notifications({ me }: { me: MeResponse }) {
   const incomplete = data?.coverage?.complete === false;
   return <section className="notification-inbox" aria-label="通知收件箱"><div className="workbench-heading"><h1><Bell size={22} />通知收件箱</h1>{me.mode === 'gitea' && <button type="button" className="button secondary" disabled={current.loading} onClick={refresh}><RefreshCw size={14} className={current.loading ? 'spin' : ''} />刷新通知</button>}</div>
     <p className="notification-scope">这里显示你的问题与修改审核通知。{mode === 'professional' && 'Issue / PR · '}打开通知不会将其标为已读；启用写入后可以单独确认标为已读。</p>
-    <NotificationCount key={`${me.user!.id}:${me.user!.login}:${me.mode}:${me.csrfToken}:${revision}`} me={me} />
+    {me.collaborationFeatures?.notificationCount !== false && <NotificationCount key={`${me.user!.id}:${me.user!.login}:${me.mode}:${me.csrfToken}:${revision}`} me={me} />}
     {me.mode === 'demo' ? <div className="notification-state"><Inbox size={28} /><h2>示例环境暂不模拟通知</h2><p>真实通知来自你在代码服务中的项目关注、问题订阅和协作活动。</p><Link className="text-link" to="/projects">查看我的项目</Link></div> : <>
       <div className="notification-toolbar"><div className="notification-filters" role="group" aria-label="通知筛选"><button type="button" aria-pressed={view === 'unread'} onClick={() => select('unread')}>未读</button><button type="button" aria-pressed={view === 'all'} onClick={() => select('all')}>全部</button></div>{data && <span className="notification-page-count">{incomplete ? '本页可展示' : '本页'} {data.items.length} 条</span>}</div>
       {incomplete && <p className="notification-scope" role="status">本页内容不完整，部分通知无法展示。这里不代表全部通知或未读总数，可刷新后重新核对。</p>}

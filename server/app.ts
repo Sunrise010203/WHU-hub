@@ -77,7 +77,10 @@ import { notificationFlag } from './notifications';
 import { notificationCountFlag } from './notification-count';
 import { organizationRoutes } from './organization-routes';
 import { organizationReadFlag } from './organizations';
-import { managementFlags, loginScopes } from './management-auth';
+import { managementFlags, loginScopes, writeFlag } from './management-auth';
+import { subscriptionFlag } from './subscriptions';
+import { refWriteEnabled } from './refs';
+import { metadataFlag } from './issue-metadata';
 import { organizationManagementRoutes } from './organization-management-routes';
 import { accountFlags } from './account';
 import { accountRoutes } from './account-routes';
@@ -222,6 +225,25 @@ export async function createApp(options: AppOptions = {}) {
       finally { sessions.delete(id); session.identity = undefined; }
     }
   };
+  const collaborationAvailability = {
+    subscriptions: subscriptionFlag(environment),
+    notifications: notificationsEnabled,
+    notificationCount: notificationCountEnabled,
+    refWrite: refWriteEnabled(environment),
+    issueMetadata: {
+      labels: metadataFlag(environment, 'WEB_ISSUE_LABELS_ENABLED'),
+      assignees: metadataFlag(environment, 'WEB_ISSUE_ASSIGNEES_ENABLED'),
+      milestone: metadataFlag(environment, 'WEB_ISSUE_MILESTONES_ENABLED'),
+    },
+    issueTemplates: {
+      config: metadataFlag(environment, 'WEB_ISSUE_TEMPLATE_CONFIG_ENABLED'),
+      form: metadataFlag(environment, 'WEB_ISSUE_FORMS_ENABLED'),
+      markdown: metadataFlag(environment, 'WEB_ISSUE_MARKDOWN_APPLY_ENABLED'),
+    },
+    nativeReviewThreads: writeFlag(environment, 'WEB_NATIVE_REVIEW_THREADS_ENABLED'),
+    nativePullDrafts: writeFlag(environment, 'WEB_NATIVE_PR_DRAFTS_ENABLED'),
+    account: accountCapabilities.read,
+  };
   const me = (session: Session): MeResponse => {
     const user = session.identity?.user || null;
     const signedIn = !!user && config.mode === 'gitea';
@@ -231,6 +253,7 @@ export async function createApp(options: AppOptions = {}) {
       ...(user && config.mode === 'demo' && environment.LOCAL_DEMO_STAR_ENABLED === 'true' && { localDemoStar: true }),
       ...(session.identity && governance && { roles: governance.roles(session.identity) }),
       ...(signedIn && { collaborationFeatures: {
+        ...collaborationAvailability,
         ...(governance?.reviewEnabled && { publicationReview: true }),
         ...(governance?.adminEnabled && { platformAdministration: true }),
         ...(environment.WEB_WRITE_ENABLED === 'true' && { webWrite: true }),

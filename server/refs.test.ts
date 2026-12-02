@@ -4,6 +4,7 @@ import { createApp } from './app';
 import { GiteaAdapter, OAUTH_SCOPE_STRING } from './gitea';
 import { PortalError } from './domain';
 import { createRef, listRefs, resolveRef, validateRefCreate, refWriteEnabled } from './refs';
+import { loginScopes } from './management-auth';
 
 const origin = 'http://127.0.0.1:4180', a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40), d = 'd'.repeat(40);
 const identity = { user: { id: 1, login: 'writer', name: 'Writer' }, accessToken: 'fake-ref-user-token' };
@@ -12,7 +13,7 @@ const repo = { id: 1, owner: 'writer', name: 'repo', description: '', visibility
 const input = (extra = {}) => ({ kind: 'branch', name: 'feature/设计', baseBranch: 'main', baseSha: a, ...extra });
 const failure = (code: string, status?: number) => (error: unknown) => error instanceof PortalError && error.code === code && (status === undefined || error.status === status);
 
-function fixture() {
+function fixture(oauthScope = OAUTH_SCOPE_STRING) {
   const branches = new Map([['main', a], ['same-name', b]]), tags = new Map([['same-name', { id: a, commit: a }], ['v1/设计', { id: c, commit: a }]]);
   const objects = new Map([[c, { type: 'commit', sha: a }], [d, { type: 'tag', sha: c }]]);
   const calls: Array<{ path: string; query: string; method: string; body: any }> = [];
@@ -21,7 +22,7 @@ function fixture() {
     const parsed = new URL(String(url)), path = parsed.pathname, method = init?.method || 'GET', body = init?.body && !path.includes('/oauth/') ? JSON.parse(String(init.body)) : undefined;
     calls.push({ path, query: parsed.search, method, body });
     const overridden = await state.hook?.(path, init); if (overridden) return overridden;
-    if (path === '/login/oauth/access_token') return Response.json({ access_token: identity.accessToken, expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
+    if (path === '/login/oauth/access_token') return Response.json({ access_token: identity.accessToken, expires_in: 3600, token_type: 'bearer', scope: oauthScope });
     assert.equal(new Headers(init?.headers).get('authorization'), `Bearer ${identity.accessToken}`);
     if (path === '/api/v1/user') return Response.json({ id: 1, login: 'writer' });
     if (path === '/api/v1/repositories/1') return state.readable ? Response.json({ id: 1, owner: { login: 'writer' }, name: 'repo', private: true, empty: state.empty, default_branch: 'main', permissions: { pull: true, push: state.writable, admin: true } }) : new Response(null, { status: 404 });
@@ -153,6 +154,36 @@ test('create denies read-only, stale base and existing names, while cross-kind s
   assert.equal((await createRef(f.adapter, input({ kind: 'tag', name: 'main' }), f.access)).kind, 'tag');
 });
 
+test('historical tag verifies the pinned history page and writes only the selected commit', async () => {
+  const f = fixture();
+  f.state.hook = path => path.endsWith('/commits') ? Response.json([{ sha: a }, { sha: b }]) : undefined;
+  const tag = await createRef(f.adapter, input({ kind: 'tag', name: 'historic', commitSha: b, commitPage: 1 }), f.access);
+  assert.deepEqual([tag.baseSha, tag.commitSha, tag.objectSha], [a, b, b]);
+  assert.deepEqual(nativeWrites(f).map(call => call.body), [{ tag_name: 'historic', target: b }]);
+  assert.equal(f.calls.find(call => call.path.endsWith('/commits'))?.query,
+    `?sha=${a}&page=1&limit=20&stat=false&verification=false&files=false`);
+});
+
+test('historical tag rejects unlisted targets, changed branch heads and invalid selectors before dispatch', async () => {
+  const f = fixture(), request = input({ kind: 'tag', name: 'historic', commitSha: b, commitPage: 2 });
+  f.state.hook = path => path.endsWith('/commits') ? Response.json([{ sha: a }]) : undefined;
+  await assert.rejects(createRef(f.adapter, request, f.access), failure('REF_COMMIT_NOT_IN_HISTORY', 409));
+  f.branches.set('main', b);
+  await assert.rejects(createRef(f.adapter, request, f.access), failure('STALE_BASE', 409));
+  f.branches.set('main', a);
+  f.state.hook = path => {
+    if (!path.endsWith('/commits')) return undefined;
+    f.branches.set('main', b);
+    return Response.json([{ sha: b }]);
+  };
+  await assert.rejects(createRef(f.adapter, request, f.access), failure('STALE_BASE', 409));
+  assert.equal(nativeWrites(f).length, 0);
+  for (const extra of [{ commitSha: b }, { commitPage: 1 }, { commitSha: b, commitPage: 0 }, { commitSha: b, commitPage: 10001 }]) {
+    assert.throws(() => validateRefCreate(input({ kind: 'tag', ...extra })), failure('INVALID_REF_REQUEST'));
+  }
+  assert.throws(() => validateRefCreate(input({ commitSha: b, commitPage: 1 })), failure('INVALID_REF_REQUEST'));
+});
+
 test('base advancing after validation never changes the pinned request target', async () => {
   const f = fixture(); f.state.hook = (path, init) => { if (path.endsWith('/branches') && init?.method === 'POST') f.branches.set('main', b); return undefined; };
   const result = await createRef(f.adapter, input(), f.access); assert.equal(result.commitSha, a); assert.equal(f.branches.get('main'), b);
@@ -215,13 +246,34 @@ test('audit contains metadata only, fails before write or returns unknown after 
 });
 
 async function portal(t: { after(fn: () => Promise<unknown>): void }, enabled = 'true', env: NodeJS.ProcessEnv = {}) {
-  const f = fixture(), app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: config.giteaUrl, GITEA_CLIENT_ID: config.clientId, GITEA_CLIENT_SECRET: config.clientSecret, WEB_REFS_ENABLED: enabled, ...env }, fetch: f.fetcher, staticRoot: false }); t.after(() => app.close());
+  const f = fixture(loginScopes(env).join(' ')), app = await createApp({ env: { MODE: 'gitea', NODE_ENV: 'test', PORTAL_ORIGIN: origin, GITEA_URL: config.giteaUrl, GITEA_CLIENT_ID: config.clientId, GITEA_CLIENT_SECRET: config.clientSecret, WEB_REFS_ENABLED: enabled, ...env }, fetch: f.fetcher, staticRoot: false }); t.after(() => app.close());
   const cookie = (res: { headers: Record<string, unknown> }) => String(res.headers['set-cookie']).split(';')[0];
   const start = await app.inject('/auth/login'), state = new URL(String(start.headers.location)).searchParams.get('state');
   const finish = await app.inject({ url: `/auth/callback?code=fake&state=${state}`, headers: { cookie: cookie(start) } }); assert.equal(finish.statusCode, 302);
   const me = await app.inject({ url: '/api/portal/v1/me', headers: { cookie: cookie(finish) } });
   return { ...f, app, headers: { cookie: cookie(finish), origin, 'x-csrf-token': me.json().csrfToken } };
 }
+test('signed-in Gitea bootstrap reports the corresponding route switches independently', async t => {
+  const f = await portal(t, 'false', {
+    WEB_SUBSCRIPTIONS_ENABLED: 'true', WEB_NOTIFICATIONS_ENABLED: 'true',
+    WEB_ISSUE_LABELS_ENABLED: 'true', WEB_ISSUE_MILESTONES_ENABLED: 'true',
+    WEB_ISSUE_TEMPLATES_ENABLED: 'true', WEB_ISSUE_TEMPLATE_CONFIG_ENABLED: 'true', WEB_ISSUE_FORMS_ENABLED: 'true',
+    WEB_NATIVE_REVIEW_THREADS_ENABLED: 'true', WEB_ACCOUNT_ENABLED: 'true',
+  });
+  const url = '/api/portal/v1/me';
+  const { collaborationFeatures: features } = (await f.app.inject({ url, headers: f.headers })).json();
+  assert.deepEqual({
+    subscriptions: features.subscriptions, notifications: features.notifications, notificationCount: features.notificationCount,
+    refWrite: features.refWrite, issueMetadata: features.issueMetadata, issueTemplates: features.issueTemplates,
+    nativeReviewThreads: features.nativeReviewThreads, nativePullDrafts: features.nativePullDrafts, account: features.account,
+  }, {
+    subscriptions: true, notifications: true, notificationCount: false, refWrite: false,
+    issueMetadata: { labels: true, assignees: false, milestone: true },
+    issueTemplates: { config: true, form: true, markdown: false },
+    nativeReviewThreads: true, nativePullDrafts: false, account: true,
+  });
+  assert.equal((await f.app.inject(url)).json().collaborationFeatures, undefined);
+});
 test('ref management HTTP is separately disabled and enforces strict query, CSRF and current grants', async t => {
   const url = '/api/portal/v1/repos/1/refs/manage', payload = { action: 'delete', kind: 'branch', name: 'same-name', objectSha: b, commitSha: b, nonAtomic: true, confirm: true };
   const disabled = await portal(t); assert.equal((await disabled.app.inject({ method: 'POST', url, headers: disabled.headers, payload })).statusCode, 503);

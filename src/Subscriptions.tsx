@@ -78,7 +78,10 @@ function SubscriptionState({ state, me, repo, issue }: { state: Subscription; me
     {state.notice && <p role="status" className="subscription-hint">{state.notice}</p>}
   </>;
 }
-export function RepositoryWatch({ me, repo }: { me: MeResponse; repo: Repository }) {
+export function RepositoryWatch(props: { me: MeResponse; repo: Repository }) {
+  return props.me.collaborationFeatures?.subscriptions === false ? null : <EnabledRepositoryWatch {...props} />;
+}
+function EnabledRepositoryWatch({ me, repo }: { me: MeResponse; repo: Repository }) {
   const state = useSubscription(me, repo), { mode } = useDisplayMode(), menu = useRef<HTMLDetailsElement>(null);
   const position = () => { const current = menu.current, panel = current?.querySelector<HTMLElement>('section'); if (!current?.open || !panel) return; const rect = current.getBoundingClientRect(), width = Math.min(320, innerWidth - 32), ideal = innerWidth <= 740 ? rect.left : rect.right - width; panel.style.left = `${Math.max(16, Math.min(ideal, innerWidth - width - 16)) - rect.left}px`; panel.style.right = 'auto'; };
   useEffect(() => { window.addEventListener('resize', position); return () => window.removeEventListener('resize', position); }, []);
@@ -86,7 +89,10 @@ export function RepositoryWatch({ me, repo }: { me: MeResponse; repo: Repository
   const status = state.pending ? '待核对' : state.value === null ? '关注项目' : state.value ? '已关注' : '关注项目';
   return <details ref={menu} className="repository-watch" onToggle={position} onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}><summary aria-label="项目关注设置"><Eye size={15} /><span>{mode === 'professional' ? `Watch · ${status}` : status}</span><ChevronDown size={13} /></summary><section aria-label="项目关注偏好"><h3>项目关注{mode === 'professional' ? ' · Watch' : ''}</h3><p className="subscription-hint">关注后可接收项目活动。取消关注后，单独订阅和提及仍可能产生通知。</p><SubscriptionState state={state} me={me} repo={repo} issue={false} /></section></details>;
 }
-export function IssueSubscriptionControl({ me, repo, number }: { me: MeResponse; repo: Repository; number: number }) {
+export function IssueSubscriptionControl(props: { me: MeResponse; repo: Repository; number: number }) {
+  return props.me.collaborationFeatures?.subscriptions === false ? null : <EnabledIssueSubscriptionControl {...props} />;
+}
+function EnabledIssueSubscriptionControl({ me, repo, number }: { me: MeResponse; repo: Repository; number: number }) {
   const state = useSubscription(me, repo, number);
   return <section className="issue-subscription" aria-label="问题订阅" tabIndex={-1}><div className="issue-subscription-heading"><Bell size={17} /><strong>问题订阅</strong></div><p className="subscription-hint">接收此问题的后续动态；项目关注和提及也可能产生通知。</p><SubscriptionState state={state} me={me} repo={repo} issue /></section>;
 }

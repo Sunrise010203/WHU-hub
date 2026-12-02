@@ -144,7 +144,7 @@ function Shell({ me }: { me: MeResponse }) {
     { to: '/', icon: Home, text: mode === 'light' ? '工作台' : '首页', end: true },
     { to: '/projects', icon: Folder, text: '我的项目', end: false },
     { to: '/reviews', icon: GitPullRequest, text: mode === 'light' ? '小组审核' : '审核队列', end: false },
-    { to: '/notifications', icon: Bell, text: '通知收件箱', end: false },
+    ...(me.collaborationFeatures?.notifications === false ? [] : [{ to: '/notifications', icon: Bell, text: '通知收件箱', end: false }]),
     { to: '/tools', icon: LayoutGrid, text: '更多', end: false },
   ];
   const sectionNames: Record<string, string> = {
@@ -192,7 +192,7 @@ function Shell({ me }: { me: MeResponse }) {
           <div className="user-row">
             <span className="avatar">{me.user?.name.slice(0, 1) || me.user?.login.slice(0, 1)}</span>
             <span className="user-meta"><strong>{me.collaborationFeatures?.publicContributions && me.user ? <Link to={`/profile/${encodeURIComponent(me.user.login)}`}>{me.user.name || me.user.login}</Link> : me.user?.name || me.user?.login}</strong><small>{me.mode === 'demo' ? '示例账号' : '@' + me.user?.login}</small></span>
-            {me.mode === 'gitea' && <Link to="/account" className="icon-button" title="账户设置" aria-label="账户设置"><Settings2 size={16} /></Link>}
+            {me.mode === 'gitea' && me.collaborationFeatures?.account !== false && <Link to="/account" className="icon-button" title="账户设置" aria-label="账户设置"><Settings2 size={16} /></Link>}
             <button className="icon-button" title="退出登录" aria-label="退出登录" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut size={17} /></button>
           </div>
           {logout.error && <p role="alert" className="inline-error">退出失败：{logout.error instanceof Error ? logout.error.message : '请重试。'}</p>}
@@ -225,9 +225,9 @@ function Shell({ me }: { me: MeResponse }) {
             <Route path="/sites/ai-deploy" element={TRIAL_SITE ? <TrialCapabilities path="/sites" /> : <PagesAgentDeploy me={me} />} />
             <Route path="/explore" element={<ProjectsPage me={me} scope="campus" />} />
             <Route path="/leaderboard" element={<StarLeaderboard me={me} />} />
-            <Route path="/notifications" element={<Notifications key={me.user!.id} me={me} />} />
+            <Route path="/notifications" element={me.collaborationFeatures?.notifications === false ? <p>当前环境尚未开放通知。</p> : <Notifications key={me.user!.id} me={me} />} />
             <Route path="/search" element={<WorkspaceSearch key={`${me.user!.id}:${me.giteaUrl}`} me={me} />} />
-            <Route path="/account" element={<AccountSettings key={`${me.user!.id}:${me.giteaUrl}`} me={me} />} />
+            <Route path="/account" element={me.collaborationFeatures?.account === false ? <p>当前环境尚未开放账户设置。</p> : <AccountSettings key={`${me.user!.id}:${me.giteaUrl}`} me={me} />} />
             <Route path="/profile/:login" element={<PublicActivityProfile me={me} />} />
             <Route path="/moderation/project-reports/*" element={<ProjectModeration me={me} />} />
             <Route path="/project-tools" element={<ProjectTools key={me.user!.id} me={me} />} /><Route path="/organizations" element={<OrganizationMemberships key={me.user!.id} me={me} />} />

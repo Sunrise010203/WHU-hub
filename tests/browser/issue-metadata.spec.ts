@@ -53,6 +53,31 @@ test('one disabled module leaves other modules editable and never removes unseen
   const state = await fixture(page); await openNew(page); await create(page); state.disabled = 'milestone'; state.milestoneId = 1; await page.reload(); await edit(page); await expect(page.getByText('此环境暂未开放该项设置。').first()).toBeVisible(); await expect(page.getByRole('combobox', { name: '选择里程碑', exact: true })).toBeDisabled();
   await page.getByRole('checkbox', { name: 'docs', exact: true }).check(); await page.getByRole('button', { name: '保存问题属性' }).click(); await expect(page.getByText('问题属性已保存。', { exact: true })).toBeVisible(); expect(state.milestoneId).toBe(1); expect(state.posts).toHaveLength(1); expect(state.posts[0].path).toMatch(/\/labels$/);
 });
+test('explicitly disabled metadata is never loaded or refetched while enabled labels remain editable', async ({ page }) => {
+  const state = await fixture(page);
+  await page.route('**/api/portal/v1/me', async route => {
+    const me = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...me, mode: 'gitea', collaborationFeatures: {
+      subscriptions: false, issueMetadata: { labels: true, assignees: false, milestone: false },
+      issueTemplates: { config: false, form: false, markdown: false },
+    } } });
+  });
+  const disabled: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (/\/api\/portal\/v1\/repos\/8\/.*(?:assignees|milestones?)(?:\/|$)/.test(path)) disabled.push(path);
+  });
+  await openNew(page);
+  await expect(page.getByRole('combobox', { name: '选择里程碑' })).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'bug', exact: true }).check();
+  await create(page);
+  await edit(page);
+  await page.getByRole('checkbox', { name: 'docs', exact: true }).check();
+  await page.getByRole('button', { name: '保存问题属性' }).click();
+  await expect(page.getByText('问题属性已保存。', { exact: true })).toBeVisible();
+  expect(state.labels).toEqual([1, 2]);
+  expect(disabled).toEqual([]);
+});
 test('catalogue creation refreshes choices; uncertain writes are not repeated and independent disabled module does not block recheck', async ({ page }) => {
   const state = await fixture(page); await openNew(page); await page.getByText('新建标签或里程碑', { exact: true }).click(); await page.getByLabel('新标签名称', { exact: true }).fill('frontend'); await page.getByRole('button', { name: '创建标签', exact: true }).click(); await expect(page.getByRole('checkbox', { name: 'frontend', exact: true })).toBeVisible();
   await page.getByLabel('新里程碑标题', { exact: true }).fill('UI 验收'); await page.getByRole('button', { name: '创建里程碑', exact: true }).click(); await expect(page.getByRole('combobox', { name: '选择里程碑', exact: true })).toContainText('UI 验收');

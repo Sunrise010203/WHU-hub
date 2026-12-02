@@ -206,6 +206,32 @@ test('requires a template when configured and offers explicit contact navigation
   await expect(page.getByRole('button', { name: '返回空白表单' })).toHaveCount(0);
 });
 
+test('enabled config still requires a template when both template catalogues are off', async ({ page }) => {
+  await setup(page);
+  await page.route('**/api/portal/v1/me', async route => {
+    const me = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...me, mode: 'gitea', collaborationFeatures: {
+      issueTemplates: { config: true, form: false, markdown: false },
+    } } });
+  });
+  let failing = true;
+  await page.route('**/api/portal/v1/repos/1/issue-template-config', route => failing
+    ? route.fulfill({ status: 502, json: { error: { code: 'UPSTREAM_UNAVAILABLE', message: '模板设置读取失败' } } })
+    : route.fulfill({ json: { complete: true, nonAtomic: true, revision, blankIssuesEnabled: false, contactLinks: [] } }));
+  const catalogue: string[] = [];
+  page.on('request', request => {
+    if (/\/issue-(?:forms|markdown-templates)(?:\/|$)/.test(new URL(request.url()).pathname)) catalogue.push(request.url());
+  });
+  await page.reload();
+  await expect(page.getByRole('alert').filter({ hasText: '模板设置读取失败' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '提交 Issue', exact: true })).toBeDisabled();
+  failing = false;
+  await page.getByRole('button', { name: '重新读取模板设置' }).click();
+  await expect(page.getByText('请在项目的原生协作空间使用模板创建问题。', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '提交 Issue', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '从模板创建', exact: true })).toHaveCount(0);
+  expect(catalogue).toEqual([]);
+});
 test('invalid template configuration cannot silently authorize a blank issue', async ({ page }) => {
   await setup(page);
   await page.route('**/api/portal/v1/repos/1/issue-template-config', route => route.fulfill({ json: {

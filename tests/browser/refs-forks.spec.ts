@@ -7,7 +7,7 @@ async function mockRefs(page: Page, id = 1) {
   const state = { posts: [] as any[], failure: '', current: a, exists: false };
   await page.route(new RegExp(`/api/portal/v1/repos/${id}/refs(?:/resolve)?(?:\\?.*)?$`), async route => {
     const req = route.request(), url = new URL(req.url()), kind = url.searchParams.get('kind') || 'branch';
-    if (req.method() === 'POST') { expect(req.headers()['x-csrf-token']).toBeTruthy(); const input = req.postDataJSON(); state.posts.push(input); if (state.failure) return route.fulfill({ status: state.failure === 'STALE_BASE' ? 409 : 503, json: { error: { code: state.failure, message: '创建需核对' } } }); state.exists = true; return route.fulfill({ status: 201, json: { kind: input.kind, name: input.name, commitSha: input.baseSha, objectSha: input.message ? c : input.baseSha, baseSha: input.baseSha } }); }
+    if (req.method() === 'POST') { expect(req.headers()['x-csrf-token']).toBeTruthy(); const input = req.postDataJSON(); state.posts.push(input); if (state.failure) return route.fulfill({ status: state.failure === 'STALE_BASE' ? 409 : 503, json: { error: { code: state.failure, message: '创建需核对' } } }); state.exists = true; const target = input.commitSha ?? input.baseSha; return route.fulfill({ status: 201, json: { kind: input.kind, name: input.name, commitSha: target, objectSha: input.message ? c : target, baseSha: input.baseSha } }); }
     if (url.pathname.endsWith('/resolve')) return route.fulfill({ json: { kind, name: url.searchParams.get('name'), commitSha: state.current, objectSha: kind === 'tag' ? c : state.current } });
     const pageNumber = Number(url.searchParams.get('page') || 1); return route.fulfill({ json: { items: [{ kind, name: pageNumber === 1 ? kind === 'branch' ? 'main' : 'v1.0' : 'later-ref', commitSha: state.current, objectSha: kind === 'tag' ? c : state.current }], page: pageNumber, hasMore: pageNumber === 1 } });
   }); return state;
@@ -18,6 +18,32 @@ test('ref creation requires pinned baseline and explicit confirmation; stale bas
 });
 test('annotated tag retains distinct object/commit SHAs and tag explanation is sent only for tag creation', async ({ page }) => {
   await login(page); const state = await mockRefs(page); await prepareRef(page, 'tag'); await page.getByLabel('标签说明（可选，填写则创建附注标签）', { exact: true }).fill('课程验收\n版本说明'); await expect(page.getByRole('button', { name: '创建标签', exact: true })).toBeDisabled(); await page.getByRole('button', { name: '核对创建基线' }).click(); await page.getByRole('checkbox', { name: '我确认从以上提交创建标签，不覆盖已有版本', exact: true }).check(); await page.getByRole('button', { name: '创建标签', exact: true }).click(); await expect(page.getByRole('status')).toContainText('已创建标签'); expect(state.posts).toEqual([{ kind: 'tag', name: 'v2.0', baseBranch: 'main', baseSha: a, message: '课程验收\n版本说明' }]);
+});
+test('historical tag selection uses pinned paginated history and requires a fresh confirmation', async ({ page }) => {
+  await login(page);
+  const state = await mockRefs(page);
+  const reads: string[] = [];
+  await page.route('**/api/portal/v1/repos/1/commits?*', route => {
+    const url = new URL(route.request().url()), current = Number(url.searchParams.get('page'));
+    reads.push(url.search);
+    return route.fulfill({ json: { items: [{ sha: current === 1 ? a : b, message: current === 1 ? 'head' : 'prior commit' }], page: current, hasMore: current === 1 } });
+  });
+  await prepareRef(page, 'tag');
+  expect(reads).toEqual([]);
+  const confirm = page.getByRole('checkbox', { name: '我确认从以上提交创建标签，不覆盖已有版本' });
+  const create = page.getByRole('button', { name: '创建标签', exact: true });
+  await confirm.check();
+  await page.getByRole('button', { name: '从历史提交选择' }).click();
+  await page.getByRole('button', { name: '下一页历史' }).click();
+  await page.getByLabel('历史提交', { exact: true }).selectOption(b);
+  await expect(confirm).not.toBeChecked();
+  await expect(create).toBeDisabled();
+  await expect(page.locator('.workflow-version')).toContainText(b);
+  await confirm.check();
+  await create.click();
+  await expect(page.getByRole('status').filter({ hasText: '已创建标签' })).toBeVisible();
+  expect(reads).toEqual([`?ref=${a}&page=1`, `?ref=${a}&page=2`]);
+  expect(state.posts).toEqual([{ kind: 'tag', name: 'v2.0', baseBranch: 'main', baseSha: a, commitSha: b, commitPage: 2 }]);
 });
 test('uncertain ref creation persists after reload and target reread/acknowledgement never retries', async ({ page }) => {
   await login(page); const state = await mockRefs(page); state.failure = 'WRITE_OUTCOME_UNKNOWN'; await prepareRef(page); await page.getByRole('checkbox', { name: '我确认从以上提交创建分支，不覆盖已有版本', exact: true }).check(); await page.getByRole('button', { name: '创建分支', exact: true }).click(); await expect(page.getByRole('heading', { name: '上次创建结果待核对', exact: true })).toBeVisible(); await page.reload(); await expect(page.getByLabel('新分支名称')).toBeDisabled(); await page.getByRole('button', { name: '核对原目标', exact: true }).click(); await expect(page.locator('.workflow-read-result')).toContainText(a); await page.getByRole('checkbox', { name: '我已核对原目标，之后的创建由我重新选择并确认', exact: true }).check(); await page.getByRole('button', { name: '结束创建核对', exact: true }).click(); await expect(page.getByRole('button', { name: '创建分支', exact: true })).toBeDisabled(); expect(state.posts).toHaveLength(1);
