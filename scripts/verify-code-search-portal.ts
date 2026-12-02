@@ -1,7 +1,8 @@
 // Real four-scope browser OAuth and newly created fixtures. No response mocks or seeded business rows.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, expect } from '@playwright/test';
 import { createApp } from '../server/app';
 import { OAUTH_SCOPES,type GiteaAdapter } from '../server/gitea';
@@ -103,6 +104,50 @@ export async function verifyCodeSearchPortal(adapter:GiteaAdapter,service:GiteaC
     await page.locator('.repository-code-search').screenshot({ path: path.join(work, 'code-folder-' + width + '.png'), animations: 'disabled' });
    }
    evidence.largeRepositoryDirectoryUi = true;
+  });
+  await step('native paginated ancestor with more than 1000 entries limits reads to one selected file', async () => {
+   const large = await service.create(owner, { name: 'code-search-paged-ancestor', description: 'Fictional pagination repository', visibility: 'private' });
+   await service.setMember(owner, large, reader.user.login, 'read');
+   const active = await login(reader);
+   const clone = path.join(work, 'wide-code-search-clone');
+   const remote = new URL(`/${encodeURIComponent(large.owner)}/${encodeURIComponent(large.name)}.git`, adapter.config.giteaUrl);
+   assert.equal(remote.hostname, '127.0.0.1');
+   assert.ok(owner.accessToken);
+   const environment = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))),
+    GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null',
+   };
+   const authorization = 'Authorization: Basic ' + Buffer.from(owner.user.login + ':' + owner.accessToken).toString('base64');
+   const git = (args: string[], network = false) => {
+    const result = spawnSync('git', args, {
+     cwd: work, encoding: 'utf8', timeout: 45000, windowsHide: true,
+     env: network ? { ...environment, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: authorization } : environment,
+    });
+    assert.equal(result.status, 0, 'isolated Git command failed: ' + args.filter(arg => arg !== clone).slice(0, 2).join(' '));
+    return result.stdout.trim();
+   };
+   git(['clone', remote.href, clone], true);
+   for (let index = 0; index < 1000; index++) {
+    writeFileSync(path.join(clone, '000-outside-' + String(index).padStart(4, '0') + '.ts'), 'needle outside root\n');
+   }
+   mkdirSync(path.join(clone, 'zzz/feature'), { recursive: true });
+   writeFileSync(path.join(clone, 'zzz/feature/entry.ts'), 'first\nneedle wide root\n');
+   git(['-C', clone, 'add', '.']);
+   git(['-C', clone, '-c', 'user.name=Isolated search', '-c', 'user.email=search@example.invalid', 'commit', '-m', 'Create synthetic wide tree']);
+   const wideCommit = git(['-C', clone, 'rev-parse', 'HEAD']);
+   git(['-C', clone, 'push', 'origin', 'HEAD:refs/heads/main'], true);
+   const before = traffic.length;
+   const result = await read(active, 'q=needle&targets=' + large.id + ':' + wideCommit + '&folder=zzz/feature');
+   assert.equal(result.scannedFiles, 1);
+   assert.deepEqual(result.files.map((file: { path: string }) => file.path), ['zzz/feature/entry.ts']);
+   const directoryPages = traffic.slice(before).filter(request => {
+    const params = new URLSearchParams(request.query);
+    return request.path.includes('/git/trees/') && params.get('recursive') === 'false' && params.get('page') === '2';
+   });
+   assert.equal(directoryPages.length, 2, 'both fixed-manifest reads must reach native page 2');
+   evidence.largeDirectoryNativePagination = { rootFileCount: 1000, selectedFiles: result.scannedFiles, secondPageReads: directoryPages.length };
+   assert.equal(traffic.slice(before).filter(request => request.path.includes('/git/blobs/')).length, 1);
   });
   assert.ok(traffic.every(t=>t.method==='GET'));completed=true;
  } finally {after=undefined;await browser.close();await app.close();writeFileSync(path.join(work,'code-search-portal.json'),JSON.stringify({completed,phase,checks,evidence,errors,nativeApiRequests:traffic,realOAuth:true,exactScopes:OAUTH_SCOPES,mockedResponses:false,seededBusinessRows:false,newUi:true,productionEnabled:false},null,2));}

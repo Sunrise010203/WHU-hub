@@ -27,9 +27,9 @@ export function codeSearchQuery(raw:unknown) {
   return {q:v.q,targets, ...(typeof folder === 'string' && { folder })};
 }
 type Entry={path:string;sha:string;mode:string;type:'tree'|'blob'|'commit';size?:number};
-function manifest(raw:any,treeSha:string):Entry[] {
+function manifest(raw:any,treeSha:string,maxEntries=999):Entry[] {
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.sha!==treeSha||!Array.isArray(raw.tree))throw bad();
-  if(raw.truncated!==false||!Number.isSafeInteger(raw.total_count)||raw.total_count!==raw.tree.length||raw.tree.length>=1000)throw limit();
+  if(raw.truncated!==false||!Number.isSafeInteger(raw.total_count)||raw.total_count!==raw.tree.length||raw.tree.length>maxEntries)throw limit();
   const result:Entry[]=raw.tree.map((e:any)=>{
     if(!e||typeof e!=='object'||Array.isArray(e)||!(e.type==='tree'?['040000','40000']:e.type==='blob'?['100644','100755','120000']:e.type==='commit'?['160000']:[]).includes(e.mode))throw bad();
     if(typeof e.path!=='string'||!e.path||Buffer.byteLength(e.path)>2048||Buffer.from(e.path).toString('utf8')!==e.path||/[\\\x00-\x1f\x7f-\x9f]/.test(e.path)||e.path.startsWith('/')||e.path.split('/').some((p:string)=>!p||p==='.'||p==='..'))throw bad();
@@ -54,10 +54,31 @@ export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof co
     await authority(c);const r=await adapter.request<Uint8Array>(c.root+suffix,c.identity,{},'bytes');await authority(c);
     if(r.status!==200||!(r.data instanceof Uint8Array))throw bad();if(r.data.length>1048576)throw limit();const value=Buffer.from(r.data),text=value.toString('utf8');if(!Buffer.from(text).equals(value))throw bad();try{return JSON.parse(text);}catch{throw bad();}
   };
-  const tree = async (c: MetadataContext, treeSha: string, recursive: boolean) =>
-    manifest(await read(c, '/git/trees/' + treeSha + '?recursive=' + recursive + '&per_page=1000&page=1'), treeSha);
+  const treePage = (c: MetadataContext, treeSha: string, recursive: boolean, page: number) =>
+    read(c, '/git/trees/' + treeSha + '?recursive=' + recursive + '&per_page=1000&page=' + page);
+  async function readDirectory(c: MetadataContext, treeSha: string, pageBudget: { remaining: number }) {
+    const first = await treePage(c, treeSha, false, 1);
+    if (first?.truncated !== true) return manifest(first, treeSha, 8000);
+    if (first.sha !== treeSha || first.page !== 1 || !Array.isArray(first.tree) ||
+        !Number.isSafeInteger(first.total_count) || first.tree.length < 1 || first.tree.length > 1000 ||
+        first.total_count <= first.tree.length) throw bad();
+    const pageSize = first.tree.length, pages = Math.ceil(first.total_count / pageSize);
+    const extraPages = pages - 1;
+    if (first.total_count > 8000 || extraPages > pageBudget.remaining) throw limit();
+    pageBudget.remaining -= extraPages;
+    const entries = [...first.tree];
+    for (let page = 2; page <= pages; page++) {
+      const next = await treePage(c, treeSha, false, page);
+      if (next?.sha !== treeSha || next.page !== page || next.total_count !== first.total_count ||
+          next.truncated !== (page < pages) || !Array.isArray(next.tree) ||
+          next.tree.length !== Math.min(pageSize, first.total_count - entries.length)) throw changed();
+      entries.push(...next.tree);
+    }
+    return manifest({ sha: treeSha, total_count: first.total_count, truncated: false, tree: entries }, treeSha, 8000);
+  }
   async function catalog() {
     const result: Array<{ c: MetadataContext; commitSha: string; treeSha: string; trail: string[]; entries: Entry[] }> = [];
+    const pageBudget = { remaining: 15 };
     for (let index = 0; index < contexts.length; index++) {
       const c = contexts[index], commitSha = query.targets[index].commitSha;
       const commit = await read(c, '/git/commits/' + commitSha);
@@ -66,7 +87,7 @@ export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof co
       const trail = [treeSha];
       if (query.folder) {
         for (const component of query.folder.split('/')) {
-          const siblings = await tree(c, treeSha, false);
+          const siblings = await readDirectory(c, treeSha, pageBudget);
           if (siblings.some(entry => entry.path.includes('/'))) throw bad();
           const directory = siblings.find(entry => entry.path === component && entry.type === 'tree');
           if (!directory) throw new PortalError(404, 'CODE_SEARCH_FOLDER_NOT_FOUND', '这个提交没有所选目录。');
@@ -75,7 +96,7 @@ export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof co
           trail.push(treeSha);
         }
       }
-      const entries = await tree(c, treeSha, true);
+      const entries = manifest(await treePage(c, treeSha, true, 1), treeSha);
       if (query.folder) for (const entry of entries) {
         entry.path = query.folder + '/' + entry.path;
         if (Buffer.byteLength(entry.path) > 2048) throw bad();

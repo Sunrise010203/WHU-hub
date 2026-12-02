@@ -92,3 +92,43 @@ test('code search validates the folder scope before reading native objects', asy
   assert.equal((await f.read(search + '&folder=src&folder=other')).statusCode, 400);
   assert.equal(f.code.resourceReads, 0);
 });
+
+for (const fault of ['none', 'different count', 'repeated page', 'duplicate path', 'missing entry']) {
+  test('fixed-directory search validates paged ancestors: ' + fault, async t => {
+    const f = await codeSearchFixture(t);
+    const [source, file] = f.trees.get(10)!;
+    const subtree = 'e'.repeat(40);
+    const children = Array.from({ length: 1000 }, (_, index) => ({ ...file, path: 'outside-' + index }));
+    const pages: number[] = [];
+    f.code.hook = (path, query) => {
+      const params = new URLSearchParams(query);
+      if (path.endsWith('/git/trees/' + subtree)) {
+        return Response.json({ sha: subtree, tree: [{ ...file, path: 'a.ts' }], truncated: false, total_count: 1 });
+      }
+      if (!path.endsWith('/git/trees/' + codeTree) || params.get('recursive') !== 'false') return;
+      const page = Number(params.get('page'));
+      pages.push(page);
+      if (page === 1) {
+        return Response.json({ sha: codeTree, page, total_count: 1001, truncated: true, tree: children });
+      }
+      return Response.json({
+        sha: codeTree,
+        page: fault === 'repeated page' ? 1 : page,
+        total_count: fault === 'different count' ? 1002 : 1001,
+        truncated: false,
+        tree: fault === 'missing entry' ? [] : [fault === 'duplicate path' ? children[0] : { ...source, sha: subtree }],
+      });
+    };
+    const result = await f.read('q=needle&targets=10:' + codeCommit + '&folder=src');
+    if (fault === 'none') {
+      assert.equal(result.statusCode, 200, result.body);
+      assert.deepEqual(pages, [1, 2, 1, 2]);
+      assert.equal(result.json().scannedFiles, 1);
+      assert.deepEqual(result.json().files.map((match: { path: string }) => match.path), ['src/a.ts']);
+    } else {
+      assert.equal(result.statusCode, fault === 'duplicate path' ? 502 : 409, result.body);
+      assert.deepEqual(pages, [1, 2]);
+      assert.ok(!f.calls.some(call => call.path.includes('/git/blobs/')));
+    }
+  });
+}
