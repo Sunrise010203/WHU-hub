@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { MeResponse } from '../shared/contracts';
 import type { ProjectPortfolioRequest } from '../shared/project-portfolio';
 import type { ProjectRecursivePlanning } from '../shared/project-recursive-planning';
-import type { ProjectResourceSchedulingInput, ProjectResourceSchedulingPreview } from '../shared/project-resource-scheduling';
+import type { ProjectResourceSchedule, ProjectResourceSchedulingInput, ProjectResourceSchedulingPreview } from '../shared/project-resource-scheduling';
+import type { ProjectSchedulingDefinition } from '../shared/project-scheduling-config';
 import { API, post, request } from './api';
 
 const calendarId = 'team';
@@ -17,7 +18,9 @@ const reasonLabels = {
   priority_search_exhausted: '当前计算顺序和约束下无法安排这些任务，请检查排程窗口、工作日与资源容量。',
 };
 
-export default function ProjectResourceSchedulePanel({ me, definition }: { me: MeResponse; definition: ProjectPortfolioRequest }) {
+export default function ProjectResourceSchedulePanel({ me, definition, draftChange }: {
+  me: MeResponse; definition: ProjectPortfolioRequest; draftChange?(draft?: ProjectSchedulingDefinition): void;
+}) {
   const [resources, setResources] = useState<Array<{ id: number; name: string }>>([]);
   const [exceptions, setExceptions] = useState<number[]>([]);
   const [inputError, setInputError] = useState('');
@@ -46,6 +49,11 @@ export default function ProjectResourceSchedulePanel({ me, definition }: { me: M
       return response.schedule;
     },
   });
+  useEffect(() => {
+    const input = schedule.data && schedule.variables;
+    draftChange?.(input ? { planning: definition, scheduling: input } : undefined);
+  }, [definition, draftChange, schedule.data, schedule.variables]);
+  useEffect(() => () => draftChange?.(undefined), [draftChange]);
   const snapshot = planning.isError ? undefined : planning.data;
   const nodes = snapshot?.graph.nodes ?? [];
   const repositories = new Map(snapshot?.portfolio.groups.map(({ repository }) => [repository.id, repository.name]));
@@ -151,21 +159,25 @@ export default function ProjectResourceSchedulePanel({ me, definition }: { me: M
     {inputError && <p role="alert" className="inline-error">{inputError}</p>}
     {schedule.isPending && <p role="status">正在复核任务并计算排期…</p>}
     {schedule.error && <p role="alert" className="inline-error">{schedule.error.message}</p>}
-    {schedule.data?.status === 'unavailable' && <ScheduleReasons reasons={schedule.data.reasons} title={title} />}
-    {schedule.data?.status === 'empty' && <p role="status">所选看板暂无可排程的任务。</p>}
-    {schedule.data?.status === 'ready' && <div className="project-schedule-group">
+    {schedule.data && <ScheduleResult schedule={schedule.data} title={title} />}
+  </section>;
+}
+
+export function ScheduleResult({ schedule, title }: { schedule: ProjectResourceSchedule; title(key: string): string }) {
+  if (schedule.status === 'unavailable') return <ScheduleReasons reasons={schedule.reasons} title={title} />;
+  if (schedule.status === 'empty') return <p role="status">所选看板暂无可排程的任务。</p>;
+  return <div className="project-schedule-group">
       <h4>排程建议</h4>
-      <p className="project-hint" role="status">预计在 {schedule.data.finishDate} 前完成。结果按固定顺序计算，仅供预览。</p>
+      <p className="project-hint" role="status">预计在 {schedule.finishDate} 前完成。结果按固定顺序计算，仅供预览。</p>
       <div className="project-table-scroll" role="region" tabIndex={0} aria-label="任务排程明细">
         <table className="project-task-table project-schedule-table">
           <thead><tr><th scope="col">任务</th><th scope="col">开工</th><th scope="col">最后工作日</th><th scope="col">工作日数</th></tr></thead>
-          <tbody>{schedule.data.tasks.map(task => <tr key={task.key}>
+          <tbody>{schedule.tasks.map(task => <tr key={task.key}>
             <th scope="row">{title(task.key)}</th><td>{task.startDate}</td><td>{task.workDates.at(-1)}</td><td>{task.workDates.length}</td>
           </tr>)}</tbody>
         </table>
       </div>
-    </div>}
-  </section>;
+    </div>;
 }
 
 function ScheduleReasons({ reasons, title }: { reasons: Array<{ code: keyof typeof reasonLabels; nodeKeys: string[] }>; title(key: string): string }) {

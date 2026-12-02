@@ -1,7 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { MeResponse, Repository } from '../shared/contracts';
 import type { ProjectPortfolio, ProjectPortfolioRequest, ProjectPortfolioTarget } from '../shared/project-portfolio';
+import type { ProjectSchedulingDefinition } from '../shared/project-scheduling-config';
 import { API, post } from './api';
 import { CompactSelect } from './CompactSelect';
 import { checkedProjectCatalog } from './project-board-read';
@@ -99,8 +100,8 @@ function TargetFields({ me, initialRepoId, number, onChange, remove }: {
   </fieldset>;
 }
 
-export default function ProjectPortfolioPanel({ me, repo, projectId, scope }: {
-  me: MeResponse; repo: Repository; projectId: number; scope: RoadmapScope;
+export default function ProjectPortfolioPanel({ me, repo, projectId, scope, draftChange }: {
+  me: MeResponse; repo: Repository; projectId: number; scope: RoadmapScope; draftChange?(draft?: ProjectSchedulingDefinition): void;
 }) {
   const [targets, setTargets] = useState<Array<{ id: number; target?: ProjectPortfolioTarget }>>([]);
   const [definition, setDefinition] = useState<ProjectPortfolioRequest>();
@@ -114,12 +115,14 @@ export default function ProjectPortfolioPanel({ me, repo, projectId, scope }: {
   function update(rows: typeof targets) {
     setTargets(rows); setDefinition(undefined); setError('');
   }
-  const anchor = { repositoryId: repo.id, projectId, source: scope.options.source, query: scope.filters };
-  const all = [anchor, ...targets.flatMap(item => item.target ? [item.target] : [])];
-  const duplicate = new Set(all.map(item => item.repositoryId + ':' + item.projectId)).size !== all.length;
-  const { windowStart, windowEnd, scale } = scope.options;
-  const selected = !duplicate && all.length === targets.length + 1
-    ? { windowStart, windowEnd, scale, targets: all } : undefined;
+  const { selected, duplicate } = useMemo(() => {
+    const anchor = { repositoryId: repo.id, projectId, source: scope.options.source, query: scope.filters };
+    const all = [anchor, ...targets.flatMap(item => item.target ? [item.target] : [])];
+    const duplicate = new Set(all.map(item => item.repositoryId + ':' + item.projectId)).size !== all.length;
+    const { windowStart, windowEnd, scale } = scope.options;
+    return { duplicate, selected: !duplicate && all.length === targets.length + 1
+      ? { windowStart, windowEnd, scale, targets: all } : undefined };
+  }, [repo.id, projectId, scope, targets]);
   function preview(event: FormEvent) {
     event.preventDefault();
     if (duplicate) setError('已选中相同的看板，请移除重复项。');
@@ -151,6 +154,6 @@ export default function ProjectPortfolioPanel({ me, repo, projectId, scope }: {
     </div>}
   </section>
   {me.collaborationFeatures?.projectResourceScheduling && selected &&
-    <ProjectResourceSchedulePanel key={JSON.stringify(selected)} me={me} definition={selected} />}
+    <ProjectResourceSchedulePanel key={JSON.stringify(selected)} me={me} definition={selected} draftChange={draftChange} />}
   </>;
 }

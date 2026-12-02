@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bookmark, ListFilter, Plus, RefreshCw, Table2 } from 'lucide-react';
 import type { MeResponse, Repository } from '../shared/contracts';
 import type { ProjectFieldSchema, ProjectCustomField, ProjectFieldCardResult, ProjectFieldValue } from '../shared/project-custom-fields';
@@ -31,7 +31,8 @@ const projectTabs = [['table','任务表格'],['fields','字段管理'],['saved'
 
 export default function ProjectWorkspace({me,repo,projectId}:{me:MeResponse;repo:Repository;projectId:number}){
   const {mode}=useDisplayMode(),base=`/repos/${repo.id}/projects/${projectId}`;
-  const [tab,setTab]=useState<(typeof projectTabs)[number][0]>('table'),[query,setQuery]=useState<Record<string,string>>({...defaultProjectQuery});
+  const [routeQuery] = useSearchParams();
+  const [tab,setTab]=useState<(typeof projectTabs)[number][0]>(() => routeQuery.has('schedule') && me.collaborationFeatures?.projectSchedulingConfigs ? 'roadmap' : 'table'),[query,setQuery]=useState<Record<string,string>>({...defaultProjectQuery});
   const [page,setPage]=useState(1),[archived,setArchived]=useState(false),[table,setTable]=useState<{view:ProjectView;name?:string}>();
   const [fieldDraft,setFieldDraft]=useState<FieldDraft>(),[cellDraft,setCellDraft]=useState<CellDraft>(),[savedDraft,setSavedDraft]=useState<SavedDraft>(),[lifecycle,setLifecycle]=useState<Lifecycle>();
   const [bulkDraft, setBulkDraft] = useState<BulkDraft>();

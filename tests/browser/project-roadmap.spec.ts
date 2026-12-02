@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { projectWorkspaceFixture, uid } from './project-workspace.fixture';
 import { appearance, chooseOption } from './ui-helpers';
 import type { ProjectPlanningNode } from '../../shared/project-planning';
+import type { ProjectSchedulingDefinition } from '../../shared/project-scheduling-config';
 import { projectResourceScheduling } from '../../server/project-resource-scheduling';
 
 const route = '/repo/1/projects/5/workspace';
@@ -121,7 +122,8 @@ test('cross-board roadmap and resource preview bind dates, membership and access
   state.fields.push(field);
   state.values[17][field.id] = period.id;
   await page.route('**/api/portal/v1/me', request => request.fulfill({
-    json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, projectPortfolio: true, projectResourceScheduling: true } },
+    json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, webWrite: true, projectPortfolio: true,
+      projectResourceScheduling: true, projectSchedulingConfigs: true } },
   }));
   const window = { windowStart: '2026-12-01', windowEnd: '2026-12-08', scale: 'week' };
   const first = { repositoryId: 1, projectId: 5, source: { iterationFieldId: field.id }, query: { includeUnassigned: 'true' } };
@@ -174,6 +176,30 @@ test('cross-board roadmap and resource preview bind dates, membership and access
     return request.fulfill({ json: { complete: true, nonAtomic: true, planning: plan(graphNodes),
       schedule: projectResourceScheduling(graphNodes, [], scheduling) } });
   });
+  let saved: { schemaVersion: 1; id: string; revision: number; name: string; archived: boolean;
+    anchor: { repositoryId: number; projectId: number }; definition: ProjectSchedulingDefinition } | undefined;
+  await page.route('**/api/portal/v1/repos/1/projects/5/scheduling-configs/**', request => {
+    const parts = new URL(request.request().url()).pathname.split('/');
+    const action = parts.at(-1);
+    if (action === 'create') {
+      const body = request.request().postDataJSON();
+      expect(body).toMatchObject({ actorId: me.user.id, confirm: true, name: '录音室排期',
+        definition: { planning: { targets: [first, second] }, scheduling: { calendars: [{ exceptions: [{ date: '2026-12-02', working: false }] }] } } });
+      expect(body.revision).toBeUndefined();
+      saved = { schemaVersion: 1, id: parts.at(-2)!, revision: 1, name: body.name, archived: false,
+        anchor: { repositoryId: 1, projectId: 5 }, definition: body.definition };
+    }
+    if (action === 'preview') {
+      expect(parts.at(-2)).toBe(saved?.id);
+      expect(request.request().postDataJSON()).toEqual({ revision: 1 });
+      return request.fulfill({ json: { configuration: saved, complete: true, nonAtomic: true, preview: {
+        planning: plan(nodes), schedule: projectResourceScheduling(nodes, [], saved!.definition.scheduling), complete: true, nonAtomic: true,
+      } } });
+    }
+    expect(saved).toBeTruthy();
+    expect(action === 'create' ? parts.at(-2) : action).toBe(saved?.id);
+    return request.fulfill({ json: saved });
+  });
   await page.goto(route);
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await fn(page, '路线图').click();
@@ -207,6 +233,11 @@ test('cross-board roadmap and resource preview bind dates, membership and access
   await expect(rows.filter({ hasText: '资料整理' })).toContainText('2026-12-03');
   await rows.last().scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('resource-schedule-desktop.png'), animations: 'disabled' });
+  const configurations = page.getByRole('region', { name: '已保存的排程方案' });
+  await configurations.getByRole('button', { name: '保存当前排程', exact: true }).click();
+  await configurations.getByLabel('方案名称').fill('录音室排期');
+  await configurations.getByRole('button', { name: '确认保存当前排程', exact: true }).click();
+  await expect(configurations.getByRole('heading', { name: /录音室排期 · 版本 1/ })).toBeVisible();
   await resources.getByLabel('录音室每日需求').last().fill('0');
   await expect(resources.getByRole('table')).toHaveCount(0);
   releaseSecondResource = true;
@@ -226,4 +257,10 @@ test('cross-board roadmap and resource preview bind dates, membership and access
   await expect(panel.getByRole('alert')).toContainText('已失去额外看板的访问权限');
   await expect(panel.getByRole('link', { name: /#17/ })).toHaveCount(0);
   expect(previews).toBe(2);
+  await page.reload();
+  await expect(configurations.getByRole('heading', { name: /录音室排期 · 版本 1/ })).toBeVisible();
+  await configurations.getByRole('button', { name: '按当前任务重新排程' }).click();
+  await expect(configurations.getByRole('row').filter({ hasText: '资料整理' })).toContainText('2026-12-03');
+  await configurations.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('saved-scheduling-390-dark.png'), animations: 'disabled' });
 });

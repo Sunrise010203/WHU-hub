@@ -35,6 +35,7 @@ export interface MeResponse {
     documentReviewRevision?: boolean;
     projectPortfolio?: boolean;
     projectResourceScheduling?: boolean;
+    projectSchedulingConfigs?: boolean;
     projectAutomation?: { defaults: boolean; iterations: boolean; recurring: boolean };
     codeSearch?: boolean;
     codeBlame?: boolean;

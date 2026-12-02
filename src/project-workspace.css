@@ -84,3 +84,6 @@ html[data-motion="reduce"] .project-tabs button,body.workspace-resizing .project
 .project-schedule-task summary { cursor: pointer; padding-block: 10px; font-size: 13px; overflow-wrap: anywhere; }
 .project-resource-schedule > .project-schedule-group { margin-top: 16px; }
 .project-schedule-table td { white-space: nowrap; }
+.project-saved-schedule-lookup { margin-block: 16px; }
+.project-saved-schedule-lookup .project-query-grid > .button { justify-self: start; }
+.project-schedule-group + .project-schedule-group { margin-top: 16px; }

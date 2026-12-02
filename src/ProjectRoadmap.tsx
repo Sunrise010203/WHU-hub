@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import RoadmapTimeline from './ProjectRoadmapTimeline';
 import ProjectPortfolioPanel from './ProjectPortfolioPanel';
+import SavedProjectSchedulingPanel from './SavedProjectSchedulingPanel';
 import { useQuery } from '@tanstack/react-query';
 import type { MeResponse, Repository } from '../shared/contracts';
 import type { ProjectFieldSchema } from '../shared/project-custom-fields';
 import type { ProjectRoadmapOptions } from '../shared/project-roadmap';
+import type { ProjectSchedulingDefinition } from '../shared/project-scheduling-config';
 import { API, request } from './api';
 import { CompactSelect } from './CompactSelect';
 import { checkedProjectRoadmap, roadmapParams, windowDays } from './project-roadmap-data';
@@ -22,6 +24,7 @@ export default function ProjectRoadmap({ me, repo, projectId, schema, filters, c
   const [from, setFrom] = useState(today), [through, setThrough] = useState(defaultEnd);
   const [scale, setScale] = useState<ProjectRoadmapOptions['scale']>('week');
   const [scope, setScope] = useState<RoadmapScope>(), [error, setError] = useState('');
+  const [scheduleDraft, setScheduleDraft] = useState<ProjectSchedulingDefinition>();
   const useDates = sourceType === 'dates' || !iterations.length;
   const available = iterations.length > 0 || dateFields.length > 1;
   const base = `/repos/${repo.id}/projects/${projectId}/roadmap`;
@@ -89,7 +92,11 @@ export default function ProjectRoadmap({ me, repo, projectId, schema, filters, c
     {error && <p role="alert" className="inline-error">{error}</p>}
     {scope && result.error && <p role="alert" className="inline-error">{result.error.message}</p>}
     {display && <RoadmapTimeline repoId={repo.id} roadmap={display} />}
-    {display && scope && me.collaborationFeatures?.projectPortfolio && <ProjectPortfolioPanel me={me} repo={repo} projectId={projectId} scope={scope} />}
+    {display && scope && me.collaborationFeatures?.projectPortfolio && <ProjectPortfolioPanel me={me} repo={repo} projectId={projectId} scope={scope}
+      draftChange={me.collaborationFeatures.projectSchedulingConfigs ? setScheduleDraft : undefined} />}
+    {me.collaborationFeatures?.projectSchedulingConfigs &&
+      <SavedProjectSchedulingPanel me={me} repo={repo} projectId={projectId} draft={display ? scheduleDraft : undefined} />}
     {me.collaborationFeatures?.projectSavedRoadmaps && <SavedRoadmaps me={me} repo={repo} projectId={projectId} scope={display ? scope : undefined} open={openSaved} />}
   </section>;
 }
+
