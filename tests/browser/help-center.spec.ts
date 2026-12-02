@@ -37,7 +37,7 @@ test('search uses one focus treatment and topic picker supports keyboard, outsid
   for (const [width, height] of [[650, 850], [375, 530]]) {
     await page.setViewportSize({ width, height }); await page.evaluate(() => scrollTo(0, 0));
     await trigger.click(); const menu = page.getByRole('menu', { name: '帮助主题选项', exact: true });
-    await expect(menu.getByRole('menuitemradio')).toHaveCount(12);
+    await expect(menu.getByRole('menuitemradio')).toHaveCount(16);
     const bounds = (await menu.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     expect(bounds.y).toBeGreaterThanOrEqual(0); expect(bounds.y + bounds.height).toBeLessThanOrEqual(height);
@@ -51,7 +51,11 @@ test('login help is public, searches locally and opens stable topic URLs without
   page.on('request', req => { if (/\/api\/portal\/v1\/(repos|workspace)\b/.test(req.url())) privateReads++; });
   await page.goto('/'); await page.getByRole('link', { name: '登录与使用帮助', exact: true }).click();
   await expect(page.getByRole('heading', { name: '登录、权限与项目可见性', exact: true })).toBeVisible();
-  await expect(page.locator('.help-catalog a')).toHaveCount(12);
+  await expect(page.locator('.help-catalog a')).toHaveCount(16);
+  await page.getByRole('searchbox', { name: '搜索帮助' }).fill('驳回 重提');
+  await page.locator('.help-results').getByRole('link', { name: '校内发布审核与驳回重提', exact: true }).click();
+  await expect(page).toHaveURL(/topic=campus-publication$/);
+  await expect(page.locator('.help-prose')).toContainText('修改后重新提交');
   await page.getByRole('searchbox', { name: '搜索帮助' }).fill('自动PR');
   await page.locator('.help-results').getByRole('link', { name: '自动 PR：关闭、合并与草稿恢复', exact: true }).click();
   await expect(page).toHaveURL(/topic=auto-pr$/);
@@ -83,7 +87,7 @@ test('authenticated guide and upload help preserve the existing draft and its wo
   await expect(link).toHaveAttribute('target', '_blank');
   await page.getByRole('button', { name: '新增文本文件', exact: true }).click();
   const popupWait = page.waitForEvent('popup'); await link.click(); const help = await popupWait;
-  await expect(help.getByRole('heading', { name: '轻量模式上传与自动 PR', exact: true })).toBeVisible();
+  await expect(help.getByRole('heading', { name: '文档协作上传与文件审核', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: '上传与网页修改' })).toBeVisible();
   await expect(page.getByText('1/8 个文件', { exact: true })).toBeVisible();
   await help.close(); await page.getByRole('button', { name: '收起上传面板', exact: true }).click();
