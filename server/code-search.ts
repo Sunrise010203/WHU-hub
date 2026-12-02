@@ -4,6 +4,8 @@ import { PortalError,type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { MetadataContext,type MetadataAccess } from './issue-metadata';
 import { requireManagementGrant } from './management-auth';
+import { codeTextLines, type SnapshotIdentity } from './code-snapshot-index';
+import type { CodeIndexWorker } from './code-snapshot-index-worker';
 
 const invalid=()=>new PortalError(400,'INVALID_CODE_SEARCH','请提供有效的文本关键词和固定提交检索范围。');
 const bad=()=>new PortalError(502,'INVALID_CODE_SEARCH_RESPONSE','代码服务未返回完整有效的固定提交、目录或文件。');
@@ -45,15 +47,135 @@ function bytes(raw:any,e:Entry):Buffer {
   const value=Buffer.from(raw.content,'base64');if(value.length>65536)throw limit();
   if(value.length!==e.size||value.toString('base64')!==raw.content||createHash('sha1').update('blob '+value.length+'\0').update(value).digest('hex')!==e.sha)throw bad();return value;
 }
-export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof codeSearchQuery>,current:()=>Promise<Identity>,access:MetadataAccess):Promise<CodeSearchResult> {
+export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof codeSearchQuery>,current:()=>Promise<Identity>,access:MetadataAccess,nativeCandidates=false,index?:CodeIndexWorker):Promise<CodeSearchResult> {
   const initial=await current(),key=actor(initial),contexts:MetadataContext[]=[],repoViews=new Map<number,CodeSearchResult['files'][number]['repository']>();
   const refresh=async()=>{if(actor(initial)!==key||actor(await current())!==key)throw session();};
   const authority=async(c:MetadataContext)=>{await refresh();const {identity,repo}=await c.refresh();if(actor(c.identity)!==key||actor(identity)!==key)throw session();if(typeof repo.archived!=='boolean')throw bad();return repo;};
   for(const target of query.targets){const c=await MetadataContext.open(adapter,target.repositoryId,access,()=>{},false),r=await authority(c);contexts.push(c);repoViews.set(c.id,{id:r.id,owner:r.owner,name:r.name});}
   const read=async(c:MetadataContext,suffix:string)=>{
-    await authority(c);const r=await adapter.request<Uint8Array>(c.root+suffix,c.identity,{},'bytes');await authority(c);
+    await authority(c);
+    const r=await adapter.request<Uint8Array>(c.root+suffix,c.identity,{},'bytes').catch(error=>{
+      if(error instanceof PortalError && error.upstreamStatus===413)throw limit();
+      throw error;
+    });
+    await authority(c);
     if(r.status!==200||!(r.data instanceof Uint8Array))throw bad();if(r.data.length>1048576)throw limit();const value=Buffer.from(r.data),text=value.toString('utf8');if(!Buffer.from(text).equals(value))throw bad();try{return JSON.parse(text);}catch{throw bad();}
   };
+  function appendMatches(result: CodeSearchResult, c: MetadataContext, commitSha: string, entry: Entry, value: Buffer) {
+    const lines = codeTextLines(value);
+    if (!lines) {
+      result.binaryFiles++;
+      return;
+    }
+    result.textFiles++;
+    const matches = lines.flatMap((text,i) => text.includes(query.q) ? [{line:i+1,text}] : []);
+    if (matches.length) result.files.push({ repository: repoViews.get(c.id)!, commitSha, blobSha: entry.sha, path: entry.path, matches });
+    if (Buffer.byteLength(JSON.stringify(result)) > 262144) throw limit();
+  }
+  async function fixedTree(c: MetadataContext, commitSha: string) {
+    const commit = await read(c, '/git/commits/' + commitSha);
+    if (!commit || commit.sha !== commitSha) throw bad();
+    return sha(commit.commit?.tree?.sha);
+  }
+  async function searchIndex(worker: CodeIndexWorker) {
+    const result: CodeSearchResult = { targets:query.targets, files:[], coverage:'snapshot-index', scannedFiles:0,
+      textFiles:0, binaryFiles:0, scannedBytes:0, excluded:{symlinks:0,submodules:0}, complete:true, nonAtomic:true };
+    const scopes: Array<{context:MetadataContext; identity:SnapshotIdentity}> = [];
+    for (const [position, context] of contexts.entries()) {
+      const commitSha = query.targets[position].commitSha;
+      const repo = await authority(context);
+      const treeSha = await fixedTree(context, commitSha);
+      scopes.push({context, identity:{repositoryId:context.id, ownerId:repo.ownerId!, commitSha, treeSha}});
+    }
+    for (const {context, identity} of scopes) {
+      let indexed = await worker.lookup(identity, query.q);
+      if (!indexed) {
+        await worker.index(identity, async () => {
+          const repo = await authority(context);
+          const material = await adapter.readCodeSearchSnapshot(context.identity, repo, identity.commitSha);
+          await authority(context);
+          if (material.status !== 200 || !(material.data instanceof Uint8Array)) throw bad();
+          return material.data;
+        });
+        indexed = await worker.lookup(identity, query.q);
+        if (!indexed) throw changed();
+      }
+      const { snapshot, matches } = indexed;
+      result.scannedFiles += snapshot.files;
+      result.scannedBytes += snapshot.bytes;
+      result.textFiles += snapshot.text_files;
+      result.binaryFiles += snapshot.files - snapshot.text_files;
+      result.excluded.symlinks += snapshot.symlinks;
+      result.excluded.submodules += snapshot.submodules;
+      const files = new Map<string, CodeSearchResult['files'][number]>();
+      for (const match of matches) {
+        let file = files.get(match.path);
+        if (!file) {
+          file = { repository:repoViews.get(context.id)!, commitSha:identity.commitSha, blobSha:match.blob_sha, path:match.path, matches:[] };
+          files.set(match.path, file);
+        }
+        file.matches.push({line:match.line,text:match.text});
+      }
+      result.files.push(...files.values());
+      if (Buffer.byteLength(JSON.stringify(result)) > 262144) throw limit();
+    }
+    for (const {context, identity} of scopes) if (await fixedTree(context, identity.commitSha) !== identity.treeSha) throw changed();
+    for (const context of contexts) await authority(context);
+    await refresh();
+    return result;
+  }
+  if (index && !query.folder) {
+    try { return await searchIndex(index); }
+    catch (error) {
+      if (!(error instanceof PortalError) || !(error.status === 413 || error.upstreamStatus === 413 ||
+          error.code === 'CODE_INDEX_BUSY' || error.code === 'UPSTREAM_BUSY')) throw error;
+      // A retained full snapshot is optional for requests outside the indexing budget.
+    }
+  }
+  if (nativeCandidates) {
+    const params = new URLSearchParams({ q: query.q, ...(query.folder && { folder: query.folder }) });
+    const candidates = async (c: MetadataContext, commitSha: string): Promise<string[]> => {
+      const response = await read(c, '/git/search-candidates/' + commitSha + '?' + params);
+      if (!response || response.repository_id !== c.id || response.commit_sha !== commitSha ||
+          response.folder !== (query.folder ?? '') || response.complete !== true ||
+          !Array.isArray(response.paths) || response.paths.length > 160) throw bad();
+      const paths: string[] = [];
+      for (const path of response.paths) {
+        if (typeof path !== 'string' || !path || Buffer.byteLength(path) > 2048 || Buffer.from(path).toString('utf8') !== path ||
+            /[\\\x00-\x1f\x7f-\x9f]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..') ||
+            (query.folder && !path.startsWith(query.folder + '/'))) throw bad();
+        paths.push(path);
+      }
+      if (new Set(paths).size !== paths.length) throw bad();
+      return paths.sort();
+    };
+    const result: CodeSearchResult = { targets:query.targets, ...(query.folder && {folder:query.folder}), files:[], coverage:'native-candidates',
+      scannedFiles:0, textFiles:0, binaryFiles:0, scannedBytes:0, excluded:{symlinks:0,submodules:0}, complete:true, nonAtomic:true };
+    const scopes = [];
+    for (const [index, c] of contexts.entries()) {
+      const commitSha = query.targets[index].commitSha;
+      const paths = await candidates(c, commitSha);
+      result.scannedFiles += paths.length;
+      if (result.scannedFiles > 160) throw limit();
+      scopes.push({ c, commitSha, paths });
+    }
+    for (const { c, commitSha, paths } of scopes) {
+      for (const path of paths) {
+        const raw = await read(c, '/contents/' + path.split('/').map(encodeURIComponent).join('/') + '?ref=' + commitSha);
+        if (!raw || raw.path !== path || raw.type !== 'file' || !['100644', '100755'].includes(raw.mode) ||
+            !Number.isSafeInteger(raw.size) || raw.size < 0) throw bad();
+        const entry: Entry = { path, sha:sha(raw.sha), mode:raw.mode, type:'blob', size:raw.size };
+        result.scannedBytes += raw.size;
+        if (result.scannedBytes > 2097152) throw limit();
+        appendMatches(result, c, commitSha, entry, bytes(raw, entry));
+      }
+      if (hash(paths) !== hash(await candidates(c, commitSha))) throw changed();
+    }
+    for (const c of contexts) await authority(c);
+    await refresh();
+    if (Buffer.byteLength(JSON.stringify(result)) > 262144) throw limit();
+    return result;
+  }
   const treePage = (c: MetadataContext, treeSha: string, recursive: boolean, page: number) =>
     read(c, '/git/trees/' + treeSha + '?recursive=' + recursive + '&per_page=1000&page=' + page);
   async function readDirectory(c: MetadataContext, treeSha: string, pageBudget: { remaining: number }) {
@@ -81,9 +203,7 @@ export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof co
     const pageBudget = { remaining: 15 };
     for (let index = 0; index < contexts.length; index++) {
       const c = contexts[index], commitSha = query.targets[index].commitSha;
-      const commit = await read(c, '/git/commits/' + commitSha);
-      if (!commit || commit.sha !== commitSha) throw bad();
-      let treeSha = sha(commit.commit?.tree?.sha);
+      let treeSha = await fixedTree(c, commitSha);
       const trail = [treeSha];
       if (query.folder) {
         for (const component of query.folder.split('/')) {
@@ -110,11 +230,7 @@ export async function searchCode(adapter:GiteaAdapter,query:ReturnType<typeof co
   if(selected.length>100||selected.some(({e})=>e.size!>65536)||scannedBytes>1048576)throw limit();
   const result:CodeSearchResult={targets:query.targets,...(query.folder && {folder:query.folder}),files:[],scannedFiles:selected.length,textFiles:0,binaryFiles:0,scannedBytes,excluded:{symlinks:first.reduce((n,s)=>n+s.entries.filter(e=>e.mode==='120000').length,0),submodules:first.reduce((n,s)=>n+s.entries.filter(e=>e.type==='commit').length,0)},complete:true,nonAtomic:true};
   for(const {s,e} of selected){
-    const value=bytes(await read(s.c,'/git/blobs/'+e.sha),e),text=value.toString('utf8');
-    if(!Buffer.from(text).equals(value)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text)){result.binaryFiles++;continue;}result.textFiles++;
-    const lines=text.split(/\r\n|\r|\n/);if(/(?:\r\n|\r|\n)$/.test(text))lines.pop();if(!text)lines.length=0;
-    const matches=lines.flatMap((text,i)=>text.includes(query.q)?[{line:i+1,text}]:[]);if(matches.length)result.files.push({repository:repoViews.get(s.c.id)!,commitSha:s.commitSha,blobSha:e.sha,path:e.path,matches});
-    if(Buffer.byteLength(JSON.stringify(result))>262144)throw limit();
+    appendMatches(result,s.c,s.commitSha,e,bytes(await read(s.c,'/git/blobs/'+e.sha),e));
   }
   const last=await catalog(),digest=(rows:typeof first)=>hash(rows.map(({c,commitSha,treeSha,trail,entries})=>[c.id,commitSha,treeSha,trail,entries]));if(digest(first)!==digest(last))throw changed();
   for(const c of contexts)await authority(c);await refresh();if(Buffer.byteLength(JSON.stringify(result))>262144)throw limit();return result;

@@ -174,9 +174,9 @@ function SearchResults({ result, input, turnPage }: { result: SearchResponse; in
       {(page > 1 || page * pageSize < total) && <SearchPages page={page} hasNext={page < 10000 && page * pageSize < total} change={turnPage} />}</>;
   }
   if (result.kind === 'code') {
-    const { files, targets, scannedFiles, binaryFiles, excluded } = result.data;
+    const { files, targets, scannedFiles, binaryFiles, excluded, coverage } = result.data;
     const skipped = [binaryFiles && binaryFiles + ' 个二进制文件', excluded.symlinks && excluded.symlinks + ' 个符号链接', excluded.submodules && excluded.submodules + ' 个子模块'].filter(Boolean);
-    return <><p className="workspace-search-facts">在 {targets.length} 个固定提交中扫描 {scannedFiles} 个文件 · 命中 {files.length} 个文件</p>
+    return <><p className="workspace-search-facts">检索 {targets.length} 个固定提交 · {coverage === 'snapshot-index' ? '索引覆盖' : coverage === 'native-candidates' ? '核对' : '扫描'} {scannedFiles} 个文件 · 命中 {files.length} 个文件</p>
       {skipped.length > 0 && <p className="workspace-search-facts">跳过 {skipped.join('、')}</p>}
       {input.kind === 'code' && <ul className="workspace-search-targets">{targets.map((target, index) => <li key={target.repositoryId}><code>{input.selected[index].repo.owner}/{input.selected[index].repo.name} @ <span title={target.commitSha}>{target.commitSha.slice(0, 12)}</span></code></li>)}</ul>}
       {files.length ? <ul className="workspace-search-list workspace-search-code">{files.map(file => <li key={file.repository.id + ':' + file.path}>

@@ -12,5 +12,6 @@ export interface CodeSearchFile {
 export interface CodeSearchResult {
   targets:CodeSearchTarget[];files:CodeSearchFile[];scannedFiles:number;textFiles:number;binaryFiles:number;scannedBytes:number;
   folder?: string;
+  coverage?: 'native-candidates' | 'snapshot-index';
   excluded:{symlinks:number;submodules:number};complete:true;nonAtomic:true;
 }

@@ -41,6 +41,11 @@ export class GiteaAdapter implements RepositoryAdapter {
     const { headers } = await this.requestUpstream('/api/v1/version', identity, {}, 'json', false, 16 * 1024, 2500);
     return headers.get('x-whu-publication-policy');
   }
+  async readCodeSearchSnapshot(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, commit: string) {
+    if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error('Invalid fixed code search snapshot');
+    const path = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/git/search-snapshot/${commit}`;
+    return this.requestUpstream<Uint8Array>(path, identity, {}, 'bytes', false, 16 * 1024 * 1024, 14_000);
+  }
   async writeBinaryContents(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, body: string) {
     const path = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/contents`;
     const { data } = await this.requestUpstream<{ commit: { sha: string } }>(path, identity,
@@ -107,7 +112,7 @@ export class GiteaAdapter implements RepositoryAdapter {
       if (response.status === 429) throw new PortalError(503, 'UPSTREAM_BUSY', '代码服务暂时繁忙，请稍后重试。');
       if ([405, 409].includes(response.status)) throw new PortalError(409, 'COLLABORATION_CONFLICT', '当前状态不允许此操作，可能存在冲突、检查未通过或分支保护。请刷新后检查。', response.status);
       if ([400, 422].includes(response.status)) throw new PortalError(422, 'UPSTREAM_VALIDATION', '代码服务拒绝了此操作，请检查名称、分支、成员或当前状态。');
-      if (!response.ok && !(watchMissing && response.status === 404)) throw new PortalError(502, 'UPSTREAM_ERROR', '代码服务暂时无法完成请求，请稍后重试。');
+      if (!response.ok && !(watchMissing && response.status === 404)) throw new PortalError(502, 'UPSTREAM_ERROR', '代码服务暂时无法完成请求，请稍后重试。', response.status);
       // Bound the decoded body as well as the advertised size. No arbitrary URLs or redirects are followed.
       if (Number(response.headers.get('content-length')) > maxBytes) { await response.body?.cancel(); throw new PortalError(413, 'RESPONSE_TOO_LARGE', '返回内容过大，请在代码服务中查看。'); }
       const reader = response.body?.getReader();

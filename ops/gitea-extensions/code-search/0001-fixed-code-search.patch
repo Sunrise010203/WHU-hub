@@ -1,0 +1,502 @@
+diff --git a/routers/api/v1/api.go b/routers/api/v1/api.go
+--- a/routers/api/v1/api.go
++++ b/routers/api/v1/api.go
+@@ -1581,6 +1581,8 @@
+ 					m.Get("/refs", repo.GetGitAllRefs)
+ 					m.Get("/refs/*", repo.GetGitRefs)
+ 					m.Get("/trees/{sha}", repo.GetTree)
++					m.Get("/search-candidates/{sha}", reqToken(), repo.SearchFixedCodeCandidates)
++					m.Get("/search-snapshot/{sha}", reqToken(), repo.GetFixedCodeSnapshot)
+ 					m.Get("/blobs/{sha}", repo.GetBlob)
+ 					m.Get("/tags/{sha}", repo.GetAnnotatedTag)
+ 					m.Get("/notes/{sha}", repo.GetNote)
+diff --git a/routers/api/v1/repo/code_search_fixed.go b/routers/api/v1/repo/code_search_fixed.go
+new file mode 100644
+--- /dev/null
++++ b/routers/api/v1/repo/code_search_fixed.go
+@@ -0,0 +1,162 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"bytes"
++	stdcontext "context"
++	"errors"
++	"net/http"
++	"regexp"
++	"sort"
++	"strings"
++	"time"
++	"unicode/utf8"
++
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/git/gitcmd"
++	"gitea.dev/services/context"
++)
++
++const fixedSearchMaxCandidates = 160
++const fixedSearchMaxOutput = 192 * 1024
++
++var fixedSearchSHA = regexp.MustCompile(`^[0-9a-f]{40}$`)
++var errFixedSearchLimit = errors.New("fixed code search exceeded its candidate limit")
++var errFixedSearchFormat = errors.New("invalid fixed code search candidate metadata")
++
++func validFixedSearchText(value string, maxBytes int) bool {
++	if len(value) == 0 || len(value) > maxBytes || !utf8.ValidString(value) {
++		return false
++	}
++	for _, char := range value {
++		if char < 32 || char >= 127 && char <= 159 {
++			return false
++		}
++	}
++	return true
++}
++
++func validFixedSearchPath(value string, maxParts int) bool {
++	if !validFixedSearchText(value, 2048) || strings.Contains(value, `\`) {
++		return false
++	}
++	parts := strings.Split(value, "/")
++	if len(parts) > maxParts {
++		return false
++	}
++	for _, component := range parts {
++		if component == "" || component == "." || component == ".." {
++			return false
++		}
++	}
++	return true
++}
++
++type fixedSearchOutput struct {
++	data     bytes.Buffer
++	exceeded bool
++}
++
++func (out *fixedSearchOutput) Write(p []byte) (int, error) {
++	if len(p) > fixedSearchMaxOutput-out.data.Len() {
++		out.exceeded = true
++		return 0, errFixedSearchLimit
++	}
++	return out.data.Write(p)
++}
++
++func fixedCandidatePaths(output []byte, commit, folder string) ([]string, error) {
++	paths := make([]string, 0)
++	seen := make(map[string]bool)
++	prefix := []byte(commit + ":")
++	for len(output) != 0 {
++		line, rest, ok := bytes.Cut(output, []byte{0})
++		if !ok || !bytes.HasPrefix(line, prefix) {
++			return nil, errFixedSearchFormat
++		}
++		path := string(line[len(prefix):])
++		if !validFixedSearchPath(path, 1024) || folder != "" && !strings.HasPrefix(path, folder+"/") || seen[path] {
++			return nil, errFixedSearchFormat
++		}
++		if len(paths) >= fixedSearchMaxCandidates {
++			return nil, errFixedSearchLimit
++		}
++		paths = append(paths, path)
++		seen[path] = true
++		output = rest
++	}
++	sort.Strings(paths)
++	return paths, nil
++}
++
++// fixedSearchCandidates returns candidates only. Callers must bind their blob metadata
++// to the commit and apply their text and binary policy before returning matching lines.
++func fixedSearchCandidates(ctx stdcontext.Context, repo *git.Repository, commit, keyword, folder string) ([]string, error) {
++	command := gitcmd.NewCommand("grep", "-l", "-z", "-a", "-F", "--no-textconv", "--threads=1").
++		AddOptionGrepExpr(keyword).AddDynamicArguments(commit)
++	if folder == "" {
++		command.AddArguments("--")
++	} else {
++		command.AddDashesAndList(":(top,literal)" + folder + "/")
++	}
++	var output fixedSearchOutput
++	err := command.WithRepo(repo).WithTimeout(5 * time.Second).WithStdoutCopy(&output).RunWithStderr(ctx)
++	if output.exceeded {
++		return nil, errFixedSearchLimit
++	}
++	if err != nil && (!gitcmd.IsErrorExitCode(err, 1) || err.Stderr() != "" || output.data.Len() != 0 || ctx.Err() != nil) {
++		return nil, errFixedSearchFormat
++	}
++	return fixedCandidatePaths(output.data.Bytes(), commit, folder)
++}
++
++// SearchFixedCodeCandidates returns bounded path candidates for an immutable commit.
++func SearchFixedCodeCandidates(ctx *context.APIContext) {
++	ctx.RespHeader().Set("Cache-Control", "no-store, private")
++	commit, keyword, folder := ctx.PathParam("sha"), ctx.FormString("q"), ctx.FormString("folder")
++	if !fixedSearchSHA.MatchString(commit) || !validFixedSearchText(keyword, 200) || strings.TrimSpace(keyword) == "" ||
++		folder != "" && !validFixedSearchPath(folder, 16) {
++		ctx.APIError(http.StatusBadRequest, "invalid fixed code search query")
++		return
++	}
++	repository := ctx.Repo.GitRepo
++	version, err := repository.GetCommit(ctx, commit)
++	if git.IsErrNotExist(err) || err == nil && version.ID.String() != commit {
++		ctx.APIError(http.StatusNotFound, "fixed commit unavailable")
++		return
++	}
++	if err != nil {
++		ctx.APIError(http.StatusBadGateway, "fixed commit unavailable")
++		return
++	}
++	if folder != "" {
++		entry, err := version.GetTreeEntryByPath(ctx, repository, folder)
++		if git.IsErrNotExist(err) || err == nil && !entry.IsDir() {
++			ctx.APIError(http.StatusNotFound, "fixed directory unavailable")
++			return
++		}
++		if err != nil {
++			ctx.APIError(http.StatusBadGateway, "fixed directory unavailable")
++			return
++		}
++	}
++	paths, err := fixedSearchCandidates(ctx, repository, commit, keyword, folder)
++	if errors.Is(err, errFixedSearchLimit) {
++		ctx.APIError(http.StatusRequestEntityTooLarge, "fixed code search exceeded its candidate limit")
++		return
++	}
++	if err != nil {
++		ctx.APIError(http.StatusBadGateway, "fixed code search unavailable")
++		return
++	}
++	if !fixedCodeReaderStillAllowed(ctx) {
++		ctx.APIError(http.StatusNotFound, "repository unavailable")
++		return
++	}
++	ctx.JSON(http.StatusOK, map[string]any{
++		"repository_id": ctx.Repo.Repository.ID, "commit_sha": commit,
++		"folder": folder, "paths": paths, "complete": true,
++	})
++}
+diff --git a/routers/api/v1/repo/code_search_fixed_test.go b/routers/api/v1/repo/code_search_fixed_test.go
+new file mode 100644
+--- /dev/null
++++ b/routers/api/v1/repo/code_search_fixed_test.go
+@@ -0,0 +1,49 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"fmt"
++	"reflect"
++	"strings"
++	"testing"
++)
++
++func TestFixedCandidatePaths(t *testing.T) {
++	commit := strings.Repeat("1", 40)
++	entry := func(path string) string { return commit + ":" + path + "\x00" }
++	encoded := entry("src/文:件.txt") + entry("src/z.txt")
++	paths, err := fixedCandidatePaths([]byte(encoded), commit, "src")
++	if err != nil || !reflect.DeepEqual(paths, []string{"src/z.txt", "src/文:件.txt"}) {
++		t.Fatalf("unexpected paths %q, err=%v", paths, err)
++	}
++	for _, invalid := range []string{
++		entry("src/x.txt") + entry("src/x.txt"), entry("selector/x.txt"), entry("src/."),
++		entry("src/../x.txt"), entry("src/a\nb.txt"), strings.Repeat("2", 40) + ":src/a.txt\x00",
++		commit + ":src/x.txt", entry("src/a\xff.txt"),
++	} {
++		paths, err := fixedCandidatePaths([]byte(invalid), commit, "src")
++		if paths != nil || !errors.Is(err, errFixedSearchFormat) {
++			t.Fatalf("accepted invalid response %q (err=%v)", invalid, err)
++		}
++	}
++	var excessive strings.Builder
++	for i := 0; i <= fixedSearchMaxCandidates; i++ {
++		excessive.WriteString(entry(fmt.Sprintf("src/%d", i)))
++	}
++	if paths, err := fixedCandidatePaths([]byte(excessive.String()), commit, "src"); paths != nil || !errors.Is(err, errFixedSearchLimit) {
++		t.Fatalf("candidate cap did not reject result, err=%v", err)
++	}
++}
++
++func TestFixedCandidateOutputLimit(t *testing.T) {
++	var out fixedSearchOutput
++	if size, err := out.Write(make([]byte, fixedSearchMaxOutput)); err != nil || size != fixedSearchMaxOutput {
++		t.Fatalf("rejected exact output cap, size=%d, err=%v", size, err)
++	}
++	if size, err := out.Write([]byte{0}); size != 0 || !out.exceeded || !errors.Is(err, errFixedSearchLimit) {
++		t.Fatalf("output cap did not reject overflow, size=%d, err=%v", size, err)
++	}
++}
+diff --git a/routers/api/v1/repo/code_search_snapshot.go b/routers/api/v1/repo/code_search_snapshot.go
+new file mode 100644
+--- /dev/null
++++ b/routers/api/v1/repo/code_search_snapshot.go
+@@ -0,0 +1,213 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"bytes"
++	stdcontext "context"
++	"errors"
++	"net/http"
++	"strconv"
++	"strings"
++	"time"
++
++	accessmodel "gitea.dev/models/perm/access"
++	repomodel "gitea.dev/models/repo"
++	"gitea.dev/models/unit"
++	usermodel "gitea.dev/models/user"
++	"gitea.dev/modules/git"
++	"gitea.dev/modules/git/gitcmd"
++	"gitea.dev/services/context"
++)
++
++const fixedSnapshotMaxEntries = 16000
++const fixedSnapshotMaxBytes = 8 * 1024 * 1024
++const fixedSnapshotMaxLeafBytes = 65536
++
++var fixedSnapshotSlots = make(chan struct{}, 2)
++
++type fixedSnapshotFile struct {
++	Path string `json:"path"`
++	SHA  string `json:"sha"`
++	Size int64  `json:"size"`
++}
++
++type fixedSnapshotMaterial struct {
++	RepositoryID int64               `json:"repository_id"`
++	CommitSHA    string              `json:"commit_sha"`
++	TreeSHA      string              `json:"tree_sha"`
++	Complete     bool                `json:"complete"`
++	Files        []fixedSnapshotFile `json:"files"`
++	Blobs        map[string][]byte   `json:"blobs"`
++	Symlinks     int                 `json:"symlinks"`
++	Submodules   int                 `json:"submodules"`
++}
++
++func readFixedSnapshotManifest(output []byte) ([]fixedSnapshotFile, int, int, error) {
++	files := make([]fixedSnapshotFile, 0)
++	seen := make(map[string]struct{})
++	symlinks, submodules := 0, 0
++	var totalBytes int64
++	for len(output) != 0 {
++		record, rest, ok := bytes.Cut(output, []byte{0})
++		if !ok {
++			return nil, 0, 0, errFixedSearchFormat
++		}
++		output = rest
++		if len(seen) >= fixedSnapshotMaxEntries {
++			return nil, 0, 0, errFixedSearchLimit
++		}
++		metadata, rawPath, ok := bytes.Cut(record, []byte{'\t'})
++		fields := strings.Fields(string(metadata))
++		path := string(rawPath)
++		if !ok || len(fields) != 4 || !validFixedSearchPath(path, 1024) || !fixedSearchSHA.MatchString(fields[2]) {
++			return nil, 0, 0, errFixedSearchFormat
++		}
++		if _, exists := seen[path]; exists {
++			return nil, 0, 0, errFixedSearchFormat
++		}
++		seen[path] = struct{}{}
++		switch {
++		case fields[0] == "120000" && fields[1] == "blob":
++			symlinks++
++		case fields[0] == "160000" && fields[1] == "commit":
++			submodules++
++		case (fields[0] == "100644" || fields[0] == "100755") && fields[1] == "blob":
++			size, err := strconv.ParseInt(fields[3], 10, 64)
++			if err != nil || size < 0 {
++				return nil, 0, 0, errFixedSearchFormat
++			}
++			if size > fixedSnapshotMaxLeafBytes || totalBytes+size > fixedSnapshotMaxBytes {
++				return nil, 0, 0, errFixedSearchLimit
++			}
++			totalBytes += size
++			files = append(files, fixedSnapshotFile{Path: path, SHA: fields[2], Size: size})
++		default:
++			return nil, 0, 0, errFixedSearchFormat
++		}
++	}
++	return files, symlinks, submodules, nil
++}
++
++func fixedSnapshotSource(ctx stdcontext.Context, repo *git.Repository, commit *git.Commit) (fixedSnapshotMaterial, error) {
++	ctx, cancel := stdcontext.WithTimeout(ctx, 8*time.Second)
++	defer cancel()
++	var manifest bytes.Buffer
++	writer := &fixedSnapshotWriter{out: &manifest, allowance: 3 * 1024 * 1024}
++	command := gitcmd.NewCommand("ls-tree", "-r", "-l", "-z", "--full-tree").
++		AddDynamicArguments(commit.Tree().ID.String()).AddArguments("--").
++		WithRepo(repo).WithStdoutCopy(writer)
++	if err := command.RunWithStderr(ctx); writer.exceeded || err != nil {
++		if writer.exceeded {
++			return fixedSnapshotMaterial{}, errFixedSearchLimit
++		}
++		return fixedSnapshotMaterial{}, errFixedSearchFormat
++	}
++	files, symlinks, submodules, err := readFixedSnapshotManifest(manifest.Bytes())
++	if err != nil {
++		return fixedSnapshotMaterial{}, err
++	}
++	blobs := make(map[string][]byte)
++	for _, file := range files {
++		if err := ctx.Err(); err != nil {
++			return fixedSnapshotMaterial{}, err
++		}
++		content, ok := blobs[file.SHA]
++		if !ok {
++			blob, err := repo.GetBlob(file.SHA)
++			if err != nil {
++				return fixedSnapshotMaterial{}, errFixedSearchFormat
++			}
++			content, err = blob.GetBlobBytes(ctx, file.Size+1)
++			if err != nil {
++				return fixedSnapshotMaterial{}, errFixedSearchFormat
++			}
++			if content == nil { // Go normally encodes nil bytes as null.
++				content = []byte{}
++			}
++			blobs[file.SHA] = content
++		}
++		if int64(len(content)) != file.Size {
++			return fixedSnapshotMaterial{}, errFixedSearchFormat
++		}
++	}
++	return fixedSnapshotMaterial{CommitSHA: commit.ID.String(), TreeSHA: commit.Tree().ID.String(), Complete: true,
++		Files: files, Blobs: blobs, Symlinks: symlinks, Submodules: submodules}, nil
++}
++
++type fixedSnapshotWriter struct {
++	out       *bytes.Buffer
++	allowance int
++	exceeded  bool
++}
++
++// Re-read the repository and the account after Git completes. Upstream router
++// middleware already checks the request's credential and initial repository access.
++func fixedCodeReaderStillAllowed(ctx *context.APIContext) bool {
++	if ctx.Doer == nil || ctx.Err() != nil {
++		return false
++	}
++	initial := ctx.Repo.Repository
++	fresh, err := repomodel.GetRepositoryByID(ctx, initial.ID)
++	if err != nil || fresh.OwnerID != initial.OwnerID || fresh.Name != initial.Name || fresh.IsPrivate != initial.IsPrivate {
++		return false
++	}
++	actor, err := usermodel.GetUserByID(ctx, ctx.Doer.ID)
++	if err != nil || !actor.IsActive || actor.ProhibitLogin || actor.LowerName != ctx.Doer.LowerName {
++		return false
++	}
++	permissions, err := accessmodel.GetIndividualUserRepoPermission(ctx, fresh, actor)
++	return err == nil && (permissions.CanRead(unit.TypeCode) || permissions.IsAdmin() || actor.IsAdmin)
++}
++
++func (w *fixedSnapshotWriter) Write(p []byte) (int, error) {
++	if len(p) > w.allowance {
++		w.exceeded = true
++		return 0, errFixedSearchLimit
++	}
++	w.allowance -= len(p)
++	return w.out.Write(p)
++}
++
++// GetFixedCodeSnapshot returns authenticated material for one immutable search index.
++func GetFixedCodeSnapshot(ctx *context.APIContext) {
++	ctx.RespHeader().Set("Cache-Control", "no-store, private")
++	commitSHA := ctx.PathParam("sha")
++	if !fixedSearchSHA.MatchString(commitSHA) {
++		ctx.APIError(http.StatusBadRequest, "invalid fixed code snapshot")
++		return
++	}
++	select {
++	case fixedSnapshotSlots <- struct{}{}:
++		defer func() { <-fixedSnapshotSlots }()
++	default:
++		ctx.APIError(http.StatusTooManyRequests, "fixed code snapshot capacity busy")
++		return
++	}
++	repo := ctx.Repo.GitRepo
++	commit, err := repo.GetCommit(ctx, commitSHA)
++	if git.IsErrNotExist(err) || err == nil && commit.ID.String() != commitSHA {
++		ctx.APIError(http.StatusNotFound, "fixed commit unavailable")
++		return
++	}
++	if err != nil {
++		ctx.APIError(http.StatusBadGateway, "fixed commit unavailable")
++		return
++	}
++	result, err := fixedSnapshotSource(ctx, repo, commit)
++	if errors.Is(err, errFixedSearchLimit) {
++		ctx.APIError(http.StatusRequestEntityTooLarge, "fixed snapshot exceeds index limits")
++		return
++	}
++	if err != nil {
++		ctx.APIError(http.StatusBadGateway, "fixed code snapshot unavailable")
++		return
++	}
++	if !fixedCodeReaderStillAllowed(ctx) {
++		ctx.APIError(http.StatusNotFound, "repository unavailable")
++		return
++	}
++	result.RepositoryID = ctx.Repo.Repository.ID
++	ctx.JSON(http.StatusOK, result)
++}
+diff --git a/routers/api/v1/repo/code_search_snapshot_test.go b/routers/api/v1/repo/code_search_snapshot_test.go
+new file mode 100644
+--- /dev/null
++++ b/routers/api/v1/repo/code_search_snapshot_test.go
+@@ -0,0 +1,46 @@
++// Copyright 2026 The Gitea Authors. All rights reserved.
++// SPDX-License-Identifier: MIT
++
++package repo
++
++import (
++	"errors"
++	"fmt"
++	"reflect"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++func TestFixedSnapshotManifest(t *testing.T) {
++	sha := strings.Repeat("1", 40)
++	row := func(modeAndType, size, path string) string {
++		return fmt.Sprintf("%s %s %s\t%s\x00", modeAndType, sha, size, path)
++	}
++	valid := row("100644 blob", "12", "src/中文:文本") + row("100755 blob", "0", "script.sh") +
++		row("120000 blob", "5", "shortcut") + row("160000 commit", "-", "library")
++	files, links, submodules, err := readFixedSnapshotManifest([]byte(valid))
++	want := []fixedSnapshotFile{{Path: "src/中文:文本", SHA: sha, Size: 12}, {Path: "script.sh", SHA: sha, Size: 0}}
++	if err != nil || links != 1 || submodules != 1 || !reflect.DeepEqual(files, want) {
++		t.Fatalf("unexpected manifest %+v, links %d, modules %d, error %v", files, links, submodules, err)
++	}
++	for _, record := range []string{
++		row("100644 blob", "-1", "bad"), row("100644 blob", "3", "../outside"), row("040000 tree", "-", "dir"),
++		row("100644 commit", "3", "file"), row("100644 blob", "3", "dup") + row("100644 blob", "3", "dup"),
++		strings.TrimSuffix(row("100644 blob", "3", "file"), "\x00"),
++	} {
++		if files, _, _, err := readFixedSnapshotManifest([]byte(record)); files != nil || !errors.Is(err, errFixedSearchFormat) {
++			t.Fatalf("accepted malformed manifest %q, err=%v", record, err)
++		}
++	}
++	if files, _, _, err := readFixedSnapshotManifest([]byte(row("100644 blob", "65537", "big"))); files != nil || !errors.Is(err, errFixedSearchLimit) {
++		t.Fatalf("accepted oversized blob, err=%v", err)
++	}
++	var many strings.Builder
++	for i := 0; i <= fixedSnapshotMaxEntries; i++ {
++		many.WriteString(row("100644 blob", "0", strconv.Itoa(i)))
++	}
++	if files, _, _, err := readFixedSnapshotManifest([]byte(many.String())); files != nil || !errors.Is(err, errFixedSearchLimit) {
++		t.Fatalf("accepted too many entries, err=%v", err)
++	}
++}
