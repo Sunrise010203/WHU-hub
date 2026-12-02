@@ -73,3 +73,14 @@
 html[data-motion="reduce"] .project-tabs button,body.workspace-resizing .project-tabs button { transition:none; }
 
 .project-portfolio-form .collab-actions { margin-top: 14px; }
+.project-resource-schedule form { margin-top: 18px; }
+.project-resource-schedule .project-schedule-week { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.project-schedule-week legend { margin-bottom: 6px; font-size: 13px; }
+.project-schedule-group { border-top: 1px solid var(--ui-edge); padding-top: 14px; }
+.project-schedule-group h4 { margin: 0 0 8px; }
+.project-schedule-group h4 small { color: var(--ui-muted); }
+.project-schedule-group .project-query-grid { margin-block: 10px; }
+.project-schedule-task { border-bottom: 1px solid var(--ui-edge); }
+.project-schedule-task summary { cursor: pointer; padding-block: 10px; font-size: 13px; overflow-wrap: anywhere; }
+.project-resource-schedule > .project-schedule-group { margin-top: 16px; }
+.project-schedule-table td { white-space: nowrap; }

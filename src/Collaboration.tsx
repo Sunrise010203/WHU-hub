@@ -207,7 +207,7 @@ export function CollaborationPage({ me }: { me: MeResponse }) {
   if (repo.isPending) return <Wait />;
   if (repo.error) return <Failure error={repo.error} />;
   const data = repo.data;
-  return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryStar key={`star:${me.user!.id}:${data.id}`} me={me} repo={data} /><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepoMetadataBadges repo={data} maxTopics={10} /><RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} /><ArchivedNotice repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
+  return <section className="collaboration"><Link to="/projects" className="back-link">← 返回项目</Link><div className="repository-heading"><div><div className="repo-owner">{data.owner}</div><h1>{data.name}</h1></div><div className="repo-heading-actions"><span className={`visibility ${data.visibility}`}>{data.visibility === 'private' ? '成员可见' : '全校可见'}</span><RepositoryStar key={`star:${me.user!.id}:${data.id}`} me={me} repo={data} /><RepositoryWatch key={`${me.user!.id}:${data.id}`} me={me} repo={data} /></div></div><p className="repo-description">{data.description}</p><RepoMetadataBadges repo={data} maxTopics={10} /><RepositoryNav repo={data} reports={me.collaborationFeatures?.projectReports} publication={me.collaborationFeatures?.publicationReview && data.ownerId === me.user?.id} /><ArchivedNotice repo={data} /><DemoNote me={me} /><CollaborationContent key={`${id}:${section}:${rest}`} me={me} repo={data} section={section} rest={rest} /></section>;
 }
 function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; repo: Repository; section: string; rest: string }) {
   if (section === 'publish-review' && me.collaborationFeatures?.publicationReview && repo.ownerId === me.user?.id) return <PublicationReviewPage me={me} repo={repo} />;
@@ -230,6 +230,7 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
   if (section === 'security') return <SecurityPage me={me} repo={repo} />;
   if (section === 'builds') return <><h2>构建日志诊断</h2><p className="collab-notice">打开右上角 AI 助手，提供已有日志或读取 Gitea Actions 日志。此页面不触发构建，不模拟 CI 记录，也不自动修复代码。</p><CollaborationAssistant me={me} repo={repo} /></>;
   if (section === 'commits') return <History key={repo.id} me={me} repo={repo} />;
+  if (section === 'code-search' && !rest) return <RepositoryCodeSearch me={me} repo={repo} />;
   if (section === 'refs') return <RepositoryRefs key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'forks') return <ForkCollaboration key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section !== 'issues' && section !== 'pulls') return <p role="alert">页面不存在。</p>;

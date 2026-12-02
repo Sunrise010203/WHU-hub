@@ -38,6 +38,10 @@ export interface MeResponse {
     projectSavedRoadmaps?: boolean;
     documentReviewRevision?: boolean;
     projectPortfolio?: boolean;
+    projectResourceScheduling?: boolean;
+    projectAutomation?: { defaults: boolean; iterations: boolean; recurring: boolean };
+    codeSearch?: boolean;
+    codeBlame?: boolean;
   };
 }
 export interface PortalNotification {

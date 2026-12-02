@@ -49,3 +49,46 @@ test('code search full final response budget includes binary counters incremente
  const first=await f.read();assert.equal(first.statusCode,200,first.body);const delta=262145-Buffer.byteLength(first.body);assert.ok(delta>0&&60000+delta<=65536);f.trees.get(10)!.splice(3,1);f.add(10,'hit-3','needle'+'x'.repeat(60000+delta-6));const r=await f.read();assert.equal(r.statusCode,413,'whole final JSON must not exceed256KiB');assert.equal(r.json().files,undefined);
 });
 test('code search second complete manifest must agree even when fixed SHA is reused with different metadata',async t=>{const f=await codeSearchFixture(t);let trees=0;f.code.hook=p=>{if(p.includes('/target/git/trees/')&&++trees===2){const rows=structuredClone(f.trees.get(10)!);rows[1].mode='100755';return Response.json({sha:codeTree,tree:rows,truncated:false,total_count:rows.length});}};const r=await f.read();assert.equal(r.statusCode,409,r.body);assert.equal(r.json().files,undefined);});
+
+test('fixed-directory code search limits reads to the selected subtree in a repository over the whole-search budget', async t => {
+  const f = await codeSearchFixture(t), subTree = 'e'.repeat(40);
+  const root = f.trees.get(10)!;
+  root[0].sha = subTree;
+  for (let index = 0; index < 105; index++) f.add(10, 'outside-' + index + '.txt', 'needle outside');
+  const search = 'q=needle&targets=10:' + codeCommit;
+  assert.equal((await f.read(search)).statusCode, 413);
+  let parents = 0, selected = 0;
+  f.code.hook = (path, query) => {
+    const treeSha = path.split('/').at(-1)!;
+    const recursive = new URLSearchParams(query).get('recursive');
+    if (path.includes('/git/trees/') && treeSha === codeTree && recursive === 'false') {
+      parents++;
+      const tree = root.filter(entry => !entry.path.includes('/'));
+      return Response.json({ sha: codeTree, tree, truncated: false, total_count: tree.length });
+    }
+    if (path.includes('/git/trees/') && treeSha === subTree && recursive === 'true') {
+      selected++;
+      return Response.json({ sha: subTree, tree: [{ ...root[1], path: 'a.ts' }], truncated: false, total_count: 1 });
+    }
+  };
+  const response = await f.read(search + '&folder=src');
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.json().folder, 'src');
+  assert.equal(response.json().scannedFiles, 1);
+  assert.deepEqual(response.json().files.map((file: { path: string }) => file.path), ['src/a.ts']);
+  assert.equal(parents, 2);
+  assert.equal(selected, 2);
+  assert.ok(!response.body.includes('needle outside'));
+  const missing = await f.read(search + '&folder=outside-0.txt');
+  assert.equal(missing.json().error.code, 'CODE_SEARCH_FOLDER_NOT_FOUND');
+});
+
+test('code search validates the folder scope before reading native objects', async t => {
+  const f = await codeSearchFixture(t), search = 'q=needle&targets=10:' + codeCommit;
+  for (const path of ['', '/src', 'src/', '../src', 'src//other', 'src\\other', 'src/./other', 'x/'.repeat(16) + 'y']) {
+    assert.equal((await f.read(search + '&folder=' + encodeURIComponent(path))).statusCode, 400, path);
+  }
+  assert.equal((await f.read(f.query + '&folder=src')).statusCode, 400);
+  assert.equal((await f.read(search + '&folder=src&folder=other')).statusCode, 400);
+  assert.equal(f.code.resourceReads, 0);
+});

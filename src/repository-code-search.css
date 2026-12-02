@@ -1,5 +1,6 @@
 .repository-code-search { max-width: 900px; min-width: 0; }
-.code-search-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-block: 14px; }
+.code-search-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 12px; margin-block: 14px; }
+.code-search-form label { min-width: 0; }
 .code-search-form > .button { justify-self: start; align-self: end; }
 .code-search-results, .code-search-results ul { padding: 0; list-style: none; }
 .code-search-results { display: grid; gap: 12px; }
@@ -10,3 +11,6 @@
 .code-search-results a:focus-visible { outline-offset: -2px; }
 .code-search-results a code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .code-search-line { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .code-search-form { grid-template-columns: minmax(0, 1fr); }
+}
