@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { FileBlameResponse } from '../shared/file-blame';
-import { blamePath, parseBlameJob, parseBlameRepo, parseBlameResult, type BlameJob } from '../shared/blame-worker';
+import { blameJobHash, blamePath, parseBlameJob, parseBlameRepo, parseBlameResult, type BlameJob } from '../shared/blame-worker';
 import { missing, PortalError, validCommit, type Identity } from './domain';
 import type { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
@@ -15,7 +15,7 @@ const tooLarge = () => new PortalError(413, 'FILE_BLAME_LIMIT', '逐行溯源支
 const changed = () => new PortalError(409, 'FILE_BLAME_CHANGED', '项目或文件版本已变化，请重新读取。');
 const session = () => new PortalError(401, 'SESSION_EXPIRED', '登录身份或授权已变化，请重新登录。');
 
-type Worker = (job: BlameJob) => Promise<unknown>;
+type Worker = (job: BlameJob, context: MetadataContext) => Promise<unknown>;
 
 function workerFor(port: number, token: string): Worker {
   return async job => {
@@ -48,6 +48,18 @@ function workerFor(port: number, token: string): Worker {
       } finally { reader.releaseLock(); }
       return parseNativeReviewJSON(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
     } catch { throw unavailable(); }
+  };
+}
+
+function giteaBlameWorker(adapter: GiteaAdapter): Worker {
+  return async (job, context) => {
+    const { status, data } = await adapter.request<Record<string, unknown>>(context.root + '/git/fixed-blame/' +
+      job.commitSha + '?' + new URLSearchParams({ path:job.path }), context.identity);
+    if (status !== 200 || !data || Array.isArray(data) || data.complete !== true ||
+        data.repository_id !== job.repo.id || data.owner_id !== job.repo.ownerId ||
+        data.commit_sha !== job.commitSha || data.path !== job.path || data.blob_sha !== job.blobSha ||
+        data.content_hash !== job.contentHash || data.size !== job.size) throw unavailable();
+    return { version:1, nonce:job.nonce, jobHash:blameJobHash(job), complete:true, lines:data.lines };
   };
 }
 
@@ -95,8 +107,12 @@ export async function fileBlame(adapter: GiteaAdapter, id: number, commit: strin
   assertActor((await context.refresh()).identity);
   const job = parseBlameJob({ version: 1, nonce: randomBytes(24).toString('hex'), repo: binding, commitSha: commit, path, ...before });
   let result;
-  try { result = parseBlameResult(await worker(job), job); }
-  catch { throw unavailable(); }
+  try { result = parseBlameResult(await worker(job, context), job); }
+  catch {
+    assertActor(await current());
+    assertActor((await context.refresh()).identity);
+    throw unavailable();
+  }
   assertActor(await current());
   assertActor((await context.refresh()).identity);
   const after = await fileProof(context, adapter, commit, path);
@@ -115,13 +131,18 @@ export function fileBlameRoutes(app: FastifyInstance, adapter: GiteaAdapter | De
   access(request: FastifyRequest, id: number): ReturnType<MetadataAccess>;
 }) {
   const enabled = metadataFlag(options.env, 'WEB_CODE_BLAME_ENABLED');
+  const useNative = metadataFlag(options.env, 'WEB_CODE_BLAME_NATIVE_ENABLED');
+  if (useNative && !enabled) throw Error('WEB_CODE_BLAME_NATIVE_ENABLED requires WEB_CODE_BLAME_ENABLED=true');
   let worker: Worker | undefined;
   if (enabled && adapter instanceof GiteaAdapter) {
-    const port = Number(options.env.BLAME_WORKER_PORT ?? '8092'), token = options.env.BLAME_WORKER_TOKEN ?? '';
-    if (!Number.isInteger(port) || port < 1024 || port > 65535 || !/^[A-Za-z0-9_-]{32,256}$/.test(token)) {
-      throw Error('WEB_CODE_BLAME_ENABLED requires a valid local Blame worker configuration');
+    if (useNative) worker = giteaBlameWorker(adapter);
+    else {
+      const port = Number(options.env.BLAME_WORKER_PORT ?? '8092'), token = options.env.BLAME_WORKER_TOKEN ?? '';
+      if (!Number.isInteger(port) || port < 1024 || port > 65535 || !/^[A-Za-z0-9_-]{32,256}$/.test(token)) {
+        throw Error('WEB_CODE_BLAME_ENABLED requires a valid local Blame worker configuration');
+      }
+      worker = workerFor(port, token);
     }
-    worker = workerFor(port, token);
   }
   app.get('/api/portal/v1/repos/:id/file-blame', async request => {
     await options.current(request);
