@@ -43,6 +43,7 @@
 .document-comparison-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .document-comparison-panes>section{border:1px solid var(--edge-dfe5eb,#dfe5eb);border-radius:8px;padding:14px;min-width:0}
 .document-comparison-panes h4 span{font-size:12px;font-weight:400;color:var(--ink-526171,#526171)}
+.document-comparison-file-actions{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
 .document-comparison-panes pre{margin:10px 0 0;overflow:auto;max-height:26rem;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:15px;line-height:1.65}
 .document-comparison-panes pre span{display:block;min-height:1.65em;padding:0 5px}
 .document-comparison-panes pre span.removed{background:var(--surface-fceceb,#fceceb);color:var(--ink-9d3131,#9d3131)}

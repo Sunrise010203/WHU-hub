@@ -1,4 +1,5 @@
 import type { RepositoryLifecycleConfirmation } from './repository-lifecycle';
+export const MAX_PDF_PREVIEW_BYTES = 8 * 1024 * 1024;
 export type BinaryWebChange = { operation: 'create' | 'update'; path: string; contentBase64: string } | { operation: 'delete'; path: string };
 export interface BinaryWebChangeRequest { baseBranch: string; baseSha: string; newBranch: string; message: string; files: BinaryWebChange[]; confirm: true }
 export interface WebChangeReconcileRequest {

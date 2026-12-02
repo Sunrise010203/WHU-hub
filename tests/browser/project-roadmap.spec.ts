@@ -54,3 +54,60 @@ test('route shows clipped intervals, unassigned task coverage and explicit denie
   await expect(page.locator('.project-roadmap-result')).toHaveCount(0);
   expect(reads).toBe(2);
 });
+
+test('personal roadmap settings can be saved and opened after reload', async ({ page }, info) => {
+  const { state, view, me } = await projectWorkspaceFixture(page);
+  const field = { id: uid(82), name: '课程迭代', type: 'iteration' as const, iterations: [{ id: uid(84), name: '一阶段', startDate: '2026-12-01', endDate: '2026-12-02', archived: false }], archived: false };
+  state.fields.push(field);
+  await page.route('**/api/portal/v1/me', async request => request.fulfill({
+    json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, projectSavedRoadmaps: true } },
+  }));
+  const definition = { windowStart: '2026-12-01', windowEnd: '2026-12-02', scale: 'week', targets: [
+    { repositoryId: 1, projectId: 5, source: { iterationFieldId: field.id }, query: { includeUnassigned: 'true', kind: 'all', state: 'all', sort: 'native' } },
+  ] };
+  const item = { schemaVersion: 1, id: uid(83), repoId: 1, projectId: 5, creator: me.user, visibility: 'personal',
+    name: '课程交付', revision: 1, archived: false, definition };
+  let saves = 0, opens = 0;
+  await page.route('**/api/portal/v1/repos/1/projects/5/saved-roadmaps**', request => {
+    if (request.request().method() === 'POST') {
+      saves++;
+      expect(request.request().postDataJSON()).toMatchObject({ name: item.name, visibility: 'personal', definition });
+      return request.fulfill({ json: item });
+    }
+    if (new URL(request.request().url()).pathname.endsWith(item.id)) {
+      opens++;
+      return request.fulfill({ json: item });
+    }
+    return request.fulfill({ json: { items: saves ? [item] : [], page: 1, hasMore: false } });
+  });
+  await page.route('**/api/portal/v1/repos/1/projects/5/roadmap?*', request => {
+    const { windowStart, windowEnd, scale, targets } = definition;
+    expect(new URL(request.request().url()).searchParams.get('iterationFieldId')).toBe(field.id);
+    return request.fulfill({ json: { view: view(targets[0].query), timeline: {
+      windowStart, windowEnd, scale, source: targets[0].source,
+      buckets: [{ startDate: windowStart, endDate: windowEnd, offsetDays: 0, durationDays: 1 }], bars: [],
+      unscheduled: state.cards.map(card => ({ cardId: card.id, reason: 'missing_iteration' })), outsideWindow: [],
+    } } });
+  });
+  await page.goto(route);
+  await fn(page, '路线图').click();
+  await chooseOption(page, '路线图迭代字段', field.id);
+  await page.getByLabel('窗口起始日', { exact: true }).fill(definition.windowStart);
+  await page.getByLabel('窗口截止日', { exact: true }).fill(definition.windowEnd);
+  await fn(page, '读取路线图').click();
+  await page.getByLabel('个人路线图名称', { exact: true }).fill(item.name);
+  await fn(page, '保存当前路线图').click();
+  await expect(page.getByText('路线图已保存。', { exact: true })).toBeVisible();
+  await page.reload();
+  await fn(page, '路线图').click();
+  await fn(page, '打开 课程交付').click();
+  await expect(page.getByLabel('窗口起始日', { exact: true })).toHaveValue(definition.windowStart);
+  await expect(page.getByText('0 项在窗口内 · 3 项待安排 · 0 项在窗口外', { exact: true })).toBeVisible();
+  expect(saves).toBe(1);
+  expect(opens).toBe(1);
+  await page.screenshot({ path: info.outputPath('saved-roadmap-desktop.png'), animations: 'disabled' });
+  await page.setViewportSize({ width: 375, height: 844 });
+  await appearance(page, 'dark');
+  await page.getByRole('region', { name: '已保存路线图', exact: true }).screenshot({ path: info.outputPath('saved-roadmap-375-dark.png'), animations: 'disabled' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});

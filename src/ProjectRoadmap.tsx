@@ -8,7 +8,7 @@ import { API, request } from './api';
 import { CompactSelect } from './CompactSelect';
 import { checkedProjectRoadmap, roadmapParams, windowDays } from './project-roadmap-data';
 
-type Scope = { options: ProjectRoadmapOptions; filters: Record<string, string> };
+import SavedRoadmaps, { type RoadmapScope } from './SavedRoadmaps';
 const today = () => new Date().toISOString().slice(0, 10);
 const defaultEnd = () => new Date(Date.now() + 42 * 86_400_000).toISOString().slice(0, 10);
 const reasons = { missing_start: '缺开始日期', missing_end: '缺结束日期', missing_dates: '未设置日期', missing_iteration: '未安排迭代' };
@@ -21,7 +21,7 @@ export default function ProjectRoadmap({ me, repo, projectId, schema, filters, c
   const [sourceType, setSourceType] = useState('iteration'), [iteration, setIteration] = useState(''), [first, setFirst] = useState(''), [last, setLast] = useState('');
   const [from, setFrom] = useState(today), [through, setThrough] = useState(defaultEnd);
   const [scale, setScale] = useState<ProjectRoadmapOptions['scale']>('week');
-  const [scope, setScope] = useState<Scope>(), [error, setError] = useState('');
+  const [scope, setScope] = useState<RoadmapScope>(), [error, setError] = useState('');
   const useDates = sourceType === 'dates' || !iterations.length;
   const available = iterations.length > 0 || dateFields.length > 1;
   const base = `/repos/${repo.id}/projects/${projectId}/roadmap`;
@@ -34,6 +34,20 @@ export default function ProjectRoadmap({ me, repo, projectId, schema, filters, c
     },
   });
   function change() { setScope(undefined); setError(''); }
+  function show(next: RoadmapScope) {
+    if (JSON.stringify(next) === JSON.stringify(scope)) void result.refetch();
+    else setScope(next);
+  }
+  function openSaved(next: RoadmapScope) {
+    const { source, windowStart, windowEnd, scale } = next.options;
+    setFrom(windowStart); setThrough(windowEnd); setScale(scale); setError('');
+    if ('iterationFieldId' in source) {
+      setSourceType('iteration'); setIteration(source.iterationFieldId);
+    } else {
+      setSourceType('dates'); setFirst(source.startFieldId); setLast(source.endFieldId);
+    }
+    show(next);
+  }
   function load(event: FormEvent) {
     event.preventDefault(); setError('');
     try {
@@ -41,8 +55,7 @@ export default function ProjectRoadmap({ me, repo, projectId, schema, filters, c
       if (useDates ? !first || !last || first === last : !iteration) throw Error('请选择一个迭代字段，或两个不同的日期字段。');
       const next = { options: { windowStart: from, windowEnd: through, scale, source: useDates ? { startFieldId: first, endFieldId: last } : { iterationFieldId: iteration } },
         filters: { ...filters, includeUnassigned: 'true' } };
-      if (JSON.stringify(next) === JSON.stringify(scope)) void result.refetch();
-      else setScope(next);
+      show(next);
     } catch (failure) { setError(failure instanceof Error ? failure.message : '请核对路线图设置。'); }
   }
   const display = scope && !result.error && !result.isFetching ? result.data : undefined;
@@ -76,6 +89,7 @@ export default function ProjectRoadmap({ me, repo, projectId, schema, filters, c
     {error && <p role="alert" className="inline-error">{error}</p>}
     {scope && result.error && <p role="alert" className="inline-error">{result.error.message}</p>}
     {display && <RoadmapTimeline repoId={repo.id} roadmap={display} />}
+    {me.collaborationFeatures?.projectSavedRoadmaps && <SavedRoadmaps me={me} repo={repo} projectId={projectId} scope={display ? scope : undefined} open={openSaved} />}
   </section>;
 }
 

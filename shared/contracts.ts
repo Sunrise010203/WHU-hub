@@ -31,6 +31,7 @@ export interface MeResponse {
     vsixSignals?: boolean;
     projectReports: boolean; moderateProjectReports: boolean; publicContributions: boolean;
     isolatedPullReview?: boolean;
+    projectSavedRoadmaps?: boolean;
   };
 }
 export interface PortalNotification {

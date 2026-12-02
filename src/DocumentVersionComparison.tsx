@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { FileResponse, Repository, TreeResponse } from '../shared/contracts';
 import { API, ApiFailure, request } from './api';
 import { lineDiff } from './web-upload-data';
-import { downloadOnlyDocument } from './document-types';
+import { documentPdfPreview, downloadOnlyDocument } from './document-types';
 
 const safeSha = /^[a-f\d]{40}$/i;
 const maxText = 48 * 1024, maxLines = 1200;
@@ -37,16 +37,22 @@ export default function DocumentVersionComparison({ repo, userId, first, target,
       </div> : !other ? <p role="alert">无法确认要比较的版本，请从项目版本中重新选择。</p>
         : <>
           <div className="document-comparison-panes">
-            {[first, other].map((file, index) => <section key={index} aria-label={labels[index]}>
-              <h4>{labels[index]} <span title={file.commitSha}>{file.commitSha.slice(0, 8)}</span></h4>
-              <a className="text-link" href={file.downloadUrl} download>下载{labels[index]}原件</a>
-              {diff && <pre tabIndex={0} aria-label={labels[index] + '文本'}>{diff.filter(line => line.kind !== (index === 0 ? 'added' : 'removed')).map((line, key) =>
-                <span key={key} className={line.kind} aria-label={line.kind === 'same' ? undefined : '此版本独有：' + line.text + (line.noNewline ? '（末尾无换行）' : '')}>
-                  {line.kind !== 'same' && <b aria-hidden="true">● </b>}{line.text}{line.kind !== 'same' && line.noNewline && <small>（末尾无换行）</small>}
-                </span>)}</pre>}
-            </section>)}
+            {[first, other].map((file, index) => {
+              const pdf = documentPdfPreview(repoId, file);
+              return <section key={index} aria-label={labels[index]}>
+                <h4>{labels[index]} <span title={file.commitSha}>{file.commitSha.slice(0, 8)}</span></h4>
+                <div className="document-comparison-file-actions">
+                  {pdf && <a className="text-link" href={pdf} target="_blank" rel="noopener noreferrer">在新标签页预览{labels[index]} PDF</a>}
+                  <a className="text-link" href={file.downloadUrl} download>下载{labels[index]}原件</a>
+                </div>
+                {diff && <pre tabIndex={0} aria-label={labels[index] + '文本'}>{diff.filter(line => line.kind !== (index === 0 ? 'added' : 'removed')).map((line, key) =>
+                  <span key={key} className={line.kind} aria-label={line.kind === 'same' ? undefined : '此版本独有：' + line.text + (line.noNewline ? '（末尾无换行）' : '')}>
+                    {line.kind !== 'same' && <b aria-hidden="true">● </b>}{line.text}{line.kind !== 'same' && line.noNewline && <small>（末尾无换行）</small>}
+                  </span>)}</pre>}
+              </section>;
+            })}
           </div>
-          <p className="document-comparison-note">{diff ? first.content === other.content ? '两份文件的文本相同。' : '标记的行只出现在这一版。' : '这类文件或较长文本暂不支持在线逐行对比，请下载两个版本后使用本地软件比较。'}</p>
+          <p className="document-comparison-note">{diff ? first.content === other.content ? '两份文件的文本相同。' : '标记的行只出现在这一版。' : documentPdfPreview(repoId, first) && documentPdfPreview(repoId, other) ? '分别打开两版 PDF 阅读，或下载原件比较。' : '这类文件或较长文本暂不支持在线逐行对比，请下载两个版本后使用本地软件比较。'}</p>
         </>}
   </section>;
 }

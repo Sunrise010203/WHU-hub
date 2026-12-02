@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { documentKind, downloadOnlyDocument } from './document-types';
+import { documentKind, documentPdfPreview, downloadOnlyDocument } from './document-types';
 import { ArrowDownToLine, Check, ChevronDown, ChevronUp, Clipboard, FileCode2, Pencil, Search, WrapText, X } from 'lucide-react';
 import type { FileResponse } from '../shared/contracts';
 import { codeLanguage, highlightCode } from './code-highlighting';
@@ -80,14 +80,16 @@ export default function FileViewer({ file, compact = false, compareUrl, editTarg
     try { await navigator.clipboard.writeText(text); setCopyFailed(false); setCopied(true); setTimeout(() => setCopied(false), 1800); }
     catch { setCopyFailed(true); }
   };
+  const pdfPreview = simple ? documentPdfPreview(id, file) : undefined;
   if (simple) return <section className="light-file-reading">
     <header className="file-toolbar">
       <div><FileCode2 size={16} aria-hidden="true" /><strong title={file.path}>{file.name}</strong><span>{sizeLabel(file.size)}</span></div>
       <div>{compareUrl && <Link className="button secondary" to={compareUrl}>与当前版对比</Link>}
+        {pdfPreview && <a className="button secondary" href={pdfPreview} target="_blank" rel="noopener noreferrer">预览此版本 PDF</a>}
         <a className="button secondary" href={file.downloadUrl} download><ArrowDownToLine size={16} aria-hidden="true" />下载文件</a>
       </div>
     </header>
-    {!preview ? <p className="light-files-notice">{file.binary || binaryDocument ? `请下载${documentKind(file.name) ? '这份' + documentKind(file.name) + '文件' : '原件'}后打开。` : '文件较大，请下载后查看。'}</p>
+    {pdfPreview ? <p className="light-files-notice">在新标签页阅读此版本，也可下载原件。</p> : !preview ? <p className="light-files-notice">{file.binary || binaryDocument ? `请下载${documentKind(file.name) ? '这份' + documentKind(file.name) + '文件' : '原件'}后打开。` : '文件较大，请下载后查看。'}</p>
       : showDocument ? <div className="document-scroll"><article className="document-markdown" tabIndex={0} aria-label={`${file.name} 文件内容`}><DocumentMarkdown text={text} repoId={id} commit={file.commitSha} path={file.path} /></article></div>
       : <pre className="light-plain-text" tabIndex={0} aria-label={`${file.name} 文件内容`}>{text}</pre>}
   </section>;
