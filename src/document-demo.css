@@ -1,5 +1,5 @@
 .page-content.document-demo-page-content { padding: clamp(12px, 1.35vw, 22px) clamp(12px, 1.6vw, 26px); }
-.document-demo {
+.document-demo, .office-demo-editor {
   --desk-bg: var(--ui-soft, #edf2ef);
   --desk-surface: var(--ui-panel, #fff);
   --desk-text: var(--ui-text, #172e26);

@@ -111,3 +111,68 @@ test('personal roadmap settings can be saved and opened after reload', async ({ 
   await page.getByRole('region', { name: '已保存路线图', exact: true }).screenshot({ path: info.outputPath('saved-roadmap-375-dark.png'), animations: 'disabled' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('cross-board preview uses each target field and clears a denied result', async ({ page }, info) => {
+  const { state, schema, view, me } = await projectWorkspaceFixture(page);
+  const period = { id: uid(99), name: '第一阶段', startDate: '2026-12-01', endDate: '2026-12-04', archived: false };
+  const field = { id: uid(91), name: '课程迭代', type: 'iteration' as const, iterations: [period], archived: false };
+  state.fields.push(field);
+  state.values[17][field.id] = period.id;
+  await page.route('**/api/portal/v1/me', request => request.fulfill({
+    json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, projectPortfolio: true } },
+  }));
+  const window = { windowStart: '2026-12-01', windowEnd: '2026-12-08', scale: 'week' };
+  const first = { repositoryId: 1, projectId: 5, source: { iterationFieldId: field.id }, query: { includeUnassigned: 'true' } };
+  const second = { ...first, repositoryId: 2, projectId: 6 };
+  const board = { id: 6, title: '第二仓库看板', description: '', state: 'open' };
+  const roadmap = (id: number) => {
+    const data = view({ includeUnassigned: 'true' });
+    return { view: id === 5 ? data : { ...data, project: board }, timeline: {
+      ...window, source: first.source, bars: [{ cardId: 501, startDate: period.startDate, endDate: period.endDate, visibleStart: period.startDate,
+        visibleEnd: period.endDate, offsetDays: 0, durationDays: 3, clippedStart: false, clippedEnd: false, iteration: period }],
+      buckets: [{ startDate: '2026-12-01', endDate: '2026-12-07', offsetDays: 0, durationDays: 6 },
+        { startDate: '2026-12-07', endDate: '2026-12-08', offsetDays: 6, durationDays: 1 }],
+      unscheduled: state.cards.slice(1).map(card => ({ cardId: card.id, reason: 'missing_iteration' })), outsideWindow: [],
+    } };
+  };
+  await page.route('**/api/portal/v1/repos/1/projects/5/roadmap?*', request => request.fulfill({ json: roadmap(5) }));
+  await page.route('**/api/portal/v1/repos/2/projects', request => request.fulfill({ json: { projects: [board], complete: true, nonAtomic: true } }));
+  await page.route('**/api/portal/v1/repos/2/projects/6/custom-fields', request => request.fulfill({ json: schema() }));
+  let deny = false, previews = 0;
+  await page.route('**/api/portal/v1/projects/roadmap/preview', request => {
+    previews++;
+    expect(request.request().postDataJSON()).toMatchObject({ ...window, targets: [first, second] });
+    if (deny) return request.fulfill({ status: 403, json: { error: { message: '已失去额外看板的访问权限。' } } });
+    return request.fulfill({ json: { ...window, complete: true, nonAtomic: true, coverage: { projects: 2, totalCards: 6, matchedCards: 6 }, groups: [
+      { repository: { id: 1, owner: 'lab', name: 'campus' }, projectId: 5, roadmap: roadmap(5) },
+      { repository: { id: 2, owner: 'lab', name: 'research' }, projectId: 6, roadmap: roadmap(6) },
+    ] } });
+  });
+  await page.goto(route);
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
+  await fn(page, '路线图').click();
+  await chooseOption(page, '路线图迭代字段', field.id);
+  await page.getByLabel('窗口起始日', { exact: true }).fill(window.windowStart);
+  await page.getByLabel('窗口截止日', { exact: true }).fill(window.windowEnd);
+  await fn(page, '读取路线图').click();
+  await fn(page, '加入看板').click();
+  const panel = page.getByRole('region', { name: '跨看板路线图', exact: true });
+  await panel.getByLabel('站内仓库地址', { exact: true }).fill('/repo/2');
+  await panel.getByLabel('站内仓库地址', { exact: true }).press('Tab');
+  await chooseOption(page, '选择看板', '6');
+  await chooseOption(page, '附加看板迭代字段', field.id);
+  await fn(page, '查看跨看板路线图').click();
+  await expect(panel.getByRole('heading', { name: 'lab/research · 第二仓库看板', exact: true })).toBeVisible();
+  await expect(panel.getByRole('link', { name: /#17/ }).last()).toHaveAttribute('href', '/repo/2/issues/17');
+  await panel.screenshot({ path: info.outputPath('portfolio-desktop.png'), animations: 'disabled' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await appearance(page, 'dark');
+  await panel.getByRole('heading', { name: '跨看板路线图', exact: true }).click();
+  await page.screenshot({ path: info.outputPath('portfolio-390-dark.png'), animations: 'disabled' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  deny = true;
+  await fn(page, '查看跨看板路线图').click();
+  await expect(panel.getByRole('alert')).toContainText('已失去额外看板的访问权限');
+  await expect(panel.getByRole('link', { name: /#17/ })).toHaveCount(0);
+  expect(previews).toBe(2);
+});

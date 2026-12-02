@@ -1,3 +1,4 @@
+import './document-demo.css';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Save } from 'lucide-react';
 import type { OfficeKind } from './document-demo-store';
@@ -5,13 +6,14 @@ import type { OfficeEditResult, OfficeEditSession } from './office-document';
 
 const labels = { title: '标题', heading: '小节标题', body: '正文', caption: '页眉或页码' };
 
-export default function OfficeDemoEditor({ title, source, kind, onSave, onClose, setDirty }: {
+export default function OfficeDemoEditor({ title, source, kind, onSave, onClose, setDirty, actionLabel = '保存新版' }: {
   title: string;
   source: Blob | string;
   kind: OfficeKind;
   onSave: (result: OfficeEditResult) => Promise<void>;
   onClose: () => void;
   setDirty: (dirty: boolean) => void;
+  actionLabel?: string;
 }) {
   const [session, setSession] = useState<OfficeEditSession>();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -65,7 +67,7 @@ export default function OfficeDemoEditor({ title, source, kind, onSave, onClose,
     <header className="office-demo-toolbar">
       <div><strong>网页编辑</strong><span>{kind === 'slides' ? '保留幻灯片原有排版' : '保留原有段落结构'}</span></div>
       <div><button type="button" className="button secondary" disabled={busy} onClick={onClose}>取消编辑</button>
-        <button type="submit" className="button primary" disabled={!dirty || busy}><Save size={16} aria-hidden="true" />{busy ? '正在保存…' : '保存新版'}</button></div>
+        <button type="submit" className="button primary" disabled={!dirty || busy}><Save size={16} aria-hidden="true" />{busy ? '正在保存…' : actionLabel}</button></div>
     </header>
     {error && <p role="alert" className="inline-error">{error}</p>}
     {!session && !error && <p role="status" className="office-demo-loading">正在打开{title}…</p>}

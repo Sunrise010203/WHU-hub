@@ -378,7 +378,7 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
           : <>
             {me.mode === 'gitea' && <div className="ac-file-tools" key={`${me.user!.id}:${id}:${path}:${ref || 'current'}`}>
               {!ref && !data.archived && data.permissions.write && me.collaborationFeatures?.documentUpload &&
-                <DocumentVersionUpload me={me} repo={data} path={path} commit={commit} />}
+                <DocumentVersionUpload me={me} repo={data} path={path} commit={commit} size={file.data.size} />}
               <DocumentFileHistory repoId={data.id} userId={me.user!.id} path={path} commit={commit} />
             </div>}
             <FileViewer key={`${id}:${file.data.commitSha}:${file.data.path}`} file={file.data} compact compareUrl={ref ? href('current') : undefined} />

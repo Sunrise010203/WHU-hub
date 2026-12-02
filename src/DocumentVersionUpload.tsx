@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Upload, UserCheck } from 'lucide-react';
 import type { MeResponse, PullRequest, Repository, ReviewerCandidates, ReviewerRequests, User, WebChangeResult } from '../shared/contracts';
-import { BINARY_CHANGE_MAX_BYTES, type WebChangeReconcileResult } from '../shared/version-lifecycle';
+import { BINARY_CHANGE_MAX_BYTES, MAX_OFFICE_EDIT_BYTES, type WebChangeReconcileResult } from '../shared/version-lifecycle';
 import { API, ApiFailure, post, request } from './api';
+import { useWorkflowLeaveGuard } from './workflow-write';
 import { currentDocument, encodeDocument, findDocumentPull, matchesDocumentPull, readDocumentOperation, shaPattern, type SavedDocumentOperation } from './document-version-operation';
+
+const OfficeEditor = lazy(() => import('./OfficeDemoEditor'));
 
 const message = (error: unknown) => error instanceof TypeError ? '连接中断。请先核对操作结果。' :
   error instanceof Error ? error.message : '操作暂未完成，请稍后重试。';
@@ -13,14 +16,19 @@ const rejected = (error: unknown) => error instanceof ApiFailure && (
   ['WEB_WRITE_DISABLED', 'REVIEWER_REQUESTS_DISABLED', 'STALE_BASE', 'STALE_PULL', 'STALE_REVIEWER_REQUEST'].includes(error.code ?? '')
 );
 
-export default function DocumentVersionUpload({ me, repo, path, commit }: {
-  me: MeResponse; repo: Repository; path: string; commit: string;
+export default function DocumentVersionUpload({ me, repo, path, commit, size }: {
+  me: MeResponse; repo: Repository; path: string; commit: string; size: number;
 }) {
   const prefix = `${API}/repos/${repo.id}`;
   const key = `luojia:document-op:${me.user!.id}:${repo.id}:${path}`;
   const [op, setOperation] = useState(() => readDocumentOperation(key));
   const [open, setOpen] = useState(!!op);
   const [file, setFile] = useState<File | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [officeDraft, setOfficeDraft] = useState(false);
+  useWorkflowLeaveGuard(editorDirty || !!file, false);
+  const officeKind = /\.docx$/i.test(path) ? 'word' : /\.pptx$/i.test(path) ? 'slides' : undefined;
   const [confirmed, confirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
@@ -28,6 +36,11 @@ export default function DocumentVersionUpload({ me, repo, path, commit }: {
   const [error, setError] = useState('');
   const [base, setBase] = useState(commit);
   const [conflict, setConflict] = useState(false);
+  const editorSource = prefix + '/office-source?' + new URLSearchParams({ commit: base, path });
+  function closeEditor() {
+    if (editorDirty && !window.confirm('放弃本次未保存的文字修改？')) return;
+    setEditing(false); setEditorDirty(false);
+  }
   const [pull, setPull] = useState<PullRequest>();
   const [people, setPeople] = useState<User[]>([]);
   const [page, setPage] = useState(1);
@@ -183,14 +196,18 @@ export default function DocumentVersionUpload({ me, repo, path, commit }: {
   });
   const canRequest = me.collaborationFeatures?.documentReviewerRequest;
   return <section className="ac-document-upload">
-    <button type="button" className="button primary ac-primary" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <button type="button" className="button primary ac-primary" aria-expanded={open} onClick={() => { if (!editing) setOpen(!open); }} disabled={editing}>
       <Upload size={20} aria-hidden="true" />{op ? '新版进度' : '上传新版'}
     </button>
     {open && <div className="ac-operation-body">
-      {!op && <>
+      {!op && !editing && <>
         <p className="ac-muted">新版会另外保存。已有读权限的队友可以查看它，当前版本保持原样，直到审核合入。</p>
+        {officeKind && size <= MAX_OFFICE_EDIT_BYTES && size > 0 && <button type="button" className="button secondary" disabled={busy || conflict || !!file} onClick={() => setEditing(true)}>在线修订</button>}
+        {officeDraft && file && !conflict && <button type="button" className="button secondary" disabled={busy} onClick={() => {
+          setFile(null); setOfficeDraft(false); confirm(false); setNote('');
+        }}>放弃这次修订</button>}
         <label>选择新版文件 <input type="file" disabled={busy} onChange={event => {
-          setError(''); confirm(false);
+          setError(''); confirm(false); setOfficeDraft(false);
           const next = event.target.files?.[0] ?? null;
           if (next && next.size > BINARY_CHANGE_MAX_BYTES) {
             event.target.value = ''; setFile(null); setError('文件超过 100 MB，请选择较小的文件。');
@@ -204,10 +221,19 @@ export default function DocumentVersionUpload({ me, repo, path, commit }: {
           <button className="button secondary" type="button" disabled={busy} onClick={() => run(async () => {
             const current = await currentDocument(prefix, repo.defaultBranch, path);
             if (!current.exists) throw Error('当前版本不再包含此文件。请回到项目选择其他文件。');
-            setBase(current.commit); setConflict(false); confirm(false); setNote('已读取最新版本，请重新确认上传。');
-          })}>使用最新版本重新核对</button></>}
+            if (officeDraft) { setFile(null); setOfficeDraft(false); }
+            setBase(current.commit); setConflict(false); confirm(false);
+            setNote(officeDraft ? '已读取最新版本，请在最新原件上重新修订。' : '已读取最新版本，请重新确认上传。');
+          })}>{officeDraft ? '丢弃旧修订并读取最新版本' : '使用最新版本重新核对'}</button></>}
         <button className="button primary ac-primary" disabled={busy || !file || !confirmed || conflict} onClick={() => void submit()}>保存新版</button>
       </>}
+      {editing && officeKind && <Suspense fallback={<p role="status">正在加载编辑器…</p>}>
+        <OfficeEditor title={path.split('/').at(-1)!} kind={officeKind} source={editorSource} actionLabel="核对修订"
+          onClose={closeEditor} setDirty={setEditorDirty} onSave={async result => {
+            setFile(new File([result.original], path.split('/').at(-1)!, { type: result.original.type }));
+            setEditing(false); setEditorDirty(false); setOfficeDraft(true); confirm(false); setNote('文字修改已准备好，请确认后保存为新版。');
+          }} />
+      </Suspense>}
       {op && <>
         <strong role="status">{pull?.merged ? '已合入' : pull?.state === 'closed' ? '审核已关闭' :
           sent ? '待审核' : op.reviewer ? '审核请求待核对' : pull ? '审核记录已建立' :

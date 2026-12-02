@@ -71,3 +71,5 @@
 @media(max-width:560px) { .project-query-grid { grid-template-columns:minmax(0,1fr); }.project-query,.project-editor { padding:16px; }.project-value-row { grid-template-columns:minmax(0,1fr); gap:9px; }.project-toolbar { align-items:stretch; }.project-tabs button { flex:1; padding:9px; }.project-definition-list > li { padding:16px; }.project-row-actions { width:100%; }.project-recovery-id { width:100%; } }
 @media(prefers-reduced-motion:reduce) { .project-tabs button { transition:none; } }
 html[data-motion="reduce"] .project-tabs button,body.workspace-resizing .project-tabs button { transition:none; }
+
+.project-portfolio-form .collab-actions { margin-top: 14px; }

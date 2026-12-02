@@ -1,3 +1,5 @@
+import { MAX_OFFICE_EDIT_BYTES } from '../shared/version-lifecycle';
+
 export type OfficeKind = 'word' | 'slides';
 export type OfficePreview = {
   kind: OfficeKind;
@@ -19,7 +21,7 @@ export type DocumentRevision = {
 
 type FileHistory = { current: string; revisions: DocumentRevision[] };
 export type DocumentDemoState = Record<string, FileHistory | undefined>;
-export const MAX_DOCUMENT_DEMO_BYTES = 8 * 1024 * 1024;
+export const MAX_DOCUMENT_DEMO_BYTES = MAX_OFFICE_EDIT_BYTES;
 
 function openStore(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

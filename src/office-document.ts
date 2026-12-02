@@ -132,7 +132,7 @@ export async function openOfficeDocument(original: Blob, kind: OfficeKind): Prom
     }
     if (!changed) throw Error('请先修改文件内容。');
     const bytes = zipSync(updated, { level: 6 });
-    if (bytes.length > MAX_DOCUMENT_DEMO_BYTES) throw Error('生成的文件超过本地示例的 8 MB 上限。');
+    if (bytes.length > MAX_DOCUMENT_DEMO_BYTES) throw Error('生成的文件超过网页编辑的 8 MiB 上限。');
     const mime = kind === 'word' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' :
       'application/vnd.openxmlformats-officedocument.presentationml.presentation';
     const contents = new Uint8Array(bytes.length);

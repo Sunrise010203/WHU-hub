@@ -1,4 +1,4 @@
-import { MAX_PDF_PREVIEW_BYTES } from '../shared/version-lifecycle';
+import { MAX_OFFICE_EDIT_BYTES, MAX_PDF_PREVIEW_BYTES } from '../shared/version-lifecycle';
 import { independentDiscussionRoutes } from './independent-discussion-routes';
 import { projectAutomationRoutes } from './project-automation-routes';
 import { projectAutomationRecoveryRoutes } from './project-automation-recovery-routes';
@@ -244,6 +244,7 @@ export async function createApp(options: AppOptions = {}) {
         ...(vsixSignals && { vsixSignals: true }),
         ...(cloudAgent && { cloudAgent: true }),
         isolatedPullReview: environment.WEB_ISOLATED_PULL_REVIEWS_ENABLED === 'true',
+        ...(config.mode === 'gitea' && environment.WEB_PROJECTS_PORTFOLIO_ENABLED === 'true' && { projectPortfolio: true }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_SAVED_ROADMAPS_ENABLED === 'true' && { projectSavedRoadmaps: true }),
       } }),
     };
@@ -442,29 +443,37 @@ export async function createApp(options: AppOptions = {}) {
     if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
     return { identity, repo };
   };
-  app.get('/api/portal/v1/repos/:id/pdf-preview', async (request, reply) => {
+  for (const office of [false, true]) app.get('/api/portal/v1/repos/:id/' + (office ? 'office-source' : 'pdf-preview'), async (request, reply) => {
     const query = request.query as Record<string, unknown>;
     if (Object.keys(query).some(key => key !== 'commit' && key !== 'path')) throw new PortalError(400, 'INVALID_QUERY', '请指定文件路径和完整提交编号。');
     const commit = validCommit(query.commit), path = validPath(query.path, false), id = repoId(request);
-    if (!/\.pdf$/i.test(path)) throw new PortalError(415, 'UNSUPPORTED_DOCUMENT_PREVIEW', '这个入口只支持 PDF 预览。');
+    if (office && (config.mode !== 'gitea' || environment.WEB_WRITE_ENABLED !== 'true' || environment.WEB_BINARY_WRITE_ENABLED !== 'true')) {
+      await requireUser(request);
+      throw new PortalError(503, 'WEB_WRITE_DISABLED', '当前环境未开放 Office 在线修订。');
+    }
+    if (!(office ? /\.(docx|pptx)$/i : /\.pdf$/i).test(path)) throw new PortalError(415, 'UNSUPPORTED_DOCUMENT_PREVIEW', '这个文件类型不支持此操作。');
     const initial = await securityAccess(request, id), session = sessionFor(request);
     const { identity, repo } = initial, { id: userId, login } = identity.user;
-    if (repo.id !== id || !repo.permissions.read) throw missing();
+    if (repo.id !== id || !repo.permissions.read || office && (!repo.permissions.write || repo.archived)) throw missing();
     const snapshot = await adapter.snapshot(identity, id, commit);
     const entries = snapshot.entries.filter(entry => entry.path === path);
     if (entries.length !== 1 || entries[0].type !== 'file' || !snapshot.readBytes) throw missing();
-    if (entries[0].size > MAX_PDF_PREVIEW_BYTES) throw new PortalError(413, 'FILE_TOO_LARGE', 'PDF 超过 8 MiB，请下载后查看。');
-    const bytes = await snapshot.readBytes(path, MAX_PDF_PREVIEW_BYTES);
-    if (bytes.byteLength > MAX_PDF_PREVIEW_BYTES) throw new PortalError(413, 'FILE_TOO_LARGE', 'PDF 超过 8 MiB，请下载后查看。');
-    if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new PortalError(415, 'INVALID_PDF', '无法确认 PDF 格式，请下载原件核对。');
+    const maxBytes = office ? MAX_OFFICE_EDIT_BYTES : MAX_PDF_PREVIEW_BYTES;
+    const tooLarge = () => new PortalError(413, 'FILE_TOO_LARGE', '文件超过 8 MiB，请下载后查看。');
+    if (entries[0].size > maxBytes) throw tooLarge();
+    const bytes = await snapshot.readBytes(path, maxBytes);
+    if (bytes.byteLength > maxBytes) throw tooLarge();
+    if (office ? bytes.subarray(0, 4).toString('hex') !== '504b0304' : bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      throw new PortalError(415, office ? 'INVALID_OFFICE_SOURCE' : 'INVALID_PDF', '无法确认文件格式，请下载原件核对。');
+    }
     const fresh = await securityAccess(request, id);
     if (sessions.get(session.id) !== session || session.identity !== identity || session.expiresAt <= Date.now() || fresh.identity !== identity || fresh.identity.user.id !== userId || fresh.identity.user.login !== login) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
-    if (fresh.repo.id !== id || fresh.repo.ownerId !== repo.ownerId || fresh.repo.owner !== repo.owner || fresh.repo.name !== repo.name || fresh.repo.visibility !== repo.visibility || !fresh.repo.permissions.read) throw missing();
+    if (fresh.repo.id !== id || fresh.repo.ownerId !== repo.ownerId || fresh.repo.owner !== repo.owner || fresh.repo.name !== repo.name || fresh.repo.visibility !== repo.visibility || !fresh.repo.permissions.read || office && (!fresh.repo.permissions.write || fresh.repo.archived)) throw missing();
     const filename = encodeURIComponent(path.split('/').pop()!);
     return reply.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; sandbox")
       .header('Cross-Origin-Resource-Policy', 'same-origin')
-      .header('Content-Disposition', "inline; filename=\"document.pdf\"; filename*=UTF-8''" + filename)
-      .type('application/pdf').send(bytes);
+      .header('Content-Disposition', (office ? 'attachment' : 'inline') + "; filename*=UTF-8''" + filename)
+      .type(office ? 'application/octet-stream' : 'application/pdf').send(bytes);
   });
   app.get('/api/portal/v1/repos/:id/fixed-tree', async (request): Promise<FixedTreeResponse> => {
     const query = request.query as Record<string, unknown>;
