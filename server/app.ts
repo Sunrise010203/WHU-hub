@@ -455,6 +455,13 @@ export async function createApp(options: AppOptions = {}) {
   });
   repositoryAccessRoutes(app, adapter, requireUser);
   starRankingRoutes(app, adapter, requireUser);
+  app.get('/api/portal/v1/repos/:id/browse', async request => {
+    const identity = await requireUser(request), query = request.query as Record<string, unknown>;
+    if (!(adapter instanceof GiteaAdapter)) throw missing();
+    const ref = query.ref === undefined ? undefined : validRef(query.ref);
+    const path = query.path === undefined ? '' : validPath(query.path, false);
+    return adapter.browse(identity, repoId(request), ref, path, query.readme === '1');
+  });
   app.get('/api/portal/v1/repos/:id/tree', async request => {
     const identity = await requireUser(request), query = request.query as Record<string, unknown>;
     return adapter.tree(identity, repoId(request), validRef(query.ref ?? 'main'), validPath(query.path ?? ''));

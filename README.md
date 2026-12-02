@@ -1,6 +1,6 @@
 # 珞珈代码 · Luojia Forge
 
-[师生使用指南](docs/user-guide.md) · [站内帮助源文档](docs/help.md) · [系统架构](docs/architecture.md) · [干净环境部署与复现](docs/deployment-guide.md) · [分工⑥验收记录](docs/testing/task-06-docs-acceptance.md)
+[在线帮助](https://hub.whu-hub.cn/help) · [师生使用指南](docs/user-guide.md) · [站内帮助源文档](docs/help.md) · [系统架构](docs/architecture.md) · [干净环境部署与复现](docs/deployment-guide.md) · [分工⑥验收记录](docs/testing/task-06-docs-acceptance.md) · [仓库页面 P1 复测](docs/testing/repository-reading-p1.md)
 
 ## 新增：教学、揭榜、静态网站与首页 AI（2026-11-08）
 

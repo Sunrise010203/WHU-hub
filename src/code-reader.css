@@ -10,7 +10,16 @@
 .branch-selector select, .branch-selector svg { color: var(--ink-33475b, #33475b); font-size: 12px; }
 .commit-badge { color: var(--ink-526171, #526171); font-size: 11px; }
 .code-workspace { border-color: var(--edge-cbd5df, #cbd5df); }
-.code-workspace .file-tree { background: var(--surface-f3f5f8, #f3f5f8); }
+.code-workspace .file-tree {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  overflow: hidden;
+  background: var(--surface-f3f5f8, #f3f5f8);
+}
+.file-tree > header, .file-tree > .tree-bottom { flex: none; }
+.tree-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.file-tree > .tree-bottom { position: static; }
 .file-tree > header { color: var(--ink-33475b, #33475b); background: var(--surface-e9eef3, #e9eef3); border-color: var(--edge-d5dde5, #d5dde5); font-size: 12px; font-weight: 600; }
 .tree-root { color: var(--ink-33475b, #33475b); font-size: 12px; }
 .tree-item { color: var(--ink-405368, #405368); font-size: 12px; min-height: 33px; }

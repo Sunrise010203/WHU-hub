@@ -48,3 +48,76 @@ test('Markdown isolates unsafe markup and external images while preserving pinne
   expect(await page.evaluate(() => (window as any).__unsafeMarkdown)).toBeUndefined(); expect(externalRequests).toBe(0);
   await expect(page.locator('.document-markdown a[href^="javascript:"]')).toHaveCount(0);
 });
+
+
+test('code links show HTTPS and SSH in either workspace and keep the clone menu inside the viewport', async ({ page }) => {
+  const https = 'https://git.example.invalid/course/files.git';
+  const ssh = 'git@git.example.invalid:course/files.git';
+  await page.route('**/api/portal/v1/repos/1/access?*', route => route.fulfill({
+    json: { available: true, httpUrl: https, sshUrl: ssh, archiveUrl: 'https://git.example.invalid/course/files.zip' },
+  }));
+  await page.goto('/repo/1?view=code');
+  await expect(page.getByRole('radio', { name: '文档协作', exact: true })).toBeChecked();
+  await expect(page.getByLabel('README.md 文件内容', { exact: true })).toBeVisible();
+  const clone = page.locator('.repository-download summary');
+  const menu = page.getByRole('group', { name: '克隆及下载项目' });
+  const address = menu.getByRole('textbox');
+  const sshButton = menu.getByRole('button', { name: 'SSH', exact: true });
+  const httpsButton = menu.getByRole('button', { name: 'HTTPS', exact: true });
+  for (const width of [375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 680 });
+    await clone.click();
+    await expect(address).toHaveValue(https);
+    await sshButton.click();
+    await expect(address).toHaveValue(ssh);
+    await expect(sshButton).toBeFocused();
+    await expect(sshButton).toHaveAttribute('aria-pressed', 'true');
+    await httpsButton.click();
+    await expect(address).toHaveValue(https);
+    const bounds = (await menu.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(680);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(clone).toBeFocused();
+  }
+  await page.getByRole('radio', { name: '代码协作', exact: true }).click();
+  await page.getByRole('button', { name: '收起全局导航' }).click();
+  await clone.click();
+  await expect(address).toHaveValue(https);
+  await sshButton.click();
+  await expect(address).toHaveValue(ssh);
+  await page.locator('.file-breadcrumb').click();
+  await expect(menu).toBeHidden();
+  await page.unroute('**/api/portal/v1/repos/1/access?*');
+  await page.route('**/api/portal/v1/repos/1/access?*', route => route.fulfill({
+    json: { available: true, httpUrl: https, archiveUrl: 'https://git.example.invalid/course/files.zip' },
+  }));
+  await clone.click();
+  await expect(sshButton).toBeDisabled();
+  await expect(httpsButton).toBeEnabled();
+});
+
+test('the last row of a long file tree stays clickable above its footer', async ({ page }) => {
+  const longDirectory = Array.from({ length: 36 }, (_, index) => ({
+    name: 'sample-' + index + '.py', path: 'sample-' + index + '.py', type: 'file', size: 15,
+  }));
+  await page.route('**/api/portal/v1/repos/1/tree?*', async route => {
+    const response = await route.fetch();
+    const tree = await response.json();
+    await route.fulfill({ json: { ...tree, entries: [...tree.entries, ...longDirectory] } });
+  });
+  await page.goto('/repo/1?view=code');
+  const last = page.getByRole('button', { name: 'sample-35.py', exact: true });
+  for (const width of [1440, 768, 375]) {
+    await page.setViewportSize({ width, height: 720 });
+    if (await page.getByRole('button', { name: '展开文件目录' }).isVisible()) await page.getByRole('button', { name: '展开文件目录' }).click();
+    await last.scrollIntoViewIfNeeded();
+    const itemBox = (await last.boundingBox())!;
+    const footerBox = (await page.locator('.tree-bottom').boundingBox())!;
+    expect(itemBox.y + itemBox.height).toBeLessThanOrEqual(footerBox.y + 1);
+    await last.click({ trial: true });
+  }
+});

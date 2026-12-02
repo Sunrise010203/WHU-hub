@@ -1,4 +1,4 @@
-import type { Repository, User } from '../shared/contracts';
+import type { Repository, RepositoryBrowseResponse, TreeResponse, User } from '../shared/contracts';
 import { canonicalLanguage, repositoryCollege, repositoryLicenseFromTopics, visibleTopics } from '../shared/repository-catalog';
 import { fileResponse, MAX_FILE_BYTES, missing, PortalError, validCommit, validPath, validRef, type Identity, type ListOptions, type RepositoryAdapter } from './domain';
 import { BINARY_CHANGE_BODY_LIMIT } from '../shared/version-lifecycle';
@@ -331,21 +331,51 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (data.length > 5000) throw new PortalError(413, 'DIRECTORY_TOO_LARGE', '目录过大，请在代码服务中查看。');
     return data;
   }
-  async tree(identity: Identity, id: number, ref: string, path: string) {
-    const repo = await this.repo(identity, id);
+  private async resolveTreeCommit(identity: Identity, repo: Repository, ref: string) {
     if (repo.empty) throw new PortalError(409, 'EMPTY_REPOSITORY', '项目还没有代码，请先在协作空间创建或上传文件。');
-    let commitSha: string;
     if (/^[a-f0-9]{40}$/i.test(ref)) {
       const { data } = await this.request<{ sha: string }>(`${this.repoPath(repo)}/git/commits/${ref}`, identity);
-      commitSha = validCommit(data.sha);
-    } else {
-      const { data } = await this.request<{ commit: { id: string } }>(`${this.repoPath(repo)}/branches/${encodeURIComponent(ref)}`, identity);
-      commitSha = validCommit(data.commit?.id);
+      return validCommit(data.sha);
     }
+    const { data } = await this.request<{ commit: { id: string } }>(`${this.repoPath(repo)}/branches/${encodeURIComponent(ref)}`, identity);
+    return validCommit(data.commit?.id);
+  }
+  private treeEntries(contents: GiteaContent[]): TreeResponse['entries'] {
+    return contents.map((entry): TreeResponse['entries'][number] => ({
+      name: entry.name, path: entry.path,
+      type: entry.type === 'dir' || entry.type === 'symlink' || entry.type === 'submodule' ? entry.type : 'file',
+      size: entry.size || 0,
+    })).sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir') || a.name.localeCompare(b.name));
+  }
+  async tree(identity: Identity, id: number, ref: string, path: string): Promise<TreeResponse> {
+    const repo = await this.repo(identity, id);
+    const commitSha = await this.resolveTreeCommit(identity, repo, ref);
     const [contents, branches] = await Promise.all([this.contents(identity, repo, commitSha, path), this.listBranches(identity, repo)]);
-    const entries = contents.map(entry => ({ name: entry.name, path: entry.path, type: (['dir', 'symlink', 'submodule'].includes(entry.type) ? entry.type : 'file') as 'file' | 'dir' | 'symlink' | 'submodule', size: entry.size || 0 }));
-    entries.sort((a, b) => Number(b.type === 'dir') - Number(a.type === 'dir') || a.name.localeCompare(b.name));
-    return { commitSha, ref, path, entries, branches: branches.map(branch => branch.name) };
+    return { commitSha, ref, path, entries: this.treeEntries(contents), branches: branches.map(branch => branch.name) };
+  }
+  async browse(identity: Identity, id: number, ref: string | undefined, previewPath: string, readme: boolean): Promise<RepositoryBrowseResponse> {
+    const repo = await this.repo(identity, id);
+    const requestedRef = ref ?? validRef(repo.defaultBranch);
+    const fixed = this.resolveTreeCommit(identity, repo, requestedRef);
+    const contents = fixed.then(commit => this.contents(identity, repo, commit, ''));
+    const preview = async () => {
+      const commit = await fixed;
+      const parent = previewPath.slice(0, Math.max(0, previewPath.lastIndexOf('/')));
+      const entries = parent ? await this.contents(identity, repo, commit, parent) : await contents;
+      const entry = entries.find(candidate => candidate.type === 'file' && (previewPath
+        ? candidate.path === previewPath
+        : candidate.name.toLowerCase() === 'readme.md'));
+      if (entry) return this.readFileEntry(identity, repo, commit, entry);
+    };
+    const [commitSha, root, branches, initialFile] = await Promise.all([
+      fixed, contents, repo.empty ? [] : this.listBranches(identity, repo),
+      previewPath || readme ? preview().catch(error => {
+        if (error instanceof PortalError && error.status === 401) throw error;
+        // Keep the directory available when a preview fails. The regular file read reports its own error.
+        return undefined;
+      }) : undefined,
+    ]);
+    return { commitSha, ref: requestedRef, path: '', entries: this.treeEntries(root), branches: branches.map(branch => branch.name), ...(initialFile && { initialFile }) };
   }
   async file(identity: Identity, id: number, commit: string, path: string) {
     const repo = await this.repo(identity, id);
@@ -355,6 +385,10 @@ export class GiteaAdapter implements RepositoryAdapter {
     const entries = await this.contents(identity, repo, commit, parent);
     const entry = entries.find(candidate => candidate.path === path);
     if (!entry || entry.type !== 'file') throw missing();
+    return this.readFileEntry(identity, repo, commit, entry);
+  }
+  private async readFileEntry(identity: Identity, repo: Repository, commit: string, entry: GiteaContent) {
+    const { path } = entry;
     const downloadUrl = `${repo.htmlUrl}/raw/commit/${commit}/${encodePath(path)}`;
     if (entry.size > MAX_FILE_BYTES) return fileResponse(path, commit, null, entry.size, downloadUrl);
     const { data } = await this.request<{ content: string; encoding: string; size: number }>(`${this.repoPath(repo)}/git/blobs/${validCommit(entry.sha)}`, identity);
