@@ -1,4 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { documentReviewRoutes } from './document-review-routes';
+import type { Collaboration } from './collaboration';
 import { GiteaAdapter } from './gitea';
 import type { DemoAdapter } from './demo';
 import { PortalError, type Identity } from './domain';
@@ -16,6 +18,7 @@ export function webChangeRoutes(app: FastifyInstance, adapter: GiteaAdapter | De
   access(request: FastifyRequest, id: number): Promise<{ identity: Identity; repo: Repository }>;
   audit: WebChangeAudit;
   publicationLocked?: (id: number) => boolean;
+  collaboration?: Collaboration;
 }) {
   const enabled = webWriteEnabled(options.env);
   const binaryEnabled = writeFlag(options.env, 'WEB_BINARY_WRITE_ENABLED');
@@ -36,6 +39,12 @@ export function webChangeRoutes(app: FastifyInstance, adapter: GiteaAdapter | De
     if (options.publicationLocked?.(id)) throw new PortalError(409, 'PUBLICATION_LOCKED', '此仓库受发布审核保护，请在私有候选仓库提交更新。');
     return current;
   };
+  const documentGit = binaryEnabled ? gitAppendConfig(options.env) : undefined;
+  if (enabled && documentGit && adapter instanceof GiteaAdapter && options.collaboration) {
+    documentReviewRoutes(app, adapter, options.collaboration, {
+      config: documentGit, requireUser: options.requireUser, repoId, writeAccess, audit: options.audit,
+    });
+  }
   for (const target of ['default-branch', 'branch', 'initial'] as const) {
     app.post('/api/portal/v1/repos/:id/changes/' + target, { bodyLimit: 1024 * 1024 }, async (request, reply) => {
       await requireWrite(request);

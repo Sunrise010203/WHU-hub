@@ -44,7 +44,8 @@ import { API, ApiFailure, request } from './api';
 import { FieldError, FormErrorSummary, focusField, projectDescriptionError, projectNameError } from './FormFeedback';
 import { useDiscussionWrite, type DiscussionWrite } from './discussion-write';
 import PullDecisionForm from './PullDecisionForm';
-import PullReviewProgress, { pullDecisions, usePullReviewHistory } from './PullReviewProgress';
+import PullReviewProgress, { usePullReviewHistory } from './PullReviewProgress';
+import { pullDecisions } from '../shared/pull-decisions';
 import './collaboration.css';
 import { TRIAL_SITE, TRIAL_DATA_RULE, ENVIRONMENT_HELP } from './environment';
 

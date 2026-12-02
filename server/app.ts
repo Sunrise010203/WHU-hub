@@ -237,6 +237,7 @@ export async function createApp(options: AppOptions = {}) {
         socialRead: environment.WEB_SOCIAL_ENABLED === 'true',
         socialWrite: environment.WEB_SOCIAL_ENABLED === 'true' && environment.WEB_SOCIAL_WRITE_ENABLED === 'true',
         documentUpload: environment.WEB_WRITE_ENABLED === 'true' && environment.WEB_BINARY_WRITE_ENABLED === 'true',
+        ...(config.mode === 'gitea' && environment.WEB_WRITE_ENABLED === 'true' && environment.WEB_BINARY_WRITE_ENABLED === 'true' && environment.AUTO_PR_APPEND_ENABLED === 'true' && { documentReviewRevision: true }),
         documentReviewerRequest: environment.WEB_PR_REVIEWER_REQUESTS_ENABLED === 'true' && environment.WEB_PR_REVIEWER_REQUEST_WRITE_ENABLED === 'true',
         projectReports, moderateProjectReports: projectReports && (environment.PROJECT_REPORT_MODERATOR_IDS ?? '').split(',').includes(String(user.id)),
         publicContributions: environment.WEB_PUBLIC_CONTRIBUTIONS_ENABLED === 'true',
@@ -589,7 +590,7 @@ export async function createApp(options: AppOptions = {}) {
   } });
   autoPrRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
-  webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess, publicationLocked: governance?.publicationLocked,
+  webChangeRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess, publicationLocked: governance?.publicationLocked, collaboration,
     audit: (event, repo, user, sha, branch) => security.store.audit(repo, event, String(user), sha, null, branch) });
   repositoryArchiveRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, actor, detail) => security.store.audit(repo, event, String(actor), '', null, detail) });

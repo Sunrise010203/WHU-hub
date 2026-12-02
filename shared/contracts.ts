@@ -32,6 +32,7 @@ export interface MeResponse {
     projectReports: boolean; moderateProjectReports: boolean; publicContributions: boolean;
     isolatedPullReview?: boolean;
     projectSavedRoadmaps?: boolean;
+    documentReviewRevision?: boolean;
     projectPortfolio?: boolean;
   };
 }

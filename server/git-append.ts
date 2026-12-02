@@ -1,10 +1,11 @@
 import { isAbsolute } from 'node:path';
 import type { Repository, WebChange, WebChangeResult } from '../shared/contracts';
+import type { BinaryWebChange } from '../shared/version-lifecycle';
 import { EMPTY_WEB_BASE } from '../shared/web-edit';
 import { PortalError, validCommit, type Identity } from './domain';
 import type { GiteaAdapter } from './gitea';
 import { withBareGit } from './git-process';
-import { prepareWebChanges, webSnapshot, type WebChangeAudit } from './web-changes';
+import { prepareBinaryWebChanges, prepareWebChanges, webSnapshot, type WebChangeAudit } from './web-changes';
 
 export interface GitAppendConfig { executable: string }
 export function gitAppendConfig(env: NodeJS.ProcessEnv): GitAppendConfig | undefined {
@@ -115,7 +116,12 @@ export async function gitAppendAvailable(adapter: GiteaAdapter, identity: Identi
     return await withBareGit({ origin: adapter.config.giteaUrl, token: identity.accessToken!, executable: config.executable }, async git => (await git.run(['--version'])).code === 0);
   } catch { return false; }
 }
-export async function appendGitChanges(adapter: GiteaAdapter, input: { branch: string; expectedSha: string | null; baseBranch: string; baseSha: string; message: string; files: WebChange[]; cycle?: true; direct?: true; existingBranch?: true }, access: () => Promise<{ identity: Identity; repo: Repository }>, beforePush: () => Promise<void>, config: GitAppendConfig, audit?: WebChangeAudit): Promise<WebChangeResult> {
+type GitAppendInput = { branch: string; expectedSha: string | null; baseBranch: string; baseSha: string; message: string } & (
+  { binary?: false; files: WebChange[]; cycle?: true; direct?: true; existingBranch?: true } |
+  { binary: true; files: BinaryWebChange[]; cycle?: never; direct?: never; existingBranch?: never }
+);
+
+export async function appendGitChanges(adapter: GiteaAdapter, input: GitAppendInput, access: () => Promise<{ identity: Identity; repo: Repository }>, beforePush: () => Promise<void>, config: GitAppendConfig, audit?: WebChangeAudit): Promise<WebChangeResult> {
   if (input.expectedSha === null && !input.cycle) throw stale();
   const staleBase = () => new PortalError(409, 'STALE_BASE', '基线版本已变化，请刷新并重新核对修改。');
   const staleTarget = input.direct ? staleBase : stale;
@@ -139,8 +145,10 @@ export async function appendGitChanges(adapter: GiteaAdapter, input: { branch: s
   if (!input.direct && await head(input.branch) !== input.expectedSha) throw stale();
   const source = input.cycle ? input.baseSha : input.expectedSha!;
   const bridgeParents = input.cycle && input.expectedSha && input.expectedSha !== input.baseSha ? [input.expectedSha, input.baseSha] : [];
-  const event = input.existingBranch ? 'web.change.branch' : input.direct ? 'web.change.default' : input.cycle ? 'auto-pr.cycle' : 'auto-pr.append';
-  const { snapshot, expected } = await prepareWebChanges(adapter, identity, repo, source, input.files);
+  const event = input.existingBranch ? 'web.change.branch' : input.direct ? 'web.change.default' : input.cycle ? 'auto-pr.cycle' : input.binary ? 'document.review.revision' : 'auto-pr.append';
+  const { snapshot, expected } = input.binary
+    ? await prepareBinaryWebChanges(adapter, identity, repo, source, input.files)
+    : await prepareWebChanges(adapter, identity, repo, source, input.files);
   await requireGitFilter(adapter, identity, repo);
   const author = await gitAuthor(adapter, identity);
   const remote = `${adapter.config.giteaUrl}/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}.git`, ref = `refs/heads/${input.branch}`;
@@ -169,7 +177,8 @@ export async function appendGitChanges(adapter: GiteaAdapter, input: { branch: s
       for (const file of input.files) {
         if (file.operation === 'delete') index.push(`0 ${'0'.repeat(40)}\t${file.path}\0`);
         else {
-          const sha = await run(['hash-object', '-w', '--no-filters', '--stdin'], Buffer.from(file.content));
+          const bytes = 'contentBase64' in file ? Buffer.from(file.contentBase64, 'base64') : Buffer.from(file.content);
+          const sha = await run(['hash-object', '-w', '--no-filters', '--stdin'], bytes);
           if (sha !== expected.get(file.path)?.sha) throw unavailable();
           index.push(`${expected.get(file.path)!.mode} ${sha}\t${file.path}\0`);
         }

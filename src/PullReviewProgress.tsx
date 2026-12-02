@@ -4,24 +4,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Circle, Clock3, GitMerge, GitPullRequest, RotateCcw } from 'lucide-react';
 import type { AutoPrState, Comment, MeResponse, PageResult, PullRequest, Repository, Review } from '../shared/contracts';
 import { API, request } from './api';
+import { pullDecisions } from '../shared/pull-decisions';
+import { documentReviewBranch } from '../shared/version-lifecycle';
+import DocumentReviewRevision from './DocumentReviewRevision';
 import AssistantMarkdown from './AssistantMarkdown';
 import type { DiscussionWrite } from './discussion-write';
 
 const conclusions: Record<string, string> = { APPROVED: '批准', REQUEST_CHANGES: '要求修改', COMMENT: '审核留言' };
-const isDecision = (review: Review) => review.state === 'APPROVED' || review.state === 'REQUEST_CHANGES';
+
 const revisionNote = (head: string) => `已更新送审内容，请复审本次提交。\n\n版本：\`${head}\``;
-export function pullDecisions(items: Review[], head: string) {
-  const latest = new Map<string, Review>();
-  for (const item of [...items].sort((first, second) => first.createdAt.localeCompare(second.createdAt) || first.id - second.id)) {
-    if (isDecision(item)) latest.set(`${item.author.id}:${item.commitSha}`, item);
-  }
-  const decisions = [...latest.values()].sort((first, second) => second.createdAt.localeCompare(first.createdAt) || second.id - first.id);
-  return {
-    approved: decisions.some(item => item.commitSha === head && !item.dismissed && !item.stale && item.state === 'APPROVED'),
-    rejected: decisions.find(item => item.commitSha === head && !item.dismissed && !item.stale && item.state === 'REQUEST_CHANGES'),
-    priorRejection: decisions.find(item => /^[a-f0-9]{40}$/.test(item.commitSha) && item.commitSha !== head && !item.dismissed && item.state === 'REQUEST_CHANGES'),
-  };
-}
 
 export function usePullReviewHistory(me: MeResponse, repo: Repository, pr: PullRequest) {
   return useQuery({ queryKey: ['collaboration', me.user!.id, 'review-progress', repo.id, pr.number, pr.headSha], queryFn: async ({ signal }) => {
@@ -90,6 +81,10 @@ export default function PullReviewProgress({ me, repo, pr, documents, history, o
         {me.mode === 'demo' && <p className="muted">真实修订需要连接 Gitea。</p>}
       </>}
     </div>}
+    {documents && author && pr.headRepoId === repo.id && documentReviewBranch(pr.head) && me.collaborationFeatures?.documentReviewRevision &&
+      <DocumentReviewRevision key={`${me.user!.id}:${repo.id}:${pr.number}`} me={me} repo={repo} pr={pr}
+        canStart={canRevise && pr.state === 'open' && !!rejected && history.data?.complete === true}
+        refresh={() => { void client.invalidateQueries({ queryKey: ['collaboration', me.user!.id, `/repos/${repo.id}/pulls/${pr.number}`] }); void history.refetch(); }} />}
     {canNote && <div className="review-next"><strong>新版已进入原审核</strong><p>核对当前版本后，可以把复审说明留在原审核讨论中。</p>
       {noteHistory.isError || noteHistory.data?.complete === false && !noteRecord ? <p className="muted">暂时无法确认此版本是否已有复审说明，请先核对原讨论。</p>
         : <button type="button" className="button secondary" disabled={operation.locked || noteHistory.isFetching || !!noteRecord} onClick={() => void operation.run('comment', { body: note }, value => { if ('id' in value) setSavedNote({ head: pr.headSha, comment: value }); void noteHistory.refetch(); })}>{noteRecord ? '已留下复审说明' : '提交复审说明'}</button>}

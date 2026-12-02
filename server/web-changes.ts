@@ -178,6 +178,13 @@ export async function reconcileWebChanges(adapter: GiteaAdapter, raw: unknown, a
 export async function prepareWebChanges(adapter: GiteaAdapter, identity: Identity, repo: Repository, baseSha: string, files: WebChange[]) {
   return prepareByteChanges(adapter, identity, repo, baseSha, textBytes(files), false);
 }
+const binaryBytes = (files: BinaryWebChangeRequest['files']): ByteChange[] => files.map(file =>
+  file.operation === 'delete' ? file : { operation: file.operation, path: file.path, bytes: file.contentBase64 });
+
+export function prepareBinaryWebChanges(adapter: GiteaAdapter, identity: Identity, repo: Repository, baseSha: string, files: BinaryWebChangeRequest['files']) {
+  return prepareByteChanges(adapter, identity, repo, baseSha, binaryBytes(files), true);
+}
+
 async function prepareByteChanges(adapter: GiteaAdapter, identity: Identity, repo: Repository, baseSha: string, files: ByteChange[], binary: boolean) {
   const root = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
   const send = async <T>(suffix: string): Promise<T> => (await adapter.request<T>(root + suffix, identity)).data;
@@ -222,7 +229,7 @@ export async function publishWebChanges(adapter: GiteaAdapter, raw: unknown, acc
 }
 export async function publishBinaryChanges(adapter: GiteaAdapter, raw: unknown, access: Access, audit?: WebChangeAudit): Promise<WebChangeResult> {
   const v = validateBinaryChange(raw);
-  return publishByteChanges(adapter, { ...v, files: v.files.map(f => f.operation === 'delete' ? f : { operation: f.operation, path: f.path, bytes: f.contentBase64 }) }, access, true, audit);
+  return publishByteChanges(adapter, { ...v, files: binaryBytes(v.files) }, access, true, audit);
 }
 async function publishByteChanges(adapter: GiteaAdapter, input: Omit<WebChangeRequest, 'files'> & { files: ByteChange[] }, access: Access, binary: boolean, audit?: WebChangeAudit): Promise<WebChangeResult> {
   const initial = await access(), { identity, repo } = initial, actor = { id: identity.user.id, login: identity.user.login };
