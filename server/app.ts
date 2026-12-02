@@ -271,6 +271,7 @@ export async function createApp(options: AppOptions = {}) {
         isolatedPullReview: environment.WEB_ISOLATED_PULL_REVIEWS_ENABLED === 'true',
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_PORTFOLIO_ENABLED === 'true' && { projectPortfolio: true }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_RESOURCE_SCHEDULING_ENABLED === 'true' && { projectResourceScheduling: true }),
+        ...(config.mode === 'gitea' && environment.WEB_PROJECTS_SCHEDULING_CONFIG_ENABLED === 'true' && { projectSchedulingConfigs: true }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_AUTOMATION_CONFIG_ENABLED === 'true' && { projectAutomation: {
           defaults: environment.WEB_PROJECTS_DEFAULTS_ENABLED === 'true',
           iterations: environment.WEB_PROJECTS_ITERATIONS_ENABLED === 'true',
