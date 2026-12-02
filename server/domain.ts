@@ -9,6 +9,7 @@ export interface ListOptions {
   scope: 'mine' | 'campus'; query: string; page: number; limit: number;
   sort?: RepositorySort; filter?: RepositoryFilter;
   language?: string; topic?: string; college?: string;
+  skipMetadataEnrichment?: boolean;
 }
 export interface ProjectSnapshot { entries: TreeEntry[]; truncated: boolean; complete?: boolean; blobId?(path: string): string | undefined; readFile(path: string): Promise<FileResponse>; readBytes?(path: string, maxBytes?: number): Promise<Buffer> }
 export interface RepositoryAdapter {

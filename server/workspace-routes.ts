@@ -36,7 +36,15 @@ export function workspaceRoutes(app: FastifyInstance, adapter: GiteaAdapter | De
       return Number(value);
     };
     if (Object.keys(query).some(key => !['scope', 'query', 'page', 'limit', 'sort', 'filter', 'language', 'topic', 'college'].includes(key)) || query.scope !== undefined && (typeof query.scope !== 'string' || !['mine', 'campus'].includes(query.scope)) || query.query !== undefined && (typeof query.query !== 'string' || query.query.length > 200)) throw invalid();
-    const page = await adapter.list(identity, { scope: (query.scope || 'mine') as 'mine' | 'campus', query: (query.query as string || '').trim(), page: integer(query.page, 1, 10000), limit: integer(query.limit, 12, 20), ...discoveryOptions(query) });
+    const page = await adapter.list(identity, {
+      scope: (query.scope || 'mine') as 'mine' | 'campus',
+      query: (query.query as string || '').trim(),
+      page: integer(query.page, 1, 10000),
+      limit: integer(query.limit, 12, 20),
+      ...discoveryOptions(query),
+      // Cards read topics within their bounded workers. List metadata is only needed for active metadata filters.
+      skipMetadataEnrichment: true,
+    });
     const items = await workspaceMap<Repository, WorkspaceRepository>(page.items, async listed => {
       const initial = await options.access(request, listed.id), repo = initial.repo;
       if (initial.identity !== identity || initial.identity.user.id !== userId || initial.identity.user.login !== login) throw new PortalError(409, 'WORKSPACE_CHANGED', '项目权限或身份已变化，请刷新工作台。');

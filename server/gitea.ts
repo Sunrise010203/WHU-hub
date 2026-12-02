@@ -260,7 +260,7 @@ export class GiteaAdapter implements RepositoryAdapter {
       // Do not trust a list response as authorization for future repository/file requests.
       const checked = await mapBounded(data.data, 6, item => authorize(item.id));
       const authorized = checked.filter((repo): repo is Repository => repo !== null);
-      const items = await mapBounded(authorized, 6, repo => this.enrichRepository(identity, repo, { language: true, topics: true }));
+      const items = options.skipMetadataEnrichment ? authorized : await mapBounded(authorized, 6, repo => this.enrichRepository(identity, repo, { language: true, topics: true }));
       const count = Number(headers.get('x-total-count'));
       return { items, total: Number.isFinite(count) && headers.has('x-total-count') ? count : (options.page - 1) * options.limit + items.length, page: options.page, pageSize: options.limit };
     }
