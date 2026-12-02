@@ -19,8 +19,20 @@ export function useRepositoryQuery() {
   const [topicInput, setTopicInput] = useState(topic);
   useEffect(() => { setInput(query); }, [query]);
   useEffect(() => { setTopicInput(topic); }, [topic]);
-  useEffect(() => { const timer = setTimeout(() => { if (input !== query) setParams(previous => { const next = new URLSearchParams(previous); if (input) next.set('q', input); else next.delete('q'); next.delete('page'); return next; }, { replace: true }); }, 250); return () => clearTimeout(timer); }, [input, query, setParams]);
-  useEffect(() => { const timer = setTimeout(() => { if (topicInput !== topic) setParams(previous => { const next = new URLSearchParams(previous); const clean = topicInput.trim(); if (clean) next.set('topic', clean); else next.delete('topic'); next.delete('page'); return next; }, { replace: true }); }, 250); return () => clearTimeout(timer); }, [topicInput, topic, setParams]);
+  useEffect(() => {
+    const cleanTopic = topicInput.trim();
+    if (input === query && cleanTopic === topic) return;
+    const timer = setTimeout(() => {
+      setParams(previous => {
+        const next = new URLSearchParams(previous);
+        if (input) next.set('q', input); else next.delete('q');
+        if (cleanTopic) next.set('topic', cleanTopic); else next.delete('topic');
+        next.delete('page');
+        return next;
+      }, { replace: true });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [input, topicInput, query, topic, setParams]);
   const change = (key: 'sort' | 'filter' | 'page' | 'language' | 'college' | 'topic', value: string) => setParams(previous => {
     const next = new URLSearchParams(previous);
     if (!value || value === 'all' || value === 'updated' || (key === 'page' && value === '1')) next.delete(key);

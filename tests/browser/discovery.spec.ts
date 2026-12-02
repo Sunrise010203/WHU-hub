@@ -130,6 +130,30 @@ test('explore filters by language, college and topic, combines with keyword/favo
   await expect(page.locator('.repository-card')).toHaveCount(5);
 });
 
+test('campus search preserves a pending keyword and topic typed together across reload', async ({ page }) => {
+  await page.goto('/explore?language=Python&college=cs');
+  const keyword = page.getByRole('searchbox', { name: '搜索项目名称', exact: true });
+  const topic = page.getByRole('searchbox', { name: '按主题标签筛选', exact: true });
+  await expect(keyword).toBeVisible();
+  await expect(topic).toBeVisible();
+  // Apply both inputs in the same browser task so they share the debounce window.
+  await page.evaluate(() => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    for (const [label, value] of [['搜索项目名称', 'humanities'], ['按主题标签筛选', '数字人文']]) {
+      const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+      setValue.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+    language: 'Python', college: 'cs', q: 'humanities', topic: '数字人文',
+  });
+  await page.reload();
+  await expect(keyword).toHaveValue('humanities');
+  await expect(topic).toHaveValue('数字人文');
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+});
+
 test('repository Star control prevents double clicks, refreshes authoritative count and respects socialRead flag', async ({ page }) => {
   let starred = false;
   let stars = 28;
