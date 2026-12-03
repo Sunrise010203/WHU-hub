@@ -94,6 +94,21 @@ test('bad OAuth state does not consume the legitimate pending login', async t =>
   assert.equal(good.statusCode, 302, good.body);
 });
 
+test('failed browser OAuth returns to the portal login screen without echoing callback data', async t => {
+  const f = await accountHttpFixture();
+  t.after(() => f.app.close());
+  const result = await f.app.inject({
+    url: '/auth/callback?code=private-callback-code&state=wrong&error=access_denied',
+    headers: { accept: 'text/html,application/xhtml+xml', 'sec-fetch-mode': 'navigate' },
+  });
+  assert.equal(result.statusCode, 302);
+  assert.equal(result.headers.location, '/login?auth=interrupted');
+  assert.equal(result.headers['cache-control'], 'no-store, private');
+  assert.equal(result.headers['set-cookie'], undefined);
+  assert.equal(result.body.includes('private-callback-code'), false);
+  assert.equal(f.calls.length, 0);
+});
+
 test('a newer OAuth login invalidates a previously started exchange before cookie delivery', async t => {
   const f = await accountHttpFixture(); t.after(() => f.app.close());
   const start = await f.app.inject('/auth/login'), cookie = cookieOf(start), state = new URL(String(start.headers.location)).searchParams.get('state');

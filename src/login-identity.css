@@ -1,0 +1,17 @@
+.login-campus-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--edge-d5dde5, #d5dde5);
+  border-radius: 8px;
+  background: var(--surface-f8fafc, #f8fafc);
+  color: var(--ink-33475b, #33475b);
+  font-size: 14px;
+}
+.login-campus-note p, .login-card .login-feedback { margin: 0; font-size: 14px; line-height: 1.6; }
+.login-campus-note .text-link { display: inline-flex; min-height: 44px; align-items: center; font-size: 14px; }
+.login-card .login-continue { background: #115740; color: white; min-height: 44px; font-size: 15px; }
+.login-card .login-continue:hover { background: #0c4531; }
+.login-card .login-feedback { margin-top: 12px; }
+.login-card .login-problem { border-inline-start: 3px solid currentColor; padding-inline-start: 10px; }
+.login-card .login-help { min-height: 44px; font-size: 14px; }
+.login-card :is(a, button):focus-visible { outline: 2px solid var(--ink-115740, #115740); outline-offset: 3px; }

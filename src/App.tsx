@@ -1,4 +1,5 @@
 import { SchoolIdentity } from './SchoolIdentity';
+import './login-identity.css';
 import DocumentFileHistory from './DocumentFileHistory';
 import DocumentVersionUpload from './DocumentVersionUpload';
 import { ProjectModeration, PublicActivityProfile } from './CommunityFeatures';
@@ -86,6 +87,15 @@ function WorkspaceOptions() {
 function Empty({ title = '这里还没有项目', description = '创建一个项目，开始记录你的想法。', action }: { title?: string; description?: string; action?: ReactNode }) { return <div className="state-card"><Folder size={30} /><h3>{title}</h3><p>{description}</p>{action}</div>; }
 function Login({ me }: { me: MeResponse }) {
   const client = useQueryClient(), navigate = useNavigate();
+  const { search } = useLocation();
+  const [leaving, setLeaving] = useState(false);
+  const loginInterrupted = new URLSearchParams(search).get('auth') === 'interrupted';
+  const local = localGitea(me);
+  useEffect(() => {
+    const restore = () => setLeaving(false);
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
   const login = useMutation({ mutationFn: (login: string) => request<MeResponse>('/auth/demo', undefined, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ login }) }), onSuccess: async signedIn => {
     client.removeQueries({ predicate: q => q.queryKey[0] !== 'me' });
     if (signedIn?.user && canUseDocumentDemo(signedIn)) {
@@ -94,7 +104,17 @@ function Login({ me }: { me: MeResponse }) {
     }
     await client.invalidateQueries({ queryKey: ['me'] });
   } });
-  return <main className="login-page"><header className="login-header"><Brand /><AppearancePicker /><span className="environment-badge">{me.mode === 'demo' ? '示例环境 · 非正式服务' : localGitea(me) ? '本机协作测试 · 非正式服务' : '武汉大学师生代码协作平台'}</span></header><section className="login-layout"><div className="login-copy"><div className="eyebrow"><span /> 让知识相遇，让想法生长</div><h1>在珞珈，<br />一起完成<em>你的项目。</em></h1><p>从小组报告到代码项目，把资料、版本和讨论留在一起。</p><div className="login-caption"><span className="caption-line" /> 求知 · 创造 · 共享</div></div><div className="login-card"><span className="section-kicker">WELCOME TO LUOJIA CODE</span><h2>从这里，开启协作</h2><p>支持文档协作和代码协作，登录后可随时切换。</p>{me.mode === 'demo' ? <><div className="demo-note"><Sparkles size={18} /><span>本次使用虚构数据，不会创建真实 Git 提交。学校统一登录尚未接入。</span></div><button className="button primary full-width" disabled={login.isPending} onClick={() => login.mutate('lin')}>{login.isPending ? <LoaderCircle className="spin" size={17} /> : <>进入示例工作台 <ArrowRight size={17} /></>}</button><div className="demo-accounts"><span>也可以其他身份进入</span>{!TRIAL_SITE && <button aria-label="刘同学" className="document-demo-entry" disabled={login.isPending} onClick={() => login.mutate('liu')}><span className="demo-avatar" aria-hidden="true">刘</span><span><strong>刘同学</strong><small>Word、PDF 和 PPT · 文档协作示例</small></span><ArrowRight size={15} aria-hidden="true" /></button>}<button aria-label="周老师" disabled={login.isPending} onClick={() => login.mutate('zhou')}><span className="demo-avatar" aria-hidden="true">周</span><span><strong>周老师</strong><small>教师示例账号</small></span></button><button aria-label="陈同学" disabled={login.isPending} onClick={() => login.mutate('chen')}><span className="demo-avatar" aria-hidden="true">陈</span><span><strong>陈同学</strong><small>学生示例账号</small></span></button></div><p className="login-small">默认以林同学进入；不同示例身份拥有各自的项目权限。</p></> : <><a className="button primary full-width" href="/auth/login">登录协作平台 <ArrowRight size={17} /></a><p className="login-small">通过代码服务授权访问。学校账号接入情况以学校正式配置为准。</p>{localGitea(me) && <div className="local-mode-note">这里可以创建并保存真实项目。请双击项目文件夹中的“查看本机测试账号.cmd”获取测试账号，再点击上方登录。学校统一登录尚未接入。</div>}</>}{login.error && <p role="alert" className="inline-error">{login.error.message}</p>}<Link className="text-link login-help" to="/help?topic=access">登录与使用帮助</Link><div className="login-assurance"><LockKeyhole size={14} /><span>项目默认仅对成员开放</span></div></div></section><img className="login-landscape" src="/luojia-landscape.svg" alt="自创校园建筑与山水线描" /><footer className="login-footer">珞珈代码 <span>让创造在校园里发生</span><a className="school-signature" href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer" aria-label="查看武汉大学官方标识"><SchoolIdentity variant="signature" /></a></footer></main>;
+  return <main className="login-page"><header className="login-header"><Brand /><AppearancePicker /><span className="environment-badge">{me.mode === 'demo' ? '示例环境 · 非正式服务' : localGitea(me) ? '本机协作测试 · 非正式服务' : '武汉大学师生代码协作平台'}</span></header><section className="login-layout"><div className="login-copy"><div className="eyebrow"><span /> 让知识相遇，让想法生长</div><h1>在珞珈，<br />一起完成<em>你的项目。</em></h1><p>从小组报告到代码项目，把资料、版本和讨论留在一起。</p><div className="login-caption"><span className="caption-line" /> 求知 · 创造 · 共享</div></div><div className="login-card"><h2>{me.mode === 'demo' ? '体验珞珈代码' : '登录珞珈代码'}</h2><p>支持文档协作和代码协作，登录后可随时切换。</p>{me.mode === 'demo' ? <><div className="demo-note"><Sparkles size={18} /><span>本次使用虚构数据，不会创建真实 Git 提交。学校统一登录尚未接入。</span></div><button className="button primary full-width" disabled={login.isPending} onClick={() => login.mutate('lin')}>{login.isPending ? <LoaderCircle className="spin" size={17} /> : <>进入示例工作台 <ArrowRight size={17} /></>}</button><div className="demo-accounts"><span>也可以其他身份进入</span>{!TRIAL_SITE && <button aria-label="刘同学" className="document-demo-entry" disabled={login.isPending} onClick={() => login.mutate('liu')}><span className="demo-avatar" aria-hidden="true">刘</span><span><strong>刘同学</strong><small>Word、PDF 和 PPT · 文档协作示例</small></span><ArrowRight size={15} aria-hidden="true" /></button>}<button aria-label="周老师" disabled={login.isPending} onClick={() => login.mutate('zhou')}><span className="demo-avatar" aria-hidden="true">周</span><span><strong>周老师</strong><small>教师示例账号</small></span></button><button aria-label="陈同学" disabled={login.isPending} onClick={() => login.mutate('chen')}><span className="demo-avatar" aria-hidden="true">陈</span><span><strong>陈同学</strong><small>学生示例账号</small></span></button></div><p className="login-small">默认以林同学进入；不同示例身份拥有各自的项目权限。</p></> : <><a className="button primary full-width login-continue" href="/auth/login" aria-busy={leaving} onClick={event => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (leaving) event.preventDefault();
+          else setLeaving(true);
+        }}>登录协作平台 <ArrowRight size={17} aria-hidden="true" /></a>
+        {leaving && <p className="login-small login-feedback" role="status">正在打开登录页面…</p>}
+        {loginInterrupted && !leaving && <p className="login-feedback login-problem" role="alert">登录未完成，请重新登录。若仍无法进入，请打开登录与使用帮助。</p>}
+        {local ? <p className="local-mode-note">请双击项目文件夹中的「查看本机测试账号.cmd」获取本机账号。</p> : <div className="login-campus-note">
+          <p>首次使用请用本人 <strong>@whu.edu.cn</strong> 邮箱注册，按邮件提示激活后登录。</p>
+          <a className="text-link" href={me.giteaUrl + '/user/sign_up'}>注册校内账号</a>
+        </div>}</>}{login.error && <p role="alert" className="inline-error">{login.error.message}</p>}<Link className="text-link login-help" to="/help?topic=access">登录与使用帮助</Link><div className="login-assurance"><LockKeyhole size={14} /><span>项目默认仅对成员开放</span></div></div></section><img className="login-landscape" src="/luojia-landscape.svg" alt="自创校园建筑与山水线描" /><footer className="login-footer">珞珈代码 <span>让创造在校园里发生</span><a className="school-signature" href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer" aria-label="查看武汉大学官方标识"><SchoolIdentity variant="signature" /></a></footer></main>;
 }
 
 function Shell({ me }: { me: MeResponse }) {

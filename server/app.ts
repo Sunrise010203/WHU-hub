@@ -361,7 +361,12 @@ export async function createApp(options: AppOptions = {}) {
       }
     }
   });
-  app.setErrorHandler((error, _request, reply) => {
+  app.setErrorHandler((error, request, reply) => {
+    if (config.mode === 'gitea' && request.routeOptions.url === '/auth/callback' &&
+      request.headers['sec-fetch-mode'] === 'navigate' &&
+      request.headers.accept?.split(',').some(type => type.trim().split(';')[0] === 'text/html')) {
+      return reply.redirect('/login?auth=interrupted');
+    }
     if (error instanceof PortalError) return reply.code(error.status).send({ error: { code: error.code, message: error.message } });
     const known = error as { statusCode?: number };
     if (known.statusCode && known.statusCode >= 400 && known.statusCode < 500) return reply.code(known.statusCode).send({ error: { code: 'INVALID_REQUEST', message: '请求格式无效，请检查后重试。' } });

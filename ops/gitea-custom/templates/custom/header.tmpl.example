@@ -2,3 +2,6 @@
 {{if eq ctx.CurrentWebTheme.InternalName "luojia"}}
 <link rel="stylesheet" data-luojia-theme-revision="__THEME_REVISION__" href="{{AssetUrlPrefix}}/css/luojia-palette-__THEME_REVISION__.css">
 {{end}}
+{{if and (not .IsSigned) (or .PageIsSignIn .PageIsSignUp)}}
+<link rel="stylesheet" href="{{AssetUrlPrefix}}/css/luojia-identity-__IDENTITY_REVISION__.css">
+{{end}}

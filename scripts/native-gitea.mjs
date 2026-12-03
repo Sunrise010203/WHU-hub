@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { stageGiteaBrand } from './stage-gitea-brand.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,23 +25,7 @@ const ini = path.join(work, 'app.ini');
 const unix = value => value.replaceAll('\\', '/');
 const config = `APP_NAME = 珞珈代码 · 本地验证\nRUN_MODE = prod\nWORK_PATH = ${unix(work)}\n\n[database]\nDB_TYPE = sqlite3\nPATH = ${unix(path.join(work, 'data/gitea.db'))}\n\n[repository]\nROOT = ${unix(path.join(work, 'repositories'))}\nDEFAULT_PRIVATE = private\n\n[server]\nPROTOCOL = http\nDOMAIN = 127.0.0.1\nHTTP_ADDR = 127.0.0.1\nHTTP_PORT = 3180\nROOT_URL = http://127.0.0.1:3180/\nAPP_DATA_PATH = ${unix(path.join(work, 'data'))}\nDISABLE_SSH = true\nLFS_START_SERVER = false\nOFFLINE_MODE = true\n\n[security]\nINSTALL_LOCK = true\nSECRET_KEY = ${credentials.secret}\nINTERNAL_TOKEN = ${credentials.internalToken}\n\n[service]\nDISABLE_REGISTRATION = true\nREQUIRE_SIGNIN_VIEW = true\nDEFAULT_KEEP_EMAIL_PRIVATE = true\n\n[actions]\nENABLED = false\n\n[git]\nPATH = ${unix(gitExecutable)}\n\n[repository]\nSCRIPT_TYPE = sh\nROOT = ${unix(path.join(work, 'repositories'))}\nDEFAULT_PRIVATE = private\n\n[log]\nMODE = file\nROOT_PATH = ${unix(path.join(work, 'log'))}\nLEVEL = Warn\n`;
 fs.writeFileSync(ini, config + '\n[ui]\nTHEMES = gitea-auto,gitea-light,gitea-dark,luojia\nDEFAULT_THEME = luojia\n', { mode: 0o600 });
-const customPublic = path.join(root, 'ops/gitea-custom/public');
-if (fs.existsSync(customPublic)) fs.cpSync(customPublic, path.join(work, 'custom/public'), { recursive: true });
-const customOptions = path.join(root, 'ops/gitea-custom/options');
-if (fs.existsSync(customOptions)) fs.cpSync(customOptions, path.join(work, 'custom/options'), { recursive: true });
-const nativePortalOrigin = process.env.NATIVE_PORTAL_ORIGIN || 'http://127.0.0.1:4280';
-if (new URL(nativePortalOrigin).origin !== nativePortalOrigin) throw new Error('NATIVE_PORTAL_ORIGIN 必须是网站来源地址，不包含路径。');
-const customTemplates = path.join(work, 'custom/templates/custom');
-fs.mkdirSync(customTemplates, { recursive: true });
-const themeCss = fs.readFileSync(path.join(customPublic, 'assets/css/theme-luojia.css'));
-const themeRevision = createHash('sha256').update(themeCss).digest('hex').slice(0, 16);
-// Existing clients can retain theme-luojia.css for six hours. A new URL must
-// carry the complete palette so updates also reach browsers with that cache.
-fs.writeFileSync(path.join(work, 'custom/public/assets/css', `luojia-palette-${themeRevision}.css`), themeCss);
-for (const filename of ['extra_links.tmpl', 'extra_tabs.tmpl', 'header.tmpl']) {
-  const source = fs.readFileSync(path.join(root, 'ops/gitea-custom/templates/custom', filename + '.example'), 'utf8');
-  fs.writeFileSync(path.join(customTemplates, filename), source.replaceAll('__PORTAL_ORIGIN__', nativePortalOrigin).replaceAll('__THEME_REVISION__', themeRevision));
-}
+stageGiteaBrand(path.join(work, 'custom'), process.env.NATIVE_PORTAL_ORIGIN || 'http://127.0.0.1:4280');
 const common = ['--work-path', work, '--config', ini];
 const childEnv = { ...process.env, PATH: `${gitBin};${process.env.PATH}` };
 function run(args) {
