@@ -5,8 +5,14 @@ import { PortalError } from './domain';
 export const publicationChanged = () => new PortalError(409, 'PUBLICATION_CHANGED', '发布状态或候选版本已变化，请刷新后核对。');
 type Candidate = Omit<PublicationReview, 'id' | 'status'>;
 export interface Suspension { repoId: number; private: boolean; archived: boolean; state: 'suspending' | 'suspended' | 'restoring' }
+export interface PublicationDiscovery {
+  discoveryCandidates(): number[];
+  discoveryPublication(repoId: number): { repoId: number; commit: string; approvedAt: string | null; downloads: number } | undefined;
+  hasPublishedSnapshot(repoId: number, commit: string): boolean;
+  recordZipDownload(repoId: number): void;
+}
 
-export class PublicationReviewStore {
+export class PublicationReviewStore implements PublicationDiscovery {
   private db: DatabaseSync;
   constructor(file: string) {
     this.db = new DatabaseSync(file);
@@ -24,6 +30,7 @@ export class PublicationReviewStore {
       );
       CREATE INDEX IF NOT EXISTS publish_event_repo ON publish_review_events(repo, id);
       CREATE TABLE IF NOT EXISTS publish_suspensions (repo INTEGER PRIMARY KEY, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS repository_zip_downloads (repo INTEGER PRIMARY KEY, total INTEGER NOT NULL CHECK (total >= 0));
       CREATE TABLE IF NOT EXISTS publish_account_suspensions (user INTEGER PRIMARY KEY, state TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS publish_admin_events (
         id INTEGER PRIMARY KEY, event TEXT NOT NULL, target INTEGER NOT NULL, actor TEXT NOT NULL,
@@ -59,6 +66,28 @@ export class PublicationReviewStore {
   published(repo: number) {
     const row = this.db.prepare("SELECT * FROM publish_reviews WHERE repo=? AND status='published' ORDER BY id DESC LIMIT 1").get(repo);
     return row && this.review(row);
+  }
+  discoveryCandidates() {
+    return this.db.prepare("SELECT DISTINCT repo FROM publish_reviews WHERE status='published' AND repo NOT IN (SELECT repo FROM publish_suspensions) ORDER BY repo")
+      .all().map(row => Number(row.repo));
+  }
+  discoveryPublication(repoId: number) {
+    const review = this.published(repoId);
+    if (!review || this.suspension(repoId)) return undefined;
+    const approval = this.db.prepare(`SELECT json_extract(event, '$.at') AS at FROM publish_review_events
+      WHERE repo=? AND json_extract(event, '$.reviewId')=? AND json_extract(event, '$.status')='approved'
+      ORDER BY id DESC LIMIT 1`).get(repoId, review.id)?.at;
+    const total = this.db.prepare('SELECT total FROM repository_zip_downloads WHERE repo=?').get(repoId)?.total;
+    return { repoId, commit: review.commit, approvedAt: typeof approval === 'string' && Number.isFinite(Date.parse(approval)) ? approval : null, downloads: Number(total ?? 0) };
+  }
+  hasPublishedSnapshot(repoId: number, commit: string) {
+    return !this.suspension(repoId) && !!this.db.prepare(
+      "SELECT 1 FROM publish_reviews WHERE repo=? AND status='published' AND json_extract(candidate, '$.commit')=? LIMIT 1",
+    ).get(repoId, commit);
+  }
+  recordZipDownload(repoId: number) {
+    this.db.prepare(`INSERT INTO repository_zip_downloads(repo,total) VALUES(?,1)
+      ON CONFLICT(repo) DO UPDATE SET total=total+1`).run(repoId);
   }
   pendingSource(repo: number) {
     const row = this.db.prepare(`SELECT * FROM publish_reviews WHERE status IN ('pending','approved','publishing')

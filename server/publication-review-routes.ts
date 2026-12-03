@@ -5,7 +5,7 @@ import type { GovernanceAccount, GovernanceRepository, PublicationReview } from 
 import type { Repository } from '../shared/contracts';
 import { missing, PortalError, validCommit, validPath, type Identity } from './domain';
 import { GiteaAdapter } from './gitea';
-import { PublicationReviewStore, publicationChanged } from './publication-review-store';
+import { PublicationReviewStore, publicationChanged, type PublicationDiscovery } from './publication-review-store';
 import { publicationNativePolicy } from './publication-native-policy';
 import { withPublicationUpdate } from './publication-git';
 import { repositoryScenario } from './repository-policy';
@@ -57,7 +57,7 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
   if ((reviewEnabled || adminEnabled) && (!file || !nativeGuard || !env.PUBLICATION_GITEA_ADMIN_TOKEN?.trim() || env.NODE_ENV !== 'test' && !policyPath)) {
     throw Error('Publication governance requires verified native enforcement, protected SQLite storage and a Gitea service credential');
   }
-  if (!file) return { roles, reviewEnabled, adminEnabled, accountSuspended: (_id: number) => false, publicationLocked: (_id: number) => false, verifyNative: undefined };
+  if (!file) return { roles, reviewEnabled, adminEnabled, accountSuspended: (_id: number) => false, publicationLocked: (_id: number) => false, verifyNative: undefined, discovery: undefined };
   if (file !== ':memory:' || env.NODE_ENV !== 'test') {
     if (!isAbsolute(file)) throw Error('PUBLICATION_REVIEW_DB_PATH must be absolute');
     for (const dir of ['public', 'dist', ...(options.staticRoot ? [options.staticRoot] : [])]) {
@@ -67,6 +67,7 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
     mkdirSync(dirname(file), { recursive: true });
   }
   const store = new PublicationReviewStore(file);
+  const discovery: PublicationDiscovery | undefined = reviewEnabled ? store : undefined;
   const publicationLocked = (id: number) => ['pending', 'approved', 'publishing', 'published'].includes(store.latest(id)?.status ?? '')
     || !!store.published(id) || !!store.pendingSource(id);
   app.addHook('onClose', async () => store.close());
@@ -392,7 +393,7 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
     });
   }
   return {
-    roles, reviewEnabled, adminEnabled, accountSuspended: (id: number) => store.accountSuspended(id), publicationLocked,
+    roles, reviewEnabled, adminEnabled, accountSuspended: (id: number) => store.accountSuspended(id), publicationLocked, discovery,
     verifyNative: reviewEnabled || adminEnabled ? policy?.certify : undefined,
   };
 }
