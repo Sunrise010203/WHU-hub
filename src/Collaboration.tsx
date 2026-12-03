@@ -219,6 +219,8 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
   if (section === 'lifecycle') return <RepositoryLifecycle key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'milestones') return <RepositoryMilestones key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'labels') return <RepositoryIssueLabels key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
+  if (section === 'wiki' && !rest) return <RepositoryWiki me={me} repo={repo} />;
+  if (section === 'issue-templates' && !rest) return <RepositoryIssueTemplates me={me} repo={repo} />;
   if (section === 'releases') return <RepositoryReleases key={`${me.user!.id}:${repo.id}:${rest}`} me={me} repo={repo} rest={rest} />;
   if (repo.archived && (section === 'pulls' || section === 'agent' || section === 'issues' && rest === 'new')) return <><p className="collab-notice">归档期间不新增协作。审核详情可能暂时不可读取，请取消归档后核对已有记录。</p></>;
   if (section === 'upload') return <WebUpload me={me} repo={repo} />;

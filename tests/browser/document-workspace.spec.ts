@@ -58,7 +58,7 @@ test('demo report moves through group queue, teammate review and adoption with o
   await expect(adopt).toBeDisabled();
   await page.getByLabel('我已核对修改和审核意见，确认采用新版').check();
   await adopt.click();
-  await expect(page.getByText('这次修改已采用，仍可从项目版本查看旧文件。')).toBeVisible();
+  await expect(page.getByRole('region', { name: '审核进度' }).getByText('这次修改已采用，仍可从项目版本查看旧文件。')).toBeVisible();
   await page.getByRole('navigation', { name: '项目导航' }).getByRole('link', { name: '文件', exact: true }).click();
   await expect(page.getByLabel('课程报告.txt 文件内容')).toContainText('新增建议');
   await page.getByRole('link', { name: '查看项目版本' }).click();

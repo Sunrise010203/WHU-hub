@@ -18,6 +18,12 @@ async function select(page: Page, label: string, option: string | RegExp) {
   await page.getByRole('listbox', { name: label, exact: true }).getByRole('option', { name: option }).click();
 }
 
+async function addGuideToScope(page: Page) {
+  await page.getByRole('searchbox', { name: '筛选范围内的项目' }).fill('luojia-campus-guide');
+  await page.getByRole('button', { name: '筛选', exact: true }).click();
+  await select(page, '加入搜索范围', 'luojia-lab/luojia-campus-guide');
+}
+
 test('finds projects from the top bar and filters Issue and PR in code mode', async ({ page }) => {
   await enter(page, true);
   await search(page, 'luojia-campus-guide');
@@ -70,7 +76,7 @@ test('uses the selected code version, rejects mismatched results and opens the f
     } });
   });
   await kind(page, '代码').click();
-  await select(page, '加入搜索范围', 'luojia-lab/luojia-campus-guide');
+  await addGuideToScope(page);
   await page.getByText('继续添加项目', { exact: true }).click();
   await expect(page.getByLabel('luojia-campus-guide 版本', { exact: true })).toHaveValue('main');
   await search(page, 'changed');
@@ -111,7 +117,7 @@ test('opens a comment on its actual page in document mode', async ({ page }, inf
     await route.fulfill({ json: { page: current, hasMore: current === 1, items: current === 2 ? comments : [] } });
   });
   await kind(page, '评论').click();
-  await select(page, '加入搜索范围', 'luojia-lab/luojia-campus-guide');
+  await addGuideToScope(page);
   await page.getByText('继续添加项目', { exact: true }).click();
   await select(page, '评论来自', '修改审核');
   await search(page, '核对提交');

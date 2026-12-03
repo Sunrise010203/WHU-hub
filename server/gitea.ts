@@ -183,7 +183,9 @@ export class GiteaAdapter implements RepositoryAdapter {
     if (this.repositoryUnavailable(id) || this.governanceUnavailable(id, identity)) throw missing();
     // Revalidate authorization on every request; no application-level permission cache.
     const { data } = await this.request<GiteaRepo>(`/api/v1/repositories/${id}`, identity);
-    if (data.id !== id || data.permissions?.pull === false || this.repositoryUnavailable(id) || this.governanceUnavailable(id, identity)) throw missing();
+    if (this.repositoryUnavailable(id) || this.governanceUnavailable(id, identity)) throw missing();
+    if (data?.id !== id) throw new PortalError(502, 'INVALID_RESPONSE', '无法核验代码服务返回的项目身份。');
+    if (data.permissions?.pull === false) throw missing();
     return { ...this.mapRepo(data), createdAt: data.created_at, empty: data.empty === true, ownerId: data.owner.id, ownerType: data.owner.type === 'User' ? 'individual' : data.owner.type === 'Organization' ? 'organization' : undefined, fork: data.fork, parentId: data.parent?.id, archived: data.archived, projectsEnabled: data.has_projects, pullsEnabled: data.has_pull_requests, releasesEnabled: data.has_releases, ...(typeof data.has_issues === 'boolean' ? { issuesEnabled: data.has_issues } : {}), ...(typeof data.has_wiki === 'boolean' ? { wikiEnabled: data.has_wiki, externalWiki: data.external_wiki !== undefined && data.external_wiki !== null } : {}) };
   }
   private async readRepoLanguages(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>): Promise<string> {

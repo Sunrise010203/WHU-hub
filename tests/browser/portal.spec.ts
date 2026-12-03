@@ -214,7 +214,10 @@ test('file search, line jump, wrapping and copy preserve the fixed version', asy
   // Windows clipboard uses CRLF. Compare text after normalizing platform line endings.
   expect(clipboard.replace(/\r\n/g, '\n')).toBe((await response.json()).content.replace(/\r\n/g, '\n'));
   await page.getByRole('button', { name: '固定版本链接', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  const fixedLink = new URL(page.url());
+  fixedLink.searchParams.delete('branch');
+  fixedLink.searchParams.delete('kind');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(fixedLink.href);
   await page.getByLabel('main.py 文件内容').focus();
   await page.keyboard.press('Control+f');
   await expect(search).toBeFocused();

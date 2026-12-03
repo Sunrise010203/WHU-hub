@@ -37,7 +37,20 @@ test('read failures and unsupported native Watch states never become fake unwatc
 test('Issue subscription works for read-only and archived readable members, sends no body and does not appear on PR', async ({ page }) => {
   await login(page); const state = await preferences(page), number = await issue(page); await page.route('**/api/portal/v1/repos/1', async route => { const repo = await (await route.fetch()).json(); return route.fulfill({ json: { ...repo, archived: true, permissions: { read: true, write: false, admin: false } } }); });
   await page.goto(`/repo/1/issues/${number}`); const control = page.getByLabel('问题订阅', { exact: true }); await control.getByRole('button', { name: '订阅此问题', exact: true }).click(); await expect(control.getByText('当前状态：已订阅', { exact: true })).toBeVisible(); await control.getByRole('button', { name: '取消问题订阅', exact: true }).click(); await expect(control.getByText('当前状态：未订阅', { exact: true })).toBeVisible(); expect(state.writes.map(w => w.method)).toEqual(['PUT', 'DELETE']);
-  const me = await (await page.request.get('/api/portal/v1/me')).json(), pull = await page.request.post('/api/portal/v1/repos/1/pulls', { headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken }, data: { title: 'PR 订阅不开放', body: '', base: 'main', head: 'develop' } }); expect(pull.ok()).toBeTruthy(); await page.goto(`/repo/1/pulls/${(await pull.json()).number}`); await expect(page.getByLabel('问题订阅', { exact: true })).toHaveCount(0);
+  const path = '/api/portal/v1/repos/1/pulls';
+  const list = await page.request.get(path + '?state=open');
+  expect(list.ok()).toBeTruthy();
+  let [pull] = (await list.json()).items;
+  if (!pull) {
+    const me = await (await page.request.get('/api/portal/v1/me')).json();
+    const created = await page.request.post(path, { headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken }, data: { title: 'PR 订阅不开放', body: '', base: 'main', head: 'develop' } });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    pull = await created.json();
+  }
+  await page.unroute('**/api/portal/v1/repos/1');
+  await page.goto(`/repo/1/pulls/${pull.number}`);
+  await expect(page.getByRole('heading', { name: `${pull.title} #${pull.number}` })).toBeVisible();
+  await expect(page.getByLabel('问题订阅', { exact: true })).toHaveCount(0);
 });
 test('known rejected subscription requires fresh read but never keeps a false success state or duplicates writes', async ({ page }) => {
   await login(page); const state = await preferences(page); state.fail = 'FORBIDDEN'; const panel = await openWatch(page); await panel.getByRole('button', { name: '关注此项目', exact: true }).click(); await expect(panel.getByRole('alert')).toContainText('需核对'); await expect(panel.getByText('当前状态：已关注', { exact: true })).toHaveCount(0); await expect(panel.getByText('上次操作结果待核对', { exact: true })).toHaveCount(0); state.fail = ''; await panel.getByRole('button', { name: '重新读取关注状态' }).click(); await expect(panel.getByText('当前状态：未关注', { exact: true })).toBeVisible(); expect(state.writes).toHaveLength(1);

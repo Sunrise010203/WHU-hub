@@ -19,7 +19,8 @@ export async function issueSearchRoutes(app: FastifyInstance, adapter: GiteaAdap
   if (useIndex && !nativeCandidates) throw Error('WEB_CODE_SEARCH_INDEX_ENABLED requires WEB_FIXED_CODE_CANDIDATES_ENABLED=true');
   let index: CodeIndexWorker | undefined;
   if (useIndex && adapter instanceof GiteaAdapter) {
-    const resolve = () => privateDatabasePath(options.env, options.staticRoots, 'CODE_SEARCH_INDEX_DB_PATH', ['-journal', '-wal', '-shm']);
+    // An independent index worker may open or close a regular sidecar during a search.
+    const resolve = () => privateDatabasePath(options.env, options.staticRoots, 'CODE_SEARCH_INDEX_DB_PATH', ['-journal', '-wal', '-shm'], true);
     const file = resolve();
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     try { closeSync(openSync(file, 'wx', 0o600)); }

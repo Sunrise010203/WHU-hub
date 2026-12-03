@@ -66,7 +66,7 @@ GITEA_CLIENT_SECRET=replace-with-your-test-app-secret
 | --- | --- | --- |
 | [开发 Compose](../ops/compose.yaml) | PostgreSQL 与 Gitea，端口仅绑定本机 | 在独立 `.env.compose` 填 `POSTGRES_IMAGE`、`GITEA_IMAGE`、`POSTGRES_PASSWORD`。用 `docker compose --env-file .env.compose -f compose.yaml config --quiet` 检查，再在 `ops/` 用同一参数启动。门户按第 4 节另起。 |
 | [生产 Compose](../ops/compose.production.yaml) | 单实例门户，挂载专用持久目录 | 提供已批准的 `PORTAL_IMAGE`、绝对 `PORTAL_ENV_FILE` 和 `PORTAL_DATA_DIR`。Gitea 和 TLS 代理由维护者独立部署。 |
-| [Portal Dockerfile](../ops/Dockerfile) | 接受固定 `NODE_IMAGE` 构建门户 | 当前 Dockerfile 与 `.dockerignore` 未纳入 `docs/help.md`，而帮助代码直接引用它。第 ⑤ 包需补齐镜像输入并复验后再作为本轮容器发布路径。 |
+| [Portal Dockerfile](../ops/Dockerfile) | 接受固定 `NODE_IMAGE` 构建门户 | 构建上下文仅放行显式声明的源码、帮助文档和构建检查所需的示例数据。按生产运维手册构建，并验证镜像可启动及 `/ready` 后方可用于容器发布。 |
 
 已有 systemd 站点应按其当前单元、反向代理和持久化位置操作。先记录旧提交、构建及回退点。将候选构建在独立目录；对照[生产运维](production-operations.md)执行预检，并按实际使用的库、Git 数据及密钥做一致备份。确认配置和数据兼容后，只切换需要更新的服务，检查进程版本、`/health`、`/ready`、公网入口及测试账号登录。异常时退回原发布目录；若存在不可逆的数据迁移，应按预案恢复匹配的备份。
 

@@ -18,7 +18,14 @@
 !tests/**
 !public/
 !public/**
+!docs/
+docs/**
+!docs/help.md
+!docs/contracts/
+docs/contracts/**
+!docs/contracts/dual-mode.examples.json
 !ops/
 !ops/Dockerfile
 !ops/agent-verifier.ts
+!ops/blame-worker.ts
 !ops/runtime-policy.ts

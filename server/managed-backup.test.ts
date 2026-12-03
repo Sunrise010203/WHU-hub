@@ -12,7 +12,7 @@ async function fixture(t: { after: (fn: () => Promise<void>) => void }) {
   t.after(async () => { assert.ok(resolve(root).startsWith(resolve(tmpdir()) + '\\') || resolve(root).startsWith(resolve(tmpdir()) + '/')); assert.ok(root.includes('whu-c-managed-')); await rm(root, { recursive: true, force: true }); });
   const sources = { portal: join(root, 'portal'), gitea: join(root, 'gitea'), config: join(root, 'config'), keys: join(root, 'keys') };
   for (const dir of Object.values(sources)) await mkdir(dir);
-  const names = ['security.sqlite', 'campus.sqlite', 'lifecycle.sqlite', 'organization.sqlite', 'agent.sqlite', 'discussions.sqlite', 'contributions.sqlite', 'project-reports.sqlite'];
+  const names = DATABASE_KEYS.map(key => key.toLowerCase().replace(/_db_path$/, '').replaceAll('_', '-') + '.sqlite');
   for (const [i, file] of names.entries()) {
     const db = new DatabaseSync(join(sources.portal, file));
     db.exec('PRAGMA journal_mode=WAL; CREATE TABLE proof(id INTEGER PRIMARY KEY, body TEXT)');

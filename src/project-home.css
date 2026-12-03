@@ -172,3 +172,18 @@ html[data-theme="dark"] .large-repo-icon { background:var(--surface-eaf3ee,#1b33
 
 .demo-accounts .document-demo-entry { grid-column: 1 / -1; border-color: var(--control-selected-edge, #a9c9bb); }
 .demo-accounts .document-demo-entry > svg { margin-inline-start: auto; flex-shrink: 0; }
+
+@media (max-width: 400px) {
+  .app-layout .topbar-actions { gap: 6px; }
+  .app-layout .topbar-actions .workspace-options { margin-inline-start: auto; }
+  html:root .app-layout .display-mode-switch > button { padding-inline: 7px; }
+  .display-mode-switch > button > svg { display: none; }
+  .repository-heading > .repo-heading-actions { gap: 6px; width: 100%; }
+  .repo-heading-actions :is(.repository-star-button, .repository-watch > summary, .button) { padding-inline: 8px; }
+  .repo-heading-actions .repository-watch > summary > svg:first-child { display: none; }
+  .code-actionbar > div:first-child { width: 100%; }
+  .code-actionbar .repository-version-picker { flex: 1; width: auto; }
+  .code-actionbar .ref-type-control { width: 72px; }
+  .code-actionbar .ref-value-control { min-width: 0; }
+  .code-actionbar .ref-manage-link { display: none; }
+}

@@ -7,11 +7,13 @@ RUN npm ci
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
 COPY public ./public
+COPY docs/help.md ./docs/help.md
+COPY docs/contracts/dual-mode.examples.json ./docs/contracts/dual-mode.examples.json
 COPY shared ./shared
 COPY server ./server
 COPY scripts ./scripts
 COPY tests ./tests
-COPY ops/agent-verifier.ts ops/runtime-policy.ts ./ops/
+COPY ops/agent-verifier.ts ops/blame-worker.ts ops/runtime-policy.ts ./ops/
 COPY playwright.config.ts playwright.live.config.ts ./
 RUN npm run build
 

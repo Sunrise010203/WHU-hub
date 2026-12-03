@@ -55,10 +55,12 @@ test('Pages definitive 401/403/404 denies and revokes active, while 429/500/redi
   }
 });
 test('Pages malformed native metadata cannot be normalized into public eligibility', async t => {
-  for (const mode of ['owner-id', 'archived', 'id', 'topics']) {
+  for (const mode of ['owner-id', 'archived', 'id', 'foreign-denial', 'topics']) {
     const f = fixture(); t.after(async () => { await f.pages.close(); f.store.close(); }); f.publish();
     if (mode === 'owner-id') delete f.repo.owner.id; if (mode === 'archived') delete f.repo.archived; if (mode === 'id') f.repo.id = 20; if (mode === 'topics') f.state.topics = [null];
+    if (mode === 'foreign-denial') { f.repo.id = 20; f.repo.permissions.pull = false; }
     const r = await f.pages.inject('/s/10/'); assert.equal(r.statusCode, 503, mode); assert.ok(!r.body.includes('CONFIDENTIAL'));
+    assert.equal(f.store.active(10), f.deployment.id, mode);
   }
 });
 test('Pages invalid old ownership cannot withdraw a newer publication while async verification finishes', async t => {

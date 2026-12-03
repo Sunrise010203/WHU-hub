@@ -60,6 +60,7 @@ test('project More opens the other file view and upload workflow without switchi
   await expect(page.getByRole('radio', exact('文档协作'))).toHaveAttribute('aria-checked', 'true');
   await more.click();
   await nav.getByRole('link', exact('上传代码')).click();
+  await page.getByRole('checkbox', exact('使用独立分支提交审核')).check();
   await expect(page.getByLabel('新分支名称', { exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('代码协作');
   await page.getByRole('button', exact('收起上传面板')).click();

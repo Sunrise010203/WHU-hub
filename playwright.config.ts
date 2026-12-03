@@ -13,5 +13,5 @@ export default defineConfig({
   // Keep device metrics while observing the launched browser's native identity.
   // A Chrome preset UA on msedge incorrectly exercises the unsupported fallback.
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'], userAgent: undefined, channel: process.platform === 'win32' ? 'msedge' : undefined, viewport: { width: 1440, height: 1000 } } }],
-  webServer: { command: 'node scripts/test-server.mjs', env: { CI: 'true' }, url: baseURL, reuseExistingServer: !process.env.CI, timeout: 45_000 }
+  webServer: { command: 'node scripts/test-server.mjs', env: { CI: 'true', LOCAL_DEMO_STAR_ENABLED: 'true' }, url: baseURL, reuseExistingServer: !process.env.CI, timeout: 45_000 }
 });
