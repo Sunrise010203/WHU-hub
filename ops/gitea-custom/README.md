@@ -17,3 +17,12 @@ DEFAULT_THEME = luojia
 `templates/custom/*.tmpl.example` 是返回门户的导航模板。正式门户域名确定后，将 `__PORTAL_ORIGIN__` 替换为该 HTTPS 来源，再去掉 `.example` 后缀并放到 Gitea 的同名目录。本地启动脚本自动生成指向 `http://127.0.0.1:4280` 的模板；可用 `NATIVE_PORTAL_ORIGIN` 指定其他本地门户。
 
 正式校标和智慧珞珈产品规范仍需按学校提供的材料确认，不将本地回环地址写进正式模板。
+
+
+## 登录与注册界面
+
+从仓库根目录运行 `node scripts/stage-gitea-brand.mjs .runtime/gitea-brand-stage https://hub.whu-hub.cn`。该命令把主题资源及模板输出到独立暂存目录，并为样式与校徽生成带版本的文件名。发布说明沿用 [Gitea 官方自定义入口](https://docs.gitea.com/administration/customizing-gitea/)。
+
+在目标实例备份现有对应模板。对照暂存目录合入 `templates/custom/header.tmpl` 中的登录样式引用、`body_inner_pre.tmpl` 中的品牌和帮助，以及 `public/assets` 下对应的版本资源。目标已有其他模板修改时保留其内容。按实例发布流程生效后，核对 Gitea 未登录的登录页、注册页、手机宽度和深浅主题，再从门户完成 OAuth。回退时恢复原模板即可，保留版本资源供浏览器缓存在更新期间使用。
+
+展示文案说明 `@whu.edu.cn` 邮箱及激活要求。实际准入继续由 Gitea 的注册配置和既有门户会话检查执行。Windows 默认启动实例供虚构账号首次登录复验，注册仍关闭。

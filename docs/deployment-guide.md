@@ -1,6 +1,6 @@
 # WHU-hub 部署与评审复现手册
 
-评审优先走 Windows 本机真实 Gitea 路线。从新目录启动空数据库和虚构账号，可以验证首次登录，也能保留旧环境。测试提交和结果见[分工⑥验收记录](testing/task-06-docs-acceptance.md)。
+评审优先走 Windows 本机真实 Gitea 路线。从新目录启动空数据库和虚构账号，可以验证首次登录，也能保留旧环境。交付包的导出、复验记录及演示顺序见[评审演练与交付复现](review-rehearsal.md)。此前测试提交和结果见[分工⑥验收记录](testing/task-06-docs-acceptance.md)。
 
 ## 1. 准备
 
@@ -60,7 +60,13 @@ GITEA_CLIENT_SECRET=replace-with-your-test-app-secret
 
 若目标实例允许自助校邮注册，由第 ⑤ 包在 Gitea 配置邮箱域限制、确认邮件与 SMTP。验收时分别记录校邮成功激活、校外邮箱和未激活账号被拒，并确认 OAuth 返回后可使用门户。若学校统一身份认证另行部署，单独验证该入口。仓库中的示例配置没有真实邮件凭据。
 
-## 5. 容器与既有线上服务
+## 5. 生成并验证 Gitea 登录主题
+
+在交付源码目录运行 `node scripts/stage-gitea-brand.mjs .runtime/gitea-brand-stage https://hub.whu-hub.cn`，得到要部署的资源和模板。Windows 真实协作启动脚本自动执行同样的生成步骤。
+
+在已有环境，按[Gitea 主题部署说明](../ops/gitea-custom/README.md)与现有自定义模板做对照后合入，重点检查登录、注册及 OAuth 返回。保留原配置文件和注册准入设置。
+
+## 6. 容器与既有线上服务
 
 | 文件 | 提供什么 | 还需准备 |
 | --- | --- | --- |
