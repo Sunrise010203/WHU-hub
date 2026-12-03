@@ -326,3 +326,5 @@
 /docs/evidence/r02-dependencies-portal-20261121-artifacts.csv -text
 
 /docs/evidence/r02-structured-relations-model-20261121-artifacts.csv -text
+
+/scripts/start-home-highlights-native-fixture.sh text eol=lf
