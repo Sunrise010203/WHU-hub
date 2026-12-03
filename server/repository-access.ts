@@ -3,9 +3,11 @@ import type { RepositoryAccess } from '../shared/contracts';
 import { DemoAdapter } from './demo';
 import { GiteaAdapter } from './gitea';
 import { missing, PortalError, validCommit, validPath, type Identity } from './domain';
+import { countedZip, repositoryZipRoutes } from './repository-zip';
+import type { PublicationDiscovery } from './publication-review-store';
 
 const invalid = () => new PortalError(502, 'INVALID_REPOSITORY_ACCESS', '代码服务返回的项目地址或版本无效，请刷新后重试。');
-export function repositoryAccessRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>) {
+export function repositoryAccessRoutes(app: FastifyInstance, adapter: DemoAdapter | GiteaAdapter, requireUser: (request: FastifyRequest) => Promise<Identity>, discovery?: PublicationDiscovery) {
   async function access(request: FastifyRequest) {
     const identity = await requireUser(request), id = (request.params as { id: string }).id;
     if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) throw missing();
@@ -30,9 +32,12 @@ export function repositoryAccessRoutes(app: FastifyInstance, adapter: DemoAdapte
         if (ssh.protocol === 'ssh:' && ssh.hostname === new URL(native).hostname && !ssh.password && !ssh.search && !ssh.hash && ssh.pathname === `/${repo.owner}/${repo.name}.git`) sshUrl = data.ssh_url;
       } catch { /* Unsupported SSH formats are omitted rather than invented. */ }
     }
-    await requireUser(request); await adapter.repo(identity, repo.id);
-    return { available: true, commitSha: commit, httpUrl: clone.href, ...(sshUrl ? { sshUrl } : {}), archiveUrl: `${native}/archive/${commit}.zip`, nativeLoginRequired: repo.visibility === 'private' };
+    await requireUser(request); const fresh = await adapter.repo(identity, repo.id);
+    const archiveUrl = discovery && countedZip(discovery, fresh, commit)
+      ? `/api/portal/v1/repos/${repo.id}/zip?commit=${commit}` : `${native}/archive/${commit}.zip`;
+    return { available: true, commitSha: commit, httpUrl: clone.href, ...(sshUrl ? { sshUrl } : {}), archiveUrl, nativeLoginRequired: fresh.visibility === 'private' };
   });
+  if (adapter instanceof GiteaAdapter && discovery) repositoryZipRoutes(app, adapter, access, discovery);
   app.get('/api/portal/v1/repos/:id/image', async (request, reply) => {
     const { identity, repo, commit, query } = await access(request), path = validPath(query.path, false);
     const extension = path.split('.').at(-1)?.toLowerCase();

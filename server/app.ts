@@ -462,7 +462,7 @@ export async function createApp(options: AppOptions = {}) {
     const identity = await requireUser(request), id = repoId(request);
     return adapter instanceof GiteaAdapter ? adapter.repoWithMetadata(identity, id) : adapter.repo(identity, id);
   });
-  repositoryAccessRoutes(app, adapter, requireUser);
+  repositoryAccessRoutes(app, adapter, requireUser, governance?.discovery);
   starRankingRoutes(app, adapter, requireUser);
   app.get('/api/portal/v1/repos/:id/browse', async request => {
     const identity = await requireUser(request), query = request.query as Record<string, unknown>;

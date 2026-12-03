@@ -41,6 +41,26 @@ export class GiteaAdapter implements RepositoryAdapter {
     const { headers } = await this.requestUpstream('/api/v1/version', identity, {}, 'json', false, 16 * 1024, 2500);
     return headers.get('x-whu-publication-policy');
   }
+  async openRepositoryZip(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, commit: string, signal: AbortSignal) {
+    if (!identity.accessToken) throw new PortalError(401, 'LOGIN_REQUIRED', '请先登录，再下载仓库 ZIP。');
+    if ([repo.owner, repo.name].some(part => !part || part === '.' || part === '..')) throw missing();
+    const path = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/archive/${validCommit(commit)}.zip`;
+    try {
+      const response = await this.fetcher(this.address(path), {
+        headers: { Authorization: `Bearer ${identity.accessToken}`, Accept: 'application/zip, application/octet-stream', 'Accept-Encoding': 'identity' },
+        redirect: 'manual', signal,
+      });
+      if (response.status === 200) return response;
+      await response.body?.cancel().catch(() => {});
+      if (response.status === 401) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
+      if ([403, 404].includes(response.status)) throw missing();
+      if (response.status === 429) throw new PortalError(503, 'UPSTREAM_BUSY', '代码服务暂时繁忙，请稍后重试。');
+      throw new PortalError(502, 'ZIP_UNAVAILABLE', '代码服务未返回完整的仓库 ZIP。');
+    } catch (error) {
+      if (error instanceof PortalError) throw error;
+      throw new PortalError(502, 'ZIP_UNAVAILABLE', '无法读取代码服务的仓库 ZIP，请稍后重试。');
+    }
+  }
   async readCodeSearchSnapshot(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, commit: string) {
     if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error('Invalid fixed code search snapshot');
     const path = `/api/v1/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/git/search-snapshot/${commit}`;
