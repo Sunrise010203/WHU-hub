@@ -63,8 +63,9 @@ export default function RepositoryStar({ me, repo }: { me: MeResponse; repo: Rep
       client.invalidateQueries({ queryKey: ['repos'] }),
       client.invalidateQueries({ queryKey: ['workspace'] }),
       client.invalidateQueries({ queryKey: ['star-ranking'] }),
+      client.invalidateQueries({ queryKey: ['home-highlights', me.user?.id] }),
     ]);
-  }, [client]);
+  }, [client, me.user?.id]);
 
   async function toggle() {
     if (!socialWrite || !snapshot || busyRef.current || reading) return;

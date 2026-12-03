@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DATABASE_KEYS } from '../ops/runtime-policy';
 import { createManagedBackup, inspectBackupPlan, restoreManagedBackup, type BackupPlan } from '../scripts/managed-backup';
+import { PublicationReviewStore } from './publication-review-store';
 
 async function fixture(t: { after: (fn: () => Promise<void>) => void }) {
   const root = await mkdtemp(join(tmpdir(), 'whu-c-managed-'));
@@ -39,6 +40,27 @@ test('managed backup includes the configured stores and independent keys; restor
     try { assert.equal(db.prepare('SELECT body FROM proof WHERE id=?').get(i + 1)?.body, 'restorable-' + i); } finally { db.close(); }
   }
   await assert.rejects(restoreManagedBackup(join(root, 'backup'), join(root, 'restore')));
+});
+
+test('managed backup and restore preserve portal ZIP totals alongside the publication ledger', async t => {
+  const { root, plan, names } = await fixture(t);
+  const file = names[DATABASE_KEYS.indexOf('PUBLICATION_REVIEW_DB_PATH')];
+  const store = new PublicationReviewStore(join(plan.sources.portal, file));
+  const commit = 'a'.repeat(40), actor = { id: 1, login: 'fixture-reader' };
+  try {
+    const pending = store.submit({ repoId: 7, repository: 'fixture/repo', applicant: actor, branch: 'main', commit });
+    store.transition(store.transition(pending, 'approved', actor), 'published', actor);
+    store.recordZipDownload(7);
+    store.recordZipDownload(7);
+  } finally { store.close(); }
+  const backup = join(root, 'backup'), restore = join(root, 'restore');
+  await createManagedBackup(plan, backup, true);
+  assert.equal((await restoreManagedBackup(backup, restore)).sqliteQuickCheck, 'PASS');
+  const db = new DatabaseSync(join(restore, 'portal', file), { readOnly: true });
+  try {
+    assert.equal(db.prepare('SELECT total FROM repository_zip_downloads WHERE repo=?').get(7)?.total, 2);
+    assert.equal(db.prepare("SELECT json_extract(candidate, '$.commit') AS sha FROM publish_reviews WHERE repo=? AND status='published'").get(7)?.sha, commit);
+  } finally { db.close(); }
 });
 
 test('missing invitation store, absent independent keys and external database dumps fail before copying', async t => {

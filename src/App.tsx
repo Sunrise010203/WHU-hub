@@ -28,6 +28,7 @@ const ProjectTools = lazy(() => import('./ProjectTools'));
 import { ArchivedNotice } from './RepositoryArchive';
 import { RepositoryWatch } from './Subscriptions';
 import RepositoryStar from './RepositoryStar';
+import HomeHighlights from './HomeHighlights';
 const HomeAssistant = lazy(() => import('./HomeAssistant'));
 const CampusPage = lazy(() => import('./Campus'));
 const StaticSites = lazy(() => import('./StaticSites'));
@@ -231,6 +232,7 @@ function Shell({ me }: { me: MeResponse }) {
             <Route path="/" element={<div className={mode === 'professional' ? 'code-workbench-page' : undefined}>
               {mode === 'light' ? <DocumentWorkspace me={me} view="home" recent={recentDocuments} shortcuts={<WorkspaceShortcuts pins={pins} />} />
                 : <Workbench me={me} overview shortcuts={<WorkspaceShortcuts pins={pins} />} />}
+              {!TRIAL_SITE && me.collaborationFeatures?.publicationReview && <HomeHighlights userId={me.user!.id} />}
               {!TRIAL_SITE && <HomeAssistant key={me.user!.id} me={me} />}
             </div>} />
             <Route path={DOCUMENT_DEMO_PATH} element={mode === 'light' && canUseDocumentDemo(me) ? <DocumentDemoWorkspace me={me} /> : <Navigate to="/" replace />} />
