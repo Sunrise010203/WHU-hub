@@ -17,11 +17,12 @@ export interface StarRanking { items: StarRankingEntry[]; total: number; page: n
 export interface RepositoryAccess { available: boolean; commitSha: string; httpUrl?: string; sshUrl?: string; archiveUrl?: string; reason?: string; nativeLoginRequired?: boolean }
 export interface MeResponse {
   user: User | null; mode: 'demo' | 'gitea'; giteaUrl: string; csrfToken: string;
-  roles?: { isAdmin: boolean; isReviewer: boolean };
+  roles?: { isAdmin: boolean; isReviewer: boolean; publicationReviewerStage?: import('./publication-review').PublicationStage };
   localDemoStar?: boolean;
   collaborationFeatures?: {
     cloudAgent?: boolean;
     publicationReview?: boolean;
+    publicationMultistage?: boolean;
     platformAdministration?: boolean;
     webWrite?: boolean;
     subscriptions?: boolean; notifications?: boolean; notificationCount?: boolean; refWrite?: boolean;

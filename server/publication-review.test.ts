@@ -17,7 +17,7 @@ const repo = () => ({
   id: 7, owner: { id: 1, login: 'owner', type: 'User' }, name: 'example', private: true, archived: false,
   default_branch: 'main', empty: false, fork: false,
 });
-async function fixture(file = ':memory:', policyPath?: string) {
+async function fixture(file = ':memory:', policyPath?: string, extraEnv: NodeJS.ProcessEnv = {}) {
   const project = repo();
   const candidateRepo = { ...repo(), id: 8, name: 'candidate' };
   const people = [
@@ -26,6 +26,11 @@ async function fixture(file = ':memory:', policyPath?: string) {
     { id: 3, login: 'reviewer', is_admin: false, active: true, prohibit_login: false, source_id: 0 },
     { id: 4, login: 'admin', is_admin: true, active: true, prohibit_login: false, source_id: 0 },
   ];
+  if (extraEnv.WEB_PUBLICATION_MULTISTAGE_ENABLED === 'true') people.push(
+    { id: 5, login: 'league', is_admin: false, active: true, prohibit_login: false, source_id: 0 },
+    { id: 6, login: 'party', is_admin: false, active: true, prohibit_login: false, source_id: 0 },
+    { id: 7, login: 'campus', is_admin: false, active: true, prohibit_login: false, source_id: 0 },
+  );
   let sha = initial, lostPublish = false, policyAvailable = true;
   const app = await createApp({
     staticRoot: false, pagesListen: false,
@@ -35,6 +40,7 @@ async function fixture(file = ':memory:', policyPath?: string) {
       WEB_PLATFORM_ADMIN_ENABLED: 'true', PUBLICATION_NATIVE_GUARD_VERIFIED: 'true', PUBLICATION_REVIEW_DB_PATH: file,
       CAMPUS_REVIEWER_LOGINS: 'owner,reviewer', PUBLICATION_GITEA_ADMIN_TOKEN: 'fixture-service',
       PUBLICATION_NATIVE_POLICY_PATH: policyPath,
+      ...extraEnv,
     },
     fetch: async (input, init) => {
       const url = new URL(String(input)), path = url.pathname, method = init?.method ?? 'GET';
@@ -45,7 +51,8 @@ async function fixture(file = ':memory:', policyPath?: string) {
       if (path === '/api/healthz') return json({ status: 'pass' });
       if (path === '/api/v1/version' && service) {
         const headers = policyAvailable && policyPath
-          ? { 'X-WHU-Publication-Policy': 'v1:' + createHash('sha256').update(readFileSync(policyPath)).digest('hex') } : undefined;
+          ? { 'X-WHU-Publication-Policy': 'v1:' + createHash('sha256').update(readFileSync(policyPath)).digest('hex'),
+            ...(extraEnv.WEB_PUBLICATION_MULTISTAGE_ENABLED === 'true' && { 'X-WHU-Publication-Revisions': 'owner-code-v1' }) } : undefined;
         return Response.json({ version: 'fixture' }, { headers });
       }
       if (path === '/login/oauth/access_token') return json({ access_token: (init!.body as URLSearchParams).get('code'), expires_in: 3600, token_type: 'Bearer', scope: OAUTH_SCOPE_STRING });
@@ -106,6 +113,85 @@ type Actor = Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>['signIn']>>;
 function call(app: Awaited<ReturnType<typeof fixture>>['app'], headers: Actor, url: string, payload?: object) {
   return payload ? app.inject({ method: 'POST', headers, url, payload }) : app.inject({ headers, url });
 }
+
+test('staged decisions, snapshot access and release require the assigned actor and the exact approved revision', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'whu-publication-stages-'));
+  const policy = join(directory, 'native.json');
+  const { app, signIn, setHead } = await fixture(join(directory, 'review.sqlite'), policy, {
+    WEB_PUBLICATION_MULTISTAGE_ENABLED: 'true',
+    PUBLICATION_YOUTH_LEAGUE_REVIEWER_IDS: '5',
+    PUBLICATION_PARTY_COMMITTEE_REVIEWER_IDS: '6',
+    PUBLICATION_SMART_CAMPUS_REVIEWER_IDS: '7',
+  });
+  t.after(async () => { await app.close(); rmSync(directory, { recursive: true, force: true }); });
+  const [owner, league, party, campus, admin, reader] = await Promise.all(['owner', 'league', 'party', 'campus', 'admin', 'reader'].map(signIn));
+  const queue = api + '/publication-reviews';
+  const submit = async (commit: string) => {
+    const response = await call(app, owner, reviewPath, { commit });
+    assert.equal(response.statusCode, 200, response.body);
+    return reviewPath + '/' + response.json().id;
+  };
+  const act = (role: Actor, path: string, stage: string, commit: string, decision = 'approved', comment?: string) =>
+    call(app, role, path + '/decision', { stage, commit, decision, ...(comment !== undefined && { comment }) });
+  const first = await submit(initial);
+  assert.equal((await call(app, league, queue)).json().items[0].workflow.stage, 'youth_league');
+  assert.deepEqual((await call(app, party, queue)).json().items, []);
+  assert.equal((await call(app, party, first + '/snapshot')).statusCode, 403);
+  assert.equal((await act(admin, first, 'youth_league', initial)).statusCode, 403);
+  assert.equal((await act(party, first, 'youth_league', initial)).statusCode, 403);
+  assert.equal((await act(league, first, 'youth_league', updated)).statusCode, 409);
+  assert.equal((await act(league, first, 'youth_league', initial, 'rejected', ' ')).statusCode, 400);
+  assert.equal((await act(league, first, 'youth_league', initial, 'rejected', '补充说明')).json().status, 'rejected');
+  assert.equal((await call(app, reader, api + '/repos/7')).statusCode, 404);
+  assert.equal(JSON.parse(readFileSync(policy, 'utf8')).repositories['7'].state, 'revision');
+  assert.equal((await call(app, owner, reviewPath, { commit: initial })).statusCode, 409);
+  setHead(updated);
+  const retry = await submit(updated);
+  const repeated = await Promise.all([act(league, retry, 'youth_league', updated), act(league, retry, 'youth_league', updated)]);
+  assert.deepEqual(repeated.map(r => r.statusCode).sort(), [200, 409]);
+  assert.equal((await call(app, league, retry + '/snapshot')).statusCode, 403);
+  assert.equal((await call(app, party, retry + '/snapshot')).json().commitSha, updated);
+  assert.equal((await call(app, campus, retry + '/publish', { commit: updated })).statusCode, 409);
+  assert.equal((await act(party, retry, 'party_committee', updated)).json().workflow.stage, 'smart_campus');
+  assert.equal((await act(campus, retry, 'smart_campus', updated)).json().status, 'approved');
+  assert.equal((await call(app, party, retry + '/publish', { commit: updated })).statusCode, 403);
+  assert.equal((await call(app, reader, api + '/repos/7')).statusCode, 404);
+  assert.equal((await call(app, campus, retry + '/publish', { commit: updated })).json().status, 'published');
+  assert.equal((await call(app, reader, api + '/repos/7')).json().visibility, 'campus');
+  const history = (await call(app, owner, reviewPath)).json();
+  assert.deepEqual(history.events.filter((event: { decision?: string }) => event.decision)
+    .map((event: { stage: string; decision: string }) => [event.stage, event.decision]), [
+    ['youth_league', 'rejected'], ['youth_league', 'approved'], ['party_committee', 'approved'], ['smart_campus', 'approved'],
+  ]);
+  assert.equal((await call(app, party, queue + '/repositories/7')).statusCode, 200);
+  assert.equal((await call(app, reader, queue + '/repositories/7')).statusCode, 403);
+});
+
+test('enabling multistage review preserves legacy history and restarts only unpublished applications', () => {
+  const store = new PublicationReviewStore(':memory:');
+  const author = { id: 1, login: 'owner' }, reviewer = { id: 3, login: 'reviewer' };
+  const candidate = { repository: 'owner/example', applicant: author, branch: 'main', commit: initial };
+  try {
+    const published = store.submit({ ...candidate, repoId: 7 });
+    store.transition(store.transition(published, 'approved', reviewer), 'published', reviewer);
+    const open = store.submit({ ...candidate, repository: 'owner/other', repoId: 8 });
+    store.transition(open, 'approved', reviewer);
+    store.migrateOpenReviews();
+    store.migrateOpenReviews();
+    assert.deepEqual(store.latest(8)?.workflow, { stage: 'youth_league' });
+    assert.deepEqual(store.history(8).events.map(event => [event.status, event.stage]), [
+      ['pending', undefined], ['approved', undefined], ['pending', 'youth_league'],
+    ]);
+    assert.equal(store.latest(7)?.status, 'published');
+    assert.equal(store.originalAuthor(7), author.id);
+    const interrupted = store.submit({ ...candidate, repository: 'owner/interrupted', repoId: 9 });
+    store.transition(store.transition(interrupted, 'approved', reviewer), 'publishing', reviewer);
+    assert.throws(() => store.migrateOpenReviews(), /interrupted legacy/);
+    assert.equal(store.latest(9)?.status, 'publishing');
+  } finally {
+    store.close();
+  }
+});
 
 test('review enforces roles and CSRF, binds the snapshot, and recovers an uncertain publish across a persistent history', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'whu-publication-'));

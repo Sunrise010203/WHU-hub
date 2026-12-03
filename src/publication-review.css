@@ -1,0 +1,75 @@
+.publication-progress {
+  max-width: 760px;
+  margin-block: 20px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.publication-progress-heading,
+.publication-timeline li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.publication-progress-heading {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.publication-progress-heading h3 { margin: 0; }
+.publication-progress-heading code { color: var(--muted); }
+
+.publication-timeline {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.publication-timeline li {
+  --publication-marker: var(--line);
+  position: relative;
+  margin-inline-start: 8px;
+  padding: 9px 10px 13px 18px;
+  border-inline-start: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.publication-timeline li::before {
+  position: absolute;
+  inset-inline-start: -7px;
+  inset-block-start: 15px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--publication-marker);
+  border-radius: 50%;
+  background: var(--paper);
+  box-sizing: border-box;
+  content: '';
+}
+
+.publication-timeline li[data-state='done'],
+.publication-timeline li[data-state='current'] {
+  --publication-marker: var(--ink-115740, #115740);
+}
+
+.publication-timeline li[data-state='done']::before,
+.publication-timeline li[data-state='rejected']::before { background: var(--publication-marker); }
+.publication-timeline li[data-state='current'] { background: var(--surface-subtle, var(--paper)); }
+.publication-timeline li[data-state='rejected'] { --publication-marker: var(--danger, #b42318); }
+.publication-timeline li:last-child { padding-bottom: 8px; }
+.publication-timeline span, .publication-timeline small { color: var(--muted); font-size: 0.85rem; }
+.publication-timeline small { display: block; margin-top: 3px; }
+.publication-timeline p { margin: 6px 0 0; white-space: pre-wrap; }
+
+.publication-review-task { gap: 12px; max-width: 760px; overflow-wrap: anywhere; }
+.publication-review-task h2, .publication-review-task h3, .publication-review-task > p { margin: 0; }
+.publication-decision-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.publication-ledger details { padding: 12px 16px; overflow-wrap: anywhere; }
+.publication-ledger details + details { border-top: 1px solid var(--line); }
+.publication-ledger summary { cursor: pointer; font-weight: 600; }
+.publication-ledger code { display: block; margin-top: 8px; color: var(--muted); }

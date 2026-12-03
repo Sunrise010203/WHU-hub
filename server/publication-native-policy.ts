@@ -6,7 +6,7 @@ import { GiteaAdapter } from './gitea';
 import type { PublicationReviewStore } from './publication-review-store';
 
 const maxBytes = 2 * 1024 * 1024;
-export function publicationNativePolicy(path: string, database: string, roots: string[], store: PublicationReviewStore, adapter: GiteaAdapter, service: Identity) {
+export function publicationNativePolicy(path: string, database: string, roots: string[], store: PublicationReviewStore, adapter: GiteaAdapter, service: Identity, requireRevisions = false) {
   if (!isAbsolute(path) || !lstatSync(dirname(path)).isDirectory()) throw Error('Publication policy directory must be provisioned before startup');
   const canonicalPath = join(realpathSync(dirname(path)), basename(path));
   const canonicalDatabase = database === ':memory:' ? database : realpathSync(database);
@@ -35,7 +35,7 @@ export function publicationNativePolicy(path: string, database: string, roots: s
   return {
     async certify() {
       const expected = synchronize();
-      if (await adapter.readPublicationPolicy(service) !== expected) {
+      if (await adapter.readPublicationPolicy(service, requireRevisions) !== expected) {
         throw new PortalError(503, 'PUBLICATION_NATIVE_POLICY_UNVERIFIED', '代码服务尚未确认当前发布权限策略，请联系管理员。');
       }
     },

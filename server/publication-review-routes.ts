@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { GovernanceAccount, GovernanceRepository, PublicationReview } from '../shared/publication-review';
+import type { GovernanceAccount, GovernanceRepository, PublicationQueueItem, PublicationReview, PublicationStage } from '../shared/publication-review';
 import type { Repository } from '../shared/contracts';
 import { missing, PortalError, validCommit, validPath, type Identity } from './domain';
 import { GiteaAdapter } from './gitea';
@@ -13,6 +13,7 @@ import { repositoryScenario } from './repository-policy';
 const root = '/api/portal/v1';
 const invalid = () => new PortalError(400, 'INVALID_GOVERNANCE_REQUEST', '请核对操作内容和编号。');
 const forbidden = () => new PortalError(403, 'GOVERNANCE_ROLE_REQUIRED', '当前账号无权执行此操作。');
+const originalAuthorRequired = () => new PortalError(409, 'PUBLICATION_ORIGINAL_AUTHOR_REQUIRED', '首次发布记录缺少原创者，请联系管理员核实并登记。');
 const positive = (value: unknown) => {
   const id = Number(value);
   if (typeof value !== 'string' && typeof value !== 'number' || !/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(id)) throw invalid();
@@ -50,14 +51,31 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
   const reviewEnabled = env.WEB_PUBLICATION_REVIEW_ENABLED === 'true';
   const adminEnabled = env.WEB_PLATFORM_ADMIN_ENABLED === 'true';
   const nativeGuard = env.PUBLICATION_NATIVE_GUARD_VERIFIED === 'true';
+  const multistage = env.WEB_PUBLICATION_MULTISTAGE_ENABLED === 'true';
   const reviewers = new Set((env.CAMPUS_REVIEWER_LOGINS ?? '').split(',').map(login => login.trim().toLowerCase()).filter(Boolean));
-  const roles = (identity: Identity) => ({ isAdmin: identity.user.isAdmin === true, isReviewer: identity.user.isAdmin === true || reviewers.has(identity.user.login.toLowerCase()) });
+  const legacyReviewer = (identity: Identity) => identity.user.isAdmin === true || reviewers.has(identity.user.login.toLowerCase());
   const file = env.PUBLICATION_REVIEW_DB_PATH;
   const policyPath = env.PUBLICATION_NATIVE_POLICY_PATH;
   if ((reviewEnabled || adminEnabled) && (!file || !nativeGuard || !env.PUBLICATION_GITEA_ADMIN_TOKEN?.trim() || env.NODE_ENV !== 'test' && !policyPath)) {
     throw Error('Publication governance requires verified native enforcement, protected SQLite storage and a Gitea service credential');
   }
-  if (!file) return { roles, reviewEnabled, adminEnabled, accountSuspended: (_id: number) => false, publicationLocked: (_id: number) => false, verifyNative: undefined };
+  if (multistage && (!reviewEnabled || !policyPath)) throw Error('Multistage publication requires enabled native publication review');
+  const assignments = new Map<number, PublicationStage>();
+  if (multistage) for (const [stage, key] of [
+    ['youth_league', 'PUBLICATION_YOUTH_LEAGUE_REVIEWER_IDS'],
+    ['party_committee', 'PUBLICATION_PARTY_COMMITTEE_REVIEWER_IDS'],
+    ['smart_campus', 'PUBLICATION_SMART_CAMPUS_REVIEWER_IDS'],
+  ] as const) {
+    const raw = env[key];
+    if (!raw) throw Error('Missing stage reviewer configuration: ' + key);
+    for (const value of raw.split(',')) {
+      const id = positive(value.trim());
+      if (assignments.has(id)) throw Error('Assign the three publication stages to separate accounts');
+      assignments.set(id, stage);
+    }
+  }
+  if (!file) return { roles: (identity: Identity) => ({ isAdmin: identity.user.isAdmin === true, isReviewer: legacyReviewer(identity) }),
+    reviewEnabled, adminEnabled, accountSuspended: (_id: number) => false, publicationLocked: (_id: number) => false, verifyNative: undefined };
   if (file !== ':memory:' || env.NODE_ENV !== 'test') {
     if (!isAbsolute(file)) throw Error('PUBLICATION_REVIEW_DB_PATH must be absolute');
     for (const dir of ['public', 'dist', ...(options.staticRoot ? [options.staticRoot] : [])]) {
@@ -67,19 +85,33 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
     mkdirSync(dirname(file), { recursive: true });
   }
   const store = new PublicationReviewStore(file);
+  try {
+    if (multistage) store.migrateOpenReviews();
+    else if (reviewEnabled && store.hasMultistageReviews()) throw Error('Existing multistage publication records require multistage review');
+  } catch (error) {
+    store.close();
+    throw error;
+  }
+  const assignedStage = (identity: Identity) => assignments.get(identity.user.id);
+  const roles = (identity: Identity) => ({
+    isAdmin: identity.user.isAdmin === true,
+    isReviewer: multistage ? identity.user.isAdmin === true || !!assignedStage(identity) || store.hasOriginalReview(identity.user.id) : legacyReviewer(identity),
+    ...(multistage && { publicationReviewerStage: assignedStage(identity) }),
+  });
   const publicationLocked = (id: number) => ['pending', 'approved', 'publishing', 'published'].includes(store.latest(id)?.status ?? '')
     || !!store.published(id) || !!store.pendingSource(id);
   app.addHook('onClose', async () => store.close());
   const service: Identity = { user: { id: 0, login: '', name: '' }, accessToken: env.PUBLICATION_GITEA_ADMIN_TOKEN };
-  const policy = policyPath ? publicationNativePolicy(policyPath, file, ['public', 'dist', ...(options.staticRoot ? [options.staticRoot] : [])], store, adapter, service) : undefined;
+  const policy = policyPath ? publicationNativePolicy(policyPath, file, ['public', 'dist', ...(options.staticRoot ? [options.staticRoot] : [])], store, adapter, service, multistage) : undefined;
   adapter.setGovernanceUnavailable((id, identity) => {
     if (identity === service) return false;
     if (store.suspension(id)) return true;
     // An unresolved publication attempt never opens the portal to other readers.
     const latest = store.latest(id);
     const active = latest ?? store.pendingSource(id);
+    const source = store.restrictedSource(id);
     return !!active && active.status !== 'published' && !active.source && active.applicant.id !== identity.user.id
-      || !!active?.source && active.source.repoId === id && active.applicant.id !== identity.user.id;
+      || !!source && source.applicant.id !== identity.user.id;
   });
   const busy = new Set<string>();
   async function exclusive<T>(key: string, action: () => Promise<T>) {
@@ -105,7 +137,27 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
     if (!latest || latest.id !== routeId(r, 'reviewId') || store.suspension(repoId)) throw missing();
     return latest;
   };
+  function canAct(identity: Identity, review: PublicationReview, stage = review.workflow?.stage) {
+    if (!stage) return legacyReviewer(identity) && review.applicant.id !== identity.user.id;
+    const original = review.workflow?.originalAuthorId ?? store.originalAuthor(review.repoId);
+    if (stage === 'original_author') return !!review.source && original === identity.user.id;
+    return assignedStage(identity) === stage && review.applicant.id !== identity.user.id && original !== identity.user.id;
+  }
+  function requireStage(identity: Identity, review: PublicationReview, stage = review.workflow?.stage) {
+    if (stage === 'original_author' && !(review.workflow?.originalAuthorId ?? store.originalAuthor(review.repoId))) throw originalAuthorRequired();
+    if (!canAct(identity, review, stage)) throw forbidden();
+  }
+  function actions(identity: Identity, review: PublicationReview): PublicationQueueItem['actions'] {
+    if (!review.workflow) return undefined;
+    const decide = review.status === 'pending' && canAct(identity, review);
+    const publish = ['approved', 'publishing'].includes(review.status) && canAct(identity, review, 'smart_campus');
+    return { decide, publish, snapshot: decide || publish };
+  }
+  const targetOwner = (review: PublicationReview) => review.workflow?.targetOwnerId ?? review.applicant.id;
   const reviewOwner = (identity: Identity, repo: Repository) => repo.ownerId === identity.user.id && repo.permissions.admin;
+  const canSubmitRevision = (identity: Identity, repo: Repository, rejected?: PublicationReview) =>
+    reviewOwner(identity, repo) || !!rejected?.workflow && rejected.status === 'rejected' &&
+      rejected.applicant.id === identity.user.id && repo.ownerId === identity.user.id && repo.permissions.write;
   const eligible = (repo: Repository) => repo.ownerType === 'individual' && repo.visibility === 'private' && !repo.archived &&
     !repo.empty && !repo.fork && repositoryScenario(repo.topics) !== 'coursework';
   async function requireCandidate(repo: Repository, branch: string, commit: string) {
@@ -153,7 +205,7 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
     const current = await head();
     if (current === base) {
       await withPublicationUpdate(adapter.config.giteaUrl, service.accessToken, source, target, review.commit, base, async push => {
-        await reviewUser(r);
+        requireStage(await reviewUser(r), review, review.workflow && 'smart_campus');
         await policy.certify();
         if (review.status === 'approved') {
           if (!target.archived) throw publicationChanged();
@@ -177,13 +229,15 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
   if (reviewEnabled) {
     app.get(reviewRoot, async r => {
       const identity = await options.current(r), id = routeId(r), latest = store.latest(id);
-      const owner = latest?.applicant.id === identity.user.id || reviewOwner(identity, await adapter.repo(identity, id));
-      if (!owner) throw missing();
       const repo = await adapter.repo(identity, id);
+      if (latest?.applicant.id !== identity.user.id && !reviewOwner(identity, repo) &&
+          !(multistage && repo.visibility === 'campus' && repo.ownerId === identity.user.id)) throw missing();
       const lastPublished = store.published(id);
+      const currentActions = latest && actions(identity, latest);
       return {
         ...store.history(id),
-        canSubmit: !lastPublished && eligible(repo) && (!latest || latest.status === 'rejected'),
+        ...(currentActions && { currentActions }),
+        canSubmit: !lastPublished && !store.restrictedSource(id) && eligible(repo) && (!latest || latest.status === 'rejected'),
         canSubmitUpdate: !!policy && !!lastPublished && repo.ownerId === identity.user.id && repo.visibility === 'campus'
           && (latest?.status === 'published' || latest?.status === 'rejected'),
       };
@@ -198,28 +252,35 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
           const sourceId = positive(sourceRepoId), lastPublished = store.published(id);
           if (!policy || sourceId === id || commit !== undefined || !lastPublished || repo.ownerId !== identity.user.id ||
               repo.visibility !== 'campus' || !repo.archived) throw publicationChanged();
+          const originalAuthorId = multistage ? store.originalAuthor(id) : undefined;
+          if (multistage && !originalAuthorId) throw originalAuthorRequired();
           const source = await adapter.repo(identity, sourceId);
-          if (!eligible(source) || !reviewOwner(identity, source)) throw forbidden();
+          if (!eligible(source) || !canSubmitRevision(identity, source, store.restrictedSource(sourceId))) throw forbidden();
           const sha = validCommit((await adapter.branchHeads(service, sourceId))[source.defaultBranch]);
           await requireCandidate(source, source.defaultBranch, sha);
-          if ((await adapter.branchHeads(service, id))[repo.defaultBranch] !== lastPublished.commit || sha === lastPublished.commit) throw publicationChanged();
-          await options.current(r);
+          if ((await adapter.branchHeads(service, id))[repo.defaultBranch] !== lastPublished.commit || sha === lastPublished.commit ||
+              multistage && store.latest(id)?.status === 'rejected' && store.latest(id)?.commit === sha) throw publicationChanged();
+          const current = await options.current(r), currentRepo = await adapter.repo(current, id);
+          if (current.user.id !== identity.user.id || currentRepo.ownerId !== identity.user.id) throw publicationChanged();
           const result = store.submit({
             repoId: id, repository: repoName(repo), applicant: actor(identity), branch: repo.defaultBranch, commit: sha,
             source: { repoId: sourceId, repository: repoName(source), branch: source.defaultBranch, baseCommit: lastPublished.commit },
+            ...(multistage && { workflow: { stage: 'youth_league', originalAuthorId, targetOwnerId: repo.ownerId } }),
           });
           await policy.certify();
           return result;
         }
         const sha = validCommit(commit);
-        if (store.pendingSource(id)) throw publicationChanged();
-        if (!reviewOwner(identity, repo)) throw forbidden();
+        if (multistage && store.latest(id)?.status === 'rejected' && store.latest(id)?.commit === sha) throw publicationChanged();
+        if (store.restrictedSource(id)) throw publicationChanged();
+        if (!canSubmitRevision(identity, repo, store.latest(id))) throw forbidden();
         if (!eligible(repo)) throw publicationChanged();
         await requireCandidate(repo, repo.defaultBranch, sha);
         const current = await verifiedRepo(repo);
         if (!eligible(current) || current.defaultBranch !== repo.defaultBranch) throw publicationChanged();
         await options.current(r);
-        const submitted = store.submit({ repoId: id, repository: repoName(repo), applicant: actor(identity), branch: repo.defaultBranch, commit: sha });
+        const submitted = store.submit({ repoId: id, repository: repoName(repo), applicant: actor(identity), branch: repo.defaultBranch, commit: sha,
+          ...(multistage && { workflow: { stage: 'youth_league' } }) });
         await policy?.certify();
         return submitted;
       });
@@ -228,34 +289,72 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
       const identity = await reviewUser(r);
       const before = (r.query as { before?: string }).before;
       const rows = store.queue(before === undefined ? Number.MAX_SAFE_INTEGER : positive(before));
-      return { items: rows.filter(row => row.applicant.id !== identity.user.id && !store.suspension(row.repoId)), next: rows.length === 30 ? rows.at(-1)!.id : null };
+      const items: PublicationQueueItem[] = [];
+      for (const row of rows) {
+        const allowed = actions(identity, row);
+        if (!store.suspension(row.repoId) && (allowed ? allowed.snapshot : canAct(identity, row))) items.push({ ...row, ...(allowed && { actions: allowed }) });
+      }
+      return { items, next: rows.length === 30 ? rows.at(-1)!.id : null };
     });
     app.get(root + '/publication-reviews/repositories/:id', async r => {
-      await reviewUser(r);
-      const history = store.history(routeId(r));
+      const identity = await reviewUser(r), id = routeId(r);
+      const history = store.history(id);
       if (!history.reviews.length) throw missing();
+      if (multistage && (store.suspension(id) || !canAct(identity, history.reviews[0]) &&
+          !history.events.some(event => event.stage && event.decision && event.actor.id === identity.user.id))) throw missing();
       return { ...history, canSubmit: false };
+    });
+    if (multistage && adminEnabled) app.post(root + '/publication-reviews/repositories/:id/original-author', async r => {
+      const identity = await admin(r), id = routeId(r);
+      const input = inputs(r, ['userId', 'login', 'reason']);
+      const userId = positive(input.userId), reason = comment(input.reason, true);
+      if (typeof input.login !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(input.login)) throw invalid();
+      return exclusive(`repo:${id}`, async () => {
+        const repo = await adapter.repo(service, id);
+        if (repo.visibility !== 'campus' || store.suspension(id)) throw publicationChanged();
+        const users = await native<NativeAccount[]>('/api/v1/admin/users?' + new URLSearchParams({ q: input.login as string, limit: '30' }));
+        const found = users.find(user => user.id === userId && user.login === input.login);
+        if (!found) throw publicationChanged();
+        const user = account(found);
+        if (!user.active || user.prohibited) throw publicationChanged();
+        if ((await admin(r)).user.id !== identity.user.id) throw forbidden();
+        store.confirmOriginalAuthor(id, userId, actor(identity), reason);
+        return { userId };
+      });
     });
     app.get(reviewRoot + '/:reviewId/snapshot', async r => {
       const identity = await reviewUser(r), review = currentReview(r);
-      if (review.applicant.id === identity.user.id || !['pending', 'approved', 'publishing'].includes(review.status)) throw forbidden();
+      if (!['pending', 'approved', 'publishing'].includes(review.status)) throw forbidden();
+      requireStage(identity, review);
       const query = r.query as { path?: string; file?: string };
       const source = await sourceFor(review);
       const result = query.file === undefined ? await adapter.tree(service, source.id, review.commit, validPath(query.path ?? ''))
         : await adapter.file(service, source.id, review.commit, validPath(query.file, false));
-      await reviewUser(r);
-      if (currentReview(r).status !== review.status || result.commitSha !== review.commit) throw publicationChanged();
+      const currentIdentity = await reviewUser(r), latest = currentReview(r);
+      if (latest.status !== review.status || latest.workflow?.stage !== review.workflow?.stage || result.commitSha !== review.commit) throw publicationChanged();
+      requireStage(currentIdentity, latest);
       // Service-identity native links are never delegated to the browser.
       return 'downloadUrl' in result ? { ...result, downloadUrl: '' } : { ...result, branches: [] };
     });
     app.post(reviewRoot + '/:reviewId/decision', async r => {
       const identity = await reviewUser(r), id = routeId(r);
-      const input = inputs(r, ['decision', 'comment']);
+      const input = inputs(r, ['decision', 'comment', 'stage', 'commit']);
       if (input.decision !== 'approved' && input.decision !== 'rejected') throw invalid();
       const decision = input.decision;
       return exclusive(`repo:${id}`, async () => {
         const review = currentReview(r);
-        if (review.applicant.id === identity.user.id) throw forbidden();
+        if (review.workflow) {
+          if (review.status !== 'pending' || input.stage !== review.workflow.stage || validCommit(input.commit) !== review.commit) throw publicationChanged();
+          requireStage(identity, review);
+          const note = comment(input.comment, decision === 'rejected');
+          if (decision === 'approved') await requireReviewCandidate(review);
+          requireStage(await reviewUser(r), currentReview(r));
+          const result = store.decideStage(review, decision, actor(identity), note);
+          await policy?.certify();
+          return result;
+        }
+        if (input.stage !== undefined || input.commit !== undefined) throw invalid();
+        requireStage(identity, review);
         if (review.status !== 'pending' && !(decision === 'rejected' && review.status === 'approved')) throw publicationChanged();
         const note = comment(input.comment, decision === 'rejected');
         if (decision === 'approved') {
@@ -269,29 +368,30 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
     });
     app.post(reviewRoot + '/:reviewId/publish', async r => {
       const identity = await reviewUser(r), id = routeId(r);
-      inputs(r, []);
+      const input = inputs(r, ['commit']);
       return exclusive(`repo:${id}`, async () => {
         await policy?.certify();
         let review: PublicationReview = currentReview(r);
-        if (review.applicant.id === identity.user.id) throw forbidden();
+        requireStage(identity, review, review.workflow && 'smart_campus');
+        if (review.workflow ? validCommit(input.commit) !== review.commit : input.commit !== undefined) throw publicationChanged();
         if (review.status === 'published') return review;
         if (review.status !== 'approved' && review.status !== 'publishing') throw publicationChanged();
         let repo = await adapter.repo(service, id);
-        if (repoName(repo) !== review.repository || repo.ownerId !== review.applicant.id) throw publicationChanged();
+        if (repoName(repo) !== review.repository || repo.ownerId !== targetOwner(review)) throw publicationChanged();
         if (review.source) return publishUpdate(r, review, repo, identity);
         if (review.status === 'approved' && !eligible(repo)) throw publicationChanged();
         if (repo.visibility === 'campus' && !repo.archived) throw publicationChanged();
         if (repo.visibility === 'private') {
           await requireCandidate(repo, review.branch, review.commit);
           await verifyNativeCandidate(repo, review.commit);
-          await reviewUser(r);
+          requireStage(await reviewUser(r), review, review.workflow && 'smart_campus');
           if (review.status === 'approved') review = store.transition(review, 'publishing', actor(identity));
           if (!repo.archived) await native(repoPath(repo), 'PATCH', { archived: true });
           repo = await verifiedRepo(repo);
           if (!repo.archived || repo.visibility !== 'private') throw publicationChanged();
           await requireCandidate(repo, review.branch, review.commit);
           await verifyNativeCandidate(repo, review.commit);
-          await reviewUser(r);
+          requireStage(await reviewUser(r), review, review.workflow && 'smart_campus');
           await native(repoPath(repo), 'PATCH', { private: false });
         }
         const published = await verifiedRepo(repo);
@@ -349,6 +449,8 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
       return {
         id: repo.id, name: repoName(repo), visibility: repo.visibility, archived: repo.archived === true,
         suspended: !!state, suspensionState: state?.state ?? null,
+        ...(multistage && !state && repo.visibility === 'campus' && !!store.published(repo.id) && !store.originalAuthor(repo.id)
+          && { originalAuthorMissing: true }),
       };
     };
     app.get(root + '/admin/repositories', async r => {

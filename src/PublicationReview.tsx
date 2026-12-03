@@ -3,21 +3,55 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { API, post, request } from './api';
 import type { FileResponse, MeResponse, Repository, TreeResponse } from '../shared/contracts';
-import type { GovernanceAccount, GovernanceRepository, PublicationHistory, PublicationReview, PublicationStatus } from '../shared/publication-review';
+import { publicationStages, publicationStageLabels, type GovernanceAccount, type GovernanceRepository, type PublicationEvent,
+  type PublicationHistory, type PublicationQueueItem, type PublicationReview, type PublicationStatus } from '../shared/publication-review';
+import './publication-review.css';
 
 const labels: Record<PublicationStatus, string> = { pending: '待审核', rejected: '已驳回', approved: '已通过', publishing: '待核对发布结果', published: '已公开发布' };
 const historyPath = (id: number) => `${API}/repos/${id}/publish-reviews`;
 const date = (value: string) => new Date(value).toLocaleString('zh-CN');
 const errorText = (error: unknown) => error instanceof Error && <p className="inline-error" role="alert">{error.message}</p>;
+const phaseLabel = (review: PublicationReview) => review.workflow && review.status === 'pending' ? publicationStageLabels[review.workflow.stage] : labels[review.status];
+
+function PublicationTimeline({ review, events }: { review: PublicationReview; events: PublicationEvent[] }) {
+  const workflow = review.workflow;
+  if (!workflow) return null;
+  const submitted = events.find(event => event.status === 'pending' && !event.decision);
+  const published = events.find(event => event.status === 'published');
+  return <ol className="publication-timeline" aria-label="发布审核进度">
+    <li data-state="done">
+      <div><strong>提交申请</strong><span>已提交</span></div>
+      {submitted && <small>{submitted.actor.login} · <time dateTime={submitted.at}>{date(submitted.at)}</time></small>}
+    </li>
+    {publicationStages(!!review.source).map(stage => {
+      const event = events.find(item => item.stage === stage && item.decision);
+      const current = review.status === 'pending' && workflow.stage === stage;
+      const state = event?.decision === 'rejected' ? 'rejected' : event ? 'done' : current ? 'current' : 'waiting';
+      return <li key={stage} data-state={state} aria-current={current ? 'step' : undefined}>
+        <div><strong>{publicationStageLabels[stage]}</strong><span>{state === 'rejected' ? '已驳回' : state === 'done' ? '已通过' : current ? '当前环节' : '待开始'}</span></div>
+        {event && <small>{event.actor.login} · <time dateTime={event.at}>{date(event.at)}</time></small>}
+        {event?.comment && <p>{event.comment}</p>}
+      </li>;
+    })}
+    <li data-state={published ? 'done' : review.status === 'approved' || review.status === 'publishing' ? 'current' : 'waiting'}
+      aria-current={['approved', 'publishing'].includes(review.status) ? 'step' : undefined}>
+      <div><strong>校内发布</strong><span>{published ? '已发布' : review.status === 'publishing' ? '待核对发布结果' : review.status === 'approved' ? '等待发布' : '未发布'}</span></div>
+      {published && <small>{published.actor.login} · <time dateTime={published.at}>{date(published.at)}</time></small>}
+    </li>
+  </ol>;
+}
 
 function ReviewHistory({ history }: { history: PublicationHistory }) {
   if (!history.reviews.length) return <p>暂无审核记录。</p>;
-  return <div className="collab-list">
-    {history.reviews.map((review, index) => <article key={review.id}>
-      <h4>第 {history.reviews.length - index} 轮 · {labels[review.status]}</h4>
+  return <div className="collab-list publication-ledger">
+    {history.reviews.map((review, index) => <details key={review.id}>
+      <summary>第 {history.reviews.length - index} 轮 · {phaseLabel(review)}</summary>
       <code>{review.commit}</code>
-      <ul>{history.events.filter(event => event.reviewId === review.id).map(event => <li key={event.status}>{labels[event.status]} · {event.actor.login} · {date(event.at)} {event.comment && `· ${event.comment}`}</li>)}</ul>
-    </article>)}
+      <ul>{history.events.filter(event => event.reviewId === review.id).map((event, index) => <li key={`${event.at}:${index}`}>
+        {event.stage && event.decision ? `${publicationStageLabels[event.stage]} · ${labels[event.decision]}` :
+          event.stage ? '进入多级审核' : labels[event.status]} · {event.actor.login} · {date(event.at)} {event.comment && `· ${event.comment}`}
+      </li>)}</ul>
+    </details>)}
   </div>;
 }
 
@@ -44,16 +78,24 @@ export function PublicationReviewPage({ me, repo }: { me: MeResponse; repo: Repo
   const published = recorded('published');
   return <section>
     <h2>发布审核</h2>
-    <p>提交默认分支的代码申请校内发布。审核人员会按提交编号查看候选版本。</p>
+    {latest?.source ? <p>审核期间，校内用户继续读取已发布版本。</p>
+      : !latest && me.collaborationFeatures?.publicationMultistage
+        ? <p>提交默认分支后，依次由分团委、分党委和智慧校园部审核。</p>
+        : <p>提交默认分支的代码申请校内发布。审核人员会按提交编号查看候选版本。</p>}
     {history.isPending && <p role="status">正在加载审核记录…</p>}
     {errorText(history.error)}
-    {history.data && <ol aria-label="发布审核进度">
+    {latest?.workflow ? <div className="publication-progress">
+      <div className="publication-progress-heading"><h3>{latest.source ? '分支更新进度' : '首次发布进度'}</h3><code title={latest.commit}>{latest.commit.slice(0, 12)}</code></div>
+      <PublicationTimeline review={latest} events={events.filter(event => event.reviewId === latest.id)} />
+    </div> : history.data && <ol aria-label="发布审核进度">
       <li>提交申请 {submitted ? `· ${submitted.actor.login} · ${date(submitted.at)}` : '· 未提交'}</li>
       <li>待审核 {submitted && !decision ? '· 当前阶段' : submitted ? '· 已受理' : ''}</li>
       <li>审核决定 {decision && `· ${labels[decision.status]} · ${decision.actor.login} · ${date(decision.at)}`}</li>
       <li>公开发布 {published ? `· ${published.actor.login} · ${date(published.at)}` : latest?.status === 'publishing' ? '· 待核对发布结果' : '· 未发布'}</li>
     </ol>}
-    {decision?.status === 'rejected' && <p className="collab-notice">驳回意见：{decision.comment}</p>}
+    {!latest?.workflow && decision?.status === 'rejected' && <p className="collab-notice">驳回意见：{decision.comment}</p>}
+    {latest && history.data?.currentActions?.decide && latest.workflow?.stage === 'original_author' &&
+      <ReviewDecision key={latest.id} me={me} review={{ ...latest, actions: history.data.currentActions }} embedded />}
     {history.data?.canSubmit && <div className="collab-form">
       <p>请确认仓库只有默认分支，未添加标签或直接协作者。审核覆盖该提交可达的代码历史。</p>
       {head.data && <p>候选版本 <code>{head.data.commitSha}</code></p>}
@@ -69,7 +111,7 @@ export function PublicationReviewPage({ me, repo }: { me: MeResponse; repo: Repo
       <p>在你拥有的私有候选仓库中基于当前已发布版本提交更新，保留同一段 Git 历史。审核期间，校内用户仍可读取已发布版本。</p>
       <label>私有候选仓库编号<input required inputMode="numeric" pattern="[1-9][0-9]*" value={sourceId} onChange={event => setSourceId(event.target.value)} /></label>
       {errorText(submit.error)}
-      <button className="button primary" disabled={submit.isPending}>提交更新申请</button>
+      <button className="button primary" disabled={submit.isPending}>{latest?.status === 'rejected' ? '修改后重新提交更新' : '提交更新申请'}</button>
     </form>}
     {history.data && <><h3>审核台账</h3><ReviewHistory history={history.data} /></>}
   </section>;
@@ -104,14 +146,17 @@ function ReviewSnapshot({ me, review }: { me: MeResponse; review: PublicationRev
   </section>;
 }
 
-function ReviewDecision({ me, review }: { me: MeResponse; review: PublicationReview }) {
+function ReviewDecision({ me, review, embedded = false }: { me: MeResponse; review: PublicationQueueItem; embedded?: boolean }) {
   const [note, setNote] = useState('');
   const [snapshot, setSnapshot] = useState(false);
   const client = useQueryClient();
   const action = useMutation({
     mutationFn: (decision: 'approved' | 'rejected' | 'publish') => {
       const path = `${historyPath(review.repoId)}/${review.id}`;
-      return decision === 'publish' ? post(`${path}/publish`, me.csrfToken, {}) : post(`${path}/decision`, me.csrfToken, { decision, comment: note });
+      const workflow = review.workflow;
+      return decision === 'publish'
+        ? post(`${path}/publish`, me.csrfToken, workflow ? { commit: review.commit } : {})
+        : post(`${path}/decision`, me.csrfToken, { decision, comment: note, ...(workflow && { stage: workflow.stage, commit: review.commit }) });
     },
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: ['publication-queue'] }),
@@ -120,19 +165,22 @@ function ReviewDecision({ me, review }: { me: MeResponse; review: PublicationRev
       client.invalidateQueries({ queryKey: ['repos'] }),
     ]),
   });
-  return <article className="collab-form">
-    <h2>{review.repository}</h2><p>申请人 {review.applicant.login} · {labels[review.status]}</p>
+  const canDecide = review.actions?.decide ?? review.status === 'pending';
+  const canReject = review.actions?.decide ?? review.status !== 'publishing';
+  const canPublish = review.actions?.publish ?? ['approved', 'publishing'].includes(review.status);
+  return <article className="collab-form publication-review-task">
+    {embedded ? <h3>处理原创者审核</h3> : <><h2>{review.repository}</h2><p>申请人 {review.applicant.login} · {phaseLabel(review)}</p></>}
     {review.source && <p>私有候选 <code>{review.source.repository}/{review.source.branch}</code> · 已发布基准 <code>{review.source.baseCommit}</code></p>}
-    <button type="button" className="button secondary" aria-expanded={snapshot} onClick={() => setSnapshot(!snapshot)}>{snapshot ? '收起代码快照' : '查看代码快照'}</button>
-    {snapshot && <ReviewSnapshot me={me} review={review} />}
-    {review.status !== 'publishing' && <form onSubmit={event => { event.preventDefault(); if (note.trim()) action.mutate('rejected'); }}>
+    {(review.actions?.snapshot ?? true) && <button type="button" className="button secondary" aria-expanded={snapshot} onClick={() => setSnapshot(!snapshot)}>{snapshot ? '收起代码快照' : '查看代码快照'}</button>}
+    {snapshot && (review.actions?.snapshot ?? true) && <ReviewSnapshot me={me} review={review} />}
+    {(canDecide || canReject) && <form onSubmit={event => { event.preventDefault(); if (!action.isPending && canReject && note.trim()) action.mutate('rejected'); }}>
       <label>审核意见<textarea value={note} maxLength={2000} onChange={event => setNote(event.target.value)} /></label>
-      <div className="repo-heading-actions">
-        {review.status === 'pending' && <button type="button" className="button primary" disabled={action.isPending} onClick={() => action.mutate('approved')}>审核通过</button>}
-        <button type="submit" className="button secondary" disabled={action.isPending || !note.trim()}>驳回并提交意见</button>
+      <div className="publication-decision-actions">
+        {canDecide && <button type="button" className="button primary" disabled={action.isPending} onClick={() => action.mutate('approved')}>{review.workflow?.stage === 'smart_campus' ? '终审通过' : review.workflow ? '通过本环节' : '审核通过'}</button>}
+        {canReject && <button type="submit" className="button secondary" disabled={action.isPending || !note.trim()}>驳回并提交意见</button>}
       </div>
     </form>}
-    {(review.status === 'approved' || review.status === 'publishing') && <button type="button" className="button primary" disabled={action.isPending} onClick={() => action.mutate('publish')}>{review.status === 'publishing' ? '核对并继续发布' : '公开发布审核版本'}</button>}
+    {canPublish && <button type="button" className="button primary" disabled={action.isPending} onClick={() => action.mutate('publish')}>{review.status === 'publishing' ? '核对并继续发布' : '公开发布审核版本'}</button>}
     {errorText(action.error)}
   </article>;
 }
@@ -145,7 +193,7 @@ export function PublicationQueue({ me }: { me: MeResponse }) {
   const enabled = me.collaborationFeatures?.publicationReview === true && me.roles?.isReviewer === true;
   const queue = useQuery({
     queryKey: ['publication-queue', me.user!.id, before],
-    queryFn: ({ signal }) => request<{ items: PublicationReview[]; next: number | null }>(`${API}/publication-reviews${before ? `?before=${before}` : ''}`, signal),
+    queryFn: ({ signal }) => request<{ items: PublicationQueueItem[]; next: number | null }>(`${API}/publication-reviews${before ? `?before=${before}` : ''}`, signal),
     enabled,
   });
   const history = useQuery({
@@ -156,10 +204,10 @@ export function PublicationQueue({ me }: { me: MeResponse }) {
   if (!enabled) return <p role="alert">此页面需要发布审核权限。</p>;
   return <section className="collaboration">
     <Link to="/reviews" className="back-link">← 返回同伴修改审核</Link>
-    <div className="page-heading"><h1>发布审核工作台</h1></div>
+    <div className="page-heading"><h1>发布审核工作台</h1>{me.roles?.publicationReviewerStage && <p>{publicationStageLabels[me.roles.publicationReviewerStage]}</p>}</div>
     {queue.isPending && <p role="status">正在加载审核队列…</p>}{errorText(queue.error)}
     {queue.data?.items.length === 0 && <p>本页暂无待处理项目。</p>}
-    {queue.data?.items.map(review => <ReviewDecision key={review.id} me={me} review={review} />)}
+    {queue.data?.items.map(review => <ReviewDecision key={`${review.id}:${review.workflow?.stage}:${review.status}`} me={me} review={review} />)}
     {pages.length > 0 && <button type="button" className="button secondary" onClick={() => setPages(pages.slice(0, -1))}>上一页</button>}
     {queue.data?.next && <button type="button" className="button secondary" onClick={() => setPages([...pages, queue.data!.next!])}>下一页</button>}
     <section>
@@ -244,6 +292,27 @@ export function PlatformAdministration({ me }: { me: MeResponse }) {
         <label>处理原因<textarea required maxLength={2000} value={repoReason} onChange={event => setRepoReason(event.target.value)} /></label>
         <button className="button primary" disabled={!repoReason.trim() || repoAction.isPending}>{project.data.suspensionState === 'suspending' ? '核对并完成下架' : project.data.suspended ? '确认恢复项目' : '确认下架项目'}</button>
       </form>}{errorText(repoAction.error)}
+      {project.data?.originalAuthorMissing && <ConfirmOriginalAuthor key={project.data.id} repoId={project.data.id} me={me}
+        onSaved={() => client.invalidateQueries({ queryKey: repoKey })} />}
     </section>
   </section>;
+}
+
+function ConfirmOriginalAuthor({ repoId, me, onSaved }: { repoId: number; me: MeResponse; onSaved: () => Promise<unknown> }) {
+  const [userId, setUserId] = useState('');
+  const [login, setLogin] = useState('');
+  const [reason, setReason] = useState('');
+  const save = useMutation({
+    mutationFn: () => post(`${API}/publication-reviews/repositories/${repoId}/original-author`, me.csrfToken,
+      { userId, login: login.trim(), reason: reason.trim() }),
+    onSuccess: onSaved,
+  });
+  return <form className="collab-form" onSubmit={event => { event.preventDefault(); if (!save.isPending) save.mutate(); }}>
+    <h3>确认历史仓库原创者</h3>
+    <label>Gitea 账号编号<input required inputMode="numeric" pattern="[1-9][0-9]*" value={userId} onChange={event => setUserId(event.target.value)} /></label>
+    <label>Gitea 账号名<input required maxLength={100} value={login} onChange={event => setLogin(event.target.value)} /></label>
+    <label>核实依据<textarea required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} /></label>
+    <button className="button primary" disabled={save.isPending || !login.trim() || !reason.trim()}>登记原创者</button>
+    {errorText(save.error)}
+  </form>;
 }
