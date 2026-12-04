@@ -1,0 +1,170 @@
+diff --git a/models/perm/access/repo_permission.go b/models/perm/access/repo_permission.go
+--- a/models/perm/access/repo_permission.go
++++ b/models/perm/access/repo_permission.go
+@@ -444,7 +444,7 @@
+ 		return Permission{}, false, nil
+ 	}
+ 	if user == nil || !user.IsActive || user.ProhibitLogin || !user.IsIndividual() || !rule.CanRead(user.ID) ||
+-		rule.OwnerID != repo.OwnerID || rule.State == publicationpolicy.Published && (repo.IsPrivate || user.IsRestricted && user.ID != rule.OwnerID) {
++		rule.OwnerID != repo.OwnerID || rule.State == publicationpolicy.Revision && !repo.IsPrivate || rule.State == publicationpolicy.Published && (repo.IsPrivate || user.IsRestricted && user.ID != rule.OwnerID) {
+ 		return PermissionNoAccess(), true, nil
+ 	}
+ 	if err := repo.LoadUnits(ctx); err != nil {
+@@ -454,6 +454,9 @@
+ 	for _, u := range repo.Units {
+ 		if u.Type == unit.TypeCode {
+ 			scoped.AccessMode = perm_model.AccessModeRead
++			if publicationCodeRevision(repo, user, rule) {
++				scoped.AccessMode = perm_model.AccessModeWrite
++			}
+ 			scoped.units = []*repo_model.RepoUnit{u}
+ 			break
+ 		}
+@@ -461,13 +464,24 @@
+ 	return scoped, true, nil
+ }
+ 
++func publicationCodeRevision(repo *repo_model.Repository, user *user_model.User, rule publicationpolicy.Rule) bool {
++	return user != nil && user.IsActive && !user.ProhibitLogin && user.IsIndividual() &&
++		repo.IsPrivate && !repo.IsArchived && repo.OwnerID == user.ID && rule.CanRevise(user.ID)
++}
++
++func PublicationGuard(repo *repo_model.Repository, user *user_model.User) (guarded, revisable bool, err error) {
++	policy, err := publicationpolicy.Read()
++	if err != nil {
++		return true, false, err
++	}
++	rule, exists := policy.Repositories[repo.ID]
++	guarded = exists && (user == nil || !policy.Service(user.ID, user.IsAdmin))
++	return guarded, guarded && publicationCodeRevision(repo, user, rule), nil
++}
++
+ func PublicationEnforces(repo *repo_model.Repository, user *user_model.User) (bool, error) {
+-	policy, err := publicationpolicy.Read()
+-	if err != nil {
+-		return true, err
+-	}
+-	_, exists := policy.Repositories[repo.ID]
+-	return exists && (user == nil || !policy.Service(user.ID, user.IsAdmin)), nil
++	guarded, _, err := PublicationGuard(repo, user)
++	return guarded, err
+ }
+ 
+ func individualUserRepoPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (perm Permission, err error) {
+diff --git a/modules/publicationpolicy/policy.go b/modules/publicationpolicy/policy.go
+--- a/modules/publicationpolicy/policy.go
++++ b/modules/publicationpolicy/policy.go
+@@ -19,6 +19,7 @@
+ 
+ const (
+ 	Pending   State = "pending"
++	Revision  State = "revision"
+ 	Published State = "published"
+ 	Suspended State = "suspended"
+ )
+@@ -60,7 +61,7 @@
+ 	}
+ 	for id, rule := range policy.Repositories {
+ 		if id <= 0 || (rule.State != Suspended && rule.OwnerID <= 0) ||
+-			(rule.State != Pending && rule.State != Published && rule.State != Suspended) {
++			(rule.State != Pending && rule.State != Revision && rule.State != Published && rule.State != Suspended) {
+ 			return Policy{}, fmt.Errorf("invalid publication rule")
+ 		}
+ 	}
+@@ -74,6 +75,10 @@
+ 	return p.serviceID > 0 && id == p.serviceID && administrator
+ }
+ 
++func (r Rule) CanRevise(id int64) bool {
++	return id > 0 && r.State == Revision && id == r.OwnerID
++}
++
+ func (r Rule) CanRead(id int64) bool {
+-	return id > 0 && (r.State == Published || r.State == Pending && id == r.OwnerID)
++	return id > 0 && (r.State == Published || (r.State == Pending || r.State == Revision) && id == r.OwnerID)
+ }
+diff --git a/modules/publicationpolicy/policy_test.go b/modules/publicationpolicy/policy_test.go
+--- a/modules/publicationpolicy/policy_test.go
++++ b/modules/publicationpolicy/policy_test.go
+@@ -41,3 +41,15 @@
+ 		t.Fatal("invalid published rule was accepted")
+ 	}
+ }
++
++func TestPrivateRevisionCanOnlyBeEditedByOwner(t *testing.T) {
++	rule := Rule{OwnerID: 3, State: Revision}
++	if !rule.CanRead(3) || !rule.CanRevise(3) || rule.CanRead(0) || rule.CanRead(4) || rule.CanRevise(4) {
++		t.Fatal("incorrect private revision access")
++	}
++	for _, state := range []State{Pending, Published, Suspended} {
++		if (Rule{OwnerID: 3, State: state}).CanRevise(3) {
++			t.Fatalf("unexpected editable publication state %s", state)
++		}
++	}
++}
+diff --git a/routers/api/v1/misc/version.go b/routers/api/v1/misc/version.go
+--- a/routers/api/v1/misc/version.go
++++ b/routers/api/v1/misc/version.go
+@@ -25,6 +25,7 @@
+ 	if publicationpolicy.Enabled() && setting.Repository.ForcePrivate && setting.Service.RequireSignInViewStrict && !setting.LFS.StartServer && ctx.Doer != nil {
+ 		if policy, err := publicationpolicy.Read(); err == nil && policy.Service(ctx.Doer.ID, ctx.Doer.IsAdmin) {
+ 			ctx.Resp.Header().Set("X-WHU-Publication-Policy", "v1:"+policy.Digest)
++			ctx.Resp.Header().Set("X-WHU-Publication-Revisions", "owner-code-v1")
+ 		}
+ 	}
+ 	ctx.JSON(http.StatusOK, &structs.ServerVersion{Version: setting.AppVer})
+diff --git a/routers/private/hook_pre_receive.go b/routers/private/hook_pre_receive.go
+--- a/routers/private/hook_pre_receive.go
++++ b/routers/private/hook_pre_receive.go
+@@ -91,12 +91,12 @@
+ 	if !loadContextDoerPermission(ctx, opts.UserID, opts.UserExtDoerData) {
+ 		return
+ 	}
+-	guarded, err := access_model.PublicationEnforces(ctx.Repo.Repository, ctx.Doer)
++	guarded, revisable, err := access_model.PublicationGuard(ctx.Repo.Repository, ctx.Doer)
+ 	if err != nil {
+ 		ctx.PrivateInternalErrorf("Unable to validate publication policy")
+ 		return
+ 	}
+-	if guarded {
++	if guarded && (!revisable || len(opts.GitPushOptions) != 0) {
+ 		ctx.PrivateUserErrorf(http.StatusForbidden, "Repository write is managed by publication approval.")
+ 		return
+ 	}
+diff --git a/routers/private/serv.go b/routers/private/serv.go
+--- a/routers/private/serv.go
++++ b/routers/private/serv.go
+@@ -232,12 +232,13 @@
+ 
+ 	var publicationGuarded bool
+ 	if repo != nil {
+-		publicationGuarded, err = access_model.PublicationEnforces(repo, user)
++		var publicationRevision bool
++		publicationGuarded, publicationRevision, err = access_model.PublicationGuard(repo, user)
+ 		if err != nil {
+ 			ctx.PrivateInternalErrorf("Unable to validate publication policy")
+ 			return
+ 		}
+-		if publicationGuarded && mode > perm.AccessModeRead {
++		if publicationGuarded && !publicationRevision && mode > perm.AccessModeRead {
+ 			ctx.PrivateUserErrorf(http.StatusForbidden, "Repository write is managed by publication approval.")
+ 			return
+ 		}
+diff --git a/routers/web/repo/githttp.go b/routers/web/repo/githttp.go
+--- a/routers/web/repo/githttp.go
++++ b/routers/web/repo/githttp.go
+@@ -122,12 +122,12 @@
+ 
+ 	// Don't allow pushing if the repo is archived
+ 	if repoExist {
+-		guarded, err := access_model.PublicationEnforces(repo, ctx.Doer)
++		guarded, revisable, err := access_model.PublicationGuard(repo, ctx.Doer)
+ 		if err != nil {
+ 			ctx.ServerError("PublicationEnforces", err)
+ 			return nil
+ 		}
+-		if guarded && ctx.IsSigned && !isPull {
++		if guarded && !revisable && ctx.IsSigned && !isPull {
+ 			ctx.HTTPError(http.StatusForbidden)
+ 			return nil
+ 		}

@@ -55,6 +55,23 @@ test('every suspension state hides discovery and ZIP eligibility; restoring pres
   assert.equal(store.hasPublishedSnapshot(1, firstSha), true);
 });
 
+test('multistage discovery uses the final approval of the published submission', t => {
+  const store = new PublicationReviewStore(':memory:');
+  t.after(() => store.close());
+  const pending = store.submit({ ...candidate(1), workflow: { stage: 'youth_league' } });
+  const youth = store.decideStage(pending, 'approved', { id: 3, login: 'youth' }, '');
+  const committee = store.decideStage(youth, 'approved', { id: 4, login: 'committee' }, '');
+  const terminal = store.decideStage(committee, 'approved', { id: 5, login: 'campus' }, '');
+  assert.equal(terminal.status, 'approved');
+  assert.deepEqual(store.discoveryCandidates(), []);
+  publish(store, terminal);
+  const events = store.history(1).events.filter(event => event.reviewId === terminal.id);
+  assert.deepEqual(events.filter(event => event.decision === 'approved').map(event => event.status), ['pending', 'pending', 'approved']);
+  assert.deepEqual(store.discoveryPublication(1), {
+    repoId: 1, commit: firstSha, approvedAt: events.find(event => event.status === 'approved')!.at, downloads: 0,
+  });
+});
+
 test('ZIP totals survive reopened SQLite connections without changing the publication ledger', t => {
   const directory = mkdtempSync(join(tmpdir(), 'whu-home-highlights-')), file = join(directory, 'publication.sqlite');
   t.after(() => rmSync(directory, { recursive: true, force: true }));

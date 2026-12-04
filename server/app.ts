@@ -260,6 +260,7 @@ export async function createApp(options: AppOptions = {}) {
       ...(signedIn && { collaborationFeatures: {
         ...collaborationAvailability,
         ...(governance?.reviewEnabled && { publicationReview: true }),
+        ...(environment.WEB_PUBLICATION_MULTISTAGE_ENABLED === 'true' && governance?.reviewEnabled && { publicationMultistage: true }),
         ...(governance?.adminEnabled && { platformAdministration: true }),
         ...(environment.WEB_WRITE_ENABLED === 'true' && { webWrite: true }),
         socialRead: environment.WEB_SOCIAL_ENABLED === 'true',

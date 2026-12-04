@@ -37,8 +37,9 @@ export class GiteaAdapter implements RepositoryAdapter {
   async request<T>(path: string, identity?: Identity, init: RequestInit = {}, format: 'json' | 'text' | 'bytes' = 'json'): Promise<{ data: T; headers: Headers; status: number }> {
     return this.requestUpstream<T>(path, identity, init, format);
   }
-  async readPublicationPolicy(identity: Identity) {
+  async readPublicationPolicy(identity: Identity, requireRevisions = false) {
     const { headers } = await this.requestUpstream('/api/v1/version', identity, {}, 'json', false, 16 * 1024, 2500);
+    if (requireRevisions && headers.get('x-whu-publication-revisions') !== 'owner-code-v1') return null;
     return headers.get('x-whu-publication-policy');
   }
   async openRepositoryZip(identity: Identity, repo: Pick<Repository, 'owner' | 'name'>, commit: string, signal: AbortSignal) {
