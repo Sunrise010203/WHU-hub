@@ -655,6 +655,7 @@ export async function createApp(options: AppOptions = {}) {
   refRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
   forkRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    publishedForkCommit: governance?.publishedForkCommit,
     withPublishedFork: governance?.withPublishedFork,
     audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
   forkDiffRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });

@@ -11,6 +11,7 @@ export function forkRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAda
   env: NodeJS.ProcessEnv;
   requireUser(request: FastifyRequest): Promise<Identity>;
   access(request: FastifyRequest, id: number): Promise<{ identity: Identity; repo: Repository }>;
+  publishedForkCommit?(repo: Repository): string | undefined;
   withPublishedFork?<T>(id: number, action: (commit?: string) => Promise<T>): Promise<T>;
   audit: ForkAudit;
 }) {
@@ -63,9 +64,8 @@ export function forkRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAda
     await options.requireUser(request); query(request);
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_FORK', '演示环境不模拟真实 Fork 状态。');
     const id = params(request, 'id'), fork = params(request, 'forkId');
-    await options.access(request, id);
-    const read = (commit?: string) => forkStatus(adapter, id, fork, repoId => options.access(request, repoId), commit);
-    return options.withPublishedFork ? options.withPublishedFork(id, read) : read();
+    const { repo } = await options.access(request, id);
+    return forkStatus(adapter, id, fork, repoId => options.access(request, repoId), options.publishedForkCommit?.(repo));
   });
   app.post(root + '/fork-pulls', { bodyLimit: 48 * 1024 }, async (request, reply) => {
     await options.requireUser(request); writes(); query(request);

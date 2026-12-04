@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import Fastify from 'fastify';
 import { createApp } from './app';
 import { GiteaAdapter, OAUTH_SCOPES, OAUTH_SCOPE_STRING } from './gitea';
 import { GiteaCollaboration, requireSameRepoPull } from './collaboration';
 import { PortalError } from './domain';
 import { createFork, forkStatus, createForkPull, validateFork, validateForkPull, forkWriteEnabled } from './forks';
+import { forkRoutes } from './fork-routes';
 
 const a = 'a'.repeat(40), b = 'b'.repeat(40), c = 'c'.repeat(40), origin = 'http://127.0.0.1:4180';
 const identity = { user: { id: 2, login: 'contributor', name: 'Contributor' }, accessToken: 'fake-fork-oauth', oauthScopes: [...OAUTH_SCOPES] };
@@ -93,6 +95,24 @@ test('approved archived release creates a pinned private Fork while the source s
   });
   await assert.rejects(createForkPull(f.adapter, 10, input({ headRepoId: 30 }), f.access), fail('UNSUPPORTED_FORK', 422));
   assert.equal(writes(f).length, 1);
+});
+
+test('concurrent published Fork status requests leave the publication write lock available', async t => {
+  const f = fixture();
+  Object.assign(f.repos.get(10), { archived: true, private: false });
+  const app = Fastify();
+  t.after(() => app.close());
+  forkRoutes(app, f.adapter, {
+    env: { WEB_FORKS_ENABLED: 'true' }, requireUser: async () => identity, access: (_, id) => f.access(id),
+    audit: () => {}, publishedForkCommit: repo => repo.id === 10 ? a : undefined,
+    withPublishedFork: async () => { throw Error('Status tried to acquire the publication write lock'); },
+  });
+  const url = '/api/portal/v1/repos/10/forks/20';
+  const results = await Promise.all([app.inject({ url }), app.inject({ url })]);
+  for (const result of results) {
+    assert.equal(result.statusCode, 200);
+    assert.equal(result.json().headSha, b);
+  }
 });
 
 test('Fork rejects empty, archived, nested, own and missing-metadata upstreams before writing', async () => {
