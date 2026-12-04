@@ -329,3 +329,4 @@
 
 /scripts/start-home-highlights-native-fixture.sh text eol=lf
 /ops/gitea-extensions/publication-governance/0002-owner-revision-isolation.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
+/ops/gitea-extensions/publication-governance/0003-private-published-fork.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab

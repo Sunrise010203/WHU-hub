@@ -11,6 +11,7 @@ export function forkRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAda
   env: NodeJS.ProcessEnv;
   requireUser(request: FastifyRequest): Promise<Identity>;
   access(request: FastifyRequest, id: number): Promise<{ identity: Identity; repo: Repository }>;
+  withPublishedFork?<T>(id: number, action: (commit?: string) => Promise<T>): Promise<T>;
   audit: ForkAudit;
 }) {
   const enabled = forkWriteEnabled(options.env), sync = forkSyncWriteConfig(options.env), conflict = forkConflictConfig(options.env), root = '/api/portal/v1/repos/:id';
@@ -53,12 +54,18 @@ export function forkRoutes(app: FastifyInstance, adapter: GiteaAdapter | DemoAda
   });
   app.post(root + '/forks', { bodyLimit: 16 * 1024 }, async (request, reply) => {
     await options.requireUser(request); writes(); query(request);
-    return reply.code(202).send(await createFork(adapter as GiteaAdapter, params(request, 'id'), request.body, id => options.access(request, id), options.audit));
+    const id = params(request, 'id');
+    await options.access(request, id);
+    const create = (commit?: string) => createFork(adapter as GiteaAdapter, id, request.body, repoId => options.access(request, repoId), options.audit, commit);
+    return reply.code(202).send(await (options.withPublishedFork ? options.withPublishedFork(id, create) : create()));
   });
   app.get(root + '/forks/:forkId', async request => {
     await options.requireUser(request); query(request);
     if (!(adapter instanceof GiteaAdapter)) throw new PortalError(422, 'UNSUPPORTED_FORK', '演示环境不模拟真实 Fork 状态。');
-    return forkStatus(adapter, params(request, 'id'), params(request, 'forkId'), id => options.access(request, id));
+    const id = params(request, 'id'), fork = params(request, 'forkId');
+    await options.access(request, id);
+    const read = (commit?: string) => forkStatus(adapter, id, fork, repoId => options.access(request, repoId), commit);
+    return options.withPublishedFork ? options.withPublishedFork(id, read) : read();
   });
   app.post(root + '/fork-pulls', { bodyLimit: 48 * 1024 }, async (request, reply) => {
     await options.requireUser(request); writes(); query(request);

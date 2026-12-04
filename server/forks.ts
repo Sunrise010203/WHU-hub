@@ -22,8 +22,10 @@ export function forkId(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) throw invalid(); return value;
 }
 export function validateFork(raw: unknown): ForkRequest {
-  const { name } = object(raw, ['name']);
-  if (typeof name !== 'string' || name.length > 100 || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name.endsWith('.git')) throw invalid(); return { name };
+  const { name, expectedPublishedCommit } = object(raw, ['name', 'expectedPublishedCommit']);
+  if (typeof name !== 'string' || name.length > 100 || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name.endsWith('.git')) throw invalid();
+  if (expectedPublishedCommit === undefined) return { name };
+  try { return { name, expectedPublishedCommit: validCommit(expectedPublishedCommit) }; } catch { throw invalid(); }
 }
 export function validateForkPull(raw: unknown): ForkPullRequest & { body: string } {
   const data = object(raw, ['title', 'body', 'baseBranch', 'baseSha', 'headRepoId', 'headBranch', 'headSha']);
@@ -50,10 +52,11 @@ function repoKey(repo: Repository, id: number) {
   if (repo.fork && (!Number.isSafeInteger(repo.parentId) || repo.parentId! <= 0 || repo.parentId === id)) throw unsupported();
   return hash([repo.id, repo.ownerId, repo.ownerType, repo.owner, repo.name, repo.createdAt, repo.visibility, repo.fork, repo.parentId ?? null, repo.archived, repo.empty, repo.permissions, repo.defaultBranch, repo.pullsEnabled]);
 }
-async function context(adapter: GiteaAdapter, id: number, access: Access) {
+async function context(adapter: GiteaAdapter, id: number, access: Access, publishedCommit?: string) {
   forkId(id); const initial = await access(id), identity = initial.identity, repo = structuredClone(initial.repo), actorId = identity.user.id, login = identity.user.login;
   const actor = actorKey(identity), origin = adapter.config.giteaUrl, baseKey = repoKey(repo, id);
-  if (repo.archived || repo.empty) throw unsupported();
+  if (repo.empty || (publishedCommit ? !repo.archived || repo.visibility !== 'campus' || repo.fork : repo.archived)) throw unsupported();
+  const forkVisibility = publishedCommit ? 'private' : repo.visibility;
   let watched: Array<[number, string]> = [[id, baseKey]], forkBinding: string | undefined;
   const read = async (repoId: number) => {
     const current = await access(repoId);
@@ -69,11 +72,12 @@ async function context(adapter: GiteaAdapter, id: number, access: Access) {
   const fork = async (forkRepoId: number, write = false) => {
     forkId(forkRepoId); if (forkRepoId === id) throw missing();
     const target = await read(forkRepoId);
-    if (target.ownerType !== 'individual' || target.ownerId !== actorId || target.owner !== login || target.fork !== true || target.visibility !== repo.visibility) throw missing();
+    if (target.ownerType !== 'individual' || target.ownerId !== actorId || target.owner !== login || target.fork !== true || target.visibility !== forkVisibility) throw missing();
     const current = { repo: target, key: repoKey(target, forkRepoId) };
     if (target.archived !== false) throw unsupported();
     if (write && (!target.permissions.write || target.empty)) throw new PortalError(403, 'INSUFFICIENT_PERMISSION', '跨仓库PR需要本人个人Fork的当前写入权限。');
-    const parents = await readForkLineage(repo, target, async parent => { const node = await authorized(parent); if (node.repo.archived || node.repo.empty) throw unsupported(); return node; });
+    if (publishedCommit && target.parentId !== id) throw missing();
+    const parents = publishedCommit ? [] : await readForkLineage(repo, target, async parent => { const node = await authorized(parent); if (node.repo.archived || node.repo.empty) throw unsupported(); return node; });
     const binding = hash([current.key, parents]); if (forkBinding && forkBinding !== binding) throw unstable();
     forkBinding = binding; watched = [[id, baseKey], [forkRepoId, current.key], ...parents]; await fresh();
     return target;
@@ -89,7 +93,7 @@ async function context(adapter: GiteaAdapter, id: number, access: Access) {
   const commit = async (target: Repository, sha: string) => {
     await fresh(); const { data } = await send<{ sha: string }>(rootOf(target), `/git/commits/${sha}?stat=false&verification=false&files=false`); await fresh(); if (data?.sha !== sha) throw unstable();
   };
-  return { identity, repo, actorId, login, fresh, fork, send, branch, commit };
+  return { identity, repo, actorId, login, forkVisibility, fresh, fork, send, branch, commit };
 }
 function writeAudit(ctx: Awaited<ReturnType<typeof context>>, prefix: string, sha: string, detail: string, audit?: ForkAudit) {
   const note = (event: string, metadata = detail) => audit?.(`${prefix}.${event}`, ctx.repo.id, ctx.actorId, sha, metadata);
@@ -97,27 +101,33 @@ function writeAudit(ctx: Awaited<ReturnType<typeof context>>, prefix: string, sh
   return { note, unknown };
 }
 
-export async function createFork(adapter: GiteaAdapter, id: number, raw: unknown, access: Access, audit?: ForkAudit): Promise<ForkAccepted> {
-  const input = validateFork(raw), ctx = await context(adapter, id, access);
+export async function createFork(adapter: GiteaAdapter, id: number, raw: unknown, access: Access, audit?: ForkAudit, publishedCommit?: string): Promise<ForkAccepted> {
+  const input = validateFork(raw), ctx = await context(adapter, id, access, publishedCommit);
+  if (input.expectedPublishedCommit !== publishedCommit) {
+    throw new PortalError(409, 'PUBLISHED_FORK_VERSION_CHANGED', '发布版本已变化，请刷新并核对提交后再创建 Fork。');
+  }
   if (ctx.repo.ownerId === ctx.actorId) throw unsupported();
   try {
     await adapter.request(`/api/v1/repos/${encodeURIComponent(ctx.login)}/${encodeURIComponent(input.name)}`, ctx.identity);
     throw new PortalError(409, 'FORK_CONFLICT', '目标名称已占用，请先核对实际仓库。');
   } catch (error) { if (!(error instanceof PortalError && error.status === 404)) throw error; }
-  await ctx.fresh(); const { note, unknown } = writeAudit(ctx, 'fork.create', '', input.name, audit); note('started'); await ctx.fresh();
+  if (publishedCommit && await ctx.branch(ctx.repo, ctx.repo.defaultBranch) !== publishedCommit) throw unstable();
+  await ctx.fresh(); const { note, unknown } = writeAudit(ctx, 'fork.create', publishedCommit ?? '', input.name, audit); note('started'); await ctx.fresh();
   let response;
   try { response = await ctx.send<any>(rootOf(ctx.repo), '/forks', 'POST', { name: input.name }); }
   catch (error) { if (error instanceof PortalError && error.upstreamStatus === 409) throw new PortalError(409, 'FORK_CONFLICT', '目标名称已占用或已有 Fork，请先核对实际仓库。'); throw unknown(); }
   try {
     const data = response.data, forkRepoId = forkId(data?.id);
-    if (response.status !== 202 || forkRepoId === id || data.name !== input.name || data.owner?.id !== ctx.actorId || data.owner?.login !== ctx.login || data.parent?.id !== id || data.fork !== true || data.private !== (ctx.repo.visibility === 'private')) throw unstable();
+    if (response.status !== 202 || forkRepoId === id || data.name !== input.name || data.owner?.id !== ctx.actorId || data.owner?.login !== ctx.login || data.parent?.id !== id || data.fork !== true || data.private !== (ctx.forkVisibility === 'private')) throw unstable();
     const actual = await ctx.fork(forkRepoId); if (actual.name !== input.name || actual.parentId !== id) throw unstable();
+    if (publishedCommit && (actual.defaultBranch !== ctx.repo.defaultBranch ||
+        await ctx.branch(actual, actual.defaultBranch) !== publishedCommit)) throw unstable();
     await ctx.fresh(); note('created', `${forkRepoId}:${input.name}`); await ctx.fresh(); return { sourceRepoId: id, forkRepoId, state: 'accepted' };
   } catch { throw unknown(); }
 }
 
-export async function forkStatus(adapter: GiteaAdapter, id: number, forkRepoId: number, access: Access): Promise<ForkStatus> {
-  const ctx = await context(adapter, id, access), fork = await ctx.fork(forkRepoId), base = { sourceRepoId: id, forkRepoId };
+export async function forkStatus(adapter: GiteaAdapter, id: number, forkRepoId: number, access: Access, publishedCommit?: string): Promise<ForkStatus> {
+  const ctx = await context(adapter, id, access, publishedCommit), fork = await ctx.fork(forkRepoId), base = { sourceRepoId: id, forkRepoId };
   const final = async () => {
     const target = await ctx.fork(forkRepoId); if (!sameRepo(fork, target) || target.defaultBranch !== fork.defaultBranch || target.empty !== fork.empty) throw unstable(); await ctx.fresh();
   };

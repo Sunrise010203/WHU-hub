@@ -75,6 +75,26 @@ test('occupied non-Fork target is never adopted or overwritten', async () => {
   await assert.rejects(createFork(f.adapter, 10, { name: 'source' }, f.access), fail('FORK_CONFLICT', 409)); assert.equal(writes(f).length, 0); assert.equal(f.heads.get(20), b);
 });
 
+test('approved archived release creates a pinned private Fork while the source stays closed to PRs', async () => {
+  const f = fixture();
+  Object.assign(f.repos.get(10), { archived: true, private: false });
+  const request = { name: 'release-fork', expectedPublishedCommit: a };
+  await assert.rejects(createFork(f.adapter, 10, request, f.access), fail('UNSUPPORTED_FORK', 422));
+  await assert.rejects(createFork(f.adapter, 10, request, f.access, undefined, b), fail('PUBLISHED_FORK_VERSION_CHANGED', 409));
+  assert.equal(writes(f).length, 0);
+  const result = await createFork(f.adapter, 10, request, f.access, undefined, a);
+  assert.deepEqual(result, { sourceRepoId: 10, forkRepoId: 30, state: 'accepted' });
+  assert.equal(f.repos.get(30).private, true);
+  assert.equal(f.repos.get(10).archived, true);
+  assert.equal(f.heads.get(10), a);
+  assert.equal(writes(f).length, 1);
+  assert.deepEqual(await forkStatus(f.adapter, 10, 30, f.access, a), {
+    sourceRepoId: 10, forkRepoId: 30, state: 'ready', defaultBranch: 'main', headSha: a,
+  });
+  await assert.rejects(createForkPull(f.adapter, 10, input({ headRepoId: 30 }), f.access), fail('UNSUPPORTED_FORK', 422));
+  assert.equal(writes(f).length, 1);
+});
+
 test('Fork rejects empty, archived, nested, own and missing-metadata upstreams before writing', async () => {
   for (const change of [{ empty: true }, { archived: true }, { fork: true }, { owner: identity.user }, { fork: undefined }, { archived: undefined }]) {
     const f = fixture(); Object.assign(f.repos.get(10), change); await assert.rejects(createFork(f.adapter, 10, { name: 'new' }, f.access)); assert.equal(writes(f).length, 0);

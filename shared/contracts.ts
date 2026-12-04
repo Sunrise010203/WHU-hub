@@ -4,6 +4,7 @@ export interface Repository {
   visibility: 'private' | 'campus'; language: string; updatedAt: string;
   stars: number; defaultBranch: string; htmlUrl: string; topics: string[];
   license?: string; college?: string;
+  publishedForkCommit?: string;
   permissions: { read: boolean; write: boolean; admin: boolean }; empty?: boolean;
   ownerId?: number; ownerType?: 'individual' | 'organization'; fork?: boolean; parentId?: number; archived?: boolean; projectsEnabled?: boolean; issuesEnabled?: boolean; pullsEnabled?: boolean; releasesEnabled?: boolean; wikiEnabled?: boolean; externalWiki?: boolean;
 }
@@ -103,7 +104,7 @@ export interface WorkspaceRepositories { items: WorkspaceRepository[]; total: nu
 export interface Member { user: User; permission: 'read' | 'write' | 'admin'; owner: boolean }
 export interface Discussion { number: number; title: string; body: string; state: 'open' | 'closed'; author: User; createdAt: string; updatedAt: string }
 export interface PullRequest extends Discussion { baseRepoId: number; headRepoId: number; base: string; head: string; headSha: string; baseSha: string; merged: boolean; mergeable: boolean | null; closedAt?: string; mergedAt?: string; mergedBy?: User }
-export interface ForkRequest { name: string }
+export interface ForkRequest { name: string; expectedPublishedCommit?: string }
 export interface ForkAccepted { sourceRepoId: number; forkRepoId: number; state: 'accepted' }
 export type ForkStatus = { sourceRepoId: number; forkRepoId: number; state: 'pending' } | { sourceRepoId: number; forkRepoId: number; state: 'ready'; defaultBranch: string; headSha: string };
 export interface ForkPullRequest { title: string; body?: string; baseBranch: string; baseSha: string; headRepoId: number; headBranch: string; headSha: string }

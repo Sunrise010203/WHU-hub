@@ -1,0 +1,126 @@
+--- a/modules/git/repo.go
++++ b/modules/git/repo.go
+@@ -161,6 +161,8 @@
+ type CloneRepoOptions struct {
+ 	Timeout       time.Duration
+ 	Mirror        bool
++	NoLocal       bool
++	NoTags        bool
+ 	Bare          bool
+ 	Quiet         bool
+ 	Branch        string
+@@ -193,6 +195,12 @@
+ 	if opts.Quiet {
+ 		cmd.AddArguments("--quiet")
+ 	}
++	if opts.NoLocal {
++		cmd.AddArguments("--no-local")
++	}
++	if opts.NoTags {
++		cmd.AddArguments("--no-tags")
++	}
+ 	if opts.Shared {
+ 		cmd.AddArguments("-s")
+ 	}
+--- a/routers/api/v1/misc/version.go
++++ b/routers/api/v1/misc/version.go
+@@ -26,6 +26,7 @@
+ 		if policy, err := publicationpolicy.Read(); err == nil && policy.Service(ctx.Doer.ID, ctx.Doer.IsAdmin) {
+ 			ctx.Resp.Header().Set("X-WHU-Publication-Policy", "v1:"+policy.Digest)
+ 			ctx.Resp.Header().Set("X-WHU-Publication-Revisions", "owner-code-v1")
++			ctx.Resp.Header().Set("X-WHU-Publication-Fork", "private-snapshot-v1")
+ 		}
+ 	}
+ 	ctx.JSON(http.StatusOK, &structs.ServerVersion{Version: setting.AppVer})
+--- a/routers/api/v1/repo/fork.go
++++ b/routers/api/v1/repo/fork.go
+@@ -166,7 +166,9 @@
+ 		Description: repo.Description,
+ 	})
+ 	if err != nil {
+-		if errors.Is(err, util.ErrAlreadyExist) || repo_model.IsErrReachLimitOfRepo(err) {
++		if errors.Is(err, repo_service.ErrPublishedForkUnavailable) {
++			ctx.APIError(http.StatusConflict, err.Error())
++		} else if errors.Is(err, util.ErrAlreadyExist) || repo_model.IsErrReachLimitOfRepo(err) || repo_service.IsErrForkAlreadyExist(err) {
+ 			ctx.APIError(http.StatusConflict, err.Error())
+ 		} else if errors.Is(err, user_model.ErrBlockedUser) {
+ 			ctx.APIError(http.StatusForbidden, err.Error())
+--- a/services/repository/fork.go
++++ b/services/repository/fork.go
+@@ -5,6 +5,7 @@
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
+ 	"strings"
+ 	"time"
+@@ -17,6 +18,7 @@
+ 	user_model "gitea.dev/models/user"
+ 	"gitea.dev/modules/git"
+ 	"gitea.dev/modules/log"
++	"gitea.dev/modules/publicationpolicy"
+ 	repo_module "gitea.dev/modules/repository"
+ 	"gitea.dev/modules/structs"
+ 	"gitea.dev/modules/util"
+@@ -55,6 +57,9 @@
+ 	SingleBranch string
+ }
+ 
++// ErrPublishedForkUnavailable indicates a managed source that cannot be copied.
++var ErrPublishedForkUnavailable = errors.New("publication fork requires a current, archived release and a personal destination")
++
+ // ForkRepository forks a repository
+ func ForkRepository(ctx context.Context, doer, owner *user_model.User, opts ForkRepoOptions) (*repo_model.Repository, error) {
+ 	if err := opts.BaseRepo.LoadOwner(ctx); err != nil {
+@@ -82,6 +87,20 @@
+ 			RepoName: opts.BaseRepo.FullName(),
+ 			ForkName: forkedRepo.FullName(),
+ 		}
++	}
++
++	policy, err := publicationpolicy.Read()
++	if err != nil {
++		return nil, err
++	}
++	rule, governed := policy.Repositories[opts.BaseRepo.ID]
++	if governed {
++		if rule.State != publicationpolicy.Published || rule.OwnerID != opts.BaseRepo.OwnerID ||
++			opts.BaseRepo.IsPrivate || !opts.BaseRepo.IsArchived || opts.BaseRepo.IsEmpty ||
++			opts.BaseRepo.DefaultBranch == "" || doer.ID != owner.ID || !owner.IsIndividual() {
++			return nil, ErrPublishedForkUnavailable
++		}
++		opts.SingleBranch = opts.BaseRepo.DefaultBranch
+ 	}
+ 
+ 	defaultBranch := opts.BaseRepo.DefaultBranch
+@@ -96,7 +115,7 @@
+ 		LowerName:        strings.ToLower(opts.Name),
+ 		Description:      opts.Description,
+ 		DefaultBranch:    defaultBranch,
+-		IsPrivate:        opts.BaseRepo.IsPrivate || opts.BaseRepo.Owner.Visibility == structs.VisibleTypePrivate,
++		IsPrivate:        governed || opts.BaseRepo.IsPrivate || opts.BaseRepo.Owner.Visibility == structs.VisibleTypePrivate,
+ 		IsEmpty:          opts.BaseRepo.IsEmpty,
+ 		IsFork:           true,
+ 		ForkID:           opts.BaseRepo.ID,
+@@ -114,6 +133,11 @@
+ 		}
+ 
+ 		// copy lfs files failure should not be ignored
++		// Governed releases require the native publication policy with LFS disabled.
++		// Do not copy any auxiliary objects outside the reviewed Git branch.
++		if governed {
++			return nil
++		}
+ 		return git_model.CopyLFS(ctx, repo, opts.BaseRepo)
+ 	})
+ 	if err != nil {
+@@ -149,6 +173,8 @@
+ 	// 3 - Clone the repository
+ 	cloneOpts := git.CloneRepoOptions{
+ 		Bare:    true,
++		NoLocal: governed,
++		NoTags:  governed,
+ 		Timeout: 10 * time.Minute,
+ 	}
+ 	if opts.SingleBranch != "" {

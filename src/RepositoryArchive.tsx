@@ -8,7 +8,18 @@ import { positiveId, usePrivateRead } from './admin-reads';
 import { AdminError } from './RepositoryReleases';
 import { useWorkflowWrite } from './workflow-write';
 import './release-admin.css';
-export function ArchivedNotice({ repo }: { repo: Repository }) { return repo.archived ? <aside className="archive-notice" role="status"><Archive size={18} /><div><strong>此项目已归档</strong><p>代码保留供读取，上传和新增协作暂停。归档期间原生 PR 详情可能不可读取，这不表示审核被删除。{repo.permissions.admin && <Link to={`/repo/${repo.id}/settings`}>前往设置取消归档</Link>}</p></div></aside> : null; }
+export function ArchivedNotice({ repo }: { repo: Repository }) {
+  if (!repo.archived) return null;
+  return <aside className="archive-notice" role="status"><Archive size={18} /><div>
+    {repo.publishedForkCommit ? <>
+      <strong>校内已发布 · 原项目只读</strong>
+      <p>可浏览、收藏、下载和 Fork 已发布版本。发布新版须通过审核。</p>
+    </> : <>
+      <strong>此项目已归档</strong>
+      <p>代码保留供读取，上传和新增协作暂停。归档期间原生 PR 详情可能不可读取，这不表示审核被删除。{repo.permissions.admin && <Link to={`/repo/${repo.id}/settings`}>前往设置取消归档</Link>}</p>
+    </>}
+  </div></aside>;
+}
 const validState = (v: RepositoryArchiveState, repoId: number) => !!v && positiveId(v.repositoryId) && v.repositoryId === repoId && typeof v.owner === 'string' && !!v.owner && typeof v.name === 'string' && !!v.name && typeof v.archived === 'boolean';
 export default function RepositoryArchive({ me, repo }: { me: MeResponse; repo: Repository }) {
   const read = usePrivateRead<RepositoryArchiveState>(me, `/repos/${repo.id}/archive`, v => { if (!validState(v, repo.id)) throw Error('归档状态返回不完整。'); return v; }, me.mode === 'gitea' && repo.permissions.admin);

@@ -462,7 +462,9 @@ export async function createApp(options: AppOptions = {}) {
   });
   app.get('/api/portal/v1/repos/:id', async request => {
     const identity = await requireUser(request), id = repoId(request);
-    return adapter instanceof GiteaAdapter ? adapter.repoWithMetadata(identity, id) : adapter.repo(identity, id);
+    const repo = await (adapter instanceof GiteaAdapter ? adapter.repoWithMetadata(identity, id) : adapter.repo(identity, id));
+    const publishedForkCommit = governance?.publishedForkCommit?.(repo);
+    return publishedForkCommit ? { ...repo, publishedForkCommit } : repo;
   });
   repositoryAccessRoutes(app, adapter, requireUser, governance?.discovery);
   starRankingRoutes(app, adapter, requireUser);
@@ -653,6 +655,7 @@ export async function createApp(options: AppOptions = {}) {
   refRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
     audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
   forkRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess,
+    withPublishedFork: governance?.withPublishedFork,
     audit: (event, repo, user, sha, detail) => security.store.audit(repo, event, String(user), sha, null, detail) });
   forkDiffRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });
   forkSyncPreviewRoutes(app, adapter, { env: options.env ?? process.env, requireUser, access: securityAccess });

@@ -75,7 +75,8 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
     }
   }
   if (!file) return { roles: (identity: Identity) => ({ isAdmin: identity.user.isAdmin === true, isReviewer: legacyReviewer(identity) }),
-    reviewEnabled, adminEnabled, accountSuspended: (_id: number) => false, publicationLocked: (_id: number) => false, verifyNative: undefined, discovery: undefined };
+    reviewEnabled, adminEnabled, accountSuspended: (_id: number) => false, publicationLocked: (_id: number) => false,
+    verifyNative: undefined, discovery: undefined, publishedForkCommit: undefined, withPublishedFork: undefined };
   if (file !== ':memory:' || env.NODE_ENV !== 'test') {
     if (!isAbsolute(file)) throw Error('PUBLICATION_REVIEW_DB_PATH must be absolute');
     for (const dir of ['public', 'dist', ...(options.staticRoot ? [options.staticRoot] : [])]) {
@@ -173,6 +174,28 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
         repositoryScenario(topics.topics) === 'coursework') {
       throw new PortalError(409, 'PUBLICATION_CANDIDATE_CHANGED', '请确认候选仍为默认分支的指定提交，并移除其他分支、标签及直接协作者。');
     }
+  }
+  function publishedForkCommit(repo: Repository) {
+    const published = store.published(repo.id);
+    if (reviewEnabled && policy && published && !store.suspension(repo.id) && store.latest(repo.id)?.status !== 'publishing' &&
+        repo.permissions.read && repo.archived && !repo.empty && !repo.fork && repo.visibility === 'campus' &&
+        repo.defaultBranch === published.branch && repoName(repo) === published.repository && repo.ownerId === targetOwner(published)) {
+      return published.commit;
+    }
+  }
+  async function withPublishedFork<T>(id: number, create: (commit?: string) => Promise<T>) {
+    if (!store.published(id)) {
+      if (store.latest(id)?.status === 'publishing') throw publicationChanged();
+      return create();
+    }
+    return exclusive(`repo:${id}`, async () => {
+      const repo = await adapter.repo(service, id);
+      const commit = publishedForkCommit(repo);
+      if (!commit || !policy) throw publicationChanged();
+      await policy.certify(true);
+      await requireCandidate(repo, repo.defaultBranch, commit);
+      return create(commit);
+    });
   }
   async function verifiedRepo(repo: Repository) {
     const current = await adapter.repo(service, repo.id);
@@ -496,6 +519,7 @@ export function publicationReviewRoutes(app: FastifyInstance, adapter: GiteaAdap
   }
   return {
     roles, reviewEnabled, adminEnabled, accountSuspended: (id: number) => store.accountSuspended(id), publicationLocked, discovery,
+    publishedForkCommit, withPublishedFork,
     verifyNative: reviewEnabled || adminEnabled ? policy?.certify : undefined,
   };
 }

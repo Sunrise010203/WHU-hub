@@ -33,9 +33,9 @@ export function publicationNativePolicy(path: string, database: string, roots: s
   }
   synchronize();
   return {
-    async certify() {
+    async certify(requirePrivateFork = false) {
       const expected = synchronize();
-      if (await adapter.readPublicationPolicy(service, requireRevisions) !== expected) {
+      if (await adapter.readPublicationPolicy(service, requireRevisions, requirePrivateFork) !== expected) {
         throw new PortalError(503, 'PUBLICATION_NATIVE_POLICY_UNVERIFIED', '代码服务尚未确认当前发布权限策略，请联系管理员。');
       }
     },
