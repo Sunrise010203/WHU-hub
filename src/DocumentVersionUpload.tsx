@@ -167,7 +167,7 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
     } catch (failure) {
       if (!readDocumentOperation(key)?.pullNumber && rejected(failure)) {
         save(op);
-        if (failure instanceof ApiFailure && failure.code === 'STALE_PULL') setNote('项目当前版本已变化。请先打开已上传的版本核对，再通过协作空间处理这次审核。');
+        if (failure instanceof ApiFailure && failure.code === 'STALE_PULL') setNote('项目当前版本已变化。请先核对已上传的版本，再从项目「更多」打开 Gitea 处理这次审核。');
       }
       throw failure;
     }

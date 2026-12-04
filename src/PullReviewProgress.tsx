@@ -77,7 +77,7 @@ export default function PullReviewProgress({ me, repo, pr, documents, history, o
     <div className="review-progress-summary"><div><h3>审核进度</h3><span className="review-current" data-kind={pr.merged ? 'done' : rejected ? 'changes' : 'pending'} aria-live="polite">{pr.merged ? <Check size={15} /> : rejected ? <RotateCcw size={15} /> : <Clock3 size={15} />}{status}</span></div><div><Link to={snapshotUrl} className="text-link">查看送审版本 <code>{pr.headSha.slice(0, 8)}</code></Link><button type="button" className="text-link" disabled={history.isFetching || operation.busy} onClick={() => { void client.invalidateQueries({ queryKey: ['collaboration', me.user!.id, `/repos/${repo.id}/pulls/${pr.number}`] }); void history.refetch(); if (canNote) void noteHistory.refetch(); }}>刷新审核进度</button></div></div>
     {rejected && !pr.merged && <div className="review-next"><strong>最新修改意见 · {rejected.author.name}</strong><Time value={rejected.createdAt} /><div className="collab-markdown"><AssistantMarkdown>{rejected.body || '审核记录没有附上说明，请向审核人确认。'}</AssistantMarkdown></div>
       {canRevise && <><p>{pr.state === 'closed' ? '先重新打开原审核，再将修改提交到原来的来源分支。' : '按意见修改文件，将新版提交到原来的来源分支，原审核记录会保留。'}</p>
-        <div className="collab-actions">{sameAuto && <Link className="button primary" to={uploadUrl}>上传修订并重新送审</Link>}{reviewUrl && <a className="button secondary" href={reviewUrl} target="_blank" rel="noreferrer">在协作空间更新原分支</a>}</div>
+        <div className="collab-actions">{sameAuto && <Link className="button primary" to={uploadUrl}>上传修订并重新送审</Link>}{reviewUrl && <a className="text-link" href={reviewUrl} target="_blank" rel="noreferrer">在 Gitea 中打开这次审核</a>}</div>
         {me.mode === 'demo' && <p className="muted">真实修订需要连接 Gitea。</p>}
       </>}
     </div>}
@@ -102,6 +102,6 @@ export default function PullReviewProgress({ me, repo, pr, documents, history, o
       {pr.merged ? <li><GitMerge size={16} aria-hidden="true" /><div><strong>{documents ? '新版采用完成' : '合并完成'}{pr.mergedBy ? ` · ${pr.mergedBy.name}` : ''}</strong><Time value={pr.mergedAt} /></div></li> : pr.state === 'closed' ? <li><Circle size={13} aria-hidden="true" /><div><strong>审核已关闭</strong><Time value={pr.closedAt} /></div></li> : !rejected && <li><Clock3 size={15} aria-hidden="true" /><div><strong>{oldRejection && !approved ? '新版已送审' : status}</strong>{oldRejection && <small>送审版本 <code>{pr.headSha.slice(0, 8)}</code></small>}</div></li>}
     </ol>
     {history.data?.complete && !items.length && <p className="muted">暂无审核记录。</p>}
-    {history.data && !history.data.complete && <p className="muted">这里只显示已读取的前 200 条记录。{reviewUrl && <a href={reviewUrl} target="_blank" rel="noreferrer">在协作空间查看完整记录</a>}</p>}
+    {history.data && !history.data.complete && <p className="muted">这里只显示已读取的前 200 条记录。{reviewUrl && <a href={reviewUrl} target="_blank" rel="noreferrer">在 Gitea 中查看完整记录</a>}</p>}
   </section>;
 }

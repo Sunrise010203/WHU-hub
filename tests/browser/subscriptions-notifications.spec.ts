@@ -30,8 +30,14 @@ test('uncertain Watch response persists after reload; rereading and acknowledgin
   await page.reload(); await page.getByLabel('项目关注设置', { exact: true }).click(); panel = page.getByLabel('项目关注偏好', { exact: true }); await expect(panel.getByRole('button', { name: '取消项目关注' })).toHaveCount(0); await panel.getByRole('button', { name: '重新读取关注状态', exact: true }).click(); await expect(panel.getByText('当前状态：已关注', { exact: true })).toBeVisible(); await panel.getByRole('button', { name: '已核对当前状态，结束核对', exact: true }).click(); await expect(panel.getByRole('button', { name: '取消项目关注', exact: true })).toBeEnabled(); expect(state.writes).toHaveLength(1);
 });
 test('read failures and unsupported native Watch states never become fake unwatch; disabled flag stays explicit', async ({ page }) => {
-  await login(page); const state = await preferences(page); state.readFail = 'NOT_FOUND'; const panel = await openWatch(page); await expect(panel.getByRole('alert')).toContainText('不可读取'); await expect(panel.getByRole('button', { name: '关注此项目' })).toHaveCount(0);
-  state.readFail = 'UNSUPPORTED_SUBSCRIPTION_STATE'; await panel.getByRole('button', { name: '重新读取关注状态', exact: true }).click(); await expect(panel.getByRole('link', { name: '在协作空间管理高级状态' })).toBeVisible();
+  await login(page);
+  const nativeUrl = 'https://git.example.test/luojia-lab/luojia-campus-guide';
+  await page.route('**/api/portal/v1/repos/1', async route => {
+    const repo = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...repo, htmlUrl: nativeUrl } });
+  });
+  const state = await preferences(page); state.readFail = 'NOT_FOUND'; const panel = await openWatch(page); await expect(panel.getByRole('alert')).toContainText('不可读取'); await expect(panel.getByRole('button', { name: '关注此项目' })).toHaveCount(0);
+  state.readFail = 'UNSUPPORTED_SUBSCRIPTION_STATE'; await panel.getByRole('button', { name: '重新读取关注状态', exact: true }).click(); await expect(panel.getByRole('link', { name: '在 Gitea 中管理高级关注设置' })).toHaveAttribute('href', nativeUrl);
   state.readFail = 'SUBSCRIPTIONS_DISABLED'; await panel.getByRole('button', { name: '重新读取关注状态', exact: true }).click(); await expect(panel.getByText('当前状态不可读取', { exact: true })).toBeVisible(); expect(state.writes).toHaveLength(0);
 });
 test('Issue subscription works for read-only and archived readable members, sends no body and does not appear on PR', async ({ page }) => {

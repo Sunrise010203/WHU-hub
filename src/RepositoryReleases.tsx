@@ -61,7 +61,7 @@ function ReleaseDetail({ me, repo, id }: Props & { id: number }) {
       <ReleaseOperations me={me} repo={repo} release={release} edited={setLatest}>
         <PublishRelease me={me} repo={repo} release={release} />
       </ReleaseOperations>
-      <a href={repo.htmlUrl + '/releases'} target="_blank" rel="noreferrer" className="button secondary">在协作空间查看版本</a>
+      <a href={repo.htmlUrl + '/releases'} target="_blank" rel="noreferrer" className="button secondary">在 Gitea 中查看版本与附件</a>
     </>}
   </section>;
 }

@@ -73,7 +73,7 @@ function SubscriptionState({ state, me, repo, issue }: { state: Subscription; me
     <div className="subscription-actions" ref={actions}>
       {state.value !== null && (!state.pending || state.busy) && <button ref={action} type="button" className="button secondary" aria-pressed={state.value} disabled={state.busy || state.reading} onClick={event => { restoreFocus.current = document.activeElement === event.currentTarget; void state.toggle(); }}>{state.value ? <BellOff size={14} /> : <Bell size={14} />}{state.busy ? '正在保存…' : issue ? state.value ? '取消问题订阅' : '订阅此问题' : state.value ? '取消项目关注' : '关注此项目'}</button>}
       <button type="button" className="text-link" disabled={state.busy || state.reading} onClick={() => void state.read(true)}><RefreshCw size={13} />重新读取{issue ? '订阅' : '关注'}状态</button>
-      {failed instanceof ApiFailure && failed.code === 'UNSUPPORTED_SUBSCRIPTION_STATE' && <a className="text-link" href={repo.htmlUrl} target="_blank" rel="noopener noreferrer">在协作空间管理高级状态</a>}
+      {failed instanceof ApiFailure && failed.code === 'UNSUPPORTED_SUBSCRIPTION_STATE' && repo.htmlUrl && <a className="text-link" href={repo.htmlUrl} target="_blank" rel="noopener noreferrer">在 Gitea 中管理高级关注设置</a>}
     </div>
     {state.notice && <p role="status" className="subscription-hint">{state.notice}</p>}
   </>;

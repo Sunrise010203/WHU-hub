@@ -60,25 +60,35 @@ test('empty project list offers a clear first-project action', async ({ page }) 
   await expect(page.getByRole('radio', { name: '成员可见', exact: true })).toBeChecked();
 });
 
-for (const canWrite of [true, false]) {
-  test(`empty repository guides ${canWrite ? 'writers to upload' : 'readers to the owner'}`, async ({ page }) => {
+for (const [scenario, canWrite, webWrite] of [['web-first', true, true], ['gitea-first', true, false], ['read-only', false, false]] as const) {
+  test(`empty repository shows the available first-upload path for ${scenario}`, async ({ page }) => {
     await login(page);
+    await page.route('**/api/portal/v1/me', async route => {
+      const me = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, webWrite } } });
+    });
+    const nativeUrl = 'https://git.example.test/luojia-lab/luojia-campus-guide';
     await page.route('**/api/portal/v1/repos/1', async route => {
       const response = await route.fetch();
       const repository = await response.json();
       await route.fulfill({
-        json: { ...repository, empty: true, permissions: { read: true, write: canWrite, admin: canWrite } },
+        json: { ...repository, htmlUrl: nativeUrl, empty: true, permissions: { read: true, write: canWrite, admin: canWrite } },
       });
     });
     await page.goto('/repo/1');
     await expect(page.getByRole('link', { name: '查看上传与协作步骤' })).toHaveAttribute('href', '/help');
-    if (canWrite) {
-      await page.getByRole('button', { name: '上传第一份代码', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: '示例环境说明' })).toBeVisible();
+    const web = page.getByRole('link', { name: '网页上传第一份代码', exact: true });
+    const native = page.getByRole('link', { name: '在 Gitea 中完成首次上传', exact: true });
+    if (webWrite) {
+      await expect(web).toHaveAttribute('href', '/repo/1/upload?view=code');
+      await expect(native).toHaveCount(0);
+    } else if (canWrite) {
+      await expect(native).toHaveAttribute('href', nativeUrl);
+      await expect(web).toHaveCount(0);
     } else {
       await expect(page.getByRole('heading', { name: '等待项目成员上传代码' })).toBeVisible();
-      await expect(page.getByRole('button', { name: '上传第一份代码', exact: true })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: '进入协作空间', exact: true })).toBeVisible();
+      await expect(web).toHaveCount(0);
+      await expect(native).toHaveCount(0);
     }
   });
 }

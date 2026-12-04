@@ -22,6 +22,10 @@ async function setup(page: Page) {
     const me = await (await route.fetch()).json();
     await route.fulfill({ json: { ...me, mode: 'gitea' } });
   });
+  await page.route('**/api/portal/v1/repos/1', async route => {
+    const repo = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...repo, htmlUrl: 'https://git.example.test/luojia-lab/luojia-campus-guide' } });
+  });
   await page.route('**/api/portal/v1/repos/1/issue-forms', route => route.fulfill({ json: { complete: true, revision, forms: [form] } }));
   await page.route('**/api/portal/v1/repos/1/issue-markdown-templates', route => route.fulfill({ json: { complete: true, revision, templates: [markdown] } }));
   await page.goto('/repo/1/issues/new');
@@ -227,7 +231,8 @@ test('enabled config still requires a template when both template catalogues are
   await expect(page.getByRole('button', { name: '提交 Issue', exact: true })).toBeDisabled();
   failing = false;
   await page.getByRole('button', { name: '重新读取模板设置' }).click();
-  await expect(page.getByText('请在项目的原生协作空间使用模板创建问题。', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: '在 Gitea 中按模板创建问题', exact: true }))
+    .toHaveAttribute('href', 'https://git.example.test/luojia-lab/luojia-campus-guide/issues/new');
   await expect(page.getByRole('button', { name: '提交 Issue', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '从模板创建', exact: true })).toHaveCount(0);
   expect(catalogue).toEqual([]);
