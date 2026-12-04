@@ -25,7 +25,7 @@ export default function PullDecisionForm({ me, repo, pr }: { me: MeResponse; rep
       baseSha: current.baseSha, headSha: current.headSha, event, body: body.trim(), comments: [],
     };
     try {
-      const value = await post<IsolatedReviewPreview>(endpoint + '/preview', me.csrfToken, input);
+      const value = await post<IsolatedReviewPreview>(API + endpoint + '/preview', me.csrfToken, input);
       if (value.number !== pr.number || value.baseRepoId !== repo.id || value.pullRequestId !== input.pullRequestId || !/^[a-f0-9]{64}$/.test(value.revision)) throw Error('审核预览与当前版本不符，请重新读取。');
       setPreview({ revision: value.revision, input });
     } catch (failure) { setError(failure instanceof Error ? failure.message : '无法预览审核。'); }

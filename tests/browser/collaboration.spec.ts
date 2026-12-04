@@ -80,6 +80,52 @@ test('Gitea mode hides unsafe same-repo review submission while keeping Diff and
   // Shared Demo fixture: release the branch pair for the existing merge scenario.
   expect((await page.request.patch(`/api/portal/v1/repos/8/pulls/${pull.number}`, { headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken }, data: { state: 'closed' } })).status()).toBe(200);
 });
+test('independent review previews through the portal API before submitting', async ({ page }) => {
+  await login(page);
+  const me = await (await page.request.get('/api/portal/v1/me')).json();
+  const pulls = '/api/portal/v1/repos/8/pulls';
+  const headers = { Origin: new URL(page.url()).origin, 'X-CSRF-Token': me.csrfToken };
+  const created = await page.request.post(pulls, { headers, data: { title: 'Independent review workflow', body: '', base: 'main', head: 'develop' } });
+  expect(created.status()).toBe(200);
+  const pull = await created.json();
+  const endpoint = pulls + '/' + pull.number + '/isolated-review';
+  const context = {
+    pullRequestId: pull.id,
+    number: pull.number,
+    baseRepoId: 8,
+    headRepoId: pull.headRepoId,
+    baseBranch: pull.base,
+    headBranch: pull.head,
+    baseSha: pull.baseSha,
+    headSha: pull.headSha,
+    capability: 'isolated-review-v2',
+    nonAtomic: true,
+  };
+  const revision = 'a'.repeat(64);
+  try {
+    await page.route('**/api/portal/v1/me', route => route.fulfill({ json: {
+      ...me, mode: 'gitea', collaborationFeatures: { ...me.collaborationFeatures, isolatedPullReview: true },
+    } }));
+    await page.route('**' + endpoint + '/context', route => route.fulfill({ json: context }));
+    await page.route('**' + endpoint + '/preview', route => route.fulfill({ json: { ...context, revision } }));
+    await page.route('**' + endpoint, route => {
+      expect(route.request().postDataJSON()).toMatchObject({ expectedRevision: revision, confirm: true, headSha: pull.headSha });
+      return route.fulfill({ status: 201, json: { ...context, submitted: true, event: 'COMMENT', reviewId: 1, commitBound: true, commentsCount: 0 } });
+    });
+    await page.goto('/repo/8/pulls/' + pull.number);
+    const form = page.locator('.pull-decision');
+    await form.getByLabel('审核意见').fill('核对固定提交');
+    const [preview] = await Promise.all([
+      page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/isolated-review/preview')),
+      form.getByRole('button', { name: '核对审核意见', exact: true }).click(),
+    ]);
+    expect(new URL(preview.url()).pathname).toBe(endpoint + '/preview');
+    await form.getByRole('button', { name: '确认提交审核意见', exact: true }).click();
+    await expect(form.getByRole('status')).toContainText('审核意见已记录');
+  } finally {
+    expect((await page.request.patch(pulls + '/' + pull.number, { headers, data: { state: 'closed' } })).status()).toBe(200);
+  }
+});
 test('PR creation, colored Diff, review by teammate, merge and pinned code', async ({ page, browser }) => {
   await login(page);
   await page.goto('/repo/8/pulls');
