@@ -399,8 +399,11 @@ export async function runCopilotTurn(input: CopilotTurnInput): Promise<{
             results.push({ action: 'write_file', path, error: '文件内容不安全或超过大小限制' });
             continue;
           }
-          await readBase(path, deadline);
-          input.edits[path] = item.content;
+          const previous = await currentContent(path, deadline);
+          const content = previous?.includes('\r\n') && !item.content.includes('\r\n')
+            ? item.content.replace(/\n/g, '\r\n')
+            : item.content;
+          input.edits[path] = content;
           step('edit', existingSet.has(path) ? `更新 ${path}` : `新建 ${path}`, 'running');
           results.push({ action: 'write_file', path, ok: true });
         } catch (err) {

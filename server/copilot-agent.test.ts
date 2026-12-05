@@ -303,6 +303,27 @@ test('runCopilotTurn preserves CRLF line endings when AI sends LF edits', async 
   });
   assert.equal(result.changes.length, 1);
   assert.equal(result.changes[0].after, '#include <iostream>\r\n// 中文入口注释\r\nint main() {\r\n  std::cout << "hello world";\r\n  return 0;\r\n}\r\n');
+
+  const rewritten = await runCopilotTurn({
+    ai: aiConfig,
+    aiFetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ steps: [
+      { action: 'write_file', path: 'src/main.cpp', content: '#include <iostream>\nint main() {\n  std::cout << "hi";\n  return 1;\n}\n' },
+      { action: 'finish', summary: '整体重写。' },
+    ] }) } }] })),
+    verifier: null,
+    verifierProfiles: [],
+    snapshot: makeSnapshot(files),
+    baseSha: sha,
+    instruction: '改返回值',
+    history: [],
+    baseFiles: {},
+    edits: {},
+    isCancelled: () => false,
+    onProgress: () => {},
+  });
+  assert.equal(rewritten.changes[0].after, '#include <iostream>\r\nint main() {\r\n  std::cout << "hi";\r\n  return 1;\r\n}\r\n');
+  assert.equal(rewritten.changes[0].added, 1);
+  assert.equal(rewritten.changes[0].removed, 1);
 });
 
 test('Copilot Agent runs end-to-end in Gitea mode from OAuth login through Issue session, followup, and PR publish', async t => {
