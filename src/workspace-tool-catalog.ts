@@ -15,7 +15,7 @@ export type WorkspaceTool = {
   hint: string;
   icon: LucideIcon;
   category: Category;
-} & ({ route: string; trialNotice?: boolean } | { project: string; view?: 'documents' | 'code'; permission?: 'write' | 'admin' });
+} & ({ route: string; trialNotice?: boolean } | { project: string; view?: 'documents' | 'code'; permission?: 'write' | 'admin'; directRoute?: string });
 
 export const categoryNames: Record<Category, string> = {
   files: '文件与版本', review: '任务与审核', code: '开发工具', campus: '校园协作', admin: '管理与帮助',
@@ -50,7 +50,7 @@ export const workspaceTools: WorkspaceTool[] = [
   { id: 'releases', label: '版本发布', hint: '打开项目的发布记录', icon: Package, category: 'code', project: 'releases' },
   { id: 'builds', label: '构建诊断', hint: '核对构建记录和诊断日志', icon: Wrench, category: 'code', project: 'builds' },
   { id: 'security', label: '安全与自动化', hint: '查看检查、规则和项目自动化', icon: ShieldCheck, category: 'code', project: 'security' },
-  { id: 'agent', label: 'Coding Agent', hint: '下载与使用 VS Code 本机代码助手（v0.23.2）及网页受控 Agent', icon: Sparkles, category: 'code', project: 'agent', permission: 'write' },
+  { id: 'agent', label: 'Coding Agent', hint: '直接下载与使用 VS Code 本机代码助手（v0.23.2）', icon: Sparkles, category: 'code', project: 'agent', permission: 'write', directRoute: '/coding-agent' },
   { id: 'teaching', label: '课程作业', hint: '查看课程任务和提交要求', icon: BookOpen, category: 'campus', route: '/teaching', trialNotice: true },
   { id: 'challenges', label: '揭榜挂帅', hint: '浏览校园项目需求', icon: Code2, category: 'campus', route: '/challenges', trialNotice: true },
   { id: 'sites', label: '静态网站', hint: '查看和管理网站发布', icon: LibraryBig, category: 'campus', route: '/sites', trialNotice: true },
@@ -69,7 +69,7 @@ export const workspaceTools: WorkspaceTool[] = [
 export const toolById = new Map(workspaceTools.map(tool => [tool.id, tool]));
 export const toolLabel = (tool: WorkspaceTool, mode: WorkspaceMode) => mode === 'professional' ? tool.codeLabel || tool.label : tool.label;
 export const isTrialNotice = (tool: WorkspaceTool) => TRIAL_SITE && 'route' in tool && !!tool.trialNotice;
-export const toolHref = (tool: WorkspaceTool) => 'route' in tool ? tool.route : `/tools?tool=${tool.id}`;
+export const toolHref = (tool: WorkspaceTool) => 'route' in tool ? tool.route : tool.directRoute ?? `/tools?tool=${tool.id}`;
 
 export function canOpenProjectTool(tool: WorkspaceTool, repo: Repository) {
   if ('route' in tool || !repo.permissions.read) return false;

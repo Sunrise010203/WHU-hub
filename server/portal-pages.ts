@@ -1,6 +1,6 @@
 const exactPaths = new Set([
   '/', '/login', '/help', '/projects', '/projects/new', '/projects/community-reading',
-  '/reviews', '/reviews/publication', '/admin', '/tools', '/sites', '/sites/ai-deploy',
+  '/reviews', '/reviews/publication', '/admin', '/tools', '/coding-agent', '/sites', '/sites/ai-deploy',
   '/sites/agent-connect', '/workbench/connect', '/explore', '/leaderboard', '/notifications',
   '/search', '/account', '/project-tools', '/organizations', '/design', '/testing', '/testing/feedback',
 ]);

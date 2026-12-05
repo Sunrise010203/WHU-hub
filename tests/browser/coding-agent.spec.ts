@@ -69,3 +69,18 @@ test('failed verification and stale-base errors cannot expose publish controls',
   await page.getByRole('checkbox', { name: /我已审核以上全部差异/ }).check(); await page.getByRole('button', { name: '确认并隔离验证' }).click();
   await expect(page.getByText('目标分支已更新，请创建新任务并重新审核、验证。', { exact: true })).toBeVisible();
 });
+
+test('More -> Coding Agent opens standalone download & tutorial hub directly without choosing a repository', async ({ page }) => {
+  await login(page);
+  await page.getByRole('navigation', { name: '主要导航', exact: true }).getByRole('link', { name: '更多', exact: true }).click();
+  const catalogLink = page.locator('.tools-category a', { hasText: 'Coding Agent' });
+  await expect(catalogLink).toHaveAttribute('href', '/coding-agent');
+  await catalogLink.click();
+  await expect(page).toHaveURL(/\/coding-agent$/);
+  await expect(page.getByRole('heading', { name: 'Coding Agent', exact: true })).toBeVisible();
+  const download = page.getByRole('link', { name: '下载 VS Code 扩展（v0.23.2）', exact: true });
+  await expect(download).toHaveAttribute('href', '/downloads/whuhub-native-workbench-preview-0.23.2.vsix');
+  await expect(download).toHaveAttribute('download', 'whuhub-native-workbench-preview-0.23.2.vsix');
+  await expect(page.locator('.vsix-agent-steps li')).toHaveCount(4);
+  await expect(page.getByRole('link', { name: '选择项目进入项目内 Coding Agent', exact: true })).toHaveAttribute('href', '/tools?tool=agent');
+});

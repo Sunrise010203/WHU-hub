@@ -192,7 +192,7 @@
 
 ### 1. 下载扩展与环境要求
 
-- **扩展安装包**：[下载 whuhub-native-workbench-preview-0.23.2.vsix](/downloads/whuhub-native-workbench-preview-0.23.2.vsix)（约 8.8 MB，也可在任意有写入权限项目的「Coding Agent」页下载）
+- **扩展安装包**：[下载 whuhub-native-workbench-preview-0.23.2.vsix](/downloads/whuhub-native-workbench-preview-0.23.2.vsix)（约 8.8 MB，登录后也可直接从左侧「更多 → Coding Agent（`/coding-agent`）」下载，无需先选网页项目）
 - **文件校验 SHA-256**：`9dca5158d6f1900fdecb6b26190f3deedc28465bb5d83addb4d46aae5beda836`
 - **运行环境要求**：Windows x64、Visual Studio Code、**Node.js ≥ 22.13**
 

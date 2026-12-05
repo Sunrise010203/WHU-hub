@@ -56,6 +56,7 @@ import './reader.css';
 import { API, ApiFailure, request } from './api';
 import { RepositoryNav } from './RepositoryNav';
 const CollaborationPage = lazy(() => import('./Collaboration').then(module => ({ default: module.CollaborationPage })));
+const CodingAgentHub = lazy(() => import('./CodingAgent').then(module => ({ default: module.CodingAgentHub })));
 import { canUseDocumentDemo, DOCUMENT_DEMO_PATH } from './document-demo-project';
 const DocumentDemoWorkspace = lazy(() => import('./DocumentDemoWorkspace'));
 const CreateRepository = lazy(() => import('./Collaboration').then(module => ({ default: module.CreateRepository })));
@@ -172,7 +173,7 @@ function Shell({ me }: { me: MeResponse }) {
     { to: '/tools', icon: LayoutGrid, text: '更多', end: false },
   ];
   const sectionNames: Record<string, string> = {
-    '/': mode === 'light' ? '文档工作台' : '代码工作台', '/projects': '我的项目', '/reviews': mode === 'light' ? '小组审核' : '审核队列', '/tools': '全部功能', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/project-tools': '项目工具', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站', '/account': '账户设置', '/search': '搜索工作区',
+    '/': mode === 'light' ? '文档工作台' : '代码工作台', '/projects': '我的项目', '/reviews': mode === 'light' ? '小组审核' : '审核队列', '/tools': '全部功能', '/coding-agent': 'Coding Agent', '/explore': '校内分享', '/leaderboard': 'Star 排行', '/notifications': '通知收件箱', '/organizations': '组织与团队', '/project-tools': '项目工具', '/design': '设计语言', '/help': '使用指南', '/teaching': '课程作业', '/challenges': '揭榜挂帅', '/sites': '静态网站', '/account': '账户设置', '/search': '搜索工作区',
   };
   const sectionName = location.pathname === DOCUMENT_DEMO_PATH ? '文档项目' : location.pathname.startsWith('/repo') ? '项目空间' :
     location.pathname.startsWith('/profile/') ? '个人资料' : location.pathname.startsWith('/moderation/') ? '项目举报受理' :
@@ -244,6 +245,7 @@ function Shell({ me }: { me: MeResponse }) {
             <Route path="/reviews/publication" element={<PublicationQueue me={me} />} />
             <Route path="/admin" element={<PlatformAdministration me={me} />} />
             <Route path="/tools" element={<WorkspaceToolDirectory me={me} pins={pins} />} />
+            <Route path="/coding-agent" element={<CodingAgentHub me={me} />} />
             <Route path="/teaching/*" element={TRIAL_SITE ? <TrialCapabilities path="/teaching" /> : <CampusPage key={`teaching:${me.user!.id}`} me={me} kind="assignment" />} />
             <Route path="/challenges/*" element={TRIAL_SITE ? <TrialCapabilities path="/challenges" /> : <CampusPage key={`challenges:${me.user!.id}`} me={me} kind="challenge" />} />
             <Route path="/sites" element={TRIAL_SITE ? <TrialCapabilities path="/sites" /> : <StaticSites key={me.user!.id} me={me} />} />

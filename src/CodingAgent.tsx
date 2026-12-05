@@ -24,10 +24,26 @@ export default function CodingAgent({ me, repo }: { me: MeResponse; repo: Reposi
   </>;
 }
 
-function LocalVsixCodingAgent({ me, repo }: { me: MeResponse; repo: Repository }) {
+export function CodingAgentHub({ me }: { me: MeResponse }) {
+  return <div className="collaboration">
+    <Link to="/tools" className="back-link">← 全部功能</Link>
+    <h1>Coding Agent</h1>
+    <p className="collab-notice">下载并安装 VS Code 扩展（v{VSIX_RELEASE.version}）后即可在任意本地目录使用，无需先绑定网页项目。</p>
+    <LocalVsixCodingAgent me={me} />
+    <section className="collab-section">
+      <h3>关联网页项目（可选）</h3>
+      <p className="muted">只有当你需要复制某个网页仓库的协作配对地址 / Git 克隆地址，或使用项目内受控云端 / 服务端 Agent 时，才需要选择具体网页项目。</p>
+      <div className="collab-actions">
+        <Link className="button secondary" to="/tools?tool=agent">选择项目进入项目内 Coding Agent</Link>
+      </div>
+    </section>
+  </div>;
+}
+
+function LocalVsixCodingAgent({ me, repo }: { me: MeResponse; repo?: Repository }) {
   const [copied, setCopied] = useState<'idle' | 'portal' | 'clone' | 'error'>('idle');
-  const portalUrl = typeof window !== 'undefined' ? `${window.location.origin}/repo/${repo.id}` : `/repo/${repo.id}`;
-  const cloneUrl = repo.htmlUrl ? `${repo.htmlUrl}.git` : '';
+  const portalUrl = repo && typeof window !== 'undefined' ? `${window.location.origin}/repo/${repo.id}` : '';
+  const cloneUrl = repo?.htmlUrl ? `${repo.htmlUrl}.git` : '';
   const signalsEnabled = !!me.collaborationFeatures?.vsixSignals;
   const workbenchEnabled = !!me.collaborationFeatures?.vsixWorkbench;
   const copyText = async (value: string, kind: 'portal' | 'clone') => {
@@ -57,13 +73,13 @@ function LocalVsixCodingAgent({ me, repo }: { me: MeResponse; repo: Repository }
       <span>SHA-256：<code className="agent-hash">{VSIX_RELEASE.sha256}</code></span>
     </p>
     <div className="vsix-agent-repo-tools">
-      <div className="collab-actions">
+      {repo && <div className="collab-actions">
         <button type="button" className="button secondary" onClick={() => void copyText(portalUrl, 'portal')}>复制当前项目地址（协作工作台配对用）</button>
         {cloneUrl && <button type="button" className="button secondary" onClick={() => void copyText(cloneUrl, 'clone')}>复制 Git 克隆地址</button>}
         {copied === 'portal' && <span className="muted" role="status">已复制项目地址</span>}
         {copied === 'clone' && <span className="muted" role="status">已复制克隆地址</span>}
         {copied === 'error' && <span className="muted" role="status">剪贴板不可用，请从浏览器地址栏或代码页复制。</span>}
-      </div>
+      </div>}
       <p className="muted">
         当前门户联动状态：协作雷达 / 交付预检（<code>vsixSignals</code>）{signalsEnabled ? '已开启' : '未开启'} · 工作项交接（<code>vsixWorkbench</code>）{workbenchEnabled ? '已开启' : '未开启'}。即使门户协作信号未开启，本机 VS Code 扩展的 AI 改代码功能仍可独立完整使用。
       </p>
