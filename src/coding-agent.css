@@ -2,4 +2,54 @@
 .agent-diff pre { max-height: 28rem; overflow: auto; padding: .8rem; background: var(--surface-subtle, #f5f7f6); font-size: .8rem; tab-size: 2; white-space: pre; }
 .agent-diff h4 { margin: 0; }
 .agent-hash { overflow-wrap: anywhere; }
-@media(max-width: 720px) { .agent-diff { grid-template-columns: minmax(0,1fr); } }
+.vsix-agent-card { display: grid; gap: 1rem; margin: 1rem 0 1.5rem; }
+.vsix-agent-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .75rem 1rem; }
+.vsix-agent-header h3 { margin: 0 0 .35rem; }
+.vsix-agent-header p { margin: 0; }
+.vsix-agent-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .28rem .68rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-115740, #115740);
+  background: var(--surface-eaf3ee, #eaf3ee);
+  border: 1px solid var(--edge-115740, #c7ddd2);
+}
+.vsix-agent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.25rem;
+  margin: 0;
+  font-size: .85rem;
+  color: var(--ink-637183, #52606d);
+}
+.vsix-agent-repo-tools {
+  display: grid;
+  gap: .5rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--edge-dfe5eb, #dfe5eb);
+}
+.vsix-agent-repo-tools p { margin: 0; font-size: .85rem; }
+.vsix-agent-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vsix-agent-steps li {
+  padding: .85rem 1rem;
+  border-radius: 10px;
+  background: var(--surface-f2f6f9, #f5f7f6);
+  border: 1px solid var(--edge-dfe5eb, #dfe5eb);
+  min-width: 0;
+}
+.vsix-agent-steps strong { display: block; margin-bottom: .35rem; font-size: .92rem; }
+.vsix-agent-steps p { margin: 0; font-size: .85rem; line-height: 1.55; overflow-wrap: anywhere; }
+@media(max-width: 720px) {
+  .agent-diff, .vsix-agent-steps { grid-template-columns: minmax(0,1fr); }
+}

@@ -50,7 +50,7 @@ export const workspaceTools: WorkspaceTool[] = [
   { id: 'releases', label: '版本发布', hint: '打开项目的发布记录', icon: Package, category: 'code', project: 'releases' },
   { id: 'builds', label: '构建诊断', hint: '核对构建记录和诊断日志', icon: Wrench, category: 'code', project: 'builds' },
   { id: 'security', label: '安全与自动化', hint: '查看检查、规则和项目自动化', icon: ShieldCheck, category: 'code', project: 'security' },
-  { id: 'agent', label: 'Coding Agent', hint: '打开项目的受限代码助手', icon: Sparkles, category: 'code', project: 'agent', permission: 'write' },
+  { id: 'agent', label: 'Coding Agent', hint: '下载与使用 VS Code 本机代码助手（v0.23.2）及网页受控 Agent', icon: Sparkles, category: 'code', project: 'agent', permission: 'write' },
   { id: 'teaching', label: '课程作业', hint: '查看课程任务和提交要求', icon: BookOpen, category: 'campus', route: '/teaching', trialNotice: true },
   { id: 'challenges', label: '揭榜挂帅', hint: '浏览校园项目需求', icon: Code2, category: 'campus', route: '/challenges', trialNotice: true },
   { id: 'sites', label: '静态网站', hint: '查看和管理网站发布', icon: LibraryBig, category: 'campus', route: '/sites', trialNotice: true },

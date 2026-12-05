@@ -11,6 +11,12 @@ const taskFor = (repoId: number): AgentTask => ({ id: '12345678-1234-1234-1234-1
 
 test('Agent disabled state is explicit and read-only users cannot access task controls', async ({ page }) => {
   await login(page); const repo = await project(page); await page.goto(`/repo/${repo.id}/agent`);
+  await expect(page.getByRole('heading', { name: '本机 Coding Agent（VS Code 扩展 v0.23.2）', exact: true })).toBeVisible();
+  const download = page.getByRole('link', { name: '下载 VS Code 扩展（v0.23.2）', exact: true });
+  await expect(download).toHaveAttribute('href', '/downloads/whuhub-native-workbench-preview-0.23.2.vsix');
+  await expect(download).toHaveAttribute('download', 'whuhub-native-workbench-preview-0.23.2.vsix');
+  await expect(page.getByRole('link', { name: '查看完整图文教程', exact: true })).toHaveAttribute('href', '/help?topic=coding-agent');
+  await expect(page.locator('.vsix-agent-steps li')).toHaveCount(4);
   await expect(page.getByText(/Coding Agent 尚未启用/)).toBeVisible();
   await expect(page.getByRole('button', { name: '生成修改提案' })).toHaveCount(0);
   await expect(page.locator('.ai-assistant')).toHaveCount(0);

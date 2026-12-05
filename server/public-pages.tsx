@@ -102,7 +102,7 @@ export function renderPublicHelp(origin: string, requested: string | null, query
               : <p>试试「权限」或「版本」，也可以从主题目录查找。</p>}</>
             : topic ? <><h2>{topic.title}</h2>
               <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
-                a: ({ href, children }) => href?.startsWith('/') && !href.startsWith('//') ? <a href={href}>{children}</a> : <span>{children}</span>,
+                a: ({ href, children }) => href?.startsWith('/') && !href.startsWith('//') ? <a href={href} download={href.startsWith('/downloads/') || undefined}>{children}</a> : <span>{children}</span>,
                 table: ({ children }) => <div className="public-table" tabIndex={0} role="region" aria-label="帮助说明表格"><table>{children}</table></div>,
               }}>{topic.body}</Markdown></>
               : <><h2>没有找到这个帮助主题</h2><p>请从主题目录重新选择。</p></>}

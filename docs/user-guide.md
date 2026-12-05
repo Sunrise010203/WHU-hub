@@ -10,6 +10,7 @@
 | 提交 ZIP 内的文件 | 项目 → 上传代码 → 上传 ZIP → 核对文件差异 |
 | 将 ZIP 发布为静态站点 | 项目设置 → Pages → 从电脑发布 |
 | 提交代码修改审核 | 项目 → 上传代码 → 使用独立分支提交审核 → 创建修改审核 |
+| 使用 VS Code Coding Agent | 任意可写项目 → Coding Agent → 下载 `v0.23.2` 扩展（详见[站内教程](https://hub.whu-hub.cn/help?topic=coding-agent)） |
 | 更新代码并查看旧版 | 项目 → 文件或提交历史 |
 | 把仓库首次分享给校内同学 | 项目 → 发布审核 |
 
@@ -80,6 +81,13 @@ git push -u origin main
 4. **普通测试账号**在标记「已公开发布」后，从「校内分享」查找、打开或收藏；若是发布前终验，同一测试账号也应在待审阶段按第 ③ 包检查列表、直链、ZIP 和 Git 访问边界。
 
 入口缺失时请维护者核对项目归属、角色与部署开关。审核流程的本机代码说明和目标环境签收边界见[验收索引](testing/task-06-docs-acceptance.md)。
+
+## 5. 使用 VS Code 本机 Coding Agent（v0.23.2）
+
+1. 在任意有写入权限项目的「Coding Agent」页，或在帮助中心[Coding Agent 本地编程助手教程](https://hub.whu-hub.cn/help?topic=coding-agent)下载 `whuhub-native-workbench-preview-0.23.2.vsix`（直接下载地址：`/downloads/whuhub-native-workbench-preview-0.23.2.vsix`），在 VS Code 扩展视图选择「从 VSIX 安装…」。
+2. 点击左侧「珞珈代码」活动栏 → 右上角齿轮 ⚙️ 配置 DeepSeek / OpenAI 兼容模型与 API Key（仅加密保存在本机 VS Code SecretStorage）。
+3. 打开任意本地文件夹（无需 Git）即可用自然语言和 `#` 文件引用修改多种语言代码；默认开启的 **`⚡ 流畅` 模式** 会自动写入改动并弹出 Diff，审阅后点击 **「保留改动」** 或 **「撤销改动」**；还支持 `Ctrl+Shift+I` 行内编辑与底部 `>_` 快捷终端报错一键修复。
+4. 若需关联团队 PR 雷达、交付预检、代码决策溯源或课程踩坑库，可在顶部「工作台 ▾ → 连接项目」配对（需门户开启 `WEB_VSIX_SIGNALS_ENABLED` 与 `WEB_VSIX_WORKBENCH_ENABLED`）。未开启门户联动信号时，本机 AI 改代码功能仍可独立完整使用。
 
 ## 遇到问题
 

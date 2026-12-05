@@ -37,7 +37,7 @@ test('search uses one focus treatment and topic picker supports keyboard, outsid
   for (const [width, height] of [[650, 850], [375, 530]]) {
     await page.setViewportSize({ width, height }); await page.evaluate(() => scrollTo(0, 0));
     await trigger.click(); const menu = page.getByRole('menu', { name: '帮助主题选项', exact: true });
-    await expect(menu.getByRole('menuitemradio')).toHaveCount(16);
+    await expect(menu.getByRole('menuitemradio')).toHaveCount(17);
     const bounds = (await menu.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     expect(bounds.y).toBeGreaterThanOrEqual(0); expect(bounds.y + bounds.height).toBeLessThanOrEqual(height);
@@ -51,7 +51,12 @@ test('login help is public, searches locally and opens stable topic URLs without
   page.on('request', req => { if (/\/api\/portal\/v1\/(repos|workspace)\b/.test(req.url())) privateReads++; });
   await page.goto('/'); await page.getByRole('link', { name: '登录与使用帮助', exact: true }).click();
   await expect(page.getByRole('heading', { name: '登录、权限与项目可见性', exact: true })).toBeVisible();
-  await expect(page.locator('.help-catalog a')).toHaveCount(16);
+  await expect(page.locator('.help-catalog a')).toHaveCount(17);
+  await page.getByRole('searchbox', { name: '搜索帮助' }).fill('DeepSeek 流畅');
+  await page.locator('.help-results').getByRole('link', { name: 'Coding Agent 本地编程助手教程（VS Code v0.23.2）', exact: true }).click();
+  await expect(page).toHaveURL(/topic=coding-agent$/);
+  const vsixLink = page.locator('.help-prose a[download]');
+  await expect(vsixLink).toHaveAttribute('href', '/downloads/whuhub-native-workbench-preview-0.23.2.vsix');
   await page.getByRole('searchbox', { name: '搜索帮助' }).fill('驳回 重提');
   await page.locator('.help-results').getByRole('link', { name: '校内发布审核与驳回重提', exact: true }).click();
   await expect(page).toHaveURL(/topic=campus-publication$/);
