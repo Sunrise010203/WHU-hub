@@ -40,15 +40,28 @@ export async function answerProjectQuestion(config: AiConfig, project: ProjectCo
   return requestAi(config, instructions, { project: { ...project, snippets: project.snippets.map(source => ({ ...source, content: source.content.split('\n').map((line, index) => `${source.startLine + index}: ${line}`).join('\n') })) }, history, question }, fetcher);
 }
 
+export type AiChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+
 export async function requestAi(config: AiConfig, system: string, context: unknown, fetcher: typeof fetch = fetch, maxTokens = 1200): Promise<string> {
+  return requestAiMessages(config, [
+    { role: 'system', content: system },
+    { role: 'user', content: JSON.stringify(context) },
+  ], fetcher, { maxTokens, timeoutMs: 25_000 });
+}
+
+export async function requestAiMessages(
+  config: AiConfig,
+  messages: AiChatMessage[],
+  fetcher: typeof fetch = fetch,
+  options: { maxTokens?: number; timeoutMs?: number } = {},
+): Promise<string> {
+  const maxTokens = options.maxTokens ?? 4096;
+  const timeoutMs = options.timeoutMs ?? 55_000;
   try {
     const response = await fetcher(`${config.baseUrl}/chat/completions`, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000),
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
       headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: config.model, stream: false, max_tokens: maxTokens, messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: JSON.stringify(context) }
-      ] })
+      body: JSON.stringify({ model: config.model, stream: false, max_tokens: maxTokens, messages })
     });
     if (!response.ok) { await response.body?.cancel(); throw new PortalError(502, 'AI_PROVIDER_ERROR', '模型服务暂时无法回答，请稍后重试或联系管理员检查配置。'); }
     const maxBytes = 256 * 1024;

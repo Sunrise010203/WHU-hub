@@ -35,6 +35,7 @@ export interface MeResponse {
     documentUpload: boolean; documentReviewerRequest: boolean;
     vsixWorkbench?: boolean;
     vsixSignals?: boolean;
+    copilotAgent?: boolean;
     projectReports: boolean; moderateProjectReports: boolean; publicContributions: boolean;
     isolatedPullReview?: boolean;
     projectSavedRoadmaps?: boolean;
@@ -206,3 +207,4 @@ export type * from './pr-reviewer-requests';
 export type { ReviewLineComment, ReviewComments, ReviewResolution } from './pr-review-comments';
 
 export type { CodeownerProtection, CodeownerProtectionChange } from './advanced-protection';
+export type * from './copilot-agent';

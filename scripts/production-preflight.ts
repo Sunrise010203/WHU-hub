@@ -26,7 +26,7 @@ export function preflight(env: NodeJS.ProcessEnv): { ok: boolean; checks: { name
   check('Public Pages requires a separate well-formed reader token', () => !env.PAGES_ORIGIN && !env.PAGES_READ_TOKEN || !!env.PAGES_ORIGIN && !!env.PAGES_READ_TOKEN && env.PAGES_READ_TOKEN.length >= 20 && env.PAGES_READ_TOKEN.length <= 4096 && !/\s/.test(env.PAGES_READ_TOKEN) && ![env.GITEA_CLIENT_SECRET, env.AI_API_KEY, env.METRICS_TOKEN, env.AUTOMATION_TOKEN, env.AGENT_VERIFIER_TOKEN, env.AUTOMATION_WEBHOOK_SECRET].includes(env.PAGES_READ_TOKEN));
   check('Independent 32+ character metrics token', () => (env.METRICS_TOKEN || '').length >= 32 && env.METRICS_TOKEN !== env.GITEA_CLIENT_SECRET && env.METRICS_TOKEN !== env.AI_API_KEY);
   check('Configured service credentials are not reused between roles', () => {
-    const secrets = [env.GITEA_CLIENT_SECRET, env.AI_API_KEY?.trim(), env.METRICS_TOKEN, env.AUTOMATION_TOKEN, env.AUTOMATION_WEBHOOK_SECRET, env.PAGES_READ_TOKEN, env.AGENT_VERIFIER_TOKEN, env.AGENT_ENCRYPTION_KEY, env.PUBLICATION_GITEA_ADMIN_TOKEN].filter(Boolean);
+    const secrets = [env.GITEA_CLIENT_SECRET, env.AI_API_KEY?.trim(), env.METRICS_TOKEN, env.AUTOMATION_TOKEN, env.AUTOMATION_WEBHOOK_SECRET, env.PAGES_READ_TOKEN, env.AGENT_VERIFIER_TOKEN, env.AGENT_ENCRYPTION_KEY, env.COPILOT_AGENT_ENCRYPTION_KEY, env.PUBLICATION_GITEA_ADMIN_TOKEN].filter(Boolean);
     return new Set(secrets).size === secrets.length;
   });
   check('Explicit maintenance setting', () => ['true', 'false'].includes(env.MAINTENANCE_MODE || ''));

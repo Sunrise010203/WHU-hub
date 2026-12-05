@@ -12,6 +12,7 @@ test('C preflight catches missing lifecycle and organization stores without crea
     { WEB_REPOSITORY_LIFECYCLE_ENABLED: 'true' },
     { WEB_ORGANIZATION_WRITE_ENABLED: 'true', WEB_ORGANIZATION_READ_ENABLED: 'true' },
     { WEB_PROJECT_CARD_PLACEMENT_ENABLED: 'true' },
+    { WEB_COPILOT_AGENT_ENABLED: 'true' },
     { WEB_BINARY_WRITE_ENABLED: 'true' },
     { WEB_FORK_REVIEW_WRITE_ENABLED: 'true' },
     { PAGES_ORIGIN: 'https://pages.example.edu' },
@@ -20,6 +21,7 @@ test('C preflight catches missing lifecycle and organization stores without crea
   ]) assert.equal(preflight({ ...base, ...additions }).ok, false, JSON.stringify(additions));
   assert.equal(preflight({ ...base, WEB_REPOSITORY_LIFECYCLE_ENABLED: 'true', REPOSITORY_LIFECYCLE_DB_PATH: '/data/lifecycle.sqlite', WEB_ORGANIZATION_WRITE_ENABLED: 'true', WEB_ORGANIZATION_READ_ENABLED: 'true', ORGANIZATION_DB_PATH: '/data/invitations.sqlite', PAGES_ORIGIN: 'https://pages.example.edu', PAGES_READ_TOKEN: 'r'.repeat(40) }).ok, true);
   assert.equal(preflight({ ...base, WEB_VSIX_WORKBENCH_ENABLED: 'true', WEB_VSIX_SIGNALS_ENABLED: 'true' }).ok, true);
+  assert.equal(preflight({ ...base, WEB_COPILOT_AGENT_ENABLED: 'true', COPILOT_AGENT_DB_PATH: '/data/copilot-agent.sqlite' }).ok, true);
 });
 
 test('C production dependencies fail closed for each write/read pair', () => {

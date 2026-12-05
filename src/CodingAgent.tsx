@@ -1,23 +1,27 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AgentInfo, AgentTask, AgentTaskSummary, MeResponse, Repository } from '../shared/contracts';
 import { VSIX_RELEASE } from '../shared/vsix-release';
 import { API, request } from './api';
 import AssistantMarkdown from './AssistantMarkdown';
 import CloudAgentPanel from './CloudAgentPanel';
+import CopilotAgentPanel from './CopilotAgentPanel';
 import './coding-agent.css';
 
 const states: Record<AgentTask['state'], string> = { proposed: '待人工审核', verifying: '隔离验证中', verified: '验证通过，待发布确认', failed: '未通过验证', publishing: '正在发布', published: '已创建 PR', 'publish-uncertain': '发布结果待人工核对' };
 export default function CodingAgent({ me, repo }: { me: MeResponse; repo: Repository }) {
+  const [searchParams] = useSearchParams();
+  const initialIssue = searchParams.get('issue') || '';
   return <>
     <h2>Coding Agent</h2>
-    <p className="collab-notice">推荐直接使用 <strong>VS Code 本机 Coding Agent（v{VSIX_RELEASE.version}）</strong>：无需等待服务端沙箱队列，打开任意本地目录即可使用 DeepSeek / OpenAI 兼容模型自动改代码，并在本机审阅「保留改动 / 撤销改动」。下方另附可选的云端与网页受控 Coding Agent。</p>
+    <p className="collab-notice">你可以直接在网页使用 <strong>在线 Coding Agent</strong>（自然语言描述需求、自动检索改代码、一键提 PR），也可以下载 <strong>VS Code 本机扩展（v{VSIX_RELEASE.version}）</strong> 在本地编辑器流畅改代码。</p>
     {!repo.permissions.write ? <p role="alert">需要项目写入权限。</p> : <>
+      {me.collaborationFeatures?.copilotAgent && <CopilotAgentPanel key={`copilot:${repo.id}:${initialIssue}`} me={me} repo={repo} initialIssue={initialIssue} />}
       <LocalVsixCodingAgent me={me} repo={repo} />
       {me.collaborationFeatures?.cloudAgent && <CloudAgentPanel key={repo.id} me={me} repo={repo} />}
       <section className="collab-section">
-        <h3>网页服务端受控 Coding Agent（可选）</h3>
+        <h3>网页服务端受控 Coding Agent（兼容入口）</h3>
         <ManualCodingAgent me={me} repo={repo} />
       </section>
     </>}
@@ -28,7 +32,8 @@ export function CodingAgentHub({ me }: { me: MeResponse }) {
   return <div className="collaboration">
     <Link to="/tools" className="back-link">← 全部功能</Link>
     <h1>Coding Agent</h1>
-    <p className="collab-notice">下载并安装 VS Code 扩展（v{VSIX_RELEASE.version}）后即可在任意本地目录使用，无需先绑定网页项目。</p>
+    <p className="collab-notice">在网页直接选仓对话改代码并一键提 PR，或下载 VS Code 扩展（v{VSIX_RELEASE.version}）在任意本机目录使用。</p>
+    {me.collaborationFeatures?.copilotAgent && <CopilotAgentPanel key="copilot:hub" me={me} />}
     <LocalVsixCodingAgent me={me} />
     <section className="collab-section">
       <h3>关联网页项目（可选）</h3>

@@ -84,3 +84,87 @@ test('More -> Coding Agent opens standalone download & tutorial hub directly wit
   await expect(page.locator('.vsix-agent-steps li')).toHaveCount(4);
   await expect(page.getByRole('link', { name: '选择项目进入项目内 Coding Agent', exact: true })).toHaveAttribute('href', '/tools?tool=agent');
 });
+
+test('online Copilot Coding Agent accepts natural-language prompt without paths, supports followup and one-click PR', async ({ page }) => {
+  await page.route('**/api/portal/v1/me', async route => {
+    const res = await route.fetch();
+    const data = await res.json();
+    data.collaborationFeatures = { ...(data.collaborationFeatures || {}), copilotAgent: true };
+    await route.fulfill({ json: data });
+  });
+  await login(page);
+  const repo = await project(page);
+
+  let session = {
+    id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+    repoId: repo.id,
+    base: repo.defaultBranch || 'main',
+    baseSha: 'a'.repeat(40),
+    branch: 'agent/copilot-aaaaaaaa',
+    instruction: '修复 README 描述',
+    state: 'ready',
+    fileCount: 1,
+    digest: 'd'.repeat(64),
+    summary: '已自动定位并更新 `README.md`。',
+    messages: [
+      { role: 'user', text: '修复 README 描述', at: new Date().toISOString() },
+      { role: 'assistant', text: '已自动定位并更新 `README.md`。', at: new Date().toISOString() },
+    ],
+    steps: [
+      { id: 's1', kind: 'plan', title: '分析需求并检索仓库结构', detail: '已索引 3 个文件', at: new Date().toISOString() },
+      { id: 's2', kind: 'edit', title: '修改 README.md', at: new Date().toISOString() },
+    ],
+    changes: [{ path: 'README.md', before: '# Demo\n', after: '# 珞珈示例项目\n', added: 1, removed: 1 }],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } as any;
+  let created = false;
+
+  await page.route('**/api/portal/v1/copilot-agent/status', route =>
+    route.fulfill({ json: { enabled: true, modelOrigin: 'https://api.deepseek.com', verifier: false, profiles: [] } }));
+  await page.route(`**/api/portal/v1/repos/${repo.id}/copilot-agent/**`, async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (req.method() === 'GET' && path.endsWith('/sessions')) {
+      return route.fulfill({ json: { items: created ? [session] : [] } });
+    }
+    if (req.method() === 'POST' && path.endsWith('/sessions')) {
+      const body = req.postDataJSON();
+      expect(body.instruction).toBe('修复 README 描述');
+      expect(body.paths).toBeUndefined();
+      created = true;
+      return route.fulfill({ status: 202, json: session });
+    }
+    if (req.method() === 'POST' && path.endsWith('/followup')) {
+      const body = req.postDataJSON();
+      session = {
+        ...session,
+        digest: 'e'.repeat(64),
+        messages: [...session.messages, { role: 'user', text: body.instruction, at: new Date().toISOString() }, { role: 'assistant', text: '已补充副标题。', at: new Date().toISOString() }],
+        changes: [{ path: 'README.md', before: '# Demo\n', after: '# 珞珈示例项目\n\n支持在线修改\n', added: 3, removed: 1 }],
+      };
+      return route.fulfill({ status: 202, json: session });
+    }
+    if (req.method() === 'POST' && path.endsWith('/publish')) {
+      const body = req.postDataJSON();
+      expect(body.digest).toBe('e'.repeat(64));
+      session = { ...session, state: 'published', pullNumber: 9 };
+      return route.fulfill({ json: session });
+    }
+    return route.fulfill({ json: session });
+  });
+
+  await page.goto(`/repo/${repo.id}/agent`);
+  await expect(page.getByRole('heading', { name: '在线 Coding Agent（Copilot 对话式自动改代码）' })).toBeVisible();
+  await page.getByLabel('给在线 Coding Agent 的任务说明', { exact: true }).fill('修复 README 描述');
+  await page.getByRole('button', { name: '发送给 Coding Agent', exact: true }).click();
+  await expect(page.getByText('已自动定位并更新 README.md。')).toBeVisible();
+  await expect(page.locator('.copilot-changes .agent-diff pre')).toContainText(['# Demo', '# 珞珈示例项目']);
+
+  await page.getByLabel('继续追问或微调要求', { exact: true }).fill('加一行说明');
+  await page.getByRole('button', { name: '继续修改', exact: true }).click();
+  await expect(page.getByText('已补充副标题。')).toBeVisible();
+
+  await page.getByRole('button', { name: '一键创建分支并提交 PR', exact: true }).click();
+  await expect(page.getByRole('link', { name: '查看 PR #9', exact: true })).toHaveAttribute('href', `/repo/${repo.id}/pulls/9`);
+});

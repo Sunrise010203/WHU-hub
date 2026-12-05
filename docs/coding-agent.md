@@ -27,7 +27,10 @@
 
 设置 `VERIFIER_TOKEN`、`VERIFIER_IMAGE`，可选 `VERIFIER_PORT`（8091），执行 `npm run agent:verifier`。服务仅监听该 VM 的 loopback；用 TLS 反向代理转发 `/verify`，防火墙仅允许门户出口，限制 1 MiB 请求并将代理响应超时设为至少 100 秒。不要把 Docker socket 暴露到网络或挂进项目容器。
 
-协议请求 `{version:1,profile:'node-test',nonce,digest,baseSha,files,tests}`；响应必须原样绑定 version/profile/nonce/digest/baseSha，`passed` 必须 boolean。门户只向管理员固定的 HTTPS 地址发送数据，禁止重定向，不发送模型/用户 token；验证器单任务并发，拒绝超限或任意命令/profile。
+协议请求 `{version:1,profile:'node-test'|'python-test'|'cpp-build',nonce,digest,baseSha,files,tests,includeOutput?}`；响应必须原样绑定 version/profile/nonce/digest/baseSha，`passed` 必须 boolean（多语言 Copilot Agent 模式下 `includeOutput` 返回经凭据脱敏的 2 KiB 内日志用于自动修复）。门户只向管理员固定的 HTTPS 地址发送数据，禁止重定向，不发送模型/用户 token；验证器单任务并发，拒绝超限或任意命令/profile。
+- `node-test`：使用 `VERIFIER_IMAGE` 执行 `*.test.js/mjs/cjs`。
+- `python-test`：使用 `VERIFIER_PYTHON_IMAGE` 执行 `unittest` 或指定 `*.py`。
+- `cpp-build`：使用 `VERIFIER_CPP_IMAGE` 调用 `g++ -std=c++17 -O2 -Wall` 编译并运行。
 
 容器无网络、非 root、只读根、无 capabilities、no-new-privileges、默认 seccomp、64 PID/256 MiB/1 CPU、tmpfs 工作区、固定 Node bootstrap、60 秒测试/75 秒容器超时、无宿主目录挂载、禁止隐式拉镜像。任务后尝试强制移除容器。**容器不是微虚拟机，仍共享内核；无法防御所有内核漏洞。** 不可信多租户生产环境需要额外 VM 生命周期销毁、网络边界、镜像扫描、宿主补丁与资源监控；不要在个人电脑、门户或 Gitea 宿主机运行它。
 

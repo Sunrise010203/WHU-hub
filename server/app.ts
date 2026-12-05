@@ -33,6 +33,7 @@ import { securityRoutes } from './security-routes';
 import { agentRoutes } from './agent-routes';
 import { cloudAgentRoutes } from './cloud-agent-routes';
 import { cloudWebhook, loadCloudConfig } from './cloud-agent-service';
+import { copilotAgentRoutes } from './copilot-agent-routes';
 import { operationsRoutes } from './operations';
 import { collaborationRoutes } from './collaboration-routes';
 import { webChangeRoutes } from './web-change-routes';
@@ -204,6 +205,7 @@ export async function createApp(options: AppOptions = {}) {
   const sessionFor = (request: FastifyRequest) => requestSessions.get(request)!;
   const environment = options.env ?? process.env;
   const automationBindings = projectAutomationBindings(environment.PROJECT_AUTOMATION_BINDINGS);
+  let copilotAgentEnabled = false;
   const cloudAgent = adapter instanceof GiteaAdapter
     ? loadCloudConfig(environment, config.giteaUrl, options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)))
     : null;
@@ -275,6 +277,7 @@ export async function createApp(options: AppOptions = {}) {
         ...(vsixHandoffs && { vsixWorkbench: true }),
         ...(vsixSignals && { vsixSignals: true }),
         ...(cloudAgent && { cloudAgent: true }),
+        ...(copilotAgentEnabled && !!aiConfig && { copilotAgent: true }),
         isolatedPullReview: environment.WEB_ISOLATED_PULL_REVIEWS_ENABLED === 'true',
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_PORTFOLIO_ENABLED === 'true' && { projectPortfolio: true }),
         ...(config.mode === 'gitea' && environment.WEB_PROJECTS_RESOURCE_SCHEDULING_ENABLED === 'true' && { projectResourceScheduling: true }),
@@ -745,6 +748,16 @@ export async function createApp(options: AppOptions = {}) {
     audit: (event, actor, detail) => security.store.audit(0, event, String(actor), '', null, detail) });
   agentRoutes(app, adapter, collaboration, { env: options.env ?? process.env, ai: aiConfig, budget: aiBudgets, aiFetch: options.aiFetch, verifierFetch: options.verifierFetch, access: securityAccess,
     audit: (repo, event, actor, sha, task) => security.store.audit(repo, event, actor, sha, null, task) });
+  copilotAgentEnabled = copilotAgentRoutes(app, adapter, collaboration, {
+    env: options.env ?? process.env,
+    staticRoot: options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url)),
+    ai: aiConfig,
+    aiFetch: options.aiFetch,
+    verifierFetch: options.verifierFetch,
+    requireUser,
+    access: securityAccess,
+    audit: (repo, event, actor, sha, task) => security.store.audit(repo, event, actor, sha, null, task),
+  }).enabled;
   aiCollaborationRoutes(app, adapter, collaboration, { config: aiConfig, budget: aiBudgets, fetcher: options.aiFetch,
     access: async (request, id) => {
       const identity = await requireUser(request), repo = await adapter.repo(identity, id);
