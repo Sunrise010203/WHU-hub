@@ -158,8 +158,6 @@ html:has(.trial-bar) .topbar .environment-badge { display: none; }
   .code-actionbar > div { gap: 8px; }
 }
 
-.home-ai-availability{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:24px 0;padding:12px 0;border-top:1px solid var(--edge-dfe5eb,#dfe5eb);font-size:12px;color:var(--ink-637183,#637183)}.home-assistant>summary{cursor:pointer;font-size:14px;font-weight:600;min-height:28px}.home-assistant[open]>section{padding-top:16px}
-.code-workbench-page > .home-ai-availability { margin: 18px 0 0; gap: 6px 10px; padding: 10px 0 0; }
 html[data-theme="dark"] .large-repo-icon { background:var(--surface-eaf3ee,#1b332c); }
 .login-page .demo-accounts button { padding:6px 10px; min-height:32px; border:1px solid var(--edge-dfe5eb,#dfe5eb); border-radius:5px; background:var(--surface-ffffff,#fff); font-size:12px; }
 .login-page .demo-accounts button:hover { border-color:var(--green); }

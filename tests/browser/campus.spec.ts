@@ -115,7 +115,7 @@ test('home AI sends on click without a project and safely renders Markdown (mock
   });
   await login(page);
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
-  await page.locator('summary').filter({ hasText: /^AI 问答/ }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   const assistant = page.getByRole('region', { name: '首页 AI 问答', exact: true });
   await expect(assistant.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '发送问题', exact: true })).toBeDisabled();
@@ -137,7 +137,7 @@ test('home AI sends on click without a project and safely renders Markdown (mock
   await expect(assistant.getByText('如何制作网页', { exact: true })).toHaveCount(1);
   await expect(assistant.getByText('不应显示的推理内容')).toHaveCount(0);
   expect(payload).toEqual({ question: '如何制作网页', history: [], consent: true });
-  await expect(page.locator('.home-ai-answer script')).toHaveCount(0);
+  await expect(page.locator('.home-assistant .ai-answer script')).toHaveCount(0);
   await page.locator('.home-assistant').screenshot({ path: `${evidence}/home-ai.png`, animations: 'disabled' });
   await page.getByRole('radio', { name: '文档协作', exact: true }).click();
   await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
@@ -161,7 +161,7 @@ test('document workbench AI keeps a failed message and retries it once on a narr
   await login(page);
   await page.getByRole('radio', { name: '文档协作', exact: true }).click();
   await expect(page.getByRole('heading', { name: '文档工作台', exact: true })).toBeVisible();
-  await page.locator('summary').filter({ hasText: /^AI 问答/ }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   const assistant = page.getByRole('region', { name: '首页 AI 问答', exact: true });
   await assistant.getByLabel('向 AI 提问').fill('什么是 Git 分支？');
   await assistant.getByRole('button', { name: '发送问题', exact: true }).click();

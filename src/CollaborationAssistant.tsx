@@ -60,7 +60,7 @@ export default function CollaborationAssistant({ me, repo, item }: { me: MeRespo
     const url = s.kind === 'code' ? `/repo/${repo.id}?${new URLSearchParams({ ref: s.commitSha!, path: s.path! })}#L${s.startLine}` : s.kind === 'diff' ? `/repo/${repo.id}/pulls/${item!.number}#pr-diff` : s.kind === 'log' ? '#build-log-preview' : `/repo/${repo.id}/${isPull ? 'pulls' : 'issues'}/${item!.number}`;
     return <li key={index}><Link to={url} onClick={() => { if (s.kind !== 'log' && window.matchMedia('(max-width: 1199px)').matches) setOpen(false); }}>{label}</Link></li>;
   }
-  return <AssistantDock open={open} setOpen={setOpen} title="AI 协作助手"><div className="ai-body" ref={body}>
+  return <AssistantDock open={open} setOpen={setOpen} title="AI 协作助手" context={item ? (isPull ? "修改审核 #" : "讨论 #") + item.number : "构建日志"}><div className="ai-body" ref={body}>
     {available && <div className="ai-context"><code>{repo.owner}/{repo.name}</code>{item && <code>#{item.number}{'headSha' in item ? ` · ${item.headSha.slice(0, 8)}` : ''}</code>}</div>}
     {status.isPending && <p role="status" className="ai-note">正在检查 AI 配置…</p>}
     {status.error && <p role="alert" className="inline-error">无法读取 AI 配置。 <button className="text-link" onClick={() => status.refetch()}>重试配置</button></p>}

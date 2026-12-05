@@ -227,7 +227,7 @@ function Shell({ me }: { me: MeResponse }) {
       <div className="main-shell">
         <header className="topbar">
           <div className="topbar-location"><button type="button" className="icon-button sidebar-toggle" aria-label={collapsed ? '展开全局导航' : '收起全局导航'} title={collapsed ? '展开珞珈代码导航' : '收起珞珈代码导航'} aria-controls="global-navigation" aria-expanded={!collapsed} onClick={toggleSidebar}>{collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}</button><div className="breadcrumb-site">珞珈代码 <span>/</span><strong>{sectionName}</strong></div></div>
-          <div className="topbar-actions"><ModeSwitcher /><NavLink to="/search" end className="icon-button workspace-search-toplink" aria-label="搜索工作区" title="搜索工作区"><Search size={18} /></NavLink><div id="file-assistant-launcher" /><WorkspaceOptions />
+          <div className="topbar-actions"><ModeSwitcher /><NavLink to="/search" end className="icon-button workspace-search-toplink" aria-label="搜索工作区" title="搜索工作区"><Search size={18} /></NavLink><WorkspaceOptions />
             {!TRIAL_SITE && (me.mode === 'demo' || localGitea(me)) && <span className="environment-badge" data-short={me.mode === 'demo' ? '示例环境' : '本机测试'}><span />{me.mode === 'demo' ? '示例环境 · 非正式服务' : '本机协作测试 · 非正式服务'}</span>}
           </div>
         </header>
@@ -266,7 +266,7 @@ function Shell({ me }: { me: MeResponse }) {
         </main>
         <footer className="page-footer"><span>珞珈代码 <i>·</i> 知识因分享而生长</span><span>{me.mode === 'demo' ? '示例环境' : '校园代码协作空间'} <i>·</i> <Link to="/help">使用指南</Link></span></footer>
       </div>
-      <div id="file-assistant-panel" />
+      <div id="workspace-assistant" />
     </div>
   );
 }

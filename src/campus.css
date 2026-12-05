@@ -47,28 +47,6 @@
 .campus-deployment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line, #dfe5eb); font-size: 14px; }
 .campus-deployment p { color: var(--muted, #657481); font-size: 12px; margin: 8px 0 0; }
 .campus-site-link { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
-.home-assistant { margin-top: 0; border-top: 3px solid var(--green, #115740); }
-.home-assistant > .home-ai-summary { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; }
-.home-ai-summary::-webkit-details-marker { display: none; }
-.home-ai-summary .ai-chat-mark { width: 36px; height: 36px; }
-.home-ai-chevron { margin-left: auto; color: var(--muted); transition: transform .18s ease; }
-.home-assistant[open] .home-ai-chevron { transform: rotate(180deg); }
-.home-ai-timeline { min-width: 0; min-height: 120px; max-height: min(480px, 50vh); overflow: auto; overscroll-behavior-y: contain; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--green) 3%, var(--paper)); }
-.home-ai-empty { display: grid; place-items: center; min-height: 90px; margin: 0; color: var(--muted); font-size: 14px; }
-.home-ai-answer { font-size: 14px; line-height: 1.8; }
-.home-ai-answer > :first-child { margin-top: 0; }
-.home-ai-answer > :last-child { margin-bottom: 0; }
-.home-ai-answer pre { overflow: auto; padding: 14px; border: 1px solid var(--line, #dfe5eb); border-radius: 5px; }
-.home-ai-answer :is(img, table) { max-width: 100%; }
-.home-ai-composer .campus-field { margin: 12px 0 8px; }
-.home-ai-composer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.home-ai-composer-bar > p { flex: 1 1 260px; min-width: 0; margin: 0; font-size: 12px; }
-.home-ai-actions { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-left: auto; }
-.home-ai-actions button { min-height: 44px; }
-html[data-motion="reduce"] .home-ai-chevron { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  .home-ai-chevron { transition: none; }
-}
 html[data-theme="dark"] :is(.campus-notice, .campus-state) { background: #1b332c; }
 .pages-settings { max-width: 1040px; min-width: 0; }
 .pages-settings-nav { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin: 22px 0 28px; }

@@ -20,11 +20,14 @@ test('home uses a bounded recent-project overview and unavailable AI has no form
   page.on('request',r=>{if(r.url().includes('/workspace/repos?'))reads.push(r.url());if(r.url().endsWith('/assistant')&&r.method()==='POST')posts++;});
   await page.route('**/api/portal/v1/ai/status',r=>r.fulfill({json:{configured:false,providerOrigin:'',model:''}}));
   await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click(); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
-  await expect(page.locator('.home-ai-availability')).toHaveText('AI 助手未配置');
+  await expect(page.locator('.ai-assistant')).toHaveCount(0);
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
+  await expect(page.getByText('AI 助手未配置', { exact: true })).toBeVisible();
   await expect(page.getByLabel('向 AI 提问',{exact:true})).toHaveCount(0);
   await expect(page.locator('.home-grid .repository-card')).toHaveCount(4);
   expect(new URL(reads.at(-1)!).searchParams.get('limit')).toBe('4');
   await expect(page.getByRole('searchbox',{name:'搜索项目名称',exact:true})).toHaveCount(0);
+  await page.getByRole('button', { name: '关闭 AI 通用问答', exact: true }).click();
   await page.screenshot({path:info.outputPath('home-overview-light-1440.png'),fullPage:true,animations:'disabled'});
   await page.setViewportSize({width:768,height:1000});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
@@ -37,8 +40,10 @@ test('home uses a bounded recent-project overview and unavailable AI has no form
 test('home AI read error stays distinct from unconfigured; narrow dark overview remains usable', async ({ page },info) => {
   await page.route('**/api/portal/v1/ai/status',r=>r.fulfill({status:503,json:{error:{message:'配置服务暂不可用'}}}));
   await page.goto('/');await page.getByRole('button',{name:'进入示例工作台',exact:true}).click(); await page.getByRole('radio', { name: '代码协作', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.getByText('AI 配置暂不可读取。',{exact:false})).toBeVisible();
   await expect(page.getByText('AI 助手未配置',{exact:true})).toHaveCount(0);
+  await page.getByRole('button', { name: '关闭 AI 通用问答', exact: true }).click();
   await page.setViewportSize({width:375,height:844});await appearance(page,'dark');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.screenshot({path:info.outputPath('home-overview-dark-375.png'),fullPage:true,animations:'disabled'});

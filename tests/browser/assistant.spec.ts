@@ -18,7 +18,7 @@ async function visitFile(page: Page, configured = true) {
 }
 async function openFile(page: Page, configured = true) {
   await visitFile(page, configured);
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await settlePanel(page);
 }
 async function settlePanel(page: Page) {
@@ -37,7 +37,11 @@ test('AI is available in both workspaces and home chat survives a mode switch', 
   const documents = page.getByRole('radio', { name: '文档协作', exact: true });
   const code = page.getByRole('radio', { name: '代码协作', exact: true });
   await documents.click();
-  await page.locator('.home-ai-summary').click();
+  const launcher = page.getByRole('button', { name: '打开 AI 助手', exact: true });
+  await expect(launcher).toBeVisible();
+  await expect(page.locator('.topbar .ai-launcher')).toHaveCount(0);
+  const homeLauncher = await launcher.boundingBox();
+  await launcher.click();
   const chat = page.getByRole('region', { name: '首页 AI 问答' });
   await chat.getByRole('textbox', { name: '向 AI 提问' }).fill('帮我整理修改建议');
   await chat.getByRole('button', { name: '发送问题' }).click();
@@ -46,9 +50,11 @@ test('AI is available in both workspaces and home chat survives a mode switch', 
   await expect(chat.getByText('这是测试回复。')).toBeVisible();
 
   await page.goto('/repo/1?view=code');
-  await expect(page.getByRole('button', { name: '打开 AI 项目助手' })).toBeVisible();
+  await expect(launcher).toHaveCount(1);
+  expect(await launcher.boundingBox()).toEqual(homeLauncher);
+  await expect(launcher).toHaveAttribute('aria-description', /当前文件|当前项目/);
   await page.goto('/repo/1?view=documents');
-  await expect(page.getByRole('button', { name: '打开 AI 项目助手' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '打开 AI 助手' })).toBeVisible();
 });
 
 test('narrow AI drawer closes on backdrop and reopens with the question preserved', async ({ page }) => {
@@ -58,7 +64,7 @@ test('narrow AI drawer closes on backdrop and reopens with the question preserve
   await expect(page.locator('.ai-assistant')).toHaveAttribute('data-state', 'open');
   await page.mouse.click(20, 300); await expect(page.locator('.ai-assistant')).toHaveCount(0);
   await expect(page.locator('.main-shell')).not.toHaveAttribute('inert', '');
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toHaveValue('收起后保留的问题');
 });
 const send = (page: Page) => page.getByRole('button', { name: '发送问题', exact: true });
@@ -211,7 +217,7 @@ test('AI status errors provide a retry instead of an enabled send button', async
   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ status: 503, json: {} }));
   await page.reload();
   await expect(page.getByLabel('README.md 文件内容')).toBeVisible();
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.locator('.ai-assistant [role="alert"]')).toContainText('无法读取 AI 配置');
   await expect(send(page)).toHaveCount(0);
   await page.route('**/api/portal/v1/ai/status', route => route.fulfill({ json: { configured: true, providerOrigin: 'https://model.example', model: 'test-model' } }));
@@ -221,7 +227,7 @@ test('AI status errors provide a retry instead of an enabled send button', async
 
 test('assistant is opt-in and docks to the page right without covering desktop code', async ({ page }) => {
   await visitFile(page);
-  const trigger = page.getByRole('button', { name: '打开 AI 项目助手', exact: true });
+  const trigger = page.getByRole('button', { name: '打开 AI 助手', exact: true });
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.ai-assistant')).toHaveCount(0);
   const before = await page.locator('.main-shell').boundingBox();
@@ -280,7 +286,7 @@ test('AI panel resizes with the pointer, remembers width and keeps the editor us
   await page.setViewportSize({ width: 1700, height: 1000 });
   await expect(handle).toHaveAttribute('aria-valuenow', '520');
   await page.reload();
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(handle).toHaveAttribute('aria-valuenow', '520');
   await handle.focus();
   await page.keyboard.press('ArrowLeft');
@@ -305,11 +311,11 @@ test('closing and reopening preserves this file conversation but Escape closes t
   await send(page).click();
   await expect(page.locator('.ai-answer strong')).toHaveText('保留当前问答');
   await page.getByRole('button', { name: '关闭 AI 项目助手', exact: true }).click();
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.locator('.ai-answer strong')).toHaveText('保留当前问答');
   await page.keyboard.press('Escape');
   await expect(page.locator('.ai-assistant')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '打开 AI 项目助手', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: '打开 AI 助手', exact: true })).toBeFocused();
 });
 
 test('wide saved panels use an overlay before squeezing code; collapsing tree restores room without losing preferences', async ({ page }) => {
@@ -340,11 +346,23 @@ test('mobile drawer traps focus, closes and restores the underlying page', async
   await close.focus(); await page.keyboard.press('Shift+Tab');
   await expect(send(page)).toBeFocused();
   await page.keyboard.press('Tab'); await expect(close).toBeFocused();
-  const box = await panel.boundingBox(); expect(box!.width).toBe(375);
+  const box = (await panel.boundingBox())!;
+  expect(box.width).toBe(375);
+  expect(box.y).toBeGreaterThan(0);
+  expect(box.y + box.height).toBeCloseTo(812, 0);
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { configurable: true, value: 465 });
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  const aboveKeyboard = (await panel.boundingBox())!;
+  expect(aboveKeyboard.y + aboveKeyboard.height).toBeCloseTo(465, 0);
+  await expect(send(page)).toBeInViewport();
+  await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toBeInViewport();
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(page.locator('.main-shell')).not.toHaveAttribute('inert', '');
-  await expect(page.getByRole('button', { name: '打开 AI 项目助手', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: '打开 AI 助手', exact: true })).toBeFocused();
 });
 
 test('project source links navigate to pinned lines and follow-ups carry bounded history (mock model)', async ({ page }, info) => {
@@ -374,8 +392,8 @@ test('project source links navigate to pinned lines and follow-ups carry bounded
   await expect(page.locator('.ai-answer').last()).toContainText('ValueError');
   await page.screenshot({ path: info.outputPath('project-assistant-desktop.png'), fullPage: true });
   await page.goto('/repo/2');
-  await expect(page.getByRole('button', { name: '打开 AI 项目助手', exact: true })).toHaveAttribute('aria-expanded', 'false');
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await expect(page.getByRole('button', { name: '打开 AI 助手', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.locator('.ai-answer')).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toHaveValue('');
   expect(calls).toBe(2);
@@ -385,12 +403,12 @@ test('project questions remain available on binary files and file read errors', 
   await visitFile(page);
   await page.getByRole('button', { name: 'docs', exact: true }).click();
   await page.getByRole('button', { name: 'sample.bin', exact: true }).click();
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toBeEnabled();
   await page.getByRole('button', { name: '关闭 AI 项目助手', exact: true }).click();
   await page.route('**/api/portal/v1/repos/*/file?**', route => route.fulfill({ status: 502, json: { error: { message: '读取文件失败' } } }));
   await page.getByRole('button', { name: '贡献指南.md', exact: true }).click();
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.getByRole('textbox', { name: '向 AI 提问' })).toBeEnabled();
 });
 
@@ -414,6 +432,6 @@ test('mobile project sources show coverage limits and close the drawer on naviga
   await expect(page.getByRole('dialog', { name: 'AI 项目助手', exact: true })).toHaveCount(0);
   await expect(page.getByLabel('main.py 文件内容')).toBeVisible();
   await expect(page.locator('.main-shell')).not.toHaveAttribute('inert', '');
-  await page.getByRole('button', { name: '打开 AI 项目助手', exact: true }).click();
+  await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click();
   await expect(page.locator('.ai-answer')).toContainText('项目跨文件说明');
 });

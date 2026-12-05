@@ -16,7 +16,6 @@
 .page-skeleton > i { display: block; min-height: 152px; border: 1px solid var(--ui-edge,#dce4df); border-radius: 8px; background: var(--ui-soft,#f0f4f2); }
 .member-skeleton { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; min-width: 70px; }
 .member-skeleton > i { width: 24px; height: 24px; border-radius: 50%; background: var(--ui-soft); border: 1px solid var(--ui-edge); }
-.home-ai-availability { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--ui-muted); font-size:12px; padding:16px 0; }
 .workspace-options .layout-guidance, .workspace-options .next-step-preference small { font-size:12px; color:var(--ui-muted); line-height:1.7; }
 .workspace-options .layout-guidance a { display:inline; padding:0; }
 .workspace-options .workspace-setting { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px; border-bottom:1px solid var(--ui-edge); }

@@ -176,7 +176,7 @@ for (const closed of [false, true]) test(`Fork PR uses pinned dedicated reads wi
     }
   } else await expect(page.getByText(/当前 PR 已关闭或合并/)).toBeVisible();
   for (const name of ['提交审核', '确认合并 PR', '关闭 PR', '重新打开 PR']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '打开 AI 协作助手', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '打开 AI 助手', exact: true })).toHaveCount(0);
   expect(requests.some(url => /\/(diff|reviews)\?|FORBIDDEN_GATE/.test(url))).toBe(false);
   if (closed) expect(requests.filter(url => /fork-(diff|reviews)/.test(url))).toEqual([]);
   else {

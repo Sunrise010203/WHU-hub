@@ -15,7 +15,7 @@ async function issue(page: Page) {
   await page.getByRole('button', { name: '提交 Issue', exact: true }).click();
   await expect(page.getByRole('heading', { name: /ai-issue-/ })).toBeVisible();
 }
-async function open(page: Page) { await page.getByRole('button', { name: '打开 AI 协作助手', exact: true }).click(); }
+async function open(page: Page) { await page.getByRole('button', { name: '打开 AI 助手', exact: true }).click(); }
 function fake(task: string) {
   return { task, answer: '## 模拟协作建议\n**人工核验**\n\n- 检查测试缺口\n\n| 项目 | 状态 |\n|---|---|\n| 测试 | 未执行 |\n\n<script>window.phaseThreeInjected=true</script>', generatedAt: '2026-11-03T00:00:00Z', contextHash: 'a'.repeat(64), commitSha: 'b'.repeat(40),
     sources: [{ kind: 'code', path: 'README.md', commitSha: 'b'.repeat(40), startLine: 1, endLine: 3 }], warnings: ['模拟响应，仅用于界面验收；上下文有界，需人工核验。'] };
@@ -53,7 +53,7 @@ test('Issue helper sends on click and safely renders Markdown and source links (
   await expect(page.getByRole('link', { name: 'README.md:L1-L3' })).toHaveAttribute('href', /ref=bbbb.*path=README.md#L1/);
   await page.screenshot({ path: `${evidence}/phase3-issue-desktop.png`, fullPage: true }); expect(calls).toBe(1);
   await page.getByRole('button', { name: '关闭 AI 协作助手', exact: true }).click();
-  await expect(page.getByRole('button', { name: '打开 AI 协作助手', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: '打开 AI 助手', exact: true })).toBeFocused();
 });
 test('unconfigured collaboration AI never sends, explains setup', async ({ page }) => {
   let calls = 0; await page.route('**/api/portal/v1/repos/*/ai-collaboration', r => { calls++; return r.abort(); });
@@ -141,6 +141,6 @@ test('375px dock traps focus, closes by Escape and avoids horizontal page overfl
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(panel.getByRole('button', { name: '诊断构建日志' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `${evidence}/phase3-mobile-375.png`, fullPage: true, animations: 'disabled' });
-  await page.keyboard.press('Escape'); await expect(panel).toHaveCount(0); await expect(page.getByRole('button', { name: '打开 AI 协作助手', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(panel).toHaveCount(0); await expect(page.getByRole('button', { name: '打开 AI 助手', exact: true })).toBeFocused();
   expect(await page.locator('.main-shell').evaluate(el => (el as HTMLElement).inert)).toBe(false);
 });

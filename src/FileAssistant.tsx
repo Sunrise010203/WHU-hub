@@ -44,7 +44,7 @@ export default function FileAssistant({ repoId, repoName, commit, currentPath, m
   const submitted = !denied && (send.isPending || send.isError) ? send.variables : undefined;
   const error = send.error instanceof TypeError ? '网络请求失败，请检查连接后重试。' : send.error?.message;
   useEffect(() => { if (open && messages.current) messages.current.scrollTop = messages.current.scrollHeight; }, [turns, open, submitted, send.isPending]);
-  return <AssistantDock open={open} setOpen={setOpen} title="AI 项目助手">
+  return <AssistantDock open={open} setOpen={setOpen} title="AI 项目助手" context={currentPath ? '当前文件 · ' + currentPath : '当前项目 · ' + repoName}>
     <div className="ai-body" ref={messages}>
       {available && <div className="ai-context"><code>{repoName}</code><code title={commit}>当前页面 @{commit.slice(0, 8)}</code><span>跨分支检索</span>{currentPath && <code>{currentPath}</code>}</div>}
       {status.isPending && <p role="status" className="ai-note">正在检查 AI 配置…</p>}
