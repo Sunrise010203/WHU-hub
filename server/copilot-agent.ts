@@ -365,14 +365,10 @@ export async function runCopilotTurn(input: CopilotTurnInput): Promise<{
             results.push({ action: 'edit_file', path, error: 'oldText 与 newText 必须是非空字符串' });
             continue;
           }
-          let matchOld = item.oldText;
-          let matchNew = item.newText;
-          let idx = existing.indexOf(matchOld);
-          if (idx < 0 && existing.includes('\r\n') && !matchOld.includes('\r\n')) {
-            matchOld = item.oldText.replace(/\n/g, '\r\n');
-            matchNew = item.newText.replace(/\n/g, '\r\n');
-            idx = existing.indexOf(matchOld);
-          }
+          const crlf = existing.includes('\r\n');
+          const matchOld = crlf ? item.oldText.replace(/\r?\n/g, '\r\n') : item.oldText;
+          const matchNew = crlf ? item.newText.replace(/\r?\n/g, '\r\n') : item.newText;
+          const idx = existing.indexOf(matchOld);
           if (idx < 0) {
             results.push({ action: 'edit_file', path, error: '未精确匹配到 oldText，请先 read_file 核对内容后重试', preview: existing.split('\n').slice(0, 40).join('\n') });
             continue;

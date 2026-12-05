@@ -324,6 +324,25 @@ test('runCopilotTurn preserves CRLF line endings when AI sends LF edits', async 
   assert.equal(rewritten.changes[0].after, '#include <iostream>\r\nint main() {\r\n  std::cout << "hi";\r\n  return 1;\r\n}\r\n');
   assert.equal(rewritten.changes[0].added, 1);
   assert.equal(rewritten.changes[0].removed, 1);
+
+  const singleLine = await runCopilotTurn({
+    ai: aiConfig,
+    aiFetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ steps: [
+      { action: 'edit_file', path: 'src/main.cpp', oldText: 'int main() {', newText: '// 程序入口\nint main() {' },
+      { action: 'finish', summary: '加注释。' },
+    ] }) } }] })),
+    verifier: null,
+    verifierProfiles: [],
+    snapshot: makeSnapshot(files),
+    baseSha: sha,
+    instruction: '加注释',
+    history: [],
+    baseFiles: {},
+    edits: {},
+    isCancelled: () => false,
+    onProgress: () => {},
+  });
+  assert.equal(singleLine.changes[0].after, '#include <iostream>\r\n// 程序入口\r\nint main() {\r\n  std::cout << "hi";\r\n  return 0;\r\n}\r\n');
 });
 
 test('Copilot Agent runs end-to-end in Gitea mode from OAuth login through Issue session, followup, and PR publish', async t => {
