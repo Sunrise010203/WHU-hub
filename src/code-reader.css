@@ -73,3 +73,15 @@
   .repository-nav > .selected, .repo-nav-button { font-size: 12px; }
   .tree-item { font-size: 12px; }
 }
+
+.repository-download-menu .narrow-fixed-link { display: none; }
+@media (max-width: 959px) {
+  .repository-download-menu .narrow-fixed-link { display: inline-flex; }
+  .repository-download-actions .wide-fixed-link { display: none; }
+  .code-actionbar .code-branch-actions { flex-wrap: wrap; }
+}
+@media (max-width: 740px) {
+  .code-actionbar { margin-block: 6px 10px; }
+  .code-actionbar .repository-download-actions { justify-content: flex-start; }
+  .code-workspace .file-breadcrumb { font-size: 12px; }
+}

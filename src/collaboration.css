@@ -103,3 +103,18 @@
   .commit-history-row { grid-template-columns: auto minmax(0, 1fr); }
   .commit-history-row > code { grid-column: 2; }
 }
+
+.commit-source { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+.commit-source span { color: var(--ui-muted); overflow-wrap: anywhere; }
+.commit-compare-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 8px; margin: 12px 0; }
+.commit-compare-picks > div { min-width: 0; padding: 8px 10px; border: 1px solid var(--ui-edge); border-radius: 6px; }
+.commit-compare-picks dt { color: var(--ui-muted); font-size: 13px; }
+.commit-compare-picks dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 3px 0 0; overflow-wrap: anywhere; }
+.commit-compare-picks code { color: var(--ui-muted); }
+
+@media (max-width: 740px) {
+  .repo-page-content .back-link { margin-bottom: 9px; }
+  .repo-page-content .repository-nav { column-gap: 10px; row-gap: 0; }
+  .repo-page-content .repository-nav > :is(a, details) { min-height: 42px; }
+  .repo-page-content .repository-nav > a { padding-block: 8px; }
+}

@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ClipboardList, ExternalLink, Flag } from 'lucide-react';
 import type { Repository } from '../shared/contracts';
 import { useDisplayMode } from './DisplayMode';
-import { canOpenProjectTool, categoryNames, categoryOrder, projectToolHref, toolLabel, workspaceTools, type WorkspaceTool } from './workspace-tool-catalog';
+import { canOpenProjectTool, categoryNames, categoryOrder, codeHistoryHref, projectToolHref, toolLabel, workspaceTools, type WorkspaceTool } from './workspace-tool-catalog';
 import './collaboration.css';
 
 type ProjectTool = Extract<WorkspaceTool, { project: string }>;
@@ -19,7 +19,7 @@ const reportTools: ProjectTool[] = [
 
 const terms: Record<string, string> = { reader: 'Code', 'code-upload': 'Upload files', issues: 'Issues', pulls: 'Pull Requests', commits: 'Commits' };
 
-export function RepositoryNav({ repo, currentFile, reports, publication }: { repo: Repository; currentFile?: string; reports?: boolean; publication?: boolean }) {
+export function RepositoryNav({ repo, currentFile, codeContext, reports, publication }: { repo: Repository; currentFile?: string; codeContext?: URLSearchParams; reports?: boolean; publication?: boolean }) {
   const root = `/repo/${repo.id}`;
   const { mode } = useDisplayMode();
   const location = useLocation();
@@ -59,8 +59,11 @@ export function RepositoryNav({ repo, currentFile, reports, publication }: { rep
     if (currentFile && !seed.has('path')) seed.set('path', currentFile);
     let to = projectToolHref(tool, repo.id, seed);
     if (primaryLink && tool.project === '') to = root;
-    if (primaryLink && tool.id === 'commits') to = root + '/commits';
-    if (primaryLink && tool.id === 'code-upload') to = root + '/upload';
+    if (tool.id === 'commits' && codeContext?.has('ref')) to = codeHistoryHref(repo.id, codeContext);
+    else if (primaryLink && tool.id === 'commits') to = root + '/commits';
+    if (tool.id === 'code-upload' && codeContext?.has('branch') && codeContext.get('kind') !== 'tag') {
+      to = root + '/upload?' + new URLSearchParams({ view: 'code', branch: codeContext.get('branch')! });
+    } else if (primaryLink && tool.id === 'code-upload') to = root + '/upload';
     const selected = active(tool);
     const label = labelFor(tool, primaryLink);
     const term = mode === 'professional' ? terms[tool.id] : undefined;

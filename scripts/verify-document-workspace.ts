@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { chromium, expect } from '@playwright/test';
 import { createApp } from '../server/app';
@@ -30,10 +30,11 @@ function samplePdf(text: string) {
 
 export async function verifyDocumentWorkspace(adapter: GiteaAdapter, service: GiteaCollaboration, owner: Identity, teammate: Identity, operator: Identity, passwords: Map<string, string>, work: string) {
   const trial = process.argv.includes('--ac-trial');
+  const officeOnly = process.argv.includes('--office-workflow');
   const origin = adapter.config.portalOrigin;
   const api = origin + '/api/portal/v1';
   const privateRepo = await service.create(owner, { name: 'course-report-ac', description: '课程小组报告', visibility: 'private' });
-  const publicRepo = await service.create(owner, { name: 'course-public-ac', description: '', visibility: 'campus' });
+  const publicRepo = await service.create(owner, { name: 'course-public-ac', description: '隔离环境公开活动样例', visibility: 'campus' });
   const prefix = api + '/repos/' + privateRepo.id;
   const native = async (suffix: string, method = 'POST', body?: object) => (await adapter.request<any>('/api/v1' + suffix, owner, {
     method, ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
@@ -103,6 +104,99 @@ export async function verifyDocumentWorkspace(adapter: GiteaAdapter, service: Gi
     const tree = async () => await (await editor.page.request.get(prefix + '/tree')).json() as TreeResponse;
     const current = await tree();
     const fileAt = async (commit: string) => await (await editor.page.request.get(prefix + '/file?' + new URLSearchParams({ commit, path: reportPath }))).json() as FileResponse;
+    if (officeOnly) {
+      await service.setMember(owner, privateRepo, teammate.user.login, 'write');
+      const files = [
+        { path: 'report.docx', sample: 'report-v2.docx', xml: 'word/document.xml' },
+        { path: 'slides.pptx', sample: 'slides-v1.pptx', xml: 'ppt/slides/slide1.xml' },
+      ];
+      const originals = new Map<string, Buffer>();
+      for (const item of files) {
+        const bytes = readFileSync(path.resolve('public/samples/documents', item.sample));
+        originals.set(item.path, bytes);
+        await native(nativeRepo + '/contents/' + item.path, 'POST', {
+          branch: privateRepo.defaultBranch, message: '添加隔离验收样例 ' + item.path, content: bytes.toString('base64'),
+        });
+      }
+      const { strFromU8, unzipSync } = await import('fflate');
+      for (const item of files) await step(item.path + ': read, edit, save, request review, approve, adopt and compare', async () => {
+        const { page } = editor;
+        const initial = (await tree()).commitSha;
+        const marker = 'Isolated Office acceptance ' + item.path;
+        const query = new URLSearchParams({ view: 'documents', path: item.path });
+        const fileUrl = repoUrl + '?' + query;
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(fileUrl);
+        await expect(page.getByRole('region', { name: '文档文字预览' }).locator('article')).not.toBeEmpty();
+        await expect(page.getByRole('link', { name: /返回文件列表/ })).toBeVisible();
+        await page.getByRole('button', { name: '在线修订', exact: true }).click();
+        const editorForm = page.getByRole('form', { name: '网页编辑器' });
+        const text = editorForm.locator('textarea:not([readonly])').first();
+        const before = await text.inputValue();
+        assert.ok(before.trim());
+        await text.fill(before + ' · ' + marker);
+        await editorForm.getByRole('button', { name: '保存修订草稿', exact: true }).click();
+        assert.equal((await tree()).commitSha, initial);
+        await page.getByRole('checkbox', { name: /确认将/ }).check();
+        const pendingSave = page.waitForResponse(response => response.url() === prefix + '/binary-changes' && response.request().method() === 'POST');
+        await page.getByRole('button', { name: '保存待审版本', exact: true }).click();
+        const saved = await pendingSave;
+        assert.equal(saved.status(), 201);
+        const revision = await saved.json();
+        assert.equal(revision.baseSha, initial);
+        assert.equal((await tree()).commitSha, initial);
+        const original = originals.get(item.path)!;
+        const readerBytes = async (commit: string) => {
+          const response = await reader.page.request.get(prefix + '/office-preview?' + new URLSearchParams({ commit, path: item.path }));
+          assert.equal(response.status(), 200);
+          return await response.body();
+        };
+        assert.deepEqual(await readerBytes(initial), original);
+        const draftParts = unzipSync(await readerBytes(revision.commitSha));
+        assert.ok(strFromU8(draftParts[item.xml]).includes(marker));
+        await page.getByRole('button', { name: '建立审核记录', exact: true }).click();
+        const link = page.getByRole('link', { name: /^查看审核记录 #/ });
+        await expect(link).toBeVisible();
+        const pullNumber = Number(/\/pulls\/(\d+)/.exec((await link.getAttribute('href'))!)?.[1]);
+        assert.ok(Number.isSafeInteger(pullNumber) && pullNumber > 0);
+        await page.getByRole('button', { name: '选择审核队友', exact: true }).click();
+        await page.getByRole('combobox', { name: '审核队友', exact: true }).selectOption(String(teammate.user.id));
+        await page.getByRole('button', { name: '请队友审核', exact: true }).click();
+        await expect(page.getByText('待审核', { exact: true })).toBeVisible();
+        const reviewHref = (await link.getAttribute('href'))!;
+        const pull = await native(nativeRepo + '/pulls/' + pullNumber, 'GET');
+        assert.equal(pull.head.sha, revision.commitSha);
+        assert.equal(pull.base.sha, initial);
+        assert.equal(pull.requested_reviewers[0]?.id, teammate.user.id);
+        assert.equal((await tree()).commitSha, initial);
+        await page.screenshot({ path: path.join(work, item.path + '-sent.png'), animations: 'disabled' });
+        const approval = (await adapter.request<any>('/api/v1' + nativeRepo + '/pulls/' + pullNumber + '/reviews', teammate, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event: 'APPROVED', body: '独立核对固定文档版本。', commit_id: revision.commitSha }),
+        })).data;
+        assert.equal(approval.user.id, teammate.user.id);
+        assert.equal(approval.state, 'APPROVED');
+        assert.equal(approval.commit_id, revision.commitSha);
+        await page.goto(origin + reviewHref);
+        await page.getByRole('checkbox', { name: /我已核对修改和审核意见/ }).check();
+        await page.getByRole('button', { name: '确认采用新版', exact: true }).click();
+        await expect.poll(async () => (await native(nativeRepo + '/pulls/' + pullNumber, 'GET')).merged).toBe(true);
+        const final = await native(nativeRepo + '/pulls/' + pullNumber, 'GET');
+        assert.equal((await tree()).commitSha, final.merge_commit_sha);
+        assert.deepEqual(await readerBytes(final.merge_commit_sha), await readerBytes(revision.commitSha));
+        assert.deepEqual(await readerBytes(initial), original);
+        await reader.page.goto(fileUrl);
+        await reader.page.getByRole('button', { name: '历史版本', exact: true }).click();
+        await expect(reader.page.locator('.ac-history-row')).toHaveCount(2);
+        await reader.page.locator('.ac-history-row').last().click();
+        await reader.page.getByRole('link', { name: '与当前版本对比', exact: true }).click();
+        await expect(reader.page.getByRole('region', { name: '文档版本对比' })).toContainText(marker);
+        writeFileSync(path.join(work, item.path + '-receipt.json'), JSON.stringify({
+          base: initial, revision: revision.commitSha, pullNumber, approval: approval.id, merged: final.merge_commit_sha,
+        }, null, 2));
+      });
+      return 'Office: Word and PPT passed in isolated Gitea using real OAuth, repository bytes and independent reviews';
+    }
     let pull!: PullRequest;
     let draft = '';
     await step('browser selects a file, preserves mixed-history filtering and downloads the previous bytes', async () => {
@@ -130,7 +224,7 @@ export async function verifyDocumentWorkspace(adapter: GiteaAdapter, service: Gi
       await editor.page.getByRole('button', { name: '上传新版' }).click();
       await editor.page.getByLabel('选择新版文件').setInputFiles({ name: reportPath, mimeType: 'application/pdf', buffer: newPdf });
       await editor.page.getByRole('checkbox', { name: /确认将/ }).check();
-      await editor.page.getByRole('button', { name: '保存新版' }).click();
+      await editor.page.getByRole('button', { name: '保存待审版本' }).click();
       await expect(editor.page.getByText('上传结果待核对', { exact: true })).toBeVisible();
       await editor.page.getByRole('alert').filter({ hasText: /连接中断/ }).waitFor();
       await editor.page.reload();
@@ -177,7 +271,7 @@ export async function verifyDocumentWorkspace(adapter: GiteaAdapter, service: Gi
     });
     await step('a changed current version blocks upload and keeps the selected file for reconfirmation', async () => {
       await editor.page.getByRole('button', { name: '开始下一轮' }).click();
-      await editor.page.getByRole('button', { name: '保存新版' }).waitFor();
+      await editor.page.getByRole('button', { name: '保存待审版本' }).waitFor();
       await editor.page.getByLabel('选择新版文件').setInputFiles({ name: reportPath, mimeType: 'application/pdf', buffer: samplePdf('Course report - version three') });
       const confirm = editor.page.getByRole('checkbox', { name: /确认将/ });
       await confirm.check();
@@ -186,7 +280,7 @@ export async function verifyDocumentWorkspace(adapter: GiteaAdapter, service: Gi
       });
       let dispatched = 0;
       await editor.page.route('**/binary-changes', async route => { dispatched++; await route.continue(); });
-      await editor.page.getByRole('button', { name: '保存新版' }).click();
+      await editor.page.getByRole('button', { name: '保存待审版本' }).click();
       await expect(editor.page.getByRole('alert').filter({ hasText: '当前版本有变化' })).toBeVisible();
       await editor.page.getByRole('button', { name: '使用最新版本重新核对' }).click();
       await expect(confirm).toBeEnabled();

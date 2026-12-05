@@ -80,6 +80,21 @@ export function canOpenProjectTool(tool: WorkspaceTool, repo: Repository) {
   return true;
 }
 
+export function codeHistoryHref(repoId: number, source: URLSearchParams) {
+  const query = new URLSearchParams({ view: 'code' });
+  const ref = source.get('ref');
+  const branch = source.get('branch');
+  const kind = source.get('kind');
+  const path = source.get('path');
+  const historyRef = kind === 'tag' ? ref : branch || ref;
+  if (historyRef) query.set('ref', historyRef);
+  if (ref) query.set('sourceRef', ref);
+  if (branch) query.set('sourceBranch', branch);
+  if (kind) query.set('sourceKind', kind);
+  if (path) query.set('path', path);
+  return '/repo/' + repoId + '/commits?' + query;
+}
+
 export function projectToolHref(tool: WorkspaceTool, repoId: number, seed?: URLSearchParams) {
   if ('route' in tool) return tool.route;
   const target = `/repo/${repoId}${tool.project ? '/' + tool.project : ''}`;

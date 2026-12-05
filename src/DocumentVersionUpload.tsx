@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Upload, UserCheck } from 'lucide-react';
+import { Pencil, Upload, UserCheck } from 'lucide-react';
 import type { MeResponse, PullRequest, Repository, ReviewerCandidates, ReviewerRequests, User, WebChangeResult } from '../shared/contracts';
 import { BINARY_CHANGE_MAX_BYTES, MAX_OFFICE_EDIT_BYTES, type WebChangeReconcileResult } from '../shared/version-lifecycle';
 import { API, ApiFailure, post, request } from './api';
@@ -195,14 +195,28 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
     }
   });
   const canRequest = me.collaborationFeatures?.documentReviewerRequest;
+  const canEditOffice = !!officeKind && size > 0 && size <= MAX_OFFICE_EDIT_BYTES;
+  const canStartOffice = canEditOffice && !op && !file && !editing && !busy && !conflict;
+  const steps = ['选择或修订', '核对并保存', ...(repo.pullsEnabled === false ? [] : ['建立审核记录', ...(canRequest ? ['邀请队友'] : [])])];
+  const stage = op?.pullNumber ? (canRequest && !sent ? 3 : steps.length) : op?.commit ? 2 : file || op ? 1 : 0;
+  const editingBase = op?.fingerprint.baseSha || base;
   return <section className="ac-document-upload">
-    <button type="button" className="button primary ac-primary" aria-expanded={open} onClick={() => { if (!editing) setOpen(!open); }} disabled={editing}>
-      <Upload size={20} aria-hidden="true" />{op ? '新版进度' : '上传新版'}
-    </button>
-    {open && <div className="ac-operation-body">
+    <div className="document-operation-actions">
+      {canEditOffice && !op && <button type="button" className="button primary ac-primary" disabled={!canStartOffice}
+        onClick={() => { setOpen(true); setEditing(true); }}><Pencil size={17} aria-hidden="true" />在线修订</button>}
+      <button type="button" className={canEditOffice && !op ? 'button secondary' : 'button primary ac-primary'} aria-expanded={open}
+        onClick={() => setOpen(!open)} disabled={editing || busy}>
+        <Upload size={17} aria-hidden="true" />{op ? '新版进度' : '上传新版'}
+      </button>
+    </div>
+    {open && <section className="ac-operation-body" aria-label="新版与审核">
+      <ol className="document-operation-steps" aria-label="送审步骤">
+        {steps.map((label, index) =>
+          <li key={label} aria-current={stage === index ? 'step' : undefined} data-complete={stage > index || undefined}>{label}</li>)}
+      </ol>
+      <p className="ac-muted">当前版 <code>{commit.slice(0, 8)}</code>{editingBase !== commit && <> · 修订基线 <code>{editingBase.slice(0, 8)}</code></>}{op?.commit && <> · 新版 <code>{op.commit.slice(0, 8)}</code></>}</p>
       {!op && !editing && <>
         <p className="ac-muted">新版会另外保存。已有读权限的队友可以查看它，当前版本保持原样，直到审核合入。</p>
-        {officeKind && size <= MAX_OFFICE_EDIT_BYTES && size > 0 && <button type="button" className="button secondary" disabled={busy || conflict || !!file} onClick={() => setEditing(true)}>在线修订</button>}
         {officeDraft && file && !conflict && <button type="button" className="button secondary" disabled={busy} onClick={() => {
           setFile(null); setOfficeDraft(false); confirm(false); setNote('');
         }}>放弃这次修订</button>}
@@ -217,7 +231,7 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
           确认将「{file.name}」保存为「{path.split('/').at(-1)}」的新版
         </label>}
         {conflict && <><p role="alert">当前版本有变化。请先确认最新版本，再决定是否上传。</p>
-          <Link to={`/repo/${repo.id}?${new URLSearchParams({ path })}`}>查看当前文件</Link>
+          <Link to={`/repo/${repo.id}?${new URLSearchParams({ path, view: 'documents' })}`}>查看当前文件</Link>
           <button className="button secondary" type="button" disabled={busy} onClick={() => run(async () => {
             const current = await currentDocument(prefix, repo.defaultBranch, path);
             if (!current.exists) throw Error('当前版本不再包含此文件。请回到项目选择其他文件。');
@@ -225,24 +239,25 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
             setBase(current.commit); setConflict(false); confirm(false);
             setNote(officeDraft ? '已读取最新版本，请在最新原件上重新修订。' : '已读取最新版本，请重新确认上传。');
           })}>{officeDraft ? '丢弃旧修订并读取最新版本' : '使用最新版本重新核对'}</button></>}
-        <button className="button primary ac-primary" disabled={busy || !file || !confirmed || conflict} onClick={() => void submit()}>保存新版</button>
+        <button className="button primary ac-primary" disabled={busy || !file || !confirmed || conflict} onClick={() => void submit()}>保存待审版本</button>
       </>}
       {editing && officeKind && <Suspense fallback={<p role="status">正在加载编辑器…</p>}>
-        <OfficeEditor title={path.split('/').at(-1)!} kind={officeKind} source={editorSource} actionLabel="核对修订"
+        <OfficeEditor title={path.split('/').at(-1)!} kind={officeKind} source={editorSource} actionLabel="保存修订草稿"
           onClose={closeEditor} setDirty={setEditorDirty} onSave={async result => {
             setFile(new File([result.original], path.split('/').at(-1)!, { type: result.original.type }));
-            setEditing(false); setEditorDirty(false); setOfficeDraft(true); confirm(false); setNote('文字修改已准备好，请确认后保存为新版。');
+            setEditing(false); setEditorDirty(false); setOfficeDraft(true); confirm(false); setNote('修订草稿已生成。核对文件后保存待审版本，再建立审核记录。');
           }} />
       </Suspense>}
       {op && <>
         <strong role="status">{pull?.merged ? '已合入' : pull?.state === 'closed' ? '审核已关闭' :
           sent ? '待审核' : op.reviewer ? '审核请求待核对' : pull ? '审核记录已建立' :
             op.pullAttempted ? '审核记录待核对' : op.commit ? '已上传' : '上传结果待核对'}</strong>
-        {op.commit && <Link to={`/repo/${repo.id}?${new URLSearchParams({ ref: op.commit, path })}`}>查看已上传的版本</Link>}
+        {op.commit && <Link to={`/repo/${repo.id}?${new URLSearchParams({ ref: op.commit, path, view: 'documents' })}`}>查看已上传的版本</Link>}
         {op.commit && !op.pullAttempted && !op.pullNumber && repo.pullsEnabled !== false &&
-          <button className="button secondary" disabled={busy} onClick={() => void createReview()}>建立审核记录</button>}
+          <><p className="ac-muted">待审版本已保存。建立审核记录后，才可邀请队友。</p>
+            <button className="button primary ac-primary" disabled={busy} onClick={() => void createReview()}>建立审核记录</button></>}
         {op.commit && !op.pullAttempted && repo.pullsEnabled === false && <p className="ac-muted">该项目已关闭文件审核，请联系项目负责人。</p>}
-        {op.pullNumber && <Link to={`/repo/${repo.id}/pulls/${op.pullNumber}`}>查看审核记录 #{op.pullNumber}</Link>}
+        {op.pullNumber && <Link to={`/repo/${repo.id}/pulls/${op.pullNumber}?view=documents`}>查看审核记录 #{op.pullNumber}</Link>}
         {(!op.commit || op.pullAttempted || op.pullNumber) && <button className="button secondary" disabled={busy} onClick={() => void reconcile()}>核对结果</button>}
         {pull?.state === 'open' && !pull.merged && !op.reviewer && canRequest && <>
           <button className="button secondary" disabled={busy} onClick={() => run(() => candidates(pull, 1))}><UserCheck size={20} aria-hidden="true" />选择审核队友</button>
@@ -261,6 +276,6 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
       {busy && <p role="status">正在处理…</p>}
       {note && <p role="status">{note}</p>}
       {error && <p className="inline-error" role="alert">{error}</p>}
-    </div>}
+    </section>}
   </section>;
 }

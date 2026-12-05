@@ -1,4 +1,16 @@
 import { MAX_PDF_PREVIEW_BYTES } from '../shared/version-lifecycle';
+import { API } from './api';
+import type { OfficeKind } from './document-demo-store';
+
+export async function readOfficeText(repoId: string | number, path: string, commit: string, kind: OfficeKind, signal: AbortSignal) {
+  const response = await fetch(API + '/repos/' + repoId + '/office-preview?' + new URLSearchParams({ commit, path }), { signal });
+  if (response.status === 401 || response.status === 404) throw Error('该版本的文件不存在，或当前账号无法读取。');
+  if (response.status === 413) throw Error('文件超过 8 MiB，请下载原件查看。');
+  if (response.status === 415) throw Error('这个版本无法在线预览，请下载原件核对。');
+  if (!response.ok) throw Error('暂时无法读取文档，请重试。');
+  const { officeText } = await import('./office-document');
+  return officeText(await response.blob(), kind);
+}
 
 const kinds: Record<string, string> = {
   doc: 'Word', docx: 'Word', odt: '文档', rtf: '文档', pdf: 'PDF',

@@ -487,16 +487,36 @@ function History({ me, repo }: Context) {
   const path = params.get('path') || '';
   const selectionKey = JSON.stringify([ref, path]);
   const [selection, setSelection] = useState<{ key: string; entries: Commit[] }>({ key: '', entries: [] });
-  const [comparePicks, setComparePicks] = useState<Commit[]>([]);
+  const [comparePicks, setComparePicks] = useState<Array<Pick<Commit, 'sha' | 'message'>>>([]);
   const from = params.get('from') || '', to = params.get('to') || '';
   const isComparison = /^[a-f0-9]{40}$/.test(from) && /^[a-f0-9]{40}$/.test(to) && from !== to;
   const comparison = useRead<DiffResponse>(me, '/repos/' + repo.id + '/commit-comparison?' + new URLSearchParams({ from, to }), !light && isComparison);
-  const openComparison = (older: string, newer: string) => setParams({ ref, ...explicitView, ...(page > 1 ? { page: String(page) } : {}), from: older, to: newer });
+  const updateHistory = (values: Record<string, string>, remove: string[] = []) => {
+    const next = new URLSearchParams(params);
+    remove.forEach(key => next.delete(key));
+    for (const [key, value] of Object.entries(values)) next.set(key, value);
+    setParams(next);
+  };
+  const openComparison = (older: string, newer: string) => updateHistory({ from: older, to: newer });
+  const clearComparison = (picks: typeof comparePicks) => {
+    setComparePicks(picks);
+    if (from || to) updateHistory({}, ['from', 'to']);
+  };
+  const sourceRef = params.get('sourceRef');
+  const source = new URLSearchParams({ view: 'code' });
+  if (sourceRef) source.set('ref', sourceRef);
+  if (path) source.set('path', path);
+  const sourceBranch = params.get('sourceBranch');
+  if (sourceBranch) source.set('branch', sourceBranch);
+  if (params.get('sourceKind') === 'tag') source.set('kind', 'tag');
   const picked = selection.key === selectionKey ? selection.entries : [];
-  const titleOf = (item: Commit) => item.message.split('\n')[0] || '项目版本';
+  const titleOf = (item: Pick<Commit, 'message'>) => item.message.split('\n')[0] || '项目版本';
   const snapshot = (sha: string) => `/repo/${repo.id}?${new URLSearchParams({ ref: sha, ...explicitView, ...(!/^[a-f\d]{40}$/i.test(ref) ? { branch: ref } : {}), ...(path ? { path } : {}) })}`;
   const compareHref = picked.length === 2 ? `/repo/${repo.id}?${new URLSearchParams({ ref: picked[0].sha, compare: picked[1].sha, branch: ref, path, ...explicitView })}` : '';
   const branches = useRead<{ items: string[] }>(me, `/repos/${repo.id}/branches`, !light), data = useRead<PageResult<Commit>>(me, `/repos/${repo.id}/commits?${new URLSearchParams({ ref, page: String(page) })}`);
+  const activePicks = isComparison ? [from, to].map(sha =>
+    comparePicks.find(pick => pick.sha === sha) ?? data.data?.items.find(item => item.sha === sha) ?? { sha, message: '已选提交' }
+  ) : comparePicks;
   const canPick = !!path && !!data.data && (data.data.items.length > 1 || page > 1 || data.data.hasMore || picked.length > 0);
   if (light) return <section className="light-version-list" aria-labelledby="light-version-title">
     <h2 id="light-version-title">项目版本</h2>
@@ -523,13 +543,19 @@ function History({ me, repo }: Context) {
     </>}
   </section>;
   return <><h2>提交历史</h2>
-    <label className="collab-filter">历史分支<select value={ref} onChange={e => setParams({ ref: e.target.value, ...explicitView })}>{[...new Set([ref, ...(branches.data?.items || [])])].map(x => <option key={x}>{x}</option>)}</select></label>
+    {sourceRef && <Link className="text-link commit-source" to={'/repo/' + repo.id + '?' + source}>{path ? '返回原文件' : '返回代码浏览'}{path && <span>{path}</span>}</Link>}
+    <label className="collab-filter">历史分支<select value={ref} onChange={e => updateHistory({ ref: e.target.value }, ['page'])}>{[...new Set([ref, ...(branches.data?.items || [])])].map(x => <option key={x}>{x}</option>)}</select></label>
     <section className="collab-card commit-compare" aria-label="对比两次提交">
       <h3>对比两次提交</h3><p className="muted">先选基线，再选要对比的版本。切换分支或翻页时会保留选择。</p>
-      {!!comparePicks.length && <p>{comparePicks.map((item, i) => <span key={item.sha}>{i ? ' → ' : ''}<code title={item.sha}>{item.sha.slice(0, 8)}</code></span>)}</p>}
-      <div className="collab-actions"><button type="button" className="button primary" disabled={comparePicks.length !== 2} onClick={() => openComparison(comparePicks[0].sha, comparePicks[1].sha)}>查看所选差异</button>
-        {!!comparePicks.length && <button type="button" className="button secondary" onClick={() => setComparePicks([])}>清除选择</button>}
-        {isComparison && <button type="button" className="button secondary" onClick={() => openComparison(to, from)}>交换对比方向</button>}
+      <dl className="commit-compare-picks">
+        {['基线', '目标'].map((label, index) => {
+          const pick = activePicks[index];
+          return <div key={label}><dt>{label}</dt><dd>{pick ? titleOf(pick) : '在提交列表中选择'}{pick && <code title={pick.sha}>{pick.sha.slice(0, 8)}</code>}</dd></div>;
+        })}
+      </dl>
+      <div className="collab-actions"><button type="button" className="button primary" disabled={activePicks.length !== 2 || isComparison} onClick={() => openComparison(activePicks[0].sha, activePicks[1].sha)}>查看所选差异</button>
+        {activePicks.length > 0 && <button type="button" className="button secondary" onClick={() => clearComparison([])}>清除选择</button>}
+        {isComparison && <button type="button" className="button secondary" onClick={() => { setComparePicks([...activePicks].reverse()); openComparison(to, from); }}>交换对比方向</button>}
       </div>
       {isComparison && <section aria-label="提交差异结果"><h4><code>{from.slice(0, 8)}</code> → <code>{to.slice(0, 8)}</code></h4>
         {comparison.isPending ? <Wait /> : comparison.error ? <Failure error={comparison.error} /> : comparison.data?.text ? <pre className="collab-diff" tabIndex={0} aria-label="两次提交的逐行差异">{comparison.data.text.split('\n').map((line, index) => <span key={index} className={line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : line.startsWith('@@') ? 'hunk' : ''}>{line}{'\n'}</span>)}</pre> : <p role="status">两个版本的文件内容一致。</p>}
@@ -537,9 +563,9 @@ function History({ me, repo }: Context) {
     </section>
     <Failure error={branches.error} />
     {data.isPending ? <Wait /> : data.error ? <Failure error={data.error} /> : <><div className="collab-list">{data.data.items.map(item => {
-      const checked = comparePicks.some(entry => entry.sha === item.sha);
-      return <div className="collab-row commit-history-row" key={item.sha}><input type="checkbox" aria-label={'选择提交 ' + item.sha.slice(0, 8)} checked={checked} disabled={!checked && comparePicks.length >= 2} onChange={event => setComparePicks(old => event.target.checked ? [...old, item].slice(0, 2) : old.filter(entry => entry.sha !== item.sha))} /><Link to={snapshot(item.sha)}><strong>{item.message.split('\n')[0]}</strong><small>{item.author} · {stamp(item.createdAt)}</small></Link><code>{item.sha.slice(0, 12)}</code></div>;
-    })}{!data.data.items.length && <p className="collab-empty">还没有提交记录。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => setParams({ ref, page: String(next), ...explicitView, ...(isComparison ? { from, to } : {}) })} /></>}
+      const checked = activePicks.some(entry => entry.sha === item.sha);
+      return <div className="collab-row commit-history-row" key={item.sha}><input type="checkbox" aria-label={'选择提交 ' + item.sha.slice(0, 8)} checked={checked} disabled={!checked && activePicks.length >= 2} onChange={event => clearComparison(event.target.checked ? [...activePicks, item].slice(0, 2) : activePicks.filter(entry => entry.sha !== item.sha))} /><Link to={snapshot(item.sha)}><strong>{item.message.split('\n')[0]}</strong><small>{item.author} · {stamp(item.createdAt)}</small></Link><code>{item.sha.slice(0, 12)}</code></div>;
+    })}{!data.data.items.length && <p className="collab-empty">还没有提交记录。</p>}</div><Pages page={page} hasMore={data.data.hasMore} change={next => updateHistory({ page: String(next) })} /></>}
   </>;
 }
 

@@ -1,12 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown, Clipboard, Download } from 'lucide-react';
+import { Check, ChevronDown, Clipboard, Download, Link2 } from 'lucide-react';
 import type { RepositoryAccess } from '../shared/contracts';
 import { API, request } from './api';
 import { useDisplayMode } from './DisplayMode';
 import './repository-download.css';
 
-export default function RepositoryDownload({ repoId, commit, showClone = false }: { repoId: string; commit: string; showClone?: boolean }) {
+export default function RepositoryDownload({ repoId, commit, showClone = false, fixedLink, linkCopied }: { repoId: string; commit: string; showClone?: boolean; fixedLink?: () => void; linkCopied?: boolean }) {
   const { userId } = useDisplayMode();
   const details = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
@@ -89,6 +89,10 @@ export default function RepositoryDownload({ repoId, commit, showClone = false }
       selectProtocol('http');
     }}><Download size={15} />{showClone ? '克隆 / 下载' : '下载项目'}<ChevronDown size={13} /></summary>
     {open && <div id={menuId} ref={menu} className="repository-download-menu" popover="manual" role="group" aria-label={showClone ? '克隆及下载项目' : '下载项目'}>
+      {fixedLink && <button type="button" className="button secondary narrow-fixed-link" onClick={fixedLink}>
+        {linkCopied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+        {linkCopied ? '已复制链接' : '固定版本链接'}
+      </button>}
       {data.isPending ? <p role="status">{commit ? '正在核对项目和版本…' : '请先等项目版本加载完成。'}</p> :
         data.error ? <div role="alert"><p>{data.error.message}</p><button type="button" className="text-link" onClick={() => void data.refetch()}>重试</button></div> :
         !access?.available ? <p>{access?.reason}</p> : <>

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { API } from './api';
+import { readOfficeText } from './document-types';
 import type { OfficeKind } from './document-demo-store';
 
 // Exact matches anchor change groups after inserted paragraphs or slides.
@@ -40,18 +40,10 @@ export default function OfficeVersionComparison({ repoId, userId, path, before, 
   const comparison = useQuery({
     queryKey: ['office-version-compare', userId, repoId, path, before, after],
     gcTime: 0, retry: false,
-    queryFn: async ({ signal }) => {
-      const { officeText } = await import('./office-document');
-      const load = async (commit: string) => {
-        const response = await fetch(API + '/repos/' + repoId + '/office-preview?' + new URLSearchParams({ commit, path }), { signal });
-        if (response.status === 401 || response.status === 404) throw Error('该文件在所选版本中不存在，或你已失去读取权限。');
-        if (response.status === 413) throw Error('文件超过 8 MiB，请下载两个版本核对。');
-        if (response.status === 415) throw Error('所选版本无法在线对比，请下载原件核对。');
-        if (!response.ok) throw Error('暂时无法读取版本，请重试。');
-        return officeText(await response.blob(), kind);
-      };
-      return Promise.all([load(before), load(after)]);
-    },
+    queryFn: ({ signal }) => Promise.all([
+      readOfficeText(repoId, path, before, kind, signal),
+      readOfficeText(repoId, path, after, kind, signal),
+    ]),
   });
   const groups = useMemo(() => {
     if (!comparison.data) return [];

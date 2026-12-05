@@ -80,3 +80,9 @@
 .upload-page-summary p { margin: 12px 0; font-size: 13px; color: var(--ink-526071, #526071); }
 .upload-lifecycle > h4 { margin:0 0 10px; }.upload-lifecycle > label:not(.upload-check) { display:grid; gap:8px; margin-top:14px; }.upload-lifecycle input:not([type="checkbox"]) { width:100%; padding:9px 10px; border:1px solid var(--edge-bdcbd7,#bdcbd7); border-radius:5px; background:var(--surface-ffffff,#fff); color:inherit; }.upload-lifecycle > .text-link { margin-top:8px; }
 @media(max-width: 600px) { .upload-heading { padding: 16px; } .upload-body { padding: 16px 16px 30px; } .upload-file { padding: 12px; } }
+
+.upload-fields > label.upload-check { display: flex; align-items: flex-start; }
+.upload-fields > label.upload-check > input { flex: 0 0 16px; width: 16px; height: 16px; padding: 0; }
+@media (max-width: 740px) {
+  .upload-branch-flow { overflow-wrap: anywhere; }
+}

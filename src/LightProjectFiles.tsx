@@ -20,10 +20,11 @@ type Props = {
   path: string;
   focused?: boolean;
   alternate?: boolean;
+  versionControls?: ReactNode;
   children?: ReactNode;
 };
 
-export default function LightProjectFiles({ repo, userId, root, refName, refKind, fixed, folder, path, focused = false, alternate = false, children }: Props) {
+export default function LightProjectFiles({ repo, userId, root, refName, refKind, fixed, folder, path, focused = false, alternate = false, versionControls, children }: Props) {
   const base = `/repo/${repo.id}`, commit = root.commitSha;
   const directory = useQuery({
     queryKey: ['tree', userId, String(repo.id), commit, folder],
@@ -56,7 +57,8 @@ export default function LightProjectFiles({ repo, userId, root, refName, refKind
     </li>)}
   </ul>;
   if (focused) return <div className="light-project-files"><Suspense fallback={<PagePending />}>{children}</Suspense></div>;
-  return <section className="light-project-files" aria-labelledby="light-project-files-title">
+  const fileListUrl = folder ? href({ folder }) : href({ browse: '1' });
+  return <section className="light-project-files" data-reading={path && children ? 'true' : undefined} aria-labelledby="light-project-files-title">
     <div className="light-files-top">
       <div>
         <h2 id="light-project-files-title">项目文件</h2>
@@ -68,23 +70,29 @@ export default function LightProjectFiles({ repo, userId, root, refName, refKind
         {commit && <RepositoryDownload repoId={String(repo.id)} commit={commit} />}
       </div>
     </div>
-    <div className="light-files-directory">
-      <nav className="light-files-folders" aria-label="文件位置">
-        <Link to={href({ browse: '1' })}><Folder size={20} aria-hidden="true" />{repo.name}</Link>
-        {folder && <Link className="ac-parent-folder" to={parts.length > 1 ? href({ folder: parts.slice(0, -1).join('/') }) : href({ browse: '1' })}><ArrowUp size={18} aria-hidden="true" />上一级</Link>}
-        {parts.map((part, index) => <span key={index}><ChevronRight size={14} aria-hidden="true" />{index === parts.length - 1 ? part : <Link to={href({ folder: parts.slice(0, index + 1).join('/') })}>{part}</Link>}</span>)}
-      </nav>
-      {folder && directory.isPending ? <p className="light-files-notice" role="status">正在读取文件夹…</p>
-        : !validListing ? <p className="light-files-notice" role="alert">无法读取这个文件夹。 <Link to={href({})}>回到项目根目录</Link> {directory.error && <button className="text-link" type="button" onClick={() => void directory.refetch()}>重试</button>}</p>
-        : !listing.entries.length ? <p className="light-files-notice">这里没有文件。</p>
-        : <>
-          {!!primary.length && renderEntries(primary, '当前文件夹内容')}
-          {!!other.length && <details className="light-other-files" key={`${folder}:${path}`} open={other.some(entry => entry.path === path) || !primary.length || undefined}>
-            <summary>其他文件 <span>{other.length}</span></summary>
-            {renderEntries(other, '其他文件')}
-          </details>}
-        </>}
+    {versionControls && <details className="document-version-controls"><summary>分支与版本详情</summary>{versionControls}</details>}
+    <div className="light-files-layout">
+      <div className="light-files-directory">
+        <nav className="light-files-folders" aria-label="文件位置">
+          <Link to={href({ browse: '1' })}><Folder size={20} aria-hidden="true" />{repo.name}</Link>
+          {folder && <Link className="ac-parent-folder" to={parts.length > 1 ? href({ folder: parts.slice(0, -1).join('/') }) : href({ browse: '1' })}><ArrowUp size={18} aria-hidden="true" />上一级</Link>}
+          {parts.map((part, index) => <span key={index}><ChevronRight size={14} aria-hidden="true" />{index === parts.length - 1 ? part : <Link to={href({ folder: parts.slice(0, index + 1).join('/') })}>{part}</Link>}</span>)}
+        </nav>
+        {folder && directory.isPending ? <p className="light-files-notice" role="status">正在读取文件夹…</p>
+          : !validListing ? <p className="light-files-notice" role="alert">无法读取这个文件夹。 <Link to={href({})}>回到项目根目录</Link> {directory.error && <button className="text-link" type="button" onClick={() => void directory.refetch()}>重试</button>}</p>
+          : !listing.entries.length ? <p className="light-files-notice">这里没有文件。</p>
+          : <>
+            {!!primary.length && renderEntries(primary, '当前文件夹内容')}
+            {!!other.length && <details className="light-other-files" key={`${folder}:${path}`} open={other.some(entry => entry.path === path) || !primary.length || undefined}>
+              <summary>其他文件 <span>{other.length}</span></summary>
+              {renderEntries(other, '其他文件')}
+            </details>}
+          </>}
+      </div>
+      {children && <div className="light-files-preview">
+        <Link className="light-files-back text-link" to={fileListUrl}>‹ 返回文件列表</Link>
+        <Suspense fallback={<PagePending />}>{children}</Suspense>
+      </div>}
     </div>
-    {children && <div className="light-files-preview"><Suspense fallback={<PagePending />}>{children}</Suspense></div>}
   </section>;
 }

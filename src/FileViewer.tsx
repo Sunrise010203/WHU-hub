@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { documentKind, documentPdfPreview, downloadOnlyDocument } from './document-types';
 import { ArrowDownToLine, Check, ChevronDown, ChevronUp, Clipboard, FileCode2, Pencil, Search, WrapText, X } from 'lucide-react';
@@ -9,6 +9,9 @@ import DocumentMarkdown from './DocumentMarkdown';
 import OnlineFileEditor, { type FileEditTarget } from './OnlineFileEditor';
 import FileBlamePanel from './FileBlamePanel';
 import { WEB_FILE_BYTES } from '../shared/web-edit';
+import { MAX_OFFICE_EDIT_BYTES } from '../shared/version-lifecycle';
+
+const OfficeReading = lazy(() => import('./OfficeReading'));
 
 const sizeLabel = (size: number) => size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 
@@ -24,8 +27,8 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return <>{parts}</>;
 }
 
-export default function FileViewer({ file, compact = false, compareUrl, editTarget, blameAccount }: {
-  file: FileResponse; compact?: boolean; compareUrl?: string; editTarget?: FileEditTarget; blameAccount?: string;
+export default function FileViewer({ file, compact = false, compareUrl, editTarget, blameAccount, documentTools, officeReader = false }: {
+  file: FileResponse; compact?: boolean; compareUrl?: string; editTarget?: FileEditTarget; blameAccount?: string; documentTools?: ReactNode; officeReader?: boolean;
 }) {
   const location = useLocation(), navigate = useNavigate();
   const { id = '' } = useParams();
@@ -87,6 +90,7 @@ export default function FileViewer({ file, compact = false, compareUrl, editTarg
     catch { setCopyFailed(true); }
   };
   const pdfPreview = simple ? documentPdfPreview(id, file) : undefined;
+  const officeKind = /\.docx$/i.test(file.name) ? 'word' : /\.pptx$/i.test(file.name) ? 'slides' : undefined;
   if (simple) return <section className="light-file-reading">
     <header className="file-toolbar">
       <div><FileCode2 size={16} aria-hidden="true" /><strong title={file.path}>{file.name}</strong><span>{sizeLabel(file.size)}</span></div>
@@ -95,9 +99,16 @@ export default function FileViewer({ file, compact = false, compareUrl, editTarg
         <a className="button secondary" href={file.downloadUrl} download><ArrowDownToLine size={16} aria-hidden="true" />下载文件</a>
       </div>
     </header>
-    {pdfPreview ? <p className="light-files-notice">在新标签页阅读此版本，也可下载原件。</p> : !preview ? <p className="light-files-notice">{file.binary || binaryDocument ? `请下载${documentKind(file.name) ? '这份' + documentKind(file.name) + '文件' : '原件'}后打开。` : '文件较大，请下载后查看。'}</p>
-      : showDocument ? <div className="document-scroll"><article className="document-markdown" tabIndex={0} aria-label={`${file.name} 文件内容`}><DocumentMarkdown text={text} repoId={id} commit={file.commitSha} path={file.path} /></article></div>
-      : <pre className="light-plain-text" tabIndex={0} aria-label={`${file.name} 文件内容`}>{text}</pre>}
+    {documentTools}
+    <div className="document-reading-content">
+      {pdfPreview ? <p className="light-files-notice">在新标签页阅读此版本，也可下载原件。</p>
+        : officeReader && officeKind && file.size > 0 && file.size <= MAX_OFFICE_EDIT_BYTES && /^[a-f0-9]{40}$/i.test(file.commitSha)
+          ? <Suspense fallback={<p className="light-files-notice" role="status">正在打开文档…</p>}>
+            <OfficeReading repoId={id} commit={file.commitSha} path={file.path} kind={officeKind} />
+          </Suspense> : !preview ? <p className="light-files-notice">{file.binary || binaryDocument ? `请下载${documentKind(file.name) ? '这份' + documentKind(file.name) + '文件' : '原件'}后打开。` : '文件较大，请下载后查看。'}</p>
+        : showDocument ? <div className="document-scroll"><article className="document-markdown" tabIndex={0} aria-label={`${file.name} 文件内容`}><DocumentMarkdown text={text} repoId={id} commit={file.commitSha} path={file.path} /></article></div>
+        : <pre className="light-plain-text" tabIndex={0} aria-label={`${file.name} 文件内容`}>{text}</pre>}
+    </div>
   </section>;
   if (editing && editable) return <section className="file-panel"><header className="file-toolbar"><div><Pencil size={16} /><strong>{file.name}</strong></div></header><OnlineFileEditor file={file} target={editTarget} onCancel={() => setEditing(false)} /></section>;
   return <section className="file-panel" onKeyDown={event => {
