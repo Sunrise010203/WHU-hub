@@ -365,16 +365,23 @@ export async function runCopilotTurn(input: CopilotTurnInput): Promise<{
             results.push({ action: 'edit_file', path, error: 'oldText 与 newText 必须是非空字符串' });
             continue;
           }
-          const idx = existing.indexOf(item.oldText);
+          let matchOld = item.oldText;
+          let matchNew = item.newText;
+          let idx = existing.indexOf(matchOld);
+          if (idx < 0 && existing.includes('\r\n') && !matchOld.includes('\r\n')) {
+            matchOld = item.oldText.replace(/\n/g, '\r\n');
+            matchNew = item.newText.replace(/\n/g, '\r\n');
+            idx = existing.indexOf(matchOld);
+          }
           if (idx < 0) {
             results.push({ action: 'edit_file', path, error: '未精确匹配到 oldText，请先 read_file 核对内容后重试', preview: existing.split('\n').slice(0, 40).join('\n') });
             continue;
           }
-          if (existing.indexOf(item.oldText, idx + item.oldText.length) >= 0) {
+          if (existing.indexOf(matchOld, idx + matchOld.length) >= 0) {
             results.push({ action: 'edit_file', path, error: 'oldText 在文件中出现多次，请提供更多上下文行以精确定位' });
             continue;
           }
-          const updated = existing.slice(0, idx) + item.newText + existing.slice(idx + item.oldText.length);
+          const updated = existing.slice(0, idx) + matchNew + existing.slice(idx + matchOld.length);
           if (!copilotSafeText(updated)) { results.push({ action: 'edit_file', path, error: '修改后内容包含敏感凭据或超过大小限制' }); continue; }
           input.edits[path] = updated;
           step('edit', `修改 ${path}`, 'running');

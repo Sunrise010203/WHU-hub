@@ -170,3 +170,72 @@ test('online Copilot Coding Agent accepts natural-language prompt without paths,
   await page.getByRole('button', { name: '一键创建分支并提交 PR', exact: true }).click();
   await expect(page.getByRole('link', { name: '查看 PR #9', exact: true })).toHaveAttribute('href', `/repo/${repo.id}/pulls/9`);
 });
+
+test('/coding-agent standalone hub loads writable repos without 400 errors and runs Copilot session', async ({ page }) => {
+  await page.route('**/api/portal/v1/me', async route => {
+    const res = await route.fetch();
+    const data = await res.json();
+    data.collaborationFeatures = { ...(data.collaborationFeatures || {}), copilotAgent: true };
+    await route.fulfill({ json: data });
+  });
+  await login(page);
+  const repo = await project(page);
+
+  const badResponses: string[] = [];
+  page.on('response', res => {
+    const url = res.url();
+    if ((url.includes('/api/portal/v1/workspace/repos') || url.includes('/api/portal/v1/repos')) && res.status() >= 400) {
+      badResponses.push(`${res.status()} ${url}`);
+    }
+  });
+
+  const session = {
+    id: '11111111-2222-3333-4444-555555555555',
+    repoId: repo.id,
+    base: repo.defaultBranch || 'main',
+    baseSha: 'a'.repeat(40),
+    branch: 'agent/copilot-11111111',
+    instruction: '重构并补充中文注释',
+    state: 'ready',
+    fileCount: 1,
+    digest: 'f'.repeat(64),
+    summary: '已为 `README.md` 补充中文注释。',
+    messages: [
+      { role: 'user', text: '重构并补充中文注释', at: new Date().toISOString() },
+      { role: 'assistant', text: '已为 `README.md` 补充中文注释。', at: new Date().toISOString() },
+    ],
+    steps: [{ id: 's1', kind: 'edit', title: '修改 README.md', at: new Date().toISOString() }],
+    changes: [{ path: 'README.md', before: '# Demo\n', after: '# 示例仓库\n', added: 1, removed: 1 }],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } as any;
+  let created = false;
+
+  await page.route('**/api/portal/v1/copilot-agent/status', route =>
+    route.fulfill({ json: { enabled: true, modelOrigin: 'https://api.deepseek.com', verifier: false, profiles: [] } }));
+  await page.route(`**/api/portal/v1/repos/${repo.id}/copilot-agent/**`, async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (req.method() === 'GET' && path.endsWith('/sessions')) return route.fulfill({ json: { items: created ? [session] : [] } });
+    if (req.method() === 'POST' && path.endsWith('/sessions')) {
+      created = true;
+      return route.fulfill({ status: 202, json: session });
+    }
+    return route.fulfill({ json: session });
+  });
+
+  const reposResponse = page.waitForResponse(res => res.url().includes('/api/portal/v1/repos?scope=mine&page=1&limit=50'));
+  await page.goto('/coding-agent');
+  expect((await reposResponse).status()).toBe(200);
+  expect(badResponses).toEqual([]);
+
+  const repoSelect = page.getByLabel('选择目标项目', { exact: true });
+  await expect(repoSelect).toBeVisible();
+  await repoSelect.selectOption(String(repo.id));
+
+  await page.getByRole('button', { name: '重构并补充中文注释', exact: true }).click();
+  await expect(page.getByLabel('给在线 Coding Agent 的任务说明', { exact: true })).toHaveValue('重构并补充中文注释');
+  await page.getByRole('button', { name: '发送给 Coding Agent', exact: true }).click();
+  await expect(page.getByText('已为 README.md 补充中文注释。')).toBeVisible();
+  await expect(page.getByRole('button', { name: '一键创建分支并提交 PR', exact: true })).toBeVisible();
+});

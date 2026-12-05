@@ -7,11 +7,11 @@ import type {
   CopilotSessionState,
   CopilotSessionSummary,
   MeResponse,
+  PageResult,
   Repository,
 } from '../shared/contracts';
 import { API, post, request } from './api';
 import AssistantMarkdown from './AssistantMarkdown';
-import { useWorkspaceRepositories } from './Workbench';
 
 const STATE_LABELS: Record<CopilotSessionState, string> = {
   queued: '排队中',
@@ -43,12 +43,14 @@ export default function CopilotAgentPanel({
 }) {
   const client = useQueryClient();
   const [chosenRepoId, setChosenRepoId] = useState<number | null>(repo?.id ?? null);
-  const reposQuery = useWorkspaceRepositories(me.user!.id, '', 1, 'updated', 'all', 30);
+  const reposQuery = useQuery({
+    queryKey: ['copilot-agent', me.user!.id, 'writable-repos'],
+    queryFn: ({ signal }) => request<PageResult<Repository>>(`${API}/repos?scope=mine&page=1&limit=50`, signal),
+    enabled: !repo && !!me.collaborationFeatures?.copilotAgent,
+  });
   const writableRepos = repo
     ? [repo]
-    : (reposQuery.data?.items || [])
-        .map(item => item.repository)
-        .filter(item => item.permissions.write && !item.archived && !item.empty);
+    : (reposQuery.data?.items || []).filter(item => item.permissions.write && !item.archived && !item.empty);
   const activeRepo = repo ?? writableRepos.find(item => item.id === chosenRepoId) ?? writableRepos[0];
 
   const statusQuery = useQuery({
@@ -78,7 +80,7 @@ export default function CopilotAgentPanel({
   const branchesQuery = useQuery({
     queryKey: ['copilot-agent', me.user!.id, activeRepo?.id, 'branches'],
     queryFn: ({ signal }) => request<{ items: string[] }>(`${API}/repos/${activeRepo!.id}/branches`, signal),
-    enabled: !!activeRepo && !!me.collaborationFeatures?.copilotAgent,
+    enabled: !!activeRepo && !activeRepo.empty && !!me.collaborationFeatures?.copilotAgent,
   });
 
   const detailQuery = useQuery({
@@ -144,7 +146,7 @@ export default function CopilotAgentPanel({
   const detail = detailQuery.data;
   const busy = startSession.isPending || sendFollowUp.isPending || cancelSession.isPending || publishSession.isPending;
   const activeRun = !!detail && ['queued', 'running', 'verifying', 'publishing'].includes(detail.state);
-  const error = statusQuery.error || sessionsQuery.error || detailQuery.error || startSession.error || sendFollowUp.error || cancelSession.error || publishSession.error;
+  const error = reposQuery.error || statusQuery.error || sessionsQuery.error || detailQuery.error || startSession.error || sendFollowUp.error || cancelSession.error || publishSession.error;
 
   const statusInfo = statusQuery.data;
 
@@ -202,7 +204,11 @@ export default function CopilotAgentPanel({
         </div>
       )}
 
-      {activeRepo && (
+      {activeRepo && activeRepo.empty && (
+        <p className="collab-notice" role="status">当前项目还是空仓库，请先上传或创建至少一个初始文件后再使用在线 Coding Agent。</p>
+      )}
+
+      {activeRepo && !activeRepo.empty && (
         <>
           <div className="copilot-chips" aria-label="快捷任务模板">
             {QUICK_PROMPTS.map(prompt => (

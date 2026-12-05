@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +10,7 @@ import { computeChanges, copilotPath, parseAgentResponse, runCopilotTurn } from 
 import { CopilotAgentStore, type StoredCopilotSession } from './copilot-agent-store';
 import { DemoAdapter } from './demo';
 import { fileResponse, type ProjectSnapshot } from './domain';
+import { OAUTH_SCOPE_STRING } from './gitea';
 
 const sha = 'a'.repeat(40);
 const aiConfig = { baseUrl: 'https://model.invalid/v1', model: 'deepseek-chat', apiKey: 'k'.repeat(32) };
@@ -273,4 +274,237 @@ test('Copilot Agent HTTP API runs session, followup, and enforces demo publish g
     payload: { digest: detail.digest },
   });
   assert.equal(publishRes.statusCode, 422);
+});
+
+test('runCopilotTurn preserves CRLF line endings when AI sends LF edits', async () => {
+  const files = {
+    'src/main.cpp': '#include <iostream>\r\nint main() {\r\n  std::cout << "hi";\r\n  return 0;\r\n}\r\n',
+  };
+  let call = 0;
+  const result = await runCopilotTurn({
+    ai: aiConfig,
+    aiFetch: async () => {
+      call++;
+      const payload = call === 1
+        ? { steps: [{ action: 'read_file', path: 'src/main.cpp' }, { action: 'edit_file', path: 'src/main.cpp', oldText: 'int main() {\n  std::cout << "hi";', newText: '// 中文入口注释\nint main() {\n  std::cout << "hello world";' }, { action: 'finish', summary: '已修改输出并保留 CRLF。' }] }
+        : { action: 'finish', summary: '完成。' };
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(payload) } }] }));
+    },
+    verifier: null,
+    verifierProfiles: [],
+    snapshot: makeSnapshot(files),
+    baseSha: sha,
+    instruction: '修改输出并加注释',
+    history: [],
+    baseFiles: {},
+    edits: {},
+    isCancelled: () => false,
+    onProgress: () => {},
+  });
+  assert.equal(result.changes.length, 1);
+  assert.equal(result.changes[0].after, '#include <iostream>\r\n// 中文入口注释\r\nint main() {\r\n  std::cout << "hello world";\r\n  return 0;\r\n}\r\n');
+});
+
+test('Copilot Agent runs end-to-end in Gitea mode from OAuth login through Issue session, followup, and PR publish', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'copilot-gitea-e2e-'));
+  const origin = 'http://127.0.0.1:4180';
+  const giteaUrl = 'https://gitea.invalid';
+  const baseSha = 'a'.repeat(40);
+  const treeSha = 'b'.repeat(40);
+  const publishedSha = 'c'.repeat(40);
+  const README_CONTENT = '# Course Demo\n\nInitial text.\n';
+  const README_BLOB_SHA = 'e'.repeat(40);
+
+  const branches = new Map<string, string>([['main', baseSha]]);
+  const calls: Array<{ method: string; path: string; body?: unknown }> = [];
+  let createdPull: any = null;
+
+  const giteaFetch: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    const path = url.pathname;
+    const method = init?.method || 'GET';
+    const rawBody = typeof init?.body === 'string' ? init.body : undefined;
+    let body: any;
+    try { body = rawBody ? JSON.parse(rawBody) : undefined; } catch { body = rawBody; }
+    calls.push({ method, path, body });
+
+    if (path === '/login/oauth/access_token' && method === 'POST') {
+      return Response.json({ access_token: 'gitea-token-123', expires_in: 3600, token_type: 'bearer', scope: OAUTH_SCOPE_STRING });
+    }
+    if (path === '/api/v1/user') {
+      return Response.json({ id: 1, login: 'lin', full_name: '林同学', active: true });
+    }
+    if (path === '/api/v1/repos/search') {
+      return Response.json({ data: [{ id: 1 }] }, { headers: { 'x-total-count': '1' } });
+    }
+    if (path === '/api/v1/repositories/1') {
+      return Response.json({
+        id: 1, owner: { id: 1, login: 'lin', type: 'User' }, name: 'course-demo',
+        description: '课程示例仓库', private: false, language: 'JavaScript', default_branch: 'main',
+        empty: false, archived: false, has_issues: true, has_pull_requests: true,
+        permissions: { pull: true, push: true, admin: true },
+      });
+    }
+    if (path === '/api/v1/repos/lin/course-demo/branches' && method === 'GET') {
+      return Response.json([...branches.entries()].map(([name, id]) => ({ name, commit: { id } })));
+    }
+    if (path === '/api/v1/repos/lin/course-demo/branches' && method === 'POST') {
+      assert.equal(body.old_ref_name, baseSha);
+      branches.set(body.new_branch_name, baseSha);
+      return Response.json({ name: body.new_branch_name, commit: { id: baseSha } }, { status: 201 });
+    }
+    if (path.startsWith('/api/v1/repos/lin/course-demo/branches/') && method === 'GET') {
+      const name = decodeURIComponent(path.split('/').pop()!);
+      const id = branches.get(name);
+      return id ? Response.json({ name, commit: { id } }) : new Response('', { status: 404 });
+    }
+    if (path === `/api/v1/repos/lin/course-demo/contents`) {
+      if (method === 'GET') {
+        return Response.json([{ name: 'README.md', path: 'README.md', type: 'file', size: Buffer.byteLength(README_CONTENT), sha: README_BLOB_SHA }]);
+      }
+      if (method === 'POST') {
+        assert.equal(body.force_push, false);
+        assert.equal(body.files.length, 1);
+        assert.equal(body.files[0].path, 'README.md');
+        assert.equal(body.files[0].operation, 'update');
+        assert.equal(body.files[0].sha, createHash('sha1').update(`blob ${Buffer.byteLength(README_CONTENT)}\0`).update(README_CONTENT).digest('hex'));
+        branches.set(body.branch, publishedSha);
+        return Response.json({ commit: { sha: publishedSha } }, { status: 201 });
+      }
+    }
+    if (path === `/api/v1/repos/lin/course-demo/git/commits/${baseSha}`) {
+      return Response.json({ sha: baseSha, commit: { tree: { sha: treeSha } } });
+    }
+    if (path === `/api/v1/repos/lin/course-demo/git/commits/${publishedSha}`) {
+      return Response.json({ sha: publishedSha, parents: [{ sha: baseSha }] });
+    }
+    if (path === `/api/v1/repos/lin/course-demo/git/trees/${treeSha}`) {
+      return Response.json({
+        tree: [{ path: 'README.md', type: 'blob', mode: '100644', sha: README_BLOB_SHA, size: Buffer.byteLength(README_CONTENT) }],
+        truncated: false, total_count: 1,
+      });
+    }
+    if (path === `/api/v1/repos/lin/course-demo/git/blobs/${README_BLOB_SHA}`) {
+      return Response.json({ content: Buffer.from(README_CONTENT).toString('base64'), encoding: 'base64', size: Buffer.byteLength(README_CONTENT) });
+    }
+    if (path === '/api/v1/repos/lin/course-demo/issues/1' && method === 'GET') {
+      return Response.json({
+        number: 1, title: '完善 README 说明', body: '请加上安装说明', state: 'open',
+        user: { id: 1, login: 'lin', full_name: '林同学' },
+        created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
+      });
+    }
+    if (path === '/api/v1/repos/lin/course-demo/pulls' && method === 'POST') {
+      createdPull = {
+        number: 1, title: body.title, body: body.body, state: 'open', merged: false, mergeable: true,
+        user: { id: 1, login: 'lin', full_name: '林同学' },
+        base: { ref: body.base, sha: baseSha, repo: { id: 1 } },
+        head: { ref: body.head, sha: publishedSha, repo: { id: 1 } },
+        created_at: '2026-12-05T00:00:00Z', updated_at: '2026-12-05T00:00:00Z',
+      };
+      return Response.json(createdPull, { status: 201 });
+    }
+    if (path === '/api/v1/repos/lin/course-demo/topics') return Response.json({ topics: [] });
+    if (path === '/api/v1/repos/lin/course-demo/languages') return Response.json({ JavaScript: 100 });
+    return new Response(`Unexpected Gitea ${method} ${path}`, { status: 404 });
+  };
+
+  let aiStep = 0;
+  const app = await createApp({
+    env: {
+      MODE: 'gitea',
+      NODE_ENV: 'test',
+      PORTAL_ORIGIN: origin,
+      GITEA_URL: giteaUrl,
+      GITEA_CLIENT_ID: 'client-id',
+      GITEA_CLIENT_SECRET: 'client-secret',
+      AI_BASE_URL: aiConfig.baseUrl,
+      AI_MODEL: aiConfig.model,
+      AI_API_KEY: aiConfig.apiKey,
+      WEB_COPILOT_AGENT_ENABLED: 'true',
+      COPILOT_AGENT_DB_PATH: join(root, 'copilot.sqlite'),
+      COPILOT_AGENT_ENCRYPTION_KEY: 'd'.repeat(64),
+    },
+    staticRoot: false,
+    fetch: giteaFetch,
+    aiFetch: async () => {
+      aiStep++;
+      const payload = aiStep === 1
+        ? { steps: [{ action: 'read_file', path: 'README.md' }, { action: 'edit_file', path: 'README.md', oldText: 'Initial text.', newText: '## 安装步骤\n\n运行 npm install。' }, { action: 'finish', summary: '已结合 Issue #1 更新 README。' }] }
+        : { steps: [{ action: 'edit_file', path: 'README.md', oldText: '运行 npm install。', newText: '运行 npm install && npm test。' }, { action: 'finish', summary: '已按追问补充测试命令。' }] };
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(payload) } }] }));
+    },
+  });
+  t.after(async () => { await app.close(); rmSync(root, { recursive: true, force: true }); });
+
+  const loginRes = await app.inject('/auth/login');
+  assert.equal(loginRes.statusCode, 302);
+  const state = new URL(String(loginRes.headers.location)).searchParams.get('state')!;
+  const anonCookie = String(loginRes.headers['set-cookie']).split(';')[0];
+
+  const cbRes = await app.inject({ url: `/auth/callback?code=auth-code-1&state=${encodeURIComponent(state)}`, headers: { cookie: anonCookie } });
+  assert.equal(cbRes.statusCode, 302);
+  const authCookie = String(cbRes.headers['set-cookie']).split(';')[0];
+
+  const meRes = await app.inject({ url: '/api/portal/v1/me', headers: { cookie: authCookie } });
+  assert.equal(meRes.statusCode, 200);
+  const me = meRes.json();
+  assert.equal(me.collaborationFeatures?.copilotAgent, true);
+  const headers = { cookie: authCookie, origin, 'x-csrf-token': me.csrfToken };
+
+  const reposRes = await app.inject({ url: '/api/portal/v1/repos?scope=mine&page=1&limit=50', headers });
+  assert.equal(reposRes.statusCode, 200);
+  assert.equal(reposRes.json().items[0].id, 1);
+
+  const statusRes = await app.inject({ url: '/api/portal/v1/copilot-agent/status', headers });
+  assert.equal(statusRes.statusCode, 200);
+  assert.equal(statusRes.json().enabled, true);
+
+  const created = await app.inject({
+    method: 'POST',
+    url: '/api/portal/v1/repos/1/copilot-agent/sessions',
+    headers,
+    payload: { instruction: '根据 Issue 更新 README', issue: 1 },
+  });
+  assert.equal(created.statusCode, 202, created.body);
+  const sessionId = created.json().id;
+
+  let detail: any;
+  for (let i = 0; i < 40; i++) {
+    detail = (await app.inject({ url: `/api/portal/v1/repos/1/copilot-agent/sessions/${sessionId}`, headers })).json();
+    if (detail.state === 'ready' || detail.state === 'failed') break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  assert.equal(detail.state, 'ready');
+  assert.equal(detail.issueNumber, 1);
+  assert.ok(detail.changes[0].after.includes('## 安装步骤'));
+
+  const follow = await app.inject({
+    method: 'POST',
+    url: `/api/portal/v1/repos/1/copilot-agent/sessions/${sessionId}/followup`,
+    headers,
+    payload: { instruction: '补充 npm test' },
+  });
+  assert.equal(follow.statusCode, 202, follow.body);
+  for (let i = 0; i < 40; i++) {
+    detail = (await app.inject({ url: `/api/portal/v1/repos/1/copilot-agent/sessions/${sessionId}`, headers })).json();
+    if (detail.state === 'ready' || detail.state === 'failed') break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  assert.equal(detail.state, 'ready');
+  assert.ok(detail.changes[0].after.includes('npm test'));
+
+  const pub = await app.inject({
+    method: 'POST',
+    url: `/api/portal/v1/repos/1/copilot-agent/sessions/${sessionId}/publish`,
+    headers,
+    payload: { digest: detail.digest, title: 'docs: update README' },
+  });
+  assert.equal(pub.statusCode, 200, pub.body);
+  const pubJson = pub.json();
+  assert.equal(pubJson.state, 'published');
+  assert.equal(pubJson.pullNumber, 1);
+  assert.ok(calls.some(c => c.method === 'POST' && c.path === '/api/v1/repos/lin/course-demo/branches'));
+  assert.ok(calls.some(c => c.method === 'POST' && c.path === '/api/v1/repos/lin/course-demo/contents'));
+  assert.ok(calls.some(c => c.method === 'POST' && c.path === '/api/v1/repos/lin/course-demo/pulls'));
 });
