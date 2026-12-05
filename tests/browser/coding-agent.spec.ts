@@ -156,6 +156,8 @@ test('online Copilot Coding Agent accepts natural-language prompt without paths,
 
   await page.goto(`/repo/${repo.id}/agent`);
   await expect(page.getByRole('heading', { name: '在线 Coding Agent（Copilot 对话式自动改代码）' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '网页服务端受控 Coding Agent（兼容入口）' })).toHaveCount(0);
+  await expect(page.getByText(/网页服务端 Coding Agent 尚未启用/)).toHaveCount(0);
   await page.getByLabel('给在线 Coding Agent 的任务说明', { exact: true }).fill('修复 README 描述');
   await page.getByRole('button', { name: '发送给 Coding Agent', exact: true }).click();
   await expect(page.getByText('已自动定位并更新 README.md。')).toBeVisible();
