@@ -1,0 +1,90 @@
+:root {
+  color-scheme: light dark;
+  --page: #f3f6f3;
+  --panel: #fff;
+  --ink: #182b28;
+  --muted: #52665e;
+  --link: #115740;
+  --line: #d0dad4;
+  --focus: #00797c;
+  --strong: #115740;
+  font: 16px/1.6 system-ui, "Microsoft YaHei", sans-serif;
+  background: var(--page);
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #101821;
+    --panel: #17242c;
+    --ink: #e8f0ed;
+    --muted: #b5c8c1;
+    --link: #9be2bc;
+    --line: #425a55;
+    --focus: #a1ebce;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--link); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.public-width { max-width: 1120px; width: calc(100% - 48px); margin-inline: auto; }
+.public-header, .public-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 18px; }
+.public-header { padding-block: 16px; border-bottom: 1px solid var(--line); }
+.public-header a, .public-footer a, .public-login-links a { min-height: 44px; display: inline-flex; align-items: center; }
+.public-header nav, .public-login-links { display: flex; gap: 4px 18px; flex-wrap: wrap; }
+.public-brand { display: inline-flex; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 750; }
+.public-brand small { display: block; color: var(--muted); font-size: .7rem; letter-spacing: .12em; }
+.public-landing { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(24px, 6vw, 88px); align-items: center; padding-block: clamp(35px, 7vw, 100px) clamp(32px, 5vw, 68px); }
+.public-intro h1 { font-family: "Noto Serif SC", "Songti SC", SimSun, serif; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.32; margin: 0; }
+.public-intro h1 em { font-style: normal; color: var(--link); }
+.public-intro > p { max-width: 32ch; color: var(--muted); font-size: 1.08rem; }
+.public-login-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: clamp(18px, 3vw, 32px); }
+.public-login-card h2, .public-overview h2, .public-start h2 { font-size: 1.20rem; margin: 0 0 10px; }
+.public-login-card p { margin: 14px 0 0; color: var(--muted); }
+.public-primary { display: inline-flex; justify-content: space-between; align-items: center; gap: 22px; min-height: 46px; padding: 8px 15px; border-radius: 6px; text-decoration: none; color: white; background: var(--strong); font-weight: 650; }
+.public-primary:hover { background: #0b4935; }
+.public-login-card .public-primary { width: 100%; margin-top: 8px; }
+.public-login-links { margin-top: 4px; }
+.public-login-card .public-alert { color: var(--ink); border-left: 3px solid #b56d27; padding-inline-start: 10px; }
+.public-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; padding-block: 20px; border-block: 1px solid var(--line); }
+.public-overview p { margin: 0; color: var(--muted); }
+.public-overview a { display: inline-flex; align-items: center; min-height: 44px; }
+.public-start { margin-block: 22px 34px; }
+.public-start ol { display: flex; flex-wrap: wrap; gap: 6px 32px; margin: 0; padding-left: 1.4rem; color: var(--muted); }
+.public-footer { font-size: .875rem; padding: 9px 0 18px; color: var(--muted); border-top: 1px solid var(--line); }
+.public-help-heading { padding-block: 20px 26px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 22px; }
+.public-help-heading h1 { margin: 0; }
+.public-help-heading form { display: grid; gap: 4px; }
+.public-help-heading form > div { display: flex; gap: 6px; min-width: 0; }
+.public-help-heading input, .public-help-heading button { color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-height: 44px; font: inherit; padding-inline: 10px; }
+.public-help-heading input { min-width: 0; }
+.public-help-layout { display: grid; grid-template-columns: minmax(155px, 220px) minmax(0, 1fr); gap: clamp(18px, 4vw, 48px); align-items: start; padding-bottom: 28px; }
+.public-help-nav ul { margin: 0 0 1rem; padding: 0; list-style: none; }
+.public-help-nav h2 { margin: 0 0 .25rem; color: var(--muted); font-size: .9rem; }
+.public-help-nav li > a { display: block; padding: 8px 9px; text-decoration: none; color: var(--ink); }
+.public-help-nav li > a[aria-current] { background: var(--panel); border-left: 3px solid var(--link); font-weight: 700; }
+.public-help-article { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: clamp(16px, 3vw, 38px); overflow-wrap: anywhere; }
+.public-help-article > h2:first-child { margin-top: 0; }
+.public-help-article table { width: 100%; border-collapse: collapse; }
+.public-help-article th, .public-help-article td { padding: 8px 12px; border: 1px solid var(--line); text-align: start; }
+.public-help-article pre, .public-table { max-width: 100%; overflow: auto; }
+.public-not-found { padding-block: 42px 85px; }
+@media (max-width: 680px) {
+  .public-width { width: calc(100% - 28px); }
+  .public-header { padding-block: 8px; }
+  .public-landing, .public-overview, .public-help-layout { grid-template-columns: minmax(0, 1fr); }
+  .public-landing { padding-block: 24px; }
+  .public-landing > section { max-width: 100%; }
+  .public-help-layout { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .public-help-nav li > a { min-height: 44px; }
+}
+.public-topic-form { display: none; }
+@media (max-width: 680px) {
+  .public-help-heading { padding-bottom: 15px; }
+  .public-help-heading form { width: 100%; }
+  .public-help-heading input { flex: 1; }
+  .public-help-nav { display: none; }
+  .public-topic-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .public-topic-form label { grid-column: 1 / -1; }
+  .public-topic-form :is(select, button) { min-width: 0; min-height: 44px; padding-inline: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
+}

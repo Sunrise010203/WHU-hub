@@ -1,0 +1,80 @@
+{{/* Gitea 28.2.0 signup_inner; retain the native form and validation. */}}
+<div class="ui container fluid{{if .LinkAccountMode}} icon{{end}}">
+	<h4 class="ui top attached header center">
+		{{if .LinkAccountMode}}
+			{{ctx.Locale.Tr "auth.oauth_signup_title"}}
+		{{else}}
+			{{ctx.Locale.Tr "sign_up"}}
+		{{end}}
+	</h4>
+	<div class="ui attached segment">
+		{{if .IsFirstTimeRegistration}}
+			<p>{{ctx.Locale.Tr "auth.sign_up_tip"}}</p>
+		{{end}}
+		<form class="ui form" action="{{.SignUpLink}}" method="post">
+			{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister)}}
+			{{template "base/alert" .}}
+			{{end}}
+			{{if .DisableRegistration}}
+				<p>{{ctx.Locale.Tr "auth.disable_register_prompt"}}</p>
+			{{else}}
+				<div class="required field {{if and (.Err_UserName) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
+					<label for="user_name">{{ctx.Locale.Tr "username"}}</label>
+					<input id="user_name" type="text" name="user_name" value="{{.user_name}}" autofocus required>
+				</div>
+				<div class="required field {{if .Err_Email}}error{{end}}">
+					<label for="email">{{ctx.Locale.Tr "email"}}</label>
+					<input id="email" name="email" type="email" value="{{.email}}"{{if and .PageIsSignUp (not .LinkAccountMode) __CAMPUS_REGISTRATION__}} aria-describedby="luojia-email-hint"{{end}} required>
+					{{if and .PageIsSignUp (not .LinkAccountMode) __CAMPUS_REGISTRATION__}}
+						<p class="luojia-field-hint" id="luojia-email-hint">仅限本人 <strong>@whu.edu.cn</strong> 邮箱。提交后打开收到的确认邮件，点击激活链接，再从门户登录。</p>
+					{{end}}
+				</div>
+
+				{{if not .DisablePassword}}
+					<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
+						<label for="password">{{ctx.Locale.Tr "password"}}</label>
+						<input id="password" name="password" type="password" value="{{.password}}" autocomplete="new-password"{{if and .PageIsSignUp (not .LinkAccountMode) __CAMPUS_REGISTRATION__}} aria-describedby="luojia-password-hint"{{end}} required>
+						{{if and .PageIsSignUp (not .LinkAccountMode) __CAMPUS_REGISTRATION__}}
+							<p class="luojia-field-hint" id="luojia-password-hint">至少 8 个字符，无固定的大小写、数字或符号组合要求。建议使用一段独有的长密码。</p>
+						{{end}}
+					</div>
+					<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeRegister))}}error{{end}}">
+						<label for="retype">{{ctx.Locale.Tr "re_type"}}</label>
+						<input id="retype" name="retype" type="password" value="{{.retype}}" autocomplete="new-password" required>
+					</div>
+				{{end}}
+
+				{{template "user/auth/captcha" .}}
+
+				<div class="inline field">
+					<button type="submit" class="ui primary button tw-w-full">
+						{{if .LinkAccountMode}}
+							{{ctx.Locale.Tr "auth.oauth_signup_submit"}}
+						{{else}}
+							{{ctx.Locale.Tr "auth.create_new_account"}}
+						{{end}}
+					</button>
+				</div>
+				{{if and .PageIsSignUp (not .LinkAccountMode) __CAMPUS_REGISTRATION__}}
+					<p class="luojia-field-hint">没收到激活邮件？先检查垃圾邮件，再用刚注册的账号登录，根据提示重发。<a href="__PORTAL_ORIGIN__/help?topic=access">查看登录与激活帮助</a></p>
+				{{end}}
+			{{end}}
+			{{$showExternalAuthMethods := or .OAuth2Providers .EnableOpenIDSignIn .EnableSSPI}}
+			{{if $showExternalAuthMethods}}
+				<div class="divider divider-text">{{ctx.Locale.Tr "sign_in_or"}}</div>
+				{{template "user/auth/external_auth_methods" .}}
+			{{end}}
+		</form>
+	</div>
+</div>
+
+<div class="ui container fluid">
+	{{if not .LinkAccountMode}}
+	<div class="ui attached segment header top tw-flex tw-flex-col tw-items-center">
+		<div class="field">
+			<span>{{ctx.Locale.Tr "auth.already_have_account"}}</span>
+			<a href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "auth.sign_in_now"}}</a>
+		</div>
+	</div>
+	{{end}}
+</div>

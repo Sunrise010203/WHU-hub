@@ -33,7 +33,7 @@ test('glass surfaces follow themes and preserve modes, popover dismissal and mob
   }
   await page.goto('/help');
   await page.setViewportSize({ width: 375, height: 900 });
-  await page.getByRole('button', { name: '选择帮助主题', exact: true }).click();
+  await page.getByRole('button', { name: /^选择帮助主题/ }).click();
   const menu = page.getByRole('menu', { name: '帮助主题选项' });
   await expect(menu).toBeVisible();
   await menu.evaluate(el => el.scrollTop = el.scrollHeight);

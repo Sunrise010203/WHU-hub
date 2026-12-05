@@ -49,7 +49,7 @@ test('both home modes show one set of rankings and link straight to the publishe
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   const nav = page.getByRole('navigation', { name: '主要导航' });
-  await page.getByRole('link', { name: '珞珈代码首页', exact: true }).click();
+  await page.getByRole('link', { name: '珞珈代码 LUOJIA CODE 首页', exact: true }).click();
   await page.getByRole('radio', { name: '代码协作', exact: true }).click();
   await expect(page.getByRole('heading', { name: '代码工作台', exact: true })).toBeVisible();
   await expect(region(page).getByRole('region')).toHaveCount(3);
@@ -98,7 +98,7 @@ test('returning after Star and unstar rereads the ranking and refresh uses the s
     await expect(star).toBeEnabled();
     await star.click();
     await expect(page.getByRole('button', { name: next ? /^取消收藏项目/ : /^收藏项目/ })).toBeEnabled();
-    await page.getByRole('link', { name: '珞珈代码首页', exact: true }).click();
+    await page.getByRole('link', { name: '珞珈代码 LUOJIA CODE 首页', exact: true }).click();
     await expect(panel(page, '仓库收藏榜').getByRole('link')).toHaveCount(next ? 1 : 0);
   }
   await expect(panel(page, '仓库下载榜')).toContainText('3 次');

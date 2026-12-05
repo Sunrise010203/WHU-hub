@@ -36,7 +36,7 @@ export default function HelpTopicPicker({ value, choose }: { value: string; choo
     }
   }}>
     <span className="help-picker-label">帮助主题</span>
-    <button type="button" className="help-picker-trigger" ref={trigger} aria-label="选择帮助主题" aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => open ? close() : expand()}><span>{current?.title || '选择主题'}</span><ChevronDown size={16} aria-hidden="true" /></button>
+    <button type="button" className="help-picker-trigger" ref={trigger} aria-label={current ? `选择帮助主题：${current.title}` : '选择帮助主题'} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => open ? close() : expand()}><span>{current?.title || '选择主题'}</span><ChevronDown size={16} aria-hidden="true" /></button>
     {motion.present && <div className="help-picker-panel workspace-glass elastic-popover overlay-motion" data-state={motion.state} aria-hidden={!open} inert={!open} data-glass-surface="popover" id={id} role="menu" aria-label="帮助主题选项" ref={panel} data-side={position.side} style={{ maxHeight: position.height, bottom: position.side === 'top' ? position.offset : undefined }}>
       {helpGroups.map(group => <div role="group" aria-label={group} key={group}><div className="help-picker-group">{group}</div>{helpTopics.filter(topic => topic.group === group).map(topic => <button type="button" key={topic.id} role="menuitemradio" aria-checked={value === topic.id} tabIndex={-1} onClick={() => { close(true); choose(topic.id); }}><span>{topic.title}</span>{value === topic.id && <Check size={15} aria-hidden="true" />}</button>)}</div>)}
     </div>}

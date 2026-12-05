@@ -26,7 +26,7 @@ test('search uses one focus treatment and topic picker supports keyboard, outsid
   expect(await search.evaluate(element => getComputedStyle(element).outlineWidth)).toBe('0px');
   expect(await page.locator('.help-search').evaluate(element => getComputedStyle(element).boxShadow)).not.toBe('none');
   await page.screenshot({ path: info.outputPath('help-search-focus.png'), animations: 'disabled' });
-  const trigger = page.getByRole('button', { name: '选择帮助主题', exact: true });
+  const trigger = page.getByRole('button', { name: /^选择帮助主题/ });
   await trigger.focus(); await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('menuitemradio', { name: '第一次上传与审核', exact: true })).toBeFocused();
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
@@ -69,7 +69,7 @@ test('empty search, invalid links and context-aware internal links recover witho
   await page.locator('.help-prose').getByRole('link', { name: '冲突处理', exact: true }).click();
   await expect(page).toHaveURL(/topic=conflicts&repo=1$/);
   await expect(page.getByRole('heading', { name: '版本变化与真实冲突', exact: true })).toBeFocused();
-  await expect(page.locator('.help-prose')).toContainText('没有完整的通用合并冲突编辑器');
+  await expect(page.locator('.help-prose')).toContainText('通用合并冲突可在本地 Git 解决');
   await page.getByRole('searchbox', { name: '搜索帮助' }).fill('no-help-match-9321');
   await expect(page.getByRole('status')).toHaveText('找到 0 篇帮助');
   await page.getByRole('button', { name: '清空帮助搜索' }).click();
@@ -101,7 +101,7 @@ test('help stays readable at 375 and 768, in both themes and modes', async ({ pa
   for (const width of [768, 375]) {
     await page.setViewportSize({ width, height: 1000 }); await appearance(page, width === 375 ? 'dark' : 'light');
     await expect(page.getByRole('heading', { name: '网络中断与结果未知', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '选择帮助主题', exact: true }).click();
+    await page.getByRole('button', { name: /^选择帮助主题/ }).click();
     await page.getByRole('menuitemradio', { name: '登录、权限与项目可见性', exact: true }).click();
     await expect(page.locator('.help-prose table')).toContainText('503');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

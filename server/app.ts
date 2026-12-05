@@ -92,6 +92,8 @@ import { portalSessionConfig } from './account-session-path';
 import { PortalSessionStore } from './account-session-store';
 import { anonymousSessionAdmission } from './session-admission';
 import { staticFileGuard } from './static-file-guard';
+import { isPortalPage } from './portal-pages';
+import { publicSitemap, renderPublicHelp, renderPublicLogin, renderPublicNotFound } from './public-pages';
 import { forkMergeRoutes } from './fork-merge-routes';
 import { campusRoutes, createCampusStore } from './campus-routes';
 import { pagesRoutes } from './pages';
@@ -752,9 +754,53 @@ export async function createApp(options: AppOptions = {}) {
   });
   const staticRoot = options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url));
   if (staticRoot && existsSync(staticRoot)) {
-    await app.register(serveStatic, { root: staticRoot, wildcard: false, index: false, dotfiles: 'deny', onFile: staticFileGuard(staticRoot) });
+    await app.register(serveStatic, {
+      root: staticRoot, wildcard: false, index: false, dotfiles: 'deny', onFile: staticFileGuard(staticRoot),
+      setHeaders(reply, file) {
+        if (/[\\/]assets[\\/][A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8,}\.(?:js|css|wasm|woff2?|png|jpe?g|webp|svg)$/i.test(file)) {
+          reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    });
+    const signedIn = (request: FastifyRequest) => {
+      // Page requests do not create or populate the API/auth request context.
+      const session = sessions.get(request.cookies[cookieName] || '');
+      return !!session?.identity && session.expiresAt > Date.now();
+    };
+    const sendShell = (reply: FastifyReply) => {
+      reply.header('Cache-Control', 'private, no-cache').header('Vary', 'Cookie');
+      return reply.sendFile('index.html', { cacheControl: false });
+    };
+    const sendLogin = (url: URL, reply: FastifyReply) => reply
+      .header('Cache-Control', 'private, no-cache').header('Vary', 'Cookie')
+      .type('text/html; charset=utf-8').send(renderPublicLogin(config.portalOrigin, config.giteaUrl, url.searchParams.get('auth') === 'interrupted'));
+
+    for (const route of ['/', '/login', '/help', '/testing', '/testing/feedback']) app.get(route, (request, reply) => {
+      if (config.mode !== 'gitea' || signedIn(request) || route.startsWith('/testing')) return sendShell(reply);
+      const url = new URL(request.url, config.portalOrigin);
+      if (route !== '/help') return sendLogin(url, reply);
+      const page = renderPublicHelp(config.portalOrigin, url.searchParams.get('topic'), url.searchParams.get('q'));
+      return reply.code(page.status).header('Cache-Control', 'private, no-cache').header('Vary', 'Cookie')
+        .type('text/html; charset=utf-8').send(page.body);
+    });
+    app.get('/robots.txt', (_, reply) => reply.type('text/plain; charset=utf-8').send(config.production
+      ? 'User-agent: *\nDisallow: /\nAllow: /$\nAllow: /help$\nAllow: /help?topic=\nSitemap: ' + config.portalOrigin + '/sitemap.xml\n'
+      : 'User-agent: *\nDisallow: /\n'));
+    app.get('/sitemap.xml', (_, reply) => reply.type('application/xml; charset=utf-8').send(publicSitemap(config.portalOrigin)));
     app.setNotFoundHandler((request, reply) => {
-      if (request.method === 'GET' && !request.url.startsWith('/api/') && !request.url.startsWith('/auth/')) return reply.sendFile('index.html');
+      const url = new URL(request.url, config.portalOrigin);
+      const pathname = url.pathname.replace(/\/$/, '') || '/';
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        if (isPortalPage(pathname)) {
+          if (request.method === 'HEAD') return reply.header('Cache-Control', 'private, no-cache').header('Vary', 'Cookie').type('text/html; charset=utf-8').send();
+          return config.mode === 'gitea' && !signedIn(request) && pathname !== pagesAgentConnect && pathname !== vsixSignalsConnect
+            ? sendLogin(url, reply) : sendShell(reply);
+        }
+        if (!/^\/(?:api|auth|assets)(?:\/|$)/.test(pathname) && !/\.[a-z0-9]+$/i.test(pathname)) {
+          return reply.code(404).type('text/html; charset=utf-8')
+            .send(request.method === 'HEAD' ? '' : renderPublicNotFound(config.portalOrigin));
+        }
+      }
       return reply.code(404).send({ error: { code: 'NOT_FOUND', message: '页面或接口不存在。' } });
     });
   }

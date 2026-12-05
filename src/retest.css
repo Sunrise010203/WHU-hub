@@ -40,3 +40,4 @@
   .upload-file-actions button { min-height:40px; padding-block:8px; }
   .upload-pickers .button { min-height:44px; }
 }
+.page-load-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; } .page-load-actions a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }

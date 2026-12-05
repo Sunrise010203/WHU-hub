@@ -138,15 +138,15 @@ for (const system of [false, true]) test(`${system ? 'system' : 'saved'} reduced
 
 test('dark mobile popovers stay on screen and the topic picker keeps focus and choice', async ({ page }, info) => {
   await login(page); await appearance(page, 'dark'); await page.setViewportSize({ width: 375, height: 844 });
-  await page.goto('/help'); await page.getByRole('button', { name: '选择帮助主题', exact: true }).click();
+  await page.goto('/help'); await page.getByRole('button', { name: /^选择帮助主题/ }).click();
   const menu = page.getByRole('menu', { name: '帮助主题选项' });
   await expect(menu).toHaveAttribute('data-state', 'open'); await page.keyboard.press('End');
   await expect(page.getByRole('menuitemradio', { name: '提交问题与体验反馈', exact: true })).toBeFocused();
   await page.screenshot({ path: info.outputPath('elastic-topic-dark-375.png'), animations: 'disabled' });
   await page.keyboard.press('Enter'); await expect(page).toHaveURL(/topic=feedback/);
   await expect(page.getByRole('heading', { name: '提交问题与体验反馈', exact: true })).toBeFocused();
-  await page.getByRole('button', { name: '选择帮助主题', exact: true }).click();
+  await page.getByRole('button', { name: /^选择帮助主题/ }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: '选择帮助主题', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^选择帮助主题/ })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -21,8 +21,10 @@ DEFAULT_THEME = luojia
 
 ## 登录与注册界面
 
-从仓库根目录运行 `node scripts/stage-gitea-brand.mjs .runtime/gitea-brand-stage https://hub.whu-hub.cn`。该命令把主题资源及模板输出到独立暂存目录，并为样式与校徽生成带版本的文件名。发布说明沿用 [Gitea 官方自定义入口](https://docs.gitea.com/administration/customizing-gitea/)。
+从仓库根目录运行 `node scripts/stage-gitea-brand.mjs .runtime/gitea-brand-stage https://hub.whu-hub.cn --campus-registration`。该命令把主题资源及模板输出到独立暂存目录，并为样式与校徽生成带版本的文件名。发布说明沿用 [Gitea 官方自定义入口](https://docs.gitea.com/administration/customizing-gitea/)。
 
-在目标实例备份现有对应模板。对照暂存目录合入 `templates/custom/header.tmpl` 中的登录样式引用、`body_inner_pre.tmpl` 中的品牌和帮助，以及 `public/assets` 下对应的版本资源。目标已有其他模板修改时保留其内容。按实例发布流程生效后，核对 Gitea 未登录的登录页、注册页、手机宽度和深浅主题，再从门户完成 OAuth。回退时恢复原模板即可，保留版本资源供浏览器缓存在更新期间使用。
+在目标实例备份现有对应模板。对照暂存目录合入 `templates/custom/header.tmpl` 中的登录样式引用、`body_inner_pre.tmpl` 中的品牌和帮助、`templates/user/auth/signup_inner.tmpl` 中的表单提示，以及 `public/assets` 下对应的版本资源。目标已有其他模板修改时保留其内容。按实例发布流程生效后，核对 Gitea 未登录的登录页、注册页、手机宽度和深浅主题，再从门户完成 OAuth。回退时恢复原模板即可，保留版本资源供浏览器缓存在更新期间使用。
 
-展示文案说明 `@whu.edu.cn` 邮箱及激活要求。实际准入继续由 Gitea 的注册配置和既有门户会话检查执行。Windows 默认启动实例供虚构账号首次登录复验，注册仍关闭。
+校园注册文案适用于启用了邮件确认、仅允许 `whu.edu.cn`、且采用 Gitea 28.2.0 默认密码规则（至少 8 字符、无固定组合要求）的实例。使用 `--campus-registration` 前核实这些设置。Windows 默认实例注册仍关闭，直接运行脚本时可以省略此参数。
+
+`signup_inner.tmpl.example` 基于部署版本实际自带的 `templates/user/auth/signup_inner.tmpl`（SHA256 `ab686e2daf927bb4da7f501545ae351ada9691bf4a9113a993a10a30cd1605b5`），添加输入框说明并保留原有表单。升级 Gitea 时先用 `gitea embedded view templates/user/auth/signup_inner.tmpl` 检查上游变更，再更新覆盖模板。

@@ -127,7 +127,7 @@ test('reduced transparency stops SVG and mobile controls stay reachable', async 
   await page.setViewportSize({ width: 375, height: 900 });
   await page.getByRole('button', { name: '打开导航', exact: true }).click();
   await page.getByRole('navigation', { name: '支持导航' }).getByRole('link', { name: '使用指南' }).click();
-  await expect(page.getByRole('button', { name: '选择帮助主题', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^选择帮助主题/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('svg-mobile-375.png'), animations: 'disabled' });
   await cdp.detach();

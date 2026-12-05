@@ -1,9 +1,6 @@
 import { SchoolIdentity } from './SchoolIdentity';
 import { codeHistoryHref } from './workspace-tool-catalog';
 import './login-identity.css';
-import DocumentFileHistory from './DocumentFileHistory';
-import DocumentVersionUpload from './DocumentVersionUpload';
-import { ProjectModeration, PublicActivityProfile } from './CommunityFeatures';
 import './ac-workspaces.css';
 import { usePageMotion } from './usePageMotion';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -12,9 +9,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CircleHelp, Clipboard, Code2, ExternalLink, File, FileCode2, Files, Folder, GitBranch, GitCommitHorizontal, GitPullRequest, Home, LayoutGrid, Link2, LoaderCircle, LockKeyhole, LogOut, Menu, Palette, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import type { FileResponse, MeResponse, RepoPage, Repository, RepositoryBrowseResponse, RepositoryRef, TreeEntry, TreeResponse, WebChangeResult } from '../shared/contracts';
 const FileViewer = lazy(() => import('./FileViewer'));
+const DocumentFileHistory = lazy(() => import('./DocumentFileHistory'));
+const DocumentVersionUpload = lazy(() => import('./DocumentVersionUpload'));
+const DocumentVersionComparison = lazy(() => import('./DocumentVersionComparison'));
+const FileAssistant = lazy(() => import('./FileAssistant'));
+const ProjectModeration = lazy(() => import('./CommunityFeatures').then(module => ({ default: module.ProjectModeration })));
+const PublicActivityProfile = lazy(() => import('./CommunityFeatures').then(module => ({ default: module.PublicActivityProfile })));
 import RepositoryDownload from './RepositoryDownload';
 import LightProjectFiles from './LightProjectFiles';
-import DocumentVersionComparison from './DocumentVersionComparison';
+
 import { documentKind } from './document-types';
 import { RepositoryVersionPicker } from './RepositoryRefs';
 import Workbench from './Workbench';
@@ -46,7 +49,7 @@ import { NextStepProvider, NextStepPreference } from './NextStep';
 import './simplified.css';
 import { DisplayModeProvider, ModeSwitcher, rememberDisplayMode, useDisplayMode } from './DisplayMode';
 import RepoCard, { RepoMetadataBadges, Visibility } from './RepositoryCard';
-import FileAssistant from './FileAssistant';
+
 import { COLLAPSE_TREE_EVENT, ResizeHandle, SlidingSelection, SIDEBAR_SIZE_KEY, TREE_SIZE_KEY, resetWorkspaceLayout, useElementWidth, usePanelWidth, useSidebarCollapsed, useViewportWidth } from './Workspace';
 import './shell-navigation.css';
 import './reader.css';
@@ -68,7 +71,7 @@ const localGitea = (me: MeResponse) => me.mode === 'gitea' && /^https?:\/\/(127\
 function useMe() { return useQuery({ queryKey: ['me'], queryFn: ({ signal }) => request<MeResponse>(`${API}/me`, signal) }); }
 const sizeLabel = (size: number) => size < 1024 ? `${size} B` : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 
-function Brand({ small = false }: { small?: boolean }) { return <Link to="/" className={`brand ${small ? 'small' : ''}`} aria-label="珞珈代码首页"><span className="brand-mark" aria-hidden="true"><SchoolIdentity variant="crest" className="luojia-mark" decorative /></span><span><strong>珞珈代码<span className="brand-dot">.</span></strong><small>LUOJIA CODE</small></span></Link>; }
+function Brand({ small = false }: { small?: boolean }) { return <Link to="/" className={`brand ${small ? 'small' : ''}`} aria-label="珞珈代码 LUOJIA CODE 首页"><span className="brand-mark" aria-hidden="true"><SchoolIdentity variant="crest" className="luojia-mark" decorative /></span><span><strong>珞珈代码<span className="brand-dot">.</span></strong><small>LUOJIA CODE</small></span></Link>; }
 function Tag({ visibility }: { visibility: Repository['visibility'] }) { return <Visibility value={visibility} />; }
 function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) { const message = error instanceof Error ? error.message : '暂时无法读取内容。'; return <div className="state-card" role="alert"><ShieldCheck size={30} /><h3>{error instanceof ApiFailure && error.status === 404 ? '项目或内容不可访问' : '暂时无法加载'}</h3><p>{message}</p>{retry && <button className="button secondary" onClick={retry}>重新尝试</button>}<Link className="text-link" to="/projects">返回项目列表 <ArrowRight size={14} /></Link></div>; }
 function Loading({ text = '正在读取内容…' }: { text?: string }) { return <div className="loading" role="status"><LoaderCircle className="spin" size={20} />{text}</div>; }
@@ -461,4 +464,4 @@ function RepoPageView({ me, onDocumentRead }: { me: MeResponse; onDocumentRead: 
 
 function DesignPage() { return <div className="reading-page design-page"><div className="page-heading"><div><div className="eyebrow">校园气质，融入日常协作</div><h1>清晰，也有温度<span className="heading-period">。</span></h1><p>珞珈代码 · 第一版设计语言与组件参考</p></div></div><div className="design-hero"><div className="section-kicker">LUOJIA · DESIGN NOTES</div><h2>留白，让思想呼吸。<br />秩序，让创造发生。</h2><img src="/luojia-landscape.svg" alt="原创校园意象线稿" /></div><section className="design-section"><h2>01 / 从学校品牌出发</h2><p>品牌色采用武汉大学官方公布的珞珈蓝与珞珈绿。工作台采用冷灰白背景与紧凑布局；校园建筑线描保留在导航与登录页。</p><div className="color-swatches"><div style={{ background: '#002554', color: 'white' }}><strong>珞珈蓝</strong><code>#002554</code></div><div style={{ background: '#115740', color: 'white' }}><strong>珞珈绿</strong><code>#115740</code></div><div style={{ background: '#f8fafc' }}><strong>冷灰白 · 工作区</strong><code>#F8FAFC</code></div></div><p className="source-note">官方品牌参考：<a href="https://www.whu.edu.cn/xxgk/wdbs.htm" target="_blank" rel="noreferrer">武汉大学官方标识 <ArrowUpRight size={12} /></a>。页头校徽、侧栏校名和校训、登录页组合标识均取自武汉大学标识素材，深色界面使用官方反白版。校园线描用于页面装饰。</p></section><section className="design-section"><h2>02 / 以阅读为中心</h2><div className="type-sample"><h3>每一行代码，都可以成为新的起点。</h3><p>正文和工作台控件采用系统中文无衬线体；登录介绍和空状态保留少量宋体；仓库路径、分支和提交编号使用等宽字体。正文保持清晰对比，代码区域不加入装饰背景。</p><code>const idea = await createTogether();</code></div></section><section className="design-section"><h2>03 / 有明确含义的组件</h2><div className="component-demo"><Link className="button primary" to="/projects"><Folder size={16} />主要操作</Link><Link className="button secondary" to="/help">次要操作 <ArrowRight size={16} /></Link><button className="button secondary" disabled>不可用状态</button><Tag visibility="private" /><Tag visibility="campus" /></div><p>可见性同时使用文字和图标表达。所有交互提供键盘焦点，错误与空状态提供清楚的下一步。</p><div className="demo-empty"><Empty title="想法，正在这里萌芽" description="项目为空时，说明当前状态，并给出可以采取的行动。" action={<Link className="text-link" to="/help">了解如何开始 <ArrowRight size={14} /></Link>} /></div></section></div>; }
 
-export default function App() { const location = useLocation(), me = useMe(); if (me.isPending) return <div className="startup"><Brand /><Loading text="正在准备你的代码空间…" /></div>; if (me.error) return <div className="startup"><Brand /><ErrorState error={me.error} retry={() => me.refetch()} /></div>; if (!TRIAL_SITE && [pagesAgentConnect, vsixSignalsConnect].includes(location.pathname)) return <Suspense fallback={<PagePending />}><PagesAgentConnect key={location.pathname} me={me.data} workbench={location.pathname === vsixSignalsConnect} /></Suspense>; return me.data.user ? <DisplayModeProvider key={me.data.user.id} userId={me.data.user.id} serviceMode={me.data.mode}><NextStepProvider key={me.data.user.id} userId={me.data.user.id}><Shell me={me.data} /></NextStepProvider></DisplayModeProvider> : location.pathname === "/help" ? <div className="public-help"><header><Brand /><AppearancePicker /><Link className="button secondary" to="/">返回登录</Link></header><main><Suspense fallback={<PagePending />}><HelpPage me={me.data} /></Suspense></main></div> : <Login me={me.data} />; }
+export default function App() { const location = useLocation(), me = useMe(); if (me.isPending) return <div className="startup"><Brand /><PagePending /></div>; if (me.error) return <div className="startup"><Brand /><ErrorState error={me.error} retry={() => me.refetch()} /></div>; if (!TRIAL_SITE && [pagesAgentConnect, vsixSignalsConnect].includes(location.pathname)) return <Suspense fallback={<PagePending />}><PagesAgentConnect key={location.pathname} me={me.data} workbench={location.pathname === vsixSignalsConnect} /></Suspense>; return me.data.user ? <DisplayModeProvider key={me.data.user.id} userId={me.data.user.id} serviceMode={me.data.mode}><NextStepProvider key={me.data.user.id} userId={me.data.user.id}><Shell me={me.data} /></NextStepProvider></DisplayModeProvider> : location.pathname === "/help" ? <div className="public-help"><header><Brand /><AppearancePicker /><Link className="button secondary" to="/">返回登录</Link></header><main><Suspense fallback={<PagePending />}><HelpPage me={me.data} /></Suspense></main></div> : <Login me={me.data} />; }

@@ -1,16 +1,12 @@
 {{if and (not .IsSigned) (or .PageIsSignIn .PageIsSignUp)}}
-<section class="luojia-native-identity" aria-label="珞珈代码账号">
+<div class="luojia-native-identity">
   <a class="luojia-native-brand" href="__PORTAL_ORIGIN__/">
-    <img src="{{AssetUrlPrefix}}/img/luojia-crest-__IDENTITY_REVISION__.png" width="36" height="36" alt="">
+    <img src="{{AssetUrlPrefix}}/img/luojia-crest-__IDENTITY_REVISION__.png" width="38" height="38" alt="">
     <span><strong>珞珈代码</strong><small>LUOJIA CODE</small></span>
   </a>
-  <div class="luojia-native-notice">
-    {{if .PageIsSignUp}}
-      <p>首次使用请用本人 <strong>@whu.edu.cn</strong> 邮箱注册，按邮件提示激活后登录。</p>
-    {{else}}
-      <p>请使用已激活的珞珈代码账号登录。从门户进入时，授权后会返回工作台。</p>
-    {{end}}
-    <a href="__PORTAL_ORIGIN__/help?topic=access">登录与使用帮助</a>
-  </div>
-</section>
+  <nav aria-label="珞珈代码账号帮助">
+    <a href="__PORTAL_ORIGIN__/">返回珞珈代码</a>
+    <a href="__PORTAL_ORIGIN__/help?topic=access">校内账号登录帮助</a>
+  </nav>
+</div>
 {{end}}
