@@ -208,3 +208,4 @@ export type { ReviewLineComment, ReviewComments, ReviewResolution } from './pr-r
 
 export type { CodeownerProtection, CodeownerProtectionChange } from './advanced-protection';
 export type * from './copilot-agent';
+export * from './ci';

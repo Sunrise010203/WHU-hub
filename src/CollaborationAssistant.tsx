@@ -8,26 +8,51 @@ import AssistantDock from './AssistantDock';
 import { AssistantExchange } from './AssistantChat';
 
 const titles: Record<CollaborationTask, string> = { 'issue-analysis': '分析 Issue', 'pr-summary': 'PR 总结', 'pr-review': '审查建议', 'build-diagnosis': '诊断构建日志' };
-export default function CollaborationAssistant({ me, repo, item }: { me: MeResponse; repo: Repository; item?: Discussion | PullRequest }) {
+export interface PresetBuildLog {
+  run: number;
+  job: number;
+  requestId: number;
+}
+export default function CollaborationAssistant({ me, repo, item, presetBuildLog }: { me: MeResponse; repo: Repository; item?: Discussion | PullRequest; presetBuildLog?: PresetBuildLog | null }) {
   const [open, setOpen] = useState(false), [task, setTask] = useState<CollaborationTask>(item ? ('headSha' in item ? 'pr-summary' : 'issue-analysis') : 'build-diagnosis');
   const [question, setQuestion] = useState(''), [answer, setAnswer] = useState<CollaborationAnswer | null>(null);
   const [source, setSource] = useState<'manual' | 'gitea'>('manual'), [raw, setRaw] = useState(''), [run, setRun] = useState(''), [job, setJob] = useState('');
   const [preview, setPreview] = useState<BuildLog | null>(null), [fileError, setFileError] = useState('');
   const controller = useRef<AbortController | null>(null), alive = useRef(true), generation = useRef(0);
-  const body = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null), lastPresetId = useRef<number | null>(null);
   useEffect(() => { alive.current = true; return () => { alive.current = false; controller.current?.abort(); }; }, []);
   const root = `/repos/${repo.id}`, isPull = !!item && 'headSha' in item;
   const status = useQuery({ queryKey: ['ai-status', me.user!.id], enabled: open, queryFn: ({ signal }) => request<AiStatus>(`${API}/ai/status`, signal) });
   const available = status.data?.configured === true && !status.error;
   function reset() { generation.current++; controller.current?.abort(); setAnswer(null); setPreview(null); setFileError(''); read.reset(); generate.reset(); }
-  const read = useMutation({ retry: false, gcTime: 0, mutationFn: async () => {
+  const read = useMutation({ retry: false, gcTime: 0, mutationFn: async (override?: { source: 'manual' | 'gitea'; run: string; job: string }) => {
     const version = generation.current;
     controller.current = new AbortController();
-    const log = source === 'manual'
+    const targetSource = override?.source ?? source;
+    const targetRun = override?.run ?? run;
+    const targetJob = override?.job ?? job;
+    const log = targetSource === 'manual'
       ? await request<BuildLog>(`${API}${root}/ai/log-preview`, controller.current.signal, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken }, body: JSON.stringify({ log: raw }) })
-      : await request<BuildLog>(`${API}${root}/ai/build-log?${new URLSearchParams({ run, job })}`, controller.current.signal);
+      : await request<BuildLog>(`${API}${root}/ai/build-log?${new URLSearchParams({ run: targetRun, job: targetJob })}`, controller.current.signal);
     return { log, version };
   }, onSuccess: ({ log, version }) => { if (alive.current && version === generation.current) setPreview(log); } });
+  useEffect(() => {
+    if (!presetBuildLog || presetBuildLog.requestId === lastPresetId.current || item) return;
+    lastPresetId.current = presetBuildLog.requestId;
+    generation.current++;
+    controller.current?.abort();
+    const nextRun = String(presetBuildLog.run), nextJob = String(presetBuildLog.job);
+    setOpen(true);
+    setTask('build-diagnosis');
+    setSource('gitea');
+    setRun(nextRun);
+    setJob(nextJob);
+    setAnswer(null);
+    setPreview(null);
+    setFileError('');
+    generate.reset();
+    read.mutate({ source: 'gitea', run: nextRun, job: nextJob });
+  }, [presetBuildLog, item]);
   const generate = useMutation({ retry: false, gcTime: 0, mutationFn: async ({ question, version }: { question: string; version: number }) => {
     let input: CollaborationQuestion;
     if (item && task === 'issue-analysis') input = { task, number: item.number, updatedAt: item.updatedAt, consent: true, question };
@@ -74,7 +99,7 @@ export default function CollaborationAssistant({ me, repo, item }: { me: MeRespo
         const version = generation.current;
         try { const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); if (alive.current && version === generation.current) setRaw(text); } catch { setFileError('请选择 UTF-8 文本日志。'); }
       }} /></label></> : <><p className="ai-note">使用 API 的 run.id / job.id，不是页面的运行序号。</p><label>构建运行 ID<input type="number" min="1" value={run} disabled={busy} onChange={e => { reset(); setRun(e.target.value); }} /></label><label>任务 ID<input type="number" min="1" value={job} disabled={busy} onChange={e => { reset(); setJob(e.target.value); }} /></label></>}
-      <button className="button secondary small" disabled={busy || (source === 'manual' ? !raw.trim() : !run || !job)} onClick={() => { setPreview(null); setAnswer(null); generate.reset(); read.mutate(); }}>读取日志预览</button>
+      <button className="button secondary small" disabled={busy || (source === 'manual' ? !raw.trim() : !run || !job)} onClick={() => { setPreview(null); setAnswer(null); generate.reset(); read.mutate(undefined); }}>读取日志预览</button>
       {read.error && <p role="alert" className="inline-error">{read.error.message}</p>}{fileError && <p role="alert">{fileError}</p>}
       {preview && <details open id="build-log-preview" className="ai-log-preview"><summary>脱敏预览 · {preview.totalLines} 行</summary><p className="ai-note">{preview.source === 'gitea' ? `Gitea · ${preview.commitSha?.slice(0, 12)} · ${preview.status}` : '手动来源未核验'}。请检查是否仍有敏感信息。</p><pre>{preview.text}</pre></details>}
     </div>}

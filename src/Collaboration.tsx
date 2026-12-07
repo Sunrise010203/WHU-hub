@@ -9,6 +9,7 @@ import CodingAgent from './CodingAgent';
 import VsixHandoff from './VsixHandoff';
 import { CloudIssueLink } from './CloudAgentPanel';
 import CollaborationAssistant from './CollaborationAssistant';
+import CiDashboard from './CiDashboard';
 import AssistantMarkdown from './AssistantMarkdown';
 import WebUpload from './WebUpload';
 import RepositoryRefs from './RepositoryRefs';
@@ -230,7 +231,7 @@ function CollaborationContent({ me, repo, section, rest }: { me: MeResponse; rep
     return section === 'settings' ? <><nav className="pages-settings-nav" aria-label="项目设置分类"><NavLink to={`/repo/${repo.id}/settings`} end>常规</NavLink><NavLink to={`/repo/${repo.id}/settings/pages`}>Pages</NavLink></nav>{rest === 'pages' ? <PagesSettings me={me} repo={repo} /> : <><Settings me={me} repo={repo} /><RepositoryArchive key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} /></>}</> : <Members me={me} repo={repo} />;
   }
   if (section === 'security') return <SecurityPage me={me} repo={repo} />;
-  if (section === 'builds') return <><h2>构建日志诊断</h2><p className="collab-notice">打开右下角 AI 助手，提供已有日志或读取 Gitea Actions 日志。此页面不触发构建，不模拟 CI 记录，也不自动修复代码。</p><CollaborationAssistant me={me} repo={repo} /></>;
+  if (section === 'builds') return <CiDashboard key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;
   if (section === 'commits') return <History key={repo.id} me={me} repo={repo} />;
   if (section === 'code-search' && !rest) return <RepositoryCodeSearch me={me} repo={repo} />;
   if (section === 'refs') return <RepositoryRefs key={`${me.user!.id}:${repo.id}`} me={me} repo={repo} />;

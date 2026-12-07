@@ -1,0 +1,27 @@
+name: WHU-hub Runner 连通性与隔离验收
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  ci-test:
+    name: ci/test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+      - name: 验证基础工具链
+        run: |
+          set -eu
+          git --version
+          node -v
+          python3 --version
+      - name: 验证容器隔离边界（禁止 Docker Socket 与特权模式）
+        run: |
+          set -eu
+          if [ -S /var/run/docker.sock ]; then
+            echo "ERROR: docker.sock should not be mounted inside job containers!"
+            exit 1
+          fi
+          echo "Runner isolation check passed."

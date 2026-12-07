@@ -40,7 +40,7 @@ services:
       GITEA__service__DISABLE_REGISTRATION: 'true'
       GITEA__service__REQUIRE_SIGNIN_VIEW: 'true'
       GITEA__repository__DEFAULT_PRIVATE: private
-      GITEA__actions__ENABLED: 'false'
+      GITEA__actions__ENABLED: ${GITEA_ACTIONS_ENABLED:-false}
     volumes:
       - gitea_data:/data
 volumes:

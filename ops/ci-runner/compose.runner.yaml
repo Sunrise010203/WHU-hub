@@ -1,0 +1,22 @@
+name: whu-hub-ci-runner
+
+services:
+  act-runner:
+    image: ${ACT_RUNNER_IMAGE:-docker.io/gitea/act_runner:0.2.11}
+    container_name: whu-act-runner
+    restart: unless-stopped
+    env_file:
+      - ${RUNNER_ENV_FILE:-.env.runner}
+    environment:
+      CONFIG_FILE: /config.yaml
+    volumes:
+      - ./config.yaml:/config.yaml:ro
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

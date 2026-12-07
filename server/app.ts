@@ -29,6 +29,7 @@ import { DemoAdapter, DEMO_USERS } from './demo';
 import { GiteaAdapter } from './gitea';
 import { createAiBudget } from './ai-budget';
 import { aiCollaborationRoutes } from './ai-collaboration-routes';
+import { ciRoutes } from './ci-routes';
 import { securityRoutes } from './security-routes';
 import { agentRoutes } from './agent-routes';
 import { cloudAgentRoutes } from './cloud-agent-routes';
@@ -764,6 +765,10 @@ export async function createApp(options: AppOptions = {}) {
       if (!sessions.has(sessionFor(request).id) || sessionFor(request).expiresAt <= Date.now()) throw new PortalError(401, 'SESSION_EXPIRED', '登录已失效，请重新登录。');
       return { identity, repo };
     }
+  });
+  ciRoutes(app, adapter, {
+    access: securityAccess,
+    audit: (event, repo, actor, sha, detail) => security.store.audit(repo, event, actor, sha, null, detail),
   });
   const staticRoot = options.staticRoot ?? fileURLToPath(new URL('../dist/', import.meta.url));
   if (staticRoot && existsSync(staticRoot)) {
