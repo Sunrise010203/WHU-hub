@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,8 @@ import { useOverlayMotion } from './useOverlayMotion';
 import { holdOverlayBackground } from './overlay-background';
 import { discardUploadDraft, readUploadDraft, saveUploadDraft, uploadDraftKey } from './upload-draft';
 import { downloadOnlyDocument } from './document-types';
+
+const DocumentVersionUpload = lazy(() => import('./DocumentVersionUpload'));
 
 type Prepared = { baseBranch: string; baseSha: string; editSha: string; auto: AutoPrState | null; unavailable: string; files: PreviewFile[] };
 type PendingWrite = { kind: 'light' | 'professional' | 'direct' | 'reopen' | 'cycle' | 'recover'; branch: string; baseSha: string; editSha: string; time: number };
@@ -38,6 +40,8 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const [workflow, setWorkflow] = useState(restored?.workflow || mode);
   const [open, setOpen] = useState(true), [files, setFiles] = useState<DraftFile[]>(restored?.files || []), [notes, setNotes] = useState<string[]>([]);
+  const [wordFile, setWordFile] = useState<File>();
+  const [wordBusy, setWordBusy] = useState(false);
   const motion = useOverlayMotion(open), outsidePress = useRef(false);
   const [baseBranch, setBaseBranch] = useState(restored?.baseBranch || startingBase), [newBranch, setNewBranch] = useState(() => restored?.newBranch || `web/review-${crypto.randomUUID().slice(0, 8)}`);
   const [reviewBranch, setReviewBranch] = useState(restored?.reviewBranch ?? startsInReview);
@@ -55,8 +59,11 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   const webWrite = me.collaborationFeatures?.webWrite === true;
   const binaryWrite = me.collaborationFeatures?.documentUpload === true;
   const canEdit = repo.permissions.write && !repo.archived && (!repo.empty || webWrite);
+  const canUploadWord = workflow === 'light' && revisionOf === null && binaryWrite &&
+    me.mode === 'gitea' && !repo.empty && repo.pullsEnabled !== false;
   const hasBinary = files.some(file => !!file.binary);
-  current.current = { dirty: files.length > 0 && !result, submitting: !!busy };
+  const drawerBusy = !!busy || wordBusy;
+  current.current = { dirty: files.length > 0 && !result, submitting: drawerBusy };
   useEffect(() => {
     if (!canEdit || result) { discardUploadDraft(draftKey); return; }
     saveUploadDraft(draftKey, { workflow, files, message, baseBranch, newBranch, reviewBranch, savedAt: Date.now() });
@@ -106,6 +113,14 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   async function addFiles(selected: File[]) {
     if (selected.length === 1 && /\.zip$/i.test(selected[0].name) && webWrite) return addZip(selected[0]);
     if (lock.current) return;
+    if (canUploadWord && selected.some(file => /\.docx$/i.test(file.name))) {
+      if (selected.length !== 1 || selected[0].webkitRelativePath?.includes('/')) {
+        setNotes(['请单独选择一份 Word 文件，将它上传到项目根目录。']);
+        return;
+      }
+      setWordFile(selected[0]); setNotes([]); setError('');
+      return;
+    }
     lock.current = true; setBusy('正在检查文件…'); setError('');
     const accepted: DraftFile[] = [], feedback: string[] = [];
     try {
@@ -253,8 +268,9 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
     finally { lock.current = false; setBusy(''); }
   }
   function newDraft() {
-    if (pending || busy || current.current.dirty && !window.confirm('新建草稿会清除本页尚未提交的文件，确认继续？')) return;
+    if (pending || drawerBusy || (current.current.dirty || wordFile) && !window.confirm('新建草稿会清除本页尚未提交的文件，确认继续？')) return;
     discardUploadDraft(draftKey); setRestored(null); setWorkflow(mode); setFiles([]); setNotes([]); setMessage(''); setBaseBranch(startingBase); setNewBranch(`web/review-${crypto.randomUUID().slice(0, 8)}`);
+    setWordFile(undefined);
     invalidate(); setReviewBranch(startsInReview); setReopenConfirmed(false); setRecoverTitle(''); setOpen(true);
   }
   if (!canEdit) return <p role="alert">
@@ -269,15 +285,22 @@ export default function WebUpload({ me, repo }: { me: MeResponse; repo: Reposito
   return <>
     {revisionOf && <p className="collab-notice">为审核 #{revisionOf} 上传修订。 <Link to={`/repo/${repo.id}/pulls/${encodeURIComponent(revisionOf)}`}>返回审核进度</Link></p>}
     <div className="upload-page-summary"><h2>网页修改</h2><p>本次草稿使用{workflow === 'light' ? '文档协作，提交给小组审核。' : direct ? `代码协作，提交到默认分支 ${repo.defaultBranch}。` : '代码协作，提交到独立新分支。'}切换顶栏模式不会改变这份草稿的目标。</p><button className="button primary" onClick={() => setOpen(true)}>继续编辑文件</button> <button className="button secondary" disabled={!!pending || !!busy} onClick={newDraft}>{view ? requestedDraft : '按当前模式新建草稿'}</button></div>
-    {motion.present && createPortal(<div className="upload-overlay overlay-motion" data-state={motion.state} onPointerDown={event => { outsidePress.current = event.target === event.currentTarget; }} onClick={event => { if (event.target === event.currentTarget && outsidePress.current && !current.current.submitting) setOpen(false); outsidePress.current = false; }}><section className="upload-drawer overlay-slide-right" role="dialog" aria-modal="true" aria-labelledby="upload-title"><header className="upload-heading"><div><h2 id="upload-title">上传与网页修改</h2><p><code>{repo.owner}/{repo.name}</code> · {workflow === 'light' ? '文档协作' : '代码协作'}</p></div><button className="icon-button" ref={close} disabled={!!busy} onClick={() => setOpen(false)} aria-label="收起上传面板"><X size={20} /></button></header>
+    {motion.present && createPortal(<div className="upload-overlay overlay-motion" data-state={motion.state} onPointerDown={event => { outsidePress.current = event.target === event.currentTarget; }} onClick={event => { if (event.target === event.currentTarget && outsidePress.current && !current.current.submitting) setOpen(false); outsidePress.current = false; }}><section className="upload-drawer overlay-slide-right" role="dialog" aria-modal="true" aria-labelledby="upload-title"><header className="upload-heading"><div><h2 id="upload-title">上传与网页修改</h2><p><code>{repo.owner}/{repo.name}</code> · {workflow === 'light' ? '文档协作' : '代码协作'}</p></div><button className="icon-button" ref={close} disabled={drawerBusy} onClick={() => setOpen(false)} aria-label="收起上传面板"><X size={20} /></button></header>
       <div className="upload-body">{workflow === 'light' && <ol className="upload-progress" aria-label="上传进度">{['选择文件', '核对差异', '提交审核'].map((label, i) => <li key={label} aria-current={stage === i ? 'step' : undefined}><span>{i < stage ? '✓' : i + 1}</span>{label}</li>)}</ol>}
-        <p className="upload-budget">{workflow === 'light' ? '当前可送审文本文件（如 TXT、Markdown、CSV）。Word、PDF 和 PPT 的新版可从对应文件页送审（需项目权限）。' : '最多 8 个文本文件，单个 48 KiB。请勿上传密码或密钥。'}</p><details className="upload-limits"><summary>支持的文件与大小限制</summary><p>仅支持 UTF-8 文本，总内容 192 KiB。最多 8 个文件，单个 48 KiB。{webWrite && 'ZIP 压缩包最大 256 KiB。'}{binaryWrite && workflow === 'professional' && !repo.empty && 'ZIP 中的二进制文件随独立分支提交。'}符号链接、子模块和工作流配置请通过 Git 管理。请勿上传密码或密钥。</p></details>
+        <p className="upload-budget">{workflow === 'light' ?
+          canUploadWord ? '支持文本送审，也可直接上传一份 Word（.docx）。已有文档请从文件页修订或上传新版。' :
+          '当前可送审文本文件（如 TXT、Markdown、CSV）。Word、PDF 和 PPT 的新版可从对应文件页送审（需项目权限）。' :
+          '最多 8 个文本文件，单个 48 KiB。请勿上传密码或密钥。'}</p><details className="upload-limits"><summary>支持的文件与大小限制</summary><p>文本总内容 192 KiB。最多 8 个文件，单个 48 KiB，须为 UTF-8。{canUploadWord && 'Word 每次单独上传一份，最大 8 MiB。'}{webWrite && 'ZIP 压缩包最大 256 KiB。'}{binaryWrite && workflow === 'professional' && !repo.empty && 'ZIP 中的二进制文件随独立分支提交。'}符号链接、子模块和工作流配置请通过 Git 管理。请勿上传密码或密钥。</p></details>
         {view && mode !== workflow && !result && <p className="collab-notice">当前继续使用原草稿的提交方式。 <button type="button" className="text-link" disabled={!!busy || !!pending} onClick={newDraft}>{requestedDraft}</button></p>}
+        {repo.empty && (view === 'documents' || (!view && workspace === 'light')) && <p className="collab-notice">空项目需要先提交一个文本文件（如 README.md），之后即可上传 Word 并送审。</p>}
         {me.mode === 'demo' && <p className="collab-notice">示例环境可选择文件、编辑并预览差异；真实提交未启用，不会创建分支或审核。</p>}
         <a className="text-link" href={`/help?topic=${pending ? 'uncertain' : conflict ? 'conflicts' : workflow === 'light' ? 'light-upload' : 'professional-upload'}&repo=${repo.id}`} target="_blank" rel="noopener noreferrer">上传说明与排障（新标签页）</a>
         {pending && <section className="upload-warning" role="alert"><h3>上次操作的结果待核对</h3><p>目标 <code>{pending.branch}</code>。当前页面已锁定重复提交，刷新或切换模式不会自动重发。</p><button className="button secondary" disabled={!!busy} onClick={reconcile}>核对原目标状态</button><Link to={`/repo/${repo.id}/pulls`}>查看审核列表</Link><Link to={`/repo/${repo.id}/commits?ref=${encodeURIComponent(pending.branch)}`}>查看目标提交</Link>{checkedState && <p>{checkedState}</p>}</section>}
         {restored && !result && (files.length > 0 || message) && <div className="upload-draft-restored" role="status"><span>已恢复当前标签页中的未提交草稿 · {files.length} 个文件。请重新核对差异。<small>刷新页面或退出登录后会清除；未保存为长期浏览器记录。</small></span><button type="button" className="text-link" disabled={!!busy || !!pending} onClick={newDraft}>丢弃草稿</button></div>}
         <div className="upload-workspace" data-workflow={workflow}><div className="upload-editor">
+        {canUploadWord && !result && !pending && <Suspense fallback={<p role="status">正在加载 Word 上传…</p>}>
+          <DocumentVersionUpload key={draftKey} me={me} repo={repo} incomingFile={wordFile} onIncomingFileChange={setWordFile} onBusyChange={setWordBusy} />
+        </Suspense>}
         {!result && <fieldset className="upload-fields" disabled={!!busy || !!pending}>
           <div className="upload-dropzone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!busy && !pending) void dropFiles(event.dataTransfer).then(addFiles).catch(failure => setError(failure.message)); }}><Upload size={24} aria-hidden="true" /><strong>拖入文件或文件夹</strong><div className="upload-pickers"><label className="button secondary">选择文件<input type="file" multiple aria-label="选择上传文件" onChange={event => { void addFiles(Array.from(event.currentTarget.files || [])); event.currentTarget.value = ''; }} /></label><label className="button secondary">选择文件夹<input type="file" multiple aria-label="选择上传文件夹" ref={element => { folderInput.current = element; element?.setAttribute('webkitdirectory', ''); }} onChange={event => { void addFiles(Array.from(event.currentTarget.files || [])); event.currentTarget.value = ''; }} /></label>{webWrite && <label className="button secondary">选择 ZIP 压缩包<input type="file" accept=".zip,application/zip" aria-label="选择 ZIP 压缩包" onChange={event => { const file = event.currentTarget.files?.[0]; if (file) void addZip(file); event.currentTarget.value = ''; }} /></label>}</div>{workflow === 'professional' && <small>选择普通文件夹时自动跳过 node_modules、__pycache__、.DS_Store 和 .git。</small>}</div>
           <div className="upload-file-actions"><button type="button" className="text-link" onClick={() => { if (files.length >= 8) { setError('一次最多 8 个文件。'); return; } invalidate(); setFiles(items => [...items, { key: crypto.randomUUID(), path: '', content: '', remove: false, editing: true }]); }}><FilePlus2 size={15} />新增文本文件</button><button type="button" className="text-link" onClick={() => { if (files.length >= 8) { setError('一次最多 8 个文件。'); return; } invalidate(); setFiles(items => [...items, { key: crypto.randomUUID(), path: '', content: '', remove: true }]); }}>添加删除项</button><span>{files.length}/8 个文件</span></div>

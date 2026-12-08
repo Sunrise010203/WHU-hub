@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Upload, UserCheck } from 'lucide-react';
 import type { MeResponse, PullRequest, Repository, ReviewerCandidates, ReviewerRequests, User, WebChangeResult } from '../shared/contracts';
@@ -6,6 +6,7 @@ import { BINARY_CHANGE_MAX_BYTES, MAX_OFFICE_EDIT_BYTES, type WebChangeReconcile
 import { API, ApiFailure, post, request } from './api';
 import { useWorkflowLeaveGuard } from './workflow-write';
 import { currentDocument, encodeDocument, findDocumentPull, matchesDocumentPull, readDocumentOperation, shaPattern, type SavedDocumentOperation } from './document-version-operation';
+import { validatePath } from './web-upload-data';
 
 const OfficeEditor = lazy(() => import('./OfficeDemoEditor'));
 
@@ -16,27 +17,55 @@ const rejected = (error: unknown) => error instanceof ApiFailure && (
   ['WEB_WRITE_DISABLED', 'REVIEWER_REQUESTS_DISABLED', 'STALE_BASE', 'STALE_PULL', 'STALE_REVIEWER_REQUEST'].includes(error.code ?? '')
 );
 
-export default function DocumentVersionUpload({ me, repo, path, commit, size }: {
-  me: MeResponse; repo: Repository; path: string; commit: string; size: number;
-}) {
+type UploadTarget =
+  | { path: string; commit: string; size: number; incomingFile?: never; onIncomingFileChange?: never; onBusyChange?: never }
+  | { path?: never; commit?: never; size?: never; incomingFile?: File; onIncomingFileChange: (file: File | undefined) => void; onBusyChange: (busy: boolean) => void };
+
+export default function DocumentVersionUpload({ me, repo, path, commit, size, incomingFile, onIncomingFileChange, onBusyChange }: {
+  me: MeResponse; repo: Repository;
+} & UploadTarget) {
   const prefix = `${API}/repos/${repo.id}`;
-  const key = `luojia:document-op:${me.user!.id}:${repo.id}:${path}`;
+  const create = path === undefined;
+  const key = create ? `luojia:document-create-op:${me.user!.id}:${repo.id}` :
+    `luojia:document-op:${me.user!.id}:${repo.id}:${path}`;
   const [op, setOperation] = useState(() => readDocumentOperation(key));
   const [open, setOpen] = useState(!!op);
   const [file, setFile] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
   const [officeDraft, setOfficeDraft] = useState(false);
-  useWorkflowLeaveGuard(editorDirty || !!file, false);
-  const officeKind = /\.docx$/i.test(path) ? 'word' : /\.pptx$/i.test(path) ? 'slides' : undefined;
+  const officeKind = path && (/\.docx$/i.test(path) ? 'word' : /\.pptx$/i.test(path) ? 'slides' : undefined);
   const [confirmed, confirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  useWorkflowLeaveGuard(editorDirty || !!file, busy);
   const locked = useRef(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
-  const [base, setBase] = useState(commit);
+  const [base, setBase] = useState(commit ?? '');
   const [conflict, setConflict] = useState(false);
-  const editorSource = prefix + '/office-source?' + new URLSearchParams({ commit: base, path });
+  const [existingPath, setExistingPath] = useState('');
+  const targetPath = path ?? op?.fingerprint.files[0]?.path ?? file?.name ?? '';
+  const editorSource = prefix + '/office-source?' + new URLSearchParams({ commit: base, path: targetPath });
+  const handledFile = useRef<File | undefined>(undefined);
+  const confirmationInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (handledFile.current === incomingFile) return;
+    handledFile.current = incomingFile;
+    if (!incomingFile) {
+      setFile(null); confirm(false);
+      return;
+    }
+    setOpen(true);
+    if (locked.current || op) {
+      setNote('请先核对这份 Word 的上传和审核状态。');
+      return;
+    }
+    setError(''); setNote(''); setExistingPath(''); confirm(false);
+    setFile(incomingFile);
+  }, [incomingFile, op]);
+  useEffect(() => {
+    if (create && file && open) confirmationInput.current?.focus({ preventScroll: true });
+  }, [create, file, open]);
   function closeEditor() {
     if (editorDirty && !window.confirm('放弃本次未保存的文字修改？')) return;
     setEditing(false); setEditorDirty(false);
@@ -55,9 +84,9 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
   async function run(action: () => Promise<void>) {
     if (locked.current) return;
     locked.current = true;
-    setBusy(true); setError(''); setNote('');
+    setBusy(true); onBusyChange?.(true); setError(''); setNote('');
     try { await action(); } catch (failure) { setError(message(failure)); }
-    finally { setBusy(false); locked.current = false; }
+    finally { setBusy(false); onBusyChange?.(false); locked.current = false; }
   }
   function scope(p: PullRequest) {
     return { headRepoId: p.headRepoId, base: p.baseSha, head: p.headSha };
@@ -111,33 +140,45 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
   const submit = () => run(async () => {
     if (!file || !confirmed || op || !me.collaborationFeatures?.documentUpload) return;
     if (file.size > BINARY_CHANGE_MAX_BYTES) throw Error('请选择不超过 100 MB 的文件。');
-    const current = await currentDocument(prefix, repo.defaultBranch, path);
-    if (current.commit !== base || !current.exists) {
+    if (create) {
+      if (repo.empty || repo.pullsEnabled === false) throw Error('请先初始化项目并启用文件审核。');
+      validatePath(targetPath);
+      const { checkDocumentDemoFile } = await import('./document-demo-store');
+      await checkDocumentDemoFile(file, 'docx');
+    }
+    const current = await currentDocument(prefix, repo.defaultBranch, targetPath);
+    if (create && current.exists) {
+      setExistingPath(targetPath); confirm(false);
+      throw Error('项目已有同名文件。请打开原文件并使用「上传新版」，或选择另一个文件名。');
+    }
+    if (!create && (current.commit !== base || !current.exists)) {
       setConflict(true); confirm(false);
       return;
     }
+    const baseSha = create ? current.commit : base;
+    const operation = create ? 'create' : 'update';
     const { blobSha, contentBase64 } = await encodeDocument(file);
     const branch = 'document-' + crypto.randomUUID();
     const value: SavedDocumentOperation = {
       baseBranch: repo.defaultBranch,
-      fingerprint: { branch, baseSha: base, files: [{ path, operation: 'update', blobSha }] },
+      fingerprint: { branch, baseSha, files: [{ path: targetPath, operation, blobSha }] },
     };
     save(value);
     try {
       const result = await post<WebChangeResult>(`${prefix}/binary-changes`, me.csrfToken, {
-        baseBranch: value.baseBranch, baseSha: base, newBranch: branch, message: '上传文件新版', confirm: true,
-        files: [{ path, operation: 'update', contentBase64 }],
+        baseBranch: value.baseBranch, baseSha, newBranch: branch, message: create ? '上传 Word 文档' : '上传文件新版', confirm: true,
+        files: [{ path: targetPath, operation, contentBase64 }],
       });
-      if (result.branch !== branch || result.baseSha !== base || !shaPattern.test(result.commitSha) ||
-          result.files.length !== 1 || result.files[0].path !== path || result.files[0].operation !== 'update') {
+      if (result.branch !== branch || result.baseSha !== baseSha || !shaPattern.test(result.commitSha) ||
+          result.files.length !== 1 || result.files[0].path !== targetPath || result.files[0].operation !== operation) {
         throw Error('上传回执与本次文件不一致，请核对原结果。');
       }
-      save({ ...value, commit: result.commitSha }); setFile(null); confirm(false);
+      save({ ...value, commit: result.commitSha }); setFile(null); onIncomingFileChange?.(undefined); confirm(false);
     } catch (failure) {
       if (rejected(failure)) {
         save(null);
-        if (failure instanceof ApiFailure && failure.code === 'STALE_BASE') { setConflict(true); confirm(false); }
-      } else setFile(null);
+        if (failure instanceof ApiFailure && failure.code === 'STALE_BASE') { setConflict(!create); confirm(false); }
+      } else { setFile(null); onIncomingFileChange?.(undefined); }
       throw failure;
     }
   });
@@ -155,7 +196,7 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
     save(pending);
     try {
       const result = await post<PullRequest>(`${prefix}/pulls`, me.csrfToken, {
-        title: `审核新版：${Array.from(path.split('/').at(-1) ?? '').slice(0, 45).join('')}`, body: '',
+        title: `${create ? '审核文档' : '审核新版'}：${Array.from(targetPath.split('/').at(-1) ?? '').slice(0, 45).join('')}`, body: '',
         base: op.baseBranch, head: op.fingerprint.branch, baseSha: op.fingerprint.baseSha, headSha: op.commit,
       });
       if (!matchesDocumentPull(result, repo.id, pending) || !Number.isSafeInteger(result.number) || result.number < 1) {
@@ -195,45 +236,56 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
     }
   });
   const canRequest = me.collaborationFeatures?.documentReviewerRequest;
-  const canEditOffice = !!officeKind && size > 0 && size <= MAX_OFFICE_EDIT_BYTES;
+  const canEditOffice = !!officeKind && !!size && size <= MAX_OFFICE_EDIT_BYTES;
   const canStartOffice = canEditOffice && !op && !file && !editing && !busy && !conflict;
-  const steps = ['选择或修订', '核对并保存', ...(repo.pullsEnabled === false ? [] : ['建立审核记录', ...(canRequest ? ['邀请队友'] : [])])];
+  const steps = [create ? '选择文件' : '选择或修订', '核对并保存', ...(repo.pullsEnabled === false ? [] : ['建立审核记录', ...(canRequest ? ['邀请队友'] : [])])];
   const stage = op?.pullNumber ? (canRequest && !sent ? 3 : steps.length) : op?.commit ? 2 : file || op ? 1 : 0;
   const editingBase = op?.fingerprint.baseSha || base;
-  return <section className="ac-document-upload">
+  return <section className="ac-document-upload" data-document-create={create && open ? '' : undefined}>
     <div className="document-operation-actions">
       {canEditOffice && !op && <button type="button" className="button primary ac-primary" disabled={!canStartOffice}
         onClick={() => { setOpen(true); setEditing(true); }}><Pencil size={17} aria-hidden="true" />在线修订</button>}
-      <button type="button" className={canEditOffice && !op ? 'button secondary' : 'button primary ac-primary'} aria-expanded={open}
+      <button type="button" className={(create && open) || (canEditOffice && !op) ? 'button secondary' : 'button primary ac-primary'} aria-expanded={open}
         onClick={() => setOpen(!open)} disabled={editing || busy}>
-        <Upload size={17} aria-hidden="true" />{op ? '新版进度' : '上传新版'}
+        <Upload size={17} aria-hidden="true" />{create ? open ? '返回文件选择' : op ? 'Word 上传进度' : '上传 Word' : op ? '新版进度' : '上传新版'}
       </button>
     </div>
-    {open && <section className="ac-operation-body" aria-label="新版与审核">
+    {open && <section className="ac-operation-body" aria-label={create ? 'Word 上传与审核' : '新版与审核'}>
       <ol className="document-operation-steps" aria-label="送审步骤">
         {steps.map((label, index) =>
           <li key={label} aria-current={stage === index ? 'step' : undefined} data-complete={stage > index || undefined}>{label}</li>)}
       </ol>
-      <p className="ac-muted">当前版 <code>{commit.slice(0, 8)}</code>{editingBase !== commit && <> · 修订基线 <code>{editingBase.slice(0, 8)}</code></>}{op?.commit && <> · 新版 <code>{op.commit.slice(0, 8)}</code></>}</p>
+      <p className="ac-muted">{create ? <>目标分支 <code>{repo.defaultBranch}</code>{editingBase && <> · 基线 <code>{editingBase.slice(0, 8)}</code></>}</> :
+        <>当前版 <code>{commit?.slice(0, 8)}</code>{editingBase !== commit && <> · 修订基线 <code>{editingBase.slice(0, 8)}</code></>}</>}{op?.commit && <> · 新版 <code>{op.commit.slice(0, 8)}</code></>}</p>
       {!op && !editing && <>
-        <p className="ac-muted">新版会另外保存。已有读权限的队友可以查看它，当前版本保持原样，直到审核合入。</p>
+        <p className="ac-muted">{create ? '选择一个不超过 8 MiB 的 .docx 文件。待审文件会保存到独立分支，审核合入后才进入项目文件列表。' :
+          '新版会另外保存。已有读权限的队友可以查看它，当前版本保持原样，直到审核合入。'}</p>
         {officeDraft && file && !conflict && <button type="button" className="button secondary" disabled={busy} onClick={() => {
           setFile(null); setOfficeDraft(false); confirm(false); setNote('');
         }}>放弃这次修订</button>}
-        <label>选择新版文件 <input type="file" disabled={busy} onChange={event => {
+        {create ? <div className="upload-pickers document-word-picker">
+          <label className="button secondary">{file ? '更换 Word 文件' : '选择 Word 文件'}
+            <input type="file" accept=".docx" disabled={busy} onChange={event => {
+              const next = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (next) onIncomingFileChange?.(next);
+            }} />
+          </label>
+        </div> : <label>选择新版文件 <input type="file" disabled={busy} onChange={event => {
           setError(''); confirm(false); setOfficeDraft(false);
           const next = event.target.files?.[0] ?? null;
           if (next && next.size > BINARY_CHANGE_MAX_BYTES) {
             event.target.value = ''; setFile(null); setError('文件超过 100 MB，请选择较小的文件。');
           } else setFile(next);
-        }} /></label>
-        {file && <label className="ac-check"><input type="checkbox" checked={confirmed} disabled={busy || conflict} onChange={event => confirm(event.target.checked)} />
-          确认将「{file.name}」保存为「{path.split('/').at(-1)}」的新版
+        }} /></label>}
+        {file && <label className="ac-check"><input ref={confirmationInput} type="checkbox" checked={confirmed} disabled={busy || conflict} onChange={event => confirm(event.target.checked)} />
+          {create ? `确认将「${file.name}」保存为待审文档` : `确认将「${file.name}」保存为「${targetPath.split('/').at(-1)}」的新版`}
         </label>}
+        {existingPath && <Link to={`/repo/${repo.id}?${new URLSearchParams({ path: existingPath, view: 'documents' })}`}>打开原文件上传新版</Link>}
         {conflict && <><p role="alert">当前版本有变化。请先确认最新版本，再决定是否上传。</p>
-          <Link to={`/repo/${repo.id}?${new URLSearchParams({ path, view: 'documents' })}`}>查看当前文件</Link>
+          <Link to={`/repo/${repo.id}?${new URLSearchParams({ path: targetPath, view: 'documents' })}`}>查看当前文件</Link>
           <button className="button secondary" type="button" disabled={busy} onClick={() => run(async () => {
-            const current = await currentDocument(prefix, repo.defaultBranch, path);
+            const current = await currentDocument(prefix, repo.defaultBranch, targetPath);
             if (!current.exists) throw Error('当前版本不再包含此文件。请回到项目选择其他文件。');
             if (officeDraft) { setFile(null); setOfficeDraft(false); }
             setBase(current.commit); setConflict(false); confirm(false);
@@ -242,9 +294,9 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
         <button className="button primary ac-primary" disabled={busy || !file || !confirmed || conflict} onClick={() => void submit()}>保存待审版本</button>
       </>}
       {editing && officeKind && <Suspense fallback={<p role="status">正在加载编辑器…</p>}>
-        <OfficeEditor title={path.split('/').at(-1)!} kind={officeKind} source={editorSource} actionLabel="保存修订草稿"
+        <OfficeEditor title={targetPath.split('/').at(-1)!} kind={officeKind} source={editorSource} actionLabel="保存修订草稿"
           onClose={closeEditor} setDirty={setEditorDirty} onSave={async result => {
-            setFile(new File([result.original], path.split('/').at(-1)!, { type: result.original.type }));
+            setFile(new File([result.original], targetPath.split('/').at(-1)!, { type: result.original.type }));
             setEditing(false); setEditorDirty(false); setOfficeDraft(true); confirm(false); setNote('修订草稿已生成。核对文件后保存待审版本，再建立审核记录。');
           }} />
       </Suspense>}
@@ -252,7 +304,7 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
         <strong role="status">{pull?.merged ? '已合入' : pull?.state === 'closed' ? '审核已关闭' :
           sent ? '待审核' : op.reviewer ? '审核请求待核对' : pull ? '审核记录已建立' :
             op.pullAttempted ? '审核记录待核对' : op.commit ? '已上传' : '上传结果待核对'}</strong>
-        {op.commit && <Link to={`/repo/${repo.id}?${new URLSearchParams({ ref: op.commit, path, view: 'documents' })}`}>查看已上传的版本</Link>}
+        {op.commit && <Link to={`/repo/${repo.id}?${new URLSearchParams({ ref: op.commit, path: targetPath, view: 'documents' })}`}>查看已上传的版本</Link>}
         {op.commit && !op.pullAttempted && !op.pullNumber && repo.pullsEnabled !== false &&
           <><p className="ac-muted">待审版本已保存。建立审核记录后，才可邀请队友。</p>
             <button className="button primary ac-primary" disabled={busy} onClick={() => void createReview()}>建立审核记录</button></>}
@@ -270,7 +322,7 @@ export default function DocumentVersionUpload({ me, repo, path, commit, size }: 
         </>}
         {sent && <p className="ac-muted">已在审核名单中确认 {op.reviewer?.login}。请在审核记录查看意见。</p>}
         {(pull?.merged || pull?.state === 'closed') && <button className="button secondary" disabled={busy} onClick={() => {
-          save(null); setPull(undefined); setSent(false); setPeople([]); setBase(commit); confirm(false);
+          save(null); setPull(undefined); setSent(false); setPeople([]); setBase(commit ?? ''); confirm(false);
         }}>开始下一轮</button>}
       </>}
       {busy && <p role="status">正在处理…</p>}

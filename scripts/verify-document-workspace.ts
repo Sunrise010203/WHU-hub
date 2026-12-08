@@ -119,6 +119,75 @@ export async function verifyDocumentWorkspace(adapter: GiteaAdapter, service: Gi
         });
       }
       const { strFromU8, unzipSync } = await import('fflate');
+      await step('first Word upload from project files, sent to a teammate and adopted without replacing an existing file', async () => {
+        const { page } = editor;
+        const name = '挑战杯企划书.docx';
+        const baseSha = (await tree()).commitSha;
+        const bytes = originals.get('report.docx')!;
+        await page.goto(repoUrl + '?view=documents&browse=1');
+        await page.getByRole('region', { name: '项目文件' }).getByRole('link', { name: '上传文件', exact: true }).click();
+        const dialog = page.getByRole('dialog');
+        const picker = dialog.getByLabel('选择上传文件', { exact: true });
+        const panel = dialog.getByRole('region', { name: 'Word 上传与审核' });
+        const sample = (name: string) => ({
+          name, mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: bytes,
+        });
+        const confirm = panel.getByRole('checkbox', { name: /保存为待审文档/ });
+        const save = panel.getByRole('button', { name: '保存待审版本', exact: true });
+        await picker.setInputFiles(sample('report.docx'));
+        await confirm.check();
+        await save.click();
+        await expect(panel.getByRole('link', { name: '打开原文件上传新版' })).toBeVisible();
+        assert.equal((await tree()).commitSha, baseSha);
+        const before = await reader.page.request.get(prefix + '/file?' + new URLSearchParams({ commit: baseSha, path: name }));
+        assert.equal(before.status(), 404);
+        await panel.getByLabel('更换 Word 文件', { exact: true }).setInputFiles(sample(name));
+        await expect(confirm).toHaveAccessibleName(`确认将「${name}」保存为待审文档`);
+        await page.screenshot({ path: path.join(work, 'word-first-upload.png'), animations: 'disabled' });
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+        await page.screenshot({ path: path.join(work, 'word-first-upload-mobile.png'), animations: 'disabled' });
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await confirm.check();
+        const pendingSave = page.waitForResponse(response => response.url() === prefix + '/binary-changes' && response.request().method() === 'POST');
+        await save.click();
+        const saved = await pendingSave;
+        assert.equal(saved.status(), 201);
+        const revision = await saved.json();
+        assert.equal(revision.baseSha, baseSha);
+        assert.deepEqual(revision.files.map((file: { path: string; operation: string }) =>
+          [file.path, file.operation]), [[name, 'create']]);
+        assert.equal((await tree()).commitSha, baseSha);
+        await page.reload();
+        await panel.getByRole('button', { name: '建立审核记录', exact: true }).click();
+        const link = panel.getByRole('link', { name: /^查看审核记录 #/ });
+        await expect(link).toBeVisible();
+        const href = (await link.getAttribute('href'))!;
+        const number = Number(/\/pulls\/(\d+)/.exec(href)?.[1]);
+        assert.ok(Number.isSafeInteger(number) && number > 0);
+        await panel.getByRole('button', { name: '选择审核队友', exact: true }).click();
+        await panel.getByRole('combobox', { name: '审核队友', exact: true }).selectOption(String(teammate.user.id));
+        await panel.getByRole('button', { name: '请队友审核', exact: true }).click();
+        await expect(panel.getByText('待审核', { exact: true })).toBeVisible();
+        const pull = await native(nativeRepo + '/pulls/' + number, 'GET');
+        assert.equal(pull.head.sha, revision.commitSha);
+        assert.equal(pull.requested_reviewers[0]?.id, teammate.user.id);
+        const preview = await reader.page.request.get(prefix + '/office-preview?' + new URLSearchParams({ commit: revision.commitSha, path: name }));
+        assert.equal(preview.status(), 200);
+        assert.deepEqual(await preview.body(), bytes);
+        const approval = (await adapter.request<any>('/api/v1' + nativeRepo + '/pulls/' + number + '/reviews', teammate, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event: 'APPROVED', body: '核对首版企划书。', commit_id: revision.commitSha }),
+        })).data;
+        assert.equal(approval.user.id, teammate.user.id);
+        assert.equal(approval.state, 'APPROVED');
+        await page.goto(origin + href);
+        await page.getByRole('checkbox', { name: /我已核对修改和审核意见/ }).check();
+        await page.getByRole('button', { name: '确认采用新版', exact: true }).click();
+        await expect.poll(async () => (await native(nativeRepo + '/pulls/' + number, 'GET')).merged).toBe(true);
+        await reader.page.goto(repoUrl + '?' + new URLSearchParams({ view: 'documents', path: name }));
+        await expect(reader.page.getByRole('region', { name: '文档文字预览' }).locator('article')).not.toBeEmpty();
+      });
       for (const item of files) await step(item.path + ': read, edit, save, request review, approve, adopt and compare', async () => {
         const { page } = editor;
         const initial = (await tree()).commitSha;
@@ -195,7 +264,7 @@ export async function verifyDocumentWorkspace(adapter: GiteaAdapter, service: Gi
           base: initial, revision: revision.commitSha, pullNumber, approval: approval.id, merged: final.merge_commit_sha,
         }, null, 2));
       });
-      return 'Office: Word and PPT passed in isolated Gitea using real OAuth, repository bytes and independent reviews';
+      return 'Office: first Word upload and Word/PPT revision passed in isolated Gitea using real OAuth, repository bytes and independent reviews';
     }
     let pull!: PullRequest;
     let draft = '';
