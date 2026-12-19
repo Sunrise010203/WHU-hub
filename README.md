@@ -1,158 +1,107 @@
-# 珞珈代码 · Luojia Forge
+# WHU-hub · 珞珈代码
 
-[在线帮助](https://hub.whu-hub.cn/help) · [师生使用指南](docs/user-guide.md) · [站内帮助源文档](docs/help.md) · [系统架构](docs/architecture.md) · [干净环境部署与复现](docs/deployment-guide.md) · [评审演练与交付复现](docs/review-rehearsal.md) · [分工⑥验收记录](docs/testing/task-06-docs-acceptance.md) · [仓库页面 P1 复测](docs/testing/repository-reading-p1.md)
+WHU-hub 是面向武汉大学师生的代码与文档协作平台。在同一个项目里，团队可以托管 Git 仓库、管理任务、评审代码和文档，并按需要提交课程成果、申请校内分享或发布静态网站。
 
-## 新增：教学、揭榜、静态网站与首页 AI（2026-11-08）
+**项目官网：[hub.whu-hub.cn](https://hub.whu-hub.cn/)**
 
-- **课程作业**：教师指定学生发布任务，学生从成员可见仓库选择固定 SHA 与文件正式提交，教师阅读独立快照并反馈。
-- **揭榜挂帅**：教师发布榜题，学生个人揭榜、提交成果，发布教师验收；提交代码不公开。
-- **静态网站 / Pages**：项目设置 → Pages 选择分支与目录，保存后部署，后续提交每 30 秒自动检测；支持固定链接、部署日志、失败保留旧版、最近 5 个版本回滚与撤下。真实自动更新需专用只读服务账号；不执行构建或后端代码。
-- **首页 AI**：无需进入项目即可编程问答，配置后可直接发送；按钮旁标明发送内容和模型服务，未配置时只显示状态。
+[站内帮助](https://hub.whu-hub.cn/help) · [师生使用指南](docs/user-guide.md) · [下载 VS Code 扩展（v0.23.2）](https://hub.whu-hub.cn/downloads/whuhub-native-workbench-preview-0.23.2.vsix)
 
-教学角色使用 `CAMPUS_TEACHER_LOGINS`，持久化使用 `CAMPUS_DB_PATH`，公开托管须另配置独立的 `PAGES_ORIGIN`。**完整配置、功能边界、使用流程见 [教学与托管说明](docs/campus-workflows.md)。** 本次不修改排行榜。新增浏览器验收：`npm run test:campus`；独立真实 Gitea 验收：`npx tsx scripts/verify-collaboration.ts --campus-portal`（需要空闲隔离端口，不使用已有业务数据库）。
+## 开始使用
 
-面向武汉大学师生的代码协作平台开发版本。采用独立门户＋Gitea：门户统一提供项目、代码阅读与协作页面，Gitea 保存代码、成员、Issue、PR 与审核记录。
+1. 打开在线门户，用已激活的珞珈代码账号登录。首次使用时，按「注册校内账号」的提示用本人 `@whu.edu.cn` 邮箱注册并激活。
+2. 在「我的项目」创建成员可见的项目，或打开团队邀请你加入的项目。顶部可以切换「文档协作」和「代码协作」；两种工作台共用同一项目、成员和权限。
+3. 在项目内上传文件、推送 Git 提交或发起审核。想让其他校内同学发现项目，从「发布审核」提交申请；如果只想预览平台，可先运行下方的本地演示。
 
-**线上门户入口为 [hub.whu-hub.cn](https://hub.whu-hub.cn/)。** 本仓库也支持本机演示和隔离真实协作复验。线上功能以实际部署版本、账号权限和环境配置为准；校园准入与全校开放须分别验收。下方日期标注的阶段记录保留其原始范围。
+![本机真实 Gitea 验收界面：我的项目、项目筛选及文档／代码工作台切换](docs/testing/task-06/project-search.png)
 
-## 当前成果（2026-11-04）
+## 平台功能
 
-| 阶段 | 已实现内容 | 使用边界 |
-|---|---|---|
-| 1 · 项目 AI | 固定提交、多文件检索问答、安全 Markdown、按需右侧助手 | 只读、有上下文预算，不保证读取全部文件 |
-| 2 · 协作门户 | 仓库与成员管理、Issue、PR、Diff、审核、合并、提交历史 | Gitea 保存真实数据；Demo 仅内存演示 |
-| 3 · AI 协作 | Issue 分析、PR 总结/审查建议、构建日志诊断 | 主动分析才发送，日志先看脱敏预览，不自动评论或批准 |
-| 4 · 自动化安全 | 提交状态、静态凭据/依赖扫描、原生分支保护、签名 Webhook、队列与审计 | 默认不启用 OSV 外发和机器账号自动扫描，不执行项目代码 |
-| 5 · Coding Agent | 多文件修改提案、人工审核、隔离验证、二次确认、新分支及 PR | 默认禁用；需独立远程沙箱，不能直接写主分支或自动合并 |
-| 6 · 运维工具 | 部署模板、就绪探针、私有监控、维护模式、配置预检、离线备份/恢复校验 | 单节点工具已提供，尚未部署生产或验收真实灾难恢复 |
+| 场景 | 可以做什么 |
+| --- | --- |
+| 代码托管与评审 | 使用 Git 克隆和推送，或从网页编辑、上传文件和 ZIP；搜索代码，浏览固定提交、分支、标签、历史和逐行差异；在独立分支发起 PR、请求评审并按权限合并。支持 Fork 和 Release。 |
+| 文档协作 | 在项目内阅读 Word 和 PDF、查看历史版本和比较差异。已初始化且启用文件审核的项目可上传首份 Word（`.docx`），保存待审版本并邀请队友审核；采用后才进入当前文件列表。 |
+| 团队与项目管理 | 使用 Issue、里程碑和看板跟进工作，通过自定义字段与保存视图组织任务；在组织、团队、讨论区、Wiki 或通知收件箱中协作。 |
+| 校内分享 | 项目可先仅对成员可见，再提交固定版本供发布审核。获准的版本进入「校内分享」；后续版本送审期间，上一个批准版本保持可读。多级审核按部署配置启用。 |
+| 课程作业与揭榜挂帅 | 教师发布任务或榜题，学生从私有项目选择固定提交与文件交付。教师可查看独立快照、反馈或验收；榜题支持学生先认领再提交。 |
+| 静态网站（Pages） | 从合规项目的分支目录或固定提交部署，也可直接上传静态 HTML 或 ZIP；提供部署日志、版本回滚与撤下。Pages 面向公网，须满足公开资格，不运行后端代码，也不替项目执行框架构建。 |
+| CI 与构建诊断 | 在项目「构建诊断」查看 Gitea Actions 的运行、作业、步骤和脱敏日志；有权限时可使用工作流模板或触发运行、重跑与取消。执行工作流需要启用 Actions 并注册独立 Runner。 |
+| 保护规则与审计 | 项目管理员可按配置设置分支保护和合并必需检查，对固定提交进行凭据与依赖的静态检查，并查看审计记录。 |
 
-**验证记录：89 项服务端测试、43 项浏览器测试、12 组隔离 Gitea 集成测试通过，生产构建与生产 Compose 语法检查通过。** 隔离联调实际验证了新分支上的多文件新增/修改/删除和 PR，主分支 SHA 保持不变；模型、OSV、远程验证器使用显式模拟响应，没有运行付费模型或 Docker 项目工作负载。详细边界见 [最新验收记录](docs/acceptance.md#2026-11-04-增量验收)。
+### AI 助手与 Coding Agent
 
-这是一套可继续开发和部署的类 GitHub 协作平台，**不是 GitHub 全功能复刻，也不是已经上线的工业级多智能体平台**。
+- **AI 助手**用于编程问答、理解代码、分析 Issue、总结 PR 和诊断构建日志。它在用户发起分析时使用相关上下文，不写仓库或代为批准。实例管理员需先配置模型服务。
+- **[在线 Coding Agent](https://hub.whu-hub.cn/coding-agent)** 在启用后可针对有写权限的仓库和选定分支拟定多文件修改。先查看进度和 Diff，再明确确认创建独立分支与 PR；不会直接写默认分支或自动合并。
+- **VS Code 本地 Coding Agent** 随 Windows x64 的 VSIX 提供。按[安装教程](https://hub.whu-hub.cn/help?topic=coding-agent)配置自己的兼容模型后，可在本地文件夹使用，无需门户账号或 Git 仓库；支持行内编辑、差异查看和撤销。与门户配对的团队协作工作台是独立的可选预览功能。
 
-## 快速启动
+在线功能以部署版本、实例开关和账号／项目权限为准。校内项目发布、Pages 公网托管和代码 PR 合并是不同的操作。
 
-**Windows 日常使用：双击本目录的 `双击启动网站.cmd`，网页就绪后会自动打开浏览器。请保留启动窗口，关闭窗口或重启电脑后需要重新启动。已经运行时再次双击，只会打开现有网站。**
+## 本地运行
 
-### 想创建和保存真实项目
+需要 **Node.js 22.13.0 或更高版本**、npm 和 Git。获取源码：
 
-双击 **`双击启动真实协作.cmd`**。首次需要安装 Node.js（含 npm）和 Git for Windows，并保持网络连接。入口会生成最新网页、在缺少 Gitea 时从官方来源下载并校验、准备首次测试账号，然后打开 [真实协作测试](http://127.0.0.1:4280)。已有项目和成员设置会保留，重复启动会复用正在运行的服务。
+```bash
+git clone https://github.com/Sunrise010203/WHU-hub.git
+cd WHU-hub
+```
 
-登录时，先双击 **`查看本机测试账号.cmd`**，再把其中一个测试账号填入登录页。这些是本机虚构账号，不是学校账号；不要公开账号窗口截图。
+### 方式一：演示模式（不需要 Gitea）
 
-| 入口 | 用途 | 是否保存真实项目 |
-|---|---|---|
-| 双击启动网站.cmd / 4180 | 快速检查示例页面与权限效果 | 否，使用随代码提供的示例 |
-| 双击启动真实协作.cmd / 4280 | 创建项目、上传文件、讨论、修改审核 | 是，保存在本机 Gitea 中 |
-
-两种入口均属于本机开发环境。需要保留启动窗口；你的电脑关机后会停止。面向评审的完整复现步骤见[部署手册](docs/deployment-guide.md)。
-
-早期 0.2.0 基线见 [功能与验证记录](docs/progress-20261030.md)；当前增量以上方阶段表与最新验收记录为准。
-
-`127.0.0.1` 表示你自己的电脑；只有本机网站程序运行时才能访问。依赖已安装后，日常启动不需要重新安装，也不需要覆盖 `.env`。
-
-准备 Node.js 22.13 或更新的受支持版本（安全审计使用内置 SQLite），以及 npm。在本目录运行：
+Windows PowerShell：
 
 ```powershell
-npm install
-Copy-Item .env.example .env
+npm.cmd ci
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+npm.cmd run dev
+```
+
+macOS / Linux：
+
+```bash
+npm ci
+test -f .env || cp .env.example .env
 npm run dev
 ```
 
-已有 `.env` 时保留现有文件。默认使用 `MODE=demo`，浏览器打开 [http://127.0.0.1:4180](http://127.0.0.1:4180)。接口服务监听 `127.0.0.1:4181`。开发脚本同时启动前端与接口，按 `Ctrl+C` 停止。
+保持 `.env` 中的 `MODE=demo`，打开 [http://127.0.0.1:4180](http://127.0.0.1:4180)。开发 API 监听 `127.0.0.1:4181`。用示例身份即可体验界面；演示写入保存在内存中，重启后重置，不会创建真实 Gitea 仓库。已有 `.env` 时先核对模式，不要覆盖原配置。按 `Ctrl+C` 停止服务。
 
-演示模式使用示例身份和仓库，可在内存中体验创建、讨论和审核，重启后清空；合并仅模拟示例分支。**不会建立真实 Gitea 仓库，也不代表已经接入学校账号**。真实持久化写操作需要 Gitea 模式。正式环境禁止演示模式。
+### 方式二：本机真实协作（Windows）
 
-## 已提供的开发交付物
+从源码目录运行 `npm.cmd ci` 后，双击「双击启动真实协作.cmd」，或运行 `node scripts/start-collaboration.mjs`。首次需要联网下载依赖及 Gitea。启动后打开 [本机门户 :4280](http://127.0.0.1:4280)，用「查看本机测试账号.cmd」提供的虚构账号登录。本机 Gitea 监听 `127.0.0.1:3180`，本机创建的 Git 数据保存在工作区的 `.runtime/` 中。
 
-第三阶段 **AI 协作助手**：在 Issue/PR 详情右上角打开 AI 助手，生成问题分析、PR 总结或审查建议；项目导航的 **构建诊断** 支持手动日志和已有 Gitea Actions 日志。默认收起、只读，点击分析才发送；日志需要先查看脱敏预览。不自动评论、合并或执行代码。使用方式、预算和真实/模拟验证边界见 [第三阶段说明](docs/ai-collaboration.md)。
+若要使用已有 Gitea 或在其他系统部署，按[部署与复现手册](docs/deployment-guide.md)配置 `MODE=gitea`、门户来源和 Gitea OAuth 应用；OAuth 回调为门户来源加 `/auth/callback`。
 
-| 部分 | 内容 |
-|---|---|
-| 门户 | 首页、项目列表、代码浏览、仓库创建/设置、成员、Issue、PR、Diff、审核/合并、提交历史 |
-| 接口 | 按身份读写协作数据、固定提交读取、CSRF/角色检查、过期 PR 合并保护 |
-| 集成 | Gitea 适配与服务端授权，具体可用范围以实际测试记录为准 |
-| 设计 | 官方品牌来源、本项目视觉提案、组件与响应式约定 |
-| 协作 | 三人六阶段分工、任务卡、验收清单、用户与维护指南 |
-| 运维准备 | 可选 Compose 样例、备份恢复步骤、未启用的工作流模板 |
+## 架构与自托管
 
-共享数据契约位于 `shared/contracts.ts`。接口说明见 [docs/API.md](docs/API.md)。
+门户使用 React、TypeScript 和 Vite；Fastify 服务端负责会话、权限复核和业务 API。Gitea 保存 Git 仓库、原生账号、Issue 和 PR；门户使用 SQLite 保存教学、发布审核、Pages 等业务状态。[系统架构](docs/architecture.md)说明了它们的分工和数据流。
 
-## 第二阶段：统一协作门户
+| 路径 | 职责 |
+| --- | --- |
+| [src/](src/) · [public/](public/) | 门户界面、静态资源与 VSIX 下载 |
+| [server/](server/) · [shared/](shared/) | Fastify API、Gitea 集成、业务存储和共享类型 |
+| [ops/](ops/) · [scripts/](scripts/) | Compose、独立 Runner、启动、部署预检及备份恢复工具 |
+| [tests/](tests/) · [docs/](docs/) | 浏览器验收、用户指南、接口与运维说明 |
 
-创建项目、修改说明与可见性、管理直接成员、Issue、PR、Diff、评论、审核、合并和提交历史均可在门户内完成，不必跳转到 Gitea。普通 PR 使用已推送到当前仓库的分支；Coding Agent 可在人工确认后创建提案分支和 PR。通用代码编辑/上传、跨 Fork PR、组织团队设置仍使用 Git 或 Gitea。
+[开发 Compose](ops/compose.yaml)提供 Gitea 和 PostgreSQL；[生产 Compose](ops/compose.production.yaml)只启动门户，需要独立 Gitea 和 HTTPS 反向代理。生产使用 `MODE=gitea`，给公开 Pages 配置独立来源，并将密钥和持久化数据放在源码目录之外。发布前按[生产运维手册](docs/production-operations.md)完成预检、备份与恢复演练，并核对 `/health` 和 `/ready`；运行 CI 则另见 [Runner 部署指南](docs/ci-runner-deployment.md)。
 
-**升级后重启门户并重新登录**：OAuth 精确范围变为 `write:user write:repository write:issue read:organization`。Gitea 创建个人仓库同时要求 user 和 repository 写范围；门户不暴露账号资料或令牌管理接口，只读 AI 助手无写入工具，Coding Agent 发布另有人工审核与验证门禁。真实协作启动窗口已运行时，重复双击只会复用旧服务，需先在原窗口正常停止再启动。
+## 开发检查
 
-功能边界、逐项验收步骤与独立 Gitea 联调命令见 [第二阶段说明](docs/collaboration.md)。这不代表 GitHub 全功能、生产部署或学校登录已经完成。
+安装依赖后，可按需要运行：
 
-## 第四阶段：自动化与安全
-
-项目导航新增“安全与自动化”：按固定提交查看 CI 状态、运行静态密钥/依赖检查、设置保护分支、安装签名扫描 Webhook、查看审计。PR 页面显示必需检查，缺失、等待或失败会阻止合并；Gitea 原生保护同时生效。
-
-升级后需**重新构建并重启门户**。手动扫描无需机器账号；持久审计需配置 `SECURITY_DB_PATH`。自动扫描另外需要独立非管理员机器账号、签名主密钥和项目 ID 允许列表，再由项目管理员安装 Webhook。OSV 外发查询默认关闭，需配置与确认同意。不自动修改现有项目保护规则、不执行项目脚本、不安装 Runner。
-
-配置、验收和边界见 [第四阶段说明](docs/automation-security.md)。这不是生产级 GitHub 全功能或执行型 Coding Agent。
-
-## 只读 AI 项目助手
-
-代码页右上角按需打开的“AI 助手”（默认收起、右侧面板，支持安全 Markdown 阅读）会在当前项目固定提交中按问题检索相关文本，结合目录、README、配置与多个源码片段回答。回答下方的“参考片段”列出实际提供给模型的文件及行号，点击可跳转。切换文件保留项目对话，切换项目或版本清空；每次发送最近三轮的限长对话作为追问线索。不运行代码、不修改项目、不创建 PR。
-
-首版使用路径/正文关键词排序，不是向量语义索引或完整调用图；最多扫描 80 个文件、512 KiB，提供最多 12 个代码片段（正文合计 32 KiB）。默认排除密钥、依赖、构建产物和二进制。界面明确提示未完整覆盖的情况，不保证读完所有文件；发送前需确认允许将相关项目内容与最近对话交给配置的模型服务。
-
-默认关闭。在被 Git 忽略的 `.env` 中填写 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY` 并重启服务后启用。服务使用 OpenAI-compatible Chat Completions 协议，实际模型名称和地址由管理员按获准服务配置；不要将密钥写入前端或提交到仓库。未配置时页面会明确提示不可用，不会显示伪造回答。
-
-权限、隐私、限制及配置步骤见 [AI 助手说明](docs/ai-assistant.md)。新增自动测试使用模拟模型，真实模型连通性与回答质量需配置后另行验收。
-
-## 检查与构建
-
-```powershell
-npm run build
-npm test
-npm run test:e2e
+```bash
+npm run build        # TypeScript 类型检查和前端生产构建
+npm test             # 服务端测试
+npm run test:e2e     # 常规浏览器测试
+npm run test:campus  # 教学与 Pages 浏览器专项
 ```
 
-Windows 浏览器测试默认使用已经安装的 Microsoft Edge；其他系统使用 Playwright Chromium，可执行 `npx playwright install chromium` 安装运行时。具体已执行结果记录在 [docs/acceptance.md](docs/acceptance.md)，不能把测试文件存在视为测试通过。
+Windows 的常规浏览器套件默认用 Microsoft Edge；其他系统可用 `npx playwright install chromium` 安装 Chromium。真实协作、校园发布和外部服务接入的复现条件见[验收与演练说明](docs/review-rehearsal.md)。
 
-## 本次交付与真实联调
+## 文档导航
 
-- [交付说明与当前完成状态](docs/delivery.md)
-- [桌面工作台截图](docs/evidence/screenshots/02-workbench.png)
-- [代码浏览截图](docs/evidence/screenshots/04-code-browser.png)
-- [手机代码阅读截图](docs/evidence/screenshots/06-mobile-code.png)
+| 读者 | 推荐阅读 |
+| --- | --- |
+| 学生与项目成员 | [师生使用指南](docs/user-guide.md) · [站内帮助源文档](docs/help.md) |
+| 教师与审核员 | [课程、揭榜与 Pages](docs/campus-workflows.md) · [校内发布审核与运维](docs/publication-governance-operations.md) |
+| 开发者与维护者 | [系统架构](docs/architecture.md) · [API 约定](docs/API.md) · [保护规则与审计](docs/automation-security.md) · [部署手册](docs/deployment-guide.md) · [生产运维](docs/production-operations.md) · [CI 与独立 Runner](docs/ci-runner-deployment.md) |
 
-本机示例入口是 `http://127.0.0.1:4180`，真实 Gitea 联调门户是 `http://127.0.0.1:4280`，底层 Gitea 是 `http://127.0.0.1:3180`。后两者仅在相关进程运行时可用，使用本次新建的虚构测试账号，尚未接学校登录。
-
-重启真实联调环境时，在第一个终端启动 `node scripts/native-gitea.mjs`；第二个终端执行 `node scripts/seed-native.mjs`、`node scripts/apply-local-theme.mjs`，然后运行 `npm run dev:gitea`。首次使用先执行 `scripts/download-gitea.ps1`，修改前端后先执行 `npm run build`。具体步骤见 [运行说明](docs/operations.md)。
-
-本地生成的测试账号凭据在 `.runtime/native-gitea/local-credentials.json`，只供开发者在本机查看；不会写入前端、交付压缩包或验收报告。示例入口无需密码，可直接选择示例身份。
-
-## 接入真实 Gitea
-
-1. 准备独立开发用 Gitea；可用现成实例或自行安装，服务器形态由团队后续确定。`ops/compose.yaml` 只是可选示例，本轮未执行 Docker 部署。
-2. 为 Gitea 设置默认私有、要求登录才能查看、关闭自行注册；测试新建仓库、Git 下载与网页/API 是否遵守权限。
-3. 在 Gitea 创建门户 OAuth2 应用，回调地址、环境变量和授权范围按 [docs/API.md](docs/API.md) 配置。不要把客户端密钥放入前端或提交到代码仓库。
-4. 将 `.env` 中 `MODE` 改为 `gitea`，填写 Gitea 地址和 OAuth 客户端凭据，重启服务。
-5. 使用至少三个真实测试账号验证：项目所有者、项目成员、非成员。完成创建、上传、邀请、讨论、审核、分享与撤回分享。
-6. 学校身份接入需学校提供真实认证协议、客户端配置、稳定身份编号与停用流程；尚未完成时只使用开发测试账号，不对外宣称学校统一登录已经可用。
-
-正式环境还需 HTTPS、安全会话、域名、备份、管理员与容量复测；请按 [docs/operations.md](docs/operations.md) 执行。不要把本地回环地址配置直接作为正式配置。
-
-## 团队交付导航
-
-- [三人六阶段实施分工](docs/team-plan.md)
-- [任务卡 CSV](docs/tasks.csv)
-- [品牌依据与 UI 设计规范](docs/design.md)
-- [师生使用指南](docs/user-guide.md)
-- [接口约定](docs/API.md)
-- [运行、备份、恢复与开放条件](docs/operations.md)
-- [验收与证据记录](docs/acceptance.md)
-
-UI 采用珞珈蓝与珞珈绿。智慧珞珈登录后界面规范尚待授权核对；本项目界面属于设计提案，不是学校已经审批的官方产品。
-## 第五、六阶段：Coding Agent 与运维
-
-新增受控 [Coding Agent](docs/coding-agent.md)：审核多文件提案、远程隔离验证、确认后创建新分支和 PR（默认禁用，不自动合并）。新增 [部署与运维工具](docs/production-operations.md)：就绪探针、私有监控、维护模式、容器模板、配置预检及离线备份/恢复校验。工具已实现不代表已部署生产；没有隔离主机时绝不会在本机执行仓库代码。
-
-## 协作写入补充（2026-11-10）
-
-已实现既有草稿正式 Release 发布、组织/团队创建与角色/成员/项目绑定、需接受及二次确认的组织邀请、单条通知标已读、受原生保护的直接跨 Fork 合并。四项写入独立默认关闭；启用、重新授权和邀请库备份要求见 [协作写入说明](docs/backend-management-writes.md)。本地隔离验证不等于生产部署；外部仓库导入仍关闭，待部署验收后再启用。
+反馈问题时请附上所在页面、复现步骤和脱敏截图，不要提交真实凭据、模型密钥或私有项目内容。
