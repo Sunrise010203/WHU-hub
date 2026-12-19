@@ -35,6 +35,26 @@ WHU-hub 是面向武汉大学师生的代码与文档协作平台。在同一个
 
 在线功能以部署版本、实例开关和账号／项目权限为准。校内项目发布、Pages 公网托管和代码 PR 合并是不同的操作。
 
+## 官网功能实拍
+
+以下为登录官网后的操作界面，截图仅展示功能区域。
+
+### 创建项目
+
+![创建项目表单：选择个人、课程、科研或开源场景，并填写项目名称和说明](docs/evidence/screenshots/online-project-create.jpg)
+
+### 工作区代码搜索
+
+![工作区搜索的代码页签：选择项目范围并按关键词查找代码片段](docs/evidence/screenshots/online-code-search.jpg)
+
+### 在线 Coding Agent
+
+![在线 Coding Agent 的入口，展示对话改代码、Diff 审阅和创建 PR 的工作流说明](docs/evidence/screenshots/online-coding-agent.jpg)
+
+### 静态网站发布（Pages）
+
+![静态网站托管页：从分支自动发布、选择 Pages 项目及下载起步模板](docs/evidence/screenshots/online-pages.jpg)
+
 ## 本地运行
 
 需要 **Node.js 22.13.0 或更高版本**、npm 和 Git。获取源码：
